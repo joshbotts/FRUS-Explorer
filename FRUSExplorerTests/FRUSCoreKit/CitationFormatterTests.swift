@@ -452,6 +452,68 @@ struct VolumeEntryTests {
     }
 }
 
+// MARK: - A note's editors (L54)
+
+/// A note's editors, as the owner answered on 2026-11-28: "et al. Is fine for four editors and up". From four editors a
+/// Chicago or Turabian note names the first and "et al.", as CMOS shortens a note's long list of authors; with three or
+/// fewer it names every one. A bibliography's entry keeps every name, and History at State, BibTeX, RIS and Zotero
+/// every editor.
+struct NoteEditorsTests {
+
+    /// `frus1937v01`'s seven editors and one of four, each volume's note in Chicago and Turabian.
+    @Test("From four editors, a Chicago or Turabian note names the first and et al.")
+    func fourAndUp() {
+        let seven = makeVolume(
+            title: "Foreign Relations of the United States, Diplomatic Papers, 1937, General, Volume I",
+            editors: ["Matilda F. Axton", "Rogers P. Churchill", "N. O. Sappington", "John G. Reid",
+                      "Francis C. Prescott", "Louis E. Gates", "Shirley L. Phillips"],
+            generalEditor: "Gustave A. Nuermberger", publicationDate: "1954", publicationPlace: "Washington, D.C.")
+        let document = makeDocument(header: "", dateline: nil)
+        #expect(ChicagoCitationFormatter().format(document: document, volume: seven)
+                == "*Foreign Relations of the United States, Diplomatic Papers, 1937*, ed. Gustave A. Nuermberger, vol. 1, "
+                + "*General*, ed. Matilda F. Axton et al. (Government Printing Office, 1954), doc. 1.")
+        #expect(TurabianCitationFormatter().format(document: document, volume: seven)
+                == "*Foreign Relations of the United States, Diplomatic Papers, 1937*, ed. Gustave A. Nuermberger, vol. 1, "
+                + "*General*, ed. Matilda F. Axton et al. (Washington, D.C.: Government Printing Office, 1954), doc. 1.")
+        let four = makeVolume(title: "Foreign Relations of the United States, 1946, Volume III",
+                              editors: ["One", "Two", "Three", "Four"], publicationDate: "1969")
+        #expect(ChicagoCitationFormatter().format(document: document, volume: four).contains("ed. One et al. ("))
+    }
+
+    /// Three editors are each named, as before; a bibliography's entry names all seven.
+    @Test("Three editors are each named, and a bibliography's entry names every editor")
+    func threeAndTheEntry() {
+        let three = makeVolume(title: "Foreign Relations of the United States, 1961–1963, Volume XI, Cuban Missile Crisis and Aftermath",
+                               editors: ["Edward C. Keefer", "Charles S. Sampson", "Louis J. Smith"], publicationDate: "1996")
+        #expect(ChicagoCitationFormatter().format(document: makeDocument(header: "", dateline: nil), volume: three)
+                .contains("ed. Edward C. Keefer, Charles S. Sampson, and Louis J. Smith ("))
+        let seven = makeVolume(
+            title: "Foreign Relations of the United States, Diplomatic Papers, 1937, General, Volume I",
+            editors: ["Matilda F. Axton", "Rogers P. Churchill", "N. O. Sappington", "John G. Reid",
+                      "Francis C. Prescott", "Louis E. Gates", "Shirley L. Phillips"], publicationDate: "1954")
+        #expect(ChicagoCitationFormatter().formatVolume(seven).contains("and Shirley L. Phillips."))
+    }
+
+    /// Over the manifest, the notes of the 97 volumes with four editors or more name their first and "et al.", 32 of
+    /// four, 17 of five, 13 of six and the 35 of seven to nine L43 counted; History at State names every editor of each.
+    @Test("97 of the manifest's 553 volumes have four editors or more, and only their notes shorten the list")
+    func overTheManifest() throws {
+        let entries = try testManifestEntries()
+        let document = makeDocument(header: "", dateline: nil)
+        let many = entries.filter { $0.editors.count >= 4 }
+        #expect(entries.count == 553 && many.count == 97)
+        for style in [CitationStyle.chicago, .turabian] {
+            let shortened = entries.filter {
+                style.makeFormatter().format(document: document, volume: FRUSVolumeMetadata($0)).contains(" et al. (")
+            }
+            #expect(shortened.map(\.volumeId) == many.map(\.volumeId), "\(style)")
+        }
+        #expect(!entries.contains {
+            HistoryAtStateCitationFormatter().format(document: document, volume: FRUSVolumeMetadata($0)).contains("et al.")
+        })
+    }
+}
+
 // MARK: - TurabianCitationFormatterTests
 
 /// Turabian's note: Chicago's, with the place of publication, which Turabian's 9th edition keeps and Chicago's 18th
