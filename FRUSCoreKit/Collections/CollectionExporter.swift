@@ -1243,7 +1243,8 @@ public struct CollectionExportOptions: Sendable {
 
 /// A collection's own words for the labels its exports print over the author's material and over the apparatus
 /// (L43; the Collections design's §5.2 and §7.3): *Contents*, *Headnote*, *Summary*, *Research Note*, *See also*, and
-/// the five blocks' titles. A course reader's *Research Note* becomes *Commentary*, and a Bibliography *Works Cited*.
+/// the blocks' titles, the five of 1.0 and *Documents Cited, Not Included* (L51). A course reader's *Research Note*
+/// becomes *Commentary*, and a Bibliography *Works Cited*.
 ///
 /// - **Not among them:** *As published:*, which is the mark and fixed (decision 154); *Source:*, which the volumes
 ///   print themselves; and *Footnotes*, which heads the volume's notes.
@@ -1256,9 +1257,10 @@ public struct CollectionExportOptions: Sendable {
 ///
 /// Version history:
 ///   1.0 — L43: initial implementation
+///   1.1 — L51: *Documents Cited, Not Included*'s title, a label of its own (the design's §5.5)
 public struct CollectionWording: Sendable, Equatable {
 
-    /// A label the author may reword, named as the stored map names it. The five blocks' names are their
+    /// A label the author may reword, named as the stored map names it. The blocks' names are their
     /// `CollectionGeneratedBlockType` raw values.
     public enum Label: String, CaseIterable, Sendable {
         /// The contents list's heading.
@@ -1281,6 +1283,8 @@ public struct CollectionWording: Sendable, Equatable {
         case personsIndex
         /// The Thematic Index's title.
         case thematicIndex
+        /// *Documents Cited, Not Included*'s title (L51).
+        case documentsCited
 
         /// The app's own word for the label, which prints where the collection has none of its own.
         public var appWord: String {
@@ -1291,12 +1295,12 @@ public struct CollectionWording: Sendable, Equatable {
             case .summary: return CollectionDocumentPlan.summaryLabel
             case .researchNote: return CollectionDocumentPlan.researchNoteLabel
             case .seeAlso: return CollectionDocumentPlan.seeAlsoLabel
-            case .bibliography, .chronology, .archivalSources, .personsIndex, .thematicIndex:
+            case .bibliography, .chronology, .archivalSources, .personsIndex, .thematicIndex, .documentsCited:
                 return blockType?.displayName ?? rawValue
             }
         }
 
-        /// The block whose title the label is, for the five blocks' labels.
+        /// The block whose title the label is, for the blocks' labels.
         public var blockType: CollectionGeneratedBlockType? {
             CollectionGeneratedBlockType(rawValue: rawValue)
         }
@@ -2218,7 +2222,9 @@ extension Array where Element == CollectionExportItem {
     /// - an archival-sources block carries NARA identifiers where they resolved, so it adds
     ///   ``ProvenanceSource/naraCatalog`` — and the note it parsed remains FRUS's;
     /// - a persons index is rolled up through the authority join, so
-    ///   ``ProvenanceSource/ohPeopleRegister``.
+    ///   ``ProvenanceSource/ohPeopleRegister``;
+    /// - the documents cited and not included are the editors' own references, read from the
+    ///   volumes' notes, so ``ProvenanceSource/frusText`` (L51).
     ///
     /// A bibliography and a chronology add nothing: both are built from the documents' own
     /// metadata, which `frusText` already covers.
@@ -2247,6 +2253,7 @@ extension Array where Element == CollectionExportItem {
                 case .archivalSources:           out.formUnion([.frusText, .naraCatalog])
                 case .personsIndex:              out.formUnion([.frusText, .ohPeopleRegister])
                 case .thematicIndex:             out.insert(.yourReading)
+                case .documentsCited:            out.insert(.frusText)
                 // The app's account of what the collection's documents print (L58): it reads the volumes and the
                 // compiler's settings, and every source it names is one the items already add.
                 case .noteOnTheText:             break
