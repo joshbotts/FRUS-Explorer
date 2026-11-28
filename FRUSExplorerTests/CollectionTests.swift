@@ -14396,11 +14396,11 @@ struct CollectionPreviewPartsWebKitTests {
         var points: [CollectionPreviewPoint] = []
     }
 
-    /// Runs `script` in the page and returns its value as a `Bool`. The cast is made before `#require`, which reads a
-    /// `Bool` cast inside it as ambiguous between a condition and a value to unwrap.
+    /// Runs `script` in the page and returns its value as a `Bool`. `#require` reads an optional `Bool` as ambiguous
+    /// between a condition and a value to unwrap, so the value is given as `Bool?`, to unwrap.
     static func bool(_ script: String, in webView: WKWebView) async throws -> Bool {
         let answer: Bool? = try await webView.evaluateJavaScript(script) as? Bool
-        return try #require(answer, "the page answered no Bool to \(script)")
+        return try #require(answer as Bool?, "the page answered no Bool to \(script)")
     }
 
     /// Clicks the first element `selector` names inside `anchor`'s section, as the pointer does (`detail` 1) or as the
@@ -14561,9 +14561,14 @@ struct CollectionPreviewPartsWebKitTests {
         _ = await Place.settledScrollY(webView)
         let before = try #require(try await webView.evaluateJavaScript(topOf) as? Double)
         #expect(try await Self.click(".source-note", in: "doc-frus1946v06-d4", detail: 1, webView: webView))
+        // The view narrows at once and in steps, as the Mac's column opens at the click, animated: several resizes,
+        // which a scroll by an amount added up on this simulator, the part 5,400 px from where it was (L45's own run).
+        for width in [360.0, 330, 300] {
+            webView.frame = CGRect(x: 0, y: 0, width: width, height: 600)
+            try await Task.sleep(for: .milliseconds(40))
+        }
         await Self.reported(reports, 1)
         #expect(reports.points.first?.part == .sourceNote)
-        webView.frame = CGRect(x: 0, y: 0, width: 300, height: 600)
         var after = before
         for _ in 0..<40 {
             try await Task.sleep(for: .milliseconds(50))

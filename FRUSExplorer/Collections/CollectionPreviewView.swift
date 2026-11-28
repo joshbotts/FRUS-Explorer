@@ -1271,7 +1271,8 @@ struct CollectionPreviewWebView {
     ///   the keyboard, or by VoiceOver, is a click with no count, and does what it always does. With the parts hidden,
     ///   every click does.
     /// - **The part pointed at stays where it was when the view's width changes**, as it does when the Mac's settings
-    ///   column opens beside the page at the click and the text reflows.
+    ///   column opens beside the page at the click and the text reflows: for three seconds after the click, a resize
+    ///   scrolls the page to the place that puts the part where it was, which several resizes reach alike.
     static let partsScript = """
     (function () {
       if (window.FRUSPreviewParts) { return; }
@@ -1305,17 +1306,19 @@ struct CollectionPreviewWebView {
         event.stopPropagation();
         // A double or triple click, which selects a word or a paragraph, is stopped too, and points once.
         if (event.detail > 1) { return; }
-        pointed = { element: part, top: part.getBoundingClientRect().top, until: Date.now() + 2000 };
+        pointed = { element: part, top: part.getBoundingClientRect().top, until: Date.now() + 3000 };
         var handlers = window.webkit && window.webkit.messageHandlers;
         if (handlers && handlers.\(CollectionPreviewWebView.partMessage)) {
           handlers.\(CollectionPreviewWebView.partMessage).postMessage({ anchor: section.id, part: part.getAttribute('data-part') });
         }
       }, true);
-      // Two seconds after the click, the time a column takes to open, or until the reader scrolls: a later resize
-      // is the reader's own, and lands nowhere.
+      // Three seconds after the click, the time a column takes to open, or until the reader scrolls: a later resize
+      // is the reader's own, and lands nowhere. The scroll is to a place, never by an amount: where a scroll is applied
+      // in another process (iOS), several resizes read the page before the first scroll lands, and amounts would add up.
       window.addEventListener('resize', function () {
         if (!pointed || Date.now() > pointed.until || !document.contains(pointed.element)) { pointed = null; return; }
-        window.scrollBy(0, pointed.element.getBoundingClientRect().top - pointed.top);
+        var onPage = pointed.element.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo(0, Math.max(0, onPage - pointed.top));
       });
       window.addEventListener('wheel', function () { pointed = null; }, { passive: true });
       window.addEventListener('keydown', function () { pointed = null; });
