@@ -1950,9 +1950,12 @@ struct CollectionCoverageTests {
         #expect(!block.rows.isEmpty)
     }
 
-    @Test("Only the Persons Index and Sources & Archives read a layer; no file, no line")
+    /// L51 added *Documents Cited, Not Included*, the third block with a layer: the references to documents L50 worded.
+    @Test("The Persons Index, Sources & Archives and Documents Cited, Not Included read a layer; no file, no line")
     func whichBlocks() async throws {
-        #expect(CollectionGeneratedBlockType.allCases.filter { $0.coverageLayer != nil } == [.archivalSources, .personsIndex])
+        #expect(CollectionGeneratedBlockType.allCases.filter { $0.coverageLayer != nil }
+                == [.archivalSources, .personsIndex, .documentsCited])
+        #expect(CollectionGeneratedBlockType.documentsCited.coverageLayer == .documentReferences)
         let source = CoverageBlockSource(volumeAnnotations: Self.five)
         for type in CollectionGeneratedBlockType.allCases where type.coverageLayer == nil {
             let block = await CollectionGeneratedBlocks.resolve(type: type, documents: [("v5", "d1")], dataSource: source)
@@ -2181,9 +2184,20 @@ struct DocumentsCitedGapTests {
 /// 2026-11-28).
 enum CitedPageFixtures {
 
-    /// A store over a fresh index in `directory`, its tables made by the kit's pipeline, holding the fixture's rows.
+    /// A `cross_references` row of `frus1946v06`'s `source` to `target` (`nil`: its own volume), as SQL.
+    static func edge(_ source: String, target volume: String?, _ target: String, broken: Bool = false) -> String {
+        """
+        INSERT INTO cross_references (source_volume_id, source_document_id, target_volume_id, target_document_id,
+                                      is_broken, reference_type)
+        VALUES ('frus1946v06', '\(source)', \(volume.map { "'\($0)'" } ?? "NULL"), '\(target)', \(broken ? 1 : 0),
+                'footnote')
+        """
+    }
+
+    /// A store over a fresh index in `directory`, its tables made by the kit's pipeline, holding the fixture's rows and
+    /// `extra` statements after them.
     @MainActor
-    static func store(in directory: URL) throws -> CrossReferenceStore {
+    static func store(in directory: URL, extra: [String] = []) throws -> CrossReferenceStore {
         let dbURL = directory.appendingPathComponent("cited.sqlite")
         let volumes = directory.appendingPathComponent("volumes")
         try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
@@ -2212,7 +2226,7 @@ enum CitedPageFixtures {
                 VALUES ('frus1946v06', '\(document)', '\(document.dropFirst())', 'Fixture', NULL, NULL, '', NULL, NULL,
                         NULL, NULL)
                 """
-            }
+            } + extra
         for sql in statements {
             try #require(sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK, "fixture: \(String(cString: sqlite3_errmsg(db)))")
         }
@@ -2260,4 +2274,221 @@ final class CitedReferencesFixtureSource: CollectionContentDataSource {
     func fetchAbsentFigureImages(_ images: [FigureImageName]) async {}
     func generateSummaries(for documents: [CollectionExportDocument], promptId: UUID,
                            bodyTexts: [String: String]) async throws -> [String: GeneratedSummaryExport] { [:] }
+}
+
+// MARK: - L51: Documents Cited, Not Included
+
+/// *Documents Cited, Not Included* (L51; the Collections design's A4): the reading of a reference (`CitedReference`), the
+/// store's read of index version 76's page and resolution, the block's rule, its line of coverage, and the block
+/// through the assembly. The eight telegrams on the web page are `DocumentsCitedGapTests`'; the app's data source end to
+/// end is `CollectionTests`'.
+@Suite("L51: Documents Cited, Not Included")
+@MainActor
+struct DocumentsCitedTests {
+
+    /// A reference from `v`'s d1 to `target` in `w`.
+    private static func reference(_ target: String, page: String? = nil,
+                                  resolution: PageSpanResolver.PageResolution? = nil,
+                                  from source: String = "d1", onPage: CitedPageMap.Entry? = nil) -> CitedReference {
+        CitedReference(sourceVolumeId: "v", sourceDocumentId: source, targetVolumeId: "w", targetDocumentId: target,
+                       citedPageId: page, pageResolution: resolution, pageDocuments: onPage)
+    }
+
+    // MARK: The reading
+
+    @Test("A page the index settled is the document; a first pick and a page left on its page are the page")
+    func theReading() {
+        for resolution in [PageSpanResolver.PageResolution.one, .range, .number, .day] {
+            #expect(Self.reference("d9", page: "pg_12", resolution: resolution).citing
+                    == .document(volumeId: "w", documentId: "d9"), "\(resolution)")
+            #expect(Self.reference("d9", page: "pg_12", resolution: resolution).openPage == nil)
+        }
+        let two = CitedPageMap.Entry(claim: .begins, documentIds: ["d9", "d10"])
+        #expect(Self.reference("d9", page: "pg_12", resolution: .first, onPage: two).citing
+                == .page(volumeId: "w", page: 12, documents: two, isFirstOfSeveral: true),
+                "the index's pick set aside")
+        #expect(Self.reference("d9", page: "pg_12", resolution: .first).openPage == 12)
+        #expect(Self.reference("d9").citing == .document(volumeId: "w", documentId: "d9"))
+        #expect(Self.reference("pg_531").citing == .page(volumeId: "w", page: 531, documents: nil, isFirstOfSeveral: false))
+        #expect(Self.reference("pg_531").openPage == 531)
+        for anchor in ["pg_III", "pg_fm12", "pg_0", "ch3", "app2map4", "comp1", "index", "t_NSC1", "pg-seq-3", "preface",
+                       "sources", "frus1943v03", "dx"] {
+            #expect(Self.reference(anchor).citing == nil, "\(anchor) is no document or page")
+        }
+        for document in ["d1", "d463", "d373a", "d710a-1", "eta_d4", "bl_d12"] {
+            #expect(CitedReference.isDocumentId(document), "\(document)")
+        }
+    }
+
+    // MARK: The store
+
+    @Test("The store reads the page a pass chose by and how, and what an open page names, from the device or the map")
+    func theStoresRead() async throws {
+        try await withResolutionDirectory { dir in
+            let store = try CitedPageFixtures.store(in: dir, extra: [
+                // A whole volume, a broken row and a document reference of d669's, and two pages of 1943 vol. III, the
+                // first in the bundled page map and the second in no entry of it.
+                CitedPageFixtures.edge("d669", target: "frus1943v03", ""),
+                CitedPageFixtures.edge("d669", target: nil, "d700", broken: true),
+                CitedPageFixtures.edge("d669", target: nil, "d640"),
+                CitedPageFixtures.edge("d669", target: "frus1943v03", "pg_529"),
+                CitedPageFixtures.edge("d669", target: "frus1943v03", "pg_531"),
+            ])
+            let references = try await store.citedReferences(forDocuments: [("frus1946v06", "d669"),
+                                                                             ("frus1946v06", "d669")])
+            #expect(references.map(\.targetDocumentId) == ["d659", "d640", "pg_529", "pg_531"],
+                    "in the index's order, a repeat read once, the whole volume and the broken row left out")
+            let first = try #require(references.first)
+            #expect(first.targetVolumeId == "frus1946v06" && first.citedPageId == "pg_931"
+                    && first.pageResolution == .first)
+            #expect(first.pageDocuments == CitedPageMap.Entry(claim: .begins, documentIds: ["d659", "d660"]),
+                    "the device's page index, by the rule the index resolved the page by")
+            #expect(references[1].pageDocuments == nil && references[1].citedPageId == nil)
+            // 1943 vol. III is not on the device: p. 529 is in the bundled page map (a single page cites it), p. 531 not.
+            #expect(references[2].pageDocuments == CitedPageMap.Entry(claim: .begins, documentIds: ["d397"]))
+            #expect(references[3].pageDocuments == nil)
+        }
+    }
+
+    // MARK: The block
+
+    /// The block resolved over `documents` from `references`.
+    private static func block(_ documents: [(volumeId: String, documentId: String)], _ references: [CitedReference],
+                              numbers: [String: String] = [:]) async -> CollectionGeneratedBlock {
+        await CollectionGeneratedBlocks.resolve(type: .documentsCited, documents: documents,
+                                                dataSource: CitedBlockSource(references: references, numbers: numbers))
+    }
+
+    /// A block's rows as `indent text | secondary`.
+    private static func lines(_ block: CollectionGeneratedBlock) -> [String] {
+        block.rows.map { String(repeating: "  ", count: $0.indentLevel) + $0.text + ($0.secondaryText.map { " | \($0)" } ?? "") }
+    }
+
+    @Test("Most cited first, then by volume, documents before pages; under each its citers in collection order")
+    func theOrder() async {
+        let documents: [(volumeId: String, documentId: String)] = [("v", "d1"), ("v", "d2"), ("v", "d3")]
+        let block = await Self.block(documents, [
+            Self.reference("d9", from: "d2"), Self.reference("pg_40", from: "d1"),
+            Self.reference("d12", from: "d3"), Self.reference("d12", from: "d1"), Self.reference("d12", from: "d1"),
+            CitedReference(sourceVolumeId: "v", sourceDocumentId: "d3", targetVolumeId: "a", targetDocumentId: "d5"),
+            Self.reference("d10", from: "d1"),
+        ], numbers: ["v/d1": "1", "v/d2": "2", "v/d3": "3", "w/d9": "9", "w/d10": "10", "w/d12": "12"])
+        #expect(Self.lines(block) == [
+            "Full w 12.", "  Short v 1.", "  Short v 3.",
+            "Full a d5.", "  Short v 3.",
+            "Full w 9.", "  Short v 2.",
+            "Full w 10.", "  Short v 1.",
+            "Vol w, p. 40.", "  Short v 1.",
+        ])
+    }
+
+    @Test("What the collection holds is left out: a document it holds, and a page that names one")
+    func whatTheCollectionHolds() async {
+        let begins = CitedPageMap.Entry(claim: .begins, documentIds: ["d2", "d9"])
+        let block = await Self.block([("v", "d1"), ("w", "d2")], [
+            Self.reference("d2"),
+            Self.reference("d2", page: "pg_7", resolution: .first, onPage: begins),
+            Self.reference("pg_8", onPage: CitedPageMap.Entry(claim: .printed, documentIds: ["d2"])),
+        ])
+        #expect(block.rows.map(\.text) == [CollectionGeneratedBlocks.emptyRowText], "\(Self.lines(block))")
+    }
+
+    @Test("A page several documents share names them all; a volume's pages left on their page are one row")
+    func thePages() async {
+        let several = CitedPageMap.Entry(claim: .begins, documentIds: ["d659", "d660"])
+        let printed = CitedPageMap.Entry(claim: .printed, documentIds: ["d40", "d41"])
+        let block = await Self.block([("v", "d1"), ("v", "d2")], [
+            Self.reference("d659", page: "pg_931", resolution: .first, onPage: several),
+            Self.reference("d40", page: "pg_80", resolution: .first, from: "d2", onPage: printed),
+            Self.reference("pg_543"), Self.reference("pg_531"), Self.reference("pg_532"), Self.reference("pg_542"),
+            Self.reference("pg_531", from: "d2"),
+        ], numbers: ["w/d659": "659", "w/d660": "660"])
+        // p. 531, cited by both, first; then a volume's pages by their first page.
+        #expect(Self.lines(block) == [
+            "Vol w, p. 531.", "  d1.", "  d2.",
+            "Vol w, p. 80. | Documents 40 and 41 are printed on this page; the note does not say which.", "  d2.",
+            "Vol w, pp. 532, 542 and 543.", "  d1.",
+            "Vol w, p. 931. | Documents 659 and 660 begin on this page; the note does not say which.", "  d1.",
+        ].map { $0.replacingOccurrences(of: "  d", with: "  Short v d") })
+    }
+
+    @Test("Through the assembly: an outside document's full citation, the citer's short form, the collection's own title")
+    func throughTheAssembly() async throws {
+        try await withResolutionDirectory { dir in
+            let store = try await FixtureContentStore.make(in: dir)
+            var collection = CollectionResolutionFixtures.staticCollection()
+            collection.entries.append(CollectionResolutionFixtures.entry(30, kind: .generated) {
+                $0.generatedBlockType = CollectionGeneratedBlockType.documentsCited.rawValue
+            })
+            collection.labelsJSON = CollectionWording.updating(nil, label: .documentsCited, with: "Further Reading")
+            let items = try await CollectionContentAssembly(collection: collection, notes: CollectionResolutionFixtures.notes,
+                                                            source: store)
+                .resolve(entries: CollectionResolutionFixtures.entries(of: collection), introduction: nil, purpose: .preview)
+            let block = try #require(items.compactMap { item -> CollectionGeneratedBlock? in
+                if case .generated(let b) = item, b.type == .documentsCited { return b } else { return nil }
+            }.first)
+            #expect(block.title == "Further Reading", "the collection's own word")
+            // d7 cites d8, which the collection holds, itself, and d42, which it does not (`FixtureContentStore`).
+            #expect(block.rows.map(\.indentLevel) == [0, 1], "\(block.rows.map(\.text))")
+            #expect(block.rows.first?.text.hasPrefix("_Foreign Relations of the United States_, 1961–1963") == true
+                    && block.rows.first?.text.hasSuffix(", Document 42.") == true, "\(block.rows.map(\.text))")
+            #expect(block.rows.last?.text == "_FRUS_, 1961–1963, vol. XI, doc. 7.")
+            #expect([CollectionExportItem.generated(block)].provenanceSources == [.frusText])
+        }
+    }
+
+    // MARK: The line of coverage
+
+    @Test("Over volumes that refer to no document, the line stands in the place of Nothing to list")
+    func theLine() async {
+        let none = VolumeAnnotationsIndex(
+            generated: "2026-11-28", corpusCommit: "fixture", indexVersion: IndexingPipeline.currentDateIndexVersion,
+            volumes: ["n1": VolumeAnnotations(documents: 4, historicalDocuments: 4, personsListed: 0, termsListed: 0,
+                                              era: .from1945, counts: [:], sections: [])])
+        var source = CitedBlockSource()
+        source.volumeAnnotations = none
+        let block = await CollectionGeneratedBlocks.resolve(type: .documentsCited, documents: [("n1", "d1")],
+                                                            dataSource: source, locale: Locale(identifier: "en_US"))
+        #expect(block.rows.isEmpty)
+        #expect(block.coverageLine
+                == "The editors did not refer to other documents in this collection’s one volume, so no document is listed.")
+    }
+}
+
+/// A blocks' data source for L51's suites: the references given, a citation, a short form and a volume's short form that
+/// name the volume and the number given, else the id, and nothing else.
+@MainActor
+struct CitedBlockSource: CollectionGeneratedBlockDataSource {
+    var references: [CitedReference] = []
+    var numbers: [String: String] = [:]
+    var volumeAnnotations: VolumeAnnotationsIndex?
+
+    func citation(volumeId: String, documentId: String, printedNumber: String?) -> String {
+        "Full \(volumeId) \(printedNumber ?? documentId)."
+    }
+
+    func shortCitation(volumeId: String, documentId: String, printedNumber: String?) -> String {
+        "Short \(volumeId) \(printedNumber ?? documentId)."
+    }
+
+    func shortVolumeCitation(volumeId: String) -> String { "Vol \(volumeId)" }
+
+    func documentNumbers(for documents: [(volumeId: String, documentId: String)]) async -> [String: String] {
+        let keys = Set(documents.map { "\($0.volumeId)/\($0.documentId)" })
+        return numbers.filter { keys.contains($0.key) }
+    }
+
+    func citedReferences(for documents: [(volumeId: String, documentId: String)]) async -> [CitedReference] {
+        let keys = Set(documents.map { "\($0.volumeId)/\($0.documentId)" })
+        return references.filter { keys.contains("\($0.sourceVolumeId)/\($0.sourceDocumentId)") }
+    }
+
+    func dateMetadata(for documents: [(volumeId: String, documentId: String)]) async
+        -> [String: DocumentDateMetadata] { [:] }
+    func documentSources(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.SourceRecord] { [] }
+    func archivalResolution(recordGroup: String?, lotFile: String?) -> CollectionGeneratedBlocks.ArchivalLink? { nil }
+    func personMentions(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.PersonMention] { [] }
+    func tagRecords() async -> [CollectionGeneratedBlocks.TagRecord] { [] }
 }

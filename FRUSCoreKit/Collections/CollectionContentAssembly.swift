@@ -71,6 +71,9 @@ public enum CollectionResolveError: Error, LocalizedError {
 ///          by `SummaryRecency`, the order the document's rail shows them in; `headnoteSummaries` in any
 ///          order, since the assembly orders them by the same rule
 ///   1.3 — L50: `volumeAnnotations`, the bundled file the blocks' line of coverage reads, `nil` by default
+///   1.4 — L51: `citedReferences(for:)`, the documents' references as the index resolved them, with the page a page pass
+///          chose a document by and how (decision 190), which *Documents Cited, Not Included* reads; by default the
+///          targets `crossReferenceTargets` gives, with no page
 @MainActor
 public protocol CollectionContentDataSource {
 
@@ -94,6 +97,13 @@ public protocol CollectionContentDataSource {
     /// allowed; `nil` when the host keeps no cross-references, which leaves the "See also:" line empty.
     func crossReferenceTargets(volumeId: String, documentId: String) async
         -> [(volumeId: String, documentId: String)]?
+
+    /// The references the documents' notes make, each as the index resolved it (L51; decision 190): the document or page
+    /// its row names, the page a page pass chose the document by and how, and for a page left open what it names
+    /// (`CrossReferenceStore.citedReferences(forDocuments:)`), in any order; `nil` when the host keeps no
+    /// cross-references. *Documents Cited, Not Included* reads it. The default is the targets
+    /// ``crossReferenceTargets(volumeId:documentId:)`` gives, with no page.
+    func citedReferences(for documents: [(volumeId: String, documentId: String)]) async -> [CitedReference]?
 
     /// The People browser's materialised rollup, which the Persons Index reads, or `nil` when there is
     /// none, which lists no one.
@@ -171,6 +181,21 @@ extension CollectionContentDataSource {
 
     /// No annotations file (L50): a host that passes none prints no line of coverage, as before L50.
     public var volumeAnnotations: VolumeAnnotationsIndex? { nil }
+
+    /// Each document's targets as ``crossReferenceTargets(volumeId:documentId:)`` gives them (L51), with no page and no
+    /// resolution: a host that keeps no page passes lists what its rows name. `nil` where it gives none for any document.
+    public func citedReferences(for documents: [(volumeId: String, documentId: String)]) async -> [CitedReference]? {
+        var references: [CitedReference]?
+        for document in documents {
+            guard let targets = await crossReferenceTargets(volumeId: document.volumeId,
+                                                            documentId: document.documentId) else { continue }
+            references = (references ?? []) + targets.map {
+                CitedReference(sourceVolumeId: document.volumeId, sourceDocumentId: document.documentId,
+                               targetVolumeId: $0.volumeId, targetDocumentId: $0.documentId)
+            }
+        }
+        return references
+    }
 }
 
 // MARK: - CollectionEntryExport.entryKind
@@ -264,6 +289,9 @@ extension CollectionEntryExport {
 ///          the full citation, which `fullCitation` names, where it was `shortCitation` though it made the full one
 ///   1.5 — L50: the blocks' data source passes the host's annotations file (`volumeAnnotations`), which the line of
 ///          coverage reads, and a block worded in the collection's own title keeps its line
+///   1.6 — L51: the blocks' data source passes the host's references (`citedReferences(for:)`), cites a document the
+///          collection does not hold as the Bibliography cites its own, reads a cited document's printed number from the
+///          index where the batch has none, and names a volume by its short form, for *Documents Cited, Not Included*
 @MainActor
 public struct CollectionContentAssembly {
 
@@ -1535,12 +1563,57 @@ public struct CollectionContentAssembly {
         }
 
         /// Read from the batch rather than the index a second time: both block call sites resolve
-        /// over `batch.collectionDocuments`, whose numbers `loadBatchContext` already fetched.
+        /// over `batch.collectionDocuments`, whose numbers `loadBatchContext` already fetched. A document the batch
+        /// has no number for, which *Documents Cited, Not Included* names outside the collection (L51), is read from
+        /// the index; an unindexed member is read again and found again absent.
         func documentNumbers(
             for documents: [(volumeId: String, documentId: String)]
         ) async -> [String: String] {
             let requested = Set(documents.map { "\($0.volumeId)/\($0.documentId)" })
-            return batch.documentNumbers.filter { requested.contains($0.key) }
+            var numbers = batch.documentNumbers.filter { requested.contains($0.key) }
+            let missing = documents.filter { numbers["\($0.volumeId)/\($0.documentId)"] == nil }
+            if !missing.isEmpty, let pipeline = assembly.source.indexingPipeline,
+               let read = try? await pipeline.documentNumbersByKey(missing) {
+                numbers.merge(read) { kept, _ in kept }
+            }
+            return numbers
+        }
+
+        /// The host's references (L51), for *Documents Cited, Not Included*; none where it keeps none.
+        func citedReferences(for documents: [(volumeId: String, documentId: String)]) async -> [CitedReference] {
+            await assembly.source.citedReferences(for: documents) ?? []
+        }
+
+        /// Each document cited as the Bibliography cites the collection's own (L51): in the collection's style, its
+        /// printed number from the index, and for a note its heading, read here since the batch read only the
+        /// collection's; `"volumeId/documentId"` where the catalogue does not know the volume.
+        func citations(ofDocumentsOutside documents: [(volumeId: String, documentId: String)]) async
+            -> [String: String] {
+            guard !documents.isEmpty else { return [:] }
+            let numbers = await documentNumbers(for: documents)
+            let headings = batch.options.citationStyle == .historyAtState ? [:]
+                : ((try? await assembly.source.indexingPipeline?.documentHeadingsByKey(documents)) ?? [:])
+            var citations: [String: String] = [:]
+            for document in documents {
+                let key = "\(document.volumeId)/\(document.documentId)"
+                let number = CitableDocumentNumber.resolve(printed: numbers[key], documentId: document.documentId)
+                citations[key] = batch.manifestMap[document.volumeId].map {
+                    assembly.citationText(volumeId: document.volumeId, documentId: document.documentId,
+                                          documentNumber: number, volume: FRUSVolumeMetadata($0), batch: batch,
+                                          parsedHeader: headings[key]?.header ?? "",
+                                          parsedDateline: headings[key]?.dateline)
+                } ?? key
+            }
+            return citations
+        }
+
+        /// A volume by its short form in the collection's style (L49's `FRUSShortCitation.volume(in:)`), its italics as
+        /// the exporters read them, which *Documents Cited, Not Included* names a page by (L51); the volume's id where
+        /// the catalogue does not know it.
+        func shortVolumeCitation(volumeId: String) -> String {
+            batch.manifestMap[volumeId]
+                .map { CitationItalics.underscored(FRUSShortCitation($0).volume(in: batch.options.citationStyle)) }
+                ?? volumeId
         }
 
         func dateMetadata(

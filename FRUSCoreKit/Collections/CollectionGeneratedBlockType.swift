@@ -31,6 +31,10 @@ import Foundation
 ///          (`CollectionNoteOnTheText`), outside the block seam (the third review's J18), and it prints nothing when it
 ///          has nothing to say. `listsMembership` tells it from the five lists. A build before L58 keeps it as an inert
 ///          block, in its place, and prints nothing for it
+///   1.3 — L51: `documentsCited`, *Documents Cited, Not Included* (the design's A4; the owner's title, Wave 6 prep): the
+///          documents and pages the collection's documents cite and the collection does not hold. Placed before the
+///          Note on the Text, so step 2 lists it with the other lists and the Note last. A build before L51 keeps it as
+///          an inert block
 public enum CollectionGeneratedBlockType: String, CaseIterable, Identifiable, Sendable {
     /// Deduplicated, sorted citations of every document in the collection.
     case bibliography
@@ -42,6 +46,10 @@ public enum CollectionGeneratedBlockType: String, CaseIterable, Identifiable, Se
     case personsIndex
     /// The researcher's tags mapped to the documents that carry them.
     case thematicIndex
+    /// *Documents Cited, Not Included* (L51; the design's A4): what the collection's documents cite and the collection
+    /// does not hold, most cited first, each with the documents citing it, a page the index could not settle to one
+    /// document named as its page (decision 190).
+    case documentsCited
     /// The Note on the Text (L58; the design's §3.6): the collection's statement of method, written from what its
     /// documents print — the compiler's titles and date lines, what is left out, who wrote the summaries and
     /// headnotes, the quoted passages and the labels reworded. Not a list of the documents: see `listsMembership`.
@@ -85,6 +93,9 @@ public enum CollectionGeneratedBlockType: String, CaseIterable, Identifiable, Se
         case .thematicIndex:
             return String(localized: "collection.generated.thematicIndex",
                           defaultValue: "Thematic Index")
+        case .documentsCited:
+            return String(localized: "collection.generated.documentsCited",
+                          defaultValue: "Documents Cited, Not Included")
         case .noteOnTheText:
             return String(localized: "collection.generated.noteOnTheText",
                           defaultValue: "Note on the Text")
@@ -99,6 +110,8 @@ public enum CollectionGeneratedBlockType: String, CaseIterable, Identifiable, Se
         case .archivalSources: return "archivebox"
         case .personsIndex:    return "person.2"
         case .thematicIndex:   return "tag"
+        // The cross-reference graph's own symbol: the block is the graph's outbound half, as a list (the design's A4).
+        case .documentsCited:  return "point.3.connected.trianglepath.dotted"
         case .noteOnTheText:   return "text.book.closed"
         }
     }
@@ -109,7 +122,7 @@ public enum CollectionGeneratedBlockType: String, CaseIterable, Identifiable, Se
     public var defaultPosition: DefaultPosition {
         switch self {
         case .chronology: return .frontMatter
-        case .bibliography, .archivalSources, .personsIndex, .thematicIndex, .noteOnTheText:
+        case .bibliography, .archivalSources, .personsIndex, .thematicIndex, .documentsCited, .noteOnTheText:
             return .backMatter
         }
     }

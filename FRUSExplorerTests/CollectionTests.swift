@@ -4597,9 +4597,11 @@ struct CollectionTests {
     func generatedBlockTypeVocabulary() {
         // The raw values are persisted (entry field + .fruscollection key) — renaming
         // any of them is a data-format break, so they are pinned here. L58 adds the Note on the Text, whose string
-        // 1.0 keeps as an inert block (the file run of 2026-11-27).
+        // 1.0 keeps as an inert block (the file run of 2026-11-27), and L51 Documents Cited, Not Included before it, so
+        // that step 2 lists it with the other lists and the Note last; a build before L51 keeps it inert too.
         #expect(CollectionGeneratedBlockType.allCases.map(\.rawValue) ==
-                ["bibliography", "chronology", "archivalSources", "personsIndex", "thematicIndex", "noteOnTheText"])
+                ["bibliography", "chronology", "archivalSources", "personsIndex", "thematicIndex", "documentsCited",
+                 "noteOnTheText"])
         // Chronology opens the reader (front matter); everything else is back matter, the Note added last.
         #expect(CollectionGeneratedBlockType.chronology.defaultPosition == .frontMatter)
         for type in CollectionGeneratedBlockType.allCases where type != .chronology {
