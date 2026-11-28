@@ -1906,6 +1906,9 @@ final class CollectionSettingsColumnTests: XCTestCase {
             """)
         attachScreenshot("L59 column: a document's settings beside the page")
         XCTAssertTrue(driver.waitUntil { field.isHittable }, "The column holds no Title override in view")
+        // No sheet over the page: only the sheet's bar has a Done. XCUI reads the preview's text in reach under the
+        // sheet too (the run on the code before L59), so its reach alone cannot tell beside from over.
+        XCTAssertFalse(app.navigationBars.buttons["Done"].exists, "A sheet stands over the page")
         XCTAssertTrue(text.isHittable, "The preview is not in reach beside the column")
         XCTAssertTrue(configure.isHittable, "The outline is not in reach beside the column")
         let preview = app.webViews.containing(NSPredicate(format: "label CONTAINS %@", Self.documentText)).firstMatch
@@ -1938,6 +1941,7 @@ final class CollectionSettingsColumnTests: XCTestCase {
             """)
         let depth = driver.element("collection.inspector.bodyDepth.picker")
         XCTAssertTrue(driver.waitUntil { depth.isHittable }, "Body depth, the text's control, is not in view in the column")
+        XCTAssertFalse(app.navigationBars.buttons["Done"].exists, "The settings opened in a sheet over the page")
         print("[L59 pointing] the text at \(before) before the column, \(text.frame) after")
         attachScreenshot("L59 pointing: the text, and Body depth in view")
 
@@ -2013,8 +2017,11 @@ final class CollectionSettingsColumnTests: XCTestCase {
         let row = documentRowText(in: app)
         XCTAssertTrue(row.waitForExistence(timeout: Self.patience), "The seeded document's row is not in Contents")
         row.tap()
+        // Open Document, at the settings' head: at AX5 1.0's own rows put Title override below the first screen, out of
+        // the tree (the run on the code before L59), so the field cannot say whether they opened.
+        let open = driver.element("collection.inspector.openDocument")
+        XCTAssertTrue(open.waitForExistence(timeout: Self.patience), "A document's settings did not open at \(size)")
         let field = driver.element("collection.inspector.titleOverride.field")
-        XCTAssertTrue(field.waitForExistence(timeout: Self.patience), "A document's settings did not open at \(size)")
         Thread.sleep(forTimeInterval: 2)
         let column = driver.element("collection.settingsColumn.done")
         let columnFrame = try driver.frames(["collection.settingsColumn"])["collection.settingsColumn"] ?? .zero
@@ -2022,11 +2029,12 @@ final class CollectionSettingsColumnTests: XCTestCase {
         let depth = driver.element(Self.pickers[0])
         print("""
             [L59 \(size)] window \(app.windows.firstMatch.frame); a column: \(column.exists) \
-            \(columnFrame); the field \(field.frame) in view \(field.isHittable); \
+            \(columnFrame); the field \(field.exists ? field.frame : .zero) in view \(field.exists && field.isHittable); \
             Body depth \(depth.exists ? depth.frame : .zero); choices in view as it opens: \(inView.count) of 8
             """)
         attachScreenshot("L59 \(size): a document's settings as they open")
         XCTAssertFalse(column.exists, "The settings opened as a column at \(size)")
+        XCTAssertTrue(app.navigationBars.buttons["Done"].exists, "The settings at \(size) are not the sheet")
     }
 
     /// Opens the seeded collection's editor on an iPad turned to `orientation`, at the text size `category` names (the
