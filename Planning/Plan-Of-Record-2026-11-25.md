@@ -1850,7 +1850,11 @@ The design (`Collections-Customization-Design-2026-11-25.md`, its third form as 
   - **Checked on the branch:** in `Scripts/heavy.sh` jobs, this worktree's own build folders:
     - The gap, above.
     - On `bae9abfe` (20:18 to 20:21 UTC): `swift build --target FRUSCoreKit`, no kit warning; `swift test --filter` over L53's, L52's, L51's and L50's suites, the resolution and rendering suites, the Archives Visit packet's and the external citations', 330 tests in 35 suites, all passed.
-    - TODO: the landing set, at the orchestrator's word, during L59's CI.
+  - **The landing runs**, the pre-run on `a87b5144` (tree `0ab0abd4`), at the orchestrator's word while #2064 was in CI: L59's head `ba000940` merged in, the conflicts the records' alone, L59's decisions 249 to 252 first and L53's renumbered 253 to 256. 21:13 to 21:35 UTC, one plain `Scripts/heavy.sh` call under the orchestrator's flag ("landing L53"), on the iPhone 17 under iOS 27.0:
+    - build-for-testing: the two known residues and no source warning;
+    - the unit target (`-only-testing:FRUSExplorerTests`, the app removed first, the TEI mirror set): 8,698 tests, 8,680 passed, 17 skipped, the one expected failure, none failed, in 861 s; `ArchivalFilesCitedAppTests`, the vocabulary pin and the EditableContent gate among them;
+    - `swift build --target FRUSCoreKit`, no kit warning; `swift test`: 39 runs, 5,495 tests in 641 suites, all passed;
+    - the `FRUSExplorerMac` build: the two known residues; `Scripts/check_repo_hygiene.py`: six checks passed.
 
 - **L54, three of 1.0's blocks changed** (A8, A10 and A11). One session, a commit for each. After L53 and L49.
   - **Sources & Archives, by file class** (A8). Today a central file is a group of one: eight telegrams make eight groups. The block groups by class, with the class in words for the files of 1910 to 1973 (`DecimalClassLabelTable.swift`, `SubjectNumericLabelTable.swift`). The index stores each note's class, and the block's read does not select it (`IndexingPipeline.swift:6490-6492`). A scan's link, where there is one, says that it is a file's and not a document's.
