@@ -2235,8 +2235,9 @@ enum CitedPageFixtures {
 }
 
 /// A data source for L51's suites: the catalogue's entries for the volumes cited, no index and no parse, and each
-/// document's references from a store, where it has one, or as given. It reads what the app's data source reads: the
-/// store's outbound edges.
+/// document's references from a store, where it has one, or as given. It reads what the app's data source reads: on the
+/// gap's commit the store's outbound edges, and since the *See also* line reads by page, the store's references with
+/// their pages (`citedReferences(for:)`), the one change to this suite since the gap was shown.
 @MainActor
 final class CitedReferencesFixtureSource: CollectionContentDataSource {
     let manifestEntries: [VolumeManifestEntry]
@@ -2260,6 +2261,16 @@ final class CitedReferencesFixtureSource: CollectionContentDataSource {
         guard let store else { return references["\(volumeId)/\(documentId)"] ?? [] }
         let edges = (try? await store.outboundEdges(forDocumentId: documentId, volumeId: volumeId)) ?? []
         return edges.map { (volumeId: $0.targetVolumeId, documentId: $0.targetDocumentId) }
+    }
+
+    func citedReferences(for documents: [(volumeId: String, documentId: String)]) async -> [CitedReference]? {
+        if let store { return (try? await store.citedReferences(forDocuments: documents)) ?? [] }
+        return documents.flatMap { document in
+            (references["\(document.volumeId)/\(document.documentId)"] ?? []).map {
+                CitedReference(sourceVolumeId: document.volumeId, sourceDocumentId: document.documentId,
+                               targetVolumeId: $0.volumeId, targetDocumentId: $0.documentId)
+            }
+        }
     }
 
     func highlights(volumeId: String, documentId: String) -> [DocumentHighlightExport] { [] }
@@ -2435,6 +2446,35 @@ struct DocumentsCitedTests {
             #expect(block.rows.last?.text == "_FRUS_, 1961–1963, vol. XI, doc. 7.")
             #expect([CollectionExportItem.generated(block)].provenanceSources == [.frusText])
         }
+    }
+
+    // MARK: See also, by page
+
+    @Test("See also: a settled reference names its document; an open page names the collection's documents on it")
+    func seeAlsoByPage() {
+        let collection: [(volumeId: String, documentId: String)] =
+            [("v", "d1"), ("w", "d9"), ("w", "d10"), ("w", "d40"), ("w", "d41"), ("w", "d532")]
+        let related = CollectionContentAssembly.relatedDocuments(references: [
+            Self.reference("d41", page: "pg_80", resolution: .day),                       // settled by the note's day
+            Self.reference("d9", page: "pg_12", resolution: .first,
+                           onPage: CitedPageMap.Entry(claim: .begins, documentIds: ["d9", "d10"])),
+            Self.reference("d40", page: "pg_77", resolution: .first),                     // the page's documents unknown
+            Self.reference("pg_532", onPage: CitedPageMap.Entry(claim: .begins, documentIds: ["d532"])),
+            Self.reference("pg_600"),                                                     // left on its page, unknown
+            Self.reference("d41"), Self.reference("d1"),
+        ], selfVolumeId: "v", selfDocumentId: "d1", collectionDocuments: collection)
+        #expect(related == [
+            .init(volumeId: "w", documentId: "d9", citedPage: 12), .init(volumeId: "w", documentId: "d10", citedPage: 12),
+            .init(volumeId: "w", documentId: "d40", citedPage: 77), .init(volumeId: "w", documentId: "d41"),
+            .init(volumeId: "w", documentId: "d532", citedPage: 532),
+        ], "in collection order; the first pick with its page where the page's documents are unknown")
+        #expect(CollectionContentAssembly.citedByPage("_FRUS_, 1946, vol. VI, doc. 660.", page: 931)
+                == "_FRUS_, 1946, vol. VI, doc. 660 (p. 931).")
+        // A collection holding the document both ways names it as settled.
+        #expect(CollectionContentAssembly.relatedDocuments(references: [
+            Self.reference("d9", page: "pg_12", resolution: .first), Self.reference("d9"),
+        ], selfVolumeId: "v", selfDocumentId: "d1", collectionDocuments: collection)
+                == [.init(volumeId: "w", documentId: "d9")])
     }
 
     // MARK: The line of coverage
