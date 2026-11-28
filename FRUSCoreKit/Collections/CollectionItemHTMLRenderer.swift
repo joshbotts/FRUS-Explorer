@@ -123,6 +123,8 @@ import Foundation
 ///   1.19 — L36 (#2004): a document entered twice is two places. Its second entry's anchor is the first's
 ///          with `_2` (`anchorIds(forDocuments:)`), its third's `_3`, and so for its section, its contents
 ///          row and its notes' ids, which the anchor scopes; a document entered once keeps its anchor
+///   1.20 — L50: a block's line of coverage, a paragraph under its title in the rows' secondary style, and no list
+///          where the line stands for its only row
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -218,12 +220,23 @@ public struct CollectionItemHTMLRenderer {
     /// Rows render their text (linked when the row carries a URL), optional secondary
     /// text, and an `indent-{n}` class when nested.
     ///
+    /// The block's line of coverage (L50) is a paragraph under the title, in the rows'
+    /// secondary style (`generated-secondary`), so the stylesheet, and every page pinned
+    /// without one, is unchanged; a block whose line stands for its only row prints no list.
+    ///
     /// - Parameter block: The pre-resolved block payload.
     /// - Returns: The `<section class="generated-block …">…</section>` HTML fragment.
     private func generatedBlockHTML(_ block: CollectionGeneratedBlock) -> String {
         var body = ""
         body += "<section class=\"generated-block generated-\(block.type.rawValue)\">\n"
         body += "  <h2 class=\"generated-title\">\(markdownItalics(escaped(block.title)))</h2>\n"
+        if let line = block.coverageLine {
+            body += "  <p class=\"generated-coverage generated-secondary\">\(markdownItalics(escaped(line)))</p>\n"
+        }
+        guard !block.rows.isEmpty else {
+            body += "</section>\n\n"
+            return body
+        }
         body += "  <ul class=\"generated-rows\">\n"
         for row in block.rows {
             let indentClass = row.indentLevel > 0 ? " indent-\(min(row.indentLevel, 4))" : ""

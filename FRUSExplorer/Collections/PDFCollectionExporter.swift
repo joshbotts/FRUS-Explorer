@@ -157,6 +157,7 @@ import ImageIO
 ///          whose note does not print is its number, and nothing where it printed none (#2007); a requested
 ///          headnote with nothing stored prints nothing (J10); and a summary prints under its label, *Summary*,
 ///          as the page and Word print it, where the PDF alone printed none
+///   1.29 — L50: a block's line of coverage, under its title's rule in the secondary text's gray 9 pt
 final class PDFCollectionExporter: CollectionExporter {
 
     /// Custom attribute key carrying a highlight `CGColor` for a span of body text.
@@ -415,6 +416,7 @@ final class PDFCollectionExporter: CollectionExporter {
         // Phase 6): a ruled 14-pt title, then the rows as plain lines — text with
         // optional gray secondary text and visible URL, stepped by indent level.
         // Paginates like prose; designed per-block layouts are a later upgrade.
+        // The block's line of coverage (L50) is under the rule, in the secondary text's gray 9 pt.
         func drawGeneratedFlow(_ block: CollectionGeneratedBlock) {
             if !flowOpen { beginFlow() }
             if flowY < H - M - 1 { flowY -= 12 }   // top gap unless at the very top
@@ -425,6 +427,13 @@ final class PDFCollectionExporter: CollectionExporter {
             flowY -= titleH + 6
             drawHRule(ctx: ctx, y: flowY, gray: 0.5, thickness: 0.5)
             flowY -= 12
+            if let line = block.coverageLine {
+                let attr = noteAttributedString(line, fontSize: 9, gray: 0.45)
+                let h = measureHeight(attr, width: cw)
+                if flowY - h < M + 20 { flowNewPage() }
+                draw(attr, in: ctx, rect: CGRect(x: M, y: flowY - h, width: cw, height: h))
+                flowY -= h + 8
+            }
             for row in block.rows {
                 let indentX = CGFloat(min(max(row.indentLevel, 0), 4)) * 16
                 let width = cw - indentX

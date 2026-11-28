@@ -1974,19 +1974,27 @@ public struct CollectionGeneratedRow: Sendable {
 ///   1.0 — Authoring Phase 6 (core): initial implementation
 ///   1.1 — 2026-10-25 (FRUS Explorer Light, S18a): moved to FRUSCoreKit, public, with its
 ///          initialiser spelled out
+///   1.2 — L50: ``coverageLine``, printed under the title by every format; ``rows`` is empty only beside one
 public struct CollectionGeneratedBlock: Sendable {
     /// Which apparatus block this is.
     public let type: CollectionGeneratedBlockType
     /// The localized block title — the rendered section title and the ToC label.
     public let title: String
-    /// The resolved rows, in display order.
+    /// The resolved rows, in display order. Empty only where ``coverageLine`` says that none of the collection's volumes
+    /// gives the block anything, and stands in the place of *Nothing to list* (L50).
     public let rows: [CollectionGeneratedRow]
+    /// The line of coverage (L50; `CollectionBlockCoverage`), printed under the title: what the collection's volumes
+    /// give the block, where some or all of them give it nothing. `nil` for a block every volume fills, and for one that
+    /// fills from no layer of the editors'.
+    public let coverageLine: String?
 
     /// Creates a resolved block.
-    public init(type: CollectionGeneratedBlockType, title: String, rows: [CollectionGeneratedRow]) {
+    public init(type: CollectionGeneratedBlockType, title: String, rows: [CollectionGeneratedRow],
+                coverageLine: String? = nil) {
         self.type = type
         self.title = title
         self.rows = rows
+        self.coverageLine = coverageLine
     }
 }
 
