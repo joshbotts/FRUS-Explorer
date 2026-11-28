@@ -692,6 +692,8 @@ enum ResearchImportCopy {
             return String(localized: "settings.import.type.projectLeadEntry", defaultValue: "Suggested Next Leads")
         case .syncedPreferences:
             return String(localized: "settings.import.type.syncedPreferences", defaultValue: "Synced Settings")
+        case .collectionTemplate:
+            return String(localized: "settings.import.type.collectionTemplate", defaultValue: "Collection Templates")
         }
     }
 

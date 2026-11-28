@@ -73,7 +73,8 @@ import Foundation
 ///          record, so version-7-and-earlier files still decode; and a collection's headnote drafts in `summaries`
 ///          whatever the AI-summaries switch says (the third review's J45), since a draft is the author's writing.
 ///          L48 adds a collection's page break between documents and its Word page numbers to version 8, which no
-///          build has shipped, each optional on its record
+///          build has shipped, each optional on its record. L47 adds `collectionTemplates`, the templates the reader
+///          saved with Save as Template… (decision 195), to version 8, defaulting to empty in the tolerant decoder
 public struct ResearchDataEnvelope: Codable, Equatable, Sendable {
 
     /// Schema version of this export. See `ResearchDataEnvelope.currentFormatVersion`.
@@ -153,6 +154,10 @@ public struct ResearchDataEnvelope: Codable, Equatable, Sendable {
     /// first, as the app reads it; more only while iCloud has not yet merged a second device's.
     public var syncedPreferences: [SyncedPreferencesExport] = []
 
+    /// The templates the reader saved (format version 8, L47): one copy of each, as step 1 lists them. A collection
+    /// records none of them, only what one wrote.
+    public var collectionTemplates: [CollectionTemplateExport] = []
+
     /// The memberwise initialiser, spelled out because a synthesized one is never `public`.
     public init(
         formatVersion: Int,
@@ -178,7 +183,8 @@ public struct ResearchDataEnvelope: Codable, Equatable, Sendable {
         personClusterOverrides: [PersonClusterOverrideExport] = [],
         annotationReviews: [AnnotationReviewExport] = [],
         projectLeads: [ProjectLeadEntryExport] = [],
-        syncedPreferences: [SyncedPreferencesExport] = []
+        syncedPreferences: [SyncedPreferencesExport] = [],
+        collectionTemplates: [CollectionTemplateExport] = []
     ) {
         self.formatVersion = formatVersion
         self.exportedAt = exportedAt
@@ -204,6 +210,7 @@ public struct ResearchDataEnvelope: Codable, Equatable, Sendable {
         self.annotationReviews = annotationReviews
         self.projectLeads = projectLeads
         self.syncedPreferences = syncedPreferences
+        self.collectionTemplates = collectionTemplates
     }
 }
 
@@ -225,6 +232,7 @@ extension ResearchDataEnvelope {
         case archiveVisits
         case savedSearches, workingCorpora, customVolumeScopes, classificationOverrides
         case personClusterOverrides, annotationReviews, projectLeads, syncedPreferences
+        case collectionTemplates
     }
 
     /// Decodes an envelope, tolerating files written before the trail existed.
@@ -239,8 +247,8 @@ extension ResearchDataEnvelope {
     /// semantically "none recorded" should not have to be `nil` to say so, hence `decodeIfPresent
     /// … ?? []` instead.
     ///
-    /// Only the three trail arrays, the archive-visits array (format 6) and the eight arrays of
-    /// format 7 are tolerant.
+    /// Only the three trail arrays, the archive-visits array (format 6), the eight arrays of
+    /// format 7 and the saved templates of format 8 are tolerant.
     /// Everything else stays required, so a truncated or corrupt file still fails loudly rather
     /// than decoding into a plausible-looking empty backup.
     ///
@@ -300,6 +308,9 @@ extension ResearchDataEnvelope {
         syncedPreferences =
             try container.decodeIfPresent([SyncedPreferencesExport].self,
                                           forKey: .syncedPreferences) ?? []
+        collectionTemplates =
+            try container.decodeIfPresent([CollectionTemplateExport].self,
+                                          forKey: .collectionTemplates) ?? []
     }
 }
 
@@ -1237,6 +1248,56 @@ public struct WorkingCorpusExport: Codable, Equatable, Sendable {
         self.totalMatchCountAtCapture = totalMatchCountAtCapture
         self.createdAt = createdAt
         self.lastModified = lastModified
+    }
+}
+
+// MARK: - CollectionTemplateExport
+
+/// Export DTO mirroring `CollectionTemplate` — a template the reader saved with Save as Template…: step 1's seven
+/// settings under a name (format version 8; L47, decision 195), each as the record stores it.
+public struct CollectionTemplateExport: Codable, Equatable, Sendable {
+    public var id: UUID
+    public var name: String
+    /// A `CollectionDocumentPlan.Opening` raw value: `volumeHeading` or `citation`.
+    public var opening: String
+    /// A `CollectionBodyDepth` raw value.
+    public var bodyDepth: String
+    public var includeFootnotes: Bool
+    public var includeSourceNote: Bool
+    public var includeNotes: Bool
+    public var applyHighlights: Bool
+    public var includeHeadnotes: Bool
+    public var createdAt: Date?
+    public var lastModified: Date?
+
+    /// The memberwise initialiser, spelled out because a synthesized one is never `public`.
+    public init(id: UUID, name: String, opening: String, bodyDepth: String, includeFootnotes: Bool,
+                includeSourceNote: Bool, includeNotes: Bool, applyHighlights: Bool, includeHeadnotes: Bool,
+                createdAt: Date? = nil, lastModified: Date? = nil) {
+        self.id = id
+        self.name = name
+        self.opening = opening
+        self.bodyDepth = bodyDepth
+        self.includeFootnotes = includeFootnotes
+        self.includeSourceNote = includeSourceNote
+        self.includeNotes = includeNotes
+        self.applyHighlights = applyHighlights
+        self.includeHeadnotes = includeHeadnotes
+        self.createdAt = createdAt
+        self.lastModified = lastModified
+    }
+
+    /// The template's values, which FRUSCoreKit's rules read (`CollectionSavedTemplates`): an opening other than the
+    /// volume's heading reads as the citation leading, and a body depth this build does not know as full text.
+    public var savedTemplate: CollectionSavedTemplate {
+        CollectionSavedTemplate(
+            id: id, name: name,
+            documents: CollectionDocumentSettings(
+                opening: opening == CollectionDocumentPlan.Opening.volumeHeading.rawValue ? .volumeHeading : .citation,
+                bodyDepth: CollectionBodyDepth(rawValue: bodyDepth) ?? .full,
+                footnotes: includeFootnotes, sourceNote: includeSourceNote, notes: includeNotes,
+                highlights: applyHighlights, headnotes: includeHeadnotes),
+            lastModified: lastModified)
     }
 }
 
