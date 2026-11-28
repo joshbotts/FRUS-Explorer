@@ -1849,7 +1849,8 @@ final class CollectionInspectorOpenDocumentTests: XCTestCase {
 /// ## Devices
 /// iPad Pro 13-inch (M5), `OS=27.2` (a fresh iPad under 27.0 can abort `backboardd`, #1620's frames). An iPhone skips
 /// every test: its outline and its preview are never on screen together. The editor must have the window's width: with
-/// the tab bar drawn as a sidebar it has less, and the landscape tests fail saying so. Allow 600 s a test.
+/// the tab bar drawn as a sidebar it has 280 points less, under the rule, so a landscape test closes the sidebar and
+/// `tearDown` puts the representation back. Allow 600 s a test.
 ///
 /// The fixture is `FRUS_UI_TEST_SEED_PROJECT`'s collection, which holds `d1` of `FRUS_UI_TEST_SEED_VOLUME`'s volume, whose
 /// text is one paragraph.
@@ -1869,9 +1870,19 @@ final class CollectionSettingsColumnTests: XCTestCase {
     var app: XCUIApplication!
     private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
     private var driver: CollectionSettingsDriver { CollectionSettingsDriver(app: app) }
+    /// Whether the tab bar was drawn as a sidebar when the test found it, which a landscape test closes for the editor's
+    /// width and `tearDown` puts back, as `TwoPaneDocumentTests` does.
+    private var baselineSidebarExpanded: Bool?
 
     override func tearDown() async throws {
         UITestPresentation.dismissAnyPresentation(in: app)
+        // The representation the test found, put back in the orientation it was changed in.
+        if app != nil, let baseline = baselineSidebarExpanded, navigator.sidebarIsExpanded != baseline,
+           let toggle = navigator.sidebarToggleButton(timeout: 2) {
+            toggle.tap()
+            _ = driver.waitUntil { navigator.sidebarIsExpanded == baseline }
+        }
+        baselineSidebarExpanded = nil
         app?.terminate()
         app = nil
         XCUIDevice.shared.orientation = .portrait
@@ -2038,12 +2049,18 @@ final class CollectionSettingsColumnTests: XCTestCase {
         collection.tap()
         let bar = app.navigationBars[Self.collectionName]
         XCTAssertTrue(bar.waitForExistence(timeout: Self.patience), "The seeded collection's editor did not open")
+        baselineSidebarExpanded = navigator.sidebarIsExpanded
         if orientation.isLandscape {
-            // The rule's three columns need 1,162 points; a 13-inch iPad in landscape has 1,376, less the tab sidebar's.
-            XCTAssertGreaterThan(bar.frame.width, 1_161, """
-                The editor is \(Int(bar.frame.width)) points wide in landscape, too narrow for three columns: \
-                is the tab bar drawn as a sidebar?
-                """)
+            // The rule's three columns need 1,162 points. A 13-inch iPad in landscape has 1,376, and the tab bar drawn as
+            // a sidebar takes 280 of them (Stage A's run found it so, the editor 1,096 wide): the editor's own bar spans
+            // the sidebar too, so its width says nothing, and the sidebar is closed here instead.
+            if navigator.sidebarIsExpanded {
+                let toggle = try XCTUnwrap(navigator.sidebarToggleButton(timeout: 5), "no toggle to close the tab sidebar")
+                toggle.tap()
+                XCTAssertTrue(driver.waitUntil { !navigator.sidebarIsExpanded }, "the toggle did not close the tab sidebar")
+            }
+            let window = app.windows.firstMatch.frame.width
+            XCTAssertGreaterThan(window, 1_161, "The window is \(Int(window)) points wide in landscape, too narrow for three columns")
         }
     }
 
