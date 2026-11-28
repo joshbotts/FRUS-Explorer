@@ -1031,28 +1031,28 @@ Research Note
 
 #### Under a headnote in an export — Apple Intelligence wrote it (L58)
 <!-- L58 (2026-11-28; decision 194): the line under a headnote names its writer, `\(label)` being the word the collection labels a headnote with (Headnote, or the compiler's own). Until L58 it read "AI-generated summary · Apple Intelligence (on-device)", and an edited one "AI-generated summary, edited by you", which a recipient's export printed under the sender's headnote (the third review's J8). -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 1796–1797 | key: export.headnote.by.appleIntelligence | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 1956–1957 | key: export.headnote.by.appleIntelligence | shared: iOS+macOS (single edit point) -->
 
 \(label) by Apple Intelligence (on-device)
 
 <!-- END SOURCE: export.headnote.by.appleIntelligence -->
 
 #### Under a headnote in an export — a person wrote it, by name (L58)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 1799–1800 | key: export.headnote.by.person | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 1959–1960 | key: export.headnote.by.person | shared: iOS+macOS (single edit point) -->
 
 \(label) by \(name)
 
 <!-- END SOURCE: export.headnote.by.person -->
 
 #### Under a headnote in an export — a person edited Apple Intelligence's draft (L58)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 1804–1805 | key: export.headnote.by.personFromDraft | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 1964–1965 | key: export.headnote.by.personFromDraft | shared: iOS+macOS (single edit point) -->
 
 \(label) by \(name), from a draft by Apple Intelligence
 
 <!-- END SOURCE: export.headnote.by.personFromDraft -->
 
 #### Under a headnote in an export — an edit of Apple Intelligence's draft that names no one (L58)
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 1807–1808 | key: export.headnote.by.unnamedFromDraft | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionAIAttribution.headnoteLabel(writer:label:) | lines: 1967–1968 | key: export.headnote.by.unnamedFromDraft | shared: iOS+macOS (single edit point) -->
 
 \(label) drafted by Apple Intelligence and edited
 
@@ -1723,7 +1723,7 @@ Sets the seven settings below. Undo stays offered while this screen is open.
 <!-- END SOURCE: collection.template.hint -->
 
 #### A shortcut sets the contents list, the word cloud and the…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionApparatusStep.body | lines: 730–731 | key: collection.apparatus.shortcuts.footer -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionApparatusStep.body | lines: 733–734 | key: collection.apparatus.shortcuts.footer -->
 
 *Under step 2's three shortcuts, *Suggested for…*, *All* and *None* (decisions 168 and 170).*
 
@@ -1732,7 +1732,7 @@ A shortcut sets the contents list, the word cloud and the blocks below, adding a
 <!-- END SOURCE: collection.apparatus.shortcuts.footer -->
 
 #### A ticked block has its row in the outline, a Chronology…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionApparatusStep.body | lines: 782–783 | key: collection.apparatus.blocks.footer -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionApparatusStep.body | lines: 785–786 | key: collection.apparatus.blocks.footer -->
 
 *Under step 2's ticks, one for each block.*
 
@@ -1911,7 +1911,7 @@ Selected %1$@: %2$@. %3$@ is in the inspector.
 *Each is written on its part's outline with Show Parts on, and said in the sentence above. A part is a line of the document's plan (L34), and is named for the line, not by the word the collection prints over it: a research note printed under *Commentary* is still a *Research note*, as the control that sets it is. All twelve are in FRUSCoreKit, one edit point for both platforms.*
 
 #### Title
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1426–1426 | key: collection.part.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1466–1466 | key: collection.part.title | shared: iOS+macOS (single edit point) -->
 
 *The author’s title, where the document has one.*
 
@@ -1920,7 +1920,7 @@ Title
 <!-- END SOURCE: collection.part.title -->
 
 #### Date line
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1428–1428 | key: collection.part.titleDateLine | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1468–1468 | key: collection.part.titleDateLine | shared: iOS+macOS (single edit point) -->
 
 *The author’s date line under that title (L43).*
 
@@ -1929,7 +1929,7 @@ Date line
 <!-- END SOURCE: collection.part.titleDateLine -->
 
 #### Citation
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1430–1430 | key: collection.part.citation | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1470–1470 | key: collection.part.citation | shared: iOS+macOS (single edit point) -->
 
 *The document’s citation: its heading where it leads, a small line under a title or over the volume’s heading.*
 
@@ -1938,7 +1938,7 @@ Citation
 <!-- END SOURCE: collection.part.citation -->
 
 #### Address
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1432–1432 | key: collection.part.address | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1472–1472 | key: collection.part.address | shared: iOS+macOS (single edit point) -->
 
 *The document’s address on history.state.gov.*
 
@@ -1947,7 +1947,7 @@ Address
 <!-- END SOURCE: collection.part.address -->
 
 #### Headnote
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1434–1434 | key: collection.part.headnote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1474–1474 | key: collection.part.headnote | shared: iOS+macOS (single edit point) -->
 
 *The headnote, or, in the preview, the note that one is turned on and not yet written.*
 
@@ -1956,7 +1956,7 @@ Headnote
 <!-- END SOURCE: collection.part.headnote -->
 
 #### Volume’s heading
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1436–1436 | key: collection.part.volumeHeading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1476–1476 | key: collection.part.volumeHeading | shared: iOS+macOS (single edit point) -->
 
 *The volume’s heading as a line of its own, where the text does not print: under a title, after *As published:*, or leading where the collection’s opening says so.*
 
@@ -1965,7 +1965,7 @@ Volume’s heading
 <!-- END SOURCE: collection.part.volumeHeading -->
 
 #### Volume’s dateline
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1438–1438 | key: collection.part.dateline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1478–1478 | key: collection.part.dateline | shared: iOS+macOS (single edit point) -->
 
 *The volume’s dateline under that heading.*
 
@@ -1974,7 +1974,7 @@ Volume’s dateline
 <!-- END SOURCE: collection.part.dateline -->
 
 #### Text
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1440–1440 | key: collection.part.text | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1480–1480 | key: collection.part.text | shared: iOS+macOS (single edit point) -->
 
 *The volume’s text: its heading, dateline, body and notes, as one part.*
 
@@ -1983,7 +1983,7 @@ Text
 <!-- END SOURCE: collection.part.text -->
 
 #### Summary
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1442–1442 | key: collection.part.summary | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1482–1482 | key: collection.part.summary | shared: iOS+macOS (single edit point) -->
 
 *A summary in the text’s place, or, in the preview, the card that one will be made at export.*
 
@@ -1992,7 +1992,7 @@ Summary
 <!-- END SOURCE: collection.part.summary -->
 
 #### Source note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1444–1444 | key: collection.part.sourceNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1484–1484 | key: collection.part.sourceNote | shared: iOS+macOS (single edit point) -->
 
 *The *Source:* line after the text.*
 
@@ -2001,7 +2001,7 @@ Source note
 <!-- END SOURCE: collection.part.sourceNote -->
 
 #### See also
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1446–1446 | key: collection.part.seeAlso | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1486–1486 | key: collection.part.seeAlso | shared: iOS+macOS (single edit point) -->
 
 *The *See also:* line.*
 
@@ -2010,7 +2010,7 @@ See also
 <!-- END SOURCE: collection.part.seeAlso -->
 
 #### Research note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1448–1448 | key: collection.part.researchNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1488–1488 | key: collection.part.researchNote | shared: iOS+macOS (single edit point) -->
 
 *One research note, under whatever word the collection prints over it.*
 
@@ -3790,7 +3790,7 @@ Under each document, the documents it cites that are also in this collection.
 <!-- END SOURCE: composition.seeAlso.subtitle -->
 
 #### Wording — Your own words for the labels an export prints…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.body | lines: 913–914 | key: composition.wording.subtitle -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.body | lines: 923–924 | key: composition.wording.subtitle -->
 
 Your own words for the labels an export prints. A word left empty prints the app’s.
 
@@ -3798,7 +3798,7 @@ Your own words for the labels an export prints. A word left empty prints the app
 
 #### The page — its section in Collection settings (L48)
 <!-- L48 (2026-11-28; the Collections design's §8.1, candidate 7; the owner's answer of 2026-11-27, "Split by who it follows"): the page's two choices a collection keeps, in a section of their own under *Citations & wording*, on every platform. The section's footer points to the third choice, the paper, which is the device's and is chosen in the export sheet. The choice *Between documents* and its lines are the next block's. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionPageRows.body | lines: 974–986 | keys: composition.page.numbersInWord, composition.page.numbersInWord.subtitle, composition.group.page, composition.group.page.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionPageRows.body | lines: 985–997 | keys: composition.page.numbersInWord, composition.page.numbersInWord.subtitle, composition.group.page, composition.group.page.footer | shared: iOS+macOS (single edit point) -->
 
 **The switch:** Page numbers in Word
 
@@ -3828,7 +3828,7 @@ Your own words for the labels an export prints. A word left empty prints the app
 
 #### Analysis & apparatus — the Note on the Text would say something (L58)
 <!-- L58 (2026-11-28; the design's §3.6): shown where the collection has no Note on the Text and one would say something. Since L44 it is under the Note's tick in step 2, which adds the Note as its button **Add Note on the Text** did. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.noteOnTheTextLine(onAdd:) | lines: 760–761 | key: composition.noteOnTheText.line | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.noteOnTheTextLine(onAdd:) | lines: 763–764 | key: composition.noteOnTheText.line | shared: iOS+macOS (single edit point) -->
 
 This collection’s export changes what its volumes print: it adds your titles or headnotes, or leaves something out. A Note on the Text would say so.
 
@@ -4186,7 +4186,7 @@ Connect a Zotero account to send with your tags & research notes. Without one th
 #### Send to Zotero Library — the Zotero collection made for a collection with no name
 <!-- #1497, your decision D16 (2026-09-28): new in lane EXPORT. Only the Zotero send uses it; a file
      export of the same collection keeps "Untitled Collection". -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionExportNaming.zoteroCollectionName | lines: 2385–2386 | key: export.zotero.collection.untitled %@ -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionExportNaming.zoteroCollectionName | lines: 2545–2546 | key: export.zotero.collection.untitled %@ -->
 
 FRUS Explorer Collection - %@
 
@@ -4206,7 +4206,7 @@ Untitled section
 <!-- END SOURCE: collection.inspector.section.untitled -->
 
 #### Compiled with FRUS Explorer · \(…) document\(…) from \(…)…
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionColophon.text | lines: 1682–1683 | key: export.colophon.line -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionColophon.text | lines: 1842–1843 | key: export.colophon.line -->
 
 Compiled with FRUS Explorer · \(docCount) document\(docCount == 1 ? "" : "s") from \(volCount) volume\(volCount == 1 ? "" : "s") · \(df.string(from: date))
 
@@ -4215,7 +4215,7 @@ Compiled with FRUS Explorer · \(docCount) document\(docCount == 1 ? "" : "s") f
 #### No stored summary for this document — generate one in the…
 <!-- L34 (2026-11-27, J10): the live preview's line alone. An export prints nothing for a requested headnote with
      nothing stored, where until L34 all three formats printed these words, meant for the author, to the reader. -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.headnoteMissingHTML | lines: 554–555 | key: collection.headnote.missing -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.headnoteMissingHTML | lines: 556–557 | key: collection.headnote.missing -->
 
 No stored summary for this document — generate one in the document view to fill this headnote.
 

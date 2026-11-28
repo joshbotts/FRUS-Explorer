@@ -853,8 +853,8 @@ struct CollectionApparatusStep: View {
 // MARK: - CollectionCitationsRows
 
 /// *Citation style* and *Wording* (L43, in the place L44 gives them): the style every citation in the collection's
-/// exports prints in, and a row that opens the collection's own words for the ten labels its exports print. Pushed, the
-/// row opens a screen of the ten fields; in place, they open under it.
+/// exports prints in, and a row that opens the collection's own words for the eleven labels its exports print. Pushed,
+/// the row opens a screen of the eleven fields; in place, they open under it.
 ///
 /// Since L48 it also places the page's two choices the collection keeps (`CollectionPageRows`), in a section of their
 /// own under these, so that every surface that shows the collection's citations shows its page too: the iPhone's pushed
@@ -865,7 +865,7 @@ struct CollectionCitationsRows: View {
     /// How *Wording* opens.
     let presentation: CollectionSettingsPresentation
 
-    /// In place: whether the ten fields are open.
+    /// In place: whether the eleven fields are open.
     @State private var wordingOpen = false
 
     var body: some View {
@@ -1002,8 +1002,8 @@ struct CollectionPageRows: View {
 
 // MARK: - CollectionWordingFields
 
-/// The ten labels' fields of a collection's *Wording* (L43): the app's word, and a field for the collection's own, which
-/// shows the app's word until one is typed. VoiceOver reads the label's name and the word the export prints.
+/// The eleven labels' fields of a collection's *Wording* (L43): the app's word, and a field for the collection's own,
+/// which shows the app's word until one is typed. VoiceOver reads the label's name and the word the export prints.
 struct CollectionWordingFields: View {
     /// The collection whose words these are.
     @Bindable var collection: Collection
