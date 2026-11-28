@@ -299,7 +299,7 @@ struct ResearchImportPlanTests {
                                                  .collectionEntryContent, .projectFocus,
                                                  .collectionCitationStyle, .collectionOpening, .collectionWording,
                                                  .collectionSeeAlso, .entryDateLine, .sectionHeadnoteDefault,
-                                                 .headnoteWriter])
+                                                 .headnoteWriter, .collectionDocumentBreak, .collectionWordPageNumbers])
         #expect(!plan.carries(.noteFormatting) && plan.carries(.summaryAuthorship))
         library.apply(plan)
 
@@ -487,9 +487,9 @@ struct ResearchImportPlanTests {
 
     // MARK: - Version 8 (L43)
 
-    /// A newer copy from a version-7 file cannot say a collection's own facts, an entry's date line or section
-    /// headnote default, or a headnote's writer, so a replacement keeps the library's: an older file never blanks
-    /// what it could not say. A version-8 copy writes them all, a cleared one included.
+    /// A newer copy from a version-7 file cannot say a collection's own facts, its page's two choices (L48), an entry's
+    /// date line or section headnote default, or a headnote's writer, so a replacement keeps the library's: an older
+    /// file never blanks what it could not say. A version-8 copy writes them all, a cleared one included.
     @Test("A newer version-7 copy keeps the library's version-8 fields; a newer version-8 copy writes them")
     func version8FieldsSurviveAVersion7Copy() throws {
         var library = ImportTestLibrary()
@@ -503,15 +503,18 @@ struct ResearchImportPlanTests {
         older.summaries[1].lastModified = later
         let plan = Plan(file: try ResearchImportFile(envelope: older), library: library.snapshot)
         #expect(plan.collections.map(\.action) == [.replace])
-        #expect(plan.report.fieldsNotCarried.suffix(7) == [.collectionCitationStyle, .collectionOpening,
+        #expect(plan.report.fieldsNotCarried.suffix(9) == [.collectionCitationStyle, .collectionOpening,
                                                           .collectionWording, .collectionSeeAlso, .entryDateLine,
-                                                          .sectionHeadnoteDefault, .headnoteWriter])
+                                                          .sectionHeadnoteDefault, .headnoteWriter,
+                                                          .collectionDocumentBreak, .collectionWordPageNumbers])
         library.apply(plan)
         let collection = try #require(library.collections[Self.id(6)])
         #expect(collection.name == "Renamed by an older file", "what version 7 carries is written")
         #expect(collection.citationStyle == "chicago" && collection.opening == "volumeHeading")
         #expect(collection.labelsJSON?.contains("Commentary") == true)
         #expect(collection.defaultIncludeRelatedDocuments == true)
+        // L48: the page's two choices, which version 7 cannot say either.
+        #expect(collection.documentBreak == "runOn" && collection.pageNumbersInWord == true)
         #expect(library.collectionEntries[Self.id(7)]?.dateLine == "Paris, 27 January 1973")
         #expect(library.collectionEntries[Self.id(8)]?.headnoteDefault == true)
         #expect(library.summaries[Self.id(21)]?.writerName == "A. Researcher", "the same text keeps its writer")
@@ -528,9 +531,13 @@ struct ResearchImportPlanTests {
         newer.collections[0].lastModified = try Self.date("2026-12-02T00:00:00Z")
         newer.collections[0].citationStyle = nil
         newer.collections[0].defaultIncludeRelatedDocuments = false
+        newer.collections[0].documentBreak = nil
+        newer.collections[0].pageNumbersInWord = false
         library.apply(Plan(file: try ResearchImportFile(envelope: newer), library: library.snapshot))
         #expect(library.collections[Self.id(6)]?.citationStyle == nil)
         #expect(library.collections[Self.id(6)]?.defaultIncludeRelatedDocuments == false)
+        #expect(library.collections[Self.id(6)]?.documentBreak == nil)
+        #expect(library.collections[Self.id(6)]?.pageNumbersInWord == false)
     }
 
     /// A new record from a file before version 8 takes the app's defaults for the fields version 8 added: no style,
@@ -541,10 +548,14 @@ struct ResearchImportPlanTests {
         let collection = try #require(plan.collections.first?.record)
         #expect(collection.citationStyle == nil && collection.opening == nil && collection.labelsJSON == nil)
         #expect(collection.defaultIncludeRelatedDocuments == false)
+        // L48: each format's own break between documents, and no page numbers in Word.
+        #expect(collection.documentBreak == nil && collection.pageNumbersInWord == false)
         #expect(plan.collectionEntries.allSatisfy { $0.record.dateLine == nil && $0.record.headnoteDefault == nil })
         #expect(plan.summaries.allSatisfy { $0.record.writerName == nil })
         let fromVersion8 = Plan(file: try Self.file(version: 8), library: ResearchLibrarySnapshot())
         #expect(fromVersion8.collections.first?.record.citationStyle == "chicago")
+        #expect(fromVersion8.collections.first?.record.documentBreak == "runOn")
+        #expect(fromVersion8.collections.first?.record.pageNumbersInWord == true)
         #expect(fromVersion8.summaries.last?.record.writerName == "A. Researcher")
     }
 
@@ -818,7 +829,9 @@ struct ResearchImportPlanTests {
                                 .searchHistoryEntry, .generatedSummary,
                                 // Version 8's (L43).
                                 .collection, .collection, .collection, .collection,
-                                .collectionEntry, .collectionEntry, .generatedSummary])
+                                .collectionEntry, .collectionEntry, .generatedSummary,
+                                // Version 8's too (L48): the page's two choices a collection keeps.
+                                .collection, .collection])
     }
 }
 

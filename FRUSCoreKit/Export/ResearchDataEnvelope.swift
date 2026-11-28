@@ -71,7 +71,9 @@ import Foundation
 ///   8.0 — L43: a collection's own facts (its citation style, its opening, its wording and its See also default), an
 ///          entry's date line and a section's headnote default, and a headnote's writer's name, each optional on its
 ///          record, so version-7-and-earlier files still decode; and a collection's headnote drafts in `summaries`
-///          whatever the AI-summaries switch says (the third review's J45), since a draft is the author's writing
+///          whatever the AI-summaries switch says (the third review's J45), since a draft is the author's writing.
+///          L48 adds a collection's page break between documents and its Word page numbers to version 8, which no
+///          build has shipped, each optional on its record
 public struct ResearchDataEnvelope: Codable, Equatable, Sendable {
 
     /// Schema version of this export. See `ResearchDataEnvelope.currentFormatVersion`.
@@ -586,7 +588,9 @@ public struct CollectionEntryExport: Codable, Equatable, Sendable {
 /// the model stores with a default, and the optional ones when they are set: `includeFootnotes`
 /// and `includeSourceNote` are `nil` on a collection that has not set them, which the app reads
 /// from `footnoteStyle`, as on the model. Version 8 adds the collection's own facts (L43): its citation style, its
-/// opening and its wording where they are set, and its See also default always.
+/// opening and its wording where they are set, and its See also default always; and the page's two choices the
+/// collection keeps (L48): where its exports break the page between documents, where it is set, and whether its Word
+/// file numbers its pages, always.
 public struct CollectionExport: Codable, Equatable, Sendable {
     public var id: UUID
     public var name: String
@@ -644,6 +648,12 @@ public struct CollectionExport: Codable, Equatable, Sendable {
     /// Whether a document's *See also* line prints where neither the document nor its section sets it (L43). Optional
     /// only so a version-7 file still decodes; a file at version 8 always carries it.
     public var defaultIncludeRelatedDocuments: Bool?
+    /// Where the collection's exports break the page between documents, a `CollectionDocumentBreak` raw value,
+    /// `newPage` or `runOn` (L48). `nil` reads as each format's own, as 1.0 prints.
+    public var documentBreak: String?
+    /// Whether the collection's Word file numbers its pages (L48). Optional so a file without it still decodes, a
+    /// version-7 file and a version-8 file written before L48 alike; a file written since always carries it.
+    public var pageNumbersInWord: Bool?
 
     /// The memberwise initialiser, spelled out because a synthesized one is never `public`.
     public init(
@@ -675,7 +685,9 @@ public struct CollectionExport: Codable, Equatable, Sendable {
         citationStyle: String? = nil,
         opening: String? = nil,
         labelsJSON: String? = nil,
-        defaultIncludeRelatedDocuments: Bool? = nil
+        defaultIncludeRelatedDocuments: Bool? = nil,
+        documentBreak: String? = nil,
+        pageNumbersInWord: Bool? = nil
     ) {
         self.id = id
         self.name = name
@@ -706,6 +718,8 @@ public struct CollectionExport: Codable, Equatable, Sendable {
         self.opening = opening
         self.labelsJSON = labelsJSON
         self.defaultIncludeRelatedDocuments = defaultIncludeRelatedDocuments
+        self.documentBreak = documentBreak
+        self.pageNumbersInWord = pageNumbersInWord
     }
 }
 
@@ -1463,7 +1477,8 @@ extension ResearchDataEnvelope {
     /// section's headnote default and a headnote's writer: a `nil` `citationStyle` on a v8 collection
     /// means it prints in History at State, where on a v7 one it means the format could not say, and
     /// an import from a v7 file keeps the library's value. It is the one version 1.1 adds; a later row
-    /// that stores something adds its fields to it, since no build has shipped a v8 file.)
+    /// that stores something adds its fields to it, since no build has shipped a v8 file, as L48 adds a
+    /// collection's page break between documents and its Word page numbers.)
     ///
     /// Declared here, beside the envelope, since FRUS Explorer Light moved the envelope into
     /// FRUSCoreKit; the app's `ResearchDataExporter.currentFormatVersion` is this value.

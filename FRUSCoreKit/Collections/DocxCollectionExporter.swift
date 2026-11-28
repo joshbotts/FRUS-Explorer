@@ -206,6 +206,11 @@ import Foundation
 ///          leads, the citation a line of its own and *As published:* inside the volume's heading (#1998); the
 ///          source note once (#1991); the lines above the text kept with it (J16); and nothing for a
 ///          requested headnote with nothing stored (J10)
+///   1.29 — L48: the page. The section names the device's paper, Letter or A4, with one-inch margins, where a
+///          paper is chosen (`sectionPropertiesXML`); a footer numbers the pages where the collection asks for page
+///          numbers in Word (`word/footer1.xml`, a `PAGE` field, which Pages 14.5 numbered on every page of four
+///          test files); and with a new page for each document, each document, and the item after one, begins a
+///          page (`withPageBreakBefore`). With none of the three, the package is 1.0's to the byte
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -300,23 +305,27 @@ public final class DocxCollectionExporter: CollectionExporter {
                                        ctx: ctx, options: options,
                                        wordCloudXML: cloud.map { Self.cloudDrawingXML(widthPx: $0.pixelWidth, heightPx: $0.pixelHeight) })
         let wNS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        // L48: the footer that numbers the pages, where the collection asks for it.
+        let numbersPages = options.pageNumbersInWord
         // The relationships namespace is declared ONLY when something references one — a
-        // hyperlink run, the word-cloud image or a figure's image (#1516) — so a plain export's
-        // document.xml bytes are unchanged from prior builds.
-        let rNSAttr = (ctx.hyperlinkURLs.isEmpty && cloud == nil && ctx.figureImages.isEmpty)
+        // hyperlink run, the word-cloud image, a figure's image (#1516) or the footer (L48) — so a
+        // plain export's document.xml bytes are unchanged from prior builds.
+        let rNSAttr = (ctx.hyperlinkURLs.isEmpty && cloud == nil && ctx.figureImages.isEmpty && !numbersPages)
             ? ""
             : " xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
         let docXML = "<w:document xmlns:w=\"\(wNS)\"\(rNSAttr)>\n  <w:body>\n\(bodyXML)  </w:body>\n</w:document>"
 
         var entries: [ZipEntry] = [
             ZipEntry(path: "[Content_Types].xml",
-                     data: Data((decl + contentTypesXML(hasWordCloud: cloud != nil || !ctx.figureImages.isEmpty)).utf8)),
+                     data: Data((decl + contentTypesXML(hasWordCloud: cloud != nil || !ctx.figureImages.isEmpty,
+                                                        hasFooter: numbersPages)).utf8)),
             ZipEntry(path: "_rels/.rels",
                      data: Data((decl + rootRelsXML()).utf8)),
             ZipEntry(path: "word/_rels/document.xml.rels",
                      data: Data((decl + documentRelsXML(hyperlinkURLs: ctx.hyperlinkURLs,
                                                         hasWordCloud: cloud != nil,
-                                                        figureCount: ctx.figureImages.count)).utf8)),
+                                                        figureCount: ctx.figureImages.count,
+                                                        hasFooter: numbersPages)).utf8)),
             ZipEntry(path: "word/styles.xml",
                      data: Data((decl + stylesXML()).utf8)),
             ZipEntry(path: "word/document.xml",
@@ -324,6 +333,9 @@ public final class DocxCollectionExporter: CollectionExporter {
             ZipEntry(path: "word/footnotes.xml",
                      data: Data((decl + footnotesPartXML(ctx.footnoteXMLs)).utf8)),
         ]
+        if numbersPages {
+            entries.append(ZipEntry(path: "word/\(Self.footerPartName)", data: Data((decl + Self.footerXML()).utf8)))
+        }
         if let cloud {
             entries.append(ZipEntry(path: "word/media/wordcloud.png", data: cloud.png))
         }
@@ -337,12 +349,14 @@ public final class DocxCollectionExporter: CollectionExporter {
     // MARK: - Open XML Parts
 
     /// `[Content_Types].xml`. `hasWordCloud` declares the `png` default, which the word cloud and
-    /// every figure image (#1516) are stored under.
-    private func contentTypesXML(hasWordCloud: Bool = false) -> String {
+    /// every figure image (#1516) are stored under; `hasFooter` the footer that numbers the pages (L48).
+    private func contentTypesXML(hasWordCloud: Bool = false, hasFooter: Bool = false) -> String {
         let pfx = "http://schemas.openxmlformats.org/package/2006"
         let oxml = "application/vnd.openxmlformats-officedocument.wordprocessingml"
         let png = hasWordCloud
             ? "\n  <Default Extension=\"png\" ContentType=\"image/png\"/>" : ""
+        let footer = hasFooter
+            ? "\n  <Override PartName=\"/word/\(Self.footerPartName)\"\n    ContentType=\"\(oxml).footer+xml\"/>" : ""
         return """
         <Types xmlns="\(pfx)/content-types">
           <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
@@ -352,7 +366,7 @@ public final class DocxCollectionExporter: CollectionExporter {
           <Override PartName="/word/styles.xml"
             ContentType="\(oxml).styles+xml"/>
           <Override PartName="/word/footnotes.xml"
-            ContentType="\(oxml).footnotes+xml"/>
+            ContentType="\(oxml).footnotes+xml"/>\(footer)
         </Types>
         """
     }
@@ -376,9 +390,13 @@ public final class DocxCollectionExporter: CollectionExporter {
     /// `figureCount` (#1516): one image relationship per figure image the body printed,
     /// `rIdFigure1`… → `media/figure1.png`…, the ids `DocxRenderContext.figureRelId(for:data:)`
     /// handed out. Non-numeric, for the reason the word cloud's is.
+    ///
+    /// `hasFooter` (L48): the footer that numbers the pages, ``footerRelationshipId`` →
+    /// ``footerPartName``, non-numeric for the same reason.
     private func documentRelsXML(hyperlinkURLs: [String] = [],
                                  hasWordCloud: Bool = false,
-                                 figureCount: Int = 0) -> String {
+                                 figureCount: Int = 0,
+                                 hasFooter: Bool = false) -> String {
         let pfx  = "http://schemas.openxmlformats.org/package/2006/relationships"
         let oxml = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
         var rels = """
@@ -401,8 +419,95 @@ public final class DocxCollectionExporter: CollectionExporter {
             rels += "\n  <Relationship Id=\"\(DocxRenderContext.figureRelId(index))\" Type=\"\(oxml)/image\" "
                 + "Target=\"\(DocxRenderContext.figureMediaPath(index))\"/>"
         }
+        if hasFooter {
+            rels += "\n  <Relationship Id=\"\(Self.footerRelationshipId)\" Type=\"\(oxml)/footer\" "
+                + "Target=\"\(Self.footerPartName)\"/>"
+        }
         rels += "\n</Relationships>"
         return rels
+    }
+
+    // MARK: - The page (L48)
+
+    /// The footer part's name, under `word/`.
+    static let footerPartName = "footer1.xml"
+
+    /// The relationship the section's footer reference names the footer by: non-numeric, as the word cloud's is, so
+    /// that no count of hyperlinks can reach it.
+    static let footerRelationshipId = "rIdFooter1"
+
+    /// The body's section properties (L48): the footer, where the collection numbers its Word pages, then the page's
+    /// size and one-inch margins, as the PDF keeps them, where the device chose a paper, in the order `CT_SectPr` gives
+    /// them. With neither, `<w:sectPr/>`, as 1.0 wrote it, which leaves the size and the margins to the application that
+    /// opens the file.
+    ///
+    /// - Parameters:
+    ///   - paperSize: The device's paper, or `nil` for none chosen.
+    ///   - pageNumbers: Whether the pages are numbered.
+    /// - Returns: The `<w:sectPr>` element.
+    static func sectionPropertiesXML(paperSize: CollectionPaperSize?, pageNumbers: Bool) -> String {
+        var properties = ""
+        if pageNumbers {
+            properties += "<w:footerReference w:type=\"default\" r:id=\"\(footerRelationshipId)\"/>"
+        }
+        if let paperSize {
+            properties += "<w:pgSz w:w=\"\(paperSize.widthInTwips)\" w:h=\"\(paperSize.heightInTwips)\"/>"
+            properties += "<w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" "
+                + "w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>"
+        }
+        return properties.isEmpty ? "<w:sectPr/>" : "<w:sectPr>\(properties)</w:sectPr>"
+    }
+
+    /// `word/footer1.xml` (L48): one centred paragraph holding the page's number, a `PAGE` field, in the PDF's folio's
+    /// size and gray (10 points, `808080`).
+    ///
+    /// **The field is computed by the application, and was seen computed** before it was written here, as L34's run
+    /// asks of any field: on 2026-11-28 Pages 14.5 exported four test files to PDF, each three A4 pages, and numbered
+    /// their footers 1, 2 and 3, whether the field was simple or complex and with or without a stored result. A `PAGE`
+    /// field at the foot of a page is what Word's own *Insert ▸ Page Number* writes. It is written with no stored
+    /// result, so an application that does not compute it prints no number rather than a wrong one. Word's own reading
+    /// of it is the owner's check (L48's record): L34's run saw Word compute no `PAGEREF`, a field of another kind.
+    static func footerXML() -> String {
+        let w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        let rPr = "<w:rPr><w:color w:val=\"808080\"/><w:sz w:val=\"20\"/><w:szCs w:val=\"20\"/></w:rPr>"
+        return """
+        <w:ftr xmlns:w="\(w)">
+          <w:p>
+            <w:pPr><w:jc w:val="center"/></w:pPr>
+            <w:r>\(rPr)<w:fldChar w:fldCharType="begin"/></w:r>
+            <w:r>\(rPr)<w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>
+            <w:r>\(rPr)<w:fldChar w:fldCharType="separate"/></w:r>
+            <w:r>\(rPr)<w:fldChar w:fldCharType="end"/></w:r>
+          </w:p>
+        </w:ftr>
+        """
+    }
+
+    /// `xml`, an item's paragraphs, with its first paragraph beginning a new page (L48): `<w:pageBreakBefore/>` in that
+    /// paragraph's properties, after its style and its keep-with rules, where `CT_PPr`'s order puts it, so the break
+    /// leaves no empty paragraph at the top of the page as a break run does. A first paragraph with no properties gains
+    /// them. `xml` with no paragraph is returned as it is.
+    ///
+    /// - Parameter xml: The item's paragraphs, as this exporter writes them.
+    /// - Returns: The same paragraphs, the first beginning a page.
+    static func withPageBreakBefore(_ xml: String) -> String {
+        guard let paragraph = xml.range(of: "<w:p>") else { return xml }
+        let rest = xml[paragraph.upperBound...]
+        let leading = rest.prefix { $0.isWhitespace }
+        guard rest.dropFirst(leading.count).hasPrefix("<w:pPr>") else {
+            return xml.replacingCharacters(in: paragraph, with: "<w:p><w:pPr><w:pageBreakBefore/></w:pPr>")
+        }
+        var cursor = xml.index(paragraph.upperBound, offsetBy: leading.count + "<w:pPr>".count)
+        // The style, then the two keep-with rules, precede the break in `CT_PPr`.
+        if xml[cursor...].hasPrefix("<w:pStyle "), let end = xml[cursor...].range(of: "/>") {
+            cursor = end.upperBound
+        }
+        for rule in ["<w:keepNext/>", "<w:keepLines/>"] where xml[cursor...].hasPrefix(rule) {
+            cursor = xml.index(cursor, offsetBy: rule.count)
+        }
+        var result = xml
+        result.insert(contentsOf: "<w:pageBreakBefore/>", at: cursor)
+        return result
     }
 
     private func stylesXML() -> String {
@@ -668,6 +773,23 @@ public final class DocxCollectionExporter: CollectionExporter {
         // Composed items — documents, section headings, and prose blocks in authored order. Each item the
         // contents list has a row for carries that row's bookmark, which the row links to and counts the
         // page of.
+        //
+        // L48: with a new page for each document, each document begins a page, and so does the item after one, as the
+        // PDF has always printed them; the body's first item follows the break above. Run on, or no choice, is 1.0's
+        // Word file, which breaks nowhere between items.
+        let breaksBetweenDocuments = options.documentBreak == .newPage
+        var itemsWritten = 0
+        var lastWasDocument = false
+        /// `xml`, an item's paragraphs, beginning a page where a new page for each document puts a break before it.
+        func placed(_ xml: String, isDocument: Bool) -> String {
+            guard !xml.isEmpty else { return xml }
+            defer {
+                itemsWritten += 1
+                lastWasDocument = isDocument
+            }
+            let breaks = breaksBetweenDocuments && itemsWritten > 0 && (isDocument || lastWasDocument)
+            return breaks ? Self.withPageBreakBefore(xml) : xml
+        }
         var row = 0
         for planned in plan.items {
             switch planned.item {
@@ -678,18 +800,20 @@ public final class DocxCollectionExporter: CollectionExporter {
                 row += 1
                 let styles = ["SectionHeading", "SectionHeading2", "SectionHeading3"]
                 let l = min(max(level, 1), CollectionOutline.maxLevel)
-                body += markdownItalicRuns(text, styleId: styles[l - 1], bold: true, bookmark: row)
+                body += placed(markdownItalicRuns(text, styleId: styles[l - 1], bold: true, bookmark: row),
+                               isDocument: false)
             case .prose(let paragraphs):
-                body += proseDocxXML(paragraphs, ctx: ctx)
+                body += placed(proseDocxXML(paragraphs, ctx: ctx), isDocument: false)
             case .excerpt(let excerpt):
-                body += excerptDocxXML(excerpt)
+                body += placed(excerptDocxXML(excerpt), isDocument: false)
             case .generated(let block):
                 row += 1
-                body += generatedDocxXML(block, ctx: ctx, bookmark: row)
+                body += placed(generatedDocxXML(block, ctx: ctx, bookmark: row), isDocument: false)
             case .document(let doc):
                 row += 1
                 if let documentPlan = planned.document {
-                    body += documentSectionXML(doc: doc, plan: documentPlan, ctx: ctx, bookmark: row)
+                    body += placed(documentSectionXML(doc: doc, plan: documentPlan, ctx: ctx, bookmark: row),
+                                   isDocument: true)
                 }
             }
         }
@@ -697,21 +821,25 @@ public final class DocxCollectionExporter: CollectionExporter {
         // Method appendix (M-2) — one paragraph per line, opt-in only. Reuses the Colophon
         // style rather than adding one: both are small, grey, end-of-document apparatus, and a
         // second near-identical style is a thing that drifts.
+        var backMatter = ""
         for line in collection.methodAppendixLines where !line.isEmpty {
-            body += styledPara(escaped(line), styleId: "Colophon")
+            backMatter += styledPara(escaped(line), styleId: "Colophon")
         }
 
         // Trailing colophon paragraph (Authoring Phase 4) — opt-in only.
         if collection.includeColophon {
-            body += styledPara(escaped(CollectionColophon.text(for: items, dated: collection.exportDate)),
-                               styleId: "Colophon")
+            backMatter += styledPara(escaped(CollectionColophon.text(for: items, dated: collection.exportDate)),
+                                     styleId: "Colophon")
             // PV-1: the sources block travels with the colophon, in all three rich formats.
             for line in CollectionColophon.sourceLines(for: items, embedsWordCloud: wordCloudXML != nil) {
-                body += styledPara(escaped(line), styleId: "Colophon")
+                backMatter += styledPara(escaped(line), styleId: "Colophon")
             }
         }
+        // L48: after a document, the back matter begins a page of its own too, with a new page for each document.
+        body += placed(backMatter, isDocument: false)
 
-        body += "    <w:sectPr/>\n"
+        // L48: the device's paper and the collection's page numbers; `<w:sectPr/>` with neither, as 1.0 wrote it.
+        body += "    \(Self.sectionPropertiesXML(paperSize: options.paperSize, pageNumbers: options.pageNumbersInWord))\n"
         return body
     }
 

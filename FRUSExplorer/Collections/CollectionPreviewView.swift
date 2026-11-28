@@ -768,6 +768,9 @@ enum CollectionPreviewRefresh {
         "includeWordCloud": "The preview draws no word cloud: it is the export's alone (previewOptions()).",
         "createdAt": "Drawn nowhere.",
         "lastModified": "Stamped at a save, not at an edit, and drawn nowhere: every field it would stand for is hashed itself.",
+        // L48: the page's two choices change paper alone, and the preview is a screen nothing prints.
+        "documentBreak": "Where the printed page breaks between documents: a print rule, which draws nothing on screen, and nothing prints the preview (File ▸ Print prints a document's own view).",
+        "pageNumbersInWord": "The Word file's footer: no web page prints a page number.",
     ]
 
     /// The stored properties of `CollectionEntry` the page does not draw, by name, each with why.

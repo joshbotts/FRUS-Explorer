@@ -294,6 +294,7 @@ extension ResearchImportPlan {
     /// Version history:
     ///   1.0 — #1915 (L23): initial implementation
     ///   1.1 — L43: seven cases of version 8, one for each property L43 stores
+    ///   1.2 — L48: two more of version 8, for the page's two choices a collection keeps
     public enum Fields: String, CaseIterable, Codable, Sendable {
         /// A note's formatting, `richText` (version 7).
         case noteFormatting
@@ -324,6 +325,10 @@ extension ResearchImportPlan {
         case sectionHeadnoteDefault
         /// A headnote's writer's name, `writerName` (version 8; L43).
         case headnoteWriter
+        /// Where a collection's exports break the page between documents, `documentBreak` (version 8; L48).
+        case collectionDocumentBreak
+        /// Whether a collection's Word file numbers its pages, `pageNumbersInWord` (version 8; L48).
+        case collectionWordPageNumbers
 
         /// The type the fields belong to.
         public var model: ModelType {
@@ -334,7 +339,8 @@ extension ResearchImportPlan {
             case .projectFocus: return .project
             case .searchCaptureProvenance: return .searchHistoryEntry
             case .summaryAuthorship: return .generatedSummary
-            case .collectionCitationStyle, .collectionOpening, .collectionWording, .collectionSeeAlso:
+            case .collectionCitationStyle, .collectionOpening, .collectionWording, .collectionSeeAlso,
+                 .collectionDocumentBreak, .collectionWordPageNumbers:
                 return .collection
             case .entryDateLine, .sectionHeadnoteDefault: return .collectionEntry
             case .headnoteWriter: return .generatedSummary
@@ -351,7 +357,8 @@ extension ResearchImportPlan {
             case .summaryAuthorship:
                 return 5
             case .collectionCitationStyle, .collectionOpening, .collectionWording, .collectionSeeAlso,
-                 .entryDateLine, .sectionHeadnoteDefault, .headnoteWriter:
+                 .entryDateLine, .sectionHeadnoteDefault, .headnoteWriter,
+                 .collectionDocumentBreak, .collectionWordPageNumbers:
                 return 8
             }
         }
@@ -1080,7 +1087,8 @@ extension CollectionExport: ResearchImportRecord {
     }
 
     /// From a file before version 7, the library's settings, and from one before version 8 the library's own
-    /// facts: its citation style, opening, wording and See also default (L43), which an older file cannot say.
+    /// facts: its citation style, opening, wording and See also default (L43), and its page break between documents
+    /// and its Word page numbers (L48), which an older file cannot say.
     /// The entries are always the library's: writing a collection never writes its entries.
     public func writtenForImport(over current: Self, fromFormatVersion version: Int) -> Self {
         var collection = self
@@ -1096,12 +1104,15 @@ extension CollectionExport: ResearchImportRecord {
 
     /// Takes the collection's own facts of `other`: the fields version 8 added
     /// (``ResearchImportPlan/Fields/collectionCitationStyle``, ``ResearchImportPlan/Fields/collectionOpening``,
-    /// ``ResearchImportPlan/Fields/collectionWording`` and ``ResearchImportPlan/Fields/collectionSeeAlso``).
+    /// ``ResearchImportPlan/Fields/collectionWording``, ``ResearchImportPlan/Fields/collectionSeeAlso``,
+    /// ``ResearchImportPlan/Fields/collectionDocumentBreak`` and ``ResearchImportPlan/Fields/collectionWordPageNumbers``).
     private mutating func takeFacts(of other: CollectionExport) {
         citationStyle = other.citationStyle
         opening = other.opening
         labelsJSON = other.labelsJSON
         defaultIncludeRelatedDocuments = other.defaultIncludeRelatedDocuments
+        documentBreak = other.documentBreak
+        pageNumbersInWord = other.pageNumbersInWord
     }
 
     /// Takes the front matter, composition and export settings of `other`: the fields version 7
@@ -1142,6 +1153,7 @@ extension CollectionExport: ResearchImportRecord {
         includeWordCloud = includeWordCloud ?? false
         defaultIncludeHeadnote = defaultIncludeHeadnote ?? false
         defaultIncludeRelatedDocuments = defaultIncludeRelatedDocuments ?? false
+        pageNumbersInWord = pageNumbersInWord ?? false
     }
 }
 

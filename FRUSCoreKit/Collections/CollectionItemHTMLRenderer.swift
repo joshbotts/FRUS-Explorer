@@ -123,6 +123,8 @@ import Foundation
 ///   1.19 — L36 (#2004): a document entered twice is two places. Its second entry's anchor is the first's
 ///          with `_2` (`anchorIds(forDocuments:)`), its third's `_3`, and so for its section, its contents
 ///          row and its notes' ids, which the anchor scopes; a document entered once keeps its anchor
+///   1.20 — L48: the printed page's breaks between documents follow the collection's choice
+///          (`printBreakCSS(for:)`), a stylesheet layer appended only where a choice is set
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -753,6 +755,9 @@ public struct CollectionItemHTMLRenderer {
         // configured; the export path interpolates an empty string here, keeping the
         // exported file byte-identical to the pre-preview output (v1.2).
         let previewStyles = isPreviewConfigured ? "\n" + Self.previewCSS : ""
+        // L48: where the printed page breaks between documents, appended ONLY when the collection chose; with no
+        // choice the page prints as 1.0's did, a new page after each document's text (`printCSS`).
+        let breakStyles = Self.printBreakCSS(for: options.documentBreak).map { "\n" + $0 } ?? ""
         return """
         <!DOCTYPE html>
         <html lang="en">
@@ -761,7 +766,7 @@ public struct CollectionItemHTMLRenderer {
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <title>\(title)</title>
           <style>
-            \(Self.embeddedCSS)\(frameStyles)\(headnoteStyles)\(excerptStyles)\(relatedStyles)\(generatedStyles)\(attributionStyles)\(previewStyles)
+            \(Self.embeddedCSS)\(frameStyles)\(headnoteStyles)\(excerptStyles)\(relatedStyles)\(generatedStyles)\(attributionStyles)\(previewStyles)\(breakStyles)
           </style>
         </head>
         <body>
@@ -1304,6 +1309,41 @@ public struct CollectionItemHTMLRenderer {
       section { break-inside: avoid; }
     }
     """
+
+    /// The printed page's breaks between documents (L48), by the collection's choice, appended after ``printCSS``,
+    /// whose break after each document's text they undo: `nil` for no choice, which leaves 1.0's printed page as it was
+    /// (J28).
+    ///
+    /// - **A new page for each:** a document's section begins a page, and so does whatever follows it, as the PDF prints
+    ///   them. A document's section is the one whose id is its anchor (`doc-…`, ``anchorIds(forDocuments:)``); the
+    ///   rule takes the element after it rather than a break after the section, which would leave a blank page after
+    ///   the last. A break where `nav`'s already falls is the same break, and adds no page.
+    /// - **Run on:** no break between documents; a short document is still kept whole by `printCSS`'s
+    ///   `section { break-inside: avoid; }`.
+    ///
+    /// - Parameter choice: The collection's choice.
+    /// - Returns: The rules, or `nil`.
+    static func printBreakCSS(for choice: CollectionDocumentBreak?) -> String? {
+        switch choice {
+        case nil:
+            return nil
+        case .newPage:
+            return """
+            /* ── Between documents, printed (L48): a new page for each ─────────────── */
+            @media print {
+              .frus-document { page-break-after: auto; break-after: auto; }
+              section[id^="doc-"], section[id^="doc-"] + * { break-before: page; }
+            }
+            """
+        case .runOn:
+            return """
+            /* ── Between documents, printed (L48): run on ───────────────────────────── */
+            @media print {
+              .frus-document { page-break-after: auto; break-after: auto; }
+            }
+            """
+        }
+    }
 
     // MARK: - Helpers
 

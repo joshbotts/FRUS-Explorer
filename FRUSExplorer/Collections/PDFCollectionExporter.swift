@@ -157,6 +157,11 @@ import ImageIO
 ///          whose note does not print is its number, and nothing where it printed none (#2007); a requested
 ///          headnote with nothing stored prints nothing (J10); and a summary prints under its label, *Summary*,
 ///          as the page and Word print it, where the PDF alone printed none
+///   1.29 — L48: the page. Its size is the device's paper, Letter or A4 (`options.paperSize`; Letter, 612 by 792
+///          points, until a device chooses), with the same one-inch margins (`PageGeometry`); and run on
+///          (`options.documentBreak`), a document begins where the item before it ends, in the flow the section
+///          headings and blocks share, its heading kept with the first lines of its text. A new page for each, or
+///          no choice, is 1.0's PDF
 final class PDFCollectionExporter: CollectionExporter {
 
     /// Custom attribute key carrying a highlight `CGColor` for a span of body text.
@@ -185,13 +190,31 @@ final class PDFCollectionExporter: CollectionExporter {
 
     // MARK: - Page geometry
 
-    private static let pageWidth:  CGFloat = 612
-    private static let pageHeight: CGFloat = 792
-    private static let margin:     CGFloat = 72
-    private static var contentWidth: CGFloat { pageWidth - margin * 2 }
-    private static var pageRect: CGRect {
-        CGRect(x: 0, y: 0, width: pageWidth, height: pageHeight)
+    /// A page's size and the margins every page keeps (L48): the export's paper, with the one-inch margins 1.0's
+    /// Letter page has always had.
+    struct PageGeometry {
+        /// The page's width, in points.
+        let width: CGFloat
+        /// The page's height, in points.
+        let height: CGFloat
+        /// The margin on every side, in points: one inch.
+        let margin: CGFloat = 72
+
+        /// The page for `paper`.
+        init(paper: CollectionPaperSize) {
+            width = CGFloat(paper.widthInPoints)
+            height = CGFloat(paper.heightInPoints)
+        }
+
+        /// The text column's width.
+        var contentWidth: CGFloat { width - margin * 2 }
+        /// The page, as a media box.
+        var rect: CGRect { CGRect(x: 0, y: 0, width: width, height: height) }
     }
+
+    /// The page the export being built is drawn on: the device's paper, else Letter, as 1.0 drew every PDF. Set at the
+    /// start of `buildPDF`.
+    private var page = PageGeometry(paper: .letter)
 
     // MARK: - Highlight Annotation State
 
@@ -247,14 +270,16 @@ final class PDFCollectionExporter: CollectionExporter {
         options: CollectionExportOptions,
         wordCloud: CGImage? = nil
     ) throws -> Data {
+        // L48: the device's paper, else Letter, as every PDF was until a device chose.
+        page = PageGeometry(paper: options.paperSize ?? .letter)
         let mutableData = NSMutableData()
-        var mediaBox = Self.pageRect
+        var mediaBox = page.rect
         guard let consumer = CGDataConsumer(data: mutableData as CFMutableData),
               let ctx = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else {
             throw ExportError.renderingFailed
         }
 
-        let H = Self.pageHeight, M = Self.margin, cw = Self.contentWidth
+        let H = page.height, M = page.margin, cw = page.contentWidth
         var pageNumber = 1
 
         // The export's plan (L34): the contents rows and each document's lines, decided once for the three
@@ -484,8 +509,17 @@ final class PDFCollectionExporter: CollectionExporter {
             flowY -= 8
         }
 
+        // L48: run on, a document begins where the item before it ends, in the flow; otherwise on a page of its own,
+        // and what follows it on another, as 1.0 drew every document.
+        let runsOn = options.documentBreak == .runOn
         for planned in plan.items {
             switch planned.item {
+            case .document(let doc) where runsOn:
+                if let documentPlan = planned.document {
+                    if !flowOpen { beginFlow() }
+                    flowY = drawDocumentSection(ctx: ctx, doc: doc, plan: documentPlan, pageNumber: &pageNumber,
+                                                runningOnFrom: flowY)
+                }
             case .document(let doc):
                 endFlow()   // documents always start on a fresh page
                 if let documentPlan = planned.document {
@@ -555,8 +589,8 @@ final class PDFCollectionExporter: CollectionExporter {
     /// A raw Core Graphics PDF context has a bottom-left origin and draws images
     /// upright, so no flip transform is needed.
     private func drawWordCloudPage(ctx: CGContext, image: CGImage) {
-        let page = Self.pageRect
-        let available = page.insetBy(dx: Self.margin, dy: Self.margin)
+        let page = self.page.rect
+        let available = page.insetBy(dx: self.page.margin, dy: self.page.margin)
         let imageAspect = CGFloat(image.width) / CGFloat(image.height)
         var width = available.width
         var height = width / imageAspect
@@ -586,8 +620,8 @@ final class PDFCollectionExporter: CollectionExporter {
         contentsHeading: String,
         pageNumber: inout Int
     ) {
-        let H = Self.pageHeight
-        let M = Self.margin, cw = Self.contentWidth
+        let H = page.height
+        let M = page.margin, cw = page.contentWidth
 
         var y = H - M - 40
 
@@ -697,44 +731,92 @@ final class PDFCollectionExporter: CollectionExporter {
     /// this build; it is there so that L60's tagged PDF can mark each line by its role.
     static let planRoleKey = NSAttributedString.Key("FRUSCollectionPlanRole")
 
+    /// The room run on keeps under a document's heading and rule for the first lines of its text (L48): three lines of
+    /// the body's 10-point type. A document whose heading and those lines do not fit where the item before it ended
+    /// begins on the next page, so that no heading is left at a page's foot apart from its text, as Word keeps the same
+    /// lines with what follows (J16).
+    static let runOnTextRoom: CGFloat = 40
+
+    /// The space run on leaves between a document and the item before it, unless the document begins a page (L48).
+    static let runOnGap: CGFloat = 24
+
     /// Draws one document from its plan (L34): the lines above its text at the head of a fresh page, each
     /// drawn as its own run, then the rest of its lines as one flow that runs on over as many pages as it
     /// needs, in the plan's order. The source note follows the text and prints whole, where 1.0 drew it as one
     /// line above the text and cut it there; a research note flows under its document, where 1.0 gave each
     /// note a page of its own and cut a note longer than the page (the design's §3.8).
+    ///
+    /// **Run on** (L48; `runningOnFrom`): the document begins on the open page where the item before it ended, below
+    /// ``runOnGap``, or at the head of the next page where its heading, its rule and ``runOnTextRoom`` do not fit, and
+    /// its last page is left open for what follows. Otherwise it begins a page of its own and ends its last, as 1.0
+    /// drew every document.
+    ///
+    /// - Parameter startY: Run on, the y on the open page where the item before the document ended; `nil` for a page
+    ///   of its own.
+    /// - Returns: Run on, the y the document's last line ends at, where the next item may begin; otherwise the y the
+    ///   drawing stopped at, its page closed.
+    @discardableResult
     private func drawDocumentSection(
         ctx: CGContext,
         doc: CollectionExportDocument,
         plan: CollectionDocumentPlan,
-        pageNumber: inout Int
-    ) {
-        let H = Self.pageHeight, M = Self.margin, cw = Self.contentWidth
+        pageNumber: inout Int,
+        runningOnFrom startY: CGFloat? = nil
+    ) -> CGFloat {
+        let H = page.height, M = page.margin, cw = page.contentWidth
 
-        // ── First page of document ──────────────────────────────────────────
-        ctx.beginPDFPage(nil)
-        var y = H - M
+        /// Ends the page, with its folio, and begins the next.
+        func newPage() {
+            drawPageNumber(ctx: ctx, number: pageNumber)
+            ctx.endPDFPage()
+            pageNumber += 1
+            ctx.beginPDFPage(nil)
+        }
 
         // The lines above the text: a title of the author's or the citation at the heading's size, the
         // citation as a smaller line under a title or above the volume's heading, and the address.
         let headRoles: Set<CollectionDocumentPlan.Role> = [.title, .titleDateLine, .citation, .address]
-        for line in plan.lines where headRoles.contains(line.role) {
-            let attr: NSMutableAttributedString
-            switch line.role {
-            case .address:
-                attr = NSMutableAttributedString(string: line.text, attributes: makeAttrs(fontSize: 8, bold: false, gray: 0.45))
-            case .titleDateLine:
-                // The author's date line under their title (L43), as the volume's dateline is drawn.
-                attr = NSMutableAttributedString(string: line.text,
-                                                 attributes: makeStyledAttrs(fontSize: 10, bold: false, italic: true, gray: 0))
-            default:
-                attr = NSMutableAttributedString(attributedString: line.headingLevel != nil
-                    ? noteAttributedString(line.text, fontSize: 13, gray: 0.0, bold: true)
-                    : noteAttributedString(line.text, fontSize: 9.5, gray: 0.2))
+        let head: [(attr: NSAttributedString, height: CGFloat, spaceAfter: CGFloat)] = plan.lines
+            .filter { headRoles.contains($0.role) }
+            .map { line in
+                let attr: NSMutableAttributedString
+                switch line.role {
+                case .address:
+                    attr = NSMutableAttributedString(string: line.text, attributes: makeAttrs(fontSize: 8, bold: false, gray: 0.45))
+                case .titleDateLine:
+                    // The author's date line under their title (L43), as the volume's dateline is drawn.
+                    attr = NSMutableAttributedString(string: line.text,
+                                                     attributes: makeStyledAttrs(fontSize: 10, bold: false, italic: true, gray: 0))
+                default:
+                    attr = NSMutableAttributedString(attributedString: line.headingLevel != nil
+                        ? noteAttributedString(line.text, fontSize: 13, gray: 0.0, bold: true)
+                        : noteAttributedString(line.text, fontSize: 9.5, gray: 0.2))
+                }
+                attr.addAttribute(Self.planRoleKey, value: line.role.rawValue, range: NSRange(location: 0, length: attr.length))
+                return (attr, measureHeight(attr, width: cw), line.role == .address ? 6 : 4)
             }
-            attr.addAttribute(Self.planRoleKey, value: line.role.rawValue, range: NSRange(location: 0, length: attr.length))
-            let h = measureHeight(attr, width: cw)
-            draw(attr, in: ctx, rect: CGRect(x: M, y: y - h, width: cw, height: h))
-            y -= h + (line.role == .address ? 6 : 4)
+
+        // ── First page of document ──────────────────────────────────────────
+        var y: CGFloat
+        if let startY {
+            // Run on (L48): below the item before, unless the page is fresh, or on the next page where the heading,
+            // its rule and the text's first lines do not fit.
+            let gap: CGFloat = startY >= H - M - 1 ? 0 : Self.runOnGap
+            let headHeight = head.reduce(0) { $0 + $1.height + $1.spaceAfter } + 12
+            if startY - gap - headHeight - Self.runOnTextRoom < M + 20 {
+                newPage()
+                y = H - M
+            } else {
+                y = startY - gap
+            }
+        } else {
+            ctx.beginPDFPage(nil)
+            y = H - M
+        }
+
+        for line in head {
+            draw(line.attr, in: ctx, rect: CGRect(x: M, y: y - line.height, width: cw, height: line.height))
+            y -= line.height + line.spaceAfter
         }
 
         drawHRule(ctx: ctx, y: y, gray: 0.6, thickness: 0.3)
@@ -824,14 +906,18 @@ final class PDFCollectionExporter: CollectionExporter {
             var charOffset = 0
             let totalChars = composedBody.length
 
+            /// Run on (L48): where the text drawn in the frame just laid ends, the frame's top at `y`.
+            func endOfDrawnText(from start: Int, length: Int, height availH: CGFloat) -> CGFloat {
+                let used = CTFramesetterSuggestFrameSizeWithConstraints(
+                    framesetter, CFRangeMake(start, length), nil, CGSize(width: cw, height: availH), nil)
+                return y - ceil(used.height)
+            }
+
             while charOffset < totalChars {
                 let availH = y - (M + 20)
                 if availH < 20 {
                     // No room on this page — start a new one
-                    drawPageNumber(ctx: ctx, number: pageNumber)
-                    ctx.endPDFPage()
-                    pageNumber += 1
-                    ctx.beginPDFPage(nil)
+                    newPage()
                     y = H - M
                     continue
                 }
@@ -844,6 +930,7 @@ final class PDFCollectionExporter: CollectionExporter {
 
                 let visible = CTFrameGetVisibleStringRange(frame)
                 if visible.length == 0 { break }
+                let chunkStart = charOffset
                 charOffset += visible.length
 
                 if charOffset < totalChars {
@@ -855,24 +942,26 @@ final class PDFCollectionExporter: CollectionExporter {
                     let remainder = (composedBody.string as NSString).substring(from: charOffset)
                     if remainder.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         charOffset = totalChars
-                        y = M + 20
+                        y = startY == nil ? M + 20
+                            : endOfDrawnText(from: chunkStart, length: visible.length, height: availH)
                     } else {
                         // Text overflowed — new page
-                        drawPageNumber(ctx: ctx, number: pageNumber)
-                        ctx.endPDFPage()
-                        pageNumber += 1
-                        ctx.beginPDFPage(nil)
+                        newPage()
                         y = H - M
                     }
                 } else {
-                    y = M + 20
+                    y = startY == nil ? M + 20
+                        : endOfDrawnText(from: chunkStart, length: visible.length, height: availH)
                 }
             }
         }
 
+        // Run on (L48): the last page stays open for what follows.
+        guard startY == nil else { return y }
         drawPageNumber(ctx: ctx, number: pageNumber)
         ctx.endPDFPage()
         pageNumber += 1
+        return y
     }
 
     // MARK: - Headnote (Authoring Phase 5)
@@ -1160,20 +1249,22 @@ final class PDFCollectionExporter: CollectionExporter {
 
     // MARK: - Figures (#1516)
 
-    /// The widest a figure's image prints: the page's text column.
-    private static var figureMaxWidth: CGFloat { contentWidth }
-
     /// The tallest a figure's image prints. A line taller than the text frame of an empty page
-    /// (`pageHeight` less both margins and the folio's 20 points: 628) can be laid out on no page,
-    /// and the body's page loop stops at a line it cannot place — losing everything after it.
+    /// (the page's height less both margins and the folio's 20 points: 628 on Letter, 677.89 on
+    /// A4) can be laid out on no page, and the body's page loop stops at a line it cannot place —
+    /// losing everything after it.
     private static let figureMaxHeight: CGFloat = 560
 
     /// The size an image of `pixelWidth` by `pixelHeight` prints at: two pixels to the point —
     /// the corpus's figures are scans, and at one pixel to the point a shipper's mark would fill
     /// its table cell's line — scaled down, keeping its shape, to fit the column and the page.
-    static func figureDisplaySize(pixelWidth: Int, pixelHeight: Int) -> CGSize {
+    ///
+    /// - Parameter maxWidth: The widest it prints, the page's text column: Letter's, 468 points,
+    ///   unless the export's paper gives another (L48; A4's is 451.28).
+    static func figureDisplaySize(pixelWidth: Int, pixelHeight: Int,
+                                  maxWidth: CGFloat = PageGeometry(paper: .letter).contentWidth) -> CGSize {
         var size = CGSize(width: CGFloat(pixelWidth) / 2, height: CGFloat(pixelHeight) / 2)
-        let scale = min(1, figureMaxWidth / max(size.width, 1), figureMaxHeight / max(size.height, 1))
+        let scale = min(1, maxWidth / max(size.width, 1), figureMaxHeight / max(size.height, 1))
         size.width *= scale
         size.height *= scale
         return size
@@ -1215,7 +1306,8 @@ final class PDFCollectionExporter: CollectionExporter {
               let source = CGImageSourceCreateWithData(data as CFData, nil),
               let decoded = CGImageSourceCreateImageAtIndex(source, 0, nil),
               let delegate = Self.figureRunDelegate(
-                size: Self.figureDisplaySize(pixelWidth: decoded.width, pixelHeight: decoded.height)) else {
+                size: Self.figureDisplaySize(pixelWidth: decoded.width, pixelHeight: decoded.height,
+                                             maxWidth: page.contentWidth)) else {
             return NSAttributedString(string: FigureBlock.missingImageLabel,
                                       attributes: makeAttrs(fontSize: fontSize - 1, bold: false, gray: 0.4))
         }
@@ -1223,7 +1315,8 @@ final class PDFCollectionExporter: CollectionExporter {
         attrs[NSAttributedString.Key(kCTRunDelegateAttributeName as String)] = delegate
         attrs[Self.figureImageAttrKey] = FigureImageBox(
             image: decoded,
-            size: Self.figureDisplaySize(pixelWidth: decoded.width, pixelHeight: decoded.height))
+            size: Self.figureDisplaySize(pixelWidth: decoded.width, pixelHeight: decoded.height,
+                                         maxWidth: page.contentWidth))
         // U+FFFC, the object replacement character: one glyph for the delegate to size.
         return NSAttributedString(string: "\u{FFFC}", attributes: attrs)
     }
@@ -1712,7 +1805,7 @@ final class PDFCollectionExporter: CollectionExporter {
     }
 
     private func drawHRule(ctx: CGContext, y: CGFloat, gray: CGFloat, thickness: CGFloat) {
-        let M = Self.margin, W = Self.pageWidth
+        let M = page.margin, W = page.width
         ctx.setStrokeColor(CGColor(gray: gray, alpha: 1))
         ctx.setLineWidth(thickness)
         ctx.move(to: CGPoint(x: M, y: y))
@@ -1721,7 +1814,7 @@ final class PDFCollectionExporter: CollectionExporter {
     }
 
     private func drawPageNumber(ctx: CGContext, number: Int) {
-        let W = Self.pageWidth, M = Self.margin
+        let W = page.width, M = page.margin
         draw("\(number)", in: ctx,
              rect: CGRect(x: W / 2 - 20, y: M / 2 - 8, width: 40, height: 14),
              fontSize: 10, bold: false, gray: 0.5)

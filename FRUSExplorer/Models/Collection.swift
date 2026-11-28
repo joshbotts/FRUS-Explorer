@@ -277,6 +277,27 @@ import SwiftData
         didSet { lastModified = .now }
     }
 
+    // MARK: - The page (L48)
+
+    /// Where the collection's exports break the page between documents, a `CollectionDocumentBreak` raw value:
+    /// `"newPage"`, each document on a new page, or `"runOn"` (L48; the Collections design's §8.1, candidate 7). `nil`,
+    /// which every collection made before L48 holds, reads as each format's own, as 1.0 prints: the PDF a new page for
+    /// each document, the printed web page a new page after each document's text, Word none (J28). A value this build
+    /// does not know, a later build's, reads as `nil` too.
+    ///
+    /// The collection's, not the device's (the owner's answer of 2026-11-27, "Split by who it follows"), so it syncs and
+    /// travels in the collection's file. The page's third choice, its paper, is the device's
+    /// (`CollectionPaperSizeMemory`). Like L43's facts, a build that knows the field sends it with every save.
+    var documentBreak: String? {
+        didSet { lastModified = .now }
+    }
+
+    /// Whether the collection's Word file numbers its pages, at the foot of each (L48). `false`, 1.0's, by default. The
+    /// PDF numbers every page whatever this says, and a printed web page's page numbers are the browser's.
+    var pageNumbersInWord: Bool = false {
+        didSet { lastModified = .now }
+    }
+
     /// A plain-language sentence of what this collection's settings export (Composer redesign 5), e.g. "Exports an AI
     /// summary of each document, with headnotes, your notes, and footnotes.": the *collection defaults*, which a document's
     /// override can differ from. It captions the iPhone editor's Collection settings row where no template matches; until
@@ -920,6 +941,10 @@ extension Collection {
         copy.labelsJSON = labelsJSON
         copy.defaultIncludeRelatedDocuments = defaultIncludeRelatedDocuments
 
+        // The page's two choices the collection keeps (L48)
+        copy.documentBreak = documentBreak
+        copy.pageNumbersInWord = pageNumbersInWord
+
         context.insert(copy)
 
         // Deep-copy every entry in order, preserving all per-entry overrides.
@@ -1253,7 +1278,9 @@ extension CollectionExport {
             citationStyle: collection.citationStyle,
             opening: collection.opening,
             labelsJSON: collection.labelsJSON,
-            defaultIncludeRelatedDocuments: collection.defaultIncludeRelatedDocuments
+            defaultIncludeRelatedDocuments: collection.defaultIncludeRelatedDocuments,
+            documentBreak: collection.documentBreak,
+            pageNumbersInWord: collection.pageNumbersInWord
         )
     }
 
