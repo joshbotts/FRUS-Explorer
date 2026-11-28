@@ -5966,3 +5966,31 @@ Row L53 of the plan of record from 2026-11-25 (the Collections design's A3, *Unp
 - The plan: decisions 249 to 252, L53's record, §1c's row, §4.
 - The counts L52 left in L48's files: Wording's labels thirteen (`CollectionCompositionRows.swift`, where "the eleven fields" was stale since L51) and the blocks' titles eight (`Collection.swift`), each a comment within its line.
 - FRUS Explorer Light: the kit's public API gains the block type and its label, two enum cases a host's exhaustive switch meets; the block lists files for a host whose blocks' source conforms to the packet's refinement, which the assembly's own does over the host's pipeline, so a host that passes one gets the block with nothing more to write.
+
+## Session 2026-11-28 — L54, three of 1.0's blocks changed: Sources & Archives by file class, the Bibliography by volume, the Chronology by administration
+
+Row L54 of the plan of record from 2026-11-25 (the Collections design's A8, A10 and A11; decision 171, with no switch), started by "Development session orchestration" on `claude/l54-three-blocks-changed-7d9723`, held until its "L54: go", and built on L53's ready commit `923cbe78` (`claude/l53-archival-files-cited-840102`, on `v2` `66275f38`), L53 not yet merged.
+
+**Shown first** (decision 183)
+- `ThreeBlocksGapTests`, committed alone (`bd749edf`), over seven documents of `frus1945v05` (d173 to d176) and `frus1946v06` (d470, d473, d475), their TEI trimmed with the page breaks around them and indexed by the kit's pipeline. On the base, from a detached worktree (16:40 to 16:42 New York): 3 tests in 1 suite, all failed at their defects, 8 issues. 1.0's code printed seven unheaded Chronology rows, five central-file groups for six documents in three classes, and seven Bibliography entries of some 250 characters differing in their last number.
+
+**What it built**
+- **Sources & Archives by file class** (decisions 253 and 254): a central file grouped by the class the index stores (`document_sources.decimal_class`, the one read added in `IndexingPipeline.swift`) and, for a decimal class, by the classification its year was filed under, since the Department renumbered its classes on 1 January 1950 (J47); the class in words from the two label tables; the Central Foreign Policy File as one entry; a class-less central file by its number (d470's `811.20200(D)`, which the class reader refuses, so its class is empty in the index as Wave 6 prep found); each document's row naming its own file number; and a scan of a Numerical File roll or a digitized range on the document's row, with the caveat of its route.
+- **The Bibliography by volume** (decision 255): each volume once in the collection's style, `CitationFormatter.formatVolume(_:)`, new (Chicago's and Turabian's the CMOS FAQ's bibliography entry, the desk check's volume entry; History at State's its citation with no document), linked to its page; its documents under it by number in the style's words and the pages each is printed on (`PageRangeStore.printedPages(forDocuments:inVolume:)`, new).
+- **The Chronology by administration** (decision 256): a heading for each president where there is more than one, by the first day of each date; a day the presidency changed under a heading of its own between the two (J48: `frus1945v05` d174, sent at 2 p.m. on 12 April 1945, was Roosevelt's, where `administrations.json`'s half-open terms would give it to Truman); the days before 4 March 1861 under their own; a line saying so. The headings are rows over indented rows, as the undated group's, so no exporter changed.
+- **The reads** (J35): five on the blocks' data source and two on the host's, each with a default; `ArchivalIndexes` carries the label tables and scans, which the app passes for a collection alone (`bundledForCollections`). No index version: a read changes, and nothing stored.
+
+**Tests**
+- Kit (compiled twice): `ThreeBlocksGapTests` (3), `ThreeBlocksTests` (9), `VolumeEntryTests` (5); `CollectionResolutionTests`' pin re-taken with its reason; L43's, L49's and the smart collection's Bibliography assertions and L53's gap test brought to the new rows, each with its reason.
+- App: `CollectionTests`' Bibliography block test, the volume's entry through the data source.
+
+**Checked on the branch**
+- `swift build --target FRUSCoreKit`, no kit warning; `swift test --filter FRUSCoreKitTests` (16:42 to 16:45 New York): 3,444 tests in 410 suites, all passed.
+- TODO: the landing set, at the orchestrator's word.
+
+**The rest**
+- Manuals: the three blocks in both lists of the blocks.
+- EditableContent: a section of its own, fourteen blocks; 74 ranges re-pointed, in the Amendment Log; the README's count (466, 282 KB).
+- The Agentic Analysis Guide: §15.1a's table (1.56). `Planning/FRUSCoreKit-Runbook.md`: L54's paragraph.
+- The plan: decisions 253 to 256 (provisional; renumbered at the head after L59's and L53's), L54's record, §1c's row, §4, and §5's *Found by L54*.
+- FRUS Explorer Light: `CitationFormatter` gains a requirement with no default, `formatVolume(_:)`; the blocks' and the host's data sources gain reads with defaults; `ArchivalIndexes`, `DocumentArchivalSource` and `SourceRecord` gain fields with defaults; `CollectionGeneratedBlocks.ArchivalScan` and `PageRangeStore.printedPages(forDocuments:inVolume:)` are new. A host that passes nothing new prints the Bibliography by volume, an unheaded Chronology and its central files by class without words.
