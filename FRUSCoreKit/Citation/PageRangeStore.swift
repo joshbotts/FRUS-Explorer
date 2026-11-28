@@ -46,6 +46,8 @@ private let SQLITE_TRANSIENT_PRS = unsafeBitCast(-1, to: sqlite3_destructor_type
 /// - ``printedPages(forDocument:inVolume:)`` — the pages a document may be printed on, which
 ///   Citation Lookup checks a cited page against. It reads the whole volume, because whether the
 ///   volume numbers its pages per document decides whether a document's start places it.
+///   ``printedPages(forDocuments:inVolume:)`` answers it for several documents from one read (L54), which a
+///   collection's Bibliography prints under its volume's entry.
 /// - ``document(forPage:inVolume:citing:)`` — the one document a page link opens: of several, the one
 ///   its footnote names (#1509), through the tie-break the indexer stores the link's edge by.
 /// - ``divisions(startingOn:inVolume:)`` — the divisions that begin on a page (`division_start_pages`,
@@ -105,6 +107,8 @@ private let SQLITE_TRANSIENT_PRS = unsafeBitCast(-1, to: sqlite3_destructor_type
 ///          ``document(forRomanPage:inVolume:)``, which `PageLink` asks where a page names no
 ///          document, on this read-only connection rather than the indexing pipeline's, which a
 ///          tap would wait behind while it indexes
+///   1.12 — L54: ``printedPages(forDocuments:inVolume:)``, the pages of several documents from one read of
+///          their volume, which a collection's Bibliography prints under its volume's entry
 public actor PageRangeStore {
 
     // MARK: - State
@@ -254,6 +258,26 @@ public actor PageRangeStore {
             print("[PageRangeStore] \(volumeId)/\(documentId) has no arabic page the index can place it on")
             #endif
             return nil
+        }
+        return pages
+    }
+
+    /// The pages each of `documentIds` of `volumeId` may be printed on (L54): ``printedPages(forDocument:inVolume:)`` for
+    /// each, from one read of the volume's rows, which a collection's Bibliography prints under its volume's entry. A
+    /// document the index cannot place is absent.
+    ///
+    /// - Parameters:
+    ///   - documentIds: The documents, any number, duplicates allowed.
+    ///   - volumeId: Their volume.
+    /// - Returns: The pages, keyed by document id.
+    public func printedPages(forDocuments documentIds: [String], inVolume volumeId: String) -> [String: ClosedRange<Int>] {
+        let wanted = Set(documentIds)
+        guard !wanted.isEmpty else { return [:] }
+        var pages: [String: ClosedRange<Int>] = [:]
+        // The first of a document's entries, as ``printedPages(forDocument:inVolume:)`` reads it.
+        for document in volumePages(volumeId) where wanted.contains(document.documentId)
+            && pages[document.documentId] == nil {
+            if let possible = document.possiblePages { pages[document.documentId] = possible }
         }
         return pages
     }

@@ -562,10 +562,26 @@ class CollectionContentResolver {
 
         var personMentionStore: PersonMentionStore? { resolver.appState.personMentionStore }
 
-        var archivalIndexes: ArchivalIndexes { .bundled }
+        /// The bundled archival indexes, with the class label tables and the scans Sources & Archives reads (L54).
+        var archivalIndexes: ArchivalIndexes { .bundledForCollections }
 
         /// The bundled annotations file (L50), which the blocks' line of coverage reads.
         var volumeAnnotations: VolumeAnnotationsIndex? { VolumeAnnotationsStore.shared }
+
+        /// The pages each document is printed on (L54), from the reader's page store, by volume; none before the index
+        /// is open.
+        func printedPages(for documents: [(volumeId: String, documentId: String)]) async -> [String: ClosedRange<Int>] {
+            guard let store = resolver.appState.pageRangeStore else { return [:] }
+            var pages: [String: ClosedRange<Int>] = [:]
+            for (volumeId, members) in Dictionary(grouping: documents, by: \.volumeId) {
+                let found = await store.printedPages(forDocuments: members.map(\.documentId), inVolume: volumeId)
+                for (documentId, range) in found { pages["\(volumeId)/\(documentId)"] = range }
+            }
+            return pages
+        }
+
+        /// The bundled administrations (L54), which the Chronology heads its documents by.
+        var administrationProfiles: AdministrationProfilesIndex? { resolver.appState.administrationProfilesStore.index }
 
         func highlights(volumeId: String, documentId: String) -> [DocumentHighlightExport] {
             let all = (try? resolver.modelContext.fetch(FetchDescriptor<DocumentHighlight>())) ?? []

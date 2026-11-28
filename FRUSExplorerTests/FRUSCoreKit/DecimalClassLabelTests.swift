@@ -551,7 +551,14 @@ struct DecimalClassLabelTests {
         // So the warning this assertion carried is now realised on purpose rather than avoided,
         // and the mitigation is that the class lens says which scoping it used in its own caption.
         // A THIRD caller still fails here, which is the point: the exception is named, not opened.
-        #expect(callers.sorted() == ["ArchivalCollectionsData.swift", "ArchivesClassAxis.swift"], """
+        //
+        // THE THIRD, NAMED (L54): `CollectionGeneratedBlocks.classReading`, Sources & Archives' class in words in a
+        // collection's export. It glosses a key over the years ITS GROUP'S DOCUMENTS were filed in, which is the citing
+        // volumes' scoping at a document's grain, and a decimal group never crosses the renumbering of 1950, since the
+        // block groups a class by the classification its year was filed under and prints that classification beside
+        // the reading. It is in the kit's block, not a view, so every export format prints the same words.
+        #expect(callers.sorted() == ["ArchivalCollectionsData.swift", "ArchivesClassAxis.swift",
+                                     "CollectionGeneratedBlocks.swift"], """
             The table is looked up in \(callers.sorted()). Attached in a view instead, every other \
             surface — the CSV especially — would still ship bare numbers, and an unnamed second \
             call site could scope the lookup differently from the first without saying so.
