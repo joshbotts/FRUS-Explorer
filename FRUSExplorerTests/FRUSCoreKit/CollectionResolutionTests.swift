@@ -3148,7 +3148,7 @@ struct TermsBlockSource: CollectionGeneratedBlockDataSource {
 // MARK: - L53: Archival Files Cited, shown first
 
 /// L53's defect, shown first (decision 183): **no export lists the archival files the documents' footnotes cite** (the
-/// Collections design's A3, titled *Archival Files Cited* by decisions 196 and 249). The index stores each pointer a note
+/// Collections design's A3, titled *Archival Files Cited* by decisions 196 and 253). The index stores each pointer a note
 /// makes to an unprinted file (`external_citations`), Source Explorer shows a document's as *Unprinted Material*, and no
 /// block of a collection reads them: the one archival list, *Sources & Archives*, names where each document was printed
 /// from, never what its notes point to.
@@ -3280,7 +3280,7 @@ final class ArchivalFilesFixtureSource: CollectionContentDataSource {
 
 // MARK: - L53: Archival Files Cited
 
-/// *Archival Files Cited* (L53; the Collections design's A3, decisions 191, 196 and 249 to 252): the block over its data
+/// *Archival Files Cited* (L53; the Collections design's A3, decisions 191, 196 and 253 to 256): the block over its data
 /// source (the files, their order and labels, the rows under each, what a clause gives and what it does not), the source
 /// the block reads it through (the Archives Visit packet's refinement, J35), its line, and the block through the assembly
 /// over an index, whatever the collection prints. The pointers are the index's own rows at version 76, read from a full
