@@ -1151,9 +1151,14 @@ under the editor's bar and requires the Persons Index's row's value to be the li
 this collection's one volume, so no one is listed.*), its label naming the block, and Sources & Archives' row to have
 none; then opens step 2 and requires the Persons Index's tick to speak, label then value, *Persons Index*, the line and
 *1*, and after a tap *0*, the line still said, and Sources & Archives' tick its name and *1* alone. The iPhone pushes
-Collection settings and step 2 in the editor's stack, the iPad step 2 in the settings sheet's own stack. **On the code
-before L50** the row has no value and the tick's label is the block's name alone, so it fails at the row. **On L50's
-code:** (figures to follow).
+Collection settings and step 2 in the editor's stack, the iPad step 2 in the settings sheet's own stack. It goes back to
+the top of the editor before it opens the settings, since on the iPhone the reveal scrolls the settings row out of view,
+and it unticks at the switch, at the row's trailing end: a tap at the centre of a form's switch row falls on its label,
+which is long here, and toggles nothing (the first run, on both devices). **On the code before L50** the row has no value
+and the tick's label is the block's name alone, so it would fail at the row: read from the code, with no control run.
+**On L50's code** (`9f948e20`, 2026-11-28): 1 of 1 on the iPhone 17 (310 s) and on the iPad Pro 13-inch (M5) (297 s),
+the tick read on each as *Persons Index, The editors did not tag people in this collection's one volume, so no one is
+listed.*, value 1 (its `[L50 tick]` line).
 
 ```bash
 xcodebuild test \

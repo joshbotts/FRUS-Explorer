@@ -5748,7 +5748,11 @@ Row L50 of the plan of record from 2026-11-25 (the Collections design's §8.2, A
 - UI: `CollectionCoverageLineTests`, with Run 1's collection seeded (`FRUS_UI_TEST_SEED_PROJECT=coverage`), on the iPhone 17 and the iPad Pro 13-inch (M5).
 
 **Checked on the branch**
-(figures to follow)
+Each one `Scripts/heavy.sh` job through the orchestrator's side-row loop, this worktree's own build folders, the shared iPhone 17 and iPad Pro 13-inch (M5) under iOS 27.0:
+- The gap, on `0ae60e44`: 5 tests in 1 suite, the four pages failed at their sentences, the file's facts passed.
+- On `ec5ee64c`: `swift build --target FRUSCoreKit`; `swift test`, 39 runs and 5,444 tests, all passed (the run before, on `0a62ee2b`, stopped at an expectation's comment of two joined strings, which Swift Testing's `Comment` refuses).
+- On `ec5ee64c`, one call: build-for-testing from an empty build folder, the two known residues and no source warning; the unit target (`-only-testing:FRUSExplorerTests`, the app removed first, the TEI mirror set), 8,607 tests, 8,588 passed, 17 skipped, the one expected failure, and one failure, `EditableContentKeyTests`' ranges, a block of three keys the re-point script had not read; `CollectionTemplateStepsTests`, 3 passed on each device, and `CollectionCoverageLineTests`, which failed on each after its rows' checks, on the iPhone at the settings row the reveal had scrolled away and on the iPad at an untick tapped on the label, the tick reading its line with its name and value 1; the `FRUSExplorerMac` build, the two known residues; `Scripts/check_repo_hygiene.py`, six checks passed.
+- On `9f948e20`, with the range re-pointed and the suite fixed: `EditableContentKeyTests`, 21 passed; `CollectionCoverageLineTests`, 1 of 1 on the iPhone (310 s) and on the iPad (297 s).
 
 **The rest**
 - Manuals: both say what a block can fill, after the blocks' list, and that the line is under the two blocks' ticks in step 2.
