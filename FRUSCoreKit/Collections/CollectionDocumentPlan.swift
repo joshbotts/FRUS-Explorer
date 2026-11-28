@@ -242,6 +242,8 @@ public struct CollectionContentsRow: Sendable, Equatable {
 ///          `volumeHeadingLeads` is the collection's own
 ///   1.2 — L58: a headnote's caption names its writer (`CollectionAIAttribution.headnoteLabel(writer:label:)`,
 ///          decision 194), where it was worded for the device's user
+///   1.3 — L52: ``printedParts(bodyDepth:opening:includesFootnotes:includesSourceNote:)``, the parts of a document the
+///          plan prints, by its settings alone, which *Abbreviations & Terms* keeps a term by (decision 188)
 public struct CollectionDocumentPlan: Sendable, Equatable {
 
     /// The words that mark where the volume's begin, under a title of the author's (decision 154). They
@@ -488,6 +490,39 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
         // Before 1955: the labelled line is the copy kept, and the unlabelled one goes with what it calls.
         let leftOut = sourceKeys.union(model.keysCited(inNotes: sourceKeys))
         return (FootnotePrinting(printedKeys: Set(model.footnoteKeys).subtracting(leftOut)), true)
+    }
+
+    // MARK: What prints of the volume's document
+
+    /// The parts of a document a plan prints (L52; decision 188), from its settings alone: what *Abbreviations & Terms*
+    /// keeps a term by. Read from the settings, never from the parse, so a preview whose volume is not on the device,
+    /// which shows the citation's card, lists what its export prints.
+    ///
+    /// - **At full depth,** the text and its heading; with the footnotes, the footnotes and the source note, which prints
+    ///   among them whatever *Source note* says (``footnotePrinting(model:includeFootnotes:sourceLinePrints:)``).
+    /// - **At another depth,** the volume's heading where it prints as a line of its own: under a title of the author's,
+    ///   or where it leads (``Opening``). A citation that names the heading, as a Chicago note does, is the app's naming of
+    ///   the document, not its heading.
+    /// - **At any depth,** the source note where *Source note* is on, as the *Source:* line.
+    /// - **Never** what a document names on its `@ana`, which no export prints (``TermMentionParts/annotation``).
+    ///
+    /// - Parameters:
+    ///   - bodyDepth: The document's depth, as the cascade resolves it.
+    ///   - opening: How it opens: ``Opening/title`` under a title of the author's.
+    ///   - includesFootnotes: Whether its footnotes print.
+    ///   - includesSourceNote: Whether its *Source note* is on.
+    /// - Returns: The parts that print.
+    public static func printedParts(bodyDepth: CollectionBodyDepth, opening: Opening, includesFootnotes: Bool,
+                                    includesSourceNote: Bool) -> TermMentionParts {
+        var parts: TermMentionParts = []
+        if bodyDepth == .full {
+            parts.formUnion([.text, .heading])
+            if includesFootnotes { parts.formUnion([.footnote, .sourceNote]) }
+        } else if opening != .citation {
+            parts.insert(.heading)
+        }
+        if includesSourceNote { parts.insert(.sourceNote) }
+        return parts
     }
 
     // MARK: Words

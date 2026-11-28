@@ -263,7 +263,7 @@ import SwiftData
 
     /// The collection's own words for the labels its exports print over the author's material and the apparatus, as
     /// one JSON object from a label's name to its text (`CollectionWording`): *Contents*, *Headnote*, *Summary*,
-    /// *Research Note*, *See also* and the six blocks' titles (L43; the design's §5.2 and §7.3). `nil` reads as the
+    /// *Research Note*, *See also* and the seven blocks' titles (L43; the design's §5.2 and §7.3). `nil` reads as the
     /// app's words. It is read and written as a plain map, so a build that does not know a label's name carries it
     /// through an edit of another (`CollectionWording.updating(_:with:)`).
     var labelsJSON: String? {
