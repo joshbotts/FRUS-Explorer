@@ -5872,7 +5872,7 @@ Row L51 of the plan of record from 2026-11-25 (the Collections design's A4 and c
 
 ## Session 2026-11-28 — L52, *Abbreviations & Terms*: each term the collection's documents link where it prints them, in the volume's words; and in the web page a term and a name lead to their rows, or are plain text
 
-Row L52 of the plan of record from 2026-11-25 (the Collections design's A2; decisions 171, 172, 174, 188, 189 and 202), started by "Development session orchestration" on `claude/l52-abbreviations-terms-ab4652`, held until its "L52: go", and built on L51's PR head `5e07fa3d` (#2061, on `v2` at `44d0ade5`), L51 not yet merged. The block's title is the owner's answer from Wave 6 prep (`Wave6-prep-decisions.md` §8), recorded as decision 244; Run 3 of the same file, *Dept* in 1.0's exported web page, is what the gap shows. The row's three unasked choices are decisions 245 to 247, on the owner's list in §4.
+Row L52 of the plan of record from 2026-11-25 (the Collections design's A2; decisions 171, 172, 174, 188, 189 and 202), started by "Development session orchestration" on `claude/l52-abbreviations-terms-ab4652`, held until its "L52: go", and built on L51's PR head `5e07fa3d` (#2061, on `v2` at `44d0ade5`), L51 not yet merged; when it merged as `27d07903`, `v2` was taken in (`3d876adb`), which changed no file. The block's title is the owner's answer from Wave 6 prep (`Wave6-prep-decisions.md` §8), recorded as decision 245; Run 3 of the same file, *Dept* in 1.0's exported web page, is what the gap shows. The row's three unasked choices are decisions 246 to 248, on the owner's list in §4.
 
 **Shown first** (decision 183)
 - `AbbreviationsTermsGapTests`, committed alone (`8518f8db`), on Run 3's page, d475 of `frus1946v06`, over the index's own rows at version 76: no block lists d475's terms with the volume's definitions; *Dept* is a `frusexplorer://gloss/t_Dept1` link that names no volume, with the block and without it (decision 174); Bundy's Persons Index row has no anchor and his name is a `frusexplorer://person/` link (decision 202); and *Kennan*, a name the editors did not tag, a link to `#` (A11Y-10).
@@ -5889,12 +5889,13 @@ Row L52 of the plan of record from 2026-11-25 (the Collections design's A2; deci
 
 **Checked on the branch**
 - The gap, on `8518f8db` (16:53 to 16:58 UTC), from a detached worktree: 3 tests in 1 suite, all failed at their defects (7 issues).
-- TODO
+- On the code before its commit (18:13 to 18:37 UTC; the first two jobs stopped by two errors in test files): `swift build --target FRUSCoreKit`, no kit warning; `swift test --filter` over L52's, L51's, L50's, the resolution, rendering-pin, serializer and reader-link suites, 198 tests in 20 suites, the two pages' pins the only failures, re-taken.
+- TODO: the pre-run.
 
 **The rest**
 - Manuals: the block in both lists of the blocks, in *What a block can fill* (241 volumes link no abbreviation), in step 2's ticks and their line, and *Wording*'s twelve labels; the web page's links in both *Export* sections.
 - EditableContent: a section of its own for the title and the row's nine strings; TODO ranges re-pointed, in the Amendment Log; the README's count.
 - The Agentic Analysis Guide: `abbreviations` in §15.1a's table (1.54). `Planning/FRUSCoreKit-Runbook.md`: L52's paragraph.
-- The plan: decisions 244 to 247, L52's record, §1c's row, §4.
+- The plan: decisions 245 to 248, L52's record, §1c's row, §4.
 - Left for the landing, in L48's files: the counts "ten labels" (`CollectionCompositionRows.swift`) and "the five blocks' titles" (`Collection.swift`), twelve and seven since L52.
 - FRUS Explorer Light: the kit's public API gains the block type and its label, `CollectionLinkTarget`, `CollectionGeneratedRow.linkTargets`, `FRUSRenderNodeHTMLSerializer.ReferenceLinks`, `CollectionItemHTMLRenderer.PlacesOnPage` and `placesOnPage(in:)`, `CollectionDocumentPlan.printedParts`, `CollectionContentAssembly.printedParts(over:collection:options:)`, `TermMentionParts.printedInFull`, the store's two reads, and the two data-source requirements, each defaulted; a host that passes a store over an index at version 76 gets the block with nothing more to write.
