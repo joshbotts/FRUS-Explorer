@@ -98,8 +98,9 @@ import SwiftData
 ///   1.17 — L45 (the Collections design's §5.3): `reveal`, a part of the document the Mac's preview pointed at, whose
 ///          control the column brings into view once it has loaded (`CollectionInspectorControl`); nothing moves focus
 ///   1.18 — L59 (the design's §8.1, item 13): the document's opening drawn in its settings, from its plan
-///          (`CollectionOpeningDrawing`); `onCloseColumn`, the iPad's settings column under a header of its own; `reveal`
-///          from the iPad's preview too
+///          (`CollectionOpeningDrawing`), under *Title override* and *Date line*, closed under its name until opened at an
+///          accessibility text size; `onCloseColumn`, the iPad's settings column under a header of its own; `reveal` from
+///          the iPad's preview too
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -177,6 +178,8 @@ struct CollectionEntryInspector: View {
     @Environment(AppState.self) private var appState
     /// Whether the scroll to a pointed part's control is made without motion (L45).
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The reader's text size, at an accessibility size of which the drawn opening is closed until opened (L59).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
@@ -193,6 +196,8 @@ struct CollectionEntryInspector: View {
     @State private var indexedHeader: String?
     /// The volume's dateline as the index stores it, beside ``indexedHeader``.
     @State private var indexedDateline: String?
+    /// Whether the drawn opening is open, at an accessibility text size, where it is closed until the reader opens it.
+    @State private var isOpeningShown = false
     /// The AI summary row's text, as the reader shows it (``GeneratedSummary/readerText``).
     @State private var summaryPreview: AttributedString?
     @State private var summaryPromptName: String?
@@ -358,7 +363,6 @@ struct CollectionEntryInspector: View {
 
     private var identitySection: some View {
         Section {
-            openingCard
             if let header, !header.isEmpty {
                 Text(header).font(.headline).textSelection(.enabled)
             }
@@ -395,6 +399,10 @@ struct CollectionEntryInspector: View {
             }
             .id(CollectionInspectorControl.title)
             dateLineField
+            // L59: the opening as it prints, under the two fields that change it, so that a title is typed at the top of
+            // the settings at every text size and shows at once beneath the field (HIG Typography: keep primary elements
+            // toward the top of a view even when the font size is very large). The second form drew it above them.
+            openingCard
         }
     }
 
@@ -434,27 +442,47 @@ struct CollectionEntryInspector: View {
     /// lines drawn from its plan (``CollectionOpeningDrawing``), in the collection's *Opening* and citation style, and
     /// following *Title override* and *Date line* as they are typed. One element to VoiceOver, which reads each line by
     /// its part's name, the words *Show Parts* writes on the page.
+    ///
+    /// **At an accessibility text size it is closed under its name until opened** (L59, measured at AX3 and AX5 before
+    /// it was built): there the opening runs to a screen or more, which would stand between the two fields and the
+    /// eight choices below them, where it is a few short lines at the standard sizes.
     @ViewBuilder private var openingCard: some View {
         let lines = openingLines
         if !lines.isEmpty {
-            VStack(alignment: .leading, spacing: 3) {
+            if dynamicTypeSize.isAccessibilitySize {
+                DisclosureGroup(isExpanded: $isOpeningShown) {
+                    openingLinesView(lines, captioned: false)
+                } label: {
+                    Text(CollectionOpeningDrawing.caption)
+                }
+                .accessibilityIdentifier("collection.inspector.opening.disclosure")
+            } else {
+                openingLinesView(lines, captioned: true)
+            }
+        }
+    }
+
+    /// The opening's lines, under the caption where `captioned`, as one element to VoiceOver.
+    private func openingLinesView(_ lines: [CollectionOpeningDrawing.Line], captioned: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if captioned {
                 Text(CollectionOpeningDrawing.caption)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                    Text(CollectionOpeningDrawing.attributed(line))
-                        .font(line.isHeading ? .headline : (line.role == .citation || line.role == .dateline
-                                                            ? .footnote : .subheadline))
-                        .foregroundStyle(line.isHeading ? Color.primary : Color.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 2)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(CollectionOpeningDrawing.spoken(lines))
-            .accessibilityIdentifier("collection.inspector.opening")
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                Text(CollectionOpeningDrawing.attributed(line))
+                    .font(line.isHeading ? .headline : (line.role == .citation || line.role == .dateline
+                                                        ? .footnote : .subheadline))
+                    .foregroundStyle(line.isHeading ? Color.primary : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(CollectionOpeningDrawing.spoken(lines))
+        .accessibilityIdentifier("collection.inspector.opening")
     }
 
     /// The opening's lines for this document as it stands: its own title and date line, the citation in the collection's

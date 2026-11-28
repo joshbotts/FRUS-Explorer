@@ -1653,7 +1653,7 @@ The chosen sections and documents follow the collection again.
 
 ### Collections — Show Parts on the Mac (L45; the design's §5.3)
 
-*In the Mac's Collections window, **Show Parts** — a switch at the foot of the live preview, and an item in the View menu — outlines each part of every document on the page and writes the part's name on the outline's corner. A click of the pointer on a part selects that document's row in the outline, opens the inspector column on it (or turns the open column to it) and brings the part's control into view there; keyboard focus stays on the page, and VoiceOver is told what was selected. With the parts shown a click points and does nothing else: a link, a term's or a person's link, or a footnote call it lands on is not followed, so the page does not move (the third review's J34). From the keyboard, or with VoiceOver, a link still does what it always did. iPhone and iPad are unchanged (the iPad's pointing is L59's).*
+*In the Mac's Collections window, **Show Parts** — a switch at the foot of the live preview, and an item in the View menu — outlines each part of every document on the page and writes the part's name on the outline's corner. A click of the pointer on a part selects that document's row in the outline, opens the inspector column on it (or turns the open column to it) and brings the part's control into view there; keyboard focus stays on the page, and VoiceOver is told what was selected. With the parts shown a click points and does nothing else: a link, a term's or a person's link, or a footnote call it lands on is not followed, so the page does not move (the third review's J34). From the keyboard, or with VoiceOver, a link still does what it always did. The iPhone is unchanged; the iPad points too since L59, in the next section.*
 
 #### Show Parts
 <!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.showPartsTitle | lines: 815–815 | key: collection.preview.showParts -->
@@ -1802,6 +1802,46 @@ See also
 Research note
 
 <!-- END SOURCE: collection.part.researchNote -->
+
+### Collections — the iPad's settings column, pointing there, and the opening drawn (L59; the design's §8.1, item 13)
+
+*On an iPad wide enough for the outline, the preview and a third column together — a 13-inch or an 11-inch iPad held sideways, with the tab bar along the top and the text at one of its standard sizes — a document's settings open in a column beside the preview. Its head reads *Document Details* and **Done**, words the app already has (`collection.inspector.title`, `common.done`); elsewhere, and at every accessibility text size, the settings are the sheet they were. **Show Parts** is on the iPad's preview too, with the Mac's name and help (above): a tap on a part opens that document's settings at the control that sets it, beside the page where the column fits. And every document's settings, on iPhone, iPad and the Mac, draw the document's opening as it prints, under **Title override** and **Date line**.*
+
+#### Opened the settings of %1$@: %2$@. %3$@ is in view.
+<!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.openedAnnouncement(row:part:) | lines: 1–2 | key: collection.preview.pointed.opened %@ %@ %@ -->
+
+*What VoiceOver says when a tap on a part in the iPad's preview opens its document's settings: the document as its row shows it (your title, else the volume's heading), the part's name from the blocks above, and the name of the control that sets it, as its own label reads: *Opened the settings of The Long Telegram: Source note. Archival source note is in view.* The iPad selects no row, so the sentence names what opened, where the Mac's names the row it selected.*
+
+Opened the settings of %1$@: %2$@. %3$@ is in view.
+
+<!-- END SOURCE: collection.preview.pointed.opened %@ %@ %@ -->
+
+#### Opening, as it prints
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.caption | lines: 1–1 | key: collection.inspector.opening.caption -->
+
+*The small line over a document's opening, drawn in its settings under Title override and Date line: its first lines as every export prints them, changing as you type. At an accessibility text size it is the name the opening is closed under until opened. VoiceOver starts its reading of the opening with these words.*
+
+Opening, as it prints
+
+<!-- END SOURCE: collection.inspector.opening.caption -->
+
+#### %1$@, the heading: %2$@
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 1–2 | key: collection.inspector.opening.heading %@ %@ -->
+
+*How VoiceOver reads the opening's line that leads: the part's name, from the blocks above (*Title*, *Citation* or *Volume’s heading*), then the line's words: *Title, the heading: The Long Telegram.**
+
+%1$@, the heading: %2$@
+
+<!-- END SOURCE: collection.inspector.opening.heading %@ %@ -->
+
+#### %1$@: %2$@
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 1–2 | key: collection.inspector.opening.line %@ %@ -->
+
+*How VoiceOver reads each other line of the opening, the part's name then its words: *Volume’s heading: As published: The Chargé in the Soviet Union (Kennan) to the Secretary of State.**
+
+%1$@: %2$@
+
+<!-- END SOURCE: collection.inspector.opening.line %@ %@ -->
 ---
 
 *End of editable content. Source locations span the About screen (§1), Onboarding (§2),

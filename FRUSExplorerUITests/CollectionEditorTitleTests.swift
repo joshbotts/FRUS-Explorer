@@ -2060,9 +2060,11 @@ final class CollectionSettingsColumnTests: XCTestCase {
 /// - `testTheOpeningIsDrawnAndFollowsTheTitle`: at the default size a document's settings open with its opening, the
 ///   citation leading the seeded collection's document and the volume's heading under it; a title typed in *Title
 ///   override* leads at once, with *As published:* before the volume's heading.
-/// - `testTheFieldStaysOnTopAtAX3` and `…AtAX5`: at an accessibility size the title field is in view when the settings
-///   open, and the opening is drawn under it, larger, which proves the size took effect (HIG Typography: keep primary
-///   elements toward the top of a view even when the font size is very large).
+/// - `testTheOpeningIsClosedUnderTheFieldAtAX3` and `…AtAX5`: at an accessibility size the opening is under the title
+///   field, closed under its name until opened, so that it does not stand between the fields and the eight choices below
+///   them (HIG Typography: keep primary elements toward the top of a view even when the font size is very large), and
+///   opened it reads the lines. At AX3 and AX5 the settings' own rows above the field already put it below the first
+///   screen, on the code before L59 too, so the test reveals the field before it reads where the opening is.
 ///
 /// ## Devices
 /// iPhone 17, `OS=27.0` (the drill-in), and iPad Pro 13-inch (M5), `OS=27.2`, in portrait (the sheet), both in portrait.
@@ -2118,31 +2120,59 @@ final class CollectionOpeningCardTests: XCTestCase {
         attachScreenshot("L59 opening: the author's title leads")
     }
 
-    func testTheFieldStaysOnTopAtAX3() throws {
-        try assertTheFieldStaysOnTop(at: "UICTContentSizeCategoryAccessibilityXL", named: "AX3")
+    func testTheOpeningIsClosedUnderTheFieldAtAX3() throws {
+        try assertTheOpeningIsClosedUnderTheField(at: "UICTContentSizeCategoryAccessibilityXL", named: "AX3")
     }
 
-    func testTheFieldStaysOnTopAtAX5() throws {
-        try assertTheFieldStaysOnTop(at: "UICTContentSizeCategoryAccessibilityXXXL", named: "AX5")
+    func testTheOpeningIsClosedUnderTheFieldAtAX5() throws {
+        try assertTheOpeningIsClosedUnderTheField(at: "UICTContentSizeCategoryAccessibilityXXXL", named: "AX5")
     }
 
-    /// The field is measured first, so a run on the code before L59, which draws no card, says where the settings put it.
-    private func assertTheFieldStaysOnTop(at category: String, named size: String) throws {
+    /// At an accessibility size the opening is under the title field, closed under its name until opened: the field is
+    /// revealed first, since at AX3 and AX5 the settings' own rows above it (the heading, *Open Document*, *Document*
+    /// and *Volume*) already put it below the first screen (measured on the code before L59), then the opening's
+    /// disclosure under it, which opens on the lines.
+    private func assertTheOpeningIsClosedUnderTheField(at category: String, named size: String) throws {
         openSettings(at: category)
         let field = driver.element("collection.inspector.titleOverride.field")
-        XCTAssertTrue(field.waitForExistence(timeout: Self.patience), "The settings have no Title override at \(size)")
-        Thread.sleep(forTimeInterval: 2)
-        let window = app.windows.firstMatch.frame
-        print("[L59 opening] \(size) window \(window) field \(field.frame) in view \(field.isHittable)")
-        attachScreenshot("L59 opening \(size): as the settings open")
+        let disclosure = driver.element("collection.inspector.opening.disclosure")
         let card = driver.element("collection.inspector.opening")
-        XCTAssertTrue(card.waitForExistence(timeout: Self.patience), "A document's settings draw no opening at \(size)")
-        print("[L59 opening] \(size) card \(card.frame)")
-        XCTAssertTrue(field.isHittable, "Title override is not in view as the settings open at \(size): \(field.frame)")
-        XCTAssertGreaterThanOrEqual(card.frame.minY, field.frame.maxY - 0.5,
-                                    "The opening stands above the field at \(size): \(card.frame), \(field.frame)")
-        // At the default size the card is three short lines, under 130 points; at AX3 its type is about twice as tall.
-        XCTAssertGreaterThan(card.frame.height, 160, "The opening was not drawn larger at \(size): \(card.frame)")
+        let list = try settingsList()
+        reveal(field, what: "Title override at \(size)", in: list)
+        reveal(disclosure, what: "The opening's disclosure at \(size)", in: list)
+        print("[L59 opening] \(size) window \(app.windows.firstMatch.frame) field \(field.frame) disclosure \(disclosure.frame)")
+        attachScreenshot("L59 opening \(size): closed under the field")
+        XCTAssertGreaterThanOrEqual(disclosure.frame.minY, field.frame.maxY - 0.5,
+                                    "The opening stands above the field at \(size): \(disclosure.frame), \(field.frame)")
+        XCTAssertFalse(card.exists, "The opening's lines are drawn before it is opened at \(size)")
+        disclosure.tap()
+        reveal(card, what: "The opened opening at \(size)", in: list)
+        XCTAssertTrue(card.label.contains(Self.volumeHeading), "The opened opening does not name the volume's heading: \(card.label)")
+        print("[L59 opening] \(size) opened \(card.frame)")
+        attachScreenshot("L59 opening \(size): opened")
+    }
+
+    /// The frame of the document's settings' own list, found by its *Open Document* while that row is on screen: the
+    /// settings' bar has the editor's title too, and on the iPad a drag beside it could land on the editor around the
+    /// sheet.
+    private func settingsList() throws -> CGRect {
+        let list = app.collectionViews.containing(.button, identifier: "collection.inspector.openDocument").firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: Self.patience), "The document's settings show no Open Document")
+        return list.frame
+    }
+
+    /// Drags the settings' list up, inside its own frame, until `target` is in reach.
+    private func reveal(_ target: XCUIElement, what: String, in list: CGRect) {
+        let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        var drags = 0
+        while !(target.exists && target.isHittable) && drags < 14 {
+            // From 60 % of its height, above the iPhone's sync banner, which covers the list's foot.
+            let start = origin.withOffset(CGVector(dx: list.midX, dy: list.minY + list.height * 0.6))
+            let end = origin.withOffset(CGVector(dx: list.midX, dy: list.minY + list.height * 0.3))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+            drags += 1
+        }
+        XCTAssertTrue(target.exists && target.isHittable, "\(what) is not on screen after \(drags) drag(s)")
     }
 
     /// Opens the seeded collection's document's settings, in portrait, at the text size `category` names.

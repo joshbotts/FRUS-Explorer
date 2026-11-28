@@ -968,9 +968,10 @@ struct CollectionEditorView: View {
     }
 
     /// Whether the iPad's settings column fits beside the outline and the preview (L59): on an iPad, at regular width,
-    /// and by ``CollectionSettingsColumnMetrics``' rule.
+    /// and by ``CollectionSettingsColumnMetrics``' rule, which gives the sheet at an accessibility text size.
     private var settingsColumnFits: Bool {
-        isPad && isRegularWidth && CollectionSettingsColumnMetrics.showsColumn(containerWidth: editorWidth)
+        isPad && isRegularWidth && CollectionSettingsColumnMetrics.showsColumn(
+            containerWidth: editorWidth, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
     }
 
     /// Whether this is an iPad (L59), by its idiom: an iPhone Plus or Max in landscape is at regular width too, and draws
@@ -3058,7 +3059,7 @@ extension CollectionEditorView {
 ///
 /// So the column needs 1,162 points (340 + 480 + 340, and two dividers): a 13-inch iPad in landscape (1,376 or 1,366),
 /// and an 11-inch (1,210 or 1,180), with the tab bar at the top. Never in portrait, whose widest is 1,032, nor on the
-/// iPad mini, 1,133 in landscape. Below that, a document's settings are the sheet.
+/// iPad mini, 1,133 in landscape. Below that, and at every accessibility text size, a document's settings are the sheet.
 ///
 /// Version history:
 ///   1.0 — L59: initial implementation
@@ -3078,9 +3079,12 @@ enum CollectionSettingsColumnMetrics {
     /// The editor's least width for the column.
     static var minimumWidth: CGFloat { outlineFloor + previewFloor + columnWidth + dividers }
 
-    /// Whether the column is drawn in an editor `containerWidth` points wide.
-    static func showsColumn(containerWidth: CGFloat) -> Bool {
-        containerWidth >= minimumWidth
+    /// Whether the column is drawn in an editor `containerWidth` points wide, at a text size that is an accessibility
+    /// size (AX1 to AX5) or not. At an accessibility size it never is: a 340-point column of the settings' eight choices
+    /// runs to several screens there, and the sheet, about twice as wide, to fewer (HIG Typography: "Reduce the number
+    /// of columns when the font size increases").
+    static func showsColumn(containerWidth: CGFloat, isAccessibilitySize: Bool) -> Bool {
+        !isAccessibilitySize && containerWidth >= minimumWidth
     }
 
     /// The outline's width beside the column: what the column and the preview's floor leave, between the outline's
