@@ -833,6 +833,143 @@ public enum CollectionFootnoteStyle: String, CaseIterable, Identifiable, Sendabl
     }
 }
 
+// MARK: - CollectionPaperSize
+
+/// The paper a collection's PDF and Word file are laid out on (L48; the Collections design's §8.1, candidate 7): Letter
+/// or A4.
+///
+/// - **It is the device's choice, not the collection's** (the owner's answer of 2026-11-27, "Split by who it follows"):
+///   a paper size follows the person who prints, and a recipient in Europe prints A4. The app keeps it on the device,
+///   as it keeps the format a collection last exported as (L35), so nothing is stored on the collection or promoted for
+///   it, and a host passes it in ``CollectionExportOptions/paperSize``.
+/// - **Before a device chooses, each format prints what it printed** (J28): the PDF on Letter, and the Word file with no
+///   page size, which leaves the size to the application that opens it.
+/// - **The web page names none.** A browser prints it on the paper its own print dialog chooses.
+///
+/// Version history:
+///   1.0 — L48: initial implementation
+public enum CollectionPaperSize: String, CaseIterable, Identifiable, Sendable {
+    /// US Letter, 8.5 by 11 inches: the PDF's page since 1.0.
+    case letter
+    /// ISO A4, 210 by 297 millimetres.
+    case a4
+
+    public var id: String { rawValue }
+
+    /// The page's width in points, 1/72 inch: 612 for Letter, 595.28 for A4 (210 mm to the hundredth of a point).
+    public var widthInPoints: Double {
+        switch self {
+        case .letter: return 612
+        case .a4: return 595.28
+        }
+    }
+
+    /// The page's height in points: 792 for Letter, 841.89 for A4 (297 mm).
+    public var heightInPoints: Double {
+        switch self {
+        case .letter: return 792
+        case .a4: return 841.89
+        }
+    }
+
+    /// The page's width in twentieths of a point, as Word's `w:pgSz` takes it: 12240 for Letter, 11906 for A4, the
+    /// values Word itself writes for the two.
+    public var widthInTwips: Int {
+        switch self {
+        case .letter: return 12240
+        case .a4: return 11906
+        }
+    }
+
+    /// The page's height in twentieths of a point: 15840 for Letter, 16838 for A4.
+    public var heightInTwips: Int {
+        switch self {
+        case .letter: return 15840
+        case .a4: return 16838
+        }
+    }
+
+    /// The size's name: *Letter*, *A4*.
+    public var displayName: String {
+        switch self {
+        case .letter: return String(localized: "export.paper.letter", defaultValue: "Letter")
+        case .a4: return String(localized: "export.paper.a4", defaultValue: "A4")
+        }
+    }
+
+    /// The size in the units it is defined in: *8.5 × 11 in*, *210 × 297 mm*.
+    public var dimensions: String {
+        switch self {
+        case .letter: return String(localized: "export.paper.letter.dimensions", defaultValue: "8.5 × 11 in")
+        case .a4: return String(localized: "export.paper.a4.dimensions", defaultValue: "210 × 297 mm")
+        }
+    }
+}
+
+// MARK: - CollectionDocumentBreak
+
+/// Where a collection's exports break the page between its documents (L48; the Collections design's §8.1, candidate 7):
+/// each document on a new page, or run on, each after the one before.
+///
+/// - **It is the collection's choice** (the owner's answer of 2026-11-27, "Split by who it follows"): it follows the
+///   work, so it is stored on the collection (`Collection.documentBreak`), travels in its file and its research export,
+///   and joins 1.1's CloudKit promotion.
+/// - **Before a collection chooses, each format breaks where it did** (J28): the PDF starts each document on a new
+///   page, the printed web page starts a new page after each document's text, and Word runs on. So the stored value is
+///   optional, `nil` reads as each format's own, and a raw value this build does not know, a later build's, reads as
+///   `nil` too.
+/// - **A new page** is what the PDF has always printed: each document begins a page, and what follows it begins
+///   another, so that a document has its pages to itself. **Run on** is what Word has always printed: a document begins
+///   where the item before it ends, on the same page where there is room.
+///
+/// Version history:
+///   1.0 — L48: initial implementation
+public enum CollectionDocumentBreak: String, CaseIterable, Identifiable, Sendable {
+    /// Each document begins a new page, and what follows a document begins another.
+    case newPage
+    /// Each document begins where the item before it ends.
+    case runOn
+
+    public var id: String { rawValue }
+
+    /// The choice's name in the collection's settings: *A new page for each*, *Run on*.
+    public var displayName: String {
+        switch self {
+        case .newPage: return String(localized: "collection.page.break.newPage", defaultValue: "A new page for each")
+        case .runOn: return String(localized: "collection.page.break.runOn", defaultValue: "Run on")
+        }
+    }
+
+    /// The name of the choice a collection that has made none follows: *Each format’s own*.
+    public static var formatDefaultName: String {
+        String(localized: "collection.page.break.formatDefault", defaultValue: "Each format’s own")
+    }
+
+    /// The control's name: *Between documents*.
+    public static var controlName: String {
+        String(localized: "collection.page.break.label", defaultValue: "Between documents")
+    }
+
+    /// What `choice` prints in each of the three formats that print pages, the line under the control (J28): for no
+    /// choice, what each format printed in 1.0.
+    ///
+    /// - Parameter choice: The collection's choice, or `nil` for none.
+    /// - Returns: The sentence.
+    public static func sentence(for choice: CollectionDocumentBreak?) -> String {
+        switch choice {
+        case nil:
+            return String(localized: "collection.page.break.formatDefault.sentence",
+                          defaultValue: "A PDF starts each document on a new page, a printed web page starts a new page after each document’s text, and a Word file runs on.")
+        case .newPage:
+            return String(localized: "collection.page.break.newPage.sentence",
+                          defaultValue: "Each document starts on a new page, in a PDF, a printed web page and a Word file.")
+        case .runOn:
+            return String(localized: "collection.page.break.runOn.sentence",
+                          defaultValue: "Each document follows the one before it on the page, in a PDF, a printed web page and a Word file.")
+        }
+    }
+}
+
 // MARK: - HighlightPaintTracker
 
 /// Walks exported text in flat-text traversal order, partitioning each chunk into
@@ -983,6 +1120,8 @@ final class HighlightPaintTracker {
 ///   1.7 — L34: `volumeHeadingLeads`, the third opening of a document's plan, which nothing sets until L43
 ///   1.8 — L43: `citationStyle`, `wording` and `includeRelatedDocumentsDefault`, and `volumeHeadingLeads` read from the
 ///          collection's opening, each from its own stored fact in `init(composing:)`
+///   1.9 — L48: the page. `documentBreak` and `pageNumbersInWord`, the collection's, read in `init(composing:)`; and
+///          `paperSize`, the device's, which a host sets itself and `init(composing:)` leaves unset
 public struct CollectionExportOptions: Sendable {
     /// Which label style to use in the table of contents.
     public var tocStyle: CollectionToCStyle = .citation
@@ -1030,6 +1169,17 @@ public struct CollectionExportOptions: Sendable {
     /// The collection-level default a document's related-documents setting resolves to where neither it nor its
     /// section sets one (L43; *See also* for the collection). `false`, 1.0's, by default.
     public var includeRelatedDocumentsDefault: Bool = false
+    /// The paper the PDF and the Word file are laid out on (L48): the device's choice, which the app's export sheet
+    /// passes, or `nil`, where each prints as it did in 1.0, the PDF on Letter and the Word file with no page size. The
+    /// web page names no paper. ``init(composing:)`` leaves it unset, since no collection holds it.
+    public var paperSize: CollectionPaperSize? = nil
+    /// Where the export breaks the page between documents (L48): the collection's choice, or `nil`, each format's own
+    /// (J28): the PDF a new page for each document, the printed web page a new page after each document's text, Word
+    /// none.
+    public var documentBreak: CollectionDocumentBreak? = nil
+    /// Whether the Word file numbers its pages, at the foot of each (L48): the collection's choice. `false`, 1.0's, by
+    /// default. The PDF numbers every page whatever this says, and the web page leaves page numbers to the browser.
+    public var pageNumbersInWord: Bool = false
 
     /// Creates options; every one defaults to the standard export, so `CollectionExportOptions()`
     /// is the look an untouched collection exports with.
@@ -1038,7 +1188,9 @@ public struct CollectionExportOptions: Sendable {
                 includeNotes: Bool = true, summaryPromptId: UUID? = nil,
                 includeWordCloud: Bool = false, includeHeadnoteDefault: Bool = false,
                 volumeHeadingLeads: Bool = false, citationStyle: CitationStyle = .historyAtState,
-                wording: CollectionWording = CollectionWording(), includeRelatedDocumentsDefault: Bool = false) {
+                wording: CollectionWording = CollectionWording(), includeRelatedDocumentsDefault: Bool = false,
+                paperSize: CollectionPaperSize? = nil, documentBreak: CollectionDocumentBreak? = nil,
+                pageNumbersInWord: Bool = false) {
         self.tocStyle = tocStyle
         self.includeFootnotes = includeFootnotes
         self.includeSourceNote = includeSourceNote
@@ -1051,12 +1203,17 @@ public struct CollectionExportOptions: Sendable {
         self.citationStyle = citationStyle
         self.wording = wording
         self.includeRelatedDocumentsDefault = includeRelatedDocumentsDefault
+        self.paperSize = paperSize
+        self.documentBreak = documentBreak
+        self.pageNumbersInWord = pageNumbersInWord
     }
 
     /// The options a collection's own composition gives, read from its values: what the app's
     /// `init(composing:)` reads from the model, with each field the values leave out (a file written
     /// before format version 7) at the model's default, and the two footnote flags derived from the
     /// legacy `footnoteStyle` where they are unset, as the model's effective accessors derive them.
+    ///
+    /// The page's two choices are the collection's (L48), and read here; its paper is the device's, and left unset.
     ///
     /// - Parameter collection: The collection's values.
     public init(composing collection: CollectionExport) {
@@ -1074,7 +1231,10 @@ public struct CollectionExportOptions: Sendable {
             volumeHeadingLeads: collection.opening == CollectionDocumentPlan.Opening.volumeHeading.rawValue,
             citationStyle: collection.citationStyle.flatMap(CitationStyle.init(rawValue:)) ?? .historyAtState,
             wording: CollectionWording(json: collection.labelsJSON),
-            includeRelatedDocumentsDefault: collection.defaultIncludeRelatedDocuments ?? false
+            includeRelatedDocumentsDefault: collection.defaultIncludeRelatedDocuments ?? false,
+            // L48: the page's two choices; absent, or a break this build does not know, read as 1.0 prints.
+            documentBreak: collection.documentBreak.flatMap(CollectionDocumentBreak.init(rawValue:)),
+            pageNumbersInWord: collection.pageNumbersInWord ?? false
         )
     }
 }

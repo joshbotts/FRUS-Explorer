@@ -166,6 +166,8 @@ extension CollectionExportOptions {
 ///          and options it builds are FRUSCoreKit's and it makes the app's exporters; `makeExporter()`
 ///          hands the HTML and Word exporters, now the kit's, the app's figure store and word-cloud
 ///          drawing, which each read for itself
+///   1.9 — L48: `printsOnPaper`, and `exportOptions(for:paperSize:)`, which hands the device's paper to the PDF and
+///          Word exporters alone
 enum ExportFormat: String, CaseIterable, Identifiable {
     case pdf
     case html
@@ -256,19 +258,33 @@ enum ExportFormat: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Whether an export in this format is laid out on paper, Letter or A4 (L48): the PDF and the Word file. A web page
+    /// is printed on the paper its browser's print dialog chooses, and the other three print no pages.
+    var printsOnPaper: Bool {
+        switch self {
+        case .pdf, .docx: return true
+        case .html, .zoteroJSON, .bibtex, .fruscollection: return false
+        }
+    }
+
     /// The options the export sheet hands this format's exporter for `collection`: the
-    /// collection's composition, with the word cloud asked for only of a format that draws one.
+    /// collection's composition, with the word cloud asked for only of a format that draws one,
+    /// and the device's paper (L48) only for a format laid out on it.
     ///
     /// On the format, and not in the sheet, so that a test hands an exporter exactly what the
     /// sheet does. Until #1585 the sheet built these itself and asked for the cloud of PDF and
     /// HTML only, a condition older than the Word exporter's cloud (#960): the Word exporter drew
     /// the cloud whenever it was asked, the parity test asked it directly, and the app never did.
     ///
-    /// - Parameter collection: The collection being exported.
+    /// - Parameters:
+    ///   - collection: The collection being exported.
+    ///   - paperSize: The device's paper (`CollectionPaperSizeMemory`), which the sheet passes; `nil`, none chosen,
+    ///     by default, so each format prints as 1.0 did.
     /// - Returns: The options for this format's exporter.
-    func exportOptions(for collection: Collection) -> CollectionExportOptions {
+    func exportOptions(for collection: Collection, paperSize: CollectionPaperSize? = nil) -> CollectionExportOptions {
         var options = CollectionExportOptions(composing: collection)
         options.includeWordCloud = options.includeWordCloud && drawsWordCloud
+        options.paperSize = printsOnPaper ? paperSize : nil
         return options
     }
 

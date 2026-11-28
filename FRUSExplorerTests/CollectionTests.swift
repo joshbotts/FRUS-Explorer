@@ -5748,7 +5748,8 @@ struct CollectionExportParityTests {
         #expect(ExportFormat.allCases.allSatisfy { !$0.exportOptions(for: collection).includeWordCloud })
     }
 
-    /// The sheet builds no options of its own: it asks the format, at both of its export calls.
+    /// The sheet builds no options of its own: it asks the format, at both of its export calls. Since L48 the rendered
+    /// formats' call passes the device's paper, which the format hands only to the PDF and Word.
     @Test("The export sheet takes its options from the format")
     func exportSheetAsksTheFormat() throws {
         let source = try String(contentsOf: URL(fileURLWithPath: #filePath)
@@ -5756,7 +5757,7 @@ struct CollectionExportParityTests {
             .appendingPathComponent("FRUSExplorer/Collections/CollectionExportSheet.swift"), encoding: .utf8)
         #expect(!source.contains("CollectionExportOptions("),
                 "The sheet builds export options itself; ExportFormat.exportOptions(for:) is where the word-cloud rule lives")
-        #expect(source.contains("options: selectedFormat.exportOptions(for: collection)"))
+        #expect(source.contains("options: selectedFormat.exportOptions(for: collection, paperSize: paperSize)"))
         #expect(source.contains("options: ExportFormat.zoteroJSON.exportOptions(for: collection)"))
     }
 

@@ -228,6 +228,9 @@ struct CollectionDuplicateSettingsTests {
         collection.opening = CollectionDocumentPlan.Opening.volumeHeading.rawValue
         collection.labelsJSON = #"{"contents":"Documents","marginalia":"A later build's"}"#
         collection.defaultIncludeRelatedDocuments = true
+        // L48: the page's two choices the collection keeps.
+        collection.documentBreak = CollectionDocumentBreak.runOn.rawValue
+        collection.pageNumbersInWord = true
         context.insert(collection)
         let kinds: [CollectionEntryKind] = [.heading, .document, .prose, .excerpt, .generated]
         for (index, kind) in kinds.enumerated() {

@@ -176,6 +176,9 @@ extension NativeCollectionSerializer {
         collection.labelsJSON = values.labelsJSON
         collection.defaultIncludeRelatedDocuments = values.defaultIncludeRelatedDocuments
             ?? collection.defaultIncludeRelatedDocuments
+        // L48: the page's two choices the collection keeps, as the file carries them (absent → 1.0's).
+        collection.documentBreak = values.documentBreak
+        collection.pageNumbersInWord = values.pageNumbersInWord ?? collection.pageNumbersInWord
         context.insert(collection)
 
         let notesById = Dictionary(imported.notes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

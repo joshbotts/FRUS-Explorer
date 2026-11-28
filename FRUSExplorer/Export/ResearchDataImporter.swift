@@ -673,6 +673,9 @@ extension Collection: ResearchImportable {
         opening = record.opening
         labelsJSON = record.labelsJSON
         if let value = record.defaultIncludeRelatedDocuments { defaultIncludeRelatedDocuments = value }
+        // The page's two choices (version 8, L48), which the plan resolves as it resolves L43's facts.
+        documentBreak = record.documentBreak
+        if let value = record.pageNumbersInWord { pageNumbersInWord = value }
         // The entries are records of their own (`ResearchImportPlan.collectionEntries`).
         createdAt = record.createdAt
         lastModified = record.lastModified
