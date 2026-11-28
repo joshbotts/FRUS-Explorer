@@ -2532,3 +2532,196 @@ struct CitedBlockSource: CollectionGeneratedBlockDataSource {
         -> [CollectionGeneratedBlocks.PersonMention] { [] }
     func tagRecords() async -> [CollectionGeneratedBlocks.TagRecord] { [] }
 }
+
+// MARK: - L52: Abbreviations & Terms and the web page's links, shown first
+
+/// L52's defects, shown first (decision 183), on Run 3's page: Kennan's telegram of February 22, 1946 (`frus1946v06`
+/// d475), which 1.0 (1861) exported as a web page for Wave 6 prep. It wrote *Dept* twice as
+/// `frusexplorer://gloss/t_Dept1` and *UNO* seven times as `frusexplorer://gloss/t_UNO1`, links that name no volume and
+/// that a browser cannot follow; on the owner's Mac, Safari handed one to the app, which refused it. It wrote *Kennan*,
+/// a name the editors did not tag, as a link to `#`, which takes a click to the top of the page.
+///
+/// - **No export says what a term means** (the Collections design's A2): the index holds each document's linked terms at
+///   version 76 (decision 172), and no block lists them.
+/// - **A term in the web page leads nowhere** (decision 174): it is to lead to its row in *Abbreviations & Terms* where
+///   the collection has that block, and be plain text where it has not.
+/// - **A person's name leads nowhere either** (decision 202): to its row in the Persons Index where the collection has
+///   one, plain text elsewhere, and a name the editors did not tag never a link (A11Y-10).
+///
+/// The terms are the index's own rows for d475 at version 76, read 2026-11-28: `t_Dept1` and `t_UNO1`, each linked in the
+/// text (parts 1), with the volume's definitions. The text is d475's, trimmed; Bundy is `frus1961-63v11` d8's, as the
+/// rendering fixtures have him.
+@Suite("L52: Abbreviations & Terms and the web page's links, shown first")
+@MainActor
+struct AbbreviationsTermsGapTests {
+
+    /// The block's stored raw value, which a build before L52 keeps as an inert block.
+    static let blockType = "abbreviations"
+
+    /// `collection` resolved through `source` and printed as an export's web page.
+    static func page(_ collection: CollectionExport, source: any CollectionContentDataSource) async throws -> String {
+        let items = try await DocumentsCitedGapTests.items(collection, source: source)
+        return CollectionItemHTMLRenderer(options: CollectionExportOptions(composing: collection))
+            .pageHTML(metadata: CollectionExportMetadata(name: collection.name, note: nil), items: items)
+    }
+
+    /// The rows of the block of `type` on `html`, each as its id, where it has one, and its text with its tags left out;
+    /// `nil` where the page has no such block.
+    static func rows(ofBlock type: String, in html: String) -> [(id: String?, text: String)]? {
+        guard let start = html.range(of: "<section class=\"generated-block generated-\(type)\">"),
+              let end = html.range(of: "</section>", range: start.upperBound..<html.endIndex) else { return nil }
+        let section = String(html[start.upperBound..<end.lowerBound])
+        let row = /<li class="generated-row(?: indent-\d)?"(?: id="([^"]*)")?>(.*?)<\/li>/
+        return section.matches(of: row).map { match in
+            let text = String(match.output.2).replacing(/<[^>]+>/, with: "")
+                .replacingOccurrences(of: "&amp;", with: "&")
+            return (match.output.1.map(String.init), text)
+        }
+    }
+
+    /// Each link of `linkClass` on `html`, as its address and its text with its tags left out.
+    static func links(ofClass linkClass: String, in html: String) -> [(href: String, text: String)] {
+        html.matches(of: /<a class="([^"]*)" href="([^"]*)">(.*?)<\/a>/)
+            .filter { String($0.output.1) == linkClass }
+            .map { (String($0.output.2), String($0.output.3).replacing(/<[^>]+>/, with: "")) }
+    }
+
+    @Test("Abbreviations & Terms lists the terms d475 links, with the volume's definitions, and Dept leads to its row")
+    func theTermsAndTheirRows() async throws {
+        try await withResolutionDirectory { dir in
+            let source = try TermsFixtureSource(store: try TermsFixtures.store(in: dir))
+            let html = try await Self.page(DocumentsCitedGapTests.collection([("frus1946v06", "d475")],
+                                                                             blocks: [Self.blockType]), source: source)
+            #expect(html.contains("<h2 class=\"generated-title\">Abbreviations &amp; Terms</h2>"))
+            let rows = try #require(Self.rows(ofBlock: Self.blockType, in: html), "no block lists the terms d475 links")
+            #expect(rows.map(\.text) == ["Dept Department (usually the Department of State) — Document 475",
+                                         "UNO United Nations Organization — Document 475"], "\(rows)")
+            let dept = try #require(rows.first?.id, "Dept's row has no anchor")
+            // Both of Dept's links lead to its row, and no term is a link no browser can follow.
+            #expect(Self.links(ofClass: "gloss", in: html).filter { $0.text == "Dept" }.map(\.href) == ["#\(dept)", "#\(dept)"])
+            #expect(!html.contains("frusexplorer://gloss/"), "a term is still an app's link")
+        }
+    }
+
+    @Test("Without the block, a term is plain text, and a name the editors did not tag is no link")
+    func withoutTheBlock() async throws {
+        try await withResolutionDirectory { dir in
+            let source = try TermsFixtureSource(store: try TermsFixtures.store(in: dir))
+            let html = try await Self.page(DocumentsCitedGapTests.collection([("frus1946v06", "d475")]), source: source)
+            #expect(Self.links(ofClass: "gloss", in: html).isEmpty, "\(Self.links(ofClass: "gloss", in: html))")
+            #expect(html.contains("511. Answer to Dept’s 284"))
+            // Kennan, untagged: 1.0 wrote `<a class="pers-name" href="#">`.
+            #expect(!html.contains("href=\"#\""))
+            #expect(html.contains("(<em>Kennan</em>)"))
+        }
+    }
+
+    @Test("A tagged name links to its row where the collection has a Persons Index, and is plain text where it has not")
+    func aPersonsRow() async throws {
+        try await withResolutionDirectory { dir in
+            let source = try TermsFixtureSource(store: try TermsFixtures.store(in: dir))
+            let memorandum: [(volumeId: String, documentId: String)] = [("frus1961-63v11", "d8")]
+            let html = try await Self.page(DocumentsCitedGapTests.collection(memorandum, blocks: ["personsIndex"]),
+                                           source: source)
+            let rows = try #require(Self.rows(ofBlock: "personsIndex", in: html))
+            let bundy = try #require(rows.first { $0.text.hasPrefix("Bundy, McGeorge") }?.id, "Bundy's row has no anchor")
+            #expect(Self.links(ofClass: "pers-name", in: html).map(\.href) == ["#\(bundy)"])
+            #expect(!html.contains("frusexplorer://person/"), "a name is still an app's link")
+            let without = try await Self.page(DocumentsCitedGapTests.collection(memorandum), source: source)
+            #expect(Self.links(ofClass: "pers-name", in: without).isEmpty)
+            #expect(without.contains("Special Assistant (Bundy) to President Kennedy"))
+        }
+    }
+}
+
+/// L52's fixtures: d475 of `frus1946v06`, trimmed to its source line, heading, opener and two paragraphs, which link
+/// *Dept* twice and *UNO* once, and an index holding the rows version 76 stores for it, the volume's two entries and
+/// d475's two `term_mentions`; with the People browser's rollup for Bundy in `frus1961-63v11` d8.
+enum TermsFixtures {
+
+    /// d475, trimmed: the volume's markup for what is kept, the first paragraph shortened between the two *Dept* links,
+    /// and from the fifth part the sentence of item (c) that first names *UNO*.
+    static let d475 = """
+    <div type="document" subtype="historical-document" n="475" xml:id="d475">
+      <note rend="inline" type="source">861.00/2–2246: Telegram</note>
+      <head><hi rend="italic">The Chargé in the Soviet Union</hi> (<persName type="from"><hi rend="italic">Kennan</hi></persName>) <hi rend="italic">to the <gloss type="to">Secretary of State</gloss></hi></head>
+      <opener><seg rendition="#left"><hi rend="smallcaps">secret</hi></seg><dateline rendition="#right"><placeName><hi rend="smallcaps">Moscow</hi></placeName>, <date calendar="gregorian" when="1946-02-22T21:00:00+03:00">February 22, 1946—9 p.m.</date><lb/>[Received February 22—3:52 p.m.]</dateline></opener>
+      <p>511. Answer to <gloss target="#t_Dept1">Dept</gloss>’s 284, Feb 3 [<hi rend="italic">13</hi>]<note n="44" xml:id="d475fn44">Not printed.</note> involves questions so intricate, so delicate, so strange to our form of thought, and so important to analysis of our international environment that I cannot compress answers into single brief message. I hope, therefore, <gloss target="#t_Dept1">Dept</gloss> will bear with me if I submit in answer to this question five parts.</p>
+      <p>Moscow sees in <gloss target="#t_UNO1">UNO</gloss> not the mechanism for a permanent and stable world society founded on mutual interest and aims of all nations, but an arena in which aims just mentioned can be favorably pursued.</p>
+    </div>
+    """
+
+    /// The documents the fixture source parses, keyed `"volumeId/documentId"`.
+    static let documents: [String: String] = [
+        "frus1946v06/d475": d475,
+        "frus1961-63v11/d8": CollectionRenderingFixtures.memorandumXML,
+    ]
+
+    /// A store over a fresh index in `directory`, its tables made by the kit's pipeline, holding the fixture's rows.
+    @MainActor
+    static func store(in directory: URL) throws -> PersonMentionStore {
+        let dbURL = directory.appendingPathComponent("terms.sqlite")
+        let volumes = directory.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        let fts5 = try FTS5Store(databaseURL: dbURL)
+        _ = try IndexingPipeline(fts5Store: fts5, databaseURL: dbURL, volumesDirectory: volumes, concurrencyLimit: 1)
+        var db: OpaquePointer?
+        try #require(sqlite3_open_v2(dbURL.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK)
+        defer { sqlite3_close_v2(db) }
+        let statements = [
+            "INSERT INTO terms (volume_id, ref, term, definition) VALUES ('frus1946v06', 't_Dept1', 'Dept', 'Department (usually the Department of State)')",
+            "INSERT INTO terms (volume_id, ref, term, definition) VALUES ('frus1946v06', 't_UNO1', 'UNO', 'United Nations Organization')",
+            "INSERT INTO term_mentions (volume_id, document_id, term_ref, parts) VALUES ('frus1946v06', 'd475', 't_Dept1', 1)",
+            "INSERT INTO term_mentions (volume_id, document_id, term_ref, parts) VALUES ('frus1946v06', 'd475', 't_UNO1', 1)",
+            "INSERT INTO person_mentions (volume_id, document_id, person_ref) VALUES ('frus1961-63v11', 'd8', 'p_BMG1')",
+            "INSERT INTO person_rollup_member (volume_id, ref, rollup_id) VALUES ('frus1961-63v11', 'p_BMG1', 1)",
+            """
+            INSERT INTO person_rollup (rollup_id, namekey, canonical_name, description, mention_count)
+            VALUES (1, 'bundy mcgeorge', 'Bundy, McGeorge', 'President’s Special Assistant for National Security Affairs', 1)
+            """,
+        ]
+        for sql in statements {
+            try #require(sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK, "fixture: \(String(cString: sqlite3_errmsg(db)))")
+        }
+        return try PersonMentionStore(databaseURL: dbURL)
+    }
+}
+
+/// A data source for L52's suites: the catalogue's entries for the fixture's volumes, each fixture document parsed as the
+/// reader parses it, and the fixture's index as the People browser's store; no index of documents, so every number is
+/// read from its id.
+@MainActor
+final class TermsFixtureSource: CollectionContentDataSource {
+    let manifestEntries: [VolumeManifestEntry]
+    var indexingPipeline: IndexingPipeline? { nil }
+    let personMentionStore: PersonMentionStore?
+    var archivalIndexes: ArchivalIndexes { ArchivalIndexes() }
+    /// The documents parsed, keyed `"volumeId/documentId"`.
+    let documents: [String: String]
+
+    init(store: PersonMentionStore?, documents: [String: String] = TermsFixtures.documents) throws {
+        let volumes = Set(documents.keys.compactMap { $0.split(separator: "/").first.map(String.init) })
+        manifestEntries = try testManifestEntries().filter { volumes.contains($0.volumeId) }
+        personMentionStore = store
+        self.documents = documents
+    }
+
+    func documentAST(volumeId: String, documentId: String) async -> FRUSDocumentAST? {
+        guard let xml = documents["\(volumeId)/\(documentId)"] else { return nil }
+        return try? await ListShapeFixtures.ast(xml)
+    }
+
+    func crossReferenceTargets(volumeId: String, documentId: String) async -> [(volumeId: String, documentId: String)]? { nil }
+    func highlights(volumeId: String, documentId: String) -> [DocumentHighlightExport] { [] }
+    func summary(id: UUID) -> GeneratedSummaryExport? { nil }
+    func headnoteSummaries(volumeId: String, documentId: String) -> [GeneratedSummaryExport] { [] }
+    func summary(volumeId: String, documentId: String, promptId: UUID) -> GeneratedSummaryExport? { nil }
+    func zoteroTags(volumeId: String, documentId: String) -> [String] { [] }
+    func userTags() -> [UserTagExport] { [] }
+    func tagAssignments() -> [DocumentTagAssignmentExport] { [] }
+    func smartDocumentRefs() async throws -> [SmartCollectionDocumentRef] { [] }
+    func prepareVolumesForExport(_ volumeIds: Set<String>) async {}
+    func fetchAbsentFigureImages(_ images: [FigureImageName]) async {}
+    func generateSummaries(for documents: [CollectionExportDocument], promptId: UUID,
+                           bodyTexts: [String: String]) async throws -> [String: GeneratedSummaryExport] { [:] }
+}
