@@ -6044,3 +6044,34 @@ Row L54 of the plan of record from 2026-11-25 (the Collections design's A8, A10 
 - The Agentic Analysis Guide: §15.1a's table (1.56). `Planning/FRUSCoreKit-Runbook.md`: L54's paragraph.
 - The plan: decisions 257 and 258, the owner's, and 259 to 262, the row's (provisional; numbered after L59's 249 to 252 and L53's 253 to 256, which land first), L54's record, §1c's row, §4, §5's *Found by L54*, and §5's two L43 items marked answered.
 - FRUS Explorer Light: `CitationFormatter` gains a requirement with no default, `formatVolume(_:)`; the blocks' and the host's data sources gain reads with defaults; `ArchivalIndexes`, `DocumentArchivalSource` and `SourceRecord` gain fields with defaults; `CollectionGeneratedBlocks.ArchivalScan` and `PageRangeStore.printedPages(forDocuments:inVolume:)` are new. A host that passes nothing new prints the Bibliography by volume, an unheaded Chronology and its central files by class without words.
+
+## Session 2026-11-28 — L46, selected passages as a document's text: a fourth Body depth, at every scope, that prints the passages chosen from a document under its heading and dateline, *Left out of this collection.* where its text is left out, and the notes they call; a collection file's passages kept on the entry; the Note on the Text and the row say what is left out
+
+**Branch:** `claude/l46-selected-passages-99d38a`, from L59's tip `aa41001f` (the orchestrator's word: the two share `CollectionEntryRows`, `CollectionCompositionRows` and `CollectionEntryInspector`), a side row started ahead and held until "L46: go"; `v2` taken in three times as L59 (#2064), L53 (#2065) and L54 (#2066) landed, the code clean each time. The plan of record's row L46 (the Collections design's §8.1, candidate 1; the third review's J12 and J29).
+
+**The owner's answers** (Wave 6 prep, 2026-11-27, its §2), decisions 263 to 270, provisional until the head: the sign *Left out of this collection.*; the dateline always; no passage, the heading only, said; a stale highlight where its words are found; every scope; the passages the chosen highlights, *Highlights in body* their colours; the notes the passages call; a file's passages on the entry until the recipient chooses. The row's own, 271 to 275: the depth's words and the row's chips; the head (a closer's dateline moved above the first passage, the marking only in a passage, white space joining two passages, a call going with its passage's last word); "none chosen" as `noneChosen`; how a passage is found; *Abbreviations & Terms* as at Full.
+
+**Shown first** (decision 183): `CollectionSelectedPassagesGapTests` (`84dc8f48`), against L59's tip, on a telegram shaped as `frus1946v06` d475. `swift test --filter`, in a detached worktree, 21:41:54 to 21:43:57 UTC: 5 tests, 5 failed, 9 issues: every word printed, the sign never, note 44 printed, d476 whole, a file's passages dropped on import, the Note silent.
+
+**What it builds**
+- The kit: `CollectionBodyDepth.selectedPassages` and `printsText`; `CollectionSelectedPassages` (the sign, `noneChosen`, `Passage`, the entry's kept passages, `candidates`, `place`, `Resolution`, `cut(_:passages:)` and `Cut.highlights(_:)`); the assembly's cut at `resolveEntry` and the Note's reading of each passages document (`passageResolutions`), parsing one past a preview's cap; the plan's `.text` line for the cut, Index's lines without one; the file's `passages` and the import's `text`; the Note's three sentences; `CollectionExportDocument.passages`.
+- The app: the row's `EntryPassagesChip`; the inspector's caption, `noneChosen`, *From the collection file*, the sentence, and the opening drawn as the text's; the collection's *Highlights in body* at the depth; the export sheet's sentence and tally; the writer's `passagesForFile`; `CollectionContentResolver.cachedAST(volumeId:documentId:appState:)`; `Collection.compositionSummarySentence`'s lead.
+- Nothing is stored that 1.0 does not store: the depth is a value of two strings, the imported passages ride the entry's `text`, "none chosen" is a value of `selectedHighlightIds`. No CloudKit change; no pin moved.
+
+**Found, offered and not taken:** an editors' mark of omission (Lane 0b's asterisk rows among them) inside text a collection leaves out goes with it; the settings count the passages left out and do not name them.
+
+**Tests**
+- Kit (`FRUSExplorerTests/FRUSCoreKit/`, both compilations): `CollectionSelectedPassagesGapTests` (5), and in `CollectionSelectedPassagesTests.swift` the cut (4), placement (5), export (6), file (3) and Note (3) suites; `CollectionValuesTests.summaryAvailability` lists the fourth depth.
+- App (`CollectionSelectedPassagesAppTests`, 5): the PDF, the sheet's sentence, the file from the store and its import, the chip's words, the depth's cascade.
+
+**Checked**
+- The gap run (above). The kit's dev run on `bf05539c`, 23:17 to 23:19 UTC: no warning; 168 tests in 30 suites, none failed, the pins unmoved. The app's dev run on `bf05539c`, 23:31 to 23:51 UTC: build-for-testing, the residues alone; the unit target, 8,719 tests, 8,700 passed, 17 skipped, 1 expected failure, 1 failed (`EditableContentKeyTests`: 29 ranges moved by two late edits, re-pointed in `265ce78c`); the Mac build, the residues alone.
+- The full set on the merged tree `e128c4a0`: FULLSET.
+- `Scripts/check_repo_hygiene.py`: six checks passed.
+
+**The rest**
+- Both manuals: the row's chips, the inspector's Body depth and highlight selection, the collection's Body depth and *Highlights in body*, the Note on the Text, the export sheet's sentence, and the collection file's sharing and import.
+- The Agentic Analysis Guide 1.57: §15.1a's row, §15.2's checker, §15.3.
+- EditableContent: a section in `08-…` with 26 blocks; the export sentence's block grown to three parts; 96 ranges re-pointed; the README's row 496, after L53's and L54's; the Amendment Log.
+- The plan: decisions 263 to 275, L46's record, §4's two lines and §5's *Found by L46*.
+- FRUS Explorer Light: `FRUSCoreKit/Collections/CollectionSelectedPassages.swift` is new, Foundation alone; `swift build --target FRUSCoreKit` and `swift test` above.
