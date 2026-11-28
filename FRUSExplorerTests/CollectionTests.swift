@@ -5756,6 +5756,37 @@ struct CollectionExportParityTests {
         #expect(ExportFormat.allCases.allSatisfy { !$0.exportOptions(for: collection).includeWordCloud })
     }
 
+    // ── 2c. The cloud's terms (L55): the same rows in every format that draws the cloud. ──
+
+    /// L55 (the Collections design's A12; the third review's J22): the web page and Word print the terms the image
+    /// places as a table under it, and the PDF the same rows as lines, as it prints a volume's tables. Each format's
+    /// exporter draws the cloud itself, the web page's and Word's through the drawing the sheet hands them and the
+    /// PDF's through its own call, so this holds the three to one count.
+    @Test("The cloud's terms print in every format that draws it, the same rows in each (L55)")
+    func wordCloudTermsInEveryFormat() async throws {
+        let docs = Self.fixtureDocuments()
+        let htmlExporter = try #require(ExportFormat.html.makeExporter())
+        let html = try String(contentsOf: try await htmlExporter.export(
+            metadata: Self.metadata, documents: docs, options: Self.options), encoding: .utf8)
+        let docxExporter = try #require(ExportFormat.docx.makeExporter())
+        let docx = String(decoding: try Data(contentsOf: try await docxExporter.export(
+            metadata: Self.metadata, documents: docs, options: Self.options)), as: UTF8.self)
+        let pdf = try Self.pdfFullText(try await PDFCollectionExporter().export(
+            metadata: Self.metadata, documents: docs, options: Self.options))
+        // The rows of the page's first table, the terms the image places: a term and its count.
+        let rows = html.matches(of: /<tr><td>([^<]+)<\/td><td class="num">([^<]+)<\/td><\/tr>/)
+            .map { (term: String($0.output.1), count: String($0.output.2)) }
+        #expect(rows.count >= 3, "the page prints too few of the cloud's terms to compare: \(rows)")
+        let cell = "</w:t></w:r></w:p></w:tc><w:tc><w:p><w:pPr><w:spacing w:after=\"0\"/><w:jc w:val=\"right\"/></w:pPr>"
+            + "<w:r><w:t xml:space=\"preserve\">"
+        for row in rows {
+            #expect(docx.contains(">\(row.term)\(cell)\(row.count)</w:t>"), "Word does not print \(row.term), \(row.count)")
+            #expect(pdf.contains("\(row.term) | \(row.count)"), "the PDF does not print \(row.term) | \(row.count)")
+        }
+        #expect(pdf.contains("Term | Occurrences") && pdf.contains("Distinctive terms"),
+                "the PDF prints no header for the terms, or no distinctive terms")
+    }
+
     /// The sheet builds no options of its own: it asks the format, at both of its export calls. Since L48 the rendered
     /// formats' call passes the device's paper, which the format hands only to the PDF and Word.
     @Test("The export sheet takes its options from the format")
@@ -6193,6 +6224,54 @@ struct WordCloudTableGapTests {
         let text = (0..<pdf.pageCount).compactMap { pdf.page(at: $0)?.string }.joined(separator: "\n")
         #expect(text.contains("Term | Occurrences"), "the PDF prints no header for the terms")
         #expect(text.contains("quarantine | 9") && text.contains("blockade | 6"), "the PDF prints no term with its count")
+    }
+}
+
+// MARK: - WordCloudEightTelegramsTests (L55)
+
+/// The third review's measurement for L55 (J22): the app's own count of the eight telegrams' terms, after stopwords and
+/// lemmas, and what the export's tables print of it. The eight are `frus1946v06` d470, d473 to d477, d480 and d486,
+/// Wave 6 prep's collection, read from the corpus mirror (`FRUS_TEI_MIRROR`, as `RealTEICoverageTests` reads it) and
+/// counted from each document's body text as an export reads it; skipped where the mirror is not set.
+///
+/// It prints its figures, for the plan's record, and holds what does not depend on the device's settings: the table
+/// lists the terms the image places, at most 140 of the many more the count kept.
+///
+/// Version history:
+///   1.0 — L55: initial implementation
+@Suite("L55: the eight telegrams' word cloud, counted by the app")
+@MainActor
+struct WordCloudEightTelegramsTests {
+
+    static let documents = ["d470", "d473", "d474", "d475", "d476", "d477", "d480", "d486"]
+
+    @Test("The eight telegrams' table lists the terms the image places, at most 140 of those counted",
+          .enabled(if: RealTEICorpus.hasVolumes(["frus1946v06"])))
+    func eightTelegrams() async throws {
+        let url = try #require(RealTEICorpus.volumesDirectory).appendingPathComponent("frus1946v06.xml")
+        var texts: [String] = []
+        for id in Self.documents {
+            let ast = try #require(try await FRUSDocumentParser().parseDocument(documentId: id, volumeURL: url), "no \(id)")
+            texts.append(IndexingPipeline.extractBodyText(from: ast.nodes))
+        }
+        let drawn = try #require(await WordCloudExporter.collectionCloudImage(texts: texts, title: "Eight telegrams"))
+        let cloud = drawn.cloud
+        let counting = try #require(cloud.counting)
+        let tables = cloud.tables(locale: Locale(identifier: "en_US"))
+        print("[L55] eight telegrams: \(texts.map(\.count).reduce(0, +)) characters; \(counting.termCount) terms counted, "
+              + "\(cloud.terms.count) placed; dictionary forms \(counting.dictionaryForms)")
+        print("[L55] most frequent: " + cloud.terms.prefix(15).map { "\($0.term) \($0.count)" }.joined(separator: ", "))
+        if case .ranked(let ranking)? = cloud.distinctive {
+            print("[L55] distinctive: \(ranking.overRepresentedCount) over-represented of \(ranking.candidateCount) ranked "
+                  + "(at least \(ranking.minimumCount)); first: "
+                  + ranking.rows.prefix(15).map { "\($0.term) \(String(format: "%.1f", $0.keyness))" }.joined(separator: ", "))
+        } else {
+            print("[L55] distinctive: \(String(describing: cloud.distinctive))")
+        }
+        for line in tables.flatMap(\.notes) { print("[L55] note: \(line)") }
+        #expect(!cloud.terms.isEmpty && cloud.terms.count <= 140 && cloud.terms.count <= counting.termCount)
+        #expect(tables.first?.rows.compactMap(\.first) == cloud.terms.map(\.term))
+        #expect(counting.documentCount == 8)
     }
 }
 

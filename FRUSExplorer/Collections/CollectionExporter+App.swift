@@ -310,19 +310,17 @@ enum ExportFormat: String, CaseIterable, Identifiable {
 extension CollectionWordCloud {
 
     /// The collection's word cloud as the app draws it: `WordCloudExporter.collectionCloudImage`, the
-    /// image the PDF export draws too, as its PNG and its size in pixels. The HTML and Word exporters,
-    /// which are FRUSCoreKit's, are handed this by `ExportFormat.makeExporter()`.
+    /// image the PDF export draws too, as its PNG and its size in pixels, with the terms it places, what was counted
+    /// and the same count's distinctive terms, which the exports print under it as tables (L55). The HTML and Word
+    /// exporters, which are FRUSCoreKit's, are handed this by `ExportFormat.makeExporter()`.
     ///
     /// - Parameters:
     ///   - texts: The documents' body texts.
     ///   - title: The collection's name, the caption drawn under the cloud.
-    /// - Returns: The image, or `nil` when the texts give no term to draw.
+    /// - Returns: The cloud, or `nil` when the texts give no term to draw.
     @MainActor
     static func drawnByTheApp(texts: [String], title: String) async -> CollectionWordCloud? {
-        guard let rendered = await WordCloudExporter.collectionCloudImage(texts: texts, title: title),
-              let png = Data(base64Encoded: rendered.pngBase64) else { return nil }
-        return CollectionWordCloud(png: png, pixelWidth: rendered.cgImage.width,
-                                   pixelHeight: rendered.cgImage.height)
+        await WordCloudExporter.collectionCloudImage(texts: texts, title: title)?.cloud
     }
 }
 

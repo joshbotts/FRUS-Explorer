@@ -163,6 +163,10 @@ import ImageIO
 ///          (`options.documentBreak`), a document begins where the item before it ends, in the flow the section
 ///          headings and blocks share, its heading kept with the first lines of its text. A new page for each, or
 ///          no choice, is 1.0's PDF
+///   1.31 — L55 (the Collections design's A12): under the word cloud's image, its tables as lines, as a volume's tables
+///          print (`drawWordCloudTables`): the terms the image places and the same count's distinctive terms, a row's
+///          cells between bars, with the sentences that say what was counted and ranked, on the cloud's page and the
+///          pages after it. The rows are the web page's and Word's (`CollectionWordCloud.tables(locale:)`)
 final class PDFCollectionExporter: CollectionExporter {
 
     /// Custom attribute key carrying a highlight `CGColor` for a span of body text.
@@ -246,11 +250,11 @@ final class PDFCollectionExporter: CollectionExporter {
         items: [CollectionExportItem],
         options: CollectionExportOptions
     ) async throws -> URL {
-        var wordCloud: CGImage?
+        var wordCloud: (image: CGImage, cloud: CollectionWordCloud)?
         if options.includeWordCloud {
             wordCloud = await WordCloudExporter.collectionCloudImage(
                 texts: items.documents.map(\.bodyText), title: metadata.name
-            )?.cgImage
+            ).map { (image: $0.cgImage, cloud: $0.cloud) }
         }
         let data = try buildPDF(collection: metadata, items: items,
                                 options: options, wordCloud: wordCloud)
@@ -269,7 +273,7 @@ final class PDFCollectionExporter: CollectionExporter {
         collection: CollectionExportMetadata,
         items: [CollectionExportItem],
         options: CollectionExportOptions,
-        wordCloud: CGImage? = nil
+        wordCloud: (image: CGImage, cloud: CollectionWordCloud)? = nil
     ) throws -> Data {
         // L48: the device's paper, else Letter, as every PDF was until a device chose.
         page = PageGeometry(paper: options.paperSize ?? .letter)
@@ -296,10 +300,13 @@ final class PDFCollectionExporter: CollectionExporter {
         ctx.endPDFPage()
         pageNumber += 1
 
-        // Word-cloud overview page (optional)
+        // Word-cloud overview page (optional), and under the image its terms as lines, onto the pages after it (L55)
         if let wordCloud {
             ctx.beginPDFPage(nil)
-            drawWordCloudPage(ctx: ctx, image: wordCloud)
+            let imageFoot = drawWordCloudPage(ctx: ctx, image: wordCloud.image)
+            drawWordCloudTables(ctx: ctx,
+                                tables: wordCloud.cloud.tables(locale: collection.exportDate?.locale ?? .autoupdatingCurrent),
+                                below: imageFoot, pageNumber: &pageNumber)
             drawPageNumber(ctx: ctx, number: pageNumber)
             ctx.endPDFPage()
             pageNumber += 1
@@ -597,7 +604,10 @@ final class PDFCollectionExporter: CollectionExporter {
     /// Draws the word-cloud overview image, aspect-fit within the page margins.
     /// A raw Core Graphics PDF context has a bottom-left origin and draws images
     /// upright, so no flip transform is needed.
-    private func drawWordCloudPage(ctx: CGContext, image: CGImage) {
+    ///
+    /// - Returns: The image's lower edge, under which its tables begin (L55).
+    @discardableResult
+    private func drawWordCloudPage(ctx: CGContext, image: CGImage) -> CGFloat {
         let page = self.page.rect
         let available = page.insetBy(dx: self.page.margin, dy: self.page.margin)
         let imageAspect = CGFloat(image.width) / CGFloat(image.height)
@@ -618,6 +628,60 @@ final class PDFCollectionExporter: CollectionExporter {
             height: height
         )
         ctx.draw(image, in: rect)
+        return rect.minY
+    }
+
+    /// Draws the word cloud's tables under its image (L55; the Collections design's A12) as the PDF draws a volume's
+    /// tables, in lines: each table's caption in bold, its header's cells and then each row's between bars, the
+    /// header's in bold, and the sentences that go with it in gray. They are the rows and sentences the web page and
+    /// Word print (`CollectionWordCloud.tables(locale:)`), and they run onto as many pages as they need: each page
+    /// this ends is numbered, and the caller numbers and ends the last.
+    ///
+    /// - Parameters:
+    ///   - ctx: The PDF context, on the cloud's page.
+    ///   - tables: The cloud's tables.
+    ///   - top: Where the image ends, the lines beginning under it.
+    ///   - pageNumber: The number of the page being drawn, advanced for each page begun.
+    private func drawWordCloudTables(ctx: CGContext, tables: [CollectionWordCloud.Table], below top: CGFloat,
+                                     pageNumber: inout Int) {
+        guard !tables.isEmpty else { return }
+        let lines = NSMutableAttributedString()
+        func line(_ text: String, fontSize: CGFloat, bold: Bool = false, gray: CGFloat) {
+            lines.append(NSAttributedString(string: text + "\n",
+                                            attributes: makeStyledAttrs(fontSize: fontSize, bold: bold, gray: gray)))
+        }
+        for (index, table) in tables.enumerated() {
+            if index > 0 { line("", fontSize: 6, gray: 0) }
+            line(table.caption, fontSize: 11, bold: true, gray: 0)
+            if !table.columns.isEmpty {
+                line(table.columns.joined(separator: " | "), fontSize: 9, bold: true, gray: 0)
+                for row in table.rows { line(row.joined(separator: " | "), fontSize: 9, gray: 0.1) }
+            }
+            for note in table.notes { line(note, fontSize: 8.5, gray: 0.45) }
+        }
+        let M = page.margin
+        let framesetter = CTFramesetterCreateWithAttributedString(lines)
+        var offset = 0
+        var top = top - 18
+        while offset < lines.length {
+            let height = top - (M + 20)
+            if height >= 28 {
+                let rect = CGRect(x: M, y: M + 20, width: page.contentWidth, height: height)
+                let frame = CTFramesetterCreateFrame(framesetter, CFRangeMake(offset, 0),
+                                                     CGPath(rect: rect, transform: nil), nil)
+                CTFrameDraw(frame, ctx)
+                let drawn = CTFrameGetVisibleStringRange(frame).length
+                // Nothing fits a whole page: stop, rather than begin pages with nothing on them.
+                if drawn == 0, top >= page.height - M { break }
+                offset += drawn
+                if offset >= lines.length { break }
+            }
+            drawPageNumber(ctx: ctx, number: pageNumber)
+            ctx.endPDFPage()
+            pageNumber += 1
+            ctx.beginPDFPage(nil)
+            top = page.height - M
+        }
     }
 
     // MARK: - Cover Page
