@@ -3252,6 +3252,15 @@ final class CollectionCoverageLineTests: XCTestCase {
         XCTAssertEqual((sourcesRow.value as? String) ?? "", "", "Sources & Archives' volume writes source notes: no line")
         attachScreenshot("The outline's rows")
 
+        // Back to the top of the editor, where the iPhone's settings row is (the iPad's ⚙ is in its bar).
+        let settingsRow = driver.element("collection.editor.settings.row")
+        let settingsButton = driver.element("collection.editor.settings.button")
+        var swipes = 0
+        while !(settingsRow.exists && settingsRow.isHittable) && !settingsButton.exists && swipes < 10 {
+            app.swipeDown()
+            swipes += 1
+        }
+
         // Step 2: the tick speaks the block's name, the line and its value.
         driver.openSettings()
         driver.openStep("collection.settings.apparatus.row", title: CollectionSettingsDriver.apparatusTitle)
@@ -3265,8 +3274,9 @@ final class CollectionCoverageLineTests: XCTestCase {
         XCTAssertEqual(CollectionSettingsDriver.spoken(sources), "Sources & Archives, 1")
         attachScreenshot("Step 2's ticks")
 
-        // Unticked, the tick still says it: the line is for the choice, before it is made.
-        tick.tap()
+        // Unticked, the tick still says it: the line is for the choice, before it is made. The tap is on the switch at
+        // the row's trailing end: a tap on a form's switch row lands on its label, which here is long, and toggles nothing.
+        tick.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         XCTAssertTrue(driver.waitUntil { (tick.value as? String) == "0" }, "The Persons Index's tick did not untick")
         XCTAssertEqual(CollectionSettingsDriver.spoken(tick), "Persons Index, \(Self.line), 0")
     }
