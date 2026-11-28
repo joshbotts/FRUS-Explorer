@@ -691,7 +691,9 @@ struct CollectionResolutionTests {
             let bibliography = capped.compactMap { item -> CollectionGeneratedBlock? in
                 if case .generated(let b) = item, b.type == .bibliography { return b } else { return nil }
             }.first
-            #expect(bibliography?.rows.count == 2, "\(bibliography?.rows.map(\.text) ?? [])")
+            // The volume's entry and the two results under it (L54: the Bibliography by volume; two rows before).
+            #expect(bibliography?.rows.count == 3, "\(bibliography?.rows.map(\.text) ?? [])")
+            #expect(bibliography?.rows.map(\.indentLevel) == [0, 1, 1], "\(bibliography?.rows.map(\.text) ?? [])")
             #expect(capped.documents.map(\.documentId) == ["d9"])
         }
     }
@@ -761,7 +763,16 @@ struct CollectionResolutionTests {
         }
     }
 
-    /// The dump's SHA-256, 5,031 bytes, taken on macOS 27.2 in SwiftPM and matched in Xcode by L49 (2026-11-28).
+    /// The dump's SHA-256, 4,700 bytes, taken on macOS 27.2 in SwiftPM by L54 (2026-11-28).
+    ///
+    /// Re-taken by L54, because two of 1.0's blocks print differently, with no switch (decision 171; the Collections
+    /// design's A10 and A8), and the 331 bytes fewer are their lines alone. The Bibliography cites the fixture's volume
+    /// once, linked to its page on history.state.gov, with Documents 7, 8 and 9 under it, where it printed three full
+    /// citations; the fixture's store places no page, so the documents print no pages. Sources & Archives groups d8's
+    /// central file by its class, "Central Files, 611.3722, RG 59", with "Classification of 1950–1963" (the store passes
+    /// no label table, so no class in words) and d8's row naming its file, 611.3722/10–2362, where 1.0 made the file
+    /// number the group. The Chronology prints as it did: both dated documents are Kennedy's, so it has no heading
+    /// (A11). The dump of L49 was 5,031 bytes, `48e8f9ad…689687c`.
     ///
     /// Re-taken by L49, because a collection names one of its documents again by the short form ("Wherever a document
     /// repeats"), and the dump prints each document's new `shortCitation`. The 630 bytes fewer are those lines alone:
@@ -776,7 +787,7 @@ struct CollectionResolutionTests {
     /// left `-` (#1994), 58 bytes; their records' *Document date:* lines, 88; and three records' titles that
     /// name the document's number once, "Document 7: Telegram From…" for "Document 7: 7. Telegram From…"
     /// (#2002), 9 fewer. The dump of 2026-10-27 was 5,524 bytes, `1f15f3dd…aad04a9`.
-    static let pinnedItemsDigest = "48e8f9ad99e60dfbb14bf49f76fc9beab09d6e12b7e9e03b996d29439a89687c"
+    static let pinnedItemsDigest = "b3c17ee720417cb2c7e9a7119b2f851f23c997fc3b9c83424b969e23e3930505"
 }
 
 // MARK: - The values' rules
@@ -1048,8 +1059,9 @@ struct CollectionFactsResolutionTests {
 
     /// The design's §6 and decision 161: a collection in Chicago cites each document in the CMOS FAQ's note, named by
     /// the heading and dateline the index stores, and one document is cited alike wherever it is cited in full: at its
-    /// head, in a passage's source line and in the Bibliography's rows. Since L49 the See also line names it by its
-    /// short form, in Chicago's arabic figures. The italics the exporters read are `_…_`.
+    /// head and in a passage's source line (and in the Bibliography's rows until L54, which cites the volume there, in
+    /// the FAQ's bibliography entry). Since L49 the See also line names it by its short form, in Chicago's arabic
+    /// figures. The italics the exporters read are `_…_`.
     @Test("A Chicago collection cites each document in the FAQ's note, alike wherever it is cited in full")
     func chicagoEverywhere() async throws {
         try await withResolutionDirectory { dir in
@@ -1080,7 +1092,15 @@ struct CollectionFactsResolutionTests {
             let bibliography = try #require(items.compactMap { item -> CollectionGeneratedBlock? in
                 if case .generated(let b) = item, b.type == .bibliography { return b } else { return nil }
             }.first)
-            #expect(bibliography.rows.map(\.text).contains(d7.citation), "\(bibliography.rows.map(\.text))")
+            // Since L54 the Bibliography cites the volume once, as the FAQ's bibliography lists "the collection and
+            // volume, not usually the individual document" (decision 161), and its documents under it by "doc. N";
+            // until then it held each document's note.
+            let entry = try #require(store.manifestEntries.first { $0.volumeId == Fixtures.volume })
+            #expect(bibliography.rows.first?.text
+                    == CitationItalics.underscored(ChicagoCitationFormatter().formatVolume(FRUSVolumeMetadata(entry))),
+                    "\(bibliography.rows.map(\.text))")
+            #expect(bibliography.rows.dropFirst().map(\.text) == ["doc. 7", "doc. 8", "doc. 9"],
+                    "\(bibliography.rows.map(\.text))")
 
             // History at State, 1.0's, for a collection that names no style.
             let plain = try await assembly(Fixtures.staticCollection(), store: store).resolve(
@@ -1176,7 +1196,8 @@ struct CollectionFactsResolutionTests {
 
 /// The owner's answer for L49, "Wherever a document repeats": a collection names one of its documents again by its short
 /// form (`FRUSShortCitation`), in a contents row, on the See also line and in the Chronology's rows, and cites it in
-/// full at its head, in a passage's source line and in the Bibliography. Always, with no switch.
+/// full at its head and in a passage's source line. Always, with no switch. The Bibliography cited it in full too, until
+/// L54 had it cite the volume once and list the document under it by its number (the Collections design's A10).
 @Suite("L49: the short form wherever a collection names a document again")
 @MainActor
 struct ShortFormPlacesTests {
@@ -1185,7 +1206,7 @@ struct ShortFormPlacesTests {
 
     /// The fixture collection in History at State ("vol. XI") and in Chicago ("vol. 11"), each place read off one
     /// resolve. Before L49 every one of these places printed the full citation.
-    @Test("A document is named again by its short form, and cited in full at its head, a passage and the Bibliography",
+    @Test("A document is named again by its short form, cited in full at its head and a passage, its volume in the Bibliography",
           arguments: [CitationStyle.historyAtState, .chicago])
     func shortFormWhereADocumentRepeats(style: CitationStyle) async throws {
         try await withResolutionDirectory { dir in
@@ -1212,7 +1233,8 @@ struct ShortFormPlacesTests {
             let named = chronology.rows.compactMap { $0.secondaryText ?? ($0.indentLevel > 0 ? $0.text : nil) }
             #expect(named.count == 3 && Set(named) == [short("7"), short("8"), short("9")], "\(named)")
 
-            // Cited in full: the head, the passage's source line, the Bibliography's rows.
+            // Cited in full: the head and the passage's source line; and the Bibliography cites the volume in full, its
+            // documents under it by their numbers (L54, where until then it held each document's full citation).
             #expect(docs.allSatisfy { $0.citation != $0.shortCitation && $0.citation.contains("Foreign Relations") },
                     "\(docs.map(\.citation))")
             let excerpt = items.compactMap { item -> CollectionExportExcerpt? in
@@ -1222,7 +1244,13 @@ struct ShortFormPlacesTests {
             let bibliography = try #require(items.compactMap { item -> CollectionGeneratedBlock? in
                 if case .generated(let b) = item, b.type == .bibliography { return b } else { return nil }
             }.first)
-            #expect(Set(bibliography.rows.map(\.text)) == Set(docs.map(\.citation)), "\(bibliography.rows.map(\.text))")
+            let entry = try #require(store.manifestEntries.first { $0.volumeId == Fixtures.volume })
+            #expect(bibliography.rows.first?.text
+                    == CitationItalics.underscored(style.makeFormatter().formatVolume(FRUSVolumeMetadata(entry))),
+                    "\(bibliography.rows.map(\.text))")
+            let locator = style == .historyAtState ? "Document" : "doc."
+            #expect(bibliography.rows.dropFirst().map(\.text) == ["7", "8", "9"].map { "\(locator) \($0)" },
+                    "\(bibliography.rows.map(\.text))")
         }
     }
 }
@@ -3200,10 +3228,12 @@ struct ArchivalFilesCitedGapTests {
             #expect(html.contains("Lists the archival files the documents’ footnotes name"),
                     "no block says which files are listed for which years")
             // 1.0's one archival list names the files the two telegrams were printed from, and nothing their notes cite:
-            // the Matthews memorandum's file, 761.00/2–1146, prints only in d474's own text, where its note does.
+            // the Matthews memorandum's file, 761.00/2–1146, prints only in d474's own text, where its note does. Since
+            // L54 the list groups them by class, each telegram's row naming its own file, where 1.0 made each file a
+            // group of its own (the assertions read `hasPrefix` until then).
             let sources = try #require(DocumentsCitedGapTests.rows(ofBlock: "archivalSources", in: html))
-            #expect(sources.contains { $0.text.hasPrefix("861.00/2–1246") }, "\(sources)")
-            #expect(sources.contains { $0.text.hasPrefix("861.00/2–2246") }, "\(sources)")
+            #expect(sources.contains { $0.text.hasSuffix("861.00/2–1246") }, "\(sources)")
+            #expect(sources.contains { $0.text.hasSuffix("861.00/2–2246") }, "\(sources)")
             #expect(!sources.contains { $0.text.contains("761.00") }, "\(sources)")
         }
     }
@@ -3534,6 +3564,507 @@ struct ArchivalFilesBlockSource: TripPacketReferenceDataSource {
         -> [String: DocumentDateMetadata] { [:] }
     func documentSources(for documents: [(volumeId: String, documentId: String)]) async
         -> [CollectionGeneratedBlocks.SourceRecord] { [] }
+    func archivalResolution(recordGroup: String?, lotFile: String?) -> CollectionGeneratedBlocks.ArchivalLink? { nil }
+    func personMentions(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.PersonMention] { [] }
+    func tagRecords() async -> [CollectionGeneratedBlocks.TagRecord] { [] }
+}
+
+// MARK: - L54: three of 1.0's blocks, shown first
+
+/// L54's defects, shown first (decision 183), in the three blocks the owner took with no switch (decision 171; the
+/// Collections design's A8, A10 and A11):
+/// - **Sources & Archives makes each central file a group of its own** (A8): Run 1 of Wave 6 prep read eight groups of
+///   one document in 1.0's preview for the eight telegrams of `frus1946v06`, four of them in 861.00. Here d473 and d475,
+///   both 861.00, and three telegrams of `frus1945v05` in 860C.01, two of them in one file.
+/// - **The Bibliography cites each document in full** (A10), so documents of one volume are entries that differ in their
+///   last number, and none says the pages it is printed on.
+/// - **The Chronology has no heading where the presidency changes** (A11): Roosevelt's telegram of 11 April 1945, the
+///   Secretary's of 2 p.m. on 12 April, and Truman's of the 13th run on in one list.
+///
+/// The documents are the volumes' own TEI, trimmed to each one's source line, heading, opener and first words, with the
+/// page breaks around them, indexed by the kit's pipeline (the corpus at `216cdb764`). The fixture's source passes only
+/// what 1.0's data source protocol asks, so the suite runs on the commit before L54 and shows each defect there.
+@Suite("L54: Sources & Archives, the Bibliography and the Chronology, shown first")
+@MainActor
+struct ThreeBlocksGapTests {
+
+    /// The seven documents, in collection order, with the three blocks after them.
+    static var collection: CollectionExport {
+        DocumentsCitedGapTests.collection(
+            [("frus1945v05", "d173"), ("frus1945v05", "d174"), ("frus1945v05", "d175"), ("frus1945v05", "d176"),
+             ("frus1946v06", "d470"), ("frus1946v06", "d473"), ("frus1946v06", "d475")],
+            blocks: ["archivalSources", "bibliography", "chronology"])
+    }
+
+    @Test("Sources & Archives groups the central files by class, each document with its own file number")
+    func sourcesByClass() async throws {
+        try await withResolutionDirectory { dir in
+            let html = try await AbbreviationsTermsGapTests.page(Self.collection,
+                                                                source: try await ThreeBlocksFixtures.source(in: dir))
+            let rows = try #require(DocumentsCitedGapTests.rows(ofBlock: "archivalSources", in: html))
+            let soviet = try #require(rows.firstIndex { $0.indent == 0 && $0.text.hasPrefix("Central Files, 861.00, RG 59") },
+                                      "no group of the class 861.00: \(rows)")
+            #expect(rows[soviet + 1].text == "Document 473 (frus1946v06) 861.00/2–846", "\(rows)")
+            #expect(rows[soviet + 2].text == "Document 475 (frus1946v06) 861.00/2–2246", "\(rows)")
+            let polish = try #require(rows.firstIndex { $0.indent == 0 && $0.text.hasPrefix("Central Files, 860C.01, RG 59") },
+                                      "no group of the class 860C.01: \(rows)")
+            #expect(rows[(polish + 1)...(polish + 3)].map(\.text) == [
+                "Document 174 (frus1945v05) 860C.01/4–1045",
+                "Document 175 (frus1945v05) 860C.01/4–1345",
+                "Document 176 (frus1945v05) 860C.01/4–1345",
+            ], "\(rows)")
+            // d470's file, whose class the index did not read (811.20200(D) has a qualifier the class grammar refuses),
+            // stays a group of its own, named by its number, as 1.0 named every file.
+            #expect(rows.contains { $0.indent == 0 && $0.text.hasPrefix("Central Files, 811.20200(D)/2–546, RG 59") },
+                    "\(rows)")
+        }
+    }
+
+    @Test("The Bibliography cites each volume once, its documents under it with the pages each is printed on")
+    func bibliographyByVolume() async throws {
+        try await withResolutionDirectory { dir in
+            let html = try await AbbreviationsTermsGapTests.page(Self.collection,
+                                                                source: try await ThreeBlocksFixtures.source(in: dir))
+            let rows = try #require(DocumentsCitedGapTests.rows(ofBlock: "bibliography", in: html))
+            #expect(rows.map(\.indent) == [0, 1, 1, 1, 1, 0, 1, 1, 1], "\(rows)")
+            #expect(rows.count == 9 && rows[0].text.hasSuffix("(Washington, D.C.: Government Printing Office, 1969).")
+                    && rows[0].text.contains("1945, Europe, Volume V"), "\(rows)")
+            #expect(rows.count == 9 && rows[5].text.contains("1946, Eastern Europe, The Soviet Union, Volume VI"), "\(rows)")
+            #expect(rows.filter { $0.indent == 1 }.map(\.text) == [
+                "Document 173, p. 210", "Document 174, p. 210", "Document 175, p. 211", "Document 176, pp. 211–212",
+                "Document 470, p. 689", "Document 473, pp. 692–694", "Document 475, pp. 696–709",
+            ], "\(rows)")
+        }
+    }
+
+    @Test("The Chronology heads each president's documents, and gives 12 April 1945 a heading of its own")
+    func chronologyByAdministration() async throws {
+        try await withResolutionDirectory { dir in
+            let html = try await AbbreviationsTermsGapTests.page(Self.collection,
+                                                                source: try await ThreeBlocksFixtures.source(in: dir))
+            let rows = try #require(DocumentsCitedGapTests.rows(ofBlock: "chronology", in: html))
+            #expect(rows.filter { $0.indent == 0 }.map(\.text) == [
+                "Franklin D. Roosevelt, 1933–1945",
+                "April 12, 1945: from Franklin D. Roosevelt to Harry S. Truman",
+                "Harry S. Truman, 1945–1953",
+            ], "\(rows)")
+            #expect(rows.map(\.indent) == [0, 1, 0, 1, 0, 1, 1, 1, 1, 1], "\(rows)")
+            #expect(html.contains("A heading opens each president’s documents."), "the page does not say how they fall")
+        }
+    }
+}
+
+/// L54's fixture: four documents of `frus1945v05`, the volume's d173 to d176 (Roosevelt's telegram to Churchill of 11
+/// April 1945, the Secretary of State's to Schoenfeld of 2 p.m. on 12 April, and Truman's two to Churchill of the 13th),
+/// and three of `frus1946v06` (d470, d473 and d475), each trimmed to its source line, heading, opener and first words,
+/// with the page breaks the volumes print around them, so the index places each on its pages as a full index at version
+/// 76 does (read 2026-11-28: d173 and d174 on p. 210, d175 on 211, d176 on 211–212; d470 on 689, d473 on 692–694, d475 on
+/// 696–709).
+enum ThreeBlocksFixtures {
+
+    static let europe = """
+    <TEI xmlns:frus="http://history.state.gov/frus/ns/1.0"><text><body>
+    <pb n="210" xml:id="pg_210"/>
+    <div frus:doc-dateTime-max="1945-04-11T23:59:59-05:00" frus:doc-dateTime-min="1945-04-11T00:00:00-05:00" n="173" subtype="historical-document" type="document" xml:id="d173">
+      <head><hi rend="italic">President <persName type="from">Roosevelt</persName> to the British Prime Minister</hi> (<persName type="to"><hi rend="italic">Churchill</hi></persName>)<note n="12" type="source" xml:id="d173fn12">Copy of telegram obtained from the Franklin D. Roosevelt Library, Hyde Park, N.Y.</note></head>
+      <opener><dateline rendition="#right">[<placeName><hi rend="smallcaps">Warm Springs, Georgia</hi></placeName>,] <date calendar="gregorian" when="1945-04-11">April 11, 1945</date>.</dateline></opener>
+      <p>742. Your 944. I would minimize the general Soviet problem as much as possible.</p>
+    </div>
+    <div frus:doc-dateTime-max="1945-04-12T13:00:00-05:00" frus:doc-dateTime-min="1945-04-12T13:00:00-05:00" n="174" subtype="historical-document" type="document" xml:id="d174">
+      <note rend="inline" type="source">860C.01/4–1045: Telegram</note>
+      <head><hi rend="italic">The <gloss type="from">Secretary of State</gloss> to the Chargé to the Polish Government in Exile</hi> (<persName type="to"><hi rend="italic">Schoenfeld</hi></persName>), <hi rend="italic">at London</hi></head>
+      <opener><dateline rendition="#right"><placeName><hi rend="smallcaps">Washington</hi></placeName>, <date calendar="gregorian" when="1945-04-12T14:00:00-04:00">April 12, 1945—2 p.m.</date></dateline></opener>
+      <p>Poles 10. Ambassador Harriman has been informed of the concern felt in London Polish circles.</p>
+    </div>
+    <pb n="211" xml:id="pg_211"/>
+    <div frus:doc-dateTime-max="1945-04-13T23:59:59-05:00" frus:doc-dateTime-min="1945-04-13T00:00:00-05:00" n="175" subtype="historical-document" type="document" xml:id="d175">
+      <note rend="inline" type="source">860C.01/4–1345: Telegram</note>
+      <head><hi rend="italic">President <persName type="from">Truman</persName> to the British Prime Minister</hi> (<persName type="to"><hi rend="italic">Churchill</hi></persName>)</head>
+      <opener><dateline rendition="#right">[<placeName><hi rend="smallcaps">Washington</hi></placeName>,] <date calendar="gregorian" when="1945-04-13">April 13, 1945</date>.</dateline></opener>
+      <p>[1.] I am grateful for your message of sympathy.</p>
+    </div>
+    <div frus:doc-dateTime-max="1945-04-13T15:30:00-05:00" frus:doc-dateTime-min="1945-04-13T15:30:00-05:00" n="176" subtype="historical-document" type="document" xml:id="d176">
+      <note rend="inline" type="source">860C.01/4–1345: Telegram</note>
+      <head><hi rend="italic">President <persName type="from">Truman</persName> to the British Prime Minister</hi> (<persName type="to"><hi rend="italic">Churchill</hi></persName>)</head>
+      <opener><dateline rendition="#right">[<placeName><hi rend="smallcaps">Washington</hi></placeName>,] <date calendar="gregorian" when="1945-04-13T16:30:00-04:00">April 13, 1945—4:30 p.m.</date></dateline></opener>
+      <p>[2.] Stalin’s replies to you and to President Roosevelt make our next step of the greatest importance. I have very much in mind your observations on the <pb n="212" xml:id="pg_212"/> danger of protracted negotiations.</p>
+    </div>
+    </body></text></TEI>
+    """
+
+    static let sovietUnion = """
+    <TEI xmlns:frus="http://history.state.gov/frus/ns/1.0"><text><body>
+    <pb n="689" xml:id="pg_689"/>
+    <div frus:doc-dateTime-max="1946-02-05T11:00:00-05:00" frus:doc-dateTime-min="1946-02-05T11:00:00-05:00" n="470" subtype="historical-document" type="document" xml:id="d470">
+      <note rend="inline" type="source">811.20200(D)/2–546: Telegram</note>
+      <head><hi rend="italic">The Chargé in the Soviet Union</hi> (<persName type="from"><hi rend="italic">Kennan</hi></persName>) <hi rend="italic">to the <gloss type="to">Secretary of State</gloss></hi></head>
+      <opener><dateline rendition="#right"><placeName><hi rend="smallcaps">Moscow</hi></placeName>, <date calendar="gregorian" when="1946-02-05T19:00:00+03:00">February 5, 1946—7 p.m.</date><lb/>[Received February 5—4:56 p.m.]</dateline></opener>
+      <p>351. Confidential for Benton.</p>
+    </div>
+    <pb n="692" xml:id="pg_692"/>
+    <div frus:doc-dateTime-max="1946-02-08T11:00:00-05:00" frus:doc-dateTime-min="1946-02-08T11:00:00-05:00" n="473" subtype="historical-document" type="document" xml:id="d473">
+      <note rend="inline" type="source">861.00/2–846: Telegram</note>
+      <head><hi rend="italic">The Chargé in the Soviet Union</hi> (<persName type="from"><hi rend="italic">Kennan</hi></persName>) <hi rend="italic">to the <gloss type="to">Secretary of State</gloss></hi></head>
+      <opener><dateline rendition="#right"><placeName><hi rend="smallcaps">Moscow</hi></placeName>, <date calendar="gregorian" when="1946-02-08T19:00:00+03:00">February 8, 1946—7 p.m.</date><lb/>[Received February 9—9:20 p.m.]</dateline></opener>
+      <p>378. Sunday February 10 day fixed for elections to new Supreme Soviet of USSR.</p>
+      <pb n="693" xml:id="pg_693"/>
+      <p>In order that this event may appear in proper perspective.</p>
+      <pb n="694" xml:id="pg_694"/>
+      <p>Kennan</p>
+    </div>
+    <pb n="696" xml:id="pg_696"/>
+    <div frus:doc-dateTime-max="1946-02-22T13:00:00-05:00" frus:doc-dateTime-min="1946-02-22T13:00:00-05:00" n="475" subtype="historical-document" type="document" xml:id="d475">
+      <note rend="inline" type="source">861.00/2–2246: Telegram</note>
+      <head><hi rend="italic">The Chargé in the Soviet Union</hi> (<persName type="from"><hi rend="italic">Kennan</hi></persName>) <hi rend="italic">to the <gloss type="to">Secretary of State</gloss></hi></head>
+      <opener><dateline rendition="#right"><placeName><hi rend="smallcaps">Moscow</hi></placeName>, <date calendar="gregorian" when="1946-02-22T21:00:00+03:00">February 22, 1946—9 p.m.</date><lb/>[Received February 22—3:52 p.m.]</dateline></opener>
+      <p>511. Answer to Dept’s 284, Feb 3 involves questions so intricate.</p>
+      <pb n="709" xml:id="pg_709"/>
+      <p>Kennan</p>
+    </div>
+    </body></text></TEI>
+    """
+
+    /// The fixture's source over a fresh index in `directory`, both volumes indexed into it.
+    @MainActor
+    static func source(in directory: URL) async throws -> ThreeBlocksFixtureSource {
+        let volumes = directory.appendingPathComponent("volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        try Data(europe.utf8).write(to: volumes.appendingPathComponent("frus1945v05.xml"))
+        try Data(sovietUnion.utf8).write(to: volumes.appendingPathComponent("frus1946v06.xml"))
+        let dbURL = directory.appendingPathComponent("three-blocks.sqlite")
+        let pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: dbURL), databaseURL: dbURL,
+                                            volumesDirectory: volumes, concurrencyLimit: 1)
+        try await pipeline.indexVolume("frus1945v05")
+        try await pipeline.indexVolume("frus1946v06")
+        let administrations = try #require(appBundledURL(forResource: "administration-profiles-index",
+                                                          withExtension: "json"))
+        return try ThreeBlocksFixtureSource(
+            pipeline: pipeline, pages: try PageRangeStore(databaseURL: dbURL),
+            administrationProfiles: try JSONDecoder().decode(AdministrationProfilesIndex.self,
+                                                             from: Data(contentsOf: administrations)))
+    }
+}
+
+/// A data source for L54's suites: the catalogue's entries for the two volumes, the fixture's index and its pages, and the
+/// bundled administrations; no parse, so each document prints its citation where its text would be; no store of the
+/// researcher's. It declares the pages and the administrations as members of its own, which L54's protocol reads, and
+/// passes the bundled archival indexes where `archivalIndexes` is set, so the gap suite compiles before L54 and shows
+/// each defect there.
+@MainActor
+final class ThreeBlocksFixtureSource: CollectionContentDataSource {
+    let manifestEntries: [VolumeManifestEntry]
+    let indexingPipeline: IndexingPipeline?
+    let pages: PageRangeStore
+    let administrationProfiles: AdministrationProfilesIndex?
+    var personMentionStore: PersonMentionStore? { nil }
+    var archivalIndexes = ArchivalIndexes()
+
+    init(pipeline: IndexingPipeline?, pages: PageRangeStore, administrationProfiles: AdministrationProfilesIndex?) throws {
+        manifestEntries = try testManifestEntries().filter { ["frus1945v05", "frus1946v06"].contains($0.volumeId) }
+        indexingPipeline = pipeline
+        self.pages = pages
+        self.administrationProfiles = administrationProfiles
+    }
+
+    /// Each document's pages, from the fixture's page store, one document at a time.
+    func printedPages(for documents: [(volumeId: String, documentId: String)]) async -> [String: ClosedRange<Int>] {
+        var found: [String: ClosedRange<Int>] = [:]
+        for document in documents {
+            if let range = try? await pages.printedPages(forDocument: document.documentId, inVolume: document.volumeId) {
+                found["\(document.volumeId)/\(document.documentId)"] = range
+            }
+        }
+        return found
+    }
+
+    func documentAST(volumeId: String, documentId: String) async -> FRUSDocumentAST? { nil }
+    func crossReferenceTargets(volumeId: String, documentId: String) async -> [(volumeId: String, documentId: String)]? { nil }
+    func highlights(volumeId: String, documentId: String) -> [DocumentHighlightExport] { [] }
+    func summary(id: UUID) -> GeneratedSummaryExport? { nil }
+    func headnoteSummaries(volumeId: String, documentId: String) -> [GeneratedSummaryExport] { [] }
+    func summary(volumeId: String, documentId: String, promptId: UUID) -> GeneratedSummaryExport? { nil }
+    func zoteroTags(volumeId: String, documentId: String) -> [String] { [] }
+    func userTags() -> [UserTagExport] { [] }
+    func tagAssignments() -> [DocumentTagAssignmentExport] { [] }
+    func smartDocumentRefs() async throws -> [SmartCollectionDocumentRef] { [] }
+    func prepareVolumesForExport(_ volumeIds: Set<String>) async {}
+    func fetchAbsentFigureImages(_ images: [FigureImageName]) async {}
+    func generateSummaries(for documents: [CollectionExportDocument], promptId: UUID,
+                           bodyTexts: [String: String]) async throws -> [String: GeneratedSummaryExport] { [:] }
+}
+
+// MARK: - L54: the three blocks
+
+/// The three blocks L54 changes (the Collections design's A8, A10 and A11; decision 171), each rule over a blocks' data
+/// source that holds what the case needs, with the bundled label tables, scans and administrations where a rule reads
+/// them; the app's data source end to end is `CollectionTests`'.
+@Suite("L54: Sources & Archives by file class, the Bibliography by volume, the Chronology by administration")
+@MainActor
+struct ThreeBlocksTests {
+
+    typealias Record = CollectionGeneratedBlocks.SourceRecord
+
+    /// A decimal or subject-numeric note's record, as the index stores one: Department of State, RG 59, the file number
+    /// as its series, the era and the class.
+    static func central(_ document: String, _ file: String, class cls: String?, era: String = "decimal",
+                        volume: String = "v1", repository: String = "Department of State") -> Record {
+        Record(volumeId: volume, documentId: document, repository: repository, recordGroup: "59", lotFile: nil,
+               seriesName: file, rawText: "\(file): Telegram", citationEra: era, decimalClass: cls)
+    }
+
+    static func day(_ iso: String) -> DocumentDateMetadata {
+        DocumentDateMetadata(dateISO: iso, dateISOMax: nil, precision: .day, certainty: nil)
+    }
+
+    /// The bundled label tables, scans and central-files index, as the app passes them for a collection.
+    static func bundledIndexes() throws -> ArchivalIndexes {
+        func decoded<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
+            try JSONDecoder().decode(T.self, from: Data(contentsOf: try #require(
+                appBundledURL(forResource: name, withExtension: "json"))))
+        }
+        return ArchivalIndexes(
+            centralFiles: try decoded("central-files-index", as: CentralFilesIndex.self),
+            decimalClassLabels: try decoded("decimal-class-labels", as: DecimalClassLabelTable.self),
+            subjectNumericLabels: try decoded("subject-numeric-labels", as: SubjectNumericLabelTable.self),
+            digitizedRanges: try decoded("digitized-ranges-index", as: DigitizedRangeIndex.self),
+            rollScans: try decoded("roll-scans-index", as: RollScansIndex.self))
+    }
+
+    /// The bundled administrations.
+    static func administrations() throws -> [AdministrationProfile] {
+        let url = try #require(appBundledURL(forResource: "administration-profiles-index", withExtension: "json"))
+        return try JSONDecoder().decode(AdministrationProfilesIndex.self, from: Data(contentsOf: url)).administrations
+    }
+
+    // MARK: Sources & Archives
+
+    @Test("A central file groups by its class, and by the classification of its year across 1 January 1950")
+    func classAndClassification() async throws {
+        var source = ThreeBlocksBlockSource()
+        source.indexes = try Self.bundledIndexes()
+        // 761.00 in 1946 and in 1952 is two files (J47); the two 861.00 notes of 1946 are one class.
+        source.sources = [Self.central("d1", "761.00/2–1146", class: "761.00"),
+                          Self.central("d2", "861.00/2–846", class: "861.00"),
+                          Self.central("d3", "761.00/1–452", class: "761.00"),
+                          Self.central("d4", "861.00/2–2246", class: "861.00")]
+        source.dates = ["v1/d1": Self.day("1946-02-11"), "v1/d2": Self.day("1946-02-08"),
+                        "v1/d3": Self.day("1952-01-04"), "v1/d4": Self.day("1946-02-22")]
+        let block = await CollectionGeneratedBlocks.resolve(
+            type: .archivalSources, documents: [("v1", "d1"), ("v1", "d2"), ("v1", "d3"), ("v1", "d4")], dataSource: source)
+        #expect(block.rows.map(\.text) == [
+            "Central Files, 761.00, RG 59", "Document 1",
+            "Central Files, 761.00, RG 59", "Document 3",
+            "Central Files, 861.00, RG 59", "Document 2", "Document 4",
+        ], "\(block.rows.map(\.text))")
+        #expect(block.rows.map(\.indentLevel) == [0, 1, 0, 1, 0, 1, 1])
+        // Each group says the classification it was read in, and the class in words where the table can say it.
+        #expect(block.rows[0].secondaryText?.hasSuffix("(classification of 1910–1949)") == true, "\(block.rows[0])")
+        #expect(block.rows[2].secondaryText?.hasSuffix("(classification of 1950–1963)") == true, "\(block.rows[2])")
+        #expect(block.rows[4].secondaryText
+                == "Union of Soviet Socialist Republics — Political affairs (classification of 1910–1949)")
+        // A document's row names its own file number.
+        #expect(block.rows[5].secondaryText == "861.00/2–846" && block.rows[6].secondaryText == "861.00/2–2246")
+    }
+
+    @Test("A subject file is one class across the handbooks; the Foreign Policy File is one file; a class-less file stands alone")
+    func subjectForeignPolicyAndClassless() async throws {
+        var source = ThreeBlocksBlockSource()
+        source.indexes = try Self.bundledIndexes()
+        source.sources = [
+            Self.central("d1", "POL 27 VIET S", class: "POL 27 VIET S", era: "subject_numeric", repository: "National Archives"),
+            Self.central("d2", "POL 27 VIET S", class: "POL 27 VIET S", era: "subject_numeric"),
+            Self.central("d3", "D750123–0456", class: nil, era: "cfpf"),
+            Self.central("d4", "P750045–1234", class: nil, era: "cfpf"),
+            Self.central("d5", "811.20200(D)/2–546", class: nil),
+        ]
+        source.dates = ["v1/d1": Self.day("1963-11-02"), "v1/d2": Self.day("1965-03-08")]
+        let block = await CollectionGeneratedBlocks.resolve(
+            type: .archivalSources, documents: (1...5).map { ("v1", "d\($0)") }, dataSource: source)
+        #expect(block.rows.map(\.text) == [
+            "Central Files, 811.20200(D)/2–546, RG 59", "Document 5",
+            "Central Files, POL 27 VIET S, RG 59", "Document 1", "Document 2",
+            "Central Foreign Policy File, RG 59", "Document 3", "Document 4",
+        ], "\(block.rows.map(\.text))")
+        // Across 1963 and 1965 the subject reads where both handbooks print the same words (decision 68), with no
+        // classification after it; the Foreign Policy File's rows carry their film numbers; a class-less file's row none.
+        #expect(block.rows[2].secondaryText == "Vietnam, South — MILITARY OPERATIONS", "\(block.rows[2])")
+        #expect(block.rows[6].secondaryText == "D750123–0456" && block.rows[7].secondaryText == "P750045–1234")
+        #expect(block.rows[0].secondaryText == nil && block.rows[1].secondaryText == nil)
+    }
+
+    @Test("A note the index did not read as a central file keeps 1.0's group, though it stores a class")
+    func libraryNoteKeepsItsGroup() async throws {
+        var source = ThreeBlocksBlockSource()
+        // A library's note that names a central file in a later sentence: the index stores the class, `structured`.
+        source.sources = [Record(volumeId: "v1", documentId: "d1", repository: "Johnson Library", recordGroup: nil,
+                                 lotFile: nil, seriesName: "National Security File, Country File, Spain",
+                                 rawText: "Johnson Library, … RG 59, Central Files 1964-66, POL 7 SP.",
+                                 citationEra: "structured", decimalClass: "POL 7 SP")]
+        let block = await CollectionGeneratedBlocks.resolve(type: .archivalSources, documents: [("v1", "d1")],
+                                                            dataSource: source)
+        #expect(block.rows.map(\.text) == ["National Security File, Country File, Spain, Johnson Library", "Document 1"])
+    }
+
+    @Test("A scan is the document's link, with the caveat of its route: a roll of the Numerical File, a range of the decimal file")
+    func scans() async throws {
+        var source = ThreeBlocksBlockSource()
+        let indexes = try Self.bundledIndexes()
+        source.indexes = indexes
+        source.sources = [Self.central("d1", "5727/165", class: nil),
+                          Self.central("d2", "763.72/1476", class: "763.72"),
+                          Self.central("d3", "763.72/2–1446", class: "763.72")]
+        source.dates = ["v1/d1": Self.day("1908-05-02"), "v1/d2": Self.day("1915-01-20"), "v1/d3": Self.day("1946-02-14")]
+        let block = await CollectionGeneratedBlocks.resolve(type: .archivalSources,
+                                                            documents: [("v1", "d1"), ("v1", "d2"), ("v1", "d3")],
+                                                            dataSource: source)
+        let rolls = try #require(indexes.centralFiles?.numericalFile.rolls(forFileNumber: "5727/165"))
+        let roll = try #require(rolls.first, "the bundled index holds no roll for case 5727")
+        let one = try #require(block.rows.first { $0.text == "Document 1" })
+        #expect(one.url == indexes.rollScans?.scan(forNaId: roll.naId)?.rollPDFURL?.absoluteString ?? roll.catalogURL)
+        #expect(one.secondaryText?.hasPrefix("This is the scan of the microfilm roll that holds the case") == true, "\(one)")
+        let two = try #require(block.rows.first { $0.text == "Document 2" })
+        guard case .multipleRanges(let ranges) = try #require(indexes.digitizedRanges).match(decimalClass: "763.72", serial: 1476)
+        else { Issue.record("763.72/1476 is in more than one range in the bundled index"); return }
+        #expect(two.url == (ranges[0].rollPDFURL ?? ranges[0].catalogURL)?.absoluteString)
+        #expect(two.secondaryText == "763.72/1476. " + SourceExplorerPanels.scanCaveat
+                + " The link is the narrowest of the \(ranges.count) scanned ranges that contain it.", "\(two)")
+        // A date-form number has no serial: its month is never read as one.
+        let three = try #require(block.rows.first { $0.text == "Document 3" })
+        #expect(three.url == nil && three.secondaryText == "763.72/2–1446", "\(three)")
+    }
+
+    // MARK: The Bibliography
+
+    @Test("The Bibliography cites a volume once, linked, and its documents under it in the style's words, with their pages")
+    func bibliography() async throws {
+        var source = ThreeBlocksBlockSource()
+        source.volumeEntries = ["frus1946v06": "The volume's entry."]
+        source.pages = ["frus1946v06/d475": 696...709, "frus1946v06/d470": 689...689]
+        source.numbers = ["frus1945Berlinv02/d710a-1": "[Unnumbered document following Document 710 (#1)]"]
+        let documents: [(volumeId: String, documentId: String)] =
+            [("frus1946v06", "d475"), ("frus1945Berlinv02", "d710a-1"), ("frus1946v06", "d470"), ("frus1946v06", "d475")]
+        let block = await CollectionGeneratedBlocks.resolve(type: .bibliography, documents: documents, dataSource: source)
+        // Series order, each document once: a volume the source cannot cite is named by its short form, and not linked.
+        #expect(block.rows.map(\.text) == ["frus1945Berlinv02", "Unnumbered (d710a-1)",
+                                           "The volume's entry.", "Document 470, p. 689", "Document 475, pp. 696–709"],
+                "\(block.rows.map(\.text))")
+        #expect(block.rows.map(\.indentLevel) == [0, 1, 0, 1, 1])
+        #expect(block.rows[0].url == nil)
+        #expect(block.rows[2].url == "https://history.state.gov/historicaldocuments/frus1946v06")
+        source.style = .chicago
+        let chicago = await CollectionGeneratedBlocks.resolve(type: .bibliography, documents: documents, dataSource: source)
+        #expect(chicago.rows.map(\.text).suffix(2) == ["doc. 470, p. 689", "doc. 475, pp. 696–709"])
+    }
+
+    @Test("The assembly's entry is the formatter's volume form in the collection's style")
+    func bibliographyThroughTheAssembly() async throws {
+        try await withResolutionDirectory { dir in
+            let source = try await ThreeBlocksFixtures.source(in: dir)
+            var collection = DocumentsCitedGapTests.collection([("frus1946v06", "d475")], blocks: ["bibliography"])
+            collection.citationStyle = CitationStyle.chicago.rawValue
+            let items = try await DocumentsCitedGapTests.items(collection, source: source)
+            let block = try #require(items.compactMap { item -> CollectionGeneratedBlock? in
+                if case .generated(let block) = item { return block } else { return nil }
+            }.first)
+            let entry = try #require(testManifestEntries().first { $0.volumeId == "frus1946v06" })
+            #expect(block.rows.map(\.text) == [
+                CitationItalics.underscored(ChicagoCitationFormatter().formatVolume(FRUSVolumeMetadata(entry))),
+                "doc. 475, pp. 696–709",
+            ], "\(block.rows.map(\.text))")
+            #expect(block.rows[0].text.hasPrefix("Gleason, S. Everett, ed. _Foreign Relations of the United States, 1946_. "
+                                                 + "Vol. 6, _Eastern Europe, The Soviet Union_, edited by Rogers P. Churchill "
+                                                 + "and William Slany."), "\(block.rows[0].text)")
+        }
+    }
+
+    // MARK: The Chronology
+
+    @Test("Under one president the Chronology prints as it did: no heading, no line")
+    func onePresident() async throws {
+        var source = ThreeBlocksBlockSource()
+        source.terms = try Self.administrations()
+        source.dates = ["v1/d1": Self.day("1946-02-08"), "v1/d2": Self.day("1946-02-22")]
+        let block = await CollectionGeneratedBlocks.resolve(type: .chronology, documents: [("v1", "d1"), ("v1", "d2"), ("v1", "d3")],
+                                                            dataSource: source, locale: Locale(identifier: "en_US"))
+        #expect(block.rows.map(\.text) == ["February 8, 1946", "February 22, 1946", "Undated", "v1 d3."])
+        #expect(block.rows.map(\.indentLevel) == [0, 0, 0, 1])
+        #expect(block.coverageLine == nil)
+    }
+
+    @Test("Across presidents a heading opens each one's documents; a day of change has its own; days before Lincoln theirs")
+    func acrossPresidents() async throws {
+        var source = ThreeBlocksBlockSource()
+        source.terms = try Self.administrations()
+        // A range from March 1881 into September falls under its first day; 19 September 1881, Garfield's death, is a day
+        // of change; and a document of 1860 is before the first term the app holds.
+        source.dates = [
+            "v1/d1": Self.day("1860-12-01"),
+            "v1/d2": DocumentDateMetadata(dateISO: "1881-03-01", dateISOMax: "1881-09-30", precision: .month, certainty: nil),
+            "v1/d3": Self.day("1881-07-02"),
+            "v1/d4": Self.day("1881-09-19"),
+            "v1/d5": Self.day("1881-09-20"),
+        ]
+        let block = await CollectionGeneratedBlocks.resolve(
+            type: .chronology, documents: (1...6).map { ("v1", "d\($0)") }, dataSource: source,
+            locale: Locale(identifier: "en_US"))
+        #expect(block.rows.filter { $0.indentLevel == 0 }.map(\.text) == [
+            "Before March 4, 1861",
+            "Rutherford B. Hayes, 1877–1881",
+            "James A. Garfield, 1881",
+            "September 19, 1881: from James A. Garfield to Chester A. Arthur",
+            "Chester A. Arthur, 1881–1885",
+            "Undated",
+        ], "\(block.rows.map(\.text))")
+        #expect(block.rows.map(\.indentLevel) == [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1])
+        #expect(block.coverageLine == CollectionGeneratedBlocks.chronologyByAdministrationLine)
+    }
+
+    @Test("The data source's defaults print every block as before: no class, no scan, no volume entry, no heading")
+    func defaults() async {
+        let source = ArchivalFilesBlockSource()
+        #expect(source.citationStyle == .historyAtState)
+        #expect(source.volumeCitation(volumeId: "frus1946v06") == nil)
+        #expect(await source.printedPages(for: [("frus1946v06", "d475")]).isEmpty)
+        #expect(source.archivalIndexes.decimalClassLabels == nil && source.archivalIndexes.digitizedRanges == nil)
+        #expect(source.administrations.isEmpty)
+    }
+}
+
+/// A blocks' data source for L54's suites: the records, dates, numbers, pages, volume entries, indexes and administrations
+/// the case gives, a citation and a short form that name the volume and the id.
+@MainActor
+struct ThreeBlocksBlockSource: CollectionGeneratedBlockDataSource {
+    var sources: [CollectionGeneratedBlocks.SourceRecord] = []
+    var dates: [String: DocumentDateMetadata] = [:]
+    var numbers: [String: String] = [:]
+    var pages: [String: ClosedRange<Int>] = [:]
+    var volumeEntries: [String: String] = [:]
+    var indexes = ArchivalIndexes()
+    var terms: [AdministrationProfile] = []
+    var style: CitationStyle = .historyAtState
+
+    var citationStyle: CitationStyle { style }
+    var archivalIndexes: ArchivalIndexes { indexes }
+    var administrations: [AdministrationProfile] { terms }
+    func volumeCitation(volumeId: String) -> String? { volumeEntries[volumeId] }
+    func printedPages(for documents: [(volumeId: String, documentId: String)]) async -> [String: ClosedRange<Int>] {
+        pages
+    }
+
+    func citation(volumeId: String, documentId: String, printedNumber: String?) -> String {
+        "\(volumeId)/\(documentId)"
+    }
+
+    func shortCitation(volumeId: String, documentId: String, printedNumber: String?) -> String {
+        "\(volumeId) \(documentId)."
+    }
+
+    func documentNumbers(for documents: [(volumeId: String, documentId: String)]) async -> [String: String] { numbers }
+    func dateMetadata(for documents: [(volumeId: String, documentId: String)]) async
+        -> [String: DocumentDateMetadata] { dates }
+    func documentSources(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.SourceRecord] { sources }
     func archivalResolution(recordGroup: String?, lotFile: String?) -> CollectionGeneratedBlocks.ArchivalLink? { nil }
     func personMentions(for documents: [(volumeId: String, documentId: String)]) async
         -> [CollectionGeneratedBlocks.PersonMention] { [] }

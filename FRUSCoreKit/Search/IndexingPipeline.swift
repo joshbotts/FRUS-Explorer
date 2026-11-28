@@ -6773,6 +6773,10 @@ public actor IndexingPipeline {
     /// Queries are issued in chunks of 499 to stay within SQLite's 999-variable limit,
     /// mirroring `datesByDocumentKey`.
     ///
+    /// Since L54 it reads the central file's class each row stores (`decimal_class`, which the store pass writes from
+    /// `CollectionKeying.centralFilesClass`), which Sources & Archives groups a central file by. A column is read that
+    /// was always written, and nothing is stored differently, so no index version.
+    ///
     /// - Parameter docs: `(volumeId, documentId)` pairs to query.
     /// - Returns: Dictionary mapping composite key → the parsed source-note fields.
     public func documentSourcesByKey(
@@ -6787,7 +6791,7 @@ public actor IndexingPipeline {
             let placeholders = chunk.map { _ in "?" }.joined(separator: ", ")
             let sql = """
                 SELECT volume_id || '/' || document_id, volume_id, document_id,
-                       repository, record_group, lot_file, series_name, raw_text, citation_era
+                       repository, record_group, lot_file, series_name, raw_text, citation_era, decimal_class
                 FROM document_sources
                 WHERE volume_id || '/' || document_id IN (\(placeholders))
                 """
@@ -6806,7 +6810,8 @@ public actor IndexingPipeline {
                     lotFile: auxColumnString(stmt, 5),
                     seriesName: auxColumnString(stmt, 6),
                     rawText: auxColumnString(stmt, 7) ?? "",
-                    citationEra: auxColumnString(stmt, 8))
+                    citationEra: auxColumnString(stmt, 8),
+                    decimalClass: auxColumnString(stmt, 9))
             }
         }
         return result
@@ -15783,6 +15788,7 @@ struct PageRangeRow: Sendable {
 ///
 /// Version history:
 ///   1.0 — Authoring Phase 6 (blocks): initial implementation
+///   1.1 — L54: ``decimalClass``, which Sources & Archives groups a central file by
 public struct DocumentArchivalSource: Sendable {
     /// The document's volume.
     public let volumeId: String
@@ -15807,11 +15813,14 @@ public struct DocumentArchivalSource: Sendable {
     /// serves it. Deriving that from the parsed fields instead would be a second classifier that
     /// could disagree with the one the indexer used.
     public let citationEra: String?
+    /// The central file's class the row stores (`decimal_class`, L54): `861.00`, `POL 27 VIET S`; `nil` where the
+    /// store pass read none.
+    public let decimalClass: String?
 
     /// Creates a structured source row.
     public init(volumeId: String, documentId: String, repository: String?,
                 recordGroup: String?, lotFile: String?, seriesName: String?, rawText: String,
-                citationEra: String? = nil) {
+                citationEra: String? = nil, decimalClass: String? = nil) {
         self.volumeId = volumeId
         self.documentId = documentId
         self.repository = repository
@@ -15820,6 +15829,7 @@ public struct DocumentArchivalSource: Sendable {
         self.seriesName = seriesName
         self.rawText = rawText
         self.citationEra = citationEra
+        self.decimalClass = decimalClass
     }
 }
 

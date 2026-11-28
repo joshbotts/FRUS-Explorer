@@ -74,6 +74,9 @@ public enum CollectionResolveError: Error, LocalizedError {
 ///   1.4 — L51: `citedReferences(for:)`, the documents' references as the index resolved them, with the page a page pass
 ///          chose a document by and how (decision 190), which *Documents Cited, Not Included* reads; by default the
 ///          targets `crossReferenceTargets` gives, with no page
+///   1.5 — L54: `printedPages(for:)`, which the Bibliography prints under its volume's entry, and
+///          `administrationProfiles`, whose terms the Chronology heads its documents by, each with a default of none; the
+///          archival indexes carry the label tables and the scans Sources & Archives reads (`ArchivalIndexes` 1.1)
 @MainActor
 public protocol CollectionContentDataSource {
 
@@ -117,6 +120,15 @@ public protocol CollectionContentDataSource {
     /// the blocks' data source as the archival indexes are. `nil` where the host has none, and then no block prints the
     /// line; the default, so a host that passes none prints what it printed before L50.
     var volumeAnnotations: VolumeAnnotationsIndex? { get }
+
+    /// The pages each document is printed on (L54), keyed `"volumeId/documentId"`, which the Bibliography prints under
+    /// its volume's entry: the app's reads its `PageRangeStore` (`printedPages(forDocuments:inVolume:)`). The default
+    /// places none, so a host that passes nothing lists each document by its number alone.
+    func printedPages(for documents: [(volumeId: String, documentId: String)]) async -> [String: ClosedRange<Int>]
+
+    /// The bundled `administration-profiles-index.json` (L54), whose terms the Chronology heads its documents by where
+    /// they fall under more than one president. `nil` where the host has none, the default, and then no heading prints.
+    var administrationProfiles: AdministrationProfilesIndex? { get }
 
     // MARK: The researcher's store
 
@@ -181,6 +193,13 @@ extension CollectionContentDataSource {
 
     /// No annotations file (L50): a host that passes none prints no line of coverage, as before L50.
     public var volumeAnnotations: VolumeAnnotationsIndex? { nil }
+
+    /// No pages (L54): the Bibliography lists each document by its number alone.
+    public func printedPages(for documents: [(volumeId: String, documentId: String)]) async
+        -> [String: ClosedRange<Int>] { [:] }
+
+    /// No administrations (L54): the Chronology prints no heading.
+    public var administrationProfiles: AdministrationProfilesIndex? { nil }
 
     /// Each document's targets as ``crossReferenceTargets(volumeId:documentId:)`` gives them (L51), with no page and no
     /// resolution: a host that keeps no page passes lists what its rows name. `nil` where it gives none for any document.
@@ -301,6 +320,9 @@ extension CollectionEntryExport {
 ///   1.8 — L53: the blocks' data source conforms to the Archives Visit packet's refinement of it,
 ///          `TripPacketReferenceDataSource`, and reads the documents' `external_citations` from the index, which *Archival
 ///          Files Cited* lists; the host passes nothing new
+///   1.9 — L54: the blocks' data source cites a volume once in the collection's style (`formatVolume`) and passes the
+///          host's pages, archival indexes and administrations, for the Bibliography by volume, Sources & Archives by
+///          file class and the Chronology by administration; a source row carries the class the index stored
 @MainActor
 public struct CollectionContentAssembly {
 
@@ -1776,6 +1798,26 @@ public struct CollectionContentAssembly {
                 ?? volumeId
         }
 
+        /// The collection's style (L54), in whose words the Bibliography names a document under its volume.
+        var citationStyle: CitationStyle { batch.options.citationStyle }
+
+        /// A volume cited once, in the collection's style (L54; `CitationFormatter.formatVolume(_:)`), its italics as the
+        /// exporters read them: the Bibliography's entry. `nil` where the catalogue does not know the volume.
+        func volumeCitation(volumeId: String) -> String? {
+            batch.manifestMap[volumeId].map { CitationItalics.underscored(batch.formatter.formatVolume(FRUSVolumeMetadata($0))) }
+        }
+
+        /// The pages each document is printed on (L54), as the host reads them.
+        func printedPages(for documents: [(volumeId: String, documentId: String)]) async -> [String: ClosedRange<Int>] {
+            await assembly.source.printedPages(for: documents)
+        }
+
+        /// The host's archival indexes (L54), whose label tables and scans Sources & Archives reads.
+        var archivalIndexes: ArchivalIndexes { assembly.source.archivalIndexes }
+
+        /// The host's administrations (L54), which the Chronology heads its documents by.
+        var administrations: [AdministrationProfile] { assembly.source.administrationProfiles?.administrations ?? [] }
+
         func dateMetadata(
             for documents: [(volumeId: String, documentId: String)]
         ) async -> [String: DocumentDateMetadata] {
@@ -1793,7 +1835,7 @@ public struct CollectionContentAssembly {
                     volumeId: $0.volumeId, documentId: $0.documentId,
                     repository: $0.repository, recordGroup: $0.recordGroup,
                     lotFile: $0.lotFile, seriesName: $0.seriesName, rawText: $0.rawText,
-                    citationEra: $0.citationEra)
+                    citationEra: $0.citationEra, decimalClass: $0.decimalClass)
             }
         }
 
