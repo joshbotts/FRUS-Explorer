@@ -1876,6 +1876,15 @@ final class CollectionSettingsColumnTests: XCTestCase {
 
     override func tearDown() async throws {
         UITestPresentation.dismissAnyPresentation(in: app)
+        // Show Parts is kept on the iPad, so a test that turned it on turns it off, or the next suite's preview inherits
+        // it (L59's dev run found it left on by a failed run).
+        if app != nil {
+            let showParts = driver.element("collection.preview.showParts")
+            if showParts.exists, (showParts.value as? String) == "1" {
+                flip(showParts)
+                _ = driver.waitUntil { (showParts.value as? String) == "0" }
+            }
+        }
         // The representation the test found, put back in the orientation it was changed in.
         if app != nil, let baseline = baselineSidebarExpanded, navigator.sidebarIsExpanded != baseline,
            let toggle = navigator.sidebarToggleButton(timeout: 2) {
@@ -2181,8 +2190,13 @@ final class CollectionOpeningCardTests: XCTestCase {
     private func assertTheOpeningIsClosedUnderTheField(at category: String, named size: String) throws {
         openSettings(at: category)
         let field = driver.element("collection.inspector.titleOverride.field")
-        let disclosure = driver.element("collection.inspector.opening.disclosure")
-        let card = driver.element("collection.inspector.opening")
+        // The disclosure by its name: an identifier on the group would be handed down to the lines it opens on, over
+        // theirs (L59's dev run, where the opened lines were drawn and never found).
+        let disclosure = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Opening, as it prints")).firstMatch
+        let card = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == %@ OR label BEGINSWITH %@", "collection.inspector.opening", "Opening, as it prints:"))
+            .firstMatch
         let list = try settingsList()
         reveal(field, what: "Title override at \(size)", in: list)
         reveal(disclosure, what: "The opening's disclosure at \(size)", in: list)
@@ -3218,6 +3232,8 @@ final class CollectionTemplateStepsTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — L44: initial implementation
+///   1.1 — L59: drags the settings' list until both switches show, once its sections have loaded: the drawn opening
+///         above the notes put them below the iPad sheet's first screen (L59's dev run, iPad Pro 13-inch (M5) under 27.2)
 @MainActor
 final class CollectionInspectorSwitchNamesTests: XCTestCase {
 
@@ -3258,6 +3274,22 @@ final class CollectionInspectorSwitchNamesTests: XCTestCase {
             .waitForExistence(timeout: CollectionSettingsDriver.patience), "The document's settings did not open")
 
         let switches = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Include"))
+        // L59: the drawn opening stands above the notes, so on the iPad's sheet they can be below its first screen; the
+        // settings' own list is dragged, inside its frame, until two show.
+        let list = app.collectionViews.containing(.button, identifier: "collection.inspector.openDocument").firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: CollectionSettingsDriver.patience), "The settings show no Open Document")
+        let frame = list.frame
+        let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        // The sections under the document's identity load after it; a drag before them could carry the list past the notes.
+        let annotations = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Your Annotations")).firstMatch
+        XCTAssertTrue(annotations.waitForExistence(timeout: CollectionSettingsDriver.patience), "The settings' sections did not load")
+        var drags = 0
+        while switches.count < 2 && drags < 4 {
+            origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * 0.6))
+                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * 0.3)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3)
+            drags += 1
+        }
         XCTAssertTrue(driver.waitUntil { switches.count >= 2 }, "The settings list fewer than two note switches")
         let names = switches.allElementsBoundByIndex.map(\.label)
         XCTAssertEqual(Set(names).count, names.count, "Two switches speak the same name: \(names)")

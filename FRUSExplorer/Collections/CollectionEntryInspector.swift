@@ -450,12 +450,13 @@ struct CollectionEntryInspector: View {
         let lines = openingLines
         if !lines.isEmpty {
             if dynamicTypeSize.isAccessibilitySize {
+                // No identifier on the group: SwiftUI hands a group's identifier down to the lines it opens on, over their
+                // own (measured on the iPad Pro and the iPhone 17, L59's dev run), so the group is found by its name.
                 DisclosureGroup(isExpanded: $isOpeningShown) {
                     openingLinesView(lines, captioned: false)
                 } label: {
                     Text(CollectionOpeningDrawing.caption)
                 }
-                .accessibilityIdentifier("collection.inspector.opening.disclosure")
             } else {
                 openingLinesView(lines, captioned: true)
             }

@@ -5838,3 +5838,45 @@ Each one `Scripts/heavy.sh` job through the orchestrator's side-row loop, this w
 - EditableContent: *Collections — Show Parts on the Mac (L45)* in `08-…`, sixteen blocks (the switch, its help, the two announcements, the twelve names), and 17 ranges re-pointed, in the Amendment Log.
 - The plan: L45's record.
 - FRUS Explorer Light: the kit's public API gains `CollectionItemHTMLRenderer.marksParts` and `CollectionDocumentPlan.Role.partName`; a host that sets neither draws the page it drew.
+
+## Session 2026-11-28 — L59, the iPad's settings column, with pointing there, and the opening drawn in a document's settings: a column the editor draws beside the outline and the preview where the iPad is 1,162 points wide and the text at a standard size, the sheet elsewhere; *Show Parts* on the iPad's preview; a document's opening as it prints, under its title field
+
+**Started** by "Development session orchestration" with "L59: go", on L45's final code, `58e29198`, the row's base, while L45 landed; merged with `v2` at `44d0ade5` (L45's #2060, with L50's) as `a9626adb`, the row's code unchanged by it. The last row of Wave 5. No file of L48's or L51's, built alongside, is among the row's (read first, as the go asked).
+
+**What the row is** (plan of record row L59; the Collections design's §8.1, item 13; lane 7's candidate 13, both halves; L45's second half, decision 199; the third review's J13, J33 and J34; the second review's A11Y-8 and the third's A11Y-3).
+
+**Shown first** (decision 183): the final suite on the base (the harness `2645e879`, the base with the final suite file, not on the branch), on the iPad Pro 13-inch (M5) under iOS 27.2: a document's settings a sheet over both columns in landscape too; no *Show Parts* on the iPad's preview; no drawn opening, there and on the iPhone 17 under 27.0. The sheet controls passed.
+
+**Shown at AX3 and AX5 before it was built** (stage A, `64848258`, a build that drew the column at every size and the opening at the head of a document's settings): the opening at the head was 919 points high at AX3 and 1,360 at AX5 on the iPhone 17's settings, in a window 874 high, and 548 and 941.5 in the iPad's sheet; in the column at AX3 the opening alone was 1,015, at AX5 1,966.5, and nothing else was on the column's first screen. And at AX3 1.0's own rows above *Title override* end at y 951 on the iPhone 17, so the field is below the first screen before any opening.
+
+**What it built** (`0d4e77d8`, with `64848258`)
+- **The column** (`CollectionEditorView.iPadCollectionLayout`): the editor's own, not `.inspector` (R6a), its head *Document Details* and **Done** over the inspector's list (`CollectionEntryInspector.onCloseColumn`).
+- **The widths** (`CollectionSettingsColumnMetrics`), after Browse's rule: outline 340 to 460, preview 480, column 340 (the Mac's inspector column's least), so 1,162 points: a 13-inch or 11-inch iPad in landscape with the tab bar at the top; never in portrait or on the mini; the sheet below that and at every accessibility size.
+- **When it comes and goes:** decided as the settings open; a narrowing closes it and makes no sheet of it, as the reader's rail since R6a; a widening makes an open sheet the column.
+- **Pointing on the iPad:** *Show Parts* at the preview's foot (`collections.ipad.showParts`, off until turned on); a tap on a part opens its document's settings at the part's control, beside the page where the column fits and in the sheet elsewhere; the page stays; VoiceOver is told *Opened the settings of …: Text. Body depth is in view.*; no iPhone, by idiom.
+- **The drawn opening** (`CollectionOpeningDrawing`): a plan's first lines (`CollectionDocumentPlan`), under *Title override* and *Date line*, closed under its name at an accessibility size; one element to VoiceOver, each line by its part's name; on every platform.
+
+**J33 and J34 on the iPad:** L45's parts script unchanged. A real tap on the text reached it on iPadOS 27.2 (stage A); ⟨dev⟩.
+
+**The row's own choices, for the owner to refuse:** the column the editor's own and 340 wide; Browse's and F-2's floors; the sheet at every accessibility size; a narrowing that closes the column; pointing wherever the iPad draws two columns; the opening under the fields, closed at an accessibility size; a section's settings left in their sheet.
+
+**Found, offered and not taken:** at AX3 and AX5 1.0's own rows put *Title override* below the first screen on the iPhone (the *Volume* row 418 points at AX3); moving it is §5's.
+
+**Tests**
+- Unit (`CollectionTests.swift`): `CollectionSettingsColumnMetricsTests`, 4; `CollectionOpeningDrawingTests`, 9.
+- UI: `CollectionSettingsColumnTests`, 6, the iPad; `CollectionOpeningCardTests`, 3, the iPhone and the iPad.
+
+**Checked**
+- Each run a `Scripts/heavy.sh` job through the orchestrator's side-row loop (from 16:10 UTC its 5-second wait), in a detached worktree with its own build folder; the iPad Pro set to Full Screen Apps for its runs alone, from traps and at the runs' end given back Windowed Apps, the device shut down first (the orchestrator's safeguard).
+- The gap run (15:28 to 15:37 UTC): the iPhone's opening suite failed at "draws no opening"; the iPad's runner did not launch on a shut-down device ("Invalid connectionUUID specified"), so each run boots its device first.
+- Stage A (15:37 to 16:00 UTC): the measurements above; the Mac build, the two known residues. Its landscape column tests found the tab bar drawn as a sidebar, the editor 1,096 points wide, under the rule, so the settings rightly opened as the sheet while the suite's guard on the editor's bar passed: the suite now closes the sidebar for a landscape test and puts it back.
+- The column at AX3 and AX5 (harness `14f2c94b`, 16:04 to 16:10 UTC): the measurements above.
+- The base (16:34 to 16:51 UTC): above. It also found the suite's own two flaws: XCUI read the preview's text in reach under the sheet, and at AX5 *Title override* is out of the tree; the column's tests now read the sheet's Done, and the AX tests *Open Document*.
+- ⟨dev⟩
+- LANDING.
+
+**The rest**
+- Both manuals: the iOS manual's 12.1 (the column), 12.6 (the inspector as a column or a sheet, and *Opening, as it prints*) and 12.9 (*Show Parts* on the iPad); the Mac manual's 12.5 (*Opening, as it prints*).
+- EditableContent: a section in `08-…`, four blocks (the iPad's announcement, the opening's caption and its two spoken forms), and 23 ranges re-pointed, in the Amendment Log; the README's row 425 blocks.
+- The UI runbook's two entries and `.claude/rules/ui-tests.md`'s two rows; the plan: L59's record.
+- FRUS Explorer Light: no kit file changes.
