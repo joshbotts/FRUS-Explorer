@@ -1953,7 +1953,8 @@ struct CollectionCoverageTests {
     }
 
     /// L51 added *Documents Cited, Not Included*, the third block with a layer: the references to documents L50 worded.
-    /// L52 added *Abbreviations & Terms*, the fourth: the linked abbreviations L50 worded.
+    /// L52 added *Abbreviations & Terms*, the fourth: the linked abbreviations L50 worded. L53's *Archival Files Cited* reads
+    /// none: the file counts no layer of the footnotes' pointers, and the block prints its own line.
     @Test("The Persons Index, Sources & Archives, Documents Cited and Abbreviations & Terms read a layer; no file, no line")
     func whichBlocks() async throws {
         #expect(CollectionGeneratedBlockType.allCases.filter { $0.coverageLayer != nil }
@@ -1961,7 +1962,8 @@ struct CollectionCoverageTests {
         #expect(CollectionGeneratedBlockType.documentsCited.coverageLayer == .documentReferences)
         #expect(CollectionGeneratedBlockType.abbreviations.coverageLayer == .abbreviations)
         let source = CoverageBlockSource(volumeAnnotations: Self.five)
-        for type in CollectionGeneratedBlockType.allCases where type.coverageLayer == nil {
+        // L53's block has no layer, and its line says what it lists on every page that prints it (`ArchivalFilesCitedTests`).
+        for type in CollectionGeneratedBlockType.allCases where type.coverageLayer == nil && type != .archivalFilesCited {
             let block = await CollectionGeneratedBlocks.resolve(type: type, documents: [("v5", "d1")], dataSource: source)
             #expect(block.coverageLine == nil, "\(type)")
         }
@@ -3142,5 +3144,400 @@ struct TermsBlockSource: CollectionGeneratedBlockDataSource {
         return mentions.filter { keys.contains("\($0.volumeId)/\($0.documentId)") }
     }
 
+    func tagRecords() async -> [CollectionGeneratedBlocks.TagRecord] { [] }
+}
+
+// MARK: - L53: Archival Files Cited, shown first
+
+/// L53's defect, shown first (decision 183): **no export lists the archival files the documents' footnotes cite** (the
+/// Collections design's A3, titled *Archival Files Cited* by decisions 196 and 253). The index stores each pointer a note
+/// makes to an unprinted file (`external_citations`), Source Explorer shows a document's as *Unprinted Material*, and no
+/// block of a collection reads them: the one archival list, *Sources & Archives*, names where each document was printed
+/// from, never what its notes point to.
+///
+/// The documents are Run 2's of Wave 6 prep, read in 1.0 (1861): `frus1946v06` d474, Kennan's telegram of February 12,
+/// 1946, whose note 39 quotes two memoranda of the Department, H. Freeman Matthews's (761.00/2–1146) and Elbridge
+/// Durbrow's (861.00/2–1246), the second filed where d474 itself was; and d475, the Long Telegram, whose note 44 cites the
+/// Department's telegram 284 (861.00/2–1246). 1.0's Source Explorer drew three rows, "fn 39 · 761.00", "fn 39 · 861.00"
+/// and "fn 44 · 861.00", from exactly the three rows the index at version 76 holds for them. The fixture is the two
+/// documents' TEI, trimmed, indexed by the kit's pipeline, so the rows are the grammar's own; d474's note 43 names no file
+/// and d475's note 45 a printed volume, and neither is a pointer.
+@Suite("L53: the archival files the documents' notes cite, shown first")
+@MainActor
+struct ArchivalFilesCitedGapTests {
+
+    /// The block's stored raw value, which a build before L53 keeps as an inert block.
+    static let blockType = "archivalFilesCited"
+
+    /// d474 and d475, with Sources & Archives and the new block after them.
+    static var telegrams: CollectionExport {
+        DocumentsCitedGapTests.collection([("frus1946v06", "d474"), ("frus1946v06", "d475")],
+                                          blocks: ["archivalSources", blockType])
+    }
+
+    @Test("An export of d474 and d475 lists the files notes 39 and 44 cite, by file, each with its note and the editors' words")
+    func theTwoTelegrams() async throws {
+        try await withResolutionDirectory { dir in
+            let source = try ArchivalFilesFixtureSource(pipeline: try await ArchivalFilesFixtures.pipeline(in: dir))
+            let html = try await AbbreviationsTermsGapTests.page(Self.telegrams, source: source)
+            #expect(html.contains("<h2 class=\"generated-title\">Archival Files Cited</h2>"))
+            let rows = try #require(DocumentsCitedGapTests.rows(ofBlock: Self.blockType, in: html),
+                                    "no block lists the files the telegrams' notes cite")
+            #expect(rows.map(\.text) == [
+                "Central Files, 761.00",
+                "FRUS, 1946, vol. VI, doc. 474, note 39. 761.00/2–1146",
+                "Central Files, 861.00",
+                "FRUS, 1946, vol. VI, doc. 474, note 39. 861.00/2–1246",
+                "FRUS, 1946, vol. VI, doc. 475, note 44. 861.00/2–1246",
+            ], "\(rows)")
+            #expect(rows.map(\.indent) == [0, 1, 0, 1, 1], "\(rows)")
+        }
+    }
+
+    @Test("The block says what the footnote grammar reads, and Sources & Archives still names only where each was printed from")
+    func whatItListsAndWhatItDoesNot() async throws {
+        try await withResolutionDirectory { dir in
+            let source = try ArchivalFilesFixtureSource(pipeline: try await ArchivalFilesFixtures.pipeline(in: dir))
+            let html = try await AbbreviationsTermsGapTests.page(Self.telegrams, source: source)
+            #expect(html.contains("Lists the archival files the documents’ footnotes name"),
+                    "no block says which files are listed for which years")
+            // 1.0's one archival list names the files the two telegrams were printed from, and nothing their notes cite:
+            // the Matthews memorandum's file, 761.00/2–1146, prints only in d474's own text, where its note does.
+            let sources = try #require(DocumentsCitedGapTests.rows(ofBlock: "archivalSources", in: html))
+            #expect(sources.contains { $0.text.hasPrefix("861.00/2–1246") }, "\(sources)")
+            #expect(sources.contains { $0.text.hasPrefix("861.00/2–2246") }, "\(sources)")
+            #expect(!sources.contains { $0.text.contains("761.00") }, "\(sources)")
+        }
+    }
+}
+
+/// L53's fixture: `frus1946v06` d474 and d475, trimmed to each one's source line, heading, opener and the paragraph that
+/// holds its notes, the notes word for word, indexed by the kit's pipeline (the volume's text at the corpus's
+/// `216cdb764`). The index writes three pointers, as a full index at version 76 does (read 2026-11-28): d474's note 39,
+/// classes 761.00 and 861.00, and d475's note 44, class 861.00.
+enum ArchivalFilesFixtures {
+
+    /// The two documents, in a volume of their own.
+    static let volumeXML = """
+    <TEI xmlns:frus="http://history.state.gov/frus/ns/1.0"><text><body>
+    <div type="document" subtype="historical-document" n="474" xml:id="d474">
+      <note rend="inline" type="source">861.00/2–1246: Telegram</note>
+      <head><hi rend="italic">The Chargé in the Soviet Union</hi> (<persName type="from"><hi rend="italic">Kennan</hi></persName>) <hi rend="italic">to the <gloss type="to">Secretary of State</gloss></hi></head>
+      <opener><seg rendition="#left"><hi rend="smallcaps">confidential</hi></seg><dateline rendition="#right"><placeName><hi rend="smallcaps">Moscow</hi></placeName>, <date calendar="gregorian" when="1946-02-12T15:00:00+03:00">February 12, 1946—3 p.m.</date><lb/>[Received 4:58 p.m.]</dateline></opener>
+      <p>In Stalin’s speech,<note n="39" xml:id="d474fn39">This speech, delivered in Moscow on February 9, called forth much comment within the Department of State. Among the memoranda written was one by H. Freeman Matthews, Director of the Office of European Affairs, dated February 11, which read in part: “Stalin’s speech of February 9 constitutes the most important and authoritative guide to post-war Soviet policy.… It should be given great weight in any plans which may be under consideration for extending credits or other forms of economic assistance to the Soviet Union.” (761.00/2–1146) In his memorandum of February 12, Elbridge Durbrow, Chief of the Division of Eastern European Affairs, remarked that Stalin firmly denounced capitalism and concluded: “It is felt that in view of the clear indication of the new Soviet line we should be most diligent to counteract Soviet propaganda and political moves which in all probability will be directed primarily at dividing the British and ourselves in order to give the Soviets a freer hand to attain their own aims.” (861.00/2–1246)</note> the party line was set forth.<note n="43" xml:id="d474fn43">Despatch 2442, February 12, from Moscow, not printed.</note></p>
+    </div>
+    <div type="document" subtype="historical-document" n="475" xml:id="d475">
+      <note rend="inline" type="source">861.00/2–2246: Telegram</note>
+      <head><hi rend="italic">The Chargé in the Soviet Union</hi> (<persName type="from"><hi rend="italic">Kennan</hi></persName>) <hi rend="italic">to the <gloss type="to">Secretary of State</gloss></hi></head>
+      <opener><seg rendition="#left"><hi rend="smallcaps">secret</hi></seg><dateline rendition="#right"><placeName><hi rend="smallcaps">Moscow</hi></placeName>, <date calendar="gregorian" when="1946-02-22T21:00:00+03:00">February 22, 1946—9 p.m.</date><lb/>[Received February 22—3:52 p.m.]</dateline></opener>
+      <p>511. Answer to <gloss target="#t_Dept1">Dept</gloss>’s 284, Feb 3 [<hi rend="italic">13</hi>]<note n="44" xml:id="d475fn44">Not printed; in this telegram the Department informed the Chargé: “We should welcome receiving from you an interpretive analysis of what we may expect in the way of future implementation of these announced policies …” (861.00/2–1246). The policies referred to were those contained in the preelection speeches of Stalin and his associates.</note> involves questions so intricate, so delicate, so strange to our form of thought, and so important to analysis of our international environment that I cannot compress answers into single brief message.</p>
+      <p>Internal policy devoted to increasing in every way strength and prestige of Soviet state.<note n="45" xml:id="d475fn45">The Third (Communist) International, founded by the Bolsheviks at Moscow in March 1919, announced as having been dissolved in May 1943; see <ref target="frus1943v03#pg_531"><hi rend="italic">Foreign Relations</hi>, 1943, vol. <hi rend="smallcaps">iii</hi>, pp. 531</ref>–<ref target="frus1943v03#pg_532">532</ref>, and <ref target="frus1943v03#pg_542">542</ref>–<ref target="frus1943v03#pg_543">543</ref>.</note></p>
+    </div>
+    </body></text></TEI>
+    """
+
+    /// The kit's pipeline over a fresh index in `directory`, the fixture volume indexed into it.
+    @MainActor
+    static func pipeline(in directory: URL) async throws -> IndexingPipeline {
+        let volumes = directory.appendingPathComponent("volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        try Data(volumeXML.utf8).write(to: volumes.appendingPathComponent("frus1946v06.xml"))
+        let dbURL = directory.appendingPathComponent("archival-files.sqlite")
+        let pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: dbURL), databaseURL: dbURL,
+                                            volumesDirectory: volumes, concurrencyLimit: 1)
+        try await pipeline.indexVolume("frus1946v06")
+        return pipeline
+    }
+}
+
+/// A data source for L53's suites: the catalogue's entry for `frus1946v06`, the fixture's index, and no parse, so each
+/// document prints its citation where its text would be; no store of the researcher's.
+@MainActor
+final class ArchivalFilesFixtureSource: CollectionContentDataSource {
+    let manifestEntries: [VolumeManifestEntry]
+    let indexingPipeline: IndexingPipeline?
+    var personMentionStore: PersonMentionStore? { nil }
+    var archivalIndexes: ArchivalIndexes { ArchivalIndexes() }
+
+    init(pipeline: IndexingPipeline?) throws {
+        manifestEntries = try testManifestEntries().filter { $0.volumeId == "frus1946v06" }
+        indexingPipeline = pipeline
+    }
+
+    func documentAST(volumeId: String, documentId: String) async -> FRUSDocumentAST? { nil }
+    func crossReferenceTargets(volumeId: String, documentId: String) async -> [(volumeId: String, documentId: String)]? { nil }
+    func highlights(volumeId: String, documentId: String) -> [DocumentHighlightExport] { [] }
+    func summary(id: UUID) -> GeneratedSummaryExport? { nil }
+    func headnoteSummaries(volumeId: String, documentId: String) -> [GeneratedSummaryExport] { [] }
+    func summary(volumeId: String, documentId: String, promptId: UUID) -> GeneratedSummaryExport? { nil }
+    func zoteroTags(volumeId: String, documentId: String) -> [String] { [] }
+    func userTags() -> [UserTagExport] { [] }
+    func tagAssignments() -> [DocumentTagAssignmentExport] { [] }
+    func smartDocumentRefs() async throws -> [SmartCollectionDocumentRef] { [] }
+    func prepareVolumesForExport(_ volumeIds: Set<String>) async {}
+    func fetchAbsentFigureImages(_ images: [FigureImageName]) async {}
+    func generateSummaries(for documents: [CollectionExportDocument], promptId: UUID,
+                           bodyTexts: [String: String]) async throws -> [String: GeneratedSummaryExport] { [:] }
+}
+
+// MARK: - L53: Archival Files Cited
+
+/// *Archival Files Cited* (L53; the Collections design's A3, decisions 191, 196 and 253 to 256): the block over its data
+/// source (the files, their order and labels, the rows under each, what a clause gives and what it does not), the source
+/// the block reads it through (the Archives Visit packet's refinement, J35), its line, and the block through the assembly
+/// over an index, whatever the collection prints. The pointers are the index's own rows at version 76, read from a full
+/// index on 2026-11-28, each case naming its volume and document; the app's data source end to end is `CollectionTests`'.
+@Suite("L53: Archival Files Cited")
+@MainActor
+struct ArchivalFilesCitedTests {
+
+    /// A pointer as the index stores it.
+    static func pointer(_ anchor: String, note: String?, _ raw: String, ordinal: Int = 0, index: Int = 0,
+                        lot: String? = nil, lotNorm: String? = nil, repository: String? = "Department of State",
+                        collection: String? = nil, fileId: String? = nil, decimalClass: String? = nil,
+                        inherited: Bool = false) -> ExternalCitation {
+        ExternalCitation(anchor: anchor, repository: repository, collection: collection, lotFile: lot,
+                         lotFileNorm: lotNorm, fileId: fileId, inherited: inherited, rawText: raw, noteOrdinal: ordinal,
+                         decimalClass: decimalClass, noteLabel: note, citationIndex: index)
+    }
+
+    /// Each kind of file, from the documents of the full index that cite it (their rows as stored).
+    static let pointers: [String: [ExternalCitation]] = [
+        // Two citations of one lot in note 2, worded differently, and one clause in each of notes 3 to 5.
+        "frus1952-54v02p1/d41": [
+            pointer("lotFile", note: "2", "files, lot 66 D 95, “Record of Actions”", lot: "66 D 95", lotNorm: "66D95"),
+            pointer("lotFile", note: "2", "files, lot 66 D 95, “NSC Record of Actions”", index: 1, lot: "66 D 95",
+                    lotNorm: "66D95"),
+            pointer("lotFile", note: "3", "A copy of this memorandum is in S/S – NSC files, lot 63 D 351, NSC 140 Series",
+                    ordinal: 1, lot: "63 D 351", lotNorm: "63D351"),
+            pointer("lotFile", note: "4", "A copy of this memorandum is in S/S – NSC files, lot 63 D 351, NSC 140 Series",
+                    ordinal: 2, lot: "63 D 351", lotNorm: "63D351"),
+        ],
+        // Note 1 names the lot twice, word for word.
+        "frus1952-54v04/d90": [
+            pointer("lotFile", note: "1", "S/S – OCB files, lot 62 D 430, “Rio Conference”", lot: "62 D 430",
+                    lotNorm: "62D430"),
+            pointer("lotFile", note: "1", "S/S – OCB files, lot 62 D 430, “Rio Conference”", index: 1, lot: "62 D 430",
+                    lotNorm: "62D430"),
+        ],
+        // A library's box, then two Ibid.s that carry it.
+        "frus1917-72PubDipv08/d73": [
+            pointer("presidentialLibrary", note: "3",
+                    "National Archives, Nixon Presidential Materials, NSC Files, Box 293, Agency Files, USIA —Vol",
+                    ordinal: 1, repository: "Nixon Presidential Materials", collection: "NSC Files", fileId: "Box 293"),
+            pointer("presidentialLibrary", note: "3", "Ibid.", ordinal: 1, index: 1,
+                    repository: "Nixon Presidential Materials", collection: "NSC Files", fileId: "Box 293", inherited: true),
+            pointer("presidentialLibrary", note: "3", "Ibid.", ordinal: 1, index: 2,
+                    repository: "Nixon Presidential Materials", collection: "NSC Files", fileId: "Box 293", inherited: true),
+        ],
+        "frus1946v06/d474": [
+            pointer("centralFileClass", note: "39", "761.00/2–1146", decimalClass: "761.00"),
+            pointer("centralFileClass", note: "39", "861.00/2–1246", index: 1, decimalClass: "861.00"),
+        ],
+        // An Ibid. that names a designator of its own (decision 191).
+        "frus1964-68v05/d9": [
+            pointer("centralFileClass", note: "2", "Ibid., POL 27 VIET S", decimalClass: "POL 27 VIET S", inherited: true),
+        ],
+        // Film numbers, one file.
+        "frus1977-80v20/d100": [
+            pointer("centralForeignPolicyFile", note: "2",
+                    "National Archives, RG 59, Central Foreign Policy File, D770366–0499", fileId: "D770366–0499"),
+            pointer("centralForeignPolicyFile", note: "3",
+                    "National Archives, RG 59, Central Foreign Policy File, D770384–0430", ordinal: 1,
+                    fileId: "D770384–0430"),
+        ],
+    ]
+
+    /// The documents of `pointers`, in a collection order that is not the files' order.
+    static let documents: [(volumeId: String, documentId: String)] = [
+        ("frus1977-80v20", "d100"), ("frus1952-54v04", "d90"), ("frus1946v06", "d474"), ("frus1952-54v02p1", "d41"),
+        ("frus1964-68v05", "d9"), ("frus1917-72PubDipv08", "d73"),
+    ]
+
+    @Test("Files run in the order the line names their kinds, then by number or name; each note under its file")
+    func byFile() async {
+        let block = await CollectionGeneratedBlocks.resolve(type: .archivalFilesCited, documents: Self.documents,
+                                                            dataSource: ArchivalFilesBlockSource(pointers: Self.pointers))
+        #expect(block.title == "Archival Files Cited")
+        let rows = block.rows.map { [$0.text, $0.secondaryText].compactMap { $0 }.joined(separator: " | ") }
+        #expect(rows == [
+            "Lot 62 D 430",
+            "frus1952-54v04 d90, note 1. | S/S – OCB files, lot 62 D 430, “Rio Conference”",
+            "Lot 63 D 351",
+            "frus1952-54v02p1 d41, note 3. | A copy of this memorandum is in S/S – NSC files, lot 63 D 351, NSC 140 Series",
+            "frus1952-54v02p1 d41, note 4. | A copy of this memorandum is in S/S – NSC files, lot 63 D 351, NSC 140 Series",
+            "Lot 66 D 95",
+            "frus1952-54v02p1 d41, note 2. | files, lot 66 D 95, “Record of Actions”",
+            "frus1952-54v02p1 d41, note 2. | files, lot 66 D 95, “NSC Record of Actions”",
+            "Nixon Presidential Materials, NSC Files",
+            "frus1917-72PubDipv08 d73, note 3. | National Archives, Nixon Presidential Materials, NSC Files, Box 293, Agency Files, USIA —Vol",
+            "frus1917-72PubDipv08 d73, note 3. | Box 293",
+            "Central Files, 761.00",
+            "frus1946v06 d474, note 39. | 761.00/2–1146",
+            "Central Files, 861.00",
+            "frus1946v06 d474, note 39. | 861.00/2–1246",
+            "Central Files, POL 27 VIET S",
+            "frus1964-68v05 d9, note 2. | Ibid., POL 27 VIET S",
+            "Central Foreign Policy File",
+            "frus1977-80v20 d100, note 2. | National Archives, RG 59, Central Foreign Policy File, D770366–0499",
+            "frus1977-80v20 d100, note 3. | National Archives, RG 59, Central Foreign Policy File, D770384–0430",
+        ], "\(rows)")
+        #expect(block.rows.map(\.indentLevel) == [0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1])
+        #expect(block.rows.allSatisfy { $0.url == nil && $0.linkTargets.isEmpty })
+    }
+
+    @Test("A row names the note only where the volume printed a number, and the editors' words only where they say more")
+    func theRowsUnderAFile() async {
+        let source = ArchivalFilesBlockSource(pointers: [
+            // The volume printed no number for the note.
+            "v/d1": [Self.pointer("lotFile", note: nil,
+                                  "Department of State, Atomic Energy Files: Lot 57 D 688, India, Beryl 1955–57",
+                                  lot: "57 D 688", lotNorm: "57D688")],
+            // A bare Ibid. with nothing carried, and a library's clause that is its label.
+            "v/d2": [Self.pointer("centralForeignPolicyFile", note: "4", "Ibid.", inherited: true),
+                     Self.pointer("presidentialLibrary", note: " 2 ", "Kennedy Library, President’s Daily Diary",
+                                  ordinal: 1, repository: "Kennedy Library", collection: "President’s Daily Diary")],
+            // A document the collection does not hold.
+            "v/d9": [Self.pointer("lotFile", note: "1", "files, lot 66 D 95", lot: "66 D 95", lotNorm: "66D95")],
+        ])
+        let block = await CollectionGeneratedBlocks.resolve(type: .archivalFilesCited, documents: [("v", "d1"), ("v", "d2")],
+                                                            dataSource: source)
+        #expect(block.rows.map(\.text) == ["Lot 57 D 688", "v d1.", "Kennedy Library, President’s Daily Diary",
+                                           "v d2, note 2.", "Central Foreign Policy File", "v d2, note 4."],
+                "\(block.rows.map(\.text))")
+        #expect(block.rows.map(\.secondaryText)
+                == [nil, "Department of State, Atomic Energy Files: Lot 57 D 688, India, Beryl 1955–57", nil, nil, nil, nil],
+                "\(block.rows.map(\.secondaryText))")
+    }
+
+    @Test("A library's collection is one file whatever its case; a lot is keyed as the index keys it")
+    func oneFileEachWay() async {
+        let source = ArchivalFilesBlockSource(pointers: [
+            "v/d1": [Self.pointer("presidentialLibrary", note: "1", "Eisenhower Library, Dulles papers",
+                                  repository: "Eisenhower Library", collection: "Dulles papers"),
+                     Self.pointer("lotFile", note: "2", "Matthews files, lot 53 D 413", ordinal: 1, lot: "53 D 413",
+                                  lotNorm: "53D413")],
+            "v/d2": [Self.pointer("presidentialLibrary", note: "5", "Eisenhower Library, Dulles Papers, Telephone Series",
+                                  repository: "Eisenhower Library", collection: "Dulles Papers"),
+                     Self.pointer("lotFile", note: "6", "Lot 53D413", ordinal: 1, lot: "53D413", lotNorm: "53D413")],
+        ])
+        let block = await CollectionGeneratedBlocks.resolve(type: .archivalFilesCited, documents: [("v", "d1"), ("v", "d2")],
+                                                            dataSource: source)
+        #expect(block.rows.map(\.text) == ["Lot 53 D 413", "v d1, note 2.", "v d2, note 6.",
+                                           "Eisenhower Library, Dulles papers", "v d1, note 1.", "v d2, note 5."],
+                "\(block.rows.map(\.text))")
+    }
+
+    @Test("Its line says what the grammar reads, for which years, with or without rows; and it has no layer")
+    func theLine() async {
+        #expect(CollectionGeneratedBlocks.archivalFilesCitedLine == """
+            Lists the archival files the documents’ footnotes name: lot files and presidential library collections; \
+            the Department’s central files by decimal number (to 1963) and by subject (1963–1973); and the Central \
+            Foreign Policy File (from 1973). A subject file named without a number, such as POL US–USSR, is not \
+            listed. A file is listed wherever a note names it, even the file a document was itself printed from.
+            """)
+        #expect(CollectionGeneratedBlockType.archivalFilesCited.coverageLayer == nil)
+        let listed = await CollectionGeneratedBlocks.resolve(type: .archivalFilesCited, documents: Self.documents,
+                                                             dataSource: ArchivalFilesBlockSource(pointers: Self.pointers))
+        #expect(listed.coverageLine == CollectionGeneratedBlocks.archivalFilesCitedLine)
+        let none = await CollectionGeneratedBlocks.resolve(type: .archivalFilesCited, documents: [("v", "d1")],
+                                                           dataSource: ArchivalFilesBlockSource())
+        #expect(none.rows.map(\.text) == [CollectionGeneratedBlocks.emptyRowText])
+        #expect(none.coverageLine == CollectionGeneratedBlocks.archivalFilesCitedLine)
+    }
+
+    @Test("A source without the packet's refinement lists no file, and the blocks' protocol gains no requirement")
+    func throughTheRefinement() async {
+        // L52's source conforms to the blocks' protocol alone, as every source but the collections' and the packet's.
+        let plain = await CollectionGeneratedBlocks.resolve(type: .archivalFilesCited, documents: Self.documents,
+                                                            dataSource: TermsBlockSource())
+        #expect(plain.rows.map(\.text) == [CollectionGeneratedBlocks.emptyRowText])
+        #expect(plain.coverageLine == CollectionGeneratedBlocks.archivalFilesCitedLine)
+    }
+
+    @Test("Through the assembly, over an index: the files print whatever the collection prints of the documents")
+    func whateverTheCollectionPrints() async throws {
+        try await withResolutionDirectory { dir in
+            let source = try ArchivalFilesFixtureSource(pipeline: try await ArchivalFilesFixtures.pipeline(in: dir))
+            var texts: [[String]] = []
+            for depth in ["full", "summaryOnly", "index"] {
+                let collection = Self.collection(depth: depth, footnotes: depth == "full" ? "none" : "all")
+                let items = try await DocumentsCitedGapTests.items(collection, source: source)
+                let block = try #require(items.compactMap { item -> CollectionGeneratedBlock? in
+                    if case .generated(let block) = item, block.type == .archivalFilesCited { return block }
+                    return nil
+                }.first, "\(depth)")
+                texts.append(block.rows.map(\.text))
+                #expect(block.coverageLine == CollectionGeneratedBlocks.archivalFilesCitedLine)
+            }
+            #expect(texts.allSatisfy { $0 == ["Central Files, 761.00", "_FRUS_, 1946, vol. VI, doc. 474, note 39.",
+                                              "Central Files, 861.00", "_FRUS_, 1946, vol. VI, doc. 474, note 39.",
+                                              "_FRUS_, 1946, vol. VI, doc. 475, note 44."] }, "\(texts)")
+        }
+    }
+
+    /// d474 and d475 at `depth`, with `footnotes`, and the block after them.
+    static func collection(depth: String, footnotes: String) -> CollectionExport {
+        let documents = ["d474", "d475"]
+        var entries = documents.enumerated().map { position, documentId in
+            CollectionEntryExport(id: UUID(), documentId: documentId, volumeId: "frus1946v06", sortOrder: position,
+                                  selectedNoteIds: [], kind: CollectionEntryKind.document.rawValue, level: 1)
+        }
+        entries.append(CollectionEntryExport(id: UUID(), documentId: "", volumeId: "", sortOrder: documents.count,
+                                             selectedNoteIds: [], kind: CollectionEntryKind.generated.rawValue, level: 1,
+                                             generatedBlockType: CollectionGeneratedBlockType.archivalFilesCited.rawValue))
+        return CollectionExport(id: UUID(), name: "Two telegrams", projectIds: [], entries: entries,
+                                defaultBodyDepth: depth, footnoteStyle: footnotes, tocStyle: "citation",
+                                applyHighlights: false, includeNotes: true, includeWordCloud: false,
+                                defaultIncludeHeadnote: false, defaultIncludeRelatedDocuments: false)
+    }
+
+    @Test("Its title is a label of the collection's own, its line kept; its source is the volumes' text")
+    func wordingAndSources() async {
+        #expect(CollectionWording.Label.archivalFilesCited.appWord == "Archival Files Cited")
+        #expect(CollectionWording.Label.archivalFilesCited.blockType == .archivalFilesCited)
+        let block = await CollectionGeneratedBlocks.resolve(type: .archivalFilesCited, documents: Self.documents,
+                                                            dataSource: ArchivalFilesBlockSource(pointers: Self.pointers))
+        #expect([CollectionExportItem.generated(block)].provenanceSources == [.frusText])
+        var options = CollectionExportOptions()
+        options.wording = CollectionWording(json: CollectionWording.updating(nil, label: .archivalFilesCited,
+                                                                             with: "Unprinted Material Cited"))
+        let worded = CollectionContentAssembly.worded(block, options: options)
+        #expect(worded.title == "Unprinted Material Cited")
+        #expect(worded.coverageLine == CollectionGeneratedBlocks.archivalFilesCitedLine)
+        #expect(CollectionGeneratedBlockType.archivalFilesCited.systemImage == "archivebox.circle")
+        #expect(CollectionGeneratedBlockType.archivalFilesCited.defaultPosition == .backMatter)
+        #expect(CollectionGeneratedBlockType.archivalFilesCited.listsMembership)
+    }
+}
+
+/// A blocks' data source for L53's suites, conforming to the Archives Visit packet's refinement as the collections' own
+/// does: the pointers given, by `"volumeId/documentId"`, and a short form that names the volume and the id.
+@MainActor
+struct ArchivalFilesBlockSource: TripPacketReferenceDataSource {
+    var pointers: [String: [ExternalCitation]] = [:]
+
+    func externalCitations(for documents: [(volumeId: String, documentId: String)]) async
+        -> [String: [ExternalCitation]] {
+        let keys = Set(documents.map { "\($0.volumeId)/\($0.documentId)" })
+        return pointers.filter { keys.contains($0.key) }
+    }
+
+    func citation(volumeId: String, documentId: String, printedNumber: String?) -> String {
+        "\(volumeId)/\(documentId)"
+    }
+
+    func shortCitation(volumeId: String, documentId: String, printedNumber: String?) -> String {
+        "\(volumeId) \(documentId)."
+    }
+
+    func documentNumbers(for documents: [(volumeId: String, documentId: String)]) async -> [String: String] { [:] }
+    func dateMetadata(for documents: [(volumeId: String, documentId: String)]) async
+        -> [String: DocumentDateMetadata] { [:] }
+    func documentSources(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.SourceRecord] { [] }
+    func archivalResolution(recordGroup: String?, lotFile: String?) -> CollectionGeneratedBlocks.ArchivalLink? { nil }
+    func personMentions(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.PersonMention] { [] }
     func tagRecords() async -> [CollectionGeneratedBlocks.TagRecord] { [] }
 }

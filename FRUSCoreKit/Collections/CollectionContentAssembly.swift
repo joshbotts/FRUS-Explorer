@@ -298,6 +298,9 @@ extension CollectionEntryExport {
 ///          (`PersonMentionStore.termsLinked(inDocuments:)`, index version 76) and what each document prints, through the
 ///          cascade, for *Abbreviations & Terms* (`printedParts(over:collection:options:)`, decision 188); and the
 ///          people's mentions with the editors' ids (`rollupMentionsWithRefs`), which their rows carry (decision 202)
+///   1.8 — L53: the blocks' data source conforms to the Archives Visit packet's refinement of it,
+///          `TripPacketReferenceDataSource`, and reads the documents' `external_citations` from the index, which *Archival
+///          Files Cited* lists; the host passes nothing new
 @MainActor
 public struct CollectionContentAssembly {
 
@@ -1788,7 +1791,11 @@ public struct CollectionContentAssembly {
     /// for `.preview` and `.export`. Every accessor degrades to empty when its backing service is
     /// unavailable (e.g. tests without a pipeline), which the blocks render as their localized
     /// "nothing to list" row.
-    private struct AssembledBlockDataSource: CollectionGeneratedBlockDataSource {
+    ///
+    /// It conforms to the Archives Visit packet's refinement, ``TripPacketReferenceDataSource`` (L53; the third review's
+    /// J35), whose one read, the documents' `external_citations`, *Archival Files Cited* lists: the query stays out of the
+    /// blocks' own protocol, so every other source of it compiles as it did and lists no file.
+    private struct AssembledBlockDataSource: TripPacketReferenceDataSource {
         /// The owning assembly — supplies the citation path, the notes and the data source.
         let assembly: CollectionContentAssembly
         /// The batch whose manifest map / formatter / numbers serve citations.
@@ -1829,6 +1836,16 @@ public struct CollectionContentAssembly {
         /// The host's references (L51), for *Documents Cited, Not Included*; none where it keeps none.
         func citedReferences(for documents: [(volumeId: String, documentId: String)]) async -> [CitedReference] {
             await assembly.source.citedReferences(for: documents) ?? []
+        }
+
+        /// The documents' archival pointers (L53), for *Archival Files Cited*: the index's `external_citations`, read as
+        /// the Archives Visit packet reads them (`TripPacketDataSource`), in reading order within each document; none
+        /// before an index is open.
+        func externalCitations(
+            for documents: [(volumeId: String, documentId: String)]
+        ) async -> [String: [ExternalCitation]] {
+            guard let pipeline = assembly.source.indexingPipeline else { return [:] }
+            return (try? await pipeline.externalCitationsByKey(documents)) ?? [:]
         }
 
         /// Each document cited as the Bibliography cites the collection's own (L51): in the collection's style, its

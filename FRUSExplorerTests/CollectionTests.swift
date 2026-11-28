@@ -4599,10 +4599,11 @@ struct CollectionTests {
         // any of them is a data-format break, so they are pinned here. L58 adds the Note on the Text, whose string
         // 1.0 keeps as an inert block (the file run of 2026-11-27), and L51 Documents Cited, Not Included before it, so
         // that step 2 lists it with the other lists and the Note last; a build before L51 keeps it inert too. L52 adds
-        // Abbreviations & Terms after it, before the Note, for the same reason; a build before L52 keeps it inert.
+        // Abbreviations & Terms after it, before the Note, for the same reason; a build before L52 keeps it inert. L53 adds
+        // Archival Files Cited after that, before the Note; a build before L53 keeps it inert.
         #expect(CollectionGeneratedBlockType.allCases.map(\.rawValue) ==
                 ["bibliography", "chronology", "archivalSources", "personsIndex", "thematicIndex", "documentsCited",
-                 "abbreviations", "noteOnTheText"])
+                 "abbreviations", "archivalFilesCited", "noteOnTheText"])
         // Chronology opens the reader (front matter); everything else is back matter, the Note added last.
         #expect(CollectionGeneratedBlockType.chronology.defaultPosition == .frontMatter)
         for type in CollectionGeneratedBlockType.allCases where type != .chronology {
@@ -14967,5 +14968,58 @@ struct DocumentsCitedAppTests {
         #expect(block.rows.first?.secondaryText
                 == "Documents 659 and 660 begin on this page; the note does not say which.")
         #expect(block.rows.map(\.indentLevel) == [0, 1])
+    }
+}
+
+// MARK: - L53: Archival Files Cited, in the app
+
+/// *Archival Files Cited* (L53) where the app reads it: through its own data source (`CollectionContentResolver`), which
+/// passes the index the app holds, and the assembly's blocks' source, which reads the documents' `external_citations`
+/// from it as the Archives Visit packet does. The fixture is d474 and d475 of `frus1946v06`, indexed by the kit's pipeline
+/// (`ArchivalFilesFixtures`); the block's rules are `ArchivalFilesCitedTests`' and `ArchivalFilesCitedGapTests`'.
+@Suite("L53: Archival Files Cited, in the app")
+@MainActor
+struct ArchivalFilesCitedAppTests {
+
+    @Test("The app's data source reads the index's pointers: the files d474's and d475's notes name, each under its file")
+    func throughTheAppsDataSource() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSArchivalFiles-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let appState = AppState()
+        appState.indexingPipeline = try await ArchivalFilesFixtures.pipeline(in: dir)
+        let container = try ModelContainer.makeTestContainer()
+        let context = ModelContext(container)
+        let resolver = CollectionContentResolver(appState: appState, modelContext: context)
+
+        let collection = Collection(name: "Two telegrams")
+        context.insert(collection)
+        var entries: [CollectionEntry] = []
+        for (position, documentId) in ["d474", "d475"].enumerated() {
+            let entry = CollectionEntry(collectionId: collection.id, documentId: documentId, volumeId: "frus1946v06",
+                                        sortOrder: position)
+            entry.collection = collection
+            context.insert(entry)
+            entries.append(entry)
+        }
+        let block = CollectionEntry(collectionId: collection.id, documentId: "", volumeId: "", sortOrder: 2)
+        block.entryKind = .generated
+        block.generatedBlockType = CollectionGeneratedBlockType.archivalFilesCited.rawValue
+        block.collection = collection
+        context.insert(block)
+        entries.append(block)
+        try context.save()
+
+        let items = try await resolver.resolve(collection: collection, entries: entries, allNotes: [], purpose: .preview)
+        let resolved = try #require(items.compactMap { item -> CollectionGeneratedBlock? in
+            if case .generated(let block) = item { return block } else { return nil }
+        }.first)
+        #expect(resolved.title == "Archival Files Cited")
+        #expect(resolved.rows.map(\.text) == ["Central Files, 761.00", "_FRUS_, 1946, vol. VI, doc. 474, note 39.",
+                                              "Central Files, 861.00", "_FRUS_, 1946, vol. VI, doc. 474, note 39.",
+                                              "_FRUS_, 1946, vol. VI, doc. 475, note 44."], "\(resolved.rows.map(\.text))")
+        #expect(resolved.rows.map(\.secondaryText) == [nil, "761.00/2–1146", nil, "861.00/2–1246", "861.00/2–1246"])
+        #expect(resolved.coverageLine == CollectionGeneratedBlocks.archivalFilesCitedLine)
     }
 }

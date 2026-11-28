@@ -5979,3 +5979,36 @@ Row L52 of the plan of record from 2026-11-25 (the Collections design's A2; deci
 - EditableContent: a section in `08-…`, four blocks (the iPad's announcement, the opening's caption and its two spoken forms), and 23 ranges re-pointed, in the Amendment Log; the README's row 445 → 449 blocks.
 - The UI runbook's two entries and `.claude/rules/ui-tests.md`'s two rows; the plan: L59's record.
 - FRUS Explorer Light: no kit file changes.
+
+## Session 2026-11-28 — L53, *Archival Files Cited*: the archival files a collection's documents' footnotes name, by file, each with its notes and the editors' words, and a line of which kinds are listed for which years
+
+Row L53 of the plan of record from 2026-11-25 (the Collections design's A3, *Unprinted material cited*; decisions 171, 191 and 196), started by "Development session orchestration" on `claude/l53-archival-files-cited-840102`, held until its "L53: go", and built on L52's landing commit `b2847be0` (`claude/l52-abbreviations-terms-ab4652`: `v2` at `2a91760f` with L51's #2061 and L52), L52 not yet merged. The block's title and its line are the owner's answer from Wave 6 prep (`Wave6-prep-decisions.md` §9), recorded as decision 253; Run 2 of the same file, Source Explorer's *Unprinted Material* for `frus1946v06` d474 and d475 in 1.0, is what the gap is written over.
+
+**Shown first** (decision 183)
+- `ArchivalFilesCitedGapTests`, committed alone (`da3d2e61`), over d474 and d475, their TEI trimmed and indexed by the kit's pipeline, so the three pointers are the grammar's own: no block lists the files notes 39 and 44 cite, nor says what the grammar reads, and the collection's one archival list, Sources & Archives, names where each telegram was printed from and never the Matthews memorandum's file, 761.00/2–1146.
+
+**What it built**
+- **The block** (`archivalFilesCited`, after *Abbreviations & Terms*, before the Note on the Text): each file the documents' footnotes name, a lot by its number, a library's collection, a central file by its class, decimal or subject-numeric, and the Central Foreign Policy File as one file, by kind in the line's order (decision 254); under each, each note that names it, the document's short form and the note's printed number, only where the volume printed one, then the editors' words.
+- **Its line** under the title on every page that prints it: the owner's two sentences as drafted, and the row's third, that a document's own file is listed too (decision 255), as Source Explorer's footer says. Every file is listed, whatever the collection prints (decision 256).
+- **The read** (J35): the assembly's blocks' source conforms to the Archives Visit packet's refinement, `TripPacketReferenceDataSource`, and reads `external_citations` by the packet's read; no requirement joins the blocks' protocol, and the app passes nothing new.
+- A label of its own under *Wording*; `frusText` in the statement of sources; no line of coverage, as the annotations file counts no layer of the pointers.
+
+**Tests**
+- Kit (compiled twice): `ArchivalFilesCitedGapTests` (2), `ArchivalFilesCitedTests` (7); L50's `whichBlocks` moved, with its reason.
+- App: `ArchivalFilesCitedAppTests` (1), the app's data source end to end; the vocabulary pin moved, with its reason.
+
+**Checked on the branch**
+- The gap, on `da3d2e61` (20:02 to 20:13 UTC), from a detached worktree: 2 tests in 1 suite, both failed at their defects (3 issues); one expectation, that the page names 761.00/2–1146, passed there, since d474's own text prints its note, and was dropped as showing no defect.
+- On `bae9abfe` (20:18 to 20:21 UTC): `swift build --target FRUSCoreKit`, no kit warning; `swift test --filter` over L53's, L52's, L51's and L50's suites, the resolution and rendering suites, the packet's and the external citations', 330 tests in 35 suites, all passed.
+- `v2` (`66275f38`, L52's #2063) merged in as `1466e1bd`, keeping this branch's tree: `v2`'s tree is `4ee439ea`'s, merged before, and the squash's merge base set L52's lines against L53's beside them.
+- L59's head `ba000940` (#2064) merged in as `a87b5144`, the conflicts the records' alone; L53's decisions renumbered 253 to 256 after L59's 249 to 252.
+- **The landing runs**, the pre-run on `a87b5144` (tree `0ab0abd4`), 21:13 to 21:35 UTC, one plain `Scripts/heavy.sh` call under the orchestrator's flag: build-for-testing, the two known residues; the unit target, 8,698 tests, 8,680 passed, 17 skipped, the one expected failure, none failed, in 861 s; `swift build --target FRUSCoreKit`, no warning; `swift test`, 39 runs, 5,495 tests in 641 suites, all passed; the `FRUSExplorerMac` build, the two known residues; the hygiene script, six checks passed.
+- **At the head:** #2064 merged as `d707682c`, its head's tree, which the pre-run's merge had taken in; `v2` taken in (`8ffc2ec2`) changed no file, so the pre-run's runs are the landing runs. The records commit: #2064's merge in L59's record and #2062's in L48's.
+
+**The rest**
+- Manuals: the block in both lists of the blocks, in step 2's ticks, and *Wording*'s thirteen labels.
+- EditableContent: a section of its own for the title, the line's three sentences and the row's three forms; 76 ranges re-pointed, in the Amendment Log; the README's count.
+- The Agentic Analysis Guide: `archivalFilesCited` in §15.1a's table (1.55). `Planning/FRUSCoreKit-Runbook.md`: L53's paragraph.
+- The plan: decisions 253 to 256, L53's record, §1c's row, §4.
+- The counts L52 left in L48's files: Wording's labels thirteen (`CollectionCompositionRows.swift`, where "the eleven fields" was stale since L51) and the blocks' titles eight (`Collection.swift`), each a comment within its line.
+- FRUS Explorer Light: the kit's public API gains the block type and its label, two enum cases a host's exhaustive switch meets; the block lists files for a host whose blocks' source conforms to the packet's refinement, which the assembly's own does over the host's pipeline, so a host that passes one gets the block with nothing more to write.

@@ -39,6 +39,11 @@ import Foundation
 ///          its volume's list that the collection's documents link where the collection prints them, with the volume's
 ///          definition (decisions 172, 188 and 189). Placed before the Note on the Text, after *Documents Cited, Not
 ///          Included*. A build before L52 keeps it as an inert block
+///   1.5 — L53: `archivalFilesCited`, *Archival Files Cited* (the design's A3, *Unprinted material cited*; the owner's
+///          title, decision 196 and Wave 6 prep): the archival files the collection's documents' footnotes name, grouped
+///          by file, each with the documents' notes and the editors' words, as the footnote grammar reads them at index
+///          version 76 (decision 191). Placed before the Note on the Text, after *Abbreviations & Terms*. A build before
+///          L53 keeps it as an inert block
 public enum CollectionGeneratedBlockType: String, CaseIterable, Identifiable, Sendable {
     /// Deduplicated, sorted citations of every document in the collection.
     case bibliography
@@ -58,6 +63,11 @@ public enum CollectionGeneratedBlockType: String, CaseIterable, Identifiable, Se
     /// in a part the collection prints, with the volume's definition and the documents that link it, one row for each
     /// volume's entry (the third review's J5) and each spelling (decision 189).
     case abbreviations
+    /// *Archival Files Cited* (L53; the design's A3): the archival files the collection's documents' footnotes name, the
+    /// unprinted material the editors point to, grouped by file, with each note that names it, as the footnote grammar
+    /// reads them (`external_citations`): lot files and presidential library collections, the Department's central files
+    /// by decimal number and by subject, and the Central Foreign Policy File (decision 191).
+    case archivalFilesCited
     /// The Note on the Text (L58; the design's §3.6): the collection's statement of method, written from what its
     /// documents print — the compiler's titles and date lines, what is left out, who wrote the summaries and
     /// headnotes, the quoted passages and the labels reworded. Not a list of the documents: see `listsMembership`.
@@ -107,6 +117,9 @@ public enum CollectionGeneratedBlockType: String, CaseIterable, Identifiable, Se
         case .abbreviations:
             return String(localized: "collection.generated.abbreviations",
                           defaultValue: "Abbreviations & Terms")
+        case .archivalFilesCited:
+            return String(localized: "collection.generated.archivalFilesCited",
+                          defaultValue: "Archival Files Cited")
         case .noteOnTheText:
             return String(localized: "collection.generated.noteOnTheText",
                           defaultValue: "Note on the Text")
@@ -126,6 +139,9 @@ public enum CollectionGeneratedBlockType: String, CaseIterable, Identifiable, Se
         // The app's symbol for the editors' abbreviations: Browse's layer of them (`AnnotationCategory.symbol`) and the
         // glossary's lookup.
         case .abbreviations:   return "character.book.closed"
+        // Sources & Archives' box, ringed: the archival block that lists what the notes point to, beside the one that
+        // lists where the documents were printed from.
+        case .archivalFilesCited: return "archivebox.circle"
         case .noteOnTheText:   return "text.book.closed"
         }
     }
@@ -137,7 +153,7 @@ public enum CollectionGeneratedBlockType: String, CaseIterable, Identifiable, Se
         switch self {
         case .chronology: return .frontMatter
         case .bibliography, .archivalSources, .personsIndex, .thematicIndex, .documentsCited, .abbreviations,
-             .noteOnTheText:
+             .archivalFilesCited, .noteOnTheText:
             return .backMatter
         }
     }

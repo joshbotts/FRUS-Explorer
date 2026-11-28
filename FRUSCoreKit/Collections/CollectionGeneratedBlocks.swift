@@ -206,6 +206,10 @@ extension CollectionGeneratedBlockDataSource {
 /// - **Abbreviations & Terms** (L52) — the terms the documents link (`term_mentions`, index version 76), each kept
 ///   where a part of its document that links it prints (decision 188), one row for each volume's entry and spelling,
 ///   with the volume's definition; its line says what it leaves out.
+/// - **Archival Files Cited** (L53) — the archival files the documents' footnotes name (`external_citations`, read
+///   through the Archives Visit packet's refinement of the data source, `TripPacketReferenceDataSource`), grouped by
+///   file, each note under its file with the editors' words; its line says which kinds of file the footnote grammar
+///   reads, for which years (decisions 191 and 196).
 ///
 /// Rows are **never serialized** (not into `.fruscollection` files, not into SwiftData):
 /// only the block TYPE persists, and every device re-resolves rows against its own data.
@@ -251,6 +255,9 @@ extension CollectionGeneratedBlockDataSource {
 ///   1.11 — L52: *Abbreviations & Terms* (the design's A2), whose line says too what it leaves out of what the documents
 ///          link (DATA-7); its rows and the Persons Index's carry what leads to them on the web page
 ///          (`CollectionGeneratedRow.linkTargets`; decisions 174 and 202)
+///   1.12 — L53: *Archival Files Cited* (the design's A3), read from `external_citations` through the packet's refinement
+///          of the data source (`TripPacketReferenceDataSource`, J35), so no requirement is added here and every other
+///          source lists nothing; its line, which says what the footnote grammar reads, prints whatever it lists
 public enum CollectionGeneratedBlocks {
 
     /// Resolves one generated block from the collection's resolved document membership.
@@ -313,6 +320,8 @@ public enum CollectionGeneratedBlocks {
             rows = listing.rows
             listedFrom = listing.volumes
             leftOut = listing.leftOut
+        case .archivalFilesCited:
+            rows = await archivalFilesCitedRows(documents: documents, numbers: numbers, dataSource: dataSource)
         case .noteOnTheText:
             // Not a list of the documents (the third review's J18): the assembly writes the Note from the resolved
             // entries (`CollectionNoteOnTheText`) and never asks the seam for it. Asked here, with the membership
@@ -325,7 +334,9 @@ public enum CollectionGeneratedBlocks {
         }
         // What the block leaves out, after what the volumes give it (L52): one paragraph, as the line has always printed.
         let omission = leftOut?.line(locale: locale)
-        let line = [coverage?.line(locale: locale), omission].compactMap { $0 }.joined(separator: " ")
+        // What the block lists, said on every page that prints it (L53): *Archival Files Cited*'s kinds of file by years.
+        let statement = type == .archivalFilesCited ? archivalFilesCitedLine : nil
+        let line = [coverage?.line(locale: locale), omission, statement].compactMap { $0 }.joined(separator: " ")
         // Where no volume gives the block anything, or it leaves out all it was given, its line says so and why, in the
         // place of "Nothing to list".
         let standsForTheEmptyRow = rows.isEmpty && (coverage?.givesNothing == true || omission != nil)
@@ -1159,6 +1170,201 @@ public enum CollectionGeneratedBlocks {
         }
     }
 
+    // MARK: - Archival Files Cited
+
+    /// *Archival Files Cited* rows (L53; the Collections design's A3, titled by decision 196): the archival files the
+    /// collection's documents' footnotes name, the unprinted material the editors point to, read from the pointers the
+    /// index stores for the documents (`external_citations`), through the Archives Visit packet's refinement of this data
+    /// source (``TripPacketReferenceDataSource``; the third review's J35). A source that does not conform to it, a host's
+    /// that keeps no pointers or a test's, lists nothing.
+    ///
+    /// - **By file:** a lot by its number, as the index keys it (`lot_file_norm`); a presidential library's collection
+    ///   by the library and the collection; a central file by its class, a decimal number to 1963 and a subject-numeric
+    ///   designator from 1963 to 1973 (decision 191); and the Central Foreign Policy File, from 1973, as one file, whose
+    ///   rows carry its telegrams' film numbers. Files run in the order the block's line names their kinds, then by number
+    ///   or name. A kind this build does not know follows, by its label.
+    /// - **Under each file, each note that names it** (indent 1), in collection order and then in the order the notes
+    ///   read: the document by its short form (decision 238), and the note by the number its volume printed, only where it
+    ///   printed one (the design's third rule: `ExternalCitation.noteLabel`, which is no position); then the editors'
+    ///   words, the clause the pointer was read from. A clause that only says *Ibid.*, or repeats the file's label, is left
+    ///   out, and a box or film number the clause does not carry stands in its place. Two pointers that print alike are one
+    ///   row.
+    /// - **Whatever the collection prints of a document** (decision 256): each row carries the note's number in its volume
+    ///   and the editors' words, so it stands without the note printed, and a collection of citations lists its documents'
+    ///   files as one of their texts does.
+    ///
+    /// The block is never part of Sources & Archives, which lists where each document was printed from: the index keeps
+    /// the two claims in tables of their own, so that they are never added (the design's first rule). Its line says what
+    /// the footnote grammar reads (``archivalFilesCitedLine``).
+    @MainActor
+    private static func archivalFilesCitedRows(
+        documents: [(volumeId: String, documentId: String)],
+        numbers: [String: String],
+        dataSource: some CollectionGeneratedBlockDataSource
+    ) async -> [CollectionGeneratedRow] {
+        guard !documents.isEmpty, let source = dataSource as? any TripPacketReferenceDataSource else { return [] }
+        let pointers = await source.externalCitations(for: documents)
+        guard !pointers.isEmpty else { return [] }
+
+        // Each file, with its notes in collection order and reading order, as the index sorts each document's.
+        var files: [String: CitedFile] = [:]
+        var seenDocuments: Set<String> = []
+        for document in documents {
+            let key = documentKey(document)
+            guard seenDocuments.insert(key).inserted, let citations = pointers[key] else { continue }
+            let short = dataSource.shortCitation(volumeId: document.volumeId, documentId: document.documentId,
+                                                 printedNumber: numbers[key])
+            for citation in citations {
+                var file = files[CitedFile.id(of: citation)] ?? CitedFile(citation)
+                let text = noteCitation(short, label: citation.noteLabel)
+                let words = editorsWords(of: citation, fileLabel: file.label)
+                if !file.notes.contains(where: { $0.text == text && $0.words == words }) {
+                    file.notes.append((text, words))
+                }
+                files[file.id] = file
+            }
+        }
+
+        let ordered = files.values.sorted { a, b in
+            if a.kind != b.kind { return a.kind < b.kind }
+            let order = a.sortKey.localizedStandardCompare(b.sortKey)
+            if order != .orderedSame { return order == .orderedAscending }
+            return a.id < b.id
+        }
+        var rows: [CollectionGeneratedRow] = []
+        for file in ordered {
+            rows.append(CollectionGeneratedRow(text: file.label))
+            rows.append(contentsOf: file.notes.map {
+                CollectionGeneratedRow(text: $0.text, secondaryText: $0.words, indentLevel: 1)
+            })
+        }
+        return rows
+    }
+
+    /// The anchor the index writes for a central file's class (#834), decimal or, from index version 76, subject-numeric:
+    /// it is the index's, not the footnote grammar's (`FootnoteArchivalCitation.Anchor`).
+    private static let centralFileClassAnchor = "centralFileClass"
+
+    /// One file *Archival Files Cited* lists (L53), while the pointers are read.
+    private struct CitedFile {
+        /// The kinds of file, in the order the block's line names them.
+        enum Kind: Int, Comparable {
+            /// A lot file.
+            case lot
+            /// A presidential library's collection.
+            case library
+            /// A central file by decimal number, to 1963.
+            case decimal
+            /// A central file by subject, 1963 to 1973.
+            case subject
+            /// The Central Foreign Policy File, from 1973.
+            case foreignPolicyFile
+            /// A kind this build does not know.
+            case other
+
+            static func < (lhs: Kind, rhs: Kind) -> Bool { lhs.rawValue < rhs.rawValue }
+        }
+
+        /// What the file is.
+        let kind: Kind
+        /// What the pointers are grouped by.
+        let id: String
+        /// What files of one kind are ordered by: a lot's number, a class, a collection's name.
+        let sortKey: String
+        /// The file's row: "Lot 62 D 430", "Central Files, 861.00".
+        let label: String
+        /// The notes that name it: the document and the note, then the editors' words.
+        var notes: [(text: String, words: String?)] = []
+
+        /// The file `citation` names.
+        init(_ citation: ExternalCitation) {
+            id = Self.id(of: citation)
+            switch citation.anchor {
+            case FootnoteArchivalCitation.Anchor.lotFile.rawValue:
+                let lot = Self.trimmed(citation.lotFile) ?? citation.displayLabel
+                kind = .lot
+                sortKey = lot
+                label = String(localized: "collection.generated.archivalFilesCited.lot", defaultValue: "Lot \(lot)")
+            case FootnoteArchivalCitation.Anchor.presidentialLibrary.rawValue:
+                kind = .library
+                sortKey = citation.displayLabel
+                label = citation.displayLabel
+            case CollectionGeneratedBlocks.centralFileClassAnchor:
+                let designation = Self.trimmed(citation.decimalClass) ?? citation.displayLabel
+                kind = CollectionKeying.isSubjectNumericClass(designation) ? .subject : .decimal
+                sortKey = designation
+                label = String(localized: "collection.generated.archivalFilesCited.centralFiles",
+                               defaultValue: "Central Files, \(designation)")
+            case FootnoteArchivalCitation.Anchor.centralForeignPolicyFile.rawValue:
+                kind = .foreignPolicyFile
+                sortKey = ""
+                label = ExternalCitation.centralForeignPolicyFileName
+            default:
+                kind = .other
+                sortKey = citation.displayLabel
+                label = citation.displayLabel
+            }
+        }
+
+        /// What `citation`'s file is grouped by: a lot's key, a library's collection without regard to case, a class, or
+        /// the one Foreign Policy File.
+        static func id(of citation: ExternalCitation) -> String {
+            switch citation.anchor {
+            case FootnoteArchivalCitation.Anchor.lotFile.rawValue:
+                let lot = trimmed(citation.lotFileNorm) ?? trimmed(citation.lotFile)?.lowercased()
+                return "lot|" + (lot ?? citation.displayLabel)
+            case FootnoteArchivalCitation.Anchor.presidentialLibrary.rawValue:
+                return "library|" + citation.displayLabel.lowercased()
+            case CollectionGeneratedBlocks.centralFileClassAnchor:
+                return "class|" + (trimmed(citation.decimalClass) ?? citation.displayLabel)
+            case FootnoteArchivalCitation.Anchor.centralForeignPolicyFile.rawValue:
+                return "cfpf"
+            default:
+                return "other|\(citation.anchor)|" + citation.displayLabel.lowercased()
+            }
+        }
+
+        /// `value` trimmed, or `nil` where nothing is left.
+        static func trimmed(_ value: String?) -> String? {
+            guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
+            return value
+        }
+    }
+
+    /// A document's note, by the document's short form and the number its volume printed: "_FRUS_, 1946, vol. VI, doc.
+    /// 474, note 39."; the short form alone where the volume printed no number, or the index recorded none.
+    private static func noteCitation(_ short: String, label: String?) -> String {
+        guard let label = CitedFile.trimmed(label) else { return short }
+        return String(localized: "collection.generated.archivalFilesCited.note",
+                      defaultValue: "\(CitationPunctuation.withoutTerminalPeriod(short)), note \(label).")
+    }
+
+    /// The editors' words for a pointer: the clause the index read it from, "861.00/2–1246", "S/P Files: Lot 66 D 487";
+    /// `nil` where the clause only says *Ibid.* or repeats the file's label, and then the box or film number the index
+    /// read, where it read one.
+    private static func editorsWords(of citation: ExternalCitation, fileLabel: String) -> String? {
+        if let clause = CitedFile.trimmed(citation.rawText), clause != fileLabel,
+           clause.range(of: #"^ibid[.,]*$"#, options: [.regularExpression, .caseInsensitive]) == nil {
+            return clause
+        }
+        return CitedFile.trimmed(citation.fileId)
+    }
+
+    /// *Archival Files Cited*'s line (L53; decisions 191 and 196): which kinds of file the footnote grammar reads, for
+    /// which years, and what it does not read; then that a file is listed wherever a note names it, the file a document
+    /// was printed from included. The first two sentences are the owner's (Wave 6 prep, "Archival Files Cited + line"),
+    /// as drafted; the third is the row's, after Source Explorer's footer (decision 255). The owner reviews them in
+    /// `Docs/EditableContent/`.
+    static var archivalFilesCitedLine: String {
+        [String(localized: "collection.generated.archivalFilesCited.line.kinds",
+                defaultValue: "Lists the archival files the documents’ footnotes name: lot files and presidential library collections; the Department’s central files by decimal number (to 1963) and by subject (1963–1973); and the Central Foreign Policy File (from 1973)."),
+         String(localized: "collection.generated.archivalFilesCited.line.unread",
+                defaultValue: "A subject file named without a number, such as POL US–USSR, is not listed."),
+         String(localized: "collection.generated.archivalFilesCited.line.ownFile",
+                defaultValue: "A file is listed wherever a note names it, even the file a document was itself printed from.")]
+            .joined(separator: " ")
+    }
+
     // MARK: - The tag union
 
     /// Every document carrying `tagId`, from BOTH annotation types — research notes tagged with it
@@ -1852,14 +2058,15 @@ extension CollectionGeneratedBlockType {
     /// block every volume can fill (the Bibliography and the Chronology list every document), one the author fills (the
     /// Thematic Index, from the author's tags), or one that lists nothing of the documents (the Note on the Text).
     /// *Documents Cited, Not Included* fills from the references to documents the editors made (L51), and *Abbreviations &
-    /// Terms* from the abbreviations they linked (L52).
+    /// Terms* from the abbreviations they linked (L52). *Archival Files Cited* (L53) has none: the annotations file counts
+    /// no layer of the footnotes' archival pointers, and its own line says what it lists, for which years, wherever it is.
     public var coverageLayer: CollectionBlockCoverage.Layer? {
         switch self {
         case .personsIndex: return .people
         case .archivalSources: return .sourceNotes
         case .documentsCited: return .documentReferences
         case .abbreviations: return .abbreviations
-        case .bibliography, .chronology, .thematicIndex, .noteOnTheText: return nil
+        case .bibliography, .chronology, .thematicIndex, .archivalFilesCited, .noteOnTheText: return nil
         }
     }
 }
