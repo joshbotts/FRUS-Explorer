@@ -731,6 +731,163 @@ struct CollectionDocumentCopyAnchorTests {
     }
 }
 
+// MARK: - CollectionPartMarkTests (L45)
+
+/// The parts of a document on the Mac's preview are the plan's lines (L45; the Collections design's §5.3): with
+/// `marksParts` each line is marked with its role and its name where it stands, the text's elements in one element of
+/// their own, and nothing is made a control (the third review's J33). An export, and the preview on iPhone and iPad,
+/// set no mark, and `CollectionRenderingPinTests` holds the export's pages to the byte.
+@Suite("L45: each line of a document's plan is a part the Mac's preview marks, and nothing else is")
+struct CollectionPartMarkTests {
+
+    private typealias F = PlanFixtures
+
+    /// A document of `xml` as the assembly resolves it, with the lines `PlanFixtures.document` cannot give: the
+    /// author's date line, the *See also* line and a summary at any depth.
+    static func document(_ xml: String, id: String, volume: String = "frus1946v06", depth: CollectionBodyDepth = .full,
+                         title: String? = nil, dateLine: String? = nil, sourceNote: String? = nil, notes: [String] = [],
+                         includeHeadnote: Bool = false, headnote: String? = nil, related: [String] = [],
+                         summary: String? = nil, renders: Bool = true) async throws -> CollectionExportDocument {
+        let ast = try await ListShapeFixtures.ast(xml)
+        var converter = ASTToRenderNodeConverter()
+        let model = converter.convert(ast)
+        let reading = DocumentHeadingReading(documentNodes: ast.nodes)
+        return CollectionExportDocument(
+            documentId: id, volumeId: volume, sortOrder: 0, bodyDepth: depth, title: "\(volume) — \(id)",
+            titleOverride: title, dateLine: dateLine, bodyText: buildFlatText(from: model), noteTexts: notes,
+            citation: "Foreign Relations of the United States, _Volume VI_, Document \(id.dropFirst()).",
+            historyStateGovURL: "https://history.state.gov/historicaldocuments/\(volume)/\(id)",
+            renderModel: renders ? model : nil, header: reading.printedHeading, dateline: reading.dateline,
+            summaryText: summary, sourceNoteText: sourceNote, includeHeadnote: includeHeadnote, headnoteText: headnote,
+            relatedDocumentCitations: related)
+    }
+
+    /// The page of `items`, its parts marked where `marks` says, as the preview on `preview` draws it.
+    static func page(_ items: [CollectionExportItem], options: CollectionExportOptions = CollectionExportOptions(),
+                     marks: Bool, preview: Bool = false) -> String {
+        var renderer = CollectionItemHTMLRenderer(options: options)
+        renderer.showsSummaryPlaceholders = preview
+        renderer.marksParts = marks
+        return renderer.pageHTML(metadata: CollectionExportMetadata(name: "Parts", note: nil), items: items)
+    }
+
+    /// The parts marked in `html`, in the page's order.
+    static func parts(in html: String) -> [String] {
+        CollectionDocumentCopyAnchorTests.values(of: "data-part", in: html)
+    }
+
+    /// The opening tag of each element marked as a part in `html`.
+    static func markedTags(in html: String) -> [String] {
+        html.components(separatedBy: "<").dropFirst().compactMap { piece in
+            guard let end = piece.firstIndex(of: ">") else { return nil }
+            let tag = String(piece[..<end])
+            return tag.contains(" data-part=\"") ? tag : nil
+        }
+    }
+
+    /// Three documents that between them hold every line a plan prints: a title, its date line, the citation as a
+    /// line, the address, a headnote, the text, the *Source:* line, *See also* and a research note; the citation as
+    /// the heading, with flat text; and, with the volume's heading leading, that heading and its dateline standing
+    /// alone over a summary.
+    static func everyLine() async throws -> [CollectionExportDocument] {
+        let first = try await document(F.early, id: "d475", title: "The Long Telegram", dateLine: "Moscow, 22 February 1946",
+                                       sourceNote: F.earlySource, notes: ["Kennan's own account."],
+                                       includeHeadnote: true, headnote: "Kennan sets out the Soviet outlook.",
+                                       related: ["Foreign Relations of the United States, _Volume VI_, Document 476."])
+        let second = try await document(F.modern, id: "d1", volume: "frus1977-80v06", notes: ["A note."], renders: false)
+        let third = try await document(F.early, id: "d476", depth: .summaryOnly, summary: "A summary of the reply.")
+        return [first, second, third]
+    }
+
+    @Test("Each line of each document's plan is marked once, in the plan's order, and every role is among them")
+    func eachLineIsAPart() async throws {
+        let docs = try await Self.everyLine()
+        var options = CollectionExportOptions()
+        options.includeNotes = true
+        var seen: Set<String> = []
+        for (doc, leads) in zip(docs, [false, false, true]) {
+            options.volumeHeadingLeads = leads
+            let plan = CollectionDocumentPlan(document: doc, options: options)
+            let html = Self.page([.document(doc)], options: options, marks: true)
+            let section = try F.section(html, anchor: CollectionItemHTMLRenderer.anchorId(doc: doc))
+            let marked = Self.parts(in: section)
+            #expect(marked == plan.lines.map(\.role.rawValue), "\(doc.documentId) marked \(marked)")
+            seen.formUnion(marked)
+        }
+        let every: [CollectionDocumentPlan.Role] = [.title, .titleDateLine, .citation, .address, .headnote, .volumeHeading,
+                                                     .dateline, .text, .summary, .sourceNote, .seeAlso, .researchNote]
+        #expect(seen == Set(every.map(\.rawValue)), "the fixtures marked \(seen.sorted()), not every role")
+    }
+
+    @Test("A part is named by its role's name, the text's elements stand in one element, and the lead heading stays its section's own child")
+    func whereEachMarkStands() async throws {
+        let docs = try await Self.everyLine()
+        var options = CollectionExportOptions()
+        options.includeNotes = true
+        let html = Self.page(docs.map { .document($0) }, options: options, marks: true)
+        #expect(html.contains(" data-part=\"sourceNote\" data-part-name=\"Source note\""))
+        var leading = options
+        leading.volumeHeadingLeads = true
+        let alone = Self.page([.document(docs[2])], options: leading, marks: true)
+        #expect(alone.contains(" data-part=\"dateline\" data-part-name=\"Volume’s dateline\""))
+        // The serializer's elements, inside one element that carries the mark, with no space before them.
+        #expect(html.contains("<div data-part=\"text\" data-part-name=\"Text\"><div class=\"frus-document\">"),
+                "the text's elements do not stand in one marked element")
+        // `section > .doc-lead` styles the lead heading, so it is marked where it stands and wrapped in nothing.
+        let first = try F.section(html, anchor: CollectionItemHTMLRenderer.anchorId(doc: docs[0]))
+        #expect(first.contains("\">\n  <h2 class=\"doc-lead\" data-part=\"title\""), "the title is not the section's first child")
+        let second = try F.section(html, anchor: CollectionItemHTMLRenderer.anchorId(doc: docs[1]))
+        #expect(second.contains("\">\n  <h2 class=\"doc-lead\" data-part=\"citation\""), "the citation is not the section's first child")
+        let names = [CollectionDocumentPlan.Role.title, .titleDateLine, .citation, .address, .headnote, .volumeHeading,
+                     .dateline, .text, .summary, .sourceNote, .seeAlso, .researchNote].map(\.partName)
+        #expect(Set(names).count == names.count, "two parts share a name: \(names)")
+        #expect(!names.contains { $0.isEmpty })
+    }
+
+    @Test("A part is marked, never made a control: no role, no tab stop, no button or link around it (J33)")
+    func aPartIsNoControl() async throws {
+        let docs = try await Self.everyLine()
+        var options = CollectionExportOptions()
+        options.includeNotes = true
+        let html = Self.page(docs.map { .document($0) }, options: options, marks: true, preview: true)
+        let tags = Self.markedTags(in: html)
+        #expect(tags.count >= 12, "the page marked \(tags.count) parts")
+        for tag in tags {
+            let name = tag.prefix { !$0.isWhitespace }
+            #expect(!["a", "button", "input", "select", "summary"].contains(String(name)), "a part is a <\(name)>")
+            #expect(!tag.contains("tabindex"), "a part takes a tab stop: <\(tag)>")
+            #expect(!tag.contains("role=\"button\"") && !tag.contains("role=\"link\""), "a part is a control: <\(tag)>")
+        }
+        // The links and footnote calls inside the parts are the page's own, as they are unmarked.
+        let unmarked = Self.page(docs.map { .document($0) }, options: options, marks: false, preview: true)
+        #expect(unmarked.components(separatedBy: "popovertarget=").count == html.components(separatedBy: "popovertarget=").count)
+        #expect(unmarked.components(separatedBy: "<a ").count == html.components(separatedBy: "<a ").count)
+    }
+
+    @Test("The preview's placeholders are the parts they stand for: a headnote not yet written, a summary not yet made")
+    func placeholdersAreTheirParts() async throws {
+        let headnote = try await Self.document(F.early, id: "d475", includeHeadnote: true)
+        let summary = try await Self.document(F.early, id: "d476", depth: .summaryOnly)
+        let html = Self.page([.document(headnote), .document(summary)], marks: true, preview: true)
+        #expect(html.contains("<div class=\"headnote\" data-part=\"headnote\""), "the missing headnote's note is not the headnote's part")
+        #expect(html.contains("<div class=\"summary-placeholder\" data-part=\"summary\""), "the summary card is not the summary's part")
+    }
+
+    @Test("An export marks nothing, nor does the preview of a device that does not point")
+    func nothingElseIsMarked() async throws {
+        let docs = try await Self.everyLine()
+        var options = CollectionExportOptions()
+        options.includeNotes = true
+        for preview in [false, true] {
+            let html = Self.page(docs.map { .document($0) }, options: options, marks: false, preview: preview)
+            #expect(!html.contains("data-part"), preview ? "the iPhone's preview marks a part" : "an export marks a part")
+        }
+        // A block, a heading, prose and an excerpt are no document's lines.
+        let html = Self.page([.heading("Part One", level: 1), .document(docs[1])], options: options, marks: true)
+        #expect(!html.contains("section-heading\" data-part"), "a section's heading is marked")
+    }
+}
+
 // MARK: - CollectionTemplateStepRulesTests (L44)
 
 /// The two steps' rules over values (L44; the Collections design's §4.3): what step 1's row says of a collection's

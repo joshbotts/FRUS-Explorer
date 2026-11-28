@@ -14088,6 +14088,101 @@ struct CollectionPreviewRevealTests {
     }
 }
 
+// MARK: - Pointing on the Mac (L45)
+
+/// A click on a part of a document in the Mac's preview, with *Show Parts* on, selects that document's own row and
+/// brings the part's control into view in the inspector column (L45; the Collections design's §5.3). Held here over
+/// the values each step reads, since no test drives the Mac's window; the page's half is held in WebKit below.
+@MainActor
+@Suite("A click on a part selects its own row and shows the control that sets it (L45)")
+struct CollectionPreviewPointingTests {
+
+    private typealias V = CollectionPreviewView
+
+    /// A document entry of `documentId` in `frus1946v06` at `sortOrder`.
+    private static func document(_ documentId: String, _ sortOrder: Int, volume: String = "frus1946v06") -> CollectionEntry {
+        CollectionEntry(collectionId: UUID(), documentId: documentId, volumeId: volume, sortOrder: sortOrder)
+    }
+
+    /// Every role a document's plan has: the parts the page can mark.
+    static let everyPart: [CollectionDocumentPlan.Role] = [
+        .title, .titleDateLine, .citation, .address, .headnote, .volumeHeading, .dateline, .text, .summary,
+        .sourceNote, .seeAlso, .researchNote,
+    ]
+
+    @Test("A part's section is its own entry's: each copy of a document entered twice selects its own row")
+    func aSectionIsItsEntrys() throws {
+        let first = Self.document("d475", 0), other = Self.document("d1", 1)
+        let heading = CollectionEntry(collectionId: UUID(), documentId: "", volumeId: "", sortOrder: 2)
+        heading.entryKind = .heading
+        let blank = Self.document("", 3, volume: "")
+        let second = Self.document("d475", 4)
+        let entries = [second, heading, first, blank, other]
+        for entry in [first, other, second] {
+            let anchor = try #require(V.revealTarget(of: entry.id, in: entries)?.anchor)
+            #expect(V.entryId(forAnchor: anchor, in: entries) == entry.id, "\(anchor) selects another row")
+        }
+        #expect(V.entryId(forAnchor: "doc-frus1946v06-d475_2", in: entries) == second.id)
+        #expect(V.entryId(forAnchor: "doc-frus1946v06-d999", in: entries) == nil)
+        #expect(V.entryId(forAnchor: "doc-frus1946v06-d475_3", in: entries) == nil, "a third copy no entry holds")
+    }
+
+    @Test("Every part has a control the column draws, and each control is named as its own label reads")
+    func everyPartHasAControl() {
+        let expected: [CollectionDocumentPlan.Role: CollectionInspectorControl] = [
+            .title: .title, .citation: .title, .titleDateLine: .dateLine, .address: .document, .headnote: .headnote,
+            .volumeHeading: .bodyDepth, .dateline: .bodyDepth, .text: .bodyDepth, .summary: .summaryPrompt,
+            .sourceNote: .sourceNote, .seeAlso: .seeAlso, .researchNote: .notes,
+        ]
+        for part in Self.everyPart {
+            #expect(CollectionInspectorControl.control(for: part) == expected[part], "\(part) is set by another control")
+        }
+        #expect(CollectionInspectorControl.sourceNote.name == CollectionSetting.sourceNote.displayName)
+        #expect(CollectionInspectorControl.bodyDepth.name == CollectionSetting.bodyDepth.displayName)
+        #expect(CollectionInspectorControl.title.name == "Title override")
+        #expect(CollectionInspectorControl.allCases.allSatisfy { !$0.name.isEmpty })
+        // Every control a part names is one the document's column draws with that id, and none is the column's alone.
+        let named = Set(Self.everyPart.map(CollectionInspectorControl.control(for:)))
+        #expect(named == Set(CollectionInspectorControl.allCases), "a control no part names: \(Set(CollectionInspectorControl.allCases).subtracting(named))")
+    }
+
+    @Test("A row chosen by pointing stays where the reader clicked, and a row chosen after it comes into view again")
+    func aPointedRowStaysPut() {
+        let place = CollectionPreviewPlace()
+        let pointed = UUID(), other = UUID()
+        place.point(at: pointed)
+        // The pane selects the row and opens its column: two choices, and neither brings the document's top into view.
+        place.choose(pointed)
+        place.choose(pointed)
+        #expect(place.chosen?.entryId == pointed)
+        #expect(place.revealedSerial == place.chosen?.serial, "a pointed row's document would be brought into view")
+        place.choose(other)
+        #expect(place.revealedSerial != place.chosen?.serial, "a row chosen in the outline was not brought into view")
+        place.choose(pointed)
+        #expect(place.revealedSerial != place.chosen?.serial, "the pointed row chosen again later was not brought into view")
+        #expect(place.pointedEntryId == nil)
+    }
+
+    @Test("The page's report of a click is read, and nothing else is")
+    func theReport() {
+        let body: [String: Any] = ["anchor": "doc-frus1946v06-d475", "part": "sourceNote"]
+        #expect(CollectionPreviewPoint(messageBody: body) == CollectionPreviewPoint(anchor: "doc-frus1946v06-d475", part: .sourceNote))
+        #expect(CollectionPreviewPoint(messageBody: ["anchor": "doc-frus1946v06-d475", "part": "footnotes"]) == nil,
+                "a part no line has")
+        #expect(CollectionPreviewPoint(messageBody: ["anchor": "", "part": "text"]) == nil)
+        #expect(CollectionPreviewPoint(messageBody: "a string") == nil)
+    }
+
+    @Test("VoiceOver is told the row, the part and the control, and why a smart collection's document selects nothing")
+    func whatVoiceOverIsTold() {
+        #expect(CollectionPreviewPointing.announcement(row: "Document 475", part: .sourceNote)
+                == "Selected Document 475: Source note. Archival source note is in the inspector.")
+        #expect(CollectionPreviewPointing.announcement(row: "The Long Telegram", part: .citation)
+                == "Selected The Long Telegram: Citation. Title override is in the inspector.")
+        #expect(CollectionPreviewPointing.noRowAnnouncement(part: .text).hasPrefix("Text: this document comes from the saved search"))
+    }
+}
+
 #if os(iOS)
 // MARK: - The reader's place, in WebKit (L36)
 
@@ -14234,6 +14329,257 @@ struct CollectionPreviewPlaceWebKitTests {
         try await Self.landed(rebuilt, 1)
         let third = try await Self.viewportTop(of: "doc-frus1946v06-d3", in: rebuiltWebView)
         #expect(abs(third) < 2, "the rebuilt preview put the third document \(third) from the view's top: the old choice shown again?")
+    }
+}
+
+// MARK: - Show Parts, in WebKit (L45)
+
+/// The Mac's preview page, with its parts script, through the coordinator and the web view the preview builds (L45;
+/// the Collections design's §5.3, the third review's J33 and J34). The script is the same on every platform, so it is
+/// held here, on the simulator the unit target runs on; the Mac passes the same parts and reads the same report.
+///
+/// **Which wins where a click lands on a link inside a part** (J34): with *Show Parts* on, the pointer's click points
+/// at the part, and the link, a term's or a person's link or a footnote call does nothing, so the page does not move.
+/// From the keyboard, or by VoiceOver, whose activation is a click with no count, the link does what it always did.
+/// With *Show Parts* off every click is the page's, as it was before L45: there a click on a person the volume does not
+/// tag, written as a link to `#`, still moves the preview to its top (the third review's A11Y-10, L52's to settle).
+@MainActor
+@Suite("Show Parts outlines and names each part, and a click of the pointer on one points at it, in WebKit (L45)", .serialized)
+struct CollectionPreviewPartsWebKitTests {
+
+    private typealias Place = CollectionPreviewPlaceWebKitTests
+
+    /// A telegram whose first paragraph names a person the volume does not tag and calls a note, then thirty more
+    /// paragraphs, so that a page of six is tall.
+    static let telegram: String = {
+        let paragraphs = (1...30).map {
+            "<p>Paragraph \($0), long enough to wrap across the column more than once, so that the page is tall.</p>"
+        }.joined()
+        return """
+        <div type="document" subtype="historical-document" n="475" xml:id="d475">
+          <note rend="inline" type="source">861.00/2–2246: Telegram</note>
+          <head>The Chargé in the Soviet Union (Kennan) to the Secretary of State</head>
+          <opener><dateline rendition="#right"><placeName>Moscow</placeName>, <date calendar="gregorian" when="1946-02-22">February 22, 1946—9 p.m.</date></dateline></opener>
+          <p>511. Answer to <persName>Byrnes</persName>’s 284, Feb 3 [13]<note n="44" xml:id="d475fn44">Not printed.</note> involves questions so intricate.</p>
+          \(paragraphs)
+        </div>
+        """
+    }()
+
+    /// Documents 1 to 6, each the telegram with its source note, as the preview draws them: with the preview's
+    /// placeholders, and marked where the editor points (the Mac).
+    static func page(marked: Bool = true) async throws -> String {
+        var items: [CollectionExportItem] = []
+        for n in 1...6 {
+            let doc = try await CollectionPartMarkTests.document(telegram, id: "d\(n)", sourceNote: PlanFixtures.earlySource)
+            items.append(.document(doc))
+        }
+        var renderer = CollectionItemHTMLRenderer()
+        renderer.showsSummaryPlaceholders = true
+        renderer.marksParts = marked
+        return renderer.pageHTML(metadata: CollectionExportMetadata(name: "Parts", note: nil), items: items)
+    }
+
+    /// The preview's web view and coordinator, 390 by 600, its page loaded with the parts `shown` or not, or, for
+    /// `nil`, as a device that does not point loads it (iPhone and iPad, and every preview before L45): unmarked, with
+    /// no parts script. And the clicks it reports.
+    static func loaded(shown: Bool?) async throws -> (CollectionPreviewWebView.Coordinator, WKWebView, Reports) {
+        let (coordinator, webView) = Place.preview(CollectionPreviewPlace())
+        let reports = Reports()
+        coordinator.onPoint = { reports.points.append($0) }
+        coordinator.show(try await page(marked: shown != nil), collectionId: UUID(), reveal: nil,
+                         parts: shown.map { .init(shown: $0) }, in: webView)
+        try await Place.landed(coordinator, 1)
+        return (coordinator, webView, reports)
+    }
+
+    /// The clicks a page reported.
+    @MainActor final class Reports {
+        /// In the order they came.
+        var points: [CollectionPreviewPoint] = []
+    }
+
+    /// Runs `script` in the page and returns its value as a `Bool`. `#require` reads an optional `Bool` as ambiguous
+    /// between a condition and a value to unwrap, so the value is given as `Bool?`, to unwrap.
+    static func bool(_ script: String, in webView: WKWebView) async throws -> Bool {
+        let answer: Bool? = try await webView.evaluateJavaScript(script) as? Bool
+        return try #require(answer as Bool?, "the page answered no Bool to \(script)")
+    }
+
+    /// Clicks the first element `selector` names inside `anchor`'s section, as the pointer does (`detail` 1) or as the
+    /// keyboard and VoiceOver do (`detail` 0), and answers whether the click was stopped.
+    static func click(_ selector: String, in anchor: String, detail: Int, webView: WKWebView) async throws -> Bool {
+        try await bool("""
+        (function () {
+          var target = document.querySelector('#\(anchor) \(selector)');
+          if (!target) { return null; }
+          var event = new MouseEvent('click', { bubbles: true, cancelable: true, view: window, detail: \(detail) });
+          target.dispatchEvent(event);
+          return event.defaultPrevented;
+        })()
+        """, in: webView)
+    }
+
+    /// Scrolls the page to `anchor`'s section and returns the scroll once it settles.
+    static func scroll(to anchor: String, in webView: WKWebView) async throws -> Double {
+        let top = try await Place.pageTop(of: anchor, in: webView)
+        _ = try await webView.evaluateJavaScript("window.scrollTo(0, \(top + 120)); true")
+        return await Place.settledScrollY(webView)
+    }
+
+    /// Waits up to two seconds for `reports` to hold `count` clicks.
+    static func reported(_ reports: Reports, _ count: Int) async {
+        for _ in 0..<40 where reports.points.count < count { try? await Task.sleep(for: .milliseconds(50)) }
+    }
+
+    @Test("With the parts shown, a pointer's click on a person's link inside the text points at the text, and the page stays (J34)")
+    func aClickOnALinkPointsAtItsPart() async throws {
+        let (_, webView, reports) = try await Self.loaded(shown: true)
+        let before = try await Self.scroll(to: "doc-frus1946v06-d4", in: webView)
+        #expect(before > 1_000, "the page did not scroll to the fourth document: \(before)")
+        // An untagged name is a link to `#`, which on any other page moves the preview to its top.
+        #expect(try await Self.bool("document.querySelector('#doc-frus1946v06-d4 a.pers-name').getAttribute('href') === '#'",
+                                    in: webView))
+        let stopped = try await Self.click("a.pers-name", in: "doc-frus1946v06-d4", detail: 1, webView: webView)
+        #expect(stopped, "the click on the link was not stopped")
+        await Self.reported(reports, 1)
+        #expect(reports.points == [CollectionPreviewPoint(anchor: "doc-frus1946v06-d4", part: .text)])
+        // A double click's second click, which selects a word, is stopped and points no second time.
+        #expect(try await Self.click("a.pers-name", in: "doc-frus1946v06-d4", detail: 2, webView: webView),
+                "a double click's second click was let through to the link")
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(reports.points.count == 1, "a double click pointed \(reports.points.count) times")
+        let after = await Place.settledScrollY(webView)
+        #expect(abs(after - before) < 2, "the page moved from \(before) to \(after)")
+    }
+
+    @Test("From the keyboard the link answers, and with the parts hidden every click is the page's, as before L45")
+    func theLinkWinsElsewhere() async throws {
+        // The keyboard's activation, and VoiceOver's: a click with no count.
+        let (_, shownView, shownReports) = try await Self.loaded(shown: true)
+        _ = try await Self.scroll(to: "doc-frus1946v06-d4", in: shownView)
+        let keyboard = try await Self.click("a.pers-name", in: "doc-frus1946v06-d4", detail: 0, webView: shownView)
+        #expect(!keyboard, "a click with no count was stopped")
+        for _ in 0..<40 { if await Place.settledScrollY(shownView) < 1 { break }; try await Task.sleep(for: .milliseconds(50)) }
+        #expect(await Place.settledScrollY(shownView) < 1, "the link to # did not answer the keyboard")
+        #expect(shownReports.points.isEmpty, "a click with no count was reported as pointing")
+        // The control: with the parts hidden, the pointer's click on the same link moves the page to its top.
+        let (_, hiddenView, hiddenReports) = try await Self.loaded(shown: false)
+        let before = try await Self.scroll(to: "doc-frus1946v06-d4", in: hiddenView)
+        #expect(before > 1_000)
+        let stopped = try await Self.click("a.pers-name", in: "doc-frus1946v06-d4", detail: 1, webView: hiddenView)
+        #expect(!stopped, "a click was stopped with the parts hidden")
+        for _ in 0..<40 { if await Place.settledScrollY(hiddenView) < 1 { break }; try await Task.sleep(for: .milliseconds(50)) }
+        #expect(await Place.settledScrollY(hiddenView) < 1, "with the parts hidden the link to # no longer moves the page, as it did")
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(hiddenReports.points.isEmpty)
+        // The defect as shipped (decision 183; J34): the page of a device that does not point is the page every
+        // preview drew before L45, byte for byte, and there the same click moves the preview to its top.
+        let (_, baseView, baseReports) = try await Self.loaded(shown: nil)
+        let baseBefore = try await Self.scroll(to: "doc-frus1946v06-d4", in: baseView)
+        #expect(baseBefore > 1_000)
+        #expect(!(try await Self.click("a.pers-name", in: "doc-frus1946v06-d4", detail: 1, webView: baseView)))
+        for _ in 0..<40 { if await Place.settledScrollY(baseView) < 1 { break }; try await Task.sleep(for: .milliseconds(50)) }
+        #expect(await Place.settledScrollY(baseView) < 1, "on the page as shipped the link to # did not move the preview")
+        #expect(baseReports.points.isEmpty)
+        #expect(try await Self.bool("document.querySelectorAll('[data-part], .frus-part-name').length === 0 && !window.FRUSPreviewParts",
+                                    in: baseView), "a device that does not point has parts or the parts script")
+    }
+
+    @Test("Where nothing points, the preview's page and its script are the ones every preview loaded before L45")
+    func theUnpointedPageIsUnchanged() async throws {
+        let html = try await Self.page(marked: false)
+        let landing: (anchor: String?, mark: CollectionPreviewPlace.Mark?) = (nil, nil)
+        let base = "<script>\n\(CollectionPreviewWebView.placeScript)\n"
+            + "\(CollectionPreviewWebView.Coordinator.landingCall(anchor: nil, mark: nil));\n</script>\n"
+        let expected = html.replacingOccurrences(of: "</body>", with: base + "</body>")
+        #expect(CollectionPreviewWebView.Coordinator.page(html, landing: landing) == expected)
+        #expect(!html.contains("data-part"))
+    }
+
+    @Test("A pointer's click on a footnote call points at the text and leaves its note closed; with the parts hidden it opens")
+    func aCallStaysClosed() async throws {
+        let open = "(function () { var b = document.querySelector('#doc-frus1946v06-d2 button.fn-marker');"
+            + " var n = b && document.getElementById(b.getAttribute('popovertarget')); return !!n && n.matches(':popover-open'); })()"
+        let (_, webView, reports) = try await Self.loaded(shown: true)
+        #expect(try await Self.click("button.fn-marker", in: "doc-frus1946v06-d2", detail: 1, webView: webView))
+        #expect(!(try await Self.bool(open, in: webView)), "the note opened under a click that pointed")
+        await Self.reported(reports, 1)
+        #expect(reports.points.first == CollectionPreviewPoint(anchor: "doc-frus1946v06-d2", part: .text))
+        let (_, hiddenView, _) = try await Self.loaded(shown: false)
+        #expect(!(try await Self.click("button.fn-marker", in: "doc-frus1946v06-d2", detail: 1, webView: hiddenView)))
+        #expect(try await Self.bool(open, in: hiddenView), "with the parts hidden the call does not open its note")
+    }
+
+    @Test("Each part is outlined and named in text with the parts shown, and nothing is named with them hidden; no part is a control (J33)")
+    func namesAreText() async throws {
+        let check = """
+        (function () {
+          var parts = document.querySelectorAll('[data-part]');
+          if (parts.length < 6) { return 'only ' + parts.length + ' parts'; }
+          for (var i = 0; i < parts.length; i++) {
+            var p = parts[i], name = p.firstElementChild;
+            if (!name || name.className !== 'frus-part-name') { return p.getAttribute('data-part') + ' has no name'; }
+            if (name.textContent !== p.getAttribute('data-part-name')) { return 'the name reads ' + name.textContent; }
+            if (p.hasAttribute('role') || p.hasAttribute('tabindex')) { return p.getAttribute('data-part') + ' is a control'; }
+          }
+          var link = document.querySelector('[data-part] a.pers-name');
+          if (!link || link.tabIndex < 0) { return 'the link inside a part lost its tab stop'; }
+          return getComputedStyle(parts[0].firstElementChild).display + ' ' + getComputedStyle(parts[0]).outlineStyle;
+        })()
+        """
+        let (coordinator, webView, _) = try await Self.loaded(shown: true)
+        #expect(try await webView.evaluateJavaScript(check) as? String == "block dashed")
+        // Hidden without loading the page again: told, and no landing.
+        coordinator.show(try await Self.page(), collectionId: UUID(), reveal: nil, parts: .init(shown: false), in: webView)
+        for _ in 0..<40 where coordinator.partsTold < 2 { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(coordinator.landings == 1, "hiding the parts loaded the page again")
+        #expect(try await webView.evaluateJavaScript(check) as? String == "none none")
+    }
+
+    @Test("A click outside a part, on the contents list, is the page's")
+    func outsideAPart() async throws {
+        let (_, webView, reports) = try await Self.loaded(shown: true)
+        let stopped = try await Self.bool("""
+        (function () {
+          var row = document.querySelector('nav a[href="#doc-frus1946v06-d5"]');
+          var event = new MouseEvent('click', { bubbles: true, cancelable: true, view: window, detail: 1 });
+          row.dispatchEvent(event);
+          return event.defaultPrevented;
+        })()
+        """, in: webView)
+        #expect(!stopped)
+        for _ in 0..<40 { if try await Place.viewportTop(of: "doc-frus1946v06-d5", in: webView) < 2 { break } }
+        #expect(abs(try await Place.viewportTop(of: "doc-frus1946v06-d5", in: webView)) < 2, "the contents row did not lead to its document")
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(reports.points.isEmpty)
+    }
+
+    @Test("The part pointed at stays where it was when the view narrows, as when the Mac's column opens beside it")
+    func thePointedPartStays() async throws {
+        let (_, webView, reports) = try await Self.loaded(shown: true)
+        _ = try await Self.scroll(to: "doc-frus1946v06-d4", in: webView)
+        let topOf = "document.querySelector('#doc-frus1946v06-d4 [data-part=\\'sourceNote\\']').getBoundingClientRect().top"
+        _ = try await webView.evaluateJavaScript("document.querySelector('#doc-frus1946v06-d4 [data-part=\\'sourceNote\\']').scrollIntoView(); window.scrollBy(0, -200); true")
+        _ = await Place.settledScrollY(webView)
+        let before = try #require(try await webView.evaluateJavaScript(topOf) as? Double)
+        #expect(try await Self.click(".source-note", in: "doc-frus1946v06-d4", detail: 1, webView: webView))
+        // The view narrows at once and in steps, as the Mac's column opens at the click, animated: several resizes,
+        // which a scroll by an amount added up on this simulator, the part 5,400 px from where it was (L45's own run).
+        for width in [360.0, 330, 300] {
+            webView.frame = CGRect(x: 0, y: 0, width: width, height: 600)
+            try await Task.sleep(for: .milliseconds(40))
+        }
+        await Self.reported(reports, 1)
+        #expect(reports.points.first?.part == .sourceNote)
+        var after = before
+        for _ in 0..<40 {
+            try await Task.sleep(for: .milliseconds(50))
+            after = try #require(try await webView.evaluateJavaScript(topOf) as? Double)
+            let width = try await webView.evaluateJavaScript("window.innerWidth") as? Double ?? 0
+            if width < 310, abs(after - before) < 2 { break }
+        }
+        #expect(abs(after - before) < 2, "the source note moved from \(before) to \(after) when the view narrowed")
     }
 }
 #endif

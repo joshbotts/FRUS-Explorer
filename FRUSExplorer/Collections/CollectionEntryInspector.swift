@@ -95,6 +95,8 @@ import SwiftData
 ///          is (*Follow the section: On*, *Follow the collection: Off*), where it read *Default* over a caption
 ///          *Default → On* that did not say who decided; each setting is named as everywhere else
 ///          (`CollectionSetting`); each research note's and highlight's switch is named by its opening words
+///   1.17 — L45 (the Collections design's §5.3): `reveal`, a part of the document the Mac's preview pointed at, whose
+///          control the column brings into view once it has loaded (`CollectionInspectorControl`); nothing moves focus
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -159,7 +161,14 @@ struct CollectionEntryInspector: View {
     /// row's long press, a context-menu item the main interface did not offer.
     var onOpenDocument: (() -> Void)? = nil
 
+    /// A part of the document that a click in the Mac's preview pointed at (L45), whose control the column brings into
+    /// view once it has loaded: a new value each click, so pointing at a part again brings its control back. `nil`
+    /// everywhere else. Keyboard focus is not moved: it stays where the click was, on the page.
+    var reveal: CollectionInspectorReveal? = nil
+
     @Environment(AppState.self) private var appState
+    /// Whether the scroll to a pointed part's control is made without motion (L45).
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
@@ -237,32 +246,50 @@ struct CollectionEntryInspector: View {
         }
     }
 
-    /// The sectioned inspector list + its title, Done button (sheet/column only), and load task.
+    /// The sectioned inspector list + its title, Done button (sheet/column only), and load task. A part the Mac's
+    /// preview pointed at has its control brought into view once the document's sections have loaded (L45).
     private var inspectorList: some View {
-        List {
-            // L44: a row's settings are the row's alone. The collection's are behind the editor's ⚙, in two steps, and
-            // a section's sheet holds the section's seven (the design's §5.2), where it held 21, 15 of them the
-            // collection's under other names.
-            if isHeading {
-                headingIdentitySection
-                sectionDefaultsSection
-            } else {
-                documentSections
+        ScrollViewReader { proxy in
+            List {
+                // L44: a row's settings are the row's alone. The collection's are behind the editor's ⚙, in two steps, and
+                // a section's sheet holds the section's seven (the design's §5.2), where it held 21, 15 of them the
+                // collection's under other names.
+                if isHeading {
+                    headingIdentitySection
+                    sectionDefaultsSection
+                } else {
+                    documentSections
+                }
             }
-        }
-        .navigationTitle(collectionDisplayTitle)
-        .keyboardDismissBar()
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-        .toolbar {
-            if !isPushed {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "common.done", defaultValue: "Done")) { dismiss() }
+            .navigationTitle(collectionDisplayTitle)
+            .keyboardDismissBar()
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                if !isPushed {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(String(localized: "common.done", defaultValue: "Done")) { dismiss() }
+                    }
+                }
+            }
+            .task { await load() }
+            // L45: the pointed part's control, once the sections below the identity have loaded, so it stays where it is
+            // brought. Centred, so the controls around it show what it belongs with. A turn of the main actor later,
+            // so the sections the load has just drawn are rows the list holds when it scrolls.
+            .onChange(of: isLoading ? nil : reveal, initial: true) { _, reveal in
+                guard let reveal else { return }
+                let control = CollectionInspectorControl.control(for: reveal.part)
+                let animates = !reduceMotion
+                Task { @MainActor in
+                    if animates {
+                        withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(control, anchor: .center) }
+                    } else {
+                        proxy.scrollTo(control, anchor: .center)
+                    }
                 }
             }
         }
-        .task { await load() }
     }
 
     /// The per-document sections (identity → provenance). The loading placeholder stands in until `load()` resolves.
@@ -301,6 +328,7 @@ struct CollectionEntryInspector: View {
             }
             LabeledContent(String(localized: "collection.inspector.document", defaultValue: "Document"),
                            value: entry.documentId)
+                .id(CollectionInspectorControl.document)
             LabeledContent(String(localized: "collection.inspector.volume", defaultValue: "Volume"),
                            value: volumeTitle.isEmpty ? entry.volumeId : volumeTitle)
             // M3 (D4): the per-document title override — one field driving BOTH the
@@ -321,6 +349,7 @@ struct CollectionEntryInspector: View {
                             defaultValue: "Overrides the document title in the table of contents and the export heading. Leave blank to use the derived title."))
                     .font(.caption).foregroundStyle(.secondary)
             }
+            .id(CollectionInspectorControl.title)
             dateLineField
         }
     }
@@ -351,6 +380,7 @@ struct CollectionEntryInspector: View {
                               defaultValue: "Not printed: a date line prints only under a title of yours. Give the document a title to print it."))
                     .font(.caption).foregroundStyle(.secondary)
             }
+            .id(CollectionInspectorControl.dateLine)
         }
     }
 
@@ -580,8 +610,10 @@ struct CollectionEntryInspector: View {
                                             set: { entry.applyHighlightsOverride = $0 }))
         overridePicker(.notes, Binding(get: { entry.includeNotesOverride },
                                        set: { entry.includeNotesOverride = $0 }))
+            .id(CollectionInspectorControl.notes)
         overridePicker(.sourceNote, Binding(get: { entry.includeSourceNoteOverride },
                                             set: { entry.includeSourceNoteOverride = $0 }))
+            .id(CollectionInspectorControl.sourceNote)
         overridePicker(.footnotes, Binding(get: { entry.includeFootnotesOverride },
                                            set: { entry.includeFootnotesOverride = $0 }))
 
@@ -595,9 +627,11 @@ struct CollectionEntryInspector: View {
         }
         .pickerStyle(.menu)
         .accessibilityIdentifier("collection.inspector.summaryPrompt.picker")
+        .id(CollectionInspectorControl.summaryPrompt)
 
         overridePicker(.seeAlso, Binding(get: { entry.includeRelatedDocuments },
                                          set: { entry.includeRelatedDocuments = $0 }))
+            .id(CollectionInspectorControl.seeAlso)
         Text(String(localized: "collection.inspector.override.related.caption.v2",
                     defaultValue: "Adds a \u{201C}See also\u{201D} line listing cross-referenced documents that are also in this collection."))
             .font(.caption2)
@@ -639,6 +673,7 @@ struct CollectionEntryInspector: View {
         Section(String(localized: "collection.inspector.overrides",
                        defaultValue: "Export Overrides")) {
             bodyDepthPicker
+                .id(CollectionInspectorControl.bodyDepth)
             overrideControls
             Text(String(localized: "collection.inspector.overrides.caption.v2",
                         defaultValue: "A setting that follows takes its section’s value where the section sets one, else the collection’s. On and Off are this document’s own."))
@@ -806,6 +841,7 @@ struct CollectionEntryInspector: View {
             // else the collection's, or On or Off.
             overridePicker(.headnotes, Binding(get: { entry.includeHeadnote },
                                                set: { entry.includeHeadnote = $0 }))
+                .id(CollectionInspectorControl.headnote)
 
             if entry.includeHeadnote ?? (CollectionOwnSettings.followed(.headnotes, by: entry).value as? Bool) ?? false {
                 headnoteCard
@@ -1281,5 +1317,84 @@ struct CollectionEntryInspector: View {
             .fetchDocumentSourceNote(volumeId: vid, documentId: did)
 
         isLoading = false
+    }
+}
+
+// MARK: - The control that sets a part (L45)
+
+/// A part of a document that a click in the Mac's preview pointed at (L45; the Collections design's §5.3), whose
+/// control the document's inspector column brings into view: the entry, the part, and the click's number, so that
+/// pointing at the same part again brings its control back into view.
+struct CollectionInspectorReveal: Equatable, Sendable {
+    /// The entry whose document holds the part.
+    let entryId: UUID
+    /// The part: the role of a line of the document's plan.
+    let part: CollectionDocumentPlan.Role
+    /// One more than the click before it.
+    let serial: Int
+}
+
+/// The control in a document's inspector that sets a part of the document (L45): what a click on the part in the Mac's
+/// preview brings into view, and what VoiceOver names when it does. Every part has one, so every part is reachable
+/// from the column by keyboard alone, without the page (the design's §5.3).
+///
+/// - The volume's text, and its heading and dateline where they stand alone, are set by *Body depth*: the depth decides
+///   whether the text prints or a summary or nothing does in its place.
+/// - A summary is set by its *Summary prompt*, under *Body depth*.
+/// - A title, a date line, a headnote, a source note, *See also* and a research note each by its own control.
+/// - **The citation** is set by *Title override*: a title of the author's leads in its place, and the citation's
+///   wording is the collection's style, behind the editor's ⚙. **The address** is the document's own, and its control
+///   is the document it is the address of, at the column's head.
+enum CollectionInspectorControl: String, Hashable, Sendable, CaseIterable {
+    /// The document and its volume, at the column's head.
+    case document
+    /// *Title override*.
+    case title
+    /// *Date line*, under a title.
+    case dateLine
+    /// *Body depth*.
+    case bodyDepth
+    /// *Summary prompt*.
+    case summaryPrompt
+    /// *Archival source note*.
+    case sourceNote
+    /// *See also*.
+    case seeAlso
+    /// *Research notes*.
+    case notes
+    /// The headnote's *Headnotes* choice, over its card.
+    case headnote
+
+    /// The control that sets `part`.
+    static func control(for part: CollectionDocumentPlan.Role) -> CollectionInspectorControl {
+        switch part {
+        case .title, .citation: return .title
+        case .titleDateLine: return .dateLine
+        case .address: return .document
+        case .headnote: return .headnote
+        case .volumeHeading, .dateline, .text: return .bodyDepth
+        case .summary: return .summaryPrompt
+        case .sourceNote: return .sourceNote
+        case .seeAlso: return .seeAlso
+        case .researchNote: return .notes
+        }
+    }
+
+    /// The control's name, as its own label reads.
+    var name: String {
+        switch self {
+        case .document:
+            return String(localized: "collection.inspector.document", defaultValue: "Document")
+        case .title:
+            return String(localized: "collection.inspector.titleOverride", defaultValue: "Title override")
+        case .dateLine:
+            return String(localized: "collection.inspector.dateLine", defaultValue: "Date line")
+        case .bodyDepth: return CollectionSetting.bodyDepth.displayName
+        case .summaryPrompt: return CollectionSetting.summaryPrompt.displayName
+        case .sourceNote: return CollectionSetting.sourceNote.displayName
+        case .seeAlso: return CollectionSetting.seeAlso.displayName
+        case .notes: return CollectionSetting.notes.displayName
+        case .headnote: return CollectionSetting.headnotes.displayName
+        }
     }
 }
