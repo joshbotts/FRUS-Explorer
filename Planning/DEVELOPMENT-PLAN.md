@@ -5872,7 +5872,7 @@ Row L51 of the plan of record from 2026-11-25 (the Collections design's A4 and c
 
 ## Session 2026-11-28 — L59, the iPad's settings column, with pointing there, and the opening drawn in a document's settings: a column the editor draws beside the outline and the preview where the iPad is 1,162 points wide and the text at a standard size, the sheet elsewhere; *Show Parts* on the iPad's preview; a document's opening as it prints, under its title field
 
-**Started** by "Development session orchestration" with "L59: go", on L45's final code, `58e29198`, the row's base, while L45 landed; merged with `v2` at `44d0ade5` (L45's #2060, with L50's) as `a9626adb`, the row's code unchanged by it. The last row of Wave 5. No file of L48's or L51's, built alongside, is among the row's (read first, as the go asked).
+**Started** by "Development session orchestration" with "L59: go", on L45's final code, `58e29198`, the row's base, while L45 landed; merged with `v2` at `44d0ade5` (L45's #2060, with L50's) as `a9626adb` and at `27d07903` (L51's) as `df07dd7a`, the row's code unchanged by either. The last row of Wave 5. No file of L48's or L51's, built alongside, is among the row's (read first, as the go asked).
 
 **What the row is** (plan of record row L59; the Collections design's §8.1, item 13; lane 7's candidate 13, both halves; L45's second half, decision 199; the third review's J13, J33 and J34; the second review's A11Y-8 and the third's A11Y-3).
 
@@ -5887,7 +5887,7 @@ Row L51 of the plan of record from 2026-11-25 (the Collections design's A4 and c
 - **Pointing on the iPad:** *Show Parts* at the preview's foot (`collections.ipad.showParts`, off until turned on); a tap on a part opens its document's settings at the part's control, beside the page where the column fits and in the sheet elsewhere; the page stays; VoiceOver is told *Opened the settings of …: Text. Body depth is in view.*; no iPhone, by idiom.
 - **The drawn opening** (`CollectionOpeningDrawing`): a plan's first lines (`CollectionDocumentPlan`), under *Title override* and *Date line*, closed under its name at an accessibility size; one element to VoiceOver, each line by its part's name; on every platform.
 
-**J33 and J34 on the iPad:** L45's parts script unchanged. A real tap on the text reached it on iPadOS 27.2 (stage A); ⟨dev⟩.
+**J33 and J34 on the iPad:** L45's parts script unchanged. A real tap on the text reached it on iPadOS 27.2 (stage A); with the parts shown a tap on the citation, a link end to end, points and opens no browser, and with them hidden it opens Safari.
 
 **The row's own choices, for the owner to refuse:** the column the editor's own and 340 wide; Browse's and F-2's floors; the sheet at every accessibility size; a narrowing that closes the column; pointing wherever the iPad draws two columns; the opening under the fields, closed at an accessibility size; a section's settings left in their sheet.
 
@@ -5903,7 +5903,8 @@ Row L51 of the plan of record from 2026-11-25 (the Collections design's A4 and c
 - Stage A (15:37 to 16:00 UTC): the measurements above; the Mac build, the two known residues. Its landscape column tests found the tab bar drawn as a sidebar, the editor 1,096 points wide, under the rule, so the settings rightly opened as the sheet while the suite's guard on the editor's bar passed: the suite now closes the sidebar for a landscape test and puts it back.
 - The column at AX3 and AX5 (harness `14f2c94b`, 16:04 to 16:10 UTC): the measurements above.
 - The base (16:34 to 16:51 UTC): above. It also found the suite's own two flaws: XCUI read the preview's text in reach under the sheet, and at AX5 *Title override* is out of the tree; the column's tests now read the sheet's Done, and the AX tests *Open Document*.
-- ⟨dev⟩
+- The first dev run (`7e4f424a`, 16:58 to 18:13 UTC): the column suite 6 of 6 on the iPad; the unit target, 8,637 tests, none failed; the Mac build. Three faults on the tests' side: the opened opening found by an identifier the disclosure's had replaced (so the disclosure has none and is found by its name); the notes below the iPad sheet's first screen, where `CollectionInspectorSwitchNamesTests` counted without a drag (it drags now); *Show Parts* left on by a failed run (turned off in `tearDown`).
+- The second dev run, on the merge with `v2` at `27d07903` (L51's), `df07dd7a`: the iPad Pro under 27.2, 13 of 13 in five suites (18:38 to 19:10 UTC); the iPhone 17 under 27.0, 7 of 7 in four (19:10 to 19:28 UTC); the unit target, 8,648 tests in 1,059 suites, none failed, 37 skipped, 1 expected failure, the six known issues (781 s); the Mac build, the two known residues; the hygiene script, six checks.
 - LANDING.
 
 **The rest**

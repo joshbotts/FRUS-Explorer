@@ -1225,7 +1225,12 @@ on the suite's own first form, which took *Title override*, there out of the tre
 *Open Document* now. **What the row measured before it built the column's accessibility rule** (stage A's code, the
 column at every size, with this suite: the harness `14f2c94b`): in landscape at AX3 the column's header was 48 points high
 and the drawn opening under it, at the column's head, 1,015 in 312 of text width, so its first screen held nothing else;
-at AX5 the header 63.5 and the opening 1,966.5, nearly two windows. **On L59's code** ⟨dev⟩.
+at AX5 the header 63.5 and the opening 1,966.5, nearly two windows. **On L59's code** (`df07dd7a`, the merge with
+`v2` at `27d07903`; 18:38 to 19:10 UTC), 6 passed: beside the page (126 s), the column 340 points wide at x 1,036 and
+the preview 575 beside it; pointing in landscape (145 s), the tapped text kept at y 796 as the column opened and the
+text reflowed; pointing in portrait (102 s); and the sheet in portrait (61 s), at AX3 (171 s) and at AX5 (158 s), the
+field at AX3 at y 860, out of view, and at AX5 out of the tree, none of the eight choices in view as the settings
+opened.
 
 **`CollectionOpeningCardTests` (L59, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and nothing
 skips.** The opening drawn in a document's settings (the design's §8.1, item 13; the second review's A11Y-8). At the
@@ -1241,7 +1246,12 @@ opening", on the iPhone 17 (L59's gap run, 15:37 UTC) and on the iPad Pro (the h
 ended at y 277, *Open Document* at 403, *Document* at 533 and *Volume*, its title wrapping, at 951, in a window 874 high.
 **What the row measured before it built the opening's accessibility rule** (stage A, the opening at the head of the
 settings, the second form's place): on the iPhone 17, 370 points wide, 919 high at AX3 and 1,360 at AX5, taller than the
-window; in the iPad's sheet, 548 wide, 548 and 941.5. **On L59's code** ⟨dev⟩.
+window; in the iPad's sheet, 548 wide, 548 and 941.5. **On L59's code** (`df07dd7a`), 3 passed on each: on the iPad
+Pro the default size (97 s), AX3 (102 s) and AX5 (114 s), the disclosure 78 and 93.5 points high under the field and
+the opening 506.5 and 887 high once opened; on the iPhone 17 (100, 109 and 125 s), the disclosure 126 and 155.3 high
+and the opening 877.7 and 1,379. **Its first form failed at AX3 and AX5 on both devices, the opening drawn:** it found
+the opened lines by their identifier, and an identifier on the disclosure, which SwiftUI hands down to the lines it
+opens on over their own, hid it (the recording shows them). It finds the disclosure by its name now.
 
 ```bash
 xcodebuild test \
