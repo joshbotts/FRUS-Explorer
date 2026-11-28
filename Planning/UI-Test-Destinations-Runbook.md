@@ -1142,6 +1142,30 @@ xcodebuild test \
 
 The same two on `iPad Pro 13-inch (M5),OS=27.0`.
 
+**`CollectionCoverageLineTests` (L50, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and nothing
+skips.** The line of coverage spoken with its tick's name and value (the Collections design's §11, check 8). It launches
+with `FRUS_UI_TEST_SEED_PROJECT=coverage`, whose seed writes Run 1's collection of Wave 6 prep: the eight telegrams of
+`frus1946v06`, whose editors tagged no one, with a Persons Index and a Sources & Archives block. The line reads the
+bundled annotations file, so the simulator needs neither the volume nor an index. It drags the two blocks' rows into view
+under the editor's bar and requires the Persons Index's row's value to be the line (*The editors did not tag people in
+this collection's one volume, so no one is listed.*), its label naming the block, and Sources & Archives' row to have
+none; then opens step 2 and requires the Persons Index's tick to speak, label then value, *Persons Index*, the line and
+*1*, and after a tap *0*, the line still said, and Sources & Archives' tick its name and *1* alone. The iPhone pushes
+Collection settings and step 2 in the editor's stack, the iPad step 2 in the settings sheet's own stack. **On the code
+before L50** the row has no value and the tick's label is the block's name alone, so it fails at the row. **On L50's
+code:** (figures to follow).
+
+```bash
+xcodebuild test \
+  -project FRUSExplorer.xcodeproj \
+  -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/CollectionCoverageLineTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+The same on `iPad Pro 13-inch (M5),OS=27.0`.
+
 **`CollectionInspectorOpenDocumentTests` (#1919, IPA-4, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an
 iPad, and nothing skips.** The iPhone's per-entry drill-in and the iPad's Configure sheet are different code. It taps
 the seeded document's row, requires **Open Document** (`collection.inspector.openDocument`) in the settings the tap

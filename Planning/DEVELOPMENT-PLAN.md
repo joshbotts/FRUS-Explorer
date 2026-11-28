@@ -5728,3 +5728,31 @@ Each one `Scripts/heavy.sh` job through the orchestrator's side-row loop, this w
 - The plan: decisions 237 and 238, L49's record, §1's row, §4, the CloudKit notes (L49 keeps nothing on the collection), and *Found by L49* in §5 (two volumes whose full citations cannot say which volume they are, one microfiche supplement's title, and the conferences' article).
 - To the owner, through the orchestrator: L43's two questions (Turabian's "Washington, D.C.", and every editor named), with the rule.
 - FRUS Explorer Light: the kit's public API gains `FRUSShortCitation` (with `Numeral`), `CollectionExportDocument.shortCitation` and its init's `shortCitation:`, and `CollectionGeneratedBlockDataSource.shortCitation(volumeId:documentId:printedNumber:)`, a requirement whose default is the full citation. A host that resolves through the kit's assembly prints the short form, as the app does; a block data source of its own compiles unchanged and prints the full citation until it makes one.
+
+## Session 2026-11-28 — L50, a line of coverage: what a block can fill from the collection's volumes, under its tick in step 2, on its row in the outline and under its title on the page, read from the bundled count of each volume's annotations
+
+Row L50 of the plan of record from 2026-11-25 (the Collections design's §8.2, A1; decision 171), started by "Development session orchestration" on `claude/l50-coverage-line-d037cd`, held until its "L50: go", and built on L44's replayed tip `3f929148` (`claude/l44-three-surfaces-trimmed-f832da` onto `v2` at `c46bc099`), L44 not yet merged. The owner's answer was Wave 6 prep's (`Wave6-prep-decisions.md` §6), recorded as decision 239 (provisional; L44 adds none).
+
+**Shown first** (decision 183)
+- `CollectionCoverageGapTests`, committed alone (`0ae60e44`) and written against the blocks before L50: the page an export prints for Run 1's Persons Index (the eight telegrams of `frus1946v06`, whose editors tagged no one), for two volumes that tag no one, for one that does beside one that does not, and for Sources & Archives over `frus1898`, which writes no source note. Run on the gap commit from a detached worktree, so that the tree the queued job built was the gap's: (figures to follow).
+
+**What it built**
+- **The rule** (`CollectionBlockCoverage`, `CollectionGeneratedBlocks.swift`): a block that fills from what the volumes' editors marked has a layer (`coverageLayer`: the Persons Index the people they tagged, Sources & Archives the source notes they wrote); a volume gives it where one of its documents carries it, by `volume-annotations-index.json`, which leaves 265 of the 553 that tag no one and 53 that write no source note. A volume the block lists something of gives it whatever the file says, so the line never contradicts its rows; a volume the file does not hold, and the block lists nothing of, leaves the line unsaid.
+- **The words** (decision 239): the owner's two sentences for several volumes; the row's one-volume form (*The editors did not tag people in this collection's one volume, so no one is listed.*); and the same four for Sources & Archives and, for L51 and L52 to read, *Documents Cited, Not Included* and *Abbreviations & Terms*, their counts as the third review's J40 asks. Sixteen sentences, all in the kit.
+- **Where it prints:** the resolve sets `CollectionGeneratedBlock.coverageLine`, which the web page (and so the preview), Word and the PDF print under the block's title in the rows' secondary style, and which stands in the place of *Nothing to list* where no volume gives the block anything; step 2's ticks and the outline's row read `CollectionApparatusRows.coverageLine(for:in:index:)` over the model's live rows, not for a smart collection. The tick's label holds the line, so VoiceOver says it with the block's name and then the switch's value; the row's value is the line.
+- **The read's protocol** (J35): `volumeAnnotations` on the blocks' data source and on the host's, each `nil` by default, so the Archives Visit packet's source, its five stubs and FRUS Explorer Light's host compile unchanged and print no line; the app passes `VolumeAnnotationsStore.shared`.
+
+**Tests**
+- Kit (compiled twice): `CollectionCoverageGapTests` (5) and `CollectionCoverageTests` (16); `CollectionResolutionTests`' fixture store carries its own volume's annotations and its dump prints a block's line, and its pin did not move.
+- App: `CollectionCoverageAppTests` (4: the tick's and the row's rule over the model, no document or no file, the app's data source end to end, the PDF); the blocks' fixture answers the new read with `nil`.
+- UI: `CollectionCoverageLineTests`, with Run 1's collection seeded (`FRUS_UI_TEST_SEED_PROJECT=coverage`), on the iPhone 17 and the iPad Pro 13-inch (M5).
+
+**Checked on the branch**
+(figures to follow)
+
+**The rest**
+- Manuals: both say what a block can fill, after the blocks' list, and that the line is under the two blocks' ticks in step 2.
+- EditableContent: a section of its own for the sixteen sentences; the ranges below the row's lines re-pointed, in the Amendment Log.
+- The plan: decision 239, L50's record, §1's row, §4.
+- To the owner, through the orchestrator: the proposal that the export sheet's sentence says nothing of coverage.
+- FRUS Explorer Light: the kit's public API gains `CollectionBlockCoverage`, `CollectionGeneratedBlockType.coverageLayer`, `CollectionGeneratedBlock.coverageLine` (its init's `coverageLine:` defaulted), and `volumeAnnotations` on both data sources, each defaulted to `nil`; a host prints the line once its own source passes the file.
