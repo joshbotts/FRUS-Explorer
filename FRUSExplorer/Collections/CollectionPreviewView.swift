@@ -818,7 +818,7 @@ struct CollectionPreviewPointing {
     /// What the switch does, as its help tag and VoiceOver's hint.
     static var showPartsHelp: String {
         String(localized: "collection.preview.showParts.help",
-               defaultValue: "Outlines and names each part of a document. Click a part to select its document and show the setting that changes it.")
+               defaultValue: "Outlines and names each part of a document. Selecting a part selects its document and shows the setting that changes it.")
     }
 
     /// What VoiceOver says when a click on a part selects its document's row: *Selected Document 475: Source note.

@@ -1783,9 +1783,9 @@ Show Parts
 #### Outlines and names each part of a document…
 <!-- SOURCE: FRUSExplorer/Collections/CollectionPreviewView.swift | CollectionPreviewPointing.showPartsHelp | lines: 820–821 | key: collection.preview.showParts.help -->
 
-*The switch's help tag, and what VoiceOver says after its name.*
+*The switch's help tag, and what VoiceOver says after its name. It says "select", not "click": the text is compiled for iPhone and iPad too (#1481), where L59 shows the same switch.*
 
-Outlines and names each part of a document. Click a part to select its document and show the setting that changes it.
+Outlines and names each part of a document. Selecting a part selects its document and shows the setting that changes it.
 
 <!-- END SOURCE: collection.preview.showParts.help -->
 
