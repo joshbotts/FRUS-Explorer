@@ -3142,3 +3142,137 @@ struct TermsBlockSource: CollectionGeneratedBlockDataSource {
 
     func tagRecords() async -> [CollectionGeneratedBlocks.TagRecord] { [] }
 }
+
+// MARK: - L53: Archival Files Cited, shown first
+
+/// L53's defect, shown first (decision 183): **no export lists the archival files the documents' footnotes cite** (the
+/// Collections design's A3, titled *Archival Files Cited* by decisions 196 and 249). The index stores each pointer a note
+/// makes to an unprinted file (`external_citations`), Source Explorer shows a document's as *Unprinted Material*, and no
+/// block of a collection reads them: the one archival list, *Sources & Archives*, names where each document was printed
+/// from, never what its notes point to.
+///
+/// The documents are Run 2's of Wave 6 prep, read in 1.0 (1861): `frus1946v06` d474, Kennan's telegram of February 12,
+/// 1946, whose note 39 quotes two memoranda of the Department, H. Freeman Matthews's (761.00/2–1146) and Elbridge
+/// Durbrow's (861.00/2–1246), the second filed where d474 itself was; and d475, the Long Telegram, whose note 44 cites the
+/// Department's telegram 284 (861.00/2–1246). 1.0's Source Explorer drew three rows, "fn 39 · 761.00", "fn 39 · 861.00"
+/// and "fn 44 · 861.00", from exactly the three rows the index at version 76 holds for them. The fixture is the two
+/// documents' TEI, trimmed, indexed by the kit's pipeline, so the rows are the grammar's own; d474's note 43 names no file
+/// and d475's note 45 a printed volume, and neither is a pointer.
+@Suite("L53: the archival files the documents' notes cite, shown first")
+@MainActor
+struct ArchivalFilesCitedGapTests {
+
+    /// The block's stored raw value, which a build before L53 keeps as an inert block.
+    static let blockType = "archivalFilesCited"
+
+    /// d474 and d475, with Sources & Archives and the new block after them.
+    static var telegrams: CollectionExport {
+        DocumentsCitedGapTests.collection([("frus1946v06", "d474"), ("frus1946v06", "d475")],
+                                          blocks: ["archivalSources", blockType])
+    }
+
+    @Test("An export of d474 and d475 lists the files notes 39 and 44 cite, by file, each with its note and the editors' words")
+    func theTwoTelegrams() async throws {
+        try await withResolutionDirectory { dir in
+            let source = try ArchivalFilesFixtureSource(pipeline: try await ArchivalFilesFixtures.pipeline(in: dir))
+            let html = try await AbbreviationsTermsGapTests.page(Self.telegrams, source: source)
+            #expect(html.contains("<h2 class=\"generated-title\">Archival Files Cited</h2>"))
+            let rows = try #require(DocumentsCitedGapTests.rows(ofBlock: Self.blockType, in: html),
+                                    "no block lists the files the telegrams' notes cite")
+            #expect(rows.map(\.text) == [
+                "Central Files, 761.00",
+                "FRUS, 1946, vol. VI, doc. 474, note 39. 761.00/2–1146",
+                "Central Files, 861.00",
+                "FRUS, 1946, vol. VI, doc. 474, note 39. 861.00/2–1246",
+                "FRUS, 1946, vol. VI, doc. 475, note 44. 861.00/2–1246",
+            ], "\(rows)")
+            #expect(rows.map(\.indent) == [0, 1, 0, 1, 1], "\(rows)")
+        }
+    }
+
+    @Test("The block says what the footnote grammar reads, and Sources & Archives still names only where each was printed from")
+    func whatItListsAndWhatItDoesNot() async throws {
+        try await withResolutionDirectory { dir in
+            let source = try ArchivalFilesFixtureSource(pipeline: try await ArchivalFilesFixtures.pipeline(in: dir))
+            let html = try await AbbreviationsTermsGapTests.page(Self.telegrams, source: source)
+            #expect(html.contains("Lists the archival files the documents’ footnotes name"),
+                    "no block says which files are listed for which years")
+            // The Matthews memorandum's file, which d474's note 39 cites: the page names it nowhere else.
+            #expect(html.contains("761.00/2–1146"), "no block names the file d474's note 39 cites")
+            // 1.0's one archival list names the files the two telegrams were printed from, and nothing their notes cite.
+            let sources = try #require(DocumentsCitedGapTests.rows(ofBlock: "archivalSources", in: html))
+            #expect(sources.contains { $0.text.hasPrefix("861.00/2–1246") }, "\(sources)")
+            #expect(sources.contains { $0.text.hasPrefix("861.00/2–2246") }, "\(sources)")
+            #expect(!sources.contains { $0.text.contains("761.00") }, "\(sources)")
+        }
+    }
+}
+
+/// L53's fixture: `frus1946v06` d474 and d475, trimmed to each one's source line, heading, opener and the paragraph that
+/// holds its notes, the notes word for word, indexed by the kit's pipeline (the volume's text at the corpus's
+/// `216cdb764`). The index writes three pointers, as a full index at version 76 does (read 2026-11-28): d474's note 39,
+/// classes 761.00 and 861.00, and d475's note 44, class 861.00.
+enum ArchivalFilesFixtures {
+
+    /// The two documents, in a volume of their own.
+    static let volumeXML = """
+    <TEI xmlns:frus="http://history.state.gov/frus/ns/1.0"><text><body>
+    <div type="document" subtype="historical-document" n="474" xml:id="d474">
+      <note rend="inline" type="source">861.00/2–1246: Telegram</note>
+      <head><hi rend="italic">The Chargé in the Soviet Union</hi> (<persName type="from"><hi rend="italic">Kennan</hi></persName>) <hi rend="italic">to the <gloss type="to">Secretary of State</gloss></hi></head>
+      <opener><seg rendition="#left"><hi rend="smallcaps">confidential</hi></seg><dateline rendition="#right"><placeName><hi rend="smallcaps">Moscow</hi></placeName>, <date calendar="gregorian" when="1946-02-12T15:00:00+03:00">February 12, 1946—3 p.m.</date><lb/>[Received 4:58 p.m.]</dateline></opener>
+      <p>In Stalin’s speech,<note n="39" xml:id="d474fn39">This speech, delivered in Moscow on February 9, called forth much comment within the Department of State. Among the memoranda written was one by H. Freeman Matthews, Director of the Office of European Affairs, dated February 11, which read in part: “Stalin’s speech of February 9 constitutes the most important and authoritative guide to post-war Soviet policy.… It should be given great weight in any plans which may be under consideration for extending credits or other forms of economic assistance to the Soviet Union.” (761.00/2–1146) In his memorandum of February 12, Elbridge Durbrow, Chief of the Division of Eastern European Affairs, remarked that Stalin firmly denounced capitalism and concluded: “It is felt that in view of the clear indication of the new Soviet line we should be most diligent to counteract Soviet propaganda and political moves which in all probability will be directed primarily at dividing the British and ourselves in order to give the Soviets a freer hand to attain their own aims.” (861.00/2–1246)</note> the party line was set forth.<note n="43" xml:id="d474fn43">Despatch 2442, February 12, from Moscow, not printed.</note></p>
+    </div>
+    <div type="document" subtype="historical-document" n="475" xml:id="d475">
+      <note rend="inline" type="source">861.00/2–2246: Telegram</note>
+      <head><hi rend="italic">The Chargé in the Soviet Union</hi> (<persName type="from"><hi rend="italic">Kennan</hi></persName>) <hi rend="italic">to the <gloss type="to">Secretary of State</gloss></hi></head>
+      <opener><seg rendition="#left"><hi rend="smallcaps">secret</hi></seg><dateline rendition="#right"><placeName><hi rend="smallcaps">Moscow</hi></placeName>, <date calendar="gregorian" when="1946-02-22T21:00:00+03:00">February 22, 1946—9 p.m.</date><lb/>[Received February 22—3:52 p.m.]</dateline></opener>
+      <p>511. Answer to <gloss target="#t_Dept1">Dept</gloss>’s 284, Feb 3 [<hi rend="italic">13</hi>]<note n="44" xml:id="d475fn44">Not printed; in this telegram the Department informed the Chargé: “We should welcome receiving from you an interpretive analysis of what we may expect in the way of future implementation of these announced policies …” (861.00/2–1246). The policies referred to were those contained in the preelection speeches of Stalin and his associates.</note> involves questions so intricate, so delicate, so strange to our form of thought, and so important to analysis of our international environment that I cannot compress answers into single brief message.</p>
+      <p>Internal policy devoted to increasing in every way strength and prestige of Soviet state.<note n="45" xml:id="d475fn45">The Third (Communist) International, founded by the Bolsheviks at Moscow in March 1919, announced as having been dissolved in May 1943; see <ref target="frus1943v03#pg_531"><hi rend="italic">Foreign Relations</hi>, 1943, vol. <hi rend="smallcaps">iii</hi>, pp. 531</ref>–<ref target="frus1943v03#pg_532">532</ref>, and <ref target="frus1943v03#pg_542">542</ref>–<ref target="frus1943v03#pg_543">543</ref>.</note></p>
+    </div>
+    </body></text></TEI>
+    """
+
+    /// The kit's pipeline over a fresh index in `directory`, the fixture volume indexed into it.
+    @MainActor
+    static func pipeline(in directory: URL) async throws -> IndexingPipeline {
+        let volumes = directory.appendingPathComponent("volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        try Data(volumeXML.utf8).write(to: volumes.appendingPathComponent("frus1946v06.xml"))
+        let dbURL = directory.appendingPathComponent("archival-files.sqlite")
+        let pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: dbURL), databaseURL: dbURL,
+                                            volumesDirectory: volumes, concurrencyLimit: 1)
+        try await pipeline.indexVolume("frus1946v06")
+        return pipeline
+    }
+}
+
+/// A data source for L53's suites: the catalogue's entry for `frus1946v06`, the fixture's index, and no parse, so each
+/// document prints its citation where its text would be; no store of the researcher's.
+@MainActor
+final class ArchivalFilesFixtureSource: CollectionContentDataSource {
+    let manifestEntries: [VolumeManifestEntry]
+    let indexingPipeline: IndexingPipeline?
+    var personMentionStore: PersonMentionStore? { nil }
+    var archivalIndexes: ArchivalIndexes { ArchivalIndexes() }
+
+    init(pipeline: IndexingPipeline?) throws {
+        manifestEntries = try testManifestEntries().filter { $0.volumeId == "frus1946v06" }
+        indexingPipeline = pipeline
+    }
+
+    func documentAST(volumeId: String, documentId: String) async -> FRUSDocumentAST? { nil }
+    func crossReferenceTargets(volumeId: String, documentId: String) async -> [(volumeId: String, documentId: String)]? { nil }
+    func highlights(volumeId: String, documentId: String) -> [DocumentHighlightExport] { [] }
+    func summary(id: UUID) -> GeneratedSummaryExport? { nil }
+    func headnoteSummaries(volumeId: String, documentId: String) -> [GeneratedSummaryExport] { [] }
+    func summary(volumeId: String, documentId: String, promptId: UUID) -> GeneratedSummaryExport? { nil }
+    func zoteroTags(volumeId: String, documentId: String) -> [String] { [] }
+    func userTags() -> [UserTagExport] { [] }
+    func tagAssignments() -> [DocumentTagAssignmentExport] { [] }
+    func smartDocumentRefs() async throws -> [SmartCollectionDocumentRef] { [] }
+    func prepareVolumesForExport(_ volumeIds: Set<String>) async {}
+    func fetchAbsentFigureImages(_ images: [FigureImageName]) async {}
+    func generateSummaries(for documents: [CollectionExportDocument], promptId: UUID,
+                           bodyTexts: [String: String]) async throws -> [String: GeneratedSummaryExport] { [:] }
+}
