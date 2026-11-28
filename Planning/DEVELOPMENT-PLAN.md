@@ -5956,7 +5956,8 @@ Row L53 of the plan of record from 2026-11-25 (the Collections design's A3, *Unp
 **Checked on the branch**
 - The gap, on `da3d2e61` (20:02 to 20:13 UTC), from a detached worktree: 2 tests in 1 suite, both failed at their defects (3 issues); one expectation, that the page names 761.00/2–1146, passed there, since d474's own text prints its note, and was dropped as showing no defect.
 - On `bae9abfe` (20:18 to 20:21 UTC): `swift build --target FRUSCoreKit`, no kit warning; `swift test --filter` over L53's, L52's, L51's and L50's suites, the resolution and rendering suites, the packet's and the external citations', 330 tests in 35 suites, all passed.
-- TODO: the scoped unit run; the pre-run.
+- `v2` (`66275f38`, L52's #2063) merged in as `1466e1bd`, keeping this branch's tree: `v2`'s tree is `4ee439ea`'s, merged before, and the squash's merge base set L52's lines against L53's beside them.
+- TODO: the landing set, at the orchestrator's word, during L59's CI.
 
 **The rest**
 - Manuals: the block in both lists of the blocks, in step 2's ticks, and *Wording*'s thirteen labels.
