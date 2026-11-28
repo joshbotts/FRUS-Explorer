@@ -156,6 +156,8 @@ import SwiftData
 ///          prints, for the export sheet's sentence (decision 192)
 ///   1.20 — L58: a summary's values carry its writer's name (L43's `writerName`), which a headnote's caption and
 ///          the Note on the Text name its writer by (decision 194)
+///   1.21 — L51: the data source's `citedReferences(for:)`, the documents' references from the cross-reference store
+///          with index version 76's page and resolution (decision 190), which *Documents Cited, Not Included* reads
 @MainActor
 class CollectionContentResolver {
 
@@ -548,6 +550,14 @@ class CollectionContentResolver {
             guard let store = resolver.appState.crossReferenceStore else { return nil }
             let edges = (try? await store.outboundEdges(forDocumentId: documentId, volumeId: volumeId)) ?? []
             return edges.map { (volumeId: $0.targetVolumeId, documentId: $0.targetDocumentId) }
+        }
+
+        /// The documents' references as the index resolved them (L51; decision 190), from the cross-reference store,
+        /// with the page a page pass chose a document by and what a page left open names; `nil` before the store is
+        /// open, as `crossReferenceTargets` answers.
+        func citedReferences(for documents: [(volumeId: String, documentId: String)]) async -> [CitedReference]? {
+            guard let store = resolver.appState.crossReferenceStore else { return nil }
+            return (try? await store.citedReferences(forDocuments: documents)) ?? []
         }
 
         var personMentionStore: PersonMentionStore? { resolver.appState.personMentionStore }

@@ -69,6 +69,9 @@ import FTS5Store
 ///          `undownloadedCitingVolumeIds` on at two and three hops, where it left them empty, so a
 ///          graph's banner counts the citing documents in undownloaded volumes at every depth; its
 ///          doc drops the paragraph on the gap
+///   1.12 — L51: `citedReferences(forDocuments:)`, the first read of index version 76's `cited_page_id` and
+///          `page_resolution` (decision 190): a collection's documents' references, each with the page a pass resolved
+///          and how, and for a page left open what it names, from the device's page index or the bundled page map
 public actor CrossReferenceStore {
 
     // MARK: - SQLite handle
@@ -748,6 +751,95 @@ public actor CrossReferenceStore {
         sqlite3_bind_text(stmt, 1, documentId, -1, SQLITE_TRANSIENT_CR)
         sqlite3_bind_text(stmt, 2, volumeId,   -1, SQLITE_TRANSIENT_CR)
         return try collectEdges(stmt)
+    }
+
+    /// The references `documents` make, each as the index resolved it (L51; decision 190): every row of theirs that
+    /// names a document or a page, with the page a page pass resolved and how it chose (`cited_page_id`,
+    /// `page_resolution`), the rows the corpus validation marked broken and the references to a whole volume left out, as
+    /// ``outboundEdges(forDocumentId:volumeId:)`` leaves them. Rows come in the order the index stored them, a volume's
+    /// documents at a time.
+    ///
+    /// A reference that leaves its page open (``CitedReference/openPage``: a page several documents share whose note
+    /// names none of them, or a page the index left on its page) carries what that page names
+    /// (``CitedReference/pageDocuments``): from the device's page index where it holds the volume, by the rule the index
+    /// resolved the page by (`PageSpanResolver.documents(onPage:in:)`), else from the bundled page map, which lists the
+    /// pages of other volumes that a single-page reference cites. Each volume's page rows are read once.
+    ///
+    /// A collection's *Documents Cited, Not Included* reads them for its documents, and its *See also* line for each.
+    ///
+    /// - Parameter documents: The citing documents, in any order; a repeat is read once.
+    /// - Returns: Their references.
+    public func citedReferences(
+        forDocuments documents: [(volumeId: String, documentId: String)]
+    ) throws -> [CitedReference] {
+        var references: [CitedReference] = []
+        try forEachDocumentChunk(documents) { volumeId, documentIds in
+            let sql = """
+                SELECT source_volume_id, source_document_id,
+                       COALESCE(target_volume_id, source_volume_id), target_document_id,
+                       cited_page_id, page_resolution
+                FROM cross_references
+                WHERE source_volume_id = ?
+                  AND source_document_id IN (\(Self.placeholders(documentIds.count)))
+                  AND is_broken = 0
+                  AND \(Self.namesADocumentPredicate)
+                ORDER BY id
+                """
+            let stmt = try prepare(sql)
+            defer { sqlite3_finalize(stmt) }
+            sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_CR)
+            for (offset, documentId) in documentIds.enumerated() {
+                sqlite3_bind_text(stmt, Int32(offset + 2), documentId, -1, SQLITE_TRANSIENT_CR)
+            }
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                references.append(CitedReference(
+                    sourceVolumeId: columnString(stmt, 0) ?? "",
+                    sourceDocumentId: columnString(stmt, 1) ?? "",
+                    targetVolumeId: columnString(stmt, 2) ?? "",
+                    targetDocumentId: columnString(stmt, 3) ?? "",
+                    citedPageId: columnString(stmt, 4),
+                    pageResolution: columnString(stmt, 5).flatMap(PageSpanResolver.PageResolution.init(rawValue:))))
+            }
+        }
+        // What each open page names, a volume's page rows read once.
+        var openPages: [String: Set<Int>] = [:]
+        for reference in references {
+            if let page = reference.openPage { openPages[reference.targetVolumeId, default: []].insert(page) }
+        }
+        var named: [String: [Int: CitedPageMap.Entry]] = [:]
+        for (volumeId, pages) in openPages {
+            let held = try documentPages(ofVolume: volumeId)
+            for page in pages {
+                if !held.isEmpty {
+                    if let claimants = PageSpanResolver.documents(onPage: page, in: held) {
+                        named[volumeId, default: [:]][page] = CitedPageMap.Entry(
+                            claim: claimants.claim, documentIds: claimants.documents.map(\.documentId))
+                    }
+                } else if let entry = citedPageMap?.entry(volumeId: volumeId, page: page) {
+                    named[volumeId, default: [:]][page] = entry
+                }
+            }
+        }
+        return references.map { reference in
+            var reference = reference
+            reference.pageDocuments = reference.openPage.flatMap { named[reference.targetVolumeId]?[$0] }
+            return reference
+        }
+    }
+
+    /// Every document of `volumeId` with an arabic page recorded, in source order, from the device's page index: the
+    /// rows `PageRangeStore` and the indexer's page pass read (`PageSpanResolver.arabicPageRowsSQL`). Empty where the
+    /// device does not hold the volume.
+    private func documentPages(ofVolume volumeId: String) throws -> [PageSpanResolver.DocumentPages] {
+        let stmt = try prepare(PageSpanResolver.arabicPageRowsSQL)
+        defer { sqlite3_finalize(stmt) }
+        sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_CR)
+        var rows: [(documentId: String, isStart: Bool, pageInt: Int)] = []
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            guard let documentId = columnString(stmt, 0) else { continue }
+            rows.append((documentId, sqlite3_column_int(stmt, 1) != 0, Int(sqlite3_column_int64(stmt, 2))))
+        }
+        return PageSpanResolver.documentPages(fromRows: rows)
     }
 
     /// Returns the documents directly cited by, or citing, the anchor — the cross-reference
