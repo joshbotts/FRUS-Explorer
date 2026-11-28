@@ -6092,6 +6092,110 @@ struct CollectionExportParityTests {
     }
 }
 
+// MARK: - WordCloudTableGapTests (L55)
+
+/// L55, shown first (decision 183): a collection's word cloud is counted, drawn and handed to the exporters as a
+/// picture, and its terms are dropped (the Collections design's A12; the third review's J22).
+///
+/// Written against the code before L55 and run on it: each test exports two collections whose documents use
+/// different words, through the drawing the app's export sheet hands the exporters (`ExportFormat.makeExporter()`)
+/// and the PDF's own, and reads what each format prints beside the image. Before L55 the web page and the Word file
+/// give the image one sentence of alternative text, the same for every collection, and no format prints a term of
+/// the cloud as text.
+///
+/// Version history:
+///   1.0 — L55: initial implementation
+@Suite("L55, shown first: a collection's word cloud prints its terms as text")
+@MainActor
+struct WordCloudTableGapTests {
+
+    /// A document whose text repeats each word its count of times, one sentence a time.
+    private static func document(_ id: String, _ words: [(String, Int)]) -> CollectionExportDocument {
+        let body = words.flatMap { word, count in Array(repeating: "The \(word) was raised.", count: count) }
+            .joined(separator: " ")
+        return CollectionExportDocument(
+            documentId: id, volumeId: "frus1961-63v11", sortOrder: 0, title: "Telegram \(id)", bodyText: body,
+            citation: "Foreign Relations of the United States, 1961–1963, Volume XI, Document \(id.dropFirst()).")
+    }
+
+    /// The crisis's words: *quarantine* nine times, *blockade* six, *missile* four.
+    private static let crisis = [document("d1", [("quarantine", 9), ("blockade", 6), ("missile", 4)])]
+    /// Another collection's words: *salmon* nine times, *fishery* six, *treaty* four.
+    private static let fisheries = [document("d2", [("salmon", 9), ("fishery", 6), ("treaty", 4)])]
+
+    private static var options: CollectionExportOptions {
+        var options = CollectionExportOptions()
+        options.includeWordCloud = true
+        return options
+    }
+
+    /// What one format wrote for `documents`, as text.
+    private static func export(_ format: ExportFormat, _ documents: [CollectionExportDocument]) async throws -> String {
+        let exporter = try #require(format.makeExporter(), "\(format.rawValue) has no exporter")
+        let url = try await exporter.export(metadata: CollectionExportMetadata(name: "Gap \(UUID().uuidString)", note: nil),
+                                            documents: documents, options: options)
+        defer { try? FileManager.default.removeItem(at: url) }
+        return String(decoding: try Data(contentsOf: url), as: UTF8.self)
+    }
+
+    /// The web page from its word cloud's figure to its contents list.
+    private static func cloudSection(ofPage page: String) throws -> String {
+        let start = try #require(page.range(of: "<figure class=\"word-cloud\">"), "the page has no word cloud")
+        let end = try #require(page.range(of: "<nav>", range: start.upperBound..<page.endIndex))
+        return String(page[start.lowerBound..<end.lowerBound])
+    }
+
+    /// The text of an attribute's first value after `marker`.
+    private static func attribute(_ name: String, after marker: String, in text: String) throws -> String {
+        let from = try #require(text.range(of: marker), "no \(marker)")
+        let open = try #require(text.range(of: "\(name)=\"", range: from.lowerBound..<text.endIndex))
+        let close = try #require(text.range(of: "\"", range: open.upperBound..<text.endIndex))
+        return String(text[open.upperBound..<close.lowerBound])
+    }
+
+    @Test("The web page lists the cloud's terms in a table under the image, and its alternative text is the collection's own")
+    func webPage() async throws {
+        let crisis = try await Self.export(.html, Self.crisis)
+        let fisheries = try await Self.export(.html, Self.fisheries)
+        let section = try Self.cloudSection(ofPage: crisis)
+        #expect(section.contains("<table"), "nothing under the image is a table")
+        #expect(section.contains("<th scope=\"col\">"), "the table has no header for its columns")
+        #expect(section.contains(">quarantine</td>") && section.contains(">blockade</td>"),
+                "the cloud's terms are not in the table's cells")
+        let crisisText = try Self.attribute("alt", after: "<figure class=\"word-cloud\">", in: crisis)
+        let fisheriesText = try Self.attribute("alt", after: "<figure class=\"word-cloud\">", in: fisheries)
+        #expect(crisisText != fisheriesText, "the image's alternative text is the same for both collections: \(crisisText)")
+    }
+
+    @Test("The Word file lists the cloud's terms in a table with a header row, and describes the image as the collection's own")
+    func wordFile() async throws {
+        let crisis = try await Self.export(.docx, Self.crisis)
+        let fisheries = try await Self.export(.docx, Self.fisheries)
+        let drawing = try #require(crisis.range(of: "name=\"Word cloud\""), "the Word file has no word cloud")
+        let pageBreak = try #require(crisis.range(of: "<w:br w:type=\"page\"/>", range: drawing.upperBound..<crisis.endIndex))
+        let after = String(crisis[drawing.upperBound..<pageBreak.lowerBound])
+        #expect(after.contains("<w:tbl>"), "nothing under the image is a table")
+        #expect(after.contains("<w:tblHeader/>"), "the table has no header row")
+        #expect(after.contains(">quarantine</w:t>") && after.contains(">blockade</w:t>"),
+                "the cloud's terms are not in the table's cells")
+        let crisisText = try Self.attribute("descr", after: "<wp:docPr id=\"1001\"", in: crisis)
+        let fisheriesText = try Self.attribute("descr", after: "<wp:docPr id=\"1001\"", in: fisheries)
+        #expect(crisisText != fisheriesText, "the image's description is the same for both collections: \(crisisText)")
+    }
+
+    @Test("The PDF prints the cloud's terms with their counts, as it prints a volume's tables")
+    func pdf() async throws {
+        let url = try await PDFCollectionExporter().export(
+            metadata: CollectionExportMetadata(name: "Gap \(UUID().uuidString)", note: nil),
+            documents: Self.crisis, options: Self.options)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let pdf = try #require(PDFDocument(url: url))
+        let text = (0..<pdf.pageCount).compactMap { pdf.page(at: $0)?.string }.joined(separator: "\n")
+        #expect(text.contains("Term | Occurrences"), "the PDF prints no header for the terms")
+        #expect(text.contains("quarantine | 9") && text.contains("blockade | 6"), "the PDF prints no term with its count")
+    }
+}
+
 
 // MARK: - CollectionAttachmentTests
 
