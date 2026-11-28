@@ -123,6 +123,10 @@ import Foundation
 ///   1.19 — L36 (#2004): a document entered twice is two places. Its second entry's anchor is the first's
 ///          with `_2` (`anchorIds(forDocuments:)`), its third's `_3`, and so for its section, its contents
 ///          row and its notes' ids, which the anchor scopes; a document entered once keeps its anchor
+///   1.20 — L45 (the Collections design's §5.3; J33): `marksParts`, which the Mac's live preview alone sets,
+///          marks each line of a document's plan with its role and its name (`data-part`, `data-part-name`), the
+///          text's elements in one element of their own, for *Show Parts*; a part is marked, never made a control.
+///          An export never sets it, so its page is unchanged to the byte
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -149,6 +153,20 @@ public struct CollectionItemHTMLRenderer {
     /// handler. The host's source: the app passes its `FigureImageStore.shared`, a test its own,
     /// and a renderer given none prints each figure's placeholder.
     public var figureImages: any FigureImageSource = NoFigureImages()
+
+    /// When `true`, each line a document prints is marked as a **part** of its plan (L45; the Collections design's
+    /// §5.3): its element carries `data-part`, the line's role (``CollectionDocumentPlan/Role``), and
+    /// `data-part-name`, the role's ``CollectionDocumentPlan/Role/partName``. The text's elements, which the serializer
+    /// writes as several, stand in one `<div>` that carries the mark; every other line is one element already, and is
+    /// marked where it stands, so the lead heading stays its section's child (`section > .doc-lead`). The preview's
+    /// two placeholders are marked as the lines they stand for: a requested headnote's as the headnote, a summary not
+    /// yet written as the summary.
+    ///
+    /// **A part is marked, never made a control** (the third review's J33): no role, no tab stop, no `<button>` around
+    /// it, so its links and footnote calls stay what they were. Set only by the Mac's live preview, whose own script
+    /// draws *Show Parts* over the marks and answers a click on a part; an export never sets it, so its page is
+    /// unchanged to the byte, and so is the preview on iPhone and iPad.
+    public var marksParts: Bool = false
 
     /// `true` when any preview-only affordance is configured — the gate for emitting the
     /// preview-only card stylesheet (`previewCSS`). Exporters set neither property, so
@@ -332,12 +350,13 @@ public struct CollectionItemHTMLRenderer {
         func beginBody() {
             guard !bodyBegun else { return }
             bodyBegun = true
-            if plan.isHeadnoteMissing { body += headnoteMissingHTML() }
+            // L45: each placeholder is marked as the line it stands for. The citation-only card stands for no line.
+            if plan.isHeadnoteMissing { body += headnoteMissingHTML(mark: partMark(.headnote)) }
             if citationOnly {
                 body += citationOnlyCardHTML(doc)
             } else if doc.bodyDepth == .summaryOnly, showsSummaryPlaceholders,
                       !plan.lines.contains(where: { $0.role == .summary }) {
-                body += summaryPlaceholderCardHTML()
+                body += summaryPlaceholderCardHTML(mark: partMark(.summary))
             }
         }
 
@@ -348,32 +367,38 @@ public struct CollectionItemHTMLRenderer {
             default:
                 beginBody()
             }
+            // L45: the line's mark as a part of the plan, where the Mac's preview asks for one; else nothing.
+            let mark = partMark(line.role)
             switch line.role {
             case .title:
                 body += "  " + Self.headingHTML(level: line.headingLevel ?? plan.documentLevel, cssClass: "doc-lead",
-                                                content: markdownItalics(escaped(line.text))) + "\n"
+                                                content: markdownItalics(escaped(line.text)), attributes: mark) + "\n"
             case .titleDateLine:
                 // The author's date line under their title (L43), drawn as a dateline is; its own class names it.
-                body += "  <p class=\"dateline title-date-line\">\(escaped(line.text))</p>\n"
+                body += "  <p class=\"dateline title-date-line\"\(mark)>\(escaped(line.text))</p>\n"
             case .citation:
                 let text = markdownItalics(escaped(line.text))
                 let linked = line.link.map {
                     "<a href=\"\(escaped($0))\" class=\"doc-ext-link\" target=\"_blank\" rel=\"noopener noreferrer\">\(text)</a>"
                 } ?? text
                 if let level = line.headingLevel {
-                    body += "  " + Self.headingHTML(level: level, cssClass: "doc-lead", content: linked) + "\n"
+                    body += "  " + Self.headingHTML(level: level, cssClass: "doc-lead", content: linked,
+                                                    attributes: mark) + "\n"
                 } else {
-                    body += "  <p class=\"doc-citation\">\(linked)</p>\n"
+                    body += "  <p class=\"doc-citation\"\(mark)>\(linked)</p>\n"
                 }
             case .address:
-                body += "  <p class=\"doc-url\">"
+                body += "  <p class=\"doc-url\"\(mark)>"
                 body +=     "<a href=\"\(escaped(line.link ?? line.text))\" target=\"_blank\" rel=\"noopener noreferrer\">"
                 body +=     "\(escaped(line.text))</a></p>\n"
             case .headnote:
-                body += headnoteHTML(line)
+                body += headnoteHTML(line, mark: mark)
             case .text:
                 // A document whose volume is not downloaded has its card in the preview instead.
                 guard !citationOnly else { break }
+                // L45: the serializer writes the text as several elements, which one element holds to carry the mark.
+                // No whitespace is added inside it, as the serializer adds none between its elements.
+                if marksParts { body += "  <div\(mark)>" }
                 if let drawing = line.drawing, let model = doc.renderModel {
                     // #985: this page carries many documents, and a footnote DOM key is only unique
                     // within one, so each document's ids are scoped by its anchor, its entry's own since
@@ -397,15 +422,17 @@ public struct CollectionItemHTMLRenderer {
                         body += "  <p>\(escaped(para.trimmingCharacters(in: .whitespacesAndNewlines)))</p>\n"
                     }
                 }
+                if marksParts { body += "</div>\n" }
             case .volumeHeading:
                 let label = line.label.map { "<span class=\"as-published\">\(escaped($0)) </span>" } ?? ""
                 body += "  " + Self.headingHTML(level: line.headingLevel ?? plan.documentLevel + 1,
-                                                cssClass: "doc-heading", content: label + escaped(line.text)) + "\n"
+                                                cssClass: "doc-heading", content: label + escaped(line.text),
+                                                attributes: mark) + "\n"
             case .dateline:
-                body += "  <p class=\"dateline\">\(escaped(line.text))</p>\n"
+                body += "  <p class=\"dateline\"\(mark)>\(escaped(line.text))</p>\n"
             case .summary:
                 guard !citationOnly else { break }
-                body += "  <div class=\"summary-block\">\n"
+                body += "  <div class=\"summary-block\"\(mark)>\n"
                 body += "    <p class=\"summary-label\">\(escaped(line.label ?? ""))</p>\n"
                 for para in summaryParagraphsHTML(line.text, format: line.format) {
                     body += "    <p>\(para)</p>\n"
@@ -417,13 +444,13 @@ public struct CollectionItemHTMLRenderer {
                 }
                 body += "  </div>\n"
             case .sourceNote:
-                body += "  <p class=\"source-note\"><strong>\(escaped(line.label ?? ""))</strong> "
+                body += "  <p class=\"source-note\"\(mark)><strong>\(escaped(line.label ?? ""))</strong> "
                     + "\(escaped(line.text))</p>\n"
             case .seeAlso:
-                body += "  <p class=\"see-also\"><strong>\(escaped(line.label ?? ""))</strong> "
+                body += "  <p class=\"see-also\"\(mark)><strong>\(escaped(line.label ?? ""))</strong> "
                     + "\(markdownItalics(escaped(line.text)))</p>\n"
             case .researchNote:
-                body += "  <aside class=\"research-note\">\n"
+                body += "  <aside class=\"research-note\"\(mark)>\n"
                 body += "    <strong>\(escaped(line.label ?? ""))</strong>\n"
                 let noteParagraphs = line.text
                     .components(separatedBy: "\n\n")
@@ -441,11 +468,19 @@ public struct CollectionItemHTMLRenderer {
     }
 
     /// A heading element at `level`: `h1` to `h6`, or past six a paragraph with the heading role and its
-    /// level (J32), as the serializer writes the document's own.
-    static func headingHTML(level: Int, cssClass: String, content: String) -> String {
+    /// level (J32), as the serializer writes the document's own. `attributes`, written after the class, is the
+    /// line's mark as a part (L45), or empty.
+    static func headingHTML(level: Int, cssClass: String, content: String, attributes: String = "") -> String {
         let level = max(level, 1)
-        if level <= 6 { return "<h\(level) class=\"\(cssClass)\">\(content)</h\(level)>" }
-        return "<p class=\"\(cssClass)\" role=\"heading\" aria-level=\"\(level)\">\(content)</p>"
+        if level <= 6 { return "<h\(level) class=\"\(cssClass)\"\(attributes)>\(content)</h\(level)>" }
+        return "<p class=\"\(cssClass)\" role=\"heading\" aria-level=\"\(level)\"\(attributes)>\(content)</p>"
+    }
+
+    /// The attributes that mark a line of `role` as a part of its document's plan (L45): ` data-part="sourceNote"
+    /// data-part-name="Source note"`, or nothing where ``marksParts`` is off, as it is in every export.
+    func partMark(_ role: CollectionDocumentPlan.Role) -> String {
+        guard marksParts else { return "" }
+        return " data-part=\"\(role.rawValue)\" data-part-name=\"\(escaped(role.partName))\""
     }
 
     /// The citation-only card emitted (preview only) for a document whose volume is not
@@ -477,12 +512,13 @@ public struct CollectionItemHTMLRenderer {
     /// L34 an export prints nothing for a requested headnote with nothing stored (J10), where 1.0 printed
     /// the author an instruction in a file made for a reader.
     ///
-    /// - Parameter line: The plan's headnote line: its text, the format it was written in, its label and
-    ///   its attribution.
+    /// - Parameters:
+    ///   - line: The plan's headnote line: its text, the format it was written in, its label and its attribution.
+    ///   - mark: Its mark as a part (L45), or empty.
     /// - Returns: The `<div class="headnote">…</div>` HTML fragment.
-    private func headnoteHTML(_ line: CollectionDocumentPlan.Line) -> String {
+    private func headnoteHTML(_ line: CollectionDocumentPlan.Line, mark: String) -> String {
         var body = ""
-        body += "  <div class=\"headnote\">\n"
+        body += "  <div class=\"headnote\"\(mark)>\n"
         body += "    <p class=\"headnote-label\">\(escaped(line.label ?? ""))</p>\n"
         for para in summaryParagraphsHTML(line.text, format: line.format) {
             body += "    <p><em>\(para)</em></p>\n"
@@ -498,12 +534,13 @@ public struct CollectionItemHTMLRenderer {
     }
 
     /// The live preview's placeholder for a requested headnote with nothing stored: the label, and a
-    /// sentence telling the author how to fill it. An export never draws it (J10).
-    private func headnoteMissingHTML() -> String {
+    /// sentence telling the author how to fill it. An export never draws it (J10). `mark` is its mark as the
+    /// headnote's part (L45), or empty.
+    private func headnoteMissingHTML(mark: String) -> String {
         let label = String(localized: "collection.headnote.label", defaultValue: "Headnote")
         let missing = String(localized: "collection.headnote.missing",
                              defaultValue: "No stored summary for this document — generate one in the document view to fill this headnote.")
-        return "  <div class=\"headnote\">\n"
+        return "  <div class=\"headnote\"\(mark)>\n"
             + "    <p class=\"headnote-label\">\(escaped(label))</p>\n"
             + "    <p class=\"headnote-missing\">\(escaped(missing))</p>\n"
             + "  </div>\n"
@@ -536,12 +573,13 @@ public struct CollectionItemHTMLRenderer {
     /// generated at export. Exports never reach this — an `.export` resolve either
     /// attaches a summary or throws before rendering.
     ///
+    /// - Parameter mark: Its mark as the summary's part (L45), or empty.
     /// - Returns: The card's `<div class="summary-placeholder">…</div>` HTML fragment.
-    private func summaryPlaceholderCardHTML() -> String {
+    private func summaryPlaceholderCardHTML(mark: String) -> String {
         let note = String(localized: "collection.preview.summaryPlaceholder",
                           defaultValue: "Summary will be generated at export")
         var body = ""
-        body += "  <div class=\"summary-placeholder\">\n"
+        body += "  <div class=\"summary-placeholder\"\(mark)>\n"
         body += "    <p class=\"summary-placeholder-note\">\(escaped(note))</p>\n"
         body += "  </div>\n"
         return body
@@ -1358,5 +1396,43 @@ public struct CollectionItemHTMLRenderer {
             .replacingOccurrences(of: "<",  with: "&lt;")
             .replacingOccurrences(of: ">",  with: "&gt;")
             .replacingOccurrences(of: "\"", with: "&quot;")
+    }
+}
+
+// MARK: - A part's name (L45)
+
+extension CollectionDocumentPlan.Role {
+
+    /// The part's name (L45; the Collections design's §5.3): what the Mac's preview writes on a part's outline with
+    /// *Show Parts* on, and what VoiceOver says when a click points at it. It names the line, not the collection's own
+    /// word printed on it, so that *Commentary* over a research note is still named *Research note*, as the control
+    /// that sets it is. The author's lines say whose they are, and the volume's lines that stand alone say the volume's.
+    public var partName: String {
+        switch self {
+        case .title:
+            return String(localized: "collection.part.title", defaultValue: "Title")
+        case .titleDateLine:
+            return String(localized: "collection.part.titleDateLine", defaultValue: "Date line")
+        case .citation:
+            return String(localized: "collection.part.citation", defaultValue: "Citation")
+        case .address:
+            return String(localized: "collection.part.address", defaultValue: "Address")
+        case .headnote:
+            return String(localized: "collection.part.headnote", defaultValue: "Headnote")
+        case .volumeHeading:
+            return String(localized: "collection.part.volumeHeading", defaultValue: "Volume’s heading")
+        case .dateline:
+            return String(localized: "collection.part.dateline", defaultValue: "Volume’s dateline")
+        case .text:
+            return String(localized: "collection.part.text", defaultValue: "Text")
+        case .summary:
+            return String(localized: "collection.part.summary", defaultValue: "Summary")
+        case .sourceNote:
+            return String(localized: "collection.part.sourceNote", defaultValue: "Source note")
+        case .seeAlso:
+            return String(localized: "collection.part.seeAlso", defaultValue: "See also")
+        case .researchNote:
+            return String(localized: "collection.part.researchNote", defaultValue: "Research note")
+        }
     }
 }

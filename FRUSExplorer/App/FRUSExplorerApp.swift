@@ -2284,6 +2284,12 @@ struct FRUSExplorerApp: App {
             // ten top-level entries and this group was the eleventh — the Mac build fails with
             // "extra argument in call" at the LAST entry, which points nowhere near the cause.
             Group {
+                // View ▸ Show Parts (L45; the Collections design's §5.3): the switch at the foot of the Collections
+                // window's preview, here too, under the toolbar's items. Enabled while that window is key and shows
+                // its preview.
+                CommandGroup(after: .toolbar) {
+                    CollectionViewMenuContent()
+                }
                 CommandGroup(before: .windowArrangement) {
                     Button(String(localized: "menu.window.crossReferenceGraph",
                                   defaultValue: "Cross-Reference Graph")) {
@@ -4115,6 +4121,13 @@ struct CollectionDetailCommandActions: Equatable {
     /// Toggles the live preview pane (the Preview toolbar button).
     let togglePreview: @MainActor () -> Void
 
+    /// Whether the preview outlines and names each part of a document (L45, *Show Parts*): renders the View menu
+    /// toggle's checkmark.
+    let isPartsShown: Bool
+
+    /// Toggles *Show Parts* (L45), as the switch at the preview's foot does.
+    let toggleParts: @MainActor () -> Void
+
     /// Opens the ⚙ Collection settings popover (Composer v2 §B — replaces the old inline
     /// Composition / Front-Matter disclosure toggles, which are gone).
     let toggleSettings: @MainActor () -> Void
@@ -4125,6 +4138,7 @@ struct CollectionDetailCommandActions: Equatable {
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.collectionId == rhs.collectionId
             && lhs.isPreviewShown == rhs.isPreviewShown
+            && lhs.isPartsShown == rhs.isPartsShown
             && lhs.canExport == rhs.canExport
             && lhs.hasEntries == rhs.hasEntries
             && lhs.hasDocuments == rhs.hasDocuments
@@ -4564,6 +4578,35 @@ struct CollectionMenuContent: View {
         // and ⌘⇧E is the idiomatic Export binding. Frees ⌘E for text contexts.
         .keyboardShortcut("e", modifiers: [.command, .shift])
         .disabled(detail?.canExport != true)
+    }
+}
+
+// MARK: - View Menu Content (L45)
+
+/// The Collections window's item in the menu-bar **View** menu (L45; the Collections design's §5.3): *Show Parts*, the
+/// switch at the foot of the window's preview, which outlines and names each part of a document so that a click on one
+/// selects its row and shows its control in the inspector column.
+///
+/// Reads `\.collectionDetailCommands`, as the Collection menu does: disabled while another window is key, while no
+/// collection is selected, and while the preview is hidden, since it draws the parts. No shortcut: ⌥⌘P, Show Preview's,
+/// is the nearest, and the item is a way of looking at a page the reader turns on and leaves on.
+///
+/// Version history:
+///   1.0 — L45: initial implementation
+struct CollectionViewMenuContent: View {
+
+    /// The Collections window's selected-collection actions; nil disables the item.
+    @FocusedValue(\.collectionDetailCommands) private var detail
+
+    var body: some View {
+        Divider()
+        Toggle(isOn: Binding(
+            get: { detail?.isPartsShown ?? false },
+            set: { _ in detail?.toggleParts() }
+        )) {
+            Text(CollectionPreviewPointing.showPartsTitle)
+        }
+        .disabled(detail?.isPreviewShown != true)
     }
 }
 

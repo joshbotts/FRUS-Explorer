@@ -544,7 +544,8 @@ struct CommandFocusedValueTests {
         canExport: Bool = true,
         hasEntries: Bool = true,
         hasDocuments: Bool = true,
-        takesHandAddedEntries: Bool = true
+        takesHandAddedEntries: Bool = true,
+        isPartsShown: Bool = false
     ) -> CollectionDetailCommandActions {
         CollectionDetailCommandActions(
             collectionId: collectionId,
@@ -555,7 +556,7 @@ struct CommandFocusedValueTests {
             takesHandAddedEntries: takesHandAddedEntries,
             addDocuments: {}, addHeading: {}, addProse: {},
             addHighlights: {}, addApparatus: { _ in }, sortByDate: {},
-            togglePreview: {}, toggleSettings: {},
+            togglePreview: {}, isPartsShown: isPartsShown, toggleParts: {}, toggleSettings: {},
             exportCollection: {}
         )
     }
@@ -604,7 +605,8 @@ struct CommandFocusedValueTests {
             addDocuments: { sideEffect += 1 }, addHeading: { sideEffect += 1 },
             addProse: { sideEffect += 1 }, addHighlights: { sideEffect += 1 },
             addApparatus: { _ in sideEffect += 1 }, sortByDate: { sideEffect += 1 },
-            togglePreview: { sideEffect += 1 }, toggleSettings: { sideEffect += 1 },
+            togglePreview: { sideEffect += 1 }, isPartsShown: false, toggleParts: { sideEffect += 1 },
+            toggleSettings: { sideEffect += 1 },
             exportCollection: { sideEffect += 1 }
         )
         #expect(a == b)
@@ -621,6 +623,7 @@ struct CommandFocusedValueTests {
         #expect(detailActions(collectionId: id, hasEntries: false) != base)
         #expect(detailActions(collectionId: id, hasDocuments: false) != base)
         #expect(detailActions(collectionId: id, takesHandAddedEntries: false) != base)   // #1619
+        #expect(detailActions(collectionId: id, isPartsShown: true) != base)   // L45: View ▸ Show Parts' checkmark
     }
 
     /// The manager's actions with every closure counting into `fired`, so a test can tell which one ran.
