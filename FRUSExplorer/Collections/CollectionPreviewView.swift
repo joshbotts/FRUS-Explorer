@@ -137,6 +137,8 @@ import WebKit
 ///          outlines and names them; a click of the pointer on a part tells the editor which document and which part,
 ///          and a link or a footnote call it lands on does nothing (`CollectionPreviewWebView.partsScript`). A row
 ///          chosen by pointing is not brought into view again (`CollectionPreviewPlace.point(at:)`)
+///   1.11 — L59: the iPad's editor points too, its settings beside the page where there is room, and VoiceOver is told
+///          what opened (`CollectionPreviewPointing.openedAnnouncement(row:part:)`)
 struct CollectionPreviewView: View {
 
     // MARK: - Inputs
@@ -158,9 +160,9 @@ struct CollectionPreviewView: View {
     /// presenting editor, like `renderAll`, so a preview built again lands where the last one was.
     let place: CollectionPreviewPlace
 
-    /// Pointing at a document's parts (L45): *Show Parts*, and what a click on a part does. Passed by the Mac's editor
-    /// alone, whose settings are a column beside the page; `nil` on iPhone and iPad, where the page is not marked and
-    /// nothing changes (the design's §5.3; the iPad's is L59's).
+    /// Pointing at a document's parts (L45): *Show Parts*, and what a click on a part does. Passed by the Mac's editor,
+    /// whose settings are a column beside the page, and since L59 by the iPad's, whose settings are a column beside it
+    /// where there is room; `nil` on iPhone, where the page is not marked and nothing changes (the design's §5.3).
     var pointing: CollectionPreviewPointing? = nil
 
     // MARK: - Environment
@@ -475,8 +477,8 @@ struct CollectionPreviewView: View {
     }
 
     /// The honest-fidelity caption (A2): this is a reader proof, not a page proof. Where the editor points (the Mac,
-    /// L45), *Show Parts* stands at its end, the switch on the preview the design's §5.3 asks for; the View menu holds
-    /// the same switch.
+    /// L45; the iPad, L59), *Show Parts* stands at its end, the switch on the preview the design's §5.3 asks for; the
+    /// Mac's View menu holds the same switch.
     private var fidelityFooter: some View {
         HStack(spacing: 8) {
             Text(String(localized: "collection.preview.fidelityNote",
@@ -565,8 +567,8 @@ struct CollectionPreviewView: View {
             renderer.figureImages = FigureImageStore.shared
             renderer.citationOnlyVolumeIds = missing
             renderer.showsSummaryPlaceholders = true
-            // L45: the page's parts are marked where the editor points at them (the Mac), whether *Show Parts* is on
-            // or off, so the switch draws or hides them without a page loaded again.
+            // L45: the page's parts are marked where the editor points at them (the Mac; the iPad, L59), whether
+            // *Show Parts* is on or off, so the switch draws or hides them without a page loaded again.
             renderer.marksParts = pointing != nil
             // The export sheet's own builder (#1463), so the preview's title is the exported file's.
             let metadata = CollectionExportMetadata.forExport(
@@ -796,7 +798,8 @@ struct CollectionPreviewReveal: Equatable, Sendable {
 
 /// Pointing at the parts of a collection's documents in its preview (L45; the Collections design's §5.3): *Show
 /// Parts*, and what a click on a part asks of the editor. The Mac's editor passes one, since its settings are a column
-/// beside the page; iPhone and iPad pass none, so their preview's page is not marked and nothing on it changes.
+/// beside the page, and the iPad's since L59, whose settings are a column beside it where there is room and a sheet
+/// elsewhere; the iPhone passes none, so its preview's page is not marked and nothing on it changes.
 ///
 /// **The parts are the plan's** (L34): a part is a line of a document's plan, marked on the page with the line's role
 /// (`CollectionItemHTMLRenderer.marksParts`), and nothing here lists them a second time.
@@ -828,6 +831,17 @@ struct CollectionPreviewPointing {
         let control = CollectionInspectorControl.control(for: part).name
         return String(format: String(localized: "collection.preview.pointed %@ %@ %@",
                                      defaultValue: "Selected %1$@: %2$@. %3$@ is in the inspector."),
+                      row, part.partName, control)
+    }
+
+    /// What VoiceOver says when a tap on a part in the iPad's preview opens its document's settings (L59): *Opened the
+    /// settings of UI Test Document One: Text. Body depth is in view.* The iPad selects no row, so it names what opened,
+    /// beside the page where the column fits and over it in the sheet elsewhere: the document as its row shows it, the
+    /// part by its name on the page, and the control by its own label.
+    static func openedAnnouncement(row: String, part: CollectionDocumentPlan.Role) -> String {
+        let control = CollectionInspectorControl.control(for: part).name
+        return String(format: String(localized: "collection.preview.pointed.opened %@ %@ %@",
+                                     defaultValue: "Opened the settings of %1$@: %2$@. %3$@ is in view."),
                       row, part.partName, control)
     }
 
@@ -1246,7 +1260,7 @@ struct CollectionPreviewWebView {
     /// The editor's keeper of the reader's place.
     let place: CollectionPreviewPlace
 
-    /// *Show Parts* (L45), where the editor points; `nil` on iPhone and iPad, whose page has no parts script.
+    /// *Show Parts* (L45), where the editor points; `nil` on iPhone, whose page has no parts script.
     var parts: CollectionPreviewParts? = nil
 
     /// Called with a click of the pointer on a part (L45).
