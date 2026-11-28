@@ -34,6 +34,9 @@ import SourceNoteKit
 ///   1.4 — L51: ``citedReferences(for:)``, ``citations(ofDocumentsOutside:)`` and ``shortVolumeCitation(volumeId:)``,
 ///          what *Documents Cited, Not Included* reads, each with a default, so the Archives Visit packet's source and its
 ///          stubs compile unchanged and list nothing
+///   1.5 — L52: ``linkedTerms(for:)`` and ``printedParts(for:)``, what *Abbreviations & Terms* reads, each with a default,
+///          so the packet's source and the stubs compile unchanged and list no term; a person mention carries the
+///          editors' id (`PersonMention.ref`), which the Persons Index's rows are found by on the web page (decision 202)
 @MainActor
 public protocol CollectionGeneratedBlockDataSource {
 
@@ -112,8 +115,21 @@ public protocol CollectionGeneratedBlockDataSource {
     func citations(ofDocumentsOutside documents: [(volumeId: String, documentId: String)]) async -> [String: String]
 
     /// A volume's short form (L49's `FRUSShortCitation.volume(in:)`), "_FRUS_, 1943, vol. III", in the collection's
-    /// style: what *Documents Cited, Not Included* names a page by (L51). The default is the volume's id.
+    /// style: what *Documents Cited, Not Included* names a page by (L51), and *Abbreviations & Terms* a definition's
+    /// volume by where the collection spans volumes (L52). The default is the volume's id.
     func shortVolumeCitation(volumeId: String) -> String
+
+    /// The terms of their volumes' lists that the documents link (L52; decisions 172 and 189), each with the volume's
+    /// definition and the parts of its document that link it (decision 188): index version 76's `term_mentions`, read
+    /// as the Persons Index reads the people's, which *Abbreviations & Terms* lists. The default is none.
+    func linkedTerms(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.TermMention]
+
+    /// The parts of each document the collection prints (L52; decision 188), keyed `"volumeId/documentId"`: its text,
+    /// heading, footnotes and source note as its settings resolve them (`CollectionContentAssembly.printedParts`), which
+    /// *Abbreviations & Terms* keeps a term by. A document the answer leaves out prints every part but the `@ana` lists
+    /// (``TermMentionParts/printedInFull``), as *Full text with everything* does; the default answers none.
+    func printedParts(for documents: [(volumeId: String, documentId: String)]) -> [String: TermMentionParts]
 }
 
 extension CollectionGeneratedBlockDataSource {
@@ -136,6 +152,15 @@ extension CollectionGeneratedBlockDataSource {
 
     /// The volume's id (L51), for a data source that makes no short form.
     public func shortVolumeCitation(volumeId: String) -> String { volumeId }
+
+    /// No terms (L52), for a data source that resolves no block, the Archives Visit packet's, and a test's.
+    public func linkedTerms(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.TermMention] { [] }
+
+    /// No document's settings (L52): every document prints every part but the `@ana` lists.
+    public func printedParts(for documents: [(volumeId: String, documentId: String)]) -> [String: TermMentionParts] {
+        [:]
+    }
 
     /// The full citation (L49), for a data source that makes no short form: the Archives Visit packet's, which resolves
     /// no Chronology, and a test's.
@@ -178,6 +203,9 @@ extension CollectionGeneratedBlockDataSource {
 /// - **Documents Cited, Not Included** (L51) — the documents' references as the index resolved them
 ///   (`cross_references`, with index version 76's page and resolution), less what the collection holds; a page the
 ///   index could not settle to one document is named as the page the editors cited (decision 190).
+/// - **Abbreviations & Terms** (L52) — the terms the documents link (`term_mentions`, index version 76), each kept
+///   where a part of its document that links it prints (decision 188), one row for each volume's entry and spelling,
+///   with the volume's definition; its line says what it leaves out.
 ///
 /// Rows are **never serialized** (not into `.fruscollection` files, not into SwiftData):
 /// only the block TYPE persists, and every device re-resolves rows against its own data.
@@ -220,6 +248,9 @@ extension CollectionGeneratedBlockDataSource {
 ///          what the collection's volumes give them, and where none gives anything the line is the block's only line
 ///   1.10 — L51: *Documents Cited, Not Included* (the design's A4), with its line of coverage, the references to
 ///          documents the volumes give it
+///   1.11 — L52: *Abbreviations & Terms* (the design's A2), whose line says too what it leaves out of what the documents
+///          link (DATA-7); its rows and the Persons Index's carry what leads to them on the web page
+///          (`CollectionGeneratedRow.linkTargets`; decisions 174 and 202)
 public enum CollectionGeneratedBlocks {
 
     /// Resolves one generated block from the collection's resolved document membership.
@@ -250,6 +281,9 @@ public enum CollectionGeneratedBlocks {
         let rows: [CollectionGeneratedRow]
         // The volumes the rows list something of (L50): each gives the block its layer, whatever the file says.
         var listedFrom: Set<String> = []
+        // What the block leaves out of what the documents give it (L52): *Abbreviations & Terms*' terms the collection
+        // does not print, which its line says after the line of coverage.
+        var leftOut: TermsLeftOut?
         switch type {
         case .bibliography:
             rows = bibliographyRows(documents: documents, numbers: numbers, dataSource: dataSource)
@@ -274,6 +308,11 @@ public enum CollectionGeneratedBlocks {
                                                    dataSource: dataSource)
             rows = listing.rows
             listedFrom = listing.volumes
+        case .abbreviations:
+            let listing = await abbreviationsRows(documents: documents, numbers: numbers, dataSource: dataSource)
+            rows = listing.rows
+            listedFrom = listing.volumes
+            leftOut = listing.leftOut
         case .noteOnTheText:
             // Not a list of the documents (the third review's J18): the assembly writes the Note from the resolved
             // entries (`CollectionNoteOnTheText`) and never asks the seam for it. Asked here, with the membership
@@ -284,13 +323,17 @@ public enum CollectionGeneratedBlocks {
             CollectionBlockCoverage(layer: $0, volumeIds: documents.map(\.volumeId),
                                     index: dataSource.volumeAnnotations, listedFrom: listedFrom)
         }
-        // Where no volume gives the block anything, its line says so and why, in the place of "Nothing to list".
-        let standsForTheEmptyRow = rows.isEmpty && coverage?.givesNothing == true
+        // What the block leaves out, after what the volumes give it (L52): one paragraph, as the line has always printed.
+        let omission = leftOut?.line(locale: locale)
+        let line = [coverage?.line(locale: locale), omission].compactMap { $0 }.joined(separator: " ")
+        // Where no volume gives the block anything, or it leaves out all it was given, its line says so and why, in the
+        // place of "Nothing to list".
+        let standsForTheEmptyRow = rows.isEmpty && (coverage?.givesNothing == true || omission != nil)
         return CollectionGeneratedBlock(
             type: type,
             title: type.displayName,
             rows: rows.isEmpty && !standsForTheEmptyRow ? [CollectionGeneratedRow(text: emptyRowText)] : rows,
-            coverageLine: coverage?.line(locale: locale))
+            coverageLine: line.isEmpty ? nil : line)
     }
 
     /// The "nothing to list" row every block falls back to — a block never renders as
@@ -355,7 +398,8 @@ public enum CollectionGeneratedBlocks {
         }
     }
 
-    /// One person identity × mentioning document pair from the People-browser rollup.
+    /// One person identity × mentioning document pair from the People-browser rollup, with the editors' id the document
+    /// names the person by, where the source reads it (L52), which the person's row is found by on the web page.
     public struct PersonMention: Sendable {
         /// Stable identity key (the rollup id, stringified) — mentions with the same
         /// key are the same person.
@@ -370,16 +414,49 @@ public enum CollectionGeneratedBlocks {
         public let volumeId: String
         /// The mentioning document's id.
         public let documentId: String
+        /// The editors' id of the person in the document's volume (`person_mentions.person_ref`), bare, or `nil` where
+        /// the source does not read it (L52): a link to that id in the document's text leads to the person's row.
+        public let ref: String?
 
         /// Creates a person-mention record.
         public init(identityKey: String, name: String, description: String?, role: String?,
-             volumeId: String, documentId: String) {
+             volumeId: String, documentId: String, ref: String? = nil) {
             self.identityKey = identityKey
             self.name = name
             self.description = description
             self.role = role
             self.volumeId = volumeId
             self.documentId = documentId
+            self.ref = ref
+        }
+    }
+
+    /// One term a document links (L52; decisions 172, 188 and 189): its volume's entry, by the editors' id, with the
+    /// volume's word and definition, and the parts of the document that link it, OR'd over the document. An entry that
+    /// lists two spellings is two entries, each its own id and word.
+    public struct TermMention: Sendable {
+        /// The document's volume, whose list the entry is in.
+        public let volumeId: String
+        /// The document's id.
+        public let documentId: String
+        /// The entry's id in the volume's list, bare: `t_Dept1`.
+        public let ref: String
+        /// The term as the list prints it: `Dept`.
+        public let term: String
+        /// The list's definition: "Department (usually the Department of State)"; `nil` where it gives none.
+        public let definition: String?
+        /// The parts of the document that link it.
+        public let parts: TermMentionParts
+
+        /// Creates a term-mention record.
+        public init(volumeId: String, documentId: String, ref: String, term: String, definition: String?,
+                    parts: TermMentionParts) {
+            self.volumeId = volumeId
+            self.documentId = documentId
+            self.ref = ref
+            self.term = term
+            self.definition = definition
+            self.parts = parts
         }
     }
 
@@ -638,7 +715,8 @@ public enum CollectionGeneratedBlocks {
     /// 2-document collection would otherwise produce a near-empty index. Each row is the
     /// name plus description/role and a "Documents N, M, …" reference list (document
     /// numbers, falling back to ids; volume-qualified when the collection spans volumes).
-    /// With the rows, the volumes whose documents they list (L50).
+    /// With the rows, the volumes whose documents they list (L50). Each row carries the editors' ids its identity's
+    /// mentions name (L52), which its name's links on the web page lead to it by (decision 202).
     @MainActor
     private static func personsIndexRows(
         documents: [(volumeId: String, documentId: String)],
@@ -654,6 +732,9 @@ public enum CollectionGeneratedBlocks {
                 ?? PersonIdentity(name: mention.name, description: mention.description,
                                   role: mention.role)
             identity.documentKeys.insert(documentKey((mention.volumeId, mention.documentId)))
+            if let ref = mention.ref, !ref.isEmpty {
+                identity.targets.insert(CollectionLinkTarget(kind: .person, volumeId: mention.volumeId, ref: ref))
+            }
             identities[mention.identityKey] = identity
         }
 
@@ -682,7 +763,8 @@ public enum CollectionGeneratedBlocks {
             let refList = referenceListText(named.map { referenceToken($0, multiVolume: multiVolume, numbers: numbers) })
             let detail = identity.description ?? identity.role
             let secondary = [detail, refList].compactMap { $0 }.joined(separator: " — ")
-            return CollectionGeneratedRow(text: identity.name, secondaryText: secondary)
+            return CollectionGeneratedRow(text: identity.name, secondaryText: secondary,
+                                          linkTargets: identity.targets.sorted { ($0.volumeId, $0.ref) < ($1.volumeId, $1.ref) })
         }
         return Listing(rows: rows, volumes: volumes)
     }
@@ -898,6 +980,185 @@ public enum CollectionGeneratedBlocks {
         }
     }
 
+    // MARK: - Abbreviations & Terms
+
+    /// *Abbreviations & Terms* rows (L52; the Collections design's A2): each term of its volume's list that the collection's
+    /// documents link (`linkedTerms(for:)`, index version 76), in the volume's own words.
+    ///
+    /// - **What prints, not what is linked** (decision 188): a term is listed for a document where a part of it that links
+    ///   the term prints (`printedParts(for:)`): a quarter of the document–term pairs are linked only in notes. A term the
+    ///   documents link only where the collection does not print, or name only on `@ana` (`frus1981-88v16`), which no
+    ///   export prints, is left out, and the block's line says how many and where (`TermsLeftOut`; J40, DATA-7).
+    /// - **A row for each of a volume's entries** (the third review's J5): rows are keyed by the volume and the editors' id,
+    ///   since one abbreviation means two things in one volume (`frus1946v11`'s *BA*) and across volumes (1,063 do), and an
+    ///   entry that lists two spellings is two entries (decision 189). Where the collection spans volumes, a row names its
+    ///   volume beside the definition, by its short form (`shortVolumeCitation(volumeId:)`).
+    ///
+    /// Each row is the term as the list prints it, then the definition and the documents linking it, "Document 475" or
+    /// "Documents 470, 475, 477, 486", in collection order: a term's documents are all of its volume, so their numbers
+    /// stand alone. Rows run by term, as the volumes order their lists, then by volume in series order, then by id. Each
+    /// carries its term (`linkTargets`), which the web page leads the term's links to (decision 174). With the rows, the
+    /// volumes whose documents they list (L50), and what was left out.
+    @MainActor
+    private static func abbreviationsRows(
+        documents: [(volumeId: String, documentId: String)],
+        numbers: [String: String],
+        dataSource: some CollectionGeneratedBlockDataSource
+    ) async -> TermsListing {
+        let mentions = await dataSource.linkedTerms(for: documents)
+        guard !mentions.isEmpty else { return TermsListing() }
+        let printed = dataSource.printedParts(for: documents)
+        let members = Set(documents.map(documentKey))
+
+        // Each of the volumes' entries the documents link, with the documents that print a link to it.
+        var terms: [String: LinkedEntry] = [:]
+        for mention in mentions {
+            let document = documentKey((mention.volumeId, mention.documentId))
+            guard members.contains(document) else { continue }
+            let key = "\(mention.volumeId)#\(mention.ref)"
+            var entry = terms[key] ?? LinkedEntry(volumeId: mention.volumeId, ref: mention.ref, term: mention.term,
+                                                  definition: mention.definition)
+            // A row that names no part is listed, as every row was before the parts were stored.
+            if !mention.parts.isEmpty, mention.parts.isDisjoint(with: printed[document] ?? .printedInFull) {
+                entry.unprintedParts.formUnion(mention.parts)
+            } else {
+                entry.documentKeys.insert(document)
+            }
+            terms[key] = entry
+        }
+
+        let multiVolume = spansMultipleVolumes(documents)
+        let listed = terms.values.filter { !$0.documentKeys.isEmpty }.sorted { a, b in
+            let order = a.term.localizedStandardCompare(b.term)
+            if order != .orderedSame { return order == .orderedAscending }
+            if a.volumeId != b.volumeId { return a.volumeId.localizedStandardCompare(b.volumeId) == .orderedAscending }
+            return a.ref < b.ref
+        }
+        var rows: [CollectionGeneratedRow] = []
+        var volumes: Set<String> = []
+        for entry in listed {
+            // The documents in collection order, each by its number: they are all of the entry's volume.
+            let named = documents.filter { entry.documentKeys.contains(documentKey($0)) }
+            volumes.insert(entry.volumeId)
+            let refList = referenceListText(named.map { referenceToken($0, multiVolume: false, numbers: numbers) })
+            let definition = entry.definition.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .flatMap { $0.isEmpty ? nil : $0 }
+            let defined: String?
+            if multiVolume {
+                let volume = dataSource.shortVolumeCitation(volumeId: entry.volumeId)
+                defined = definition.map {
+                    String(localized: "collection.generated.abbreviations.inVolume",
+                           defaultValue: "\($0) (\(volume))")
+                } ?? volume
+            } else {
+                defined = definition
+            }
+            rows.append(CollectionGeneratedRow(
+                text: entry.term,
+                secondaryText: [defined, refList].compactMap { $0 }.joined(separator: " — "),
+                linkTargets: [CollectionLinkTarget(kind: .term, volumeId: entry.volumeId, ref: entry.ref)]))
+        }
+
+        // What was left out: an entry no document prints a link to.
+        let unprinted = terms.values.filter { $0.documentKeys.isEmpty }
+        let leftOut = TermsLeftOut(
+            linked: unprinted.filter { !$0.unprintedParts.subtracting(.annotation).isEmpty }.count,
+            linkedIn: unprinted.reduce(TermMentionParts()) { $0.union($1.unprintedParts) }.subtracting(.annotation),
+            namedOnly: unprinted.filter { $0.unprintedParts.subtracting(.annotation).isEmpty }.count)
+        return TermsListing(rows: rows, volumes: volumes, leftOut: leftOut.isEmpty ? nil : leftOut)
+    }
+
+    /// One of a volume's entries that the collection's documents link (L52), while the mentions are read.
+    private struct LinkedEntry {
+        /// The volume whose list holds it.
+        let volumeId: String
+        /// The editors' id.
+        let ref: String
+        /// The term as the list prints it.
+        let term: String
+        /// The list's definition.
+        let definition: String?
+        /// The documents that print a link to it.
+        var documentKeys: Set<String> = []
+        /// The parts that link it in the documents that print none of them.
+        var unprintedParts: TermMentionParts = []
+    }
+
+    /// What *Abbreviations & Terms* lists (L52): its rows, the volumes they list something of (L50), and what it left out.
+    private struct TermsListing {
+        /// The block's rows.
+        var rows: [CollectionGeneratedRow] = []
+        /// The volumes the rows list something of.
+        var volumes: Set<String> = []
+        /// What it left out, or `nil` for nothing.
+        var leftOut: TermsLeftOut?
+    }
+
+    /// What *Abbreviations & Terms* leaves out of what the collection's documents give it (L52; decision 188, J40, DATA-7),
+    /// which its line says after the line of coverage: the entries the documents link only in parts the collection does
+    /// not print, and those the editors name only on a document's `@ana`, the list below each document of
+    /// `frus1981-88v16`, which no export prints.
+    struct TermsLeftOut: Sendable, Equatable {
+        /// How many entries are linked only where the collection does not print.
+        let linked: Int
+        /// The parts those entries are linked in.
+        let linkedIn: TermMentionParts
+        /// How many entries are named only on a document's `@ana`.
+        let namedOnly: Int
+
+        /// Whether nothing was left out.
+        var isEmpty: Bool { linked == 0 && namedOnly == 0 }
+
+        /// The line: "2 terms are not listed: the documents link them only in the footnotes and the source notes, which
+        /// this collection does not print.", with a sentence of its own for the entries named only on `@ana`. The counts
+        /// are formatted for `locale` (`CountCopy`).
+        func line(locale: Locale = .autoupdatingCurrent) -> String? {
+            var sentences: [String] = []
+            if linked > 0 {
+                let parts = CollectionNoteOnTheText.joined(Self.partNames(linkedIn))
+                sentences.append(CountCopy.phrase(
+                    linked,
+                    one: String(localized: "collection.generated.abbreviations.leftOut.one",
+                                defaultValue: "%1$@ term is not listed: the documents link it only in %2$@, which this collection does not print."),
+                    many: String(localized: "collection.generated.abbreviations.leftOut.many",
+                                 defaultValue: "%1$@ terms are not listed: the documents link them only in %2$@, which this collection does not print."),
+                    then: [parts], locale: locale))
+            }
+            if namedOnly > 0 {
+                sentences.append(CountCopy.phrase(
+                    namedOnly,
+                    one: String(localized: "collection.generated.abbreviations.namedOnly.one",
+                                defaultValue: "%@ term is not listed: the editors name it only in the list below its document, which no export prints."),
+                    many: String(localized: "collection.generated.abbreviations.namedOnly.many",
+                                 defaultValue: "%@ terms are not listed: the editors name them only in the list below each document, which no export prints."),
+                    locale: locale))
+            }
+            return sentences.isEmpty ? nil : sentences.joined(separator: " ")
+        }
+
+        /// The parts named, in the order a document prints them: "the headings", "the text", "the footnotes", "the source
+        /// notes".
+        private static func partNames(_ parts: TermMentionParts) -> [String] {
+            var names: [String] = []
+            if parts.contains(.heading) {
+                names.append(String(localized: "collection.generated.abbreviations.part.heading",
+                                    defaultValue: "the headings"))
+            }
+            if parts.contains(.text) {
+                names.append(String(localized: "collection.generated.abbreviations.part.text", defaultValue: "the text"))
+            }
+            if parts.contains(.footnote) {
+                names.append(String(localized: "collection.generated.abbreviations.part.footnote",
+                                    defaultValue: "the footnotes"))
+            }
+            if parts.contains(.sourceNote) {
+                names.append(String(localized: "collection.generated.abbreviations.part.sourceNote",
+                                    defaultValue: "the source notes"))
+            }
+            return names
+        }
+    }
+
     // MARK: - The tag union
 
     /// Every document carrying `tagId`, from BOTH annotation types — research notes tagged with it
@@ -960,6 +1221,8 @@ public enum CollectionGeneratedBlocks {
         let role: String?
         /// The distinct mentioning-document keys.
         var documentKeys: Set<String> = []
+        /// The editors' ids the mentions name the person by, each in its document's volume (L52).
+        var targets: Set<CollectionLinkTarget> = []
     }
 
     /// The canonical `"volumeId/documentId"` key.
@@ -1380,6 +1643,7 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
 /// Version history:
 ///   1.0 — L50: initial implementation
 ///   1.1 — L51: *Documents Cited, Not Included* reads ``Layer/documentReferences``, worded since L50
+///   1.2 — L52: *Abbreviations & Terms* reads ``Layer/abbreviations``, worded since L50
 public struct CollectionBlockCoverage: Sendable, Equatable {
 
     /// What a block fills from, as the volumes' editors marked it.
@@ -1394,8 +1658,8 @@ public struct CollectionBlockCoverage: Sendable, Equatable {
         /// *Documents Cited, Not Included* (L51).
         case documentReferences
         /// A linked abbreviation, in any part of a document or on its `@ana` (`AnnotationCategory.abbreviations`; J40,
-        /// DATA-7). Worded here for *Abbreviations & Terms* (L52), whose own block says where it leaves out a term linked
-        /// only in a part the collection does not print; no block reads it until that row lands.
+        /// DATA-7): *Abbreviations & Terms* (L52), whose own line says where it leaves out a term linked only in a part
+        /// the collection does not print (`TermsLeftOut`).
         case abbreviations
 
         /// Whether `annotations` gives the layer: one of the volume's documents carries it.
@@ -1527,12 +1791,14 @@ extension CollectionGeneratedBlockType {
     /// What the block fills from as the volumes' editors marked it, which its line of coverage reads (L50), or `nil` for a
     /// block every volume can fill (the Bibliography and the Chronology list every document), one the author fills (the
     /// Thematic Index, from the author's tags), or one that lists nothing of the documents (the Note on the Text).
-    /// *Documents Cited, Not Included* fills from the references to documents the editors made (L51).
+    /// *Documents Cited, Not Included* fills from the references to documents the editors made (L51), and *Abbreviations &
+    /// Terms* from the abbreviations they linked (L52).
     public var coverageLayer: CollectionBlockCoverage.Layer? {
         switch self {
         case .personsIndex: return .people
         case .archivalSources: return .sourceNotes
         case .documentsCited: return .documentReferences
+        case .abbreviations: return .abbreviations
         case .bibliography, .chronology, .thematicIndex, .noteOnTheText: return nil
         }
     }

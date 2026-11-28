@@ -4598,10 +4598,11 @@ struct CollectionTests {
         // The raw values are persisted (entry field + .fruscollection key) — renaming
         // any of them is a data-format break, so they are pinned here. L58 adds the Note on the Text, whose string
         // 1.0 keeps as an inert block (the file run of 2026-11-27), and L51 Documents Cited, Not Included before it, so
-        // that step 2 lists it with the other lists and the Note last; a build before L51 keeps it inert too.
+        // that step 2 lists it with the other lists and the Note last; a build before L51 keeps it inert too. L52 adds
+        // Abbreviations & Terms after it, before the Note, for the same reason; a build before L52 keeps it inert.
         #expect(CollectionGeneratedBlockType.allCases.map(\.rawValue) ==
                 ["bibliography", "chronology", "archivalSources", "personsIndex", "thematicIndex", "documentsCited",
-                 "noteOnTheText"])
+                 "abbreviations", "noteOnTheText"])
         // Chronology opens the reader (front matter); everything else is back matter, the Note added last.
         #expect(CollectionGeneratedBlockType.chronology.defaultPosition == .frontMatter)
         for type in CollectionGeneratedBlockType.allCases where type != .chronology {
@@ -14343,16 +14344,18 @@ struct CollectionPreviewPlaceWebKitTests {
 /// **Which wins where a click lands on a link inside a part** (J34): with *Show Parts* on, the pointer's click points
 /// at the part, and the link, a term's or a person's link or a footnote call does nothing, so the page does not move.
 /// From the keyboard, or by VoiceOver, whose activation is a click with no count, the link does what it always did.
-/// With *Show Parts* off every click is the page's, as it was before L45: there a click on a person the volume does not
-/// tag, written as a link to `#`, still moves the preview to its top (the third review's A11Y-10, L52's to settle).
+/// With *Show Parts* off every click is the page's, as it was before L45. The link the suite clicks is a term's: since
+/// L52 (decision 174) it leads to its row in *Abbreviations & Terms*, so a click that is the page's moves the preview to
+/// the row. Until L52 the suite clicked a person the volume does not tag, written as a link to `#`, which moved the
+/// preview to its top (the third review's A11Y-10); the page now writes such a name as its text.
 @MainActor
 @Suite("Show Parts outlines and names each part, and a click of the pointer on one points at it, in WebKit (L45)", .serialized)
 struct CollectionPreviewPartsWebKitTests {
 
     private typealias Place = CollectionPreviewPlaceWebKitTests
 
-    /// A telegram whose first paragraph names a person the volume does not tag and calls a note, then thirty more
-    /// paragraphs, so that a page of six is tall.
+    /// A telegram whose first paragraph links a term of its volume's list, as d475 links *Dept*, and calls a note, then
+    /// thirty more paragraphs, so that a page of six is tall.
     static let telegram: String = {
         let paragraphs = (1...30).map {
             "<p>Paragraph \($0), long enough to wrap across the column more than once, so that the page is tall.</p>"
@@ -14362,20 +14365,25 @@ struct CollectionPreviewPartsWebKitTests {
           <note rend="inline" type="source">861.00/2–2246: Telegram</note>
           <head>The Chargé in the Soviet Union (Kennan) to the Secretary of State</head>
           <opener><dateline rendition="#right"><placeName>Moscow</placeName>, <date calendar="gregorian" when="1946-02-22">February 22, 1946—9 p.m.</date></dateline></opener>
-          <p>511. Answer to <persName>Byrnes</persName>’s 284, Feb 3 [13]<note n="44" xml:id="d475fn44">Not printed.</note> involves questions so intricate.</p>
+          <p>511. Answer to <gloss target="#t_Dept1">Dept</gloss>’s 284, Feb 3 [13]<note n="44" xml:id="d475fn44">Not printed.</note> involves questions so intricate.</p>
           \(paragraphs)
         </div>
         """
     }()
 
     /// Documents 1 to 6, each the telegram with its source note, as the preview draws them: with the preview's
-    /// placeholders, and marked where the editor points (the Mac).
+    /// placeholders, and marked where the editor points (the Mac); then *Abbreviations & Terms*, with the row that each
+    /// document's *Dept* leads to (L52).
     static func page(marked: Bool = true) async throws -> String {
         var items: [CollectionExportItem] = []
         for n in 1...6 {
             let doc = try await CollectionPartMarkTests.document(telegram, id: "d\(n)", sourceNote: PlanFixtures.earlySource)
             items.append(.document(doc))
         }
+        items.append(.generated(CollectionGeneratedBlock(type: .abbreviations, title: "Abbreviations & Terms", rows: [
+            CollectionGeneratedRow(text: "Dept", secondaryText: "Department (usually the Department of State) — Documents 1, 2, 3, 4, 5, 6",
+                                   linkTargets: [CollectionLinkTarget(kind: .term, volumeId: "frus1946v06", ref: "t_Dept1")]),
+        ])))
         var renderer = CollectionItemHTMLRenderer()
         renderer.showsSummaryPlaceholders = true
         renderer.marksParts = marked
@@ -14422,6 +14430,19 @@ struct CollectionPreviewPartsWebKitTests {
         """, in: webView)
     }
 
+    /// Dept's row in *Abbreviations & Terms*, which each document's *Dept* leads to (L52).
+    static let deptRow = "term-frus1946v06-t-Dept1"
+
+    /// Whether Dept's row is in the view, as a click that followed its link leaves it, within two seconds.
+    static func rowInView(_ webView: WKWebView) async throws -> Bool {
+        for _ in 0..<40 {
+            let top = try await Place.viewportTop(of: deptRow, in: webView)
+            if top >= 0 && top < 600 { return true }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return false
+    }
+
     /// Scrolls the page to `anchor`'s section and returns the scroll once it settles.
     static func scroll(to anchor: String, in webView: WKWebView) async throws -> Double {
         let top = try await Place.pageTop(of: anchor, in: webView)
@@ -14434,20 +14455,20 @@ struct CollectionPreviewPartsWebKitTests {
         for _ in 0..<40 where reports.points.count < count { try? await Task.sleep(for: .milliseconds(50)) }
     }
 
-    @Test("With the parts shown, a pointer's click on a person's link inside the text points at the text, and the page stays (J34)")
+    @Test("With the parts shown, a pointer's click on a term's link inside the text points at the text, and the page stays (J34)")
     func aClickOnALinkPointsAtItsPart() async throws {
         let (_, webView, reports) = try await Self.loaded(shown: true)
         let before = try await Self.scroll(to: "doc-frus1946v06-d4", in: webView)
         #expect(before > 1_000, "the page did not scroll to the fourth document: \(before)")
-        // An untagged name is a link to `#`, which on any other page moves the preview to its top.
-        #expect(try await Self.bool("document.querySelector('#doc-frus1946v06-d4 a.pers-name').getAttribute('href') === '#'",
+        // A term's link leads to its row in Abbreviations & Terms (L52), which on any other page moves the preview there.
+        #expect(try await Self.bool("document.querySelector('#doc-frus1946v06-d4 a.gloss').getAttribute('href') === '#\(Self.deptRow)'",
                                     in: webView))
-        let stopped = try await Self.click("a.pers-name", in: "doc-frus1946v06-d4", detail: 1, webView: webView)
+        let stopped = try await Self.click("a.gloss", in: "doc-frus1946v06-d4", detail: 1, webView: webView)
         #expect(stopped, "the click on the link was not stopped")
         await Self.reported(reports, 1)
         #expect(reports.points == [CollectionPreviewPoint(anchor: "doc-frus1946v06-d4", part: .text)])
         // A double click's second click, which selects a word, is stopped and points no second time.
-        #expect(try await Self.click("a.pers-name", in: "doc-frus1946v06-d4", detail: 2, webView: webView),
+        #expect(try await Self.click("a.gloss", in: "doc-frus1946v06-d4", detail: 2, webView: webView),
                 "a double click's second click was let through to the link")
         try await Task.sleep(for: .milliseconds(600))
         #expect(reports.points.count == 1, "a double click pointed \(reports.points.count) times")
@@ -14460,29 +14481,26 @@ struct CollectionPreviewPartsWebKitTests {
         // The keyboard's activation, and VoiceOver's: a click with no count.
         let (_, shownView, shownReports) = try await Self.loaded(shown: true)
         _ = try await Self.scroll(to: "doc-frus1946v06-d4", in: shownView)
-        let keyboard = try await Self.click("a.pers-name", in: "doc-frus1946v06-d4", detail: 0, webView: shownView)
+        let keyboard = try await Self.click("a.gloss", in: "doc-frus1946v06-d4", detail: 0, webView: shownView)
         #expect(!keyboard, "a click with no count was stopped")
-        for _ in 0..<40 { if await Place.settledScrollY(shownView) < 1 { break }; try await Task.sleep(for: .milliseconds(50)) }
-        #expect(await Place.settledScrollY(shownView) < 1, "the link to # did not answer the keyboard")
+        #expect(try await Self.rowInView(shownView), "the term's link did not answer the keyboard")
         #expect(shownReports.points.isEmpty, "a click with no count was reported as pointing")
-        // The control: with the parts hidden, the pointer's click on the same link moves the page to its top.
+        // The control: with the parts hidden, the pointer's click on the same link moves the page to the term's row.
         let (_, hiddenView, hiddenReports) = try await Self.loaded(shown: false)
         let before = try await Self.scroll(to: "doc-frus1946v06-d4", in: hiddenView)
         #expect(before > 1_000)
-        let stopped = try await Self.click("a.pers-name", in: "doc-frus1946v06-d4", detail: 1, webView: hiddenView)
+        let stopped = try await Self.click("a.gloss", in: "doc-frus1946v06-d4", detail: 1, webView: hiddenView)
         #expect(!stopped, "a click was stopped with the parts hidden")
-        for _ in 0..<40 { if await Place.settledScrollY(hiddenView) < 1 { break }; try await Task.sleep(for: .milliseconds(50)) }
-        #expect(await Place.settledScrollY(hiddenView) < 1, "with the parts hidden the link to # no longer moves the page, as it did")
+        #expect(try await Self.rowInView(hiddenView), "with the parts hidden the term's link does not move the page to its row")
         try await Task.sleep(for: .milliseconds(300))
         #expect(hiddenReports.points.isEmpty)
-        // The defect as shipped (decision 183; J34): the page of a device that does not point is the page every
-        // preview drew before L45, byte for byte, and there the same click moves the preview to its top.
+        // The page of a device that does not point is the page every preview drew before L45, byte for byte (decision
+        // 183; J34), and there the same click moves the preview to the row: what the exported page does (L52).
         let (_, baseView, baseReports) = try await Self.loaded(shown: nil)
         let baseBefore = try await Self.scroll(to: "doc-frus1946v06-d4", in: baseView)
         #expect(baseBefore > 1_000)
-        #expect(!(try await Self.click("a.pers-name", in: "doc-frus1946v06-d4", detail: 1, webView: baseView)))
-        for _ in 0..<40 { if await Place.settledScrollY(baseView) < 1 { break }; try await Task.sleep(for: .milliseconds(50)) }
-        #expect(await Place.settledScrollY(baseView) < 1, "on the page as shipped the link to # did not move the preview")
+        #expect(!(try await Self.click("a.gloss", in: "doc-frus1946v06-d4", detail: 1, webView: baseView)))
+        #expect(try await Self.rowInView(baseView), "on the unpointed page the term's link did not move the preview to its row")
         #expect(baseReports.points.isEmpty)
         #expect(try await Self.bool("document.querySelectorAll('[data-part], .frus-part-name').length === 0 && !window.FRUSPreviewParts",
                                     in: baseView), "a device that does not point has parts or the parts script")
@@ -14525,7 +14543,7 @@ struct CollectionPreviewPartsWebKitTests {
             if (name.textContent !== p.getAttribute('data-part-name')) { return 'the name reads ' + name.textContent; }
             if (p.hasAttribute('role') || p.hasAttribute('tabindex')) { return p.getAttribute('data-part') + ' is a control'; }
           }
-          var link = document.querySelector('[data-part] a.pers-name');
+          var link = document.querySelector('[data-part] a.gloss');
           if (!link || link.tabIndex < 0) { return 'the link inside a part lost its tab stop'; }
           return getComputedStyle(parts[0].firstElementChild).display + ' ' + getComputedStyle(parts[0]).outlineStyle;
         })()

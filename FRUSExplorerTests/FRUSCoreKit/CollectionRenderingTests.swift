@@ -368,6 +368,14 @@ enum CollectionRenderingFixtures {
 ///          statement of sources ends with the collection's own sentence (#2005), a 215-byte paragraph in the page
 ///          (+205 in all, 49,089 to 49,294) and a 326-byte one in the stored package (+316, 42,856 to 43,172). The
 ///          other five pins hold
+///   1.9 — L52: the everything and plain collections' pages re-pinned, because a person's name on a collection's web page
+///          links to its row in the Persons Index where the collection has one, and is plain text elsewhere (decision 202),
+///          as a term is (decision 174): neither collection has a Persons Index, so the telegram's Gavin (`p_GJ1`) and the
+///          memorandum's Bundy (`p_BMG1`), which were `frusexplorer://person/` links no browser follows, are text. Each page is
+///          shorter by exactly those links' markup: 120 bytes in the everything collection's (49,294 to 49,174), Gavin's
+///          link twice at 60, where d8 prints its summary and not its heading; 121 in the plain collection's (33,044 to
+///          32,923), Gavin's 60 and Bundy's 61. The preview's page holds no name its text prints, and Word, BibTeX and RIS
+///          print names as text already, so their five pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -375,11 +383,11 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("4cc0afadd76fb7b7e80fdd8dca73feb35a971c148923fe227dd9eec5680c3210", 49_294),
+        "everything.html": ("240bcb44695973d7eb3aec5dff750e6d242c79d73fe15b8c5287648a4d80dc29", 49_174),
         "everything.docx": ("c42729d1c769f15ab31a5bc1501bc6b0d5a4eecba84cd057f67850224f7b74b6", 43_172),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
-        "plain.html": ("f45391c865a2dd79b24add68257de40ee04b90933accd537f5d9bb24729ca8ac", 33_044),
+        "plain.html": ("5a41bfa2b0bb869313aff223e99ff4626b49f96cd126df1e9277d67e018e4dc7", 32_923),
         "plain.docx": ("23505fe9c678856168b967306a85972184d44d1c805225457e853ad89d328561", 16_110),
         "preview.html": ("1447de6a8fcd2a120bedd93690d43e437930da0c51510fc1fb2af9a67aab29b4", 32_446),
     ]
@@ -406,6 +414,8 @@ struct CollectionRenderingPinTests {
         #expect(html.contains("<a href=\"https://history.state.gov/\">a link</a>"))
         #expect(html.contains("<span style=\"color:#CC1919\">colour</span>"))
         #expect(html.contains("<h4 class=\"section-heading\">Subsection i</h4>"))
+        // L52 (decision 202): with no Persons Index, a name is text, never an app's link.
+        #expect(!html.contains("frusexplorer://person/") && !html.contains("class=\"pers-name\""))
         Self.expectPin("everything.html", Data(html.utf8))
     }
 
@@ -473,6 +483,8 @@ struct CollectionRenderingPinTests {
         let html = CollectionItemHTMLRenderer(options: options).pageHTML(metadata: metadata, items: items)
         #expect(html.contains("<title>Untitled Collection</title>"))
         #expect(!html.contains("footer class=\"colophon\""))
+        // L52 (decision 202): Bundy, in d8's heading, and Gavin, in d7's closer, are text, with no Persons Index.
+        #expect(html.contains("Special Assistant (Bundy) to President Kennedy") && !html.contains("frusexplorer://person/"))
         Self.expectPin("plain.html", Data(html.utf8))
         let data = DocxCollectionExporter().documentData(metadata: metadata, items: items, options: options)
         Self.expectPin("plain.docx", data)

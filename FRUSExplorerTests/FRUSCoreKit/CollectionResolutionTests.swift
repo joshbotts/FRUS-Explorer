@@ -1951,11 +1951,13 @@ struct CollectionCoverageTests {
     }
 
     /// L51 added *Documents Cited, Not Included*, the third block with a layer: the references to documents L50 worded.
-    @Test("The Persons Index, Sources & Archives and Documents Cited, Not Included read a layer; no file, no line")
+    /// L52 added *Abbreviations & Terms*, the fourth: the linked abbreviations L50 worded.
+    @Test("The Persons Index, Sources & Archives, Documents Cited and Abbreviations & Terms read a layer; no file, no line")
     func whichBlocks() async throws {
         #expect(CollectionGeneratedBlockType.allCases.filter { $0.coverageLayer != nil }
-                == [.archivalSources, .personsIndex, .documentsCited])
+                == [.archivalSources, .personsIndex, .documentsCited, .abbreviations])
         #expect(CollectionGeneratedBlockType.documentsCited.coverageLayer == .documentReferences)
+        #expect(CollectionGeneratedBlockType.abbreviations.coverageLayer == .abbreviations)
         let source = CoverageBlockSource(volumeAnnotations: Self.five)
         for type in CollectionGeneratedBlockType.allCases where type.coverageLayer == nil {
             let block = await CollectionGeneratedBlocks.resolve(type: type, documents: [("v5", "d1")], dataSource: source)
@@ -2724,4 +2726,419 @@ final class TermsFixtureSource: CollectionContentDataSource {
     func fetchAbsentFigureImages(_ images: [FigureImageName]) async {}
     func generateSummaries(for documents: [CollectionExportDocument], promptId: UUID,
                            bodyTexts: [String: String]) async throws -> [String: GeneratedSummaryExport] { [:] }
+}
+
+// MARK: - L52: Abbreviations & Terms
+
+/// *Abbreviations & Terms* (L52; the Collections design's A2): the block over its data source (the rows, what prints, the
+/// two meanings and the two spellings, what an `@ana` term counts as, the line), the rule over a document's settings and
+/// its cascade through the assembly, the anchors and links of the web page (decisions 174 and 202), the serializer's
+/// rules for a link the page writes as text, and the store's reads. The mentions are the index's own rows at version 76,
+/// read from a full index on 2026-11-28, where a case names a volume's documents; the rest are made for the case.
+@Suite("L52: Abbreviations & Terms")
+@MainActor
+struct AbbreviationsTermsTests {
+
+    typealias M = CollectionGeneratedBlocks.TermMention
+
+    /// A term mention: `volumeId`'s `ref`, printed `term`, defined `definition`, linked in `document` in `parts`.
+    static func mention(_ volumeId: String, _ document: String, _ ref: String, _ term: String, _ definition: String?,
+                        _ parts: Int) -> M {
+        M(volumeId: volumeId, documentId: document, ref: ref, term: term, definition: definition,
+          parts: TermMentionParts(rawValue: parts))
+    }
+
+    /// The eight telegrams' term mentions in `frus1946v06`, as the index stores them.
+    static let telegrams: [M] = [
+        mention("frus1946v06", "d477", "t_AP1", "AP", "Associated Press", 1),
+        mention("frus1946v06", "d470", "t_Dept1", "Dept", "Department (usually the Department of State)", 1),
+        mention("frus1946v06", "d475", "t_Dept1", "Dept", "Department (usually the Department of State)", 1),
+        mention("frus1946v06", "d477", "t_Dept1", "Dept", "Department (usually the Department of State)", 1),
+        mention("frus1946v06", "d486", "t_Dept1", "Dept", "Department (usually the Department of State)", 1),
+        mention("frus1946v06", "d473", "t_Politburo1", "Politburo",
+                "the Political Bureau of the Central Committee of the All Union Communist Party (of Bolsheviks)", 1),
+        mention("frus1946v06", "d474", "t_Politburo1", "Politburo",
+                "the Political Bureau of the Central Committee of the All Union Communist Party (of Bolsheviks)", 5),
+        mention("frus1946v06", "d486", "t_Politburo1", "Politburo",
+                "the Political Bureau of the Central Committee of the All Union Communist Party (of Bolsheviks)", 1),
+        mention("frus1946v06", "d480", "t_Sov1", "Sov", "Soviet", 1),
+        mention("frus1946v06", "d474", "t_UNO1", "UNO", "United Nations Organization", 1),
+        mention("frus1946v06", "d475", "t_UNO1", "UNO", "United Nations Organization", 1),
+        mention("frus1946v06", "d480", "t_UNO1", "UNO", "United Nations Organization", 1),
+    ]
+
+    /// `frus1969-76v06` d1 and d4's term mentions, as the index stores them: d1 links *Limdis* and *NIE* only in its
+    /// source note and *SNIE* there and in its text; d4 links *CINCPAC* and *COMUSMACV* only in its footnote 3.
+    static let vietnam: [M] = {
+        let v = "frus1969-76v06"
+        return [
+            mention(v, "d1", "t_GVN1", "GVN", "Government of Vietnam", 1),
+            mention(v, "d1", "t_LIMDIS1", "Limdis", "limited distribution", 8),
+            mention(v, "d1", "t_NIE1", "NIE", "National Intelligence Estimate", 8),
+            mention(v, "d1", "t_SNIE1", "SNIE", "Special National Intelligence Estimate", 9),
+            mention(v, "d1", "t_VC1", "VC", "Viet Cong", 1),
+            mention(v, "d4", "t_ARVN1", "ARVN", "Army of the Republic of (South) Vietnam", 1),
+            mention(v, "d4", "t_B521", "B–52", "all weather, intercontinental, strategic heavy bomber", 1),
+            mention(v, "d4", "t_CIA1", "CIA", "Central Intelligence Agency", 5),
+            mention(v, "d4", "t_CINCPAC1", "CINCPAC", "Commander-in-Chief, Pacific", 4),
+            mention(v, "d4", "t_COMUSMACV1", "COMUSMACV", "Commander, U.S. Military Assistance Command, Vietnam", 4),
+            mention(v, "d4", "t_DRV1", "DRV (also DRVN)", "Democratic Republic of Vietnam (North Vietnam)", 1),
+            mention(v, "d4", "t_GVN1", "GVN", "Government of Vietnam", 5),
+            mention(v, "d4", "t_MACV1", "MACV", "Military Assistance Command, Vietnam", 5),
+            mention(v, "d4", "t_NCO1", "NCO", "non-commissioned officer", 1),
+            mention(v, "d4", "t_NIE1", "NIE", "National Intelligence Estimate", 5),
+            mention(v, "d4", "t_NLF1", "NLF", "National Liberation Front", 1),
+            mention(v, "d4", "t_NSC1", "NSC", "National Security Council", 12),
+            mention(v, "d4", "t_NSSM1", "NSSM", "National Security Study Memorandum", 8),
+            mention(v, "d4", "t_NVA1", "NVA (also NVNA)", "North Vietnamese Army", 1),
+            mention(v, "d4", "t_NVN1", "NVN", "North Vietnam", 1),
+            mention(v, "d4", "t_PF1", "PF", "Popular Forces", 1),
+            mention(v, "d4", "t_RVNAF1", "RVNAF", "Republic of Vietnam Armed Forces", 1),
+            mention(v, "d4", "t_SVN1", "SVN", "South Vietnam", 1),
+            mention(v, "d4", "t_VC1", "VC", "Viet Cong", 1),
+        ]
+    }()
+
+    static let enUS = Locale(identifier: "en_US")
+
+    /// The block over `documents` from `source`.
+    static func block(_ documents: [(volumeId: String, documentId: String)],
+                      _ source: TermsBlockSource) async -> CollectionGeneratedBlock {
+        await CollectionGeneratedBlocks.resolve(type: .abbreviations, documents: documents, dataSource: source,
+                                                locale: enUS)
+    }
+
+    /// Each row as its term and its secondary text.
+    static func lines(_ block: CollectionGeneratedBlock) -> [String] {
+        block.rows.map { "\($0.text) — \($0.secondaryText ?? "")" }
+    }
+
+    @Test("The eight telegrams: the design's five rows, in the volume's own words, each its term's place")
+    func theEightTelegrams() async {
+        let block = await Self.block(CollectionCoverageGapTests.telegrams, TermsBlockSource(terms: Self.telegrams))
+        #expect(block.title == "Abbreviations & Terms")
+        #expect(Self.lines(block) == [
+            "AP — Associated Press — Document 477",
+            "Dept — Department (usually the Department of State) — Documents 470, 475, 477, 486",
+            "Politburo — the Political Bureau of the Central Committee of the All Union Communist Party (of Bolsheviks) — Documents 473, 474, 486",
+            "Sov — Soviet — Document 480",
+            "UNO — United Nations Organization — Documents 474, 475, 480",
+        ], "\(Self.lines(block))")
+        #expect(block.rows.map(\.linkTargets) == ["t_AP1", "t_Dept1", "t_Politburo1", "t_Sov1", "t_UNO1"].map {
+            [CollectionLinkTarget(kind: .term, volumeId: "frus1946v06", ref: $0)]
+        })
+        #expect(block.coverageLine == nil)
+    }
+
+    @Test("A term linked only where the collection does not print is left out, and the line says how many and where")
+    func whatPrints() async {
+        let documents: [(volumeId: String, documentId: String)] = [("frus1969-76v06", "d1"), ("frus1969-76v06", "d4")]
+        // Full text with everything: every term (the default, a document the source says nothing of).
+        let everything = await Self.block(documents, TermsBlockSource(terms: Self.vietnam))
+        #expect(everything.rows.count == 21)
+        #expect(everything.coverageLine == nil)
+        // Footnotes off, the source note on, as Full text with your annotations: d4's footnote 3 does not print.
+        let annotated: TermMentionParts = [.text, .heading, .sourceNote]
+        let noFootnotes = await Self.block(documents, TermsBlockSource(
+            terms: Self.vietnam, printed: ["frus1969-76v06/d1": annotated, "frus1969-76v06/d4": annotated]))
+        #expect(noFootnotes.rows.count == 19)
+        #expect(!noFootnotes.rows.contains { ["CINCPAC", "COMUSMACV"].contains($0.text) })
+        // NSC is linked in d4's footnotes and its source note, which prints.
+        #expect(noFootnotes.rows.contains { $0.text == "NSC" })
+        #expect(noFootnotes.coverageLine
+                == "2 terms are not listed: the documents link them only in the footnotes, which this collection does not print.")
+        // Citations with source notes: the source note alone prints.
+        let sourceOnly = await Self.block(documents, TermsBlockSource(
+            terms: Self.vietnam, printed: ["frus1969-76v06/d1": .sourceNote, "frus1969-76v06/d4": .sourceNote]))
+        #expect(sourceOnly.rows.map(\.text) == ["Limdis", "NIE", "NSC", "NSSM", "SNIE"])
+        // NIE is d1's, from its source note; d4 links it in its text and footnotes, which do not print.
+        #expect(sourceOnly.rows[1].secondaryText == "National Intelligence Estimate — Document 1")
+        #expect(sourceOnly.coverageLine
+                == "16 terms are not listed: the documents link them only in the text and the footnotes, which this collection does not print.")
+        // Summaries, under the citation: nothing of the volume's prints, and the line stands for the empty row.
+        let nothing = await Self.block(documents, TermsBlockSource(
+            terms: Self.vietnam, printed: ["frus1969-76v06/d1": [], "frus1969-76v06/d4": []]))
+        #expect(nothing.rows.isEmpty)
+        #expect(nothing.coverageLine
+                == "21 terms are not listed: the documents link them only in the text, the footnotes and the source notes, which this collection does not print.")
+    }
+
+    @Test("One term left out reads in the singular, and a row the index wrote with no part is listed")
+    func oneLeftOut() async {
+        let documents: [(volumeId: String, documentId: String)] = [("v", "d1")]
+        let one = await Self.block(documents, TermsBlockSource(
+            terms: [Self.mention("v", "d1", "t_A1", "A", "Alpha", 4), Self.mention("v", "d1", "t_B1", "B", "Beta", 0)],
+            printed: ["v/d1": [.text, .heading]]))
+        #expect(Self.lines(one) == ["B — Beta — Document 1"])
+        #expect(one.coverageLine
+                == "1 term is not listed: the documents link it only in the footnotes, which this collection does not print.")
+    }
+
+    @Test("A term the editors name only on @ana is not listed, and the line says what it counts as (J40)")
+    func namedOnAna() async {
+        let documents: [(volumeId: String, documentId: String)] = [("frus1981-88v16", "d1"), ("frus1981-88v16", "d2")]
+        let block = await Self.block(documents, TermsBlockSource(terms: [
+            Self.mention("frus1981-88v16", "d1", "t_NSC_1", "NSC", "National Security Council", 16),
+            Self.mention("frus1981-88v16", "d2", "t_NSC_1", "NSC", "National Security Council", 16),
+            Self.mention("frus1981-88v16", "d2", "t_SDI_1", "SDI", "Strategic Defense Initiative", 16),
+        ]))
+        #expect(block.rows.isEmpty, "the line stands for Nothing to list")
+        #expect(block.coverageLine
+                == "2 terms are not listed: the editors name them only in the list below each document, which no export prints.")
+        // Beside a term linked only in a footnote the collection leaves out: a sentence for each.
+        let both = await Self.block(documents + [("v", "d9")], TermsBlockSource(
+            terms: [Self.mention("frus1981-88v16", "d1", "t_NSC_1", "NSC", "National Security Council", 16),
+                    Self.mention("v", "d9", "t_A1", "A", "Alpha", 4)],
+            printed: ["v/d9": [.text, .heading]]))
+        #expect(both.coverageLine == "1 term is not listed: the documents link it only in the footnotes, which this collection "
+                + "does not print. 1 term is not listed: the editors name it only in the list below its document, which no "
+                + "export prints.")
+    }
+
+    @Test("Two meanings in one volume are two rows; across volumes a row names its volume beside the definition (J5)")
+    func twoMeanings() async {
+        // frus1946v11's BA: t_BA1 Buenos Aires (d201, d485) and t_BA2 the Division of Brazilian Affairs (d41, d114 of 11).
+        let v = "frus1946v11"
+        let ba = await Self.block([(v, "d41"), (v, "d114"), (v, "d201"), (v, "d485")], TermsBlockSource(terms: [
+            Self.mention(v, "d201", "t_BA1", "BA", "Buenos Aires", 1),
+            Self.mention(v, "d485", "t_BA1", "BA", "Buenos Aires", 1),
+            Self.mention(v, "d41", "t_BA2", "BA", "Division of Brazilian Affairs, Department of State", 1),
+            Self.mention(v, "d114", "t_BA2", "BA", "Division of Brazilian Affairs, Department of State", 1),
+        ]))
+        #expect(Self.lines(ba) == ["BA — Buenos Aires — Documents 201, 485",
+                                   "BA — Division of Brazilian Affairs, Department of State — Documents 41, 114"])
+        #expect(ba.rows.map { $0.linkTargets.map(\.ref) } == [["t_BA1"], ["t_BA2"]])
+        // t_ADA1 is the Atomic Development Authority in frus1946v01 and an Area Division in frus1948v09.
+        let ada = await Self.block([("frus1948v09", "d20"), ("frus1946v01", "d10")], TermsBlockSource(terms: [
+            Self.mention("frus1948v09", "d20", "t_ADA1", "ADA", "Area Division", 1),
+            Self.mention("frus1946v01", "d10", "t_ADA1", "ADA", "Atomic Development Authority", 1),
+        ]))
+        #expect(Self.lines(ada) == ["ADA — Atomic Development Authority (Vol frus1946v01) — Document 10",
+                                    "ADA — Area Division (Vol frus1948v09) — Document 20"], "\(Self.lines(ada))")
+        let places = CollectionItemHTMLRenderer.placesOnPage(in: [.generated(ada)])
+        #expect(places.terms == ["frus1946v01": ["t_ADA1": "term-frus1946v01-t-ADA1"],
+                                 "frus1948v09": ["t_ADA1": "term-frus1948v09-t-ADA1"]])
+    }
+
+    @Test("An entry that lists two spellings is two rows, each its own id (decision 189)")
+    func twoSpellings() async {
+        let v = "frus1917-72PubDipv08"
+        let block = await Self.block([(v, "d1"), (v, "d2")], TermsBlockSource(terms: [
+            Self.mention(v, "d1", "t_HAD_1", "HAD", "Henry A. Dunlap", 1),
+            Self.mention(v, "d2", "t_HD_1", "HD", "Henry A. Dunlap", 1),
+        ]))
+        #expect(Self.lines(block) == ["HAD — Henry A. Dunlap — Document 1", "HD — Henry A. Dunlap — Document 2"])
+        #expect(block.rows.map { $0.linkTargets.map(\.ref) } == [["t_HAD_1"], ["t_HD_1"]])
+    }
+
+    @Test("Its line of coverage: the shipped file says which of the collection's volumes link abbreviations")
+    func coverage() async throws {
+        let annotations = try CoverageFixtures.shippedAnnotations()
+        let none = try #require(annotations.volumes.filter { $0.value.count(.abbreviations) == 0 }.keys.sorted().first,
+                                "every volume links an abbreviation")
+        let block = await Self.block(CollectionCoverageGapTests.telegrams + [(none, "d1")],
+                                     TermsBlockSource(terms: Self.telegrams, volumeAnnotations: annotations))
+        #expect(block.rows.count == 5)
+        #expect(block.coverageLine
+                == "The editors linked abbreviations in 1 of this collection’s 2 volumes, and only that volume’s terms are listed.")
+    }
+
+    @Test("What a document's settings print, by the plan's rule")
+    func theRule() {
+        typealias P = CollectionDocumentPlan
+        #expect(P.printedParts(bodyDepth: .full, opening: .citation, includesFootnotes: true, includesSourceNote: false)
+                == [.text, .heading, .footnote, .sourceNote])
+        #expect(P.printedParts(bodyDepth: .full, opening: .citation, includesFootnotes: false, includesSourceNote: true)
+                == [.text, .heading, .sourceNote])
+        #expect(P.printedParts(bodyDepth: .full, opening: .title, includesFootnotes: false, includesSourceNote: false)
+                == [.text, .heading])
+        // The text does not print: the volume's heading prints as a line under a title, or where it leads.
+        #expect(P.printedParts(bodyDepth: .summaryOnly, opening: .citation, includesFootnotes: true, includesSourceNote: false)
+                == [])
+        #expect(P.printedParts(bodyDepth: .summaryOnly, opening: .title, includesFootnotes: true, includesSourceNote: false)
+                == [.heading])
+        #expect(P.printedParts(bodyDepth: .index, opening: .volumeHeading, includesFootnotes: false, includesSourceNote: true)
+                == [.heading, .sourceNote])
+        #expect(!TermMentionParts.printedInFull.contains(.annotation))
+    }
+
+    @Test("Through the assembly: each document's parts follow the cascade, and a document entered twice prints both")
+    func theCascade() {
+        func entry(_ document: String, _ order: Int, kind: CollectionEntryKind = .document, depth: String? = nil,
+                   footnotes: Bool? = nil, title: String? = nil) -> CollectionEntryExport {
+            CollectionEntryExport(id: UUID(), documentId: kind == .document ? document : "",
+                                  volumeId: kind == .document ? "v" : "", sortOrder: order, selectedNoteIds: [],
+                                  kind: kind.rawValue, level: 1, text: kind == .heading ? "Part" : nil,
+                                  titleOverride: title, bodyDepthOverride: depth, includeFootnotesOverride: footnotes)
+        }
+        let entries = [
+            entry("d1", 0),
+            entry("d2", 1, depth: CollectionBodyDepth.summaryOnly.rawValue),
+            entry("d3", 2, depth: CollectionBodyDepth.index.rawValue, title: "A title of the author's"),
+            entry("", 3, kind: .heading, footnotes: false),
+            entry("d4", 4),
+            entry("d5", 5, depth: CollectionBodyDepth.index.rawValue),
+            entry("d5", 6),
+        ]
+        let collection = CollectionExport(id: UUID(), name: "Cascade", projectIds: [], entries: entries,
+                                          defaultBodyDepth: "full", includeFootnotes: true, includeSourceNote: false)
+        let parts = CollectionContentAssembly.printedParts(
+            over: entries.map { CollectionContentAssembly.Entry($0, proseParagraphs: nil) },
+            collection: collection, options: CollectionExportOptions(composing: collection))
+        #expect(parts["v/d1"] == [.text, .heading, .footnote, .sourceNote])
+        #expect(parts["v/d2"] == [])
+        #expect(parts["v/d3"] == [.heading])
+        #expect(parts["v/d4"] == [.text, .heading], "the section's footnotes, off")
+        #expect(parts["v/d5"] == [.text, .heading], "entered twice: at index depth and in full, under the section")
+    }
+
+    @Test("Each term's link leads to its row; a block placed twice gives its second copy's rows their own anchors")
+    func thePage() async throws {
+        let model = try await ListShapeFixtures.renderModel(TermsFixtures.d475)
+        let doc = CollectionExportDocument(documentId: "d475", volumeId: "frus1946v06", sortOrder: 0, title: "d475",
+                                           bodyText: buildFlatText(from: model), renderModel: model, header: "", dateline: nil)
+        let block = await Self.block([("frus1946v06", "d475")], TermsBlockSource(terms: Self.telegrams))
+        let html = CollectionItemHTMLRenderer().pageHTML(metadata: CollectionExportMetadata(name: "d475", note: nil),
+                                                          items: [.document(doc), .generated(block), .generated(block)])
+        typealias G = AbbreviationsTermsGapTests
+        let first = try #require(G.rows(ofBlock: "abbreviations", in: html))
+        #expect(first.map(\.id) == ["term-frus1946v06-t-Dept1", "term-frus1946v06-t-UNO1"])
+        let copies = html.matches(of: /<li class="generated-row" id="([^"]*)">/).map { String($0.output.1) }
+        #expect(copies == ["term-frus1946v06-t-Dept1", "term-frus1946v06-t-UNO1",
+                           "term-frus1946v06-t-Dept1_2", "term-frus1946v06-t-UNO1_2"])
+        #expect(G.links(ofClass: "gloss", in: html).map(\.href)
+                == ["#term-frus1946v06-t-Dept1", "#term-frus1946v06-t-Dept1", "#term-frus1946v06-t-UNO1"])
+        // Every id on the page is one place.
+        let ids = html.matches(of: #/ id="([^"]*)"/#).map { String($0.output.1) }
+        #expect(Set(ids).count == ids.count, "\(ids)")
+        // A document from a volume the page lists no term of keeps its terms as text.
+        let other = CollectionExportDocument(documentId: "d475", volumeId: "frus1946v07", sortOrder: 1, title: "d475",
+                                             bodyText: buildFlatText(from: model), renderModel: model, header: "", dateline: nil)
+        let elsewhere = CollectionItemHTMLRenderer().pageHTML(metadata: CollectionExportMetadata(name: "x", note: nil),
+                                                               items: [.document(other), .generated(block)])
+        #expect(G.links(ofClass: "gloss", in: elsewhere).isEmpty)
+    }
+
+    @Test("A name links to its Persons Index row, by any id its identity's mentions name; below the threshold it is text")
+    func persons() async throws {
+        let mentions = (1...4).map { n in
+            CollectionGeneratedBlocks.PersonMention(identityKey: "r1", name: "Bundy, McGeorge", description: nil, role: nil,
+                                                    volumeId: n == 4 ? "frus1964-68v01" : "frus1961-63v11",
+                                                    documentId: "d\(n)", ref: n == 4 ? "p_BMG2" : "p_BMG1")
+        } + [CollectionGeneratedBlocks.PersonMention(identityKey: "r2", name: "Gavin, James M.", description: nil, role: nil,
+                                                     volumeId: "frus1961-63v11", documentId: "d1", ref: "p_GJ1")]
+        let documents: [(volumeId: String, documentId: String)] = (1...4).map {
+            ($0 == 4 ? "frus1964-68v01" : "frus1961-63v11", "d\($0)")
+        }
+        let index = await CollectionGeneratedBlocks.resolve(type: .personsIndex, documents: documents,
+                                                            dataSource: TermsBlockSource(mentions: mentions))
+        // Four documents: a person named in one (Gavin) is below the threshold of two, and has no row.
+        #expect(index.rows.map(\.text) == ["Bundy, McGeorge"])
+        #expect(index.rows[0].linkTargets == [CollectionLinkTarget(kind: .person, volumeId: "frus1961-63v11", ref: "p_BMG1"),
+                                              CollectionLinkTarget(kind: .person, volumeId: "frus1964-68v01", ref: "p_BMG2")])
+        let places = CollectionItemHTMLRenderer.placesOnPage(in: [.generated(index)])
+        #expect(places.persons == ["frus1961-63v11": ["p_BMG1": "person-frus1961-63v11-p-BMG1"],
+                                   "frus1964-68v01": ["p_BMG2": "person-frus1961-63v11-p-BMG1"]])
+        #expect(places.links(inVolume: "frus1961-63v11")
+                == .page(terms: [:], persons: ["p_BMG1": "person-frus1961-63v11-p-BMG1"]))
+    }
+
+    @Test("The page's rules for a link it writes as text: a reference inside still links, and an item of it holds no link alone")
+    func linksTheyHold() async throws {
+        let reference = FRUSRenderNode.crossRefLink(target: "d2", volumeId: nil, broken: nil, citing: nil,
+                                                    children: [.plainText("Document 2")])
+        let page = FRUSRenderNodeHTMLSerializer.ReferenceLinks.page(terms: ["t_A1": "term-v-t-A1"], persons: [:])
+        // A name the page has no row for is its text, the reference inside it a link; the reader's card is a link.
+        let bare = FRUSRenderNode.persNameLink(ref: "p_X1", children: [.plainText("Kennan")], person: nil)
+        #expect(FRUSRenderNodeHTMLSerializer.givesWayToInnerLink(bare, links: page))
+        #expect(!FRUSRenderNodeHTMLSerializer.givesWayToInnerLink(bare, links: .reader))
+        let name = FRUSRenderNode.persNameLink(ref: "p_X1", children: [.plainText("See "), reference], person: nil)
+        #expect(FRUSRenderNodeHTMLSerializer.givesWayToInnerLink(name, links: page))
+        // A term with a row is a card, which gives way to a working reference, as the reader's does.
+        let term = FRUSRenderNode.glossLink(ref: "t_A1", children: [reference], entry: nil)
+        #expect(FRUSRenderNodeHTMLSerializer.givesWayToInnerLink(term, links: page))
+        let plain = FRUSRenderNode.glossLink(ref: "t_A1", children: [.plainText("A")], entry: nil)
+        #expect(!FRUSRenderNodeHTMLSerializer.givesWayToInnerLink(plain, links: page))
+        // A list item of an untagged name alone holds a link in the reader and none on the page.
+        let item = ListItemEntry(lead: [], children: [.persNameLink(ref: nil, children: [.plainText("Kennan")], person: nil)])
+        #expect(FRUSRenderNodeHTMLSerializer.holdsLinksAlone(item))
+        #expect(FRUSRenderNodeHTMLSerializer.holdsOnlyLinks(item, links: .reader))
+        #expect(!FRUSRenderNodeHTMLSerializer.holdsOnlyLinks(item, links: page))
+        // The reader writes what it wrote.
+        let model = try await ListShapeFixtures.renderModel(TermsFixtures.d475)
+        let reader = FRUSRenderNodeHTMLSerializer().serialize(model)
+        #expect(reader.contains("<a class=\"gloss\" href=\"frusexplorer://gloss/t_Dept1\">Dept</a>"))
+        #expect(reader.contains("<a class=\"pers-name\" href=\"#\"><em>Kennan</em></a>"))
+    }
+
+    @Test("The store reads each document's linked terms at once, and the people's mentions with their ids")
+    func theStore() async throws {
+        try await withResolutionDirectory { dir in
+            let store = try TermsFixtures.store(in: dir)
+            let linked = try await store.termsLinked(inDocuments: [("frus1946v06", "d475"), ("frus1946v06", "d470")])
+            #expect(Array(linked.keys) == ["frus1946v06/d475"])
+            #expect(linked["frus1946v06/d475"]?.map(\.entry.ref) == ["t_Dept1", "t_UNO1"])
+            #expect(linked["frus1946v06/d475"]?.map(\.parts) == [.text, .text])
+            let one = try await store.termsLinked(inDocument: "d475", volumeId: "frus1946v06")
+            #expect(one.map(\.entry.term) == ["Dept", "UNO"])
+            let refs = try await store.rollupMentionsWithRefs(forDocuments: [("frus1961-63v11", "d8")])
+            #expect(refs.map(\.personRef) == ["p_BMG1"])
+            let plain = try await store.rollupMentions(forDocuments: [("frus1961-63v11", "d8")])
+            #expect(plain.map(\.personRef) == [nil])
+            #expect(plain.map(\.canonicalName) == ["Bundy, McGeorge"])
+        }
+    }
+
+    @Test("Its title is a label of the collection's own, and its source is the volumes' text")
+    func wordingAndSources() async {
+        #expect(CollectionWording.Label.abbreviations.appWord == "Abbreviations & Terms")
+        #expect(CollectionWording.Label.abbreviations.blockType == .abbreviations)
+        let block = await Self.block(CollectionCoverageGapTests.telegrams, TermsBlockSource(terms: Self.telegrams))
+        #expect([CollectionExportItem.generated(block)].provenanceSources == [.frusText])
+        var options = CollectionExportOptions()
+        options.wording = CollectionWording(json: CollectionWording.updating(nil, label: .abbreviations, with: "Glossary"))
+        #expect(CollectionContentAssembly.worded(block, options: options).title == "Glossary")
+        #expect(CollectionGeneratedBlockType.abbreviations.systemImage == "character.book.closed")
+        #expect(CollectionGeneratedBlockType.abbreviations.defaultPosition == .backMatter)
+    }
+}
+
+/// A blocks' data source for L52's suites: the term mentions and person mentions given, each document's printed parts
+/// where given, a citation that names the volume and the id, and a volume's short form "Vol" and its id.
+@MainActor
+struct TermsBlockSource: CollectionGeneratedBlockDataSource {
+    var terms: [CollectionGeneratedBlocks.TermMention] = []
+    var printed: [String: TermMentionParts] = [:]
+    var mentions: [CollectionGeneratedBlocks.PersonMention] = []
+    var volumeAnnotations: VolumeAnnotationsIndex?
+
+    func citation(volumeId: String, documentId: String, printedNumber: String?) -> String {
+        "\(volumeId)/\(documentId)"
+    }
+
+    func shortVolumeCitation(volumeId: String) -> String { "Vol \(volumeId)" }
+
+    func documentNumbers(for documents: [(volumeId: String, documentId: String)]) async -> [String: String] { [:] }
+
+    func linkedTerms(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.TermMention] {
+        let keys = Set(documents.map { "\($0.volumeId)/\($0.documentId)" })
+        return terms.filter { keys.contains("\($0.volumeId)/\($0.documentId)") }
+    }
+
+    func printedParts(for documents: [(volumeId: String, documentId: String)]) -> [String: TermMentionParts] { printed }
+
+    func dateMetadata(for documents: [(volumeId: String, documentId: String)]) async
+        -> [String: DocumentDateMetadata] { [:] }
+    func documentSources(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.SourceRecord] { [] }
+    func archivalResolution(recordGroup: String?, lotFile: String?) -> CollectionGeneratedBlocks.ArchivalLink? { nil }
+
+    func personMentions(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.PersonMention] {
+        let keys = Set(documents.map { "\($0.volumeId)/\($0.documentId)" })
+        return mentions.filter { keys.contains("\($0.volumeId)/\($0.documentId)") }
+    }
+
+    func tagRecords() async -> [CollectionGeneratedBlocks.TagRecord] { [] }
 }

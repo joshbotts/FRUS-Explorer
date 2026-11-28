@@ -129,6 +129,12 @@ import Foundation
 ///          marks each line of a document's plan with its role and its name (`data-part`, `data-part-name`), the
 ///          text's elements in one element of their own, for *Show Parts*; a part is marked, never made a control.
 ///          An export never sets it, so its page is unchanged to the byte
+///   1.22 — L52 (decisions 174 and 202): a term's and a person's links lead to their rows on the page. A row of
+///          *Abbreviations & Terms* or the Persons Index that something links to carries an anchor, made from its
+///          volume and the editors' id (`placesOnPage(in:)`), and a document's text writes each link to the row the page
+///          gives its id, or as its text where the page has none, as a name the editors did not tag always is
+///          (`FRUSRenderNodeHTMLSerializer.ReferenceLinks.page`). Until L52 each was a `frusexplorer://` link that a
+///          browser cannot follow, and an untagged name a link to `#`
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -209,13 +215,18 @@ public struct CollectionItemHTMLRenderer {
     }
 
     /// Renders one item of an export's plan: a document as its plan's lines, at the level its section
-    /// gives it (L34), under `anchor`, its entry's place on the page (L36, #2004).
+    /// gives it (L34), under `anchor`, its entry's place on the page (L36, #2004), with the page's rows that its
+    /// terms and persons link to (L52).
     ///
     /// - Parameters:
     ///   - planned: The item and its plan.
     ///   - anchor: A document's anchor on the page (`anchorIds(forDocuments:)`); `nil` for its first entry's.
+    ///   - places: The page's rows that links lead to (`placesOnPage(in:)`); none by default, so a term and a person
+    ///     are plain text, as on a page with no block that lists them.
+    ///   - rowAnchors: For a block, each of its rows' anchors by the row's index; none by default.
     /// - Returns: An HTML fragment string.
-    func itemHTML(_ planned: CollectionExportPlan.Item, anchor: String? = nil) -> String {
+    func itemHTML(_ planned: CollectionExportPlan.Item, anchor: String? = nil, places: PlacesOnPage = PlacesOnPage(),
+                  rowAnchors: [Int: String] = [:]) -> String {
         switch planned.item {
         case .heading(let heading, let level):
             let tag = "h\(Self.clampedLevel(level) + 1)"   // level 1 → h2 (pre-Phase-4), 2 → h3, 3 → h4
@@ -226,10 +237,11 @@ public struct CollectionItemHTMLRenderer {
         case .excerpt(let excerpt):
             return excerptHTML(excerpt)
         case .generated(let block):
-            return generatedBlockHTML(block)
+            return generatedBlockHTML(block, rowAnchors: rowAnchors)
         case .document(let doc):
             guard let plan = planned.document else { return "" }
-            return documentSectionHTML(doc, plan: plan, anchor: anchor ?? Self.anchorId(doc: doc))
+            return documentSectionHTML(doc, plan: plan, anchor: anchor ?? Self.anchorId(doc: doc),
+                                       links: places.links(inVolume: doc.volumeId))
         }
     }
 
@@ -242,9 +254,13 @@ public struct CollectionItemHTMLRenderer {
     /// secondary style (`generated-secondary`), so the stylesheet, and every page pinned
     /// without one, is unchanged; a block whose line stands for its only row prints no list.
     ///
-    /// - Parameter block: The pre-resolved block payload.
+    /// A row that links in the documents lead to (L52) carries its anchor as its `id`.
+    ///
+    /// - Parameters:
+    ///   - block: The pre-resolved block payload.
+    ///   - rowAnchors: Each row's anchor by its index, for the rows that links lead to.
     /// - Returns: The `<section class="generated-block …">…</section>` HTML fragment.
-    private func generatedBlockHTML(_ block: CollectionGeneratedBlock) -> String {
+    private func generatedBlockHTML(_ block: CollectionGeneratedBlock, rowAnchors: [Int: String] = [:]) -> String {
         var body = ""
         body += "<section class=\"generated-block generated-\(block.type.rawValue)\">\n"
         body += "  <h2 class=\"generated-title\">\(markdownItalics(escaped(block.title)))</h2>\n"
@@ -256,9 +272,10 @@ public struct CollectionItemHTMLRenderer {
             return body
         }
         body += "  <ul class=\"generated-rows\">\n"
-        for row in block.rows {
+        for (index, row) in block.rows.enumerated() {
             let indentClass = row.indentLevel > 0 ? " indent-\(min(row.indentLevel, 4))" : ""
-            body += "    <li class=\"generated-row\(indentClass)\">"
+            let id = rowAnchors[index].map { " id=\"\(escaped($0))\"" } ?? ""
+            body += "    <li class=\"generated-row\(indentClass)\"\(id)>"
             if let url = row.url, !url.isEmpty {
                 body += "<a href=\"\(escaped(url))\" target=\"_blank\" rel=\"noopener noreferrer\">"
                 body += markdownItalics(escaped(row.text))
@@ -346,9 +363,10 @@ public struct CollectionItemHTMLRenderer {
     ///   - doc: The pre-resolved document payload.
     ///   - plan: The document's plan.
     ///   - anchor: The section's id, its entry's own (#2004), which also scopes the ids of its notes.
+    ///   - links: Where its text's term and person links lead: its volume's rows on the page (L52).
     /// - Returns: The document's `<section id="doc-…">…</section>` HTML fragment.
     private func documentSectionHTML(_ doc: CollectionExportDocument, plan: CollectionDocumentPlan,
-                                     anchor: String) -> String {
+                                     anchor: String, links: FRUSRenderNodeHTMLSerializer.ReferenceLinks) -> String {
         var body = ""
         // Where the volume's heading leads, the region carries the citation's number, which a reader
         // moving by landmarks hears where the headings repeat (J16).
@@ -417,11 +435,13 @@ public struct CollectionItemHTMLRenderer {
                     // within one, so each document's ids are scoped by its anchor, its entry's own since
                     // #2004. #1516: a figure's image is embedded in the page, from the device's figure store.
                     let images = figureImages
+                    // L52: a term and a person lead to their rows on the page, or are plain text.
                     body += FRUSRenderNodeHTMLSerializer(
                         idScope: "\(anchor)-",
                         figureImages: .embedded(load: { images.data(for: $0) }),
                         headings: .init(document: drawing.headingLevel, attachment: drawing.attachmentHeadingLevel,
-                                        notes: drawing.notesHeadingLevel, label: drawing.headingLabel)
+                                        notes: drawing.notesHeadingLevel, label: drawing.headingLabel),
+                        links: links
                     ).serialize(
                         model,
                         footnotes: drawing.footnotes,
@@ -736,19 +756,21 @@ public struct CollectionItemHTMLRenderer {
         let plan = CollectionExportPlan(items: items, options: options, forPreview: isPreviewConfigured)
         // Each document's entry is a place of its own (#2004): one numbering for its row and its section.
         let anchors = Self.anchorIds(forDocuments: items.documents)
+        // L52: the rows a term's or a person's link leads to, read before anything is drawn.
+        let places = Self.placesOnPage(in: items)
 
         // Table of contents — label style controlled by options.tocStyle.
         body += tableOfContentsHTML(rows: plan.contents, anchors: anchors)
 
         // Body items — documents render as sections; headings and prose interleave in order.
         var documents = 0
-        for planned in plan.items {
+        for (index, planned) in plan.items.enumerated() {
             var anchor: String?
             if case .document = planned.item, anchors.indices.contains(documents) {
                 anchor = anchors[documents]
                 documents += 1
             }
-            body += itemHTML(planned, anchor: anchor)
+            body += itemHTML(planned, anchor: anchor, places: places, rowAnchors: places.rowAnchors[index] ?? [:])
         }
 
         // Method appendix (M-2) — the project's query log, opt-in only. Placed before the
@@ -937,6 +959,67 @@ public struct CollectionItemHTMLRenderer {
             entered[anchor] = copy
             return copy == 1 ? anchor : "\(anchor)_\(copy)"
         }
+    }
+
+    /// The rows on a page that a document's links lead to (L52; decisions 174 and 202), and each row's anchor.
+    public struct PlacesOnPage: Sendable, Equatable {
+        /// Each block's rows' anchors, by the block's index among the page's items, then by the row's index.
+        public var rowAnchors: [Int: [Int: String]] = [:]
+        /// The anchor a term's link leads to, by the link's volume, then by the editors' id.
+        public var terms: [String: [String: String]] = [:]
+        /// The anchor a person's link leads to, by the link's volume, then by the editors' id.
+        public var persons: [String: [String: String]] = [:]
+
+        /// No row: a term and a person are plain text.
+        public init() {}
+
+        /// The links of a document of `volumeId`, which lead to its volume's rows.
+        public func links(inVolume volumeId: String) -> FRUSRenderNodeHTMLSerializer.ReferenceLinks {
+            .page(terms: terms[volumeId] ?? [:], persons: persons[volumeId] ?? [:])
+        }
+    }
+
+    /// The rows of `items` that a term's or a person's link leads to (L52), each with an anchor, and the anchor each term
+    /// and person leads to: a row of *Abbreviations & Terms* or the Persons Index whose `linkTargets` name them.
+    ///
+    /// **An anchor is made from what the row is,** its first target's kind, volume and editors' id, as a document's is
+    /// made from its volume and id (`anchorId(volumeId:documentId:)`): `term-frus1946v06-t-Dept1`, `person-frus1961-63v11-
+    /// p-BMG1`. One abbreviation that means two things is two ids and two anchors (the third review's J5). **A block
+    /// placed twice** has its rows twice: a later copy of an anchor takes `_2`, `_3` …, as a document entered twice does
+    /// (L36), so every id on the page is one place, and a link leads to the first row on the page that names its target.
+    /// Every character of a first anchor outside letters and digits is `-`, so a numbered one is no other row's.
+    ///
+    /// - Parameter items: The page's items, in order.
+    /// - Returns: The places.
+    public static func placesOnPage(in items: [CollectionExportItem]) -> PlacesOnPage {
+        var places = PlacesOnPage()
+        var entered: [String: Int] = [:]
+        for (index, item) in items.enumerated() {
+            guard case .generated(let block) = item else { continue }
+            for (rowIndex, row) in block.rows.enumerated() {
+                guard let first = row.linkTargets.first else { continue }
+                let base = "\(first.kind.rawValue)-\(first.volumeId)-\(first.ref)"
+                    .components(separatedBy: CharacterSet.alphanumerics.inverted)
+                    .joined(separator: "-")
+                let copy = (entered[base] ?? 0) + 1
+                entered[base] = copy
+                let anchor = copy == 1 ? base : "\(base)_\(copy)"
+                places.rowAnchors[index, default: [:]][rowIndex] = anchor
+                for target in row.linkTargets {
+                    switch target.kind {
+                    case .term:
+                        if places.terms[target.volumeId]?[target.ref] == nil {
+                            places.terms[target.volumeId, default: [:]][target.ref] = anchor
+                        }
+                    case .person:
+                        if places.persons[target.volumeId]?[target.ref] == nil {
+                            places.persons[target.volumeId, default: [:]][target.ref] = anchor
+                        }
+                    }
+                }
+            }
+        }
+        return places
     }
 
     // MARK: - Embedded CSS (Session 146)
