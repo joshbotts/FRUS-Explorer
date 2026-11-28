@@ -202,13 +202,20 @@ enum UITestScopeSeeder {
 /// summary not stored; a research note and a highlight that print; and the word cloud on. Launched with
 /// `FRUS_UI_TEST_APPLE_INTELLIGENCE=notEnabled`, the sheet also says what this device lacks.
 ///
+/// ## The coverage collection
+/// With the value ``coverageValue`` the seed also writes ``coverageCollectionName`` (L50): Run 1's collection of Wave 6
+/// prep, the eight telegrams of `frus1946v06` (documents 470, 473 to 477, 480 and 486) with a Persons Index and a Sources
+/// & Archives block, for `CollectionCoverageLineTests`. The volume's editors tagged no one, so the Persons Index's tick
+/// and its row in the outline carry the line of coverage, which reads the bundled annotations file and no index.
+///
 /// ## Contract — the other seeders' own
-/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_PROJECT` is `1` or ``exportValue``. Runs at the top of the boot path,
-/// beside ``UITestScopeSeeder``, for the reason given at that call site.
+/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_PROJECT` is `1`, ``exportValue`` or ``coverageValue``. Runs at the top
+/// of the boot path, beside ``UITestScopeSeeder``, for the reason given at that call site.
 ///
 /// Version history:
 ///   1.0 — #1457: initial implementation
 ///   1.1 — L35: ``exportValue`` and the export collection
+///   1.2 — L50: ``coverageValue`` and the coverage collection
 enum UITestProjectSeeder {
 
     /// The launch-environment key a UI test sets to request the seed.
@@ -230,11 +237,17 @@ enum UITestProjectSeeder {
     /// The export collection's name.
     static let exportCollectionName = "UI Test Export Collection"
 
+    /// The value that also asks for the coverage collection (L50).
+    static let coverageValue = "coverage"
+
+    /// The coverage collection's name.
+    static let coverageCollectionName = "UI Test Coverage Collection"
+
     /// Seeds the project and the collection if requested, once per store, and the export collection when asked.
     @MainActor
     static func seedIfRequested(context: ModelContext) {
         let value = ProcessInfo.processInfo.environment[environmentKey]
-        guard value == "1" || value == exportValue,
+        guard value == "1" || value == exportValue || value == coverageValue,
               let projectId = UUID(uuidString: projectIdString) else { return }
         let existing = (try? context.fetchCount(FetchDescriptor<Project>(
             predicate: #Predicate { $0.id == projectId }))) ?? 0
@@ -249,9 +262,33 @@ enum UITestProjectSeeder {
         entry.collection = collection
         context.insert(entry)
         if value == exportValue { seedExportCollection(context: context) }
+        if value == coverageValue { seedCoverageCollection(context: context) }
         try? context.save()
         print("[UITestProjectSeeder] Seeded project \(projectIdString) and one unattached collection"
-              + (value == exportValue ? ", and \"\(exportCollectionName)\"" : ""))
+              + (value == exportValue ? ", and \"\(exportCollectionName)\"" : "")
+              + (value == coverageValue ? ", and \"\(coverageCollectionName)\"" : ""))
+    }
+
+    /// Writes the coverage collection (the type's doc says what it holds and why).
+    @MainActor
+    private static func seedCoverageCollection(context: ModelContext) {
+        let collection = Collection(name: coverageCollectionName)
+        context.insert(collection)
+        let telegrams = ["d470", "d473", "d474", "d475", "d476", "d477", "d480", "d486"]
+        for (position, documentId) in telegrams.enumerated() {
+            let entry = CollectionEntry(collectionId: collection.id, documentId: documentId, volumeId: "frus1946v06",
+                                        sortOrder: position)
+            entry.collection = collection
+            context.insert(entry)
+        }
+        for (offset, type) in [CollectionGeneratedBlockType.personsIndex, .archivalSources].enumerated() {
+            let block = CollectionEntry(collectionId: collection.id, documentId: "", volumeId: "",
+                                        sortOrder: telegrams.count + offset)
+            block.entryKind = .generated
+            block.generatedBlockType = type.rawValue
+            block.collection = collection
+            context.insert(block)
+        }
     }
 
     /// Writes the export collection (the type's doc says what it holds and why).

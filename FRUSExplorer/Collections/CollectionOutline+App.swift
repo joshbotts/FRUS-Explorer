@@ -296,8 +296,32 @@ extension CollectionOutline {
 /// Version history:
 ///   1.0 — L44: initial implementation, from the two editors' `addGeneratedEntry(type:)`, which inserted a block at
 ///          its default position and are now this type's `insert`
+///   1.1 — L50: `coverageLine(for:in:index:)`, the line of coverage under a block's tick and on its row
 @MainActor
 enum CollectionApparatusRows {
+
+    /// The line of coverage (L50; the Collections design's §8.2, A1) under `type`'s tick in step 2 and on its row in the
+    /// outline: what the volumes of `collection`'s documents give the block, read from the bundled annotations file by the
+    /// kit's rule (`CollectionBlockCoverage`), so that a tick says before it is ticked that its block will list nothing,
+    /// or only part. `nil` where there is nothing to say: a block that fills from no layer of the editors', a collection
+    /// whose every volume gives it, one with no document, one whose volume the file does not hold; and a smart collection,
+    /// whose documents come from its saved search, which neither step 2 nor the outline runs. The page's line is the
+    /// resolve's, which also counts a volume the block lists something of.
+    ///
+    /// - Parameters:
+    ///   - type: The block.
+    ///   - collection: The collection, or `nil` for a row that has none.
+    ///   - index: The annotations file; the bundled one unless a test passes its own.
+    /// - Returns: The line, or `nil`.
+    static func coverageLine(for type: CollectionGeneratedBlockType, in collection: Collection?,
+                             index: VolumeAnnotationsIndex? = VolumeAnnotationsStore.shared) -> String? {
+        guard let layer = type.coverageLayer, let collection, collection.savedSearchId == nil else { return nil }
+        // The blocks' own membership: the document rows with both ids (`CollectionContentAssembly.collectionDocumentRefs`).
+        let volumeIds = liveOutline(of: collection)
+            .filter { $0.entryKind == .document && !$0.volumeId.isEmpty && !$0.documentId.isEmpty }
+            .map(\.volumeId)
+        return CollectionBlockCoverage(layer: layer, volumeIds: volumeIds, index: index)?.line()
+    }
 
     /// The block type `entry` is a row of, or `nil` for any other row, a block type this build does not know among them.
     static func blockType(of entry: CollectionEntry) -> CollectionGeneratedBlockType? {
