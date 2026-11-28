@@ -6275,6 +6275,247 @@ struct WordCloudEightTelegramsTests {
     }
 }
 
+// MARK: - TaggedPDFReading (L60)
+
+/// A PDF's tags, title and links as Core Graphics' own parser reads them (`CGPDFDocument`), for the suites that read the
+/// collection PDF's structure (L60): whether the catalog marks the file as tagged, the information dictionary's title,
+/// and the structure tree from `/StructTreeRoot` down, each element with its type, its attributes, the page it names and
+/// its kids in order: the elements under it, the marked content it holds by page and number, and the annotations it
+/// holds by object reference.
+///
+/// Version history:
+///   1.0 — L60: initial implementation
+struct TaggedPDFReading {
+
+    /// One element of the structure tree.
+    final class Element {
+        /// The element's structure type, its `/S`: `Document`, `H2`, `P`, `TD`, `Link`.
+        let type: String
+        /// Its `/Alt`, the standard's key for alternative text.
+        let alternativeText: String?
+        /// Its `/T`.
+        let title: String?
+        /// Its `/Lang`.
+        let language: String?
+        /// The zero-based index of the page its `/Pg` names, or `nil` for none.
+        let page: Int?
+        /// What it holds, in order.
+        fileprivate(set) var kids: [Kid] = []
+
+        init(type: String, alternativeText: String?, title: String?, language: String?, page: Int?) {
+            self.type = type
+            self.alternativeText = alternativeText
+            self.title = title
+            self.language = language
+            self.page = page
+        }
+
+        /// The elements directly under this one, in order.
+        var elements: [Element] { kids.compactMap { if case .element(let element) = $0 { element } else { nil } } }
+        /// This element and every element under it, in the tree's order.
+        var all: [Element] { [self] + elements.flatMap(\.all) }
+        /// The annotations it holds by object reference, by subtype.
+        var annotations: [String] { kids.compactMap { if case .annotation(_, let subtype) = $0 { subtype } else { nil } } }
+        /// The marked content it holds, as page and number.
+        var content: [(page: Int?, mcid: Int)] {
+            kids.compactMap { if case .content(let page, let mcid) = $0 { (page, mcid) } else { nil } }
+        }
+    }
+
+    /// One kid of an element.
+    enum Kid {
+        /// An element under it.
+        case element(Element)
+        /// A marked-content sequence it holds: an MCID on a page.
+        case content(page: Int?, mcid: Int)
+        /// An annotation it holds by object reference, with the annotation's subtype.
+        case annotation(page: Int?, subtype: String)
+    }
+
+    /// Whether the catalog's `/MarkInfo` marks the file as tagged.
+    let isMarked: Bool
+    /// The information dictionary's `/Title`.
+    let title: String?
+    /// The structure tree's top elements, the kids of `/StructTreeRoot`; empty when the file has no tree.
+    let roots: [Element]
+
+    /// The tree's first top element, the document's: `nil` when the file has no tree.
+    var structureTree: Element? { roots.first }
+
+    /// Reads the PDF whose file is `data`, or `nil` when it does not open.
+    init?(data: Data) {
+        guard let provider = CGDataProvider(data: data as CFData), let document = CGPDFDocument(provider),
+              let catalog = document.catalog else { return nil }
+        var pages: [Int: Int] = [:]
+        for number in 0..<document.numberOfPages {
+            if let dictionary = document.page(at: number + 1)?.dictionary { pages[unsafeBitCast(dictionary, to: Int.self)] = number }
+        }
+        var marked = false
+        if let markInfo = Self.dictionary(catalog, "MarkInfo") {
+            var value: CGPDFBoolean = 0
+            marked = CGPDFDictionaryGetBoolean(markInfo, "Marked", &value) && value != 0
+        }
+        isMarked = marked
+        title = document.info.flatMap { Self.string($0, "Title") }
+
+        func page(of dictionary: CGPDFDictionaryRef) -> Int? {
+            Self.dictionary(dictionary, "Pg").flatMap { pages[unsafeBitCast($0, to: Int.self)] }
+        }
+        func kids(_ object: CGPDFObjectRef, page inherited: Int?, into element: Element) {
+            switch CGPDFObjectGetType(object) {
+            case .integer:
+                var mcid: CGPDFInteger = 0
+                if CGPDFObjectGetValue(object, .integer, &mcid) { element.kids.append(.content(page: inherited, mcid: Int(mcid))) }
+            case .array:
+                var array: CGPDFArrayRef?
+                guard CGPDFObjectGetValue(object, .array, &array), let array else { return }
+                for index in 0..<CGPDFArrayGetCount(array) {
+                    var kid: CGPDFObjectRef?
+                    if CGPDFArrayGetObject(array, index, &kid), let kid { kids(kid, page: inherited, into: element) }
+                }
+            case .dictionary:
+                var dictionary: CGPDFDictionaryRef?
+                guard CGPDFObjectGetValue(object, .dictionary, &dictionary), let dictionary else { return }
+                let kidPage = page(of: dictionary) ?? inherited
+                switch Self.name(dictionary, "Type") {
+                case "MCR":
+                    var mcid: CGPDFInteger = 0
+                    if CGPDFDictionaryGetInteger(dictionary, "MCID", &mcid) {
+                        element.kids.append(.content(page: kidPage, mcid: Int(mcid)))
+                    }
+                case "OBJR":
+                    let subtype = Self.dictionary(dictionary, "Obj").flatMap { Self.name($0, "Subtype") } ?? "?"
+                    element.kids.append(.annotation(page: kidPage, subtype: subtype))
+                default:
+                    if let child = read(dictionary, page: kidPage) { element.kids.append(.element(child)) }
+                }
+            default:
+                break
+            }
+        }
+        func read(_ dictionary: CGPDFDictionaryRef, page: Int?) -> Element? {
+            guard let type = Self.name(dictionary, "S") else { return nil }
+            let element = Element(type: type, alternativeText: Self.string(dictionary, "Alt"),
+                                  title: Self.string(dictionary, "T"), language: Self.string(dictionary, "Lang"),
+                                  page: page)
+            var kid: CGPDFObjectRef?
+            if CGPDFDictionaryGetObject(dictionary, "K", &kid), let kid { kids(kid, page: page, into: element) }
+            return element
+        }
+        var top: [Element] = []
+        if let root = Self.dictionary(catalog, "StructTreeRoot") {
+            let holder = Element(type: "StructTreeRoot", alternativeText: nil, title: nil, language: nil, page: nil)
+            var kid: CGPDFObjectRef?
+            if CGPDFDictionaryGetObject(root, "K", &kid), let kid { kids(kid, page: nil, into: holder) }
+            top = holder.elements
+        }
+        roots = top
+    }
+
+    private static func dictionary(_ dictionary: CGPDFDictionaryRef, _ key: String) -> CGPDFDictionaryRef? {
+        var value: CGPDFDictionaryRef?
+        return CGPDFDictionaryGetDictionary(dictionary, key, &value) ? value : nil
+    }
+
+    private static func name(_ dictionary: CGPDFDictionaryRef, _ key: String) -> String? {
+        var value: UnsafePointer<CChar>?
+        guard CGPDFDictionaryGetName(dictionary, key, &value), let value else { return nil }
+        return String(cString: value)
+    }
+
+    private static func string(_ dictionary: CGPDFDictionaryRef, _ key: String) -> String? {
+        var value: CGPDFStringRef?
+        guard CGPDFDictionaryGetString(dictionary, key, &value), let value, let text = CGPDFStringCopyTextString(value) else {
+            return nil
+        }
+        return text as String
+    }
+}
+
+// MARK: - TaggedPDFGapTests (L60)
+
+/// L60, shown first (decision 183): the collection's PDF has no tags, no title and no links (the Collections design's
+/// §3.8 and its candidate 12; the third review's J19).
+///
+/// Written against the code before L60 and run on it: each test exports the plain collection's two telegrams under a
+/// name through the PDF exporter and reads the file back, its catalog, information dictionary and structure tree
+/// through Core Graphics' own parser (`TaggedPDFReading`) and its annotations through PDFKit. Before L60 the catalog
+/// marks nothing and holds no tree, so a screen reader finds no heading; the information dictionary names no title, so a
+/// reader's window shows the file's name; and no page holds an annotation, so a contents row leads nowhere and a
+/// document's address is text.
+///
+/// Version history:
+///   1.0 — L60: initial implementation
+@Suite("L60, shown first: the collection's PDF is tagged, titled and linked")
+@MainActor
+struct TaggedPDFGapTests {
+
+    typealias F = CollectionRenderingFixtures
+
+    /// The collection's name, which the PDF's title should be.
+    private static let name = "The Crisis: A Reader"
+
+    /// The plain collection's PDF under ``name``: its file's bytes, read back by PDFKit and by Core Graphics' parser.
+    private static func export() async throws -> (pdf: PDFDocument, tags: TaggedPDFReading) {
+        let (_, items, options) = try await F.plain()
+        let url = try await PDFCollectionExporter().export(
+            metadata: CollectionExportMetadata(name: name, note: nil, exportDate: F.exportDate), items: items, options: options)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let data = try Data(contentsOf: url)
+        return (try #require(PDFDocument(data: data)), try #require(TaggedPDFReading(data: data)))
+    }
+
+    @Test("The catalog marks the PDF as tagged and holds a structure tree, whose root is the document's, in English")
+    func tagged() async throws {
+        // The tags are written with the structure-tree API of iOS and macOS 27; before 27 the PDF has none.
+        guard #available(iOS 27.0, macOS 27.0, *) else { return }
+        let (_, tags) = try await Self.export()
+        #expect(tags.isMarked, "the catalog does not mark the PDF as tagged")
+        let root = try #require(tags.structureTree, "the PDF holds no structure tree")
+        #expect(root.type == "Document" && root.language == "en",
+                "the tree's root is \(root.type), in \(root.language ?? "no language")")
+    }
+
+    @Test("Its headings are tagged at the plan's levels: the collection's title, and each document's citation and heading")
+    func headings() async throws {
+        guard #available(iOS 27.0, macOS 27.0, *) else { return }
+        let (_, tags) = try await Self.export()
+        let root = try #require(tags.structureTree, "the PDF holds no structure tree, so a screen reader finds no heading")
+        let headings = root.all.map(\.type).filter { $0.hasPrefix("H") && $0.count == 2 }
+        // The cover's title is level 1 and its contents list's heading level 2, as the web page heads them; each
+        // document's citation, which leads it, level 2; the volume's heading inside its text, level 3 (the plan's one
+        // heading rule, J32).
+        #expect(headings == ["H1", "H2", "H2", "H3", "H2", "H3"], "the tree's headings are \(headings)")
+    }
+
+    @Test("Its information dictionary names the collection as its title")
+    func title() async throws {
+        let (pdf, tags) = try await Self.export()
+        #expect(tags.title == Self.name, "the PDF's title is \(tags.title.map { "\"\($0)\"" } ?? "not given")")
+        #expect(pdf.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String == Self.name)
+    }
+
+    @Test("Each contents row links to its document's page, and the first document's address to history.state.gov")
+    func links() async throws {
+        let (pdf, _) = try await Self.export()
+        let contents = try #require(pdf.page(at: 0))
+        let targets = contents.annotations.compactMap { $0.destination?.page.map { pdf.index(for: $0) } }
+        #expect(targets == [1, 2], "the contents rows lead to pages \(targets), where the documents begin on pages 1 and 2")
+        let address = "https://history.state.gov/historicaldocuments/frus1961-63v11/d7"
+        let urls = (pdf.page(at: 1)?.annotations ?? []).compactMap { $0.url?.absoluteString }
+        #expect(urls == [address], "the first document's page links to \(urls)")
+    }
+
+    @Test("Control: the PDF prints each contents row and each document's text, as before")
+    func control() async throws {
+        let (pdf, _) = try await Self.export()
+        #expect(pdf.pageCount == 3, "cover, then a page for each of the two telegrams")
+        let cover = pdf.page(at: 0)?.string ?? ""
+        #expect(cover.contains(Self.name) && cover.contains("1. Telegram From the Embassy in France"), "\(cover)")
+        #expect((pdf.page(at: 1)?.string ?? "").contains("The Ambassador saw the Foreign Minister"))
+        #expect((pdf.page(at: 2)?.string ?? "").contains("The Executive Committee met"))
+    }
+}
 
 // MARK: - CollectionAttachmentTests
 
