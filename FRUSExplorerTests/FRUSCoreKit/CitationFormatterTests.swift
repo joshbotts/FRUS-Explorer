@@ -949,7 +949,9 @@ struct CitationStyleTests {
 struct CitationPunctuationTests {
 
     /// The volume #1392's type case sits beside — its editor list prints "Sanford, Jr., and",
-    /// so a citation from it contains ".," that no rule may touch.
+    /// so a citation from it contains ".," that no rule may touch. Since L54 a Chicago or Turabian note names the
+    /// first of its editors and "et al." (decision 258), whose period no rule may touch either; History at State
+    /// names them all.
     private static let volumeId = "frus1952-54v01p1"
 
     @Test("Every style ends in one period, and exactly that one comes off (#1392)",
@@ -971,7 +973,7 @@ struct CitationPunctuationTests {
                 """)
             #expect(stripped + "." == citation, "exactly one character, the period, comes off")
             #expect(!stripped.hasSuffix("."), "\(style) left a period behind: \(stripped)")
-            #expect(stripped.contains("Sanford, Jr., and"),
+            #expect(stripped.contains(style == .historyAtState ? "Sanford, Jr., and" : "David M. Baehler et al. ("),
                     "the editor list's own punctuation must survive — the rule touches the end only")
             checked += 1
         }
