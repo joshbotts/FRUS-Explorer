@@ -1638,3 +1638,125 @@ struct CollectionFileKeysTests {
         #expect(FRUSCollectionFile.Headnote(summary: edited, authorLine: " Jane Doe ")?.writerName == "Jane Doe")
     }
 }
+
+// MARK: - L50: the line of coverage, shown first
+
+/// The gap L50 fills (the Collections design's §8.2, A1), written against what the blocks had before L50, so that the
+/// same suite fails on L44's tip and passes on L50's (decision 183: a row shows its defect first). Run 1 of Wave 6 prep
+/// read it in 1.0 (1861): a collection of the eight telegrams of `frus1946v06` with a Persons Index printed the one row
+/// *Nothing to list — this collection’s documents provided no entries for this block.*, and nothing on the page said
+/// that the volume's editors tagged no one, which the bundled `volume-annotations-index.json` records.
+///
+/// Each case reads the page as an export prints it (`CollectionItemHTMLRenderer.pageHTML`), over the shipped file and a
+/// data source that lists nothing, so the line is all that can say why a block is empty or short. The sentences are the
+/// owner's (Wave 6 prep, decision 6: "The browser's line, adapted"), and the one-volume form the row's.
+@Suite("L50: the line of coverage, shown first")
+@MainActor
+struct CollectionCoverageGapTests {
+
+    /// The eight telegrams of Run 1: documents 470, 473 to 477, 480 and 486 of `frus1946v06`.
+    static let telegrams: [(volumeId: String, documentId: String)] =
+        ["d470", "d473", "d474", "d475", "d476", "d477", "d480", "d486"].map { (volumeId: "frus1946v06", documentId: $0) }
+
+    /// The page an export prints for `block` alone.
+    private func page(_ block: CollectionGeneratedBlock) -> String {
+        CollectionItemHTMLRenderer(options: CollectionExportOptions())
+            .pageHTML(metadata: CollectionExportMetadata(name: "Coverage", note: nil), items: [.generated(block)])
+    }
+
+    /// `type` resolved over `documents` from a source that lists nothing and carries the shipped file.
+    private func resolved(_ type: CollectionGeneratedBlockType,
+                          _ documents: [(volumeId: String, documentId: String)]) async throws -> CollectionGeneratedBlock {
+        let source = CoverageBlockSource(volumeAnnotations: try CoverageFixtures.shippedAnnotations())
+        return await CollectionGeneratedBlocks.resolve(type: type, documents: documents, dataSource: source)
+    }
+
+    @Test("The file says what the lines say: frus1946v06 and frus1952-54v01p1 tag no person, frus1961-63v11 does")
+    func theFilesFacts() throws {
+        let index = try CoverageFixtures.shippedAnnotations()
+        #expect(try #require(index["frus1946v06"]).count(.people) == 0)
+        #expect(try #require(index["frus1952-54v01p1"]).count(.people) == 0)
+        #expect(try #require(index["frus1961-63v11"]).count(.people) > 0)
+        #expect(try #require(index["frus1898"]).sourceNotes == 0)
+    }
+
+    @Test("Run 1's Persons Index says that its one volume's editors tagged no one")
+    func runOne() async throws {
+        let html = page(try await resolved(.personsIndex, Self.telegrams))
+        #expect(html.contains("The editors did not tag people in this collection’s one volume, so no one is listed."),
+                "\(html)")
+    }
+
+    @Test("Over two volumes that tag no one, the owner's sentence")
+    func noneOfTwo() async throws {
+        let html = page(try await resolved(.personsIndex, Self.telegrams + [("frus1952-54v01p1", "d1")]))
+        #expect(html.contains("The editors tagged people in none of this collection’s volumes, so no one is listed."),
+                "\(html)")
+    }
+
+    @Test("Over a volume that tags people and one that does not, the line says which part is listed")
+    func oneOfTwo() async throws {
+        let html = page(try await resolved(.personsIndex, Self.telegrams + [("frus1961-63v11", "d1")]))
+        #expect(html.contains("The editors tagged people in 1 of this collection’s 2 volumes, and only that volume’s people are listed."),
+                "\(html)")
+    }
+
+    @Test("Sources & Archives over a volume with no source note says so")
+    func noSourceNotes() async throws {
+        let html = page(try await resolved(.archivalSources, [("frus1898", "d1"), ("frus1898", "d2")]))
+        #expect(html.contains("The editors did not write source notes in this collection’s one volume, so no source is listed."),
+                "\(html)")
+    }
+}
+
+/// The shipped `volume-annotations-index.json` for L50's suites: from the repository in the package, from the app's
+/// bundle in Xcode (`VolumeAnnotationsTests.shippedIndex()`'s way).
+enum CoverageFixtures {
+    static func shippedAnnotations() throws -> VolumeAnnotationsIndex {
+        #if SWIFT_PACKAGE
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Resources/volume-annotations-index.json")
+        return try JSONDecoder().decode(VolumeAnnotationsIndex.self, from: Data(contentsOf: url))
+        #else
+        return try #require(VolumeAnnotationsStore.shared, "volume-annotations-index.json must decode from the app bundle")
+        #endif
+    }
+}
+
+/// A blocks' data source that lists nothing (no dates, sources, people or tags) and carries an annotations file: what a
+/// block can say when its documents give it nothing.
+@MainActor
+struct CoverageBlockSource: CollectionGeneratedBlockDataSource {
+    /// The bundled file the line reads (L50).
+    var volumeAnnotations: VolumeAnnotationsIndex?
+    /// Person mentions to list, filtered to the documents asked for.
+    var mentions: [CollectionGeneratedBlocks.PersonMention] = []
+    /// Source records to list, filtered to the documents asked for.
+    var sources: [CollectionGeneratedBlocks.SourceRecord] = []
+
+    func citation(volumeId: String, documentId: String, printedNumber: String?) -> String {
+        "\(volumeId)/\(documentId)"
+    }
+
+    func documentNumbers(for documents: [(volumeId: String, documentId: String)]) async -> [String: String] { [:] }
+
+    func dateMetadata(for documents: [(volumeId: String, documentId: String)]) async
+        -> [String: DocumentDateMetadata] { [:] }
+
+    func documentSources(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.SourceRecord] {
+        let keys = Set(documents.map { "\($0.volumeId)/\($0.documentId)" })
+        return sources.filter { keys.contains("\($0.volumeId)/\($0.documentId)") }
+    }
+
+    func archivalResolution(recordGroup: String?, lotFile: String?) -> CollectionGeneratedBlocks.ArchivalLink? { nil }
+
+    func personMentions(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.PersonMention] {
+        let keys = Set(documents.map { "\($0.volumeId)/\($0.documentId)" })
+        return mentions.filter { keys.contains("\($0.volumeId)/\($0.documentId)") }
+    }
+
+    func tagRecords() async -> [CollectionGeneratedBlocks.TagRecord] { [] }
+}
