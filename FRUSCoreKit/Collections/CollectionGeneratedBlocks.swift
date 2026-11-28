@@ -952,10 +952,10 @@ public enum CollectionGeneratedBlocks {
     /// The year a document's central file was filed in (L54): the file number's own year where it carries one, else the
     /// document's, as Source Explorer's *Filing Period* reads it (`DecimalFileSegment.filingYear`); `nil` for neither.
     private static func filingYear(of record: SourceRecord, date: DocumentDateMetadata?) -> Int? {
-        let parts = date.map { $0.dateISO.prefix(10).split(separator: "-").compactMap { Int($0) } } ?? []
-        let day = parts.count == 3 && (date?.precision ?? .day) == .day
-            ? DecimalFileSegment.DocumentDay(year: parts[0], month: parts[1], day: parts[2]) : nil
-        return DecimalFileSegment.filingYear(for: record.seriesName, documentDay: day, documentYear: parts.first)
+        DecimalFileSegment.filingYear(for: record.seriesName,
+                                      documentDay: DecimalFileSegment.DocumentDay(iso: date?.dateISO,
+                                                                                  precision: date?.precision),
+                                      documentYear: date.flatMap { Int($0.dateISO.prefix(4)) })
     }
 
     /// A central file as Sources & Archives groups it (L54): by its class and the classification it was filed under,
