@@ -1820,6 +1820,361 @@ final class CollectionInspectorOpenDocumentTests: XCTestCase {
     }
 }
 
+// MARK: - CollectionSettingsColumnTests (L59)
+
+/// The iPad's settings column, with pointing there (L59; the Collections design's §8.1, item 13, and §5.3; the third
+/// review's J13, J33 and J34).
+///
+/// ## What it holds
+/// - `testADocumentsSettingsOpenBesideThePage`: on an iPad in landscape, wide enough for the outline, the preview and the
+///   column together, a document's Configure opens its settings in a column beside the other two, which stay in reach,
+///   and the column's Done closes it. Until L59 a document's settings were a sheet over both columns.
+/// - `testATapOnAPartOpensItsControlBesideThePage`: *Show Parts* at the preview's foot. A tap on the document's text opens
+///   its settings in the column with *Body depth* in view, and a tap on its citation, a link from end to end, brings
+///   *Title override* into view and opens no browser: under a finger, as under the Mac's pointer, the part wins (J34).
+///   With the parts hidden the same tap opens the link in Safari, which says the tap was a link's.
+/// - `testTheSettingsAreASheetWhereTheColumnDoesNotFit`: in portrait, too narrow for three columns, a sheet, as before.
+/// - `testTheSettingsAreASheetAtAX3` and `…AtAX5`: in landscape at an accessibility text size, a sheet, each measured as
+///   it opens (its width, and how many of the settings' eight choices are in view), which is the row's showing of what a
+///   column there would cost.
+///
+/// ## What it reads
+/// The column by its **Done** (`collection.settingsColumn.done`), which only the column draws; the preview by the seeded
+/// document's paragraph, which only the page prints, so no other web view in the app's tree can stand in for it; the
+/// citation among the app's links. A document's settings are opened by its row's Configure, and at the accessibility
+/// sizes by the row's text, which opens them too and stays in reach.
+///
+/// ## Devices
+/// iPad Pro 13-inch (M5), `OS=27.2` (a fresh iPad under 27.0 can abort `backboardd`, #1620's frames). An iPhone skips
+/// every test: its outline and its preview are never on screen together. The editor must have the window's width: with
+/// the tab bar drawn as a sidebar it has less, and the landscape tests fail saying so. Allow 600 s a test.
+///
+/// The fixture is `FRUS_UI_TEST_SEED_PROJECT`'s collection, which holds `d1` of `FRUS_UI_TEST_SEED_VOLUME`'s volume, whose
+/// text is one paragraph.
+///
+/// Version history:
+///   1.0 — L59: initial implementation
+@MainActor
+final class CollectionSettingsColumnTests: XCTestCase {
+
+    /// `UITestProjectSeeder.collectionName`.
+    private static let collectionName = "UI Test Unattached Collection"
+    /// The seeded document's one paragraph, as the preview prints it.
+    private static let documentText = "Synthetic UI-test content for frus1961-63v06, document 1."
+    /// See `CollectionEditorTitleTests.patience`.
+    private static let patience: TimeInterval = 30
+
+    var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+    private var driver: CollectionSettingsDriver { CollectionSettingsDriver(app: app) }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+        XCUIDevice.shared.orientation = .portrait
+        try await super.tearDown()
+    }
+
+    func testADocumentsSettingsOpenBesideThePage() throws {
+        try openSeededCollection(.landscapeLeft)
+        let text = previewText()
+        XCTAssertTrue(text.waitForExistence(timeout: Self.patience), "The preview does not print the document's text")
+        let configure = app.buttons["Configure"].firstMatch
+        XCTAssertTrue(configure.waitForExistence(timeout: Self.patience), "The document's row has no Configure")
+        configure.tap()
+
+        // The column's Done, which only the column draws, says the settings are beside the page.
+        let done = driver.element("collection.settingsColumn.done")
+        let field = driver.element("collection.inspector.titleOverride.field")
+        XCTAssertTrue(done.waitForExistence(timeout: Self.patience), """
+            A document's settings did not open in a column beside the page. The title field: \(field.exists); \
+            the preview's text in reach: \(text.isHittable)
+            """)
+        attachScreenshot("L59 column: a document's settings beside the page")
+        XCTAssertTrue(driver.waitUntil { field.isHittable }, "The column holds no Title override in view")
+        XCTAssertTrue(text.isHittable, "The preview is not in reach beside the column")
+        XCTAssertTrue(configure.isHittable, "The outline is not in reach beside the column")
+        let preview = app.webViews.containing(NSPredicate(format: "label CONTAINS %@", Self.documentText)).firstMatch
+        let frames = try driver.frames(["collection.settingsColumn"])
+        print("""
+            [L59 column] window \(app.windows.firstMatch.frame) column \(frames["collection.settingsColumn"] ?? .zero) \
+            preview \(preview.frame) field \(field.frame)
+            """)
+        XCTAssertGreaterThan(preview.frame.width, 479, "The preview is narrower than its floor beside the column")
+
+        done.tap()
+        XCTAssertTrue(driver.waitUntil { !done.exists && !field.exists }, "Done did not close the column")
+    }
+
+    func testATapOnAPartOpensItsControlBesideThePage() throws {
+        try openSeededCollection(.landscapeLeft)
+        let showParts = driver.element("collection.preview.showParts")
+        XCTAssertTrue(showParts.waitForExistence(timeout: Self.patience), "The iPad's preview offers no Show Parts")
+        if (showParts.value as? String) != "1" { flip(showParts) }
+        XCTAssertTrue(driver.waitUntil { (showParts.value as? String) == "1" }, "Show Parts did not turn on")
+
+        let text = previewText()
+        XCTAssertTrue(text.waitForExistence(timeout: Self.patience), "The preview does not print the document's text")
+        let before = text.frame
+        text.tap()
+        let column = driver.element("collection.settingsColumn.done")
+        XCTAssertTrue(column.waitForExistence(timeout: Self.patience), """
+            A tap on the text opened no settings beside the page; settings open at all: \
+            \(driver.element("collection.inspector.titleOverride.field").exists)
+            """)
+        let depth = driver.element("collection.inspector.bodyDepth.picker")
+        XCTAssertTrue(driver.waitUntil { depth.isHittable }, "Body depth, the text's control, is not in view in the column")
+        print("[L59 pointing] the text at \(before) before the column, \(text.frame) after")
+        attachScreenshot("L59 pointing: the text, and Body depth in view")
+
+        let citation = app.links.matching(NSPredicate(format: "label BEGINSWITH %@", "Foreign Relations")).firstMatch
+        XCTAssertTrue(citation.waitForExistence(timeout: Self.patience), "The preview prints no citation link")
+        citation.tap()
+        let title = driver.element("collection.inspector.titleOverride.field")
+        XCTAssertTrue(driver.waitUntil { title.isHittable }, "A tap on the citation did not bring Title override into view")
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertEqual(app.state, .runningForeground, "A tap on the citation with the parts shown left the app (J34)")
+        attachScreenshot("L59 pointing: the citation, and Title override in view")
+
+        // The control: with the parts hidden, the same tap is the link's, and opens it in Safari.
+        flip(showParts)
+        XCTAssertTrue(driver.waitUntil { (showParts.value as? String) == "0" }, "Show Parts did not turn off")
+        citation.tap()
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: Self.patience),
+                      "With the parts hidden the citation's tap opened no browser, so the tap was not a link's")
+        app.activate()
+    }
+
+    func testTheSettingsAreASheetWhereTheColumnDoesNotFit() throws {
+        try openSeededCollection(.portrait)
+        let configure = app.buttons["Configure"].firstMatch
+        XCTAssertTrue(configure.waitForExistence(timeout: Self.patience), "The document's row has no Configure")
+        configure.tap()
+        let field = driver.element("collection.inspector.titleOverride.field")
+        XCTAssertTrue(field.waitForExistence(timeout: Self.patience), "A document's settings did not open")
+        XCTAssertFalse(driver.element("collection.settingsColumn.done").exists,
+                       "The settings opened as a column in portrait, \(Int(app.windows.firstMatch.frame.width)) wide")
+        attachScreenshot("L59 portrait: a document's settings as a sheet")
+    }
+
+    func testTheSettingsAreASheetAtAX3() throws {
+        try assertASheet(at: "UICTContentSizeCategoryAccessibilityXL", named: "AX3")
+    }
+
+    func testTheSettingsAreASheetAtAX5() throws {
+        try assertASheet(at: "UICTContentSizeCategoryAccessibilityXXXL", named: "AX5")
+    }
+
+    /// The eight choices of a document's settings, by identifier, in the order the settings list them.
+    private static let pickers = ["bodyDepth", "highlights", "notes", "sourceNote", "footnotes", "summaryPrompt", "seeAlso",
+                                  "headnotes"].map { "collection.inspector.\($0).picker" }
+
+    /// In landscape at an accessibility size a document's settings are a sheet: the surface that opened is measured
+    /// first, its width and how many of the eight choices are in view as it opens, which is what a column there would
+    /// give (the third review's A11Y-3: "about three landscape screens for the eight pickers").
+    private func assertASheet(at category: String, named size: String) throws {
+        // The editor's width is checked here too: only the text size may make the settings a sheet.
+        try openSeededCollection(.landscapeLeft, at: category)
+        // The row's text, which opens its settings as its Configure does, and stays in reach at every size.
+        let row = documentRowText(in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: Self.patience), "The seeded document's row is not in Contents")
+        row.tap()
+        let field = driver.element("collection.inspector.titleOverride.field")
+        XCTAssertTrue(field.waitForExistence(timeout: Self.patience), "A document's settings did not open at \(size)")
+        Thread.sleep(forTimeInterval: 2)
+        let column = driver.element("collection.settingsColumn.done")
+        let columnFrame = try driver.frames(["collection.settingsColumn"])["collection.settingsColumn"] ?? .zero
+        let inView = Self.pickers.filter { driver.element($0).exists && driver.element($0).isHittable }
+        let depth = driver.element(Self.pickers[0])
+        print("""
+            [L59 \(size)] window \(app.windows.firstMatch.frame); a column: \(column.exists) \
+            \(columnFrame); the field \(field.frame) in view \(field.isHittable); \
+            Body depth \(depth.exists ? depth.frame : .zero); choices in view as it opens: \(inView.count) of 8
+            """)
+        attachScreenshot("L59 \(size): a document's settings as they open")
+        XCTAssertFalse(column.exists, "The settings opened as a column at \(size)")
+    }
+
+    /// Opens the seeded collection's editor on an iPad turned to `orientation`, at the text size `category` names (the
+    /// default where `nil`); skips on an iPhone.
+    private func openSeededCollection(_ orientation: UIDeviceOrientation, at category: String? = nil) throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad,
+                          "The iPad's column: an iPhone's outline and preview are never on screen together")
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = orientation
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = "frus1961-63v06"
+        app.launchArguments = UITestLaunch.arguments(startingOn: .collections, contentSizeCategory: category)
+        app.launch()
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "Could not open the Collections tab")
+        let collection = app.collectionViews.staticTexts[Self.collectionName].firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: Self.patience), "The seeded collection is not listed")
+        collection.tap()
+        let bar = app.navigationBars[Self.collectionName]
+        XCTAssertTrue(bar.waitForExistence(timeout: Self.patience), "The seeded collection's editor did not open")
+        if orientation.isLandscape {
+            // The rule's three columns need 1,162 points; a 13-inch iPad in landscape has 1,376, less the tab sidebar's.
+            XCTAssertGreaterThan(bar.frame.width, 1_161, """
+                The editor is \(Int(bar.frame.width)) points wide in landscape, too narrow for three columns: \
+                is the tab bar drawn as a sidebar?
+                """)
+        }
+    }
+
+    /// Flips `toggle` at its switch: a SwiftUI toggle's element spans its label too, and a tap on the label of one outside
+    /// a form does not flip it.
+    private func flip(_ toggle: XCUIElement) {
+        let knob = toggle.switches.firstMatch
+        if knob.exists {
+            knob.tap()
+        } else {
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        }
+    }
+
+    /// The seeded document's paragraph in the preview, which only the page prints.
+    private func previewText() -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", Self.documentText)).firstMatch
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
+
+// MARK: - CollectionOpeningCardTests (L59)
+
+/// The opening drawn in a document's settings (L59; the Collections design's §8.1, item 13; the second form's §5.2, "The
+/// opening, drawn where it is set"; the second review's A11Y-8 and the third's A11Y-3): the document's first lines as it
+/// prints them, drawn from its plan in the collection's opening and style, and following the title as it is typed.
+///
+/// ## What it holds
+/// - `testTheOpeningIsDrawnAndFollowsTheTitle`: at the default size a document's settings open with its opening, the
+///   citation leading the seeded collection's document and the volume's heading under it; a title typed in *Title
+///   override* leads at once, with *As published:* before the volume's heading.
+/// - `testTheFieldStaysOnTopAtAX3` and `…AtAX5`: at an accessibility size the title field is in view when the settings
+///   open, and the opening is drawn under it, larger, which proves the size took effect (HIG Typography: keep primary
+///   elements toward the top of a view even when the font size is very large).
+///
+/// ## Devices
+/// iPhone 17, `OS=27.0` (the drill-in), and iPad Pro 13-inch (M5), `OS=27.2`, in portrait (the sheet), both in portrait.
+/// Neither skips. Allow 600 s a test.
+///
+/// Version history:
+///   1.0 — L59: initial implementation
+@MainActor
+final class CollectionOpeningCardTests: XCTestCase {
+
+    /// `UITestProjectSeeder.collectionName`.
+    private static let collectionName = "UI Test Unattached Collection"
+    /// The seeded document's heading, as its volume prints it.
+    private static let volumeHeading = "UI Test Document One"
+    /// The title the test types.
+    private static let title = "A Title of the Author’s"
+    /// See `CollectionEditorTitleTests.patience`.
+    private static let patience: TimeInterval = 30
+
+    var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+    private var driver: CollectionSettingsDriver { CollectionSettingsDriver(app: app) }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+        try await super.tearDown()
+    }
+
+    func testTheOpeningIsDrawnAndFollowsTheTitle() throws {
+        openSettings(at: nil)
+        let card = driver.element("collection.inspector.opening")
+        XCTAssertTrue(card.waitForExistence(timeout: Self.patience), "A document's settings draw no opening")
+        XCTAssertTrue(driver.waitUntil { card.label.contains(Self.volumeHeading) },
+                      "The opening does not name the volume's heading: \(card.label)")
+        XCTAssertFalse(card.label.contains("As published:"), "The opening marks the volume's heading with no title given")
+        attachScreenshot("L59 opening: the citation leads")
+
+        let field = driver.element("collection.inspector.titleOverride.field")
+        XCTAssertTrue(field.waitForExistence(timeout: Self.patience), "The settings have no Title override")
+        field.tap()
+        field.typeText(Self.title)
+        XCTAssertTrue(driver.waitUntil { card.label.contains(Self.title) && card.label.contains("As published:") },
+                      "The opening did not take the typed title, with As published: before the heading: \(card.label)")
+        let titleAt = card.label.range(of: Self.title)?.lowerBound
+        let publishedAt = card.label.range(of: "As published:")?.lowerBound
+        XCTAssertNotNil(titleAt)
+        XCTAssertNotNil(publishedAt)
+        if let titleAt, let publishedAt {
+            XCTAssertLessThan(titleAt, publishedAt, "The title does not lead the opening: \(card.label)")
+        }
+        attachScreenshot("L59 opening: the author's title leads")
+    }
+
+    func testTheFieldStaysOnTopAtAX3() throws {
+        try assertTheFieldStaysOnTop(at: "UICTContentSizeCategoryAccessibilityXL", named: "AX3")
+    }
+
+    func testTheFieldStaysOnTopAtAX5() throws {
+        try assertTheFieldStaysOnTop(at: "UICTContentSizeCategoryAccessibilityXXXL", named: "AX5")
+    }
+
+    /// The field is measured first, so a run on the code before L59, which draws no card, says where the settings put it.
+    private func assertTheFieldStaysOnTop(at category: String, named size: String) throws {
+        openSettings(at: category)
+        let field = driver.element("collection.inspector.titleOverride.field")
+        XCTAssertTrue(field.waitForExistence(timeout: Self.patience), "The settings have no Title override at \(size)")
+        Thread.sleep(forTimeInterval: 2)
+        let window = app.windows.firstMatch.frame
+        print("[L59 opening] \(size) window \(window) field \(field.frame) in view \(field.isHittable)")
+        attachScreenshot("L59 opening \(size): as the settings open")
+        let card = driver.element("collection.inspector.opening")
+        XCTAssertTrue(card.waitForExistence(timeout: Self.patience), "A document's settings draw no opening at \(size)")
+        print("[L59 opening] \(size) card \(card.frame)")
+        XCTAssertTrue(field.isHittable, "Title override is not in view as the settings open at \(size): \(field.frame)")
+        XCTAssertGreaterThanOrEqual(card.frame.minY, field.frame.maxY - 0.5,
+                                    "The opening stands above the field at \(size): \(card.frame), \(field.frame)")
+        // At the default size the card is three short lines, under 130 points; at AX3 its type is about twice as tall.
+        XCTAssertGreaterThan(card.frame.height, 160, "The opening was not drawn larger at \(size): \(card.frame)")
+    }
+
+    /// Opens the seeded collection's document's settings, in portrait, at the text size `category` names.
+    private func openSettings(at category: String?) {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = "frus1961-63v06"
+        app.launchArguments = UITestLaunch.arguments(startingOn: .collections, contentSizeCategory: category)
+        app.launch()
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "Could not open the Collections tab")
+        let collection = app.collectionViews.staticTexts[Self.collectionName].firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: Self.patience), "The seeded collection is not listed")
+        collection.tap()
+        XCTAssertTrue(app.navigationBars[Self.collectionName].waitForExistence(timeout: Self.patience),
+                      "The seeded collection's editor did not open")
+        let row = documentRowText(in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: Self.patience), "The seeded document's row is not in Contents")
+        row.tap()
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
+
 // MARK: - CollectionListExportTests (L35)
 
 /// *Export…* from the Collections list (L35, the plan of record's lane 1), and a list row that opens anywhere along its
