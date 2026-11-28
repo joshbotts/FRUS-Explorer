@@ -28,6 +28,9 @@ import SourceNoteKit
 ///          outside the app supplies its own index and store
 ///   1.2 — L49: ``shortCitation(volumeId:documentId:printedNumber:)``, the short form the Chronology's rows print,
 ///          whose default is ``citation(volumeId:documentId:printedNumber:)``
+///   1.3 — L50: ``volumeAnnotations``, the bundled file the line of coverage reads (`CollectionBlockCoverage`), whose
+///          default is `nil`, so the Archives Visit packet's source, which resolves no block, and its stubs say nothing
+///          of it (the third review's J35)
 @MainActor
 public protocol CollectionGeneratedBlockDataSource {
 
@@ -87,6 +90,12 @@ public protocol CollectionGeneratedBlockDataSource {
     /// (`CollectionGeneratedBlocks.tagDocumentRefs`). The thematic block intersects
     /// each tag's reach with the collection membership itself.
     func tagRecords() async -> [CollectionGeneratedBlocks.TagRecord]
+
+    /// What each catalogue volume's editors marked, counted by volume: the bundled `volume-annotations-index.json`
+    /// (L50), which the line of coverage reads to say what a block can fill from the collection's volumes
+    /// (`CollectionBlockCoverage`). `nil` where the host has none, and then no block prints the line. The default is
+    /// `nil`; the collection's own data source passes the host's (`CollectionContentDataSource.volumeAnnotations`).
+    var volumeAnnotations: VolumeAnnotationsIndex? { get }
 }
 
 extension CollectionGeneratedBlockDataSource {
@@ -96,6 +105,10 @@ extension CollectionGeneratedBlockDataSource {
     public func shortCitation(volumeId: String, documentId: String, printedNumber: String?) -> String {
         citation(volumeId: volumeId, documentId: documentId, printedNumber: printedNumber)
     }
+
+    /// No annotations file (L50), for a data source that resolves no block, the Archives Visit packet's, and a test's:
+    /// no block prints the line of coverage.
+    public var volumeAnnotations: VolumeAnnotationsIndex? { nil }
 }
 
 // MARK: - CollectionGeneratedBlocks
@@ -129,7 +142,14 @@ extension CollectionGeneratedBlockDataSource {
 /// Rows are **never serialized** (not into `.fruscollection` files, not into SwiftData):
 /// only the block TYPE persists, and every device re-resolves rows against its own data.
 /// Every block that resolves to nothing renders one localized "nothing to list" row —
-/// never an empty section.
+/// never an empty section — except where its line of coverage (L50) says that none of the
+/// collection's volumes gives it anything, which then stands in that row's place.
+///
+/// ## The line of coverage (L50)
+/// A block that fills from what the volumes' editors marked (`coverageLayer`: the Persons Index from the people they
+/// tagged, Sources & Archives from their source notes) carries a line under its title where some of the collection's
+/// volumes give it nothing (`CollectionGeneratedBlock.coverageLine`, the rule `CollectionBlockCoverage`'s). The line
+/// reads the data source's `volumeAnnotations`, and counts as giving the block every volume it lists something of.
 ///
 /// Version history:
 ///   1.0 — Authoring Phase 6 (core): the seam + placeholder resolution for all types
@@ -156,6 +176,8 @@ extension CollectionGeneratedBlockDataSource {
 ///          assembly writes it from the resolved entries (`CollectionNoteOnTheText`), and asked here it lists nothing
 ///   1.8 — L49: the Chronology's rows name each document by its short form (the data source's `shortCitation`),
 ///          since the collection prints the document in full; the Bibliography keeps the full citation
+///   1.9 — L50: the line of coverage (the Collections design's §8.2, A1): the Persons Index and Sources & Archives say
+///          what the collection's volumes give them, and where none gives anything the line is the block's only line
 public enum CollectionGeneratedBlocks {
 
     /// Resolves one generated block from the collection's resolved document membership.
@@ -171,7 +193,8 @@ public enum CollectionGeneratedBlocks {
     ///   - locale: The locale the chronology's dates print in: the device's, which the app passes by
     ///     default, or a host's own, so a host on another platform prints the app's dates.
     /// - Returns: The pre-resolved block payload; never empty — a block with nothing to
-    ///   list carries one localized explanatory row.
+    ///   list carries one localized explanatory row, or its line of coverage where none of the
+    ///   collection's volumes gives it anything (L50).
     @MainActor
     public static func resolve(
         type: CollectionGeneratedBlockType,
@@ -183,6 +206,8 @@ public enum CollectionGeneratedBlocks {
         // printed numbers are read once, here, for all of them (#1406).
         let numbers = await dataSource.documentNumbers(for: documents)
         let rows: [CollectionGeneratedRow]
+        // The volumes the rows list something of (L50): each gives the block its layer, whatever the file says.
+        var listedFrom: Set<String> = []
         switch type {
         case .bibliography:
             rows = bibliographyRows(documents: documents, numbers: numbers, dataSource: dataSource)
@@ -190,11 +215,15 @@ public enum CollectionGeneratedBlocks {
             rows = await chronologyRows(documents: documents, numbers: numbers,
                                         dataSource: dataSource, locale: locale)
         case .archivalSources:
-            rows = await archivalSourceRows(documents: documents, numbers: numbers,
-                                            dataSource: dataSource)
+            let listing = await archivalSourceRows(documents: documents, numbers: numbers,
+                                                   dataSource: dataSource)
+            rows = listing.rows
+            listedFrom = listing.volumes
         case .personsIndex:
-            rows = await personsIndexRows(documents: documents, numbers: numbers,
-                                          dataSource: dataSource)
+            let listing = await personsIndexRows(documents: documents, numbers: numbers,
+                                                 dataSource: dataSource)
+            rows = listing.rows
+            listedFrom = listing.volumes
         case .thematicIndex:
             rows = await thematicIndexRows(documents: documents, numbers: numbers,
                                            dataSource: dataSource)
@@ -204,10 +233,17 @@ public enum CollectionGeneratedBlocks {
             // alone, it has nothing to say.
             rows = []
         }
+        let coverage = type.coverageLayer.flatMap {
+            CollectionBlockCoverage(layer: $0, volumeIds: documents.map(\.volumeId),
+                                    index: dataSource.volumeAnnotations, listedFrom: listedFrom)
+        }
+        // Where no volume gives the block anything, its line says so and why, in the place of "Nothing to list".
+        let standsForTheEmptyRow = rows.isEmpty && coverage?.givesNothing == true
         return CollectionGeneratedBlock(
             type: type,
             title: type.displayName,
-            rows: rows.isEmpty ? [CollectionGeneratedRow(text: emptyRowText)] : rows)
+            rows: rows.isEmpty && !standsForTheEmptyRow ? [CollectionGeneratedRow(text: emptyRowText)] : rows,
+            coverageLine: coverage?.line(locale: locale))
     }
 
     /// The "nothing to list" row every block falls back to — a block never renders as
@@ -450,21 +486,22 @@ public enum CollectionGeneratedBlocks {
     /// the raw note text as the grouping fallback when nothing structured was parsed —
     /// sorted by label. Each group row carries the bundled NARA Catalog resolution
     /// (authority title + catalog link) when one exists; the referencing documents
-    /// follow at indent 1, in collection order.
+    /// follow at indent 1, in collection order. With the rows, the volumes whose documents they list (L50).
     @MainActor
     private static func archivalSourceRows(
         documents: [(volumeId: String, documentId: String)],
         numbers: [String: String],
         dataSource: some CollectionGeneratedBlockDataSource
-    ) async -> [CollectionGeneratedRow] {
+    ) async -> Listing {
         let records = await dataSource.documentSources(for: documents)
-        guard !records.isEmpty else { return [] }
+        guard !records.isEmpty else { return Listing() }
         let recordsByKey = Dictionary(records.map { (documentKey(($0.volumeId, $0.documentId)), $0) },
                                       uniquingKeysWith: { first, _ in first })
 
         // Group in membership order so document lists come out in collection order.
         var groups: [String: SourceGroup] = [:]
         var order: [String] = []
+        var volumes: Set<String> = []
         for doc in documents {
             guard let record = recordsByKey[documentKey(doc)] else { continue }
             let key = groupKey(for: record)
@@ -473,6 +510,7 @@ public enum CollectionGeneratedBlocks {
                 order.append(key)
             }
             groups[key]?.docs.append(doc)
+            volumes.insert(doc.volumeId)
         }
 
         let multiVolume = spansMultipleVolumes(documents)
@@ -495,7 +533,7 @@ public enum CollectionGeneratedBlocks {
                                        indentLevel: 1)
             })
         }
-        return rows
+        return Listing(rows: rows, volumes: volumes)
     }
 
     /// The display label, shared with the trip packet (#830 T-2) so a packet target reads
@@ -553,14 +591,15 @@ public enum CollectionGeneratedBlocks {
     /// 2-document collection would otherwise produce a near-empty index. Each row is the
     /// name plus description/role and a "Documents N, M, …" reference list (document
     /// numbers, falling back to ids; volume-qualified when the collection spans volumes).
+    /// With the rows, the volumes whose documents they list (L50).
     @MainActor
     private static func personsIndexRows(
         documents: [(volumeId: String, documentId: String)],
         numbers: [String: String],
         dataSource: some CollectionGeneratedBlockDataSource
-    ) async -> [CollectionGeneratedRow] {
+    ) async -> Listing {
         let mentions = await dataSource.personMentions(for: documents)
-        guard !mentions.isEmpty else { return [] }
+        guard !mentions.isEmpty else { return Listing() }
 
         var identities: [String: PersonIdentity] = [:]
         for mention in mentions {
@@ -576,7 +615,7 @@ public enum CollectionGeneratedBlocks {
         let threshold = documents.count >= 4 ? 2 : 1
         let multiVolume = spansMultipleVolumes(documents)
 
-        return identities
+        let listed = identities
             .filter { $0.value.documentKeys.count >= threshold }
             // Deterministic order across launches: name first, identity key breaking
             // ties — Dictionary iteration order is per-launch-seeded and `sorted(by:)`
@@ -588,16 +627,17 @@ public enum CollectionGeneratedBlocks {
                 return a.key < b.key
             }
             .map(\.value)
-            .map { identity in
-                // Reference list in collection order (the reader's order).
-                let refs = documents
-                    .filter { identity.documentKeys.contains(documentKey($0)) }
-                    .map { referenceToken($0, multiVolume: multiVolume, numbers: numbers) }
-                let refList = referenceListText(refs)
-                let detail = identity.description ?? identity.role
-                let secondary = [detail, refList].compactMap { $0 }.joined(separator: " — ")
-                return CollectionGeneratedRow(text: identity.name, secondaryText: secondary)
-            }
+        var volumes: Set<String> = []
+        let rows = listed.map { identity in
+            // Reference list in collection order (the reader's order).
+            let named = documents.filter { identity.documentKeys.contains(documentKey($0)) }
+            volumes.formUnion(named.map(\.volumeId))
+            let refList = referenceListText(named.map { referenceToken($0, multiVolume: multiVolume, numbers: numbers) })
+            let detail = identity.description ?? identity.role
+            let secondary = [detail, refList].compactMap { $0 }.joined(separator: " — ")
+            return CollectionGeneratedRow(text: identity.name, secondaryText: secondary)
+        }
+        return Listing(rows: rows, volumes: volumes)
     }
 
     // MARK: - Thematic Index
@@ -664,6 +704,15 @@ public enum CollectionGeneratedBlocks {
     }
 
     // MARK: - Shared helpers
+
+    /// What a block that fills from the editors' marks lists (L50): its rows, and the volumes whose documents they name,
+    /// each of which gives the block its layer, whatever the annotations file says of it.
+    private struct Listing {
+        /// The block's rows.
+        var rows: [CollectionGeneratedRow] = []
+        /// The volumes the rows list something of.
+        var volumes: Set<String> = []
+    }
 
     /// Accumulator for one archival-collection group: the representative source record
     /// plus the referencing documents in membership order.
@@ -1069,5 +1118,190 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
     private static func capitalized(_ phrase: String) -> String {
         guard let first = phrase.first else { return phrase }
         return first.uppercased() + phrase.dropFirst()
+    }
+}
+
+// MARK: - CollectionBlockCoverage
+
+/// The line of coverage (L50; the Collections design's §8.2, A1): what a block can fill from the collection's volumes,
+/// said under the block's tick in step 2, on its row in the outline, and on the page under its title where it is empty
+/// or partly filled.
+///
+/// **Why.** A block fills from what a volume's editors marked, and that differs by era. 265 of the 553 volumes tag no
+/// person, so a Persons Index over them is the one row *Nothing to list*; 53, all but one of them from 1865 to 1906,
+/// print no source note, which Sources & Archives fills from. Run 1 of Wave 6 prep read the first in 1.0 (1861): the
+/// eight telegrams of `frus1946v06`, whose editors tagged no one, printed *Nothing to list*, and nothing said why.
+///
+/// **What it reads:** the bundled `volume-annotations-index.json` (``VolumeAnnotationsIndex``), which counts by volume how
+/// many documents carry each layer. A volume gives a block its layer where one of its documents carries it
+/// (``Layer/isGiven(by:)``).
+///
+/// **What it must not say** (the plan of record's L50). The file counts by volume, at one index version and one commit
+/// of the corpus. So the line names volumes, never documents, and:
+/// - a volume the block lists something of gives it, whatever the file says, so that the line never contradicts the rows
+///   under it: a volume corrected since the file was counted can carry what the file says it lacks;
+/// - a volume the file does not hold, and the block lists nothing of, leaves the line unsaid, since nothing says what it
+///   gives: a side-loaded volume, or one newer than the file.
+///
+/// **The words.** The two sentences for several volumes are the owner's (Wave 6 prep, decision 6, "The browser's line,
+/// adapted"), after the People browser's caption (`AnnotationsAxisViews.swift`, *People are tagged in 288 of 553
+/// volumes, and only those volumes' people appear here.*); the one-volume form, and each other layer's words in the same
+/// shape, are the row's. The owner reviews them in `Docs/EditableContent/`.
+///
+/// Version history:
+///   1.0 — L50: initial implementation
+public struct CollectionBlockCoverage: Sendable, Equatable {
+
+    /// What a block fills from, as the volumes' editors marked it.
+    public enum Layer: String, CaseIterable, Sendable {
+        /// The people the editors tagged (`AnnotationCategory.people`): the Persons Index.
+        case people
+        /// A source note of either form, an archival citation or a file number above the heading
+        /// (``VolumeAnnotations/sourceNotes``): Sources & Archives.
+        case sourceNotes
+        /// A reference to another document: by its number, to a printed page or to another volume (`xrefDocuments`,
+        /// `xrefPages`, `xrefVolumes`), each of which the index resolves to a document (the third review's J40). Worded
+        /// here for *Documents Cited, Not Included* (L51), which no block reads until it lands.
+        case documentReferences
+        /// A linked abbreviation, in any part of a document or on its `@ana` (`AnnotationCategory.abbreviations`; J40,
+        /// DATA-7). Worded here for *Abbreviations & Terms* (L52), whose own block says where it leaves out a term linked
+        /// only in a part the collection does not print; no block reads it until that row lands.
+        case abbreviations
+
+        /// Whether `annotations` gives the layer: one of the volume's documents carries it.
+        public func isGiven(by annotations: VolumeAnnotations) -> Bool {
+            switch self {
+            case .people:
+                return annotations.count(.people) > 0
+            case .sourceNotes:
+                return annotations.sourceNotes > 0
+            case .documentReferences:
+                return annotations.count(.xrefDocuments) + annotations.count(.xrefPages)
+                    + annotations.count(.xrefVolumes) > 0
+            case .abbreviations:
+                return annotations.count(.abbreviations) > 0
+            }
+        }
+    }
+
+    /// The layer the block fills from.
+    public let layer: Layer
+    /// How many volumes the collection's documents are from.
+    public let volumes: Int
+    /// Of those, how many give the block its layer.
+    public let giving: Int
+
+    /// The coverage of a block that fills from `layer` over the volumes of the collection's documents, or `nil` where
+    /// nothing can be said: no annotations file, no document, or a volume the file does not hold and the block lists
+    /// nothing of.
+    ///
+    /// - Parameters:
+    ///   - layer: What the block fills from.
+    ///   - volumeIds: The volume of each of the collection's documents, in any order, repeats allowed.
+    ///   - index: The bundled annotations file, or `nil` where the host has none.
+    ///   - listedFrom: The volumes the block lists something of, each of which gives it; empty where the block is not
+    ///     resolved, as under a tick and on the outline's row.
+    public init?(layer: Layer, volumeIds: [String], index: VolumeAnnotationsIndex?, listedFrom: Set<String> = []) {
+        guard let index else { return nil }
+        let distinct = Set(volumeIds.filter { !$0.isEmpty })
+        guard !distinct.isEmpty else { return nil }
+        var giving = 0
+        for volumeId in distinct {
+            if listedFrom.contains(volumeId) {
+                giving += 1
+                continue
+            }
+            guard let annotations = index[volumeId] else { return nil }
+            if layer.isGiven(by: annotations) { giving += 1 }
+        }
+        self.layer = layer
+        self.volumes = distinct.count
+        self.giving = giving
+    }
+
+    /// Whether every volume gives the block its layer, so that there is nothing to say.
+    public var isComplete: Bool { giving == volumes }
+
+    /// Whether no volume gives it: the block lists nothing, and its line stands in the place of *Nothing to list*.
+    public var givesNothing: Bool { giving == 0 }
+
+    /// The line, or `nil` where every volume gives the layer: "The editors tagged people in 3 of this collection’s 5
+    /// volumes, and only those volumes’ people are listed." The counts are formatted for `locale` (`CountCopy`).
+    public func line(locale: Locale = .autoupdatingCurrent) -> String? {
+        guard !isComplete else { return nil }
+        let words = Self.words(for: layer)
+        if givesNothing { return volumes == 1 ? words.noneOfOne : words.none }
+        return CountCopy.phrase(giving, one: words.someOne, many: words.someMany,
+                                then: [volumes.formatted(.number.locale(locale))], locale: locale)
+    }
+
+    /// A layer's four sentences: some of the volumes give it, `%1$@` of `%2$@`, with one or several giving it; none of
+    /// several does; the collection's one volume does not.
+    private struct Words {
+        let someOne: String
+        let someMany: String
+        let none: String
+        let noneOfOne: String
+    }
+
+    private static func words(for layer: Layer) -> Words {
+        switch layer {
+        case .people:
+            return Words(
+                someOne: String(localized: "collection.coverage.people.some.one",
+                                defaultValue: "The editors tagged people in %1$@ of this collection’s %2$@ volumes, and only that volume’s people are listed."),
+                someMany: String(localized: "collection.coverage.people.some.many",
+                                 defaultValue: "The editors tagged people in %1$@ of this collection’s %2$@ volumes, and only those volumes’ people are listed."),
+                none: String(localized: "collection.coverage.people.none",
+                             defaultValue: "The editors tagged people in none of this collection’s volumes, so no one is listed."),
+                noneOfOne: String(localized: "collection.coverage.people.none.oneVolume",
+                                  defaultValue: "The editors did not tag people in this collection’s one volume, so no one is listed."))
+        case .sourceNotes:
+            return Words(
+                someOne: String(localized: "collection.coverage.sourceNotes.some.one",
+                                defaultValue: "The editors wrote source notes in %1$@ of this collection’s %2$@ volumes, and only that volume’s sources are listed."),
+                someMany: String(localized: "collection.coverage.sourceNotes.some.many",
+                                 defaultValue: "The editors wrote source notes in %1$@ of this collection’s %2$@ volumes, and only those volumes’ sources are listed."),
+                none: String(localized: "collection.coverage.sourceNotes.none",
+                             defaultValue: "The editors wrote source notes in none of this collection’s volumes, so no source is listed."),
+                noneOfOne: String(localized: "collection.coverage.sourceNotes.none.oneVolume",
+                                  defaultValue: "The editors did not write source notes in this collection’s one volume, so no source is listed."))
+        case .documentReferences:
+            return Words(
+                someOne: String(localized: "collection.coverage.documentReferences.some.one",
+                                defaultValue: "The editors referred to other documents in %1$@ of this collection’s %2$@ volumes, and only that volume’s references are listed."),
+                someMany: String(localized: "collection.coverage.documentReferences.some.many",
+                                 defaultValue: "The editors referred to other documents in %1$@ of this collection’s %2$@ volumes, and only those volumes’ references are listed."),
+                none: String(localized: "collection.coverage.documentReferences.none",
+                             defaultValue: "The editors referred to other documents in none of this collection’s volumes, so no document is listed."),
+                noneOfOne: String(localized: "collection.coverage.documentReferences.none.oneVolume",
+                                  defaultValue: "The editors did not refer to other documents in this collection’s one volume, so no document is listed."))
+        case .abbreviations:
+            return Words(
+                someOne: String(localized: "collection.coverage.abbreviations.some.one",
+                                defaultValue: "The editors linked abbreviations in %1$@ of this collection’s %2$@ volumes, and only that volume’s terms are listed."),
+                someMany: String(localized: "collection.coverage.abbreviations.some.many",
+                                 defaultValue: "The editors linked abbreviations in %1$@ of this collection’s %2$@ volumes, and only those volumes’ terms are listed."),
+                none: String(localized: "collection.coverage.abbreviations.none",
+                             defaultValue: "The editors linked abbreviations in none of this collection’s volumes, so no term is listed."),
+                noneOfOne: String(localized: "collection.coverage.abbreviations.none.oneVolume",
+                                  defaultValue: "The editors did not link abbreviations in this collection’s one volume, so no term is listed."))
+        }
+    }
+}
+
+// MARK: - CollectionGeneratedBlockType.coverageLayer
+
+extension CollectionGeneratedBlockType {
+
+    /// What the block fills from as the volumes' editors marked it, which its line of coverage reads (L50), or `nil` for a
+    /// block every volume can fill (the Bibliography and the Chronology list every document), one the author fills (the
+    /// Thematic Index, from the author's tags), or one that lists nothing of the documents (the Note on the Text).
+    public var coverageLayer: CollectionBlockCoverage.Layer? {
+        switch self {
+        case .personsIndex: return .people
+        case .archivalSources: return .sourceNotes
+        case .bibliography, .chronology, .thematicIndex, .noteOnTheText: return nil
+        }
     }
 }

@@ -554,6 +554,9 @@ class CollectionContentResolver {
 
         var archivalIndexes: ArchivalIndexes { .bundled }
 
+        /// The bundled annotations file (L50), which the blocks' line of coverage reads.
+        var volumeAnnotations: VolumeAnnotationsIndex? { VolumeAnnotationsStore.shared }
+
         func highlights(volumeId: String, documentId: String) -> [DocumentHighlightExport] {
             let all = (try? resolver.modelContext.fetch(FetchDescriptor<DocumentHighlight>())) ?? []
             return all

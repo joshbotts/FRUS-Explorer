@@ -821,7 +821,7 @@ struct CollectionPreviewPointing {
     /// What the switch does, as its help tag and VoiceOver's hint.
     static var showPartsHelp: String {
         String(localized: "collection.preview.showParts.help",
-               defaultValue: "Outlines and names each part of a document. Click a part to select its document and show the setting that changes it.")
+               defaultValue: "Outlines and names each part of a document. Selecting a part selects its document and shows the setting that changes it.")
     }
 
     /// What VoiceOver says when a click on a part selects its document's row: *Selected Document 475: Source note.
@@ -1240,7 +1240,7 @@ private struct CollectionPreviewUserDataObserver: View {
 /// the page holds it, else the reader's last place. The page itself is the export's, byte
 /// for byte; the script is added at load, and an export never carries it.
 ///
-/// **Where the editor points** (the Mac, L45; the iPad, L59) a second script and handler are added the same way:
+/// **Where the editor points** (the Mac, L45) a second script and handler are added the same way:
 /// `partsScript` draws *Show Parts* over the parts the page marks, and posts a click of the pointer on
 /// one to `partMessage`. The page is then the export's with each part's mark, which no export carries.
 struct CollectionPreviewWebView {

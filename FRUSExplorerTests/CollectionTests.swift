@@ -5546,6 +5546,9 @@ private struct FixtureBlockDataSource: CollectionGeneratedBlockDataSource {
     var mentions: [CollectionGeneratedBlocks.PersonMention] = []
     /// Every user tag with its full document reach.
     var tags: [CollectionGeneratedBlocks.TagRecord] = []
+    /// The annotations file the blocks' line of coverage reads (L50); none by default, so no block prints a line and every
+    /// block resolves as it did before L50.
+    var volumeAnnotations: VolumeAnnotationsIndex? = nil
 
     /// The canned citation. The printed number is ignored here: this fixture's documents are
     /// all unindexed (``documentNumbers(for:)`` answers nothing); #1406's printed-number cases
@@ -14752,3 +14755,125 @@ struct CollectionPreviewPartsWebKitTests {
     }
 }
 #endif
+
+// MARK: - L50: the line of coverage in the app
+
+/// The line of coverage (L50; the Collections design's §8.2, A1) where the app reads it: under a block's tick in step 2
+/// and on its row in the outline (`CollectionApparatusRows.coverageLine(for:in:index:)`, over the model and the bundled
+/// file), through the app's own data source (`CollectionContentResolver`, which passes `VolumeAnnotationsStore.shared`),
+/// and in the PDF, which only the app draws. The rule and the other two formats are `CollectionCoverageTests`'.
+@Suite("L50: the line of coverage in the app")
+@MainActor
+struct CollectionCoverageAppTests {
+
+    /// The eight telegrams of Run 1: documents 470, 473 to 477, 480 and 486 of `frus1946v06`, whose editors tagged no one.
+    static let telegrams = ["d470", "d473", "d474", "d475", "d476", "d477", "d480", "d486"]
+
+    /// The one-volume sentence for the Persons Index.
+    static let noOneInOneVolume = "The editors did not tag people in this collection’s one volume, so no one is listed."
+
+    /// A collection of the eight telegrams with a Persons Index and a Sources & Archives block, as Run 1's.
+    private static func runOne(in context: ModelContext) throws -> (Collection, [CollectionEntry]) {
+        let collection = Collection(name: "Eight telegrams")
+        context.insert(collection)
+        var entries: [CollectionEntry] = []
+        for (position, documentId) in telegrams.enumerated() {
+            let entry = CollectionEntry(collectionId: collection.id, documentId: documentId, volumeId: "frus1946v06",
+                                        sortOrder: position)
+            entry.collection = collection
+            context.insert(entry)
+            entries.append(entry)
+        }
+        for (offset, type) in [CollectionGeneratedBlockType.personsIndex, .archivalSources].enumerated() {
+            let block = CollectionEntry(collectionId: collection.id, documentId: "", volumeId: "",
+                                        sortOrder: telegrams.count + offset)
+            block.entryKind = .generated
+            block.generatedBlockType = type.rawValue
+            block.collection = collection
+            context.insert(block)
+            entries.append(block)
+        }
+        try context.save()
+        return (collection, entries)
+    }
+
+    @Test("The tick and the row say before an export what the collection's volumes give a block")
+    func theTickAndTheRow() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = ModelContext(container)
+        let (collection, entries) = try Self.runOne(in: context)
+        #expect(CollectionApparatusRows.coverageLine(for: .personsIndex, in: collection) == Self.noOneInOneVolume)
+        #expect(CollectionApparatusRows.coverageLine(for: .archivalSources, in: collection) == nil,
+                "frus1946v06 writes source notes: nothing to say")
+        for type in [CollectionGeneratedBlockType.bibliography, .chronology, .thematicIndex, .noteOnTheText] {
+            #expect(CollectionApparatusRows.coverageLine(for: type, in: collection) == nil, "\(type)")
+        }
+
+        // A second volume, whose editors tagged people: the line says which part is listed.
+        let tagged = CollectionEntry(collectionId: collection.id, documentId: "d1", volumeId: "frus1961-63v11", sortOrder: 20)
+        tagged.collection = collection
+        context.insert(tagged)
+        #expect(CollectionApparatusRows.coverageLine(for: .personsIndex, in: collection)
+                == "The editors tagged people in 1 of this collection’s 2 volumes, and only that volume’s people are listed.")
+        // A row deleted and not yet saved is out of the outline, as step 2 reads it.
+        context.delete(tagged)
+        #expect(CollectionApparatusRows.coverageLine(for: .personsIndex, in: collection) == Self.noOneInOneVolume)
+
+        // The row reads its own entry's collection, so the two editors pass nothing new.
+        let row = try #require(entries.first { $0.generatedBlockType == CollectionGeneratedBlockType.personsIndex.rawValue })
+        #expect(CollectionApparatusRows.coverageLine(for: .personsIndex, in: row.collection) == Self.noOneInOneVolume)
+        #expect(CollectionApparatusRows.coverageLine(for: .personsIndex, in: nil) == nil)
+
+        // A smart collection's documents are its saved search's, which neither step 2 nor the outline runs.
+        collection.savedSearchId = UUID()
+        #expect(CollectionApparatusRows.coverageLine(for: .personsIndex, in: collection) == nil)
+    }
+
+    @Test("A collection with no document, or with no file, says nothing")
+    func nothingToSay() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = ModelContext(container)
+        let empty = Collection(name: "Empty")
+        context.insert(empty)
+        #expect(CollectionApparatusRows.coverageLine(for: .personsIndex, in: empty) == nil)
+        let (collection, _) = try Self.runOne(in: context)
+        #expect(CollectionApparatusRows.coverageLine(for: .personsIndex, in: collection, index: nil) == nil)
+    }
+
+    @Test("The app's data source passes the bundled file: Run 1's Persons Index says why it lists no one")
+    func throughTheAppsDataSource() async throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = ModelContext(container)
+        let (collection, entries) = try Self.runOne(in: context)
+        let resolver = CollectionContentResolver(appState: AppState(), modelContext: context)
+        let items = try await resolver.resolve(collection: collection, entries: entries, allNotes: [], purpose: .preview)
+        let blocks = items.compactMap { item -> CollectionGeneratedBlock? in
+            if case .generated(let block) = item { return block } else { return nil }
+        }
+        let persons = try #require(blocks.first { $0.type == .personsIndex })
+        #expect(persons.coverageLine == Self.noOneInOneVolume)
+        #expect(persons.rows.isEmpty, "the line stands in the place of Nothing to list: \(persons.rows.map(\.text))")
+        let sources = try #require(blocks.first { $0.type == .archivalSources })
+        #expect(sources.coverageLine == nil)
+    }
+
+    @Test("The PDF prints the line under the block's title")
+    func inThePDF() async throws {
+        let items: [CollectionExportItem] = [
+            .generated(CollectionGeneratedBlock(type: .personsIndex, title: "Persons Index", rows: [],
+                                                coverageLine: Self.noOneInOneVolume)),
+            .generated(CollectionGeneratedBlock(type: .archivalSources, title: "Sources & Archives",
+                                                rows: [CollectionGeneratedRow(text: "Lot 72 D 316, RG 59")],
+                                                coverageLine: "The editors wrote source notes in 1 of this collection’s 2 volumes, and only that volume’s sources are listed.")),
+        ]
+        let url = try await PDFCollectionExporter().export(metadata: CollectionExportMetadata(name: "Coverage", note: nil),
+                                                           items: items)
+        let pdf = try #require(PDFDocument(data: try Data(contentsOf: url)))
+        let text = (0..<pdf.pageCount).compactMap { pdf.page(at: $0)?.string }.joined(separator: "\n")
+        // A line wraps where the page is narrower than the sentence, so the words are read with their spaces.
+        let words = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        #expect(words.contains(Self.noOneInOneVolume), "\(words)")
+        #expect(words.contains("only that volume’s sources are listed. Lot 72 D 316, RG 59"),
+                "the line comes before the block's rows: \(words)")
+    }
+}

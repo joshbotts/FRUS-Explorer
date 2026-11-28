@@ -843,6 +843,9 @@ struct CollectionExcerptRow: View {
 ///   1.2 — Session 2026-07-04 (UI audit A4): `onMoveUp`/`onMoveDown` reorder actions
 ///          via the shared `entryMoveControls`
 ///   1.3 — L58: the Note on the Text's row says what the Note is written from, where a list's says what it lists
+///   1.4 — L50: the line of coverage under the caption, read from the entry's own collection
+///          (`CollectionApparatusRows.coverageLine(for:in:index:)`), so the two editors that place the row pass nothing
+///          new; VoiceOver says it as the row's value
 struct CollectionGeneratedEntryRow: View {
     /// The `.generated` entry being displayed (read-only; blocks have no editable content).
     let entry: CollectionEntry
@@ -896,7 +899,13 @@ struct CollectionGeneratedEntryRow: View {
         return base
     }
 
+    /// The line of coverage (L50): what the collection's volumes give the block, where some give it nothing.
+    private var coverageLine: String? {
+        blockType.flatMap { CollectionApparatusRows.coverageLine(for: $0, in: entry.collection) }
+    }
+
     var body: some View {
+        let coverage = coverageLine
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: blockType?.systemImage ?? "questionmark.square.dashed")
                 .font(.caption)
@@ -908,6 +917,12 @@ struct CollectionGeneratedEntryRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if let coverage {
+                    Text(coverage)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 8)
             structuralDeleteButton(onDelete, for: .generated)
@@ -916,6 +931,8 @@ struct CollectionGeneratedEntryRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(String(localized: "collection.entry.generated.accessibility",
                                    defaultValue: "Generated block: \(title)"))
+        // L50: the label names the block alone, so the line is its value, said after the name.
+        .accessibilityValue(coverage ?? "")
         .entryMoveControls(onMoveUp: onMoveUp, onMoveDown: onMoveDown)
     }
 }
