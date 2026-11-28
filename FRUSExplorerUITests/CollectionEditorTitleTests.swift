@@ -1833,6 +1833,8 @@ final class CollectionInspectorOpenDocumentTests: XCTestCase {
 ///   its settings in the column with *Body depth* in view, and a tap on its citation, a link from end to end, brings
 ///   *Title override* into view and opens no browser: under a finger, as under the Mac's pointer, the part wins (J34).
 ///   With the parts hidden the same tap opens the link in Safari, which says the tap was a link's.
+/// - `testATapOnAPartOpensItsControlInTheSheetWhereTheColumnDoesNotFit`: in portrait the same tap on the text opens the
+///   document's settings in the sheet, with *Body depth* in view.
 /// - `testTheSettingsAreASheetWhereTheColumnDoesNotFit`: in portrait, too narrow for three columns, a sheet, as before.
 /// - `testTheSettingsAreASheetAtAX3` and `…AtAX5`: in landscape at an accessibility text size, a sheet, each measured as
 ///   it opens (its width, and how many of the settings' eight choices are in view), which is the row's showing of what a
@@ -1945,6 +1947,25 @@ final class CollectionSettingsColumnTests: XCTestCase {
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: Self.patience),
                       "With the parts hidden the citation's tap opened no browser, so the tap was not a link's")
         app.activate()
+    }
+
+    /// Where the column does not fit, pointing still opens the document's settings at the part's control, in the sheet.
+    func testATapOnAPartOpensItsControlInTheSheetWhereTheColumnDoesNotFit() throws {
+        try openSeededCollection(.portrait)
+        let showParts = driver.element("collection.preview.showParts")
+        XCTAssertTrue(showParts.waitForExistence(timeout: Self.patience), "The iPad's preview offers no Show Parts")
+        if (showParts.value as? String) != "1" { flip(showParts) }
+        XCTAssertTrue(driver.waitUntil { (showParts.value as? String) == "1" }, "Show Parts did not turn on")
+        let text = previewText()
+        XCTAssertTrue(text.waitForExistence(timeout: Self.patience), "The preview does not print the document's text")
+        text.tap()
+        let depth = driver.element("collection.inspector.bodyDepth.picker")
+        XCTAssertTrue(driver.waitUntil { depth.exists && depth.isHittable }, """
+            A tap on the text in portrait did not open the settings with Body depth in view; settings open: \
+            \(driver.element("collection.inspector.titleOverride.field").exists)
+            """)
+        XCTAssertFalse(driver.element("collection.settingsColumn.done").exists, "The settings opened as a column in portrait")
+        attachScreenshot("L59 pointing in portrait: the sheet, Body depth in view")
     }
 
     func testTheSettingsAreASheetWhereTheColumnDoesNotFit() throws {
