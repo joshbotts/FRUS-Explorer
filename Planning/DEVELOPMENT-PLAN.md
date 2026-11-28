@@ -6003,6 +6003,7 @@ Row L53 of the plan of record from 2026-11-25 (the Collections design's A3, *Unp
 - `v2` (`66275f38`, L52's #2063) merged in as `1466e1bd`, keeping this branch's tree: `v2`'s tree is `4ee439ea`'s, merged before, and the squash's merge base set L52's lines against L53's beside them.
 - L59's head `ba000940` (#2064) merged in as `a87b5144`, the conflicts the records' alone; L53's decisions renumbered 253 to 256 after L59's 249 to 252.
 - **The landing runs**, the pre-run on `a87b5144` (tree `0ab0abd4`), 21:13 to 21:35 UTC, one plain `Scripts/heavy.sh` call under the orchestrator's flag: build-for-testing, the two known residues; the unit target, 8,698 tests, 8,680 passed, 17 skipped, the one expected failure, none failed, in 861 s; `swift build --target FRUSCoreKit`, no warning; `swift test`, 39 runs, 5,495 tests in 641 suites, all passed; the `FRUSExplorerMac` build, the two known residues; the hygiene script, six checks passed.
+- **At the head:** #2064 merged as `d707682c`, its head's tree, which the pre-run's merge had taken in; `v2` taken in (`8ffc2ec2`) changed no file, so the pre-run's runs are the landing runs. The records commit: #2064's merge in L59's record and #2062's in L48's.
 
 **The rest**
 - Manuals: the block in both lists of the blocks, in step 2's ticks, and *Wording*'s thirteen labels.
