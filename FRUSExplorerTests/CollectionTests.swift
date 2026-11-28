@@ -14187,6 +14187,178 @@ struct CollectionPreviewPointingTests {
     }
 }
 
+// MARK: - The iPad's settings column (L59)
+
+/// When the iPad's editor draws a document's settings as a column beside its outline and its preview, and when they are
+/// the sheet (L59; the Collections design's §8.1, item 13; the third review's J13): `CollectionSettingsColumnMetrics`
+/// at each iPad's widths, with the tab bar at the top, and at an accessibility text size. The column itself, pointing
+/// there and the sheet where it gives way are held on the iPad by `CollectionSettingsColumnTests`, a UI suite.
+@Suite("The iPad's settings column shows only where every column keeps its width, and never at an accessibility size (L59)")
+struct CollectionSettingsColumnMetricsTests {
+
+    private typealias M = CollectionSettingsColumnMetrics
+
+    @Test("The column needs 1,162 points: every iPad but the mini in landscape, and none in portrait")
+    func theWidths() {
+        #expect(M.minimumWidth == 1_162)
+        let landscape: [(name: String, width: CGFloat, shows: Bool)] = [
+            ("iPad Pro 13-inch", 1_376, true), ("iPad Air 13-inch", 1_366, true), ("iPad Pro 11-inch", 1_210, true),
+            ("iPad Air 11-inch", 1_180, true), ("iPad mini", 1_133, false),
+        ]
+        for iPad in landscape {
+            #expect(M.showsColumn(containerWidth: iPad.width, isAccessibilitySize: false) == iPad.shows,
+                    "\(iPad.name) in landscape, \(iPad.width) points")
+        }
+        for (name, width) in [("iPad Pro 13-inch", 1_032), ("iPad Air 13-inch", 1_024), ("iPad Pro 11-inch", 834),
+                              ("iPad Air 11-inch", 820), ("iPad mini", 744)] as [(String, CGFloat)] {
+            #expect(!M.showsColumn(containerWidth: width, isAccessibilitySize: false), "\(name) in portrait")
+        }
+        #expect(M.showsColumn(containerWidth: 1_162, isAccessibilitySize: false))
+        #expect(!M.showsColumn(containerWidth: 1_161.5, isAccessibilitySize: false))
+        // A 13-inch iPad in landscape with the tab bar drawn as a sidebar has less than the rule's width.
+        #expect(!M.showsColumn(containerWidth: 1_376 - 320, isAccessibilitySize: false))
+    }
+
+    @Test("At an accessibility text size the settings are the sheet, however wide the editor")
+    func anAccessibilitySizeTakesTheSheet() {
+        for width: CGFloat in [1_162, 1_376, 2_732] {
+            #expect(!M.showsColumn(containerWidth: width, isAccessibilitySize: true), "a column at \(width) points")
+        }
+    }
+
+    @Test("Beside the column the outline takes what the preview's floor leaves, between 340 and 460")
+    func theOutlinesWidth() {
+        #expect(M.outlineWidth(containerWidth: 1_376) == 460)
+        #expect(M.outlineWidth(containerWidth: 1_210) == 388)
+        #expect(M.outlineWidth(containerWidth: 1_162) == 340)
+        for width: CGFloat in [1_162, 1_180, 1_210, 1_366, 1_376, 1_600] {
+            let outline = M.outlineWidth(containerWidth: width)
+            let preview = width - outline - M.columnWidth - M.dividers
+            #expect(outline >= M.outlineFloor && outline <= M.outlineWidest, "the outline is \(outline) at \(width)")
+            #expect(preview >= M.previewFloor, "the preview keeps \(preview) points at \(width)")
+        }
+        #expect(M.columnWidth == 340, "the Mac's inspector column's least width, which holds the same settings")
+    }
+
+    @Test("A tap in the iPad's preview tells VoiceOver what opened: the document, the part and the control")
+    func whatVoiceOverIsToldOnTheIPad() {
+        #expect(CollectionPreviewPointing.openedAnnouncement(row: "UI Test Document One", part: .text)
+                == "Opened the settings of UI Test Document One: Text. Body depth is in view.")
+        #expect(CollectionPreviewPointing.openedAnnouncement(row: "The Long Telegram", part: .citation)
+                == "Opened the settings of The Long Telegram: Citation. Title override is in view.")
+    }
+}
+
+// MARK: - The opening, drawn (L59)
+
+/// A document's settings draw its opening from its plan (L59; the Collections design's §8.1, item 13, and §3.3's three
+/// openings): `CollectionOpeningDrawing` over the plan of document 475 of `frus1946v06`, in each opening, with the text
+/// printing and not, as the drawing's lines, its italics and what VoiceOver reads.
+@Suite("A document's settings draw its opening as its plan prints it (L59)")
+struct CollectionOpeningDrawingTests {
+
+    private typealias D = CollectionOpeningDrawing
+
+    static let citation = "_Foreign Relations of the United States_, 1946, Eastern Europe, The Soviet Union, Volume VI, Document 475."
+    static let heading = "The Chargé in the Soviet Union (Kennan) to the Secretary of State"
+    static let dateline = "Moscow, February 22, 1946—9 p.m."
+
+    private static func lines(title: String? = nil, dateLine: String? = nil, heading: String? = Self.heading,
+                              headingLeads: Bool = false, textPrints: Bool = true) -> [D.Line] {
+        D.lines(titleOverride: title, dateLine: dateLine, citation: citation, indexedHeader: heading,
+                indexedDateline: heading == nil ? nil : dateline, volumeHeadingLeads: headingLeads, textPrints: textPrints)
+    }
+
+    @Test("Where the collection opens on the citation, it leads, with the volume's heading and dateline under it")
+    func theCitationLeads() {
+        let lines = Self.lines()
+        #expect(lines.map(\.role) == [.citation, .volumeHeading, .dateline])
+        #expect(lines.map(\.isHeading) == [true, false, false])
+        #expect(lines.allSatisfy { $0.label == nil })
+        #expect(lines.map(\.text) == [Self.citation, Self.heading, Self.dateline])
+    }
+
+    @Test("Where it opens on the volume's heading, that leads, the citation a small line above it")
+    func theVolumesHeadingLeads() {
+        let lines = Self.lines(headingLeads: true)
+        #expect(lines.map(\.role) == [.citation, .volumeHeading, .dateline])
+        #expect(lines.map(\.isHeading) == [false, true, false])
+        #expect(lines.allSatisfy { $0.label == nil })
+    }
+
+    @Test("A title of the author's leads in either opening, its date line under it, and As published: marks the volume's")
+    func aTitleLeads() {
+        for headingLeads in [false, true] {
+            let lines = Self.lines(title: "  The Long Telegram ", dateLine: "Moscow, 22 February 1946",
+                                   headingLeads: headingLeads)
+            #expect(lines.map(\.role) == [.title, .titleDateLine, .citation, .volumeHeading, .dateline])
+            #expect(lines.map(\.isHeading) == [true, false, false, false, false])
+            #expect(lines.first?.text == "The Long Telegram", "the title is printed trimmed")
+            #expect(lines.map(\.label) == [nil, nil, nil, CollectionDocumentPlan.asPublishedLabel, nil])
+        }
+    }
+
+    @Test("A date line prints only under a title: with none it is not drawn (J41)")
+    func aDateLineWithoutATitle() {
+        let lines = Self.lines(title: "   ", dateLine: "Moscow, 22 February 1946")
+        #expect(!lines.contains { $0.role == .titleDateLine })
+        #expect(lines.first?.role == .citation)
+    }
+
+    @Test("Where the text does not print, the volume's lines stand as the plan stands them, and not under a leading citation")
+    func theTextDoesNotPrint() {
+        #expect(Self.lines(textPrints: false).map(\.role) == [.citation])
+        let leading = Self.lines(headingLeads: true, textPrints: false)
+        #expect(leading.map(\.role) == [.citation, .volumeHeading, .dateline])
+        #expect(leading.map(\.isHeading) == [false, true, false])
+        let titled = Self.lines(title: "The Long Telegram", textPrints: false)
+        #expect(titled.map(\.role) == [.title, .citation, .volumeHeading, .dateline])
+        #expect(titled[2].label == CollectionDocumentPlan.asPublishedLabel)
+    }
+
+    @Test("With no heading in the index, the opening is the citation, and the title where one is given")
+    func noIndexedHeading() {
+        #expect(Self.lines(heading: nil).map(\.role) == [.citation])
+        #expect(Self.lines(title: "The Long Telegram", heading: nil).map(\.role) == [.title, .citation])
+        #expect(D.lines(titleOverride: nil, dateLine: nil, citation: "", indexedHeader: nil, indexedDateline: nil,
+                        volumeHeadingLeads: false, textPrints: true).isEmpty,
+                "nothing is drawn before the citation has been read")
+    }
+
+    @Test("The volume's own number is kept in its heading, as As published: quotes it (decision 197)")
+    func theVolumesNumberIsKept() {
+        let lines = Self.lines(title: "A Title", heading: "No. 98. Mr. Fish to Mr. Mathews.")
+        #expect(lines.first { $0.role == .volumeHeading }?.text == "No. 98. Mr. Fish to Mr. Mathews.")
+    }
+
+    @Test("A title's and a citation's _…_ are italic as the web page draws them, and As published: is too; nothing else")
+    func italics() {
+        let lines = Self.lines(title: "The _Long_ Telegram", dateLine: "the _22nd_")
+        let title = D.attributed(lines[0])
+        #expect(String(title.characters) == "The Long Telegram")
+        #expect(title.runs.contains { $0.inlinePresentationIntent == .emphasized && String(title[$0.range].characters) == "Long" })
+        let citation = D.attributed(lines[2])
+        #expect(String(citation.characters).hasPrefix("Foreign Relations of the United States, 1946"))
+        #expect(citation.runs.first?.inlinePresentationIntent == .emphasized)
+        #expect(String(D.attributed(lines[1]).characters) == "the _22nd_", "a date line prints its underscores")
+        let published = D.attributed(lines[3])
+        #expect(String(published.characters) == "As published: \(Self.heading)")
+        #expect(published.runs.first?.inlinePresentationIntent == .emphasized)
+        #expect(published.runs.count == 2)
+    }
+
+    @Test("VoiceOver reads the opening line by line, by each part's name, the heading's saying it is the heading")
+    func whatVoiceOverReads() {
+        #expect(D.spoken(Self.lines()) == """
+            Opening, as it prints: Citation, the heading: Foreign Relations of the United States, 1946, Eastern Europe, \
+            The Soviet Union, Volume VI, Document 475. Volume’s heading: \(Self.heading). Volume’s dateline: \(Self.dateline)
+            """, "a line's own period ends the reading once")
+        let titled = D.spoken(Self.lines(title: "The Long Telegram", dateLine: "Moscow, 22 February 1946"))
+        #expect(titled.hasPrefix("Opening, as it prints: Title, the heading: The Long Telegram. Date line: Moscow, 22 February 1946."))
+        #expect(titled.contains("Volume’s heading: As published: \(Self.heading)."))
+    }
+}
+
 #if os(iOS)
 // MARK: - The reader's place, in WebKit (L36)
 
