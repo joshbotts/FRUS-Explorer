@@ -6101,6 +6101,33 @@ The first and the last, with a third, a word's *Search* from a cloud of document
 - The counts the assessment states, recounted in the branch's tree: 118 `defaultValue` lines in 34 files that name iCloud or sync; 20 lines of the iOS manual and 18 of the Mac's that name iCloud; no history request under `FRUSExplorer/` or `FRUSCoreKit/`; and no caller of `replaceMembership(_:)`.
 - `Scripts/check_repo_hygiene.py`: six checks passed.
 
+## Session 2026-11-28 — Wave 7 amended before it landed: the owner retracted L67, so a working corpus stays fixed, and what L66 makes says how it was made
+
+**What was asked.** The owner's words, in "Development session orchestration", after the entry above was pushed and before its branch landed: "I retract L67, editing a working corpus. They should remain fixed and reproducible. I still want to be able to combine and divide them, with labels that sustain their reproducibility."
+
+**What changed** (documents only, on the same branch, before its pull request):
+- **`Planning/Plan-Of-Record-2026-11-25.md`:**
+  - **Decision 265** records the retraction in the owner's words, beside the four ticks. L66 keeps the first three options, and a corpus stays fixed once captured. The number L67 is not given to another row. What L66 makes says how it was made, and Wave 7 adds no CloudKit field. The decision keeps its number, so 263 to 266 stand, and L55's decisions follow from 267.
+  - **L67 is gone** from the rows' table, what each row touches, where two rows meet, the calendar, the briefs, R11's notes and sitting, R12's pass, §2's words and §4. §3 no longer offers adding a document to a corpus from the rail, Browse or the map. The plan has forty-one rows in seven waves, L26 to L66.
+  - **L65's brief** no longer asks the cloud's cache signature to carry a corpus's set, since no corpus's set changes once captured. Its run's note, its candidate and §5's matching finding are reworded to match.
+  - **L66's brief** gains the owner's "labels that sustain their reproducibility":
+    - each source is named by what stays true of it, so a new corpus's description still makes the set again after a source is renamed or deleted;
+    - a part saved from a corpus names the whole volumes chosen;
+    - the kit's tests read each action's description against its sources, and the by-hand run renames a source and reads the description again.
+
+    §4 gives the labels' form to the owner.
+- **This log:** this entry. The entry above is left as its session wrote it.
+
+**Checked:**
+- **The code lines decision 265 now cites,** read back at #2066's head (`e9e3dc92`), which is the branch's base: the record's account (`WorkingCorpus.swift:20`); the four sentences that call a corpus fixed (`WorkingCorporaView.swift:63`, `SearchFilterView.swift:805`, `CorpusBrowseView.swift:219`, `SaveWorkingCorpusSheet.swift:144`); and the count's memory emptied after indexing (`AppState.swift:2812`).
+- **Where L67 is still named:** seven lines, each saying the row was retracted. They are the status paragraph, the summary, decision 265 (twice), §1's note on numbers, the calendar's note and L66's brief.
+- **The plan against itself, by a script:**
+  - the decisions from 145 to 266 each once and in order;
+  - every table with one column count;
+  - rows in both tables and a brief for L65 and for L66, before R10;
+  - `planOfRecordMatchesTheVisualMarketingPlan`'s two conditions: one live plan of record, and its *§7 struck* line unchanged.
+- **`Scripts/check_repo_hygiene.py`:** six checks passed.
+
 ## Session 2026-11-28 — L55, the word cloud's terms as tables: the terms the image places and the same count's distinctive terms, under the image, in all three formats
 
 Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; decision 171, with no switch; the third review's J22), started by "Development session orchestration" on `claude/l55-word-cloud-table-4b6051`, held until its "L55: go", and built on L54's ready commit `c44b7268` (`claude/l54-three-blocks-changed-7d9723`, on L53's `923cbe78`), L53 and L54 not yet merged.
