@@ -10,15 +10,26 @@ import Foundation
 
 // MARK: - CitationFormatter Protocol
 
-/// Generates a formatted citation string for a FRUS document.
+/// Generates a formatted citation string for a FRUS document, and a volume's entry in a bibliography.
 ///
 /// Implement this protocol to add a new citation style. Register the style
 /// as a `CitationStyle` enum case — no call-site changes are required
 /// because the formatter is resolved via `CitationStyle.makeFormatter()`.
 ///
 /// Current styles: `.historyAtState`, `.chicago`, `.turabian`
+///
+/// Version history:
+///   1.0 — Session 13: `format(document:volume:)`
+///   1.1 — L54 (the Collections design's A10): ``formatVolume(_:)``, the volume cited once, which a collection's
+///          Bibliography lists its documents under
 public protocol CitationFormatter: Sendable {
+    /// The citation of `document` in `volume`, ending in one period.
     func format(document: FRUSDocumentMetadata, volume: FRUSVolumeMetadata) -> String
+
+    /// `volume` cited whole, as a bibliography lists it (L54): History at State's citation with no document, and
+    /// Chicago's and Turabian's bibliography entry (decision 161's desk check, the volume's entry), ending in one
+    /// period. Its address is the caller's to add, as for a document.
+    func formatVolume(_ volume: FRUSVolumeMetadata) -> String
 }
 
 // MARK: - CitationStyle
@@ -439,6 +450,12 @@ public struct FRUSVolumeMetadata: Sendable {
 /// Confirmed against https://history.state.gov/historicaldocuments/citing-frus
 /// at Session 13 (2026-05-15).
 ///
+/// ## A volume (L54)
+/// ``formatVolume(_:)`` is the form above with no document: the citation ends after the publication parenthetical,
+/// as it always has for a document with no printed number. It is the only form the style has for a volume; the desk
+/// check of decision 161 read Chicago's and Turabian's against their manuals, and nothing reads this one against
+/// history.state.gov's page again (the third review's EDI note on A10).
+///
 /// Version history:
 ///   1.0 — Session 13: initial implementation
 ///   1.1 — Session 2026-06-09: removed the `documentId` fallback introduced in
@@ -446,6 +463,7 @@ public struct FRUSVolumeMetadata: Sendable {
 ///          pre-1955 volumes) again end the citation after the publication
 ///          parenthetical instead of leaking the TEI `xml:id` (e.g. "edn-01")
 ///          into the formatted text.
+///   1.2 — L54: ``formatVolume(_:)``, the citation with no document
 public struct HistoryAtStateCitationFormatter: CitationFormatter {
 
     private static let knownSeriesNames: [String] = [
@@ -480,6 +498,14 @@ public struct HistoryAtStateCitationFormatter: CitationFormatter {
         }
 
         return result
+    }
+
+    /// `volume` cited whole (L54): the citation of a document with no number, which ends after the publication
+    /// parenthetical. "_Foreign Relations of the United States_, 1946, Eastern Europe, The Soviet Union, Volume VI,
+    /// eds. Rogers P. Churchill and William Slany (Washington, D.C.: Government Printing Office, 1969)."
+    public func formatVolume(_ volume: FRUSVolumeMetadata) -> String {
+        format(document: FRUSDocumentMetadata(documentId: "", documentNumber: nil, header: "", dateline: nil),
+               volume: volume)
     }
 
     // MARK: - Helpers
@@ -545,11 +571,14 @@ public struct HistoryAtStateCitationFormatter: CitationFormatter {
 /// - **The address the FAQ ends with is not part of the string**: each caller adds it where it adds it for every
 ///   style, as the share sheet and an export's address line do.
 ///
+/// - **A volume** cited whole is the FAQ's bibliography entry (``formatVolume(_:)``; ``FRUSVolumeEntry``, L54).
+///
 /// Version history:
 ///   1.0 — Session 153: relocated from the macOS citation popover (`CitationPopoverView`) so the style is
 ///          available everywhere a citation is formatted
 ///   2.0 — L43 (decision 161): the FAQ's note in place of "*Full volume title*, edited by Name (City: Publisher,
 ///          Year), Document N.", which had a note's shape and named no document
+///   2.1 — L54: ``formatVolume(_:)``, the FAQ's bibliography entry for the volume
 public struct ChicagoCitationFormatter: CitationFormatter {
 
     /// Creates the formatter.
@@ -558,6 +587,11 @@ public struct ChicagoCitationFormatter: CitationFormatter {
     /// The note for `document` in `volume`.
     public func format(document: FRUSDocumentMetadata, volume: FRUSVolumeMetadata) -> String {
         FRUSNoteCitation.note(document: document, volume: volume, includesPlaceOfPublication: false)
+    }
+
+    /// The bibliography's entry for `volume`, with no place of publication (``FRUSVolumeEntry``).
+    public func formatVolume(_ volume: FRUSVolumeMetadata) -> String {
+        FRUSVolumeEntry.entry(volume: volume, includesPlaceOfPublication: false)
     }
 }
 
@@ -573,11 +607,14 @@ public struct ChicagoCitationFormatter: CitationFormatter {
 /// ed. Editors (Washington, D.C.: Publisher, Year), doc. N.
 /// ```
 ///
+/// A volume cited whole is Chicago's bibliography entry with the place of publication (``FRUSVolumeEntry``, L54).
+///
 /// Version history:
 ///   1.0 — Session 153: relocated from the macOS citation popover (`CitationPopoverView`)
 ///   2.0 — L43 (decision 161): a note, as Chicago's is, in place of "*Full volume title*. Edited by Name. City:
 ///          Publisher, Year. Document N.", a bibliography entry's shape that ran its sentences together wherever
 ///          a line joined two citations
+///   2.1 — L54: ``formatVolume(_:)``, Chicago's bibliography entry for the volume, keeping the place
 public struct TurabianCitationFormatter: CitationFormatter {
 
     /// Creates the formatter.
@@ -586,6 +623,11 @@ public struct TurabianCitationFormatter: CitationFormatter {
     /// The note for `document` in `volume`.
     public func format(document: FRUSDocumentMetadata, volume: FRUSVolumeMetadata) -> String {
         FRUSNoteCitation.note(document: document, volume: volume, includesPlaceOfPublication: true)
+    }
+
+    /// The bibliography's entry for `volume`, with the place of publication (``FRUSVolumeEntry``).
+    public func formatVolume(_ volume: FRUSVolumeMetadata) -> String {
+        FRUSVolumeEntry.entry(volume: volume, includesPlaceOfPublication: true)
     }
 }
 
@@ -623,6 +665,73 @@ enum FRUSNoteCitation {
         text += "."
         guard let head = FRUSNoteHead.head(header: document.header, dateline: document.dateline) else { return text }
         return "\(head), in \(text)"
+    }
+}
+
+// MARK: - FRUSVolumeEntry
+
+/// A volume's entry in a bibliography, in Chicago or Turabian (L54; the Collections design's A10): the *Chicago Manual of
+/// Style*'s answer on citing FRUS, whose bibliography "lists the collection and volume, not usually the individual
+/// document" (faq0443, 18th edition; decision 161's desk check, which the owner adopted on 2026-11-27 for the volume's
+/// entry too). For `frus1969-76v21` it is "Howard, Adam, ed. *Foreign Relations of the United States, 1969–1976*. Vol.
+/// 21, *Chile, 1969–1973*, edited by James McElveen and James Siekmeier. Government Printing Office, 2014."
+///
+/// - **The general editor first, inverted, "ed."**, as the FAQ names the series' editor its author; a name the manifest
+///   already writes inverted ("Glennon, John P.") is left as it is. A volume whose manifest names none begins at its
+///   title, as a work with no author does.
+/// - **The series with its years**, in italics, then **the volume**: "Vol. 21", its own title in italics, and its
+///   editors "edited by", every one named, as the note names them (``FRUSNoteCitation``). A title with no volume number
+///   is a book of its own (``FRUSVolumeTitle``), and its editors stand in a sentence of their own, "Edited by …".
+/// - **The publisher and year**, as the note reads them (`FRUSVolumeMetadata.publisher`, the year's rule, which names
+///   another publisher than the title page for 34 of the 553 volumes; L43's measurement, offered to R10's manifest).
+///   Turabian keeps the place of publication, as its 9th edition does in every book's entry; Chicago's 18th leaves it
+///   out.
+/// - **The address** the FAQ ends with is the caller's to add, as for a note.
+///
+/// Version history:
+///   1.0 — L54: initial implementation
+enum FRUSVolumeEntry {
+
+    /// The entry for `volume`, its titles marked `*…*`, ending in one period.
+    ///
+    /// - Parameters:
+    ///   - volume: The volume.
+    ///   - includesPlaceOfPublication: Whether the publication facts name the place, as Turabian's do.
+    static func entry(volume: FRUSVolumeMetadata, includesPlaceOfPublication: Bool) -> String {
+        let title = FRUSVolumeTitle(title: volume.title)
+        var sentences: [String] = []
+        if let generalEditor = volume.generalEditor?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !generalEditor.isEmpty {
+            sentences.append("\(invertedName(generalEditor)), ed")
+        }
+        sentences.append("*\(title.series)*")
+        var volumeParts: [String] = []
+        if let locator = title.locator { volumeParts.append(locator.prefix(1).uppercased() + locator.dropFirst()) }
+        if let volumeTitle = title.volumeTitle { volumeParts.append("*\(volumeTitle)*") }
+        let editors = volume.editors.isEmpty ? nil : joinedNameList(volume.editors)
+        if volumeParts.isEmpty {
+            if let editors { sentences.append("Edited by \(editors)") }
+        } else {
+            if let editors { volumeParts.append("edited by \(editors)") }
+            sentences.append(volumeParts.joined(separator: ", "))
+        }
+        let year = publicationYearString(from: volume.publicationDate)
+        sentences.append(includesPlaceOfPublication
+                         ? "\(volume.publicationPlace): \(volume.publisher), \(year)"
+                         : "\(volume.publisher), \(year)")
+        // Each sentence ends in one period: an editor's "Jr." or an initial already gives one.
+        return sentences.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
+    }
+
+    /// `name` with its surname first, as a bibliography's author: "S. Everett Gleason" as "Gleason, S. Everett", "John
+    /// Doe Jr." as "Doe, John, Jr."; a name with a comma, which is already inverted, or of one word, as it is.
+    static func invertedName(_ name: String) -> String {
+        let words = name.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard !name.contains(","), words.count > 1 else { return name }
+        if let last = words.last, ["Jr.", "Jr", "Sr.", "Sr", "II", "III", "IV"].contains(last), words.count > 2 {
+            return "\(words[words.count - 2]), \(words.dropLast(2).joined(separator: " ")), \(last)"
+        }
+        return "\(words[words.count - 1]), \(words.dropLast().joined(separator: " "))"
     }
 }
 

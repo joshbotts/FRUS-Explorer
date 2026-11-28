@@ -188,8 +188,14 @@ public enum ArchivalResolver {
 /// The app passes its bundle's (`ArchivalIndexes.bundled`, which reads the three stores); a host outside
 /// the app decodes the same files and passes them in, so the Sources & Archives block links the same lots.
 ///
+/// Since L54 it carries four more files the Sources & Archives block reads, each `nil` unless the host passes it: the
+/// two label tables, which say a central file's class in words, and the digitized ranges and the Numerical File's roll
+/// scans, which give a document's row its scan. The app passes them for a collection alone
+/// (`ArchivalIndexes.bundledForCollections`), so the Archives Visit packet, which reads none of them, decodes none.
+///
 /// Version history:
 ///   1.0 — 2026-10-27 (FRUS Explorer Light, S18b): initial implementation
+///   1.1 — L54: ``decimalClassLabels``, ``subjectNumericLabels``, ``digitizedRanges`` and ``rollScans``
 public struct ArchivalIndexes: Sendable {
     /// The central-files index: lot files first, as `ArchivalResolver` reads them.
     public var centralFiles: CentralFilesIndex?
@@ -197,13 +203,27 @@ public struct ArchivalIndexes: Sendable {
     public var volumeSources: VolumeSourcesIndex?
     /// The lots NARA divided across several series, which resolve to nothing.
     public var claimants: LotClaimantsIndex?
+    /// The decimal file's classes in words (`decimal-class-labels.json`, L54).
+    public var decimalClassLabels: DecimalClassLabelTable?
+    /// The subject-numeric file's classes in words (`subject-numeric-labels.json`, L54).
+    public var subjectNumericLabels: SubjectNumericLabelTable?
+    /// The decimal file's digitized ranges (`digitized-ranges-index.json`, L54).
+    public var digitizedRanges: DigitizedRangeIndex?
+    /// The Numerical File's roll scans (`roll-scans-index.json`, L54), whose rolls `centralFiles` names.
+    public var rollScans: RollScansIndex?
 
     /// Creates the set; every index defaults to none.
     public init(centralFiles: CentralFilesIndex? = nil, volumeSources: VolumeSourcesIndex? = nil,
-                claimants: LotClaimantsIndex? = nil) {
+                claimants: LotClaimantsIndex? = nil, decimalClassLabels: DecimalClassLabelTable? = nil,
+                subjectNumericLabels: SubjectNumericLabelTable? = nil, digitizedRanges: DigitizedRangeIndex? = nil,
+                rollScans: RollScansIndex? = nil) {
         self.centralFiles = centralFiles
         self.volumeSources = volumeSources
         self.claimants = claimants
+        self.decimalClassLabels = decimalClassLabels
+        self.subjectNumericLabels = subjectNumericLabels
+        self.digitizedRanges = digitizedRanges
+        self.rollScans = rollScans
     }
 }
 

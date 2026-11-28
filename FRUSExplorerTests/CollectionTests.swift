@@ -4688,16 +4688,14 @@ struct CollectionTests {
         }
     }
 
-    @Test("Bibliography block: dedupes by document key, sorts by volume then document number (series order), cites through the data source")
+    /// Since L54 the block cites each volume once, through the data source's `volumeCitation(volumeId:)`, linked to its
+    /// page, and lists its documents under it by number (the Collections design's A10): until then each document was a
+    /// full citation of its own, through `citation(volumeId:documentId:printedNumber:)`, in the same order.
+    @Test("Bibliography block: dedupes by document key, sorts by volume then document number (series order), each volume cited once through the data source")
     @MainActor
     func generatedBibliographyBlock() async {
         var fixture = FixtureBlockDataSource()
-        fixture.citations = [
-            "v1/d2":   "Doc 2 of Volume One",
-            "v1/d10":  "Doc 10 of Volume One",
-            "v1/app1": "Appendix of Volume One",
-            "v2/d2":   "Doc 2 of Volume Two",
-        ]
+        fixture.volumeCitations = ["v1": "Volume One.", "v2": "Volume Two."]
         // Duplicated membership + shuffled order: dedupe by key, then series order —
         // volume id first, numeric document number within it (d10 after d2, never
         // lexicographic), non-numeric ids after the numbered documents.
@@ -4708,10 +4706,12 @@ struct CollectionTests {
             type: .bibliography, documents: documents, dataSource: fixture)
         #expect(block.title == CollectionGeneratedBlockType.bibliography.displayName)
         #expect(block.rows.map(\.text) == [
-            "Doc 2 of Volume One", "Doc 10 of Volume One",
-            "Appendix of Volume One", "Doc 2 of Volume Two",
+            "Volume One.", "Document 2", "Document 10", "Document app1",
+            "Volume Two.", "Document 2",
         ])
-        #expect(block.rows.allSatisfy { $0.indentLevel == 0 && $0.url == nil })
+        #expect(block.rows.map(\.indentLevel) == [0, 1, 1, 1, 0, 1])
+        #expect(block.rows.map(\.url) == ["https://history.state.gov/historicaldocuments/v1", nil, nil, nil,
+                                         "https://history.state.gov/historicaldocuments/v2", nil])
     }
 
     @Test("Chronology block: date order with precision-honest labels and ranges, citations as secondary text, undated documents in a trailing indented group")
@@ -5553,6 +5553,11 @@ private struct FixtureBlockDataSource: CollectionGeneratedBlockDataSource {
     /// The annotations file the blocks' line of coverage reads (L50); none by default, so no block prints a line and every
     /// block resolves as it did before L50.
     var volumeAnnotations: VolumeAnnotationsIndex? = nil
+    /// Each volume's entry in the Bibliography (L54); a volume with none is named by its id.
+    var volumeCitations: [String: String] = [:]
+
+    /// The canned volume entry (L54).
+    func volumeCitation(volumeId: String) -> String? { volumeCitations[volumeId] }
 
     /// The canned citation. The printed number is ignored here: this fixture's documents are
     /// all unindexed (``documentNumbers(for:)`` answers nothing); #1406's printed-number cases

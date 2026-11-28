@@ -362,6 +362,96 @@ struct ChicagoCitationFormatterTests {
     }
 }
 
+// MARK: - A volume's entry (L54)
+
+/// A volume cited once, as a collection's Bibliography lists it (L54; the Collections design's A10): Chicago's and
+/// Turabian's bibliography entry, the *Chicago Manual of Style*'s answer on citing FRUS (faq0443, 18th edition; decision
+/// 161's desk check, the volume's entry), and History at State's citation with no document.
+struct VolumeEntryTests {
+
+    /// The FAQ's own volume, `frus1969-76v21`: the general editor first, inverted, then the series with its years, "Vol.
+    /// 21", the volume's title and its editors, and the publisher and year. From the general editor on it is the FAQ's
+    /// entry but for the publisher, which the app reads from the year (the FAQ's is the title page's), and the address,
+    /// which the caller adds.
+    @Test("The FAQ's volume: the general editor inverted, the series, Vol. 21, its title and editors, the publisher")
+    func faqVolume() {
+        let volume = makeVolume(
+            title: "Foreign Relations of the United States, 1969–1976, Volume XXI, Chile, 1969–1973",
+            editors: ["James McElveen", "James Siekmeier"], generalEditor: "Adam Howard", publicationDate: "2014",
+            publicationPlace: "Washington, D.C.")
+        #expect(ChicagoCitationFormatter().formatVolume(volume)
+                == "Howard, Adam, ed. *Foreign Relations of the United States, 1969–1976*. Vol. 21, *Chile, 1969–1973*, "
+                + "edited by James McElveen and James Siekmeier. Government Printing Office, 2014.")
+        #expect(TurabianCitationFormatter().formatVolume(volume)
+                == "Howard, Adam, ed. *Foreign Relations of the United States, 1969–1976*. Vol. 21, *Chile, 1969–1973*, "
+                + "edited by James McElveen and James Siekmeier. Washington, D.C.: Government Printing Office, 2014.")
+    }
+
+    /// History at State's volume is its citation of a document with no number, which ends after the publication facts.
+    @Test("History at State's volume is the citation with no document")
+    func historyAtStateVolume() throws {
+        let entry = try #require(testManifestEntries().first { $0.volumeId == "frus1946v06" })
+        let volume = FRUSVolumeMetadata(entry)
+        let formatter = HistoryAtStateCitationFormatter()
+        #expect(formatter.formatVolume(volume)
+                == "_Foreign Relations of the United States_, 1946, Eastern Europe, The Soviet Union, Volume VI, eds. "
+                + "Rogers P. Churchill and William Slany (Washington, D.C.: Government Printing Office, 1969).")
+        #expect(formatter.formatVolume(volume) == formatter.format(
+            document: FRUSDocumentMetadata(documentId: "d475", documentNumber: nil, header: "", dateline: nil),
+            volume: volume))
+    }
+
+    /// A title with no volume number is a book of its own, and its editors stand in a sentence of their own; a volume
+    /// with no general editor begins at its title; every editor is named, the seven of `frus1937v01` among them.
+    @Test("A book and its editors' sentence; no general editor; seven editors, each named")
+    func booksAndEditors() {
+        let book = makeVolume(
+            title: "Papers Relating to the Foreign Relations of the United States, Transmitted to Congress, With the Annual Message of the President, December 7, 1874",
+            editors: [], publicationDate: "1874")
+        #expect(ChicagoCitationFormatter().formatVolume(book)
+                == "*Papers Relating to the Foreign Relations of the United States, Transmitted to Congress, With the "
+                + "Annual Message of the President, December 7, 1874*. Government Printing Office, 1874.")
+        let edited = makeVolume(title: "Foreign Relations of the United States, 1894, Appendix I",
+                                editors: ["One Editor"], publicationDate: "1895")
+        #expect(ChicagoCitationFormatter().formatVolume(edited)
+                == "*Foreign Relations of the United States, 1894, Appendix I*. Edited by One Editor. Government Printing "
+                + "Office, 1895.")
+        let seven = makeVolume(
+            title: "Foreign Relations of the United States, Diplomatic Papers, 1937, General, Volume I",
+            editors: ["Matilda F. Axton", "Rogers P. Churchill", "N. O. Sappington", "John G. Reid",
+                      "Francis C. Prescott", "Louis E. Gates", "Shirley L. Phillips"],
+            generalEditor: "Gustave A. Nuermberger", publicationDate: "1954")
+        #expect(ChicagoCitationFormatter().formatVolume(seven)
+                == "Nuermberger, Gustave A., ed. *Foreign Relations of the United States, Diplomatic Papers, 1937*. Vol. 1, "
+                + "*General*, edited by Matilda F. Axton, Rogers P. Churchill, N. O. Sappington, John G. Reid, Francis C. "
+                + "Prescott, Louis E. Gates, and Shirley L. Phillips. Government Printing Office, 1954.")
+    }
+
+    /// The general editor is inverted at the last name, a suffix kept after the given names; a name the manifest already
+    /// writes inverted, as it does once (`Glennon, John P.`), is left as it is.
+    @Test("The general editor inverted", arguments: [
+        ("S. Everett Gleason", "Gleason, S. Everett"), ("J.S. Beddie", "Beddie, J.S."),
+        ("Glennon, John P.", "Glennon, John P."), ("John Doe Jr.", "Doe, John, Jr."), ("Aandahl", "Aandahl"),
+    ])
+    func invertedGeneralEditor(name: String, inverted: String) {
+        #expect(FRUSVolumeEntry.invertedName(name) == inverted)
+    }
+
+    /// Every volume of the manifest has an entry in each style, which ends in one period and opens its italics as often
+    /// as it closes them.
+    @Test("Every manifest volume has an entry in each style, one period at its end, its italics balanced",
+          arguments: CitationStyle.allCases)
+    func everyVolume(style: CitationStyle) throws {
+        let formatter = style.makeFormatter()
+        for entry in try testManifestEntries() {
+            let text = formatter.formatVolume(FRUSVolumeMetadata(entry))
+            #expect(text.hasSuffix(".") && !text.hasSuffix(".."), "\(entry.volumeId): \(text)")
+            #expect(text.filter { $0 == "*" }.count % 2 == 0 && text.filter { $0 == "_" }.count % 2 == 0,
+                    "\(entry.volumeId): \(text)")
+        }
+    }
+}
+
 // MARK: - TurabianCitationFormatterTests
 
 /// Turabian's note: Chicago's, with the place of publication, which Turabian's 9th edition keeps and Chicago's 18th
