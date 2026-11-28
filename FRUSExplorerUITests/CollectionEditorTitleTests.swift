@@ -3189,3 +3189,114 @@ final class CollectionTemplateLineAnnouncementTests: XCTestCase {
         if voiceOver.isEnabled { try? voiceOver.disable() }
     }
 }
+
+// MARK: - CollectionCoverageLineTests (L50)
+
+/// The line of coverage (L50; the Collections design's §8.2, A1) spoken with its tick's name and value (the design's
+/// §11, check 8), and on the block's row in the outline. The collection is Run 1's of Wave 6 prep, which
+/// `UITestProjectSeeder` writes with `FRUS_UI_TEST_SEED_PROJECT=coverage`: the eight telegrams of `frus1946v06`, whose
+/// editors tagged no one, with a Persons Index and a Sources & Archives block. The line reads the bundled annotations
+/// file, so the simulator needs neither the volume nor an index.
+///
+/// What VoiceOver reads for a switch is its label, then its value, which XCUI reads back
+/// (`CollectionSettingsDriver.spoken`), as `CollectionInspectorSwitchNamesTests` reads a note's switch.
+///
+/// ## Devices
+/// iPhone 17 and iPad Pro 13-inch (M5), both `OS=27.0`: the iPhone pushes Collection settings and step 2 in the editor's
+/// stack, the iPad pushes step 2 in the settings sheet's own stack. Never skips. Allow 600 s.
+///
+/// ## On the code before L50
+/// The Persons Index's row has no value and its tick's label is its name alone, so the test fails at the row.
+///
+/// Version history:
+///   1.0 — L50: initial implementation
+@MainActor
+final class CollectionCoverageLineTests: XCTestCase {
+
+    /// `UITestProjectSeeder.coverageCollectionName`.
+    private static let collectionName = "UI Test Coverage Collection"
+    /// The Persons Index's line for a collection of one volume whose editors tagged no one.
+    private static let line = "The editors did not tag people in this collection’s one volume, so no one is listed."
+
+    var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+    private var driver: CollectionSettingsDriver { CollectionSettingsDriver(app: app) }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+        try await super.tearDown()
+    }
+
+    /// The outline's row says the line after the block's name, and step 2's tick says it with its name and value; a block
+    /// whose volume gives it something says nothing more than its name.
+    func testThePersonsIndexSaysItsVolumeTagsNoOne() throws {
+        launch()
+        let collection = app.collectionViews.staticTexts[Self.collectionName].firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The seeded coverage collection is not listed")
+        collection.tap()
+        XCTAssertTrue(app.navigationBars[Self.collectionName].waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The coverage collection's editor did not open")
+
+        // The outline's row: its label names the block, and its value is the line. The two blocks follow the eight
+        // documents, so they are dragged into view under the editor's bar.
+        let sourcesRow = driver.reveal(app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Generated block: Sources & Archives")).firstMatch,
+                                       what: "The Sources & Archives row", under: Self.collectionName)
+        let row = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Generated block: Persons Index")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: CollectionSettingsDriver.patience), "No Persons Index row in the outline")
+        XCTAssertEqual(row.value as? String, Self.line, "The Persons Index's row does not say what its volume gives it")
+        XCTAssertEqual((sourcesRow.value as? String) ?? "", "", "Sources & Archives' volume writes source notes: no line")
+        attachScreenshot("The outline's rows")
+
+        // Back to the top of the editor, where the iPhone's settings row is (the iPad's ⚙ is in its bar).
+        let settingsRow = driver.element("collection.editor.settings.row")
+        let settingsButton = driver.element("collection.editor.settings.button")
+        var swipes = 0
+        while !(settingsRow.exists && settingsRow.isHittable) && !settingsButton.exists && swipes < 10 {
+            app.swipeDown()
+            swipes += 1
+        }
+
+        // Step 2: the tick speaks the block's name, the line and its value.
+        driver.openSettings()
+        driver.openStep("collection.settings.apparatus.row", title: CollectionSettingsDriver.apparatusTitle)
+        let tick = driver.reveal(driver.element("collection.apparatus.block.personsIndex"), what: "the Persons Index's tick",
+                                 under: CollectionSettingsDriver.apparatusTitle)
+        print("[L50 tick] label \"\(tick.label)\", value \"\((tick.value as? String) ?? "nil")\"")
+        XCTAssertEqual(CollectionSettingsDriver.spoken(tick), "Persons Index, \(Self.line), 1",
+                       "The Persons Index's tick does not speak its name, the line and its value")
+        let sources = driver.reveal(driver.element("collection.apparatus.block.archivalSources"),
+                                    what: "Sources & Archives' tick", under: CollectionSettingsDriver.apparatusTitle)
+        XCTAssertEqual(CollectionSettingsDriver.spoken(sources), "Sources & Archives, 1")
+        attachScreenshot("Step 2's ticks")
+
+        // Unticked, the tick still says it: the line is for the choice, before it is made. The tap is on the switch at
+        // the row's trailing end: a tap on a form's switch row lands on its label, which here is long, and toggles nothing.
+        tick.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssertTrue(driver.waitUntil { (tick.value as? String) == "0" }, "The Persons Index's tick did not untick")
+        XCTAssertEqual(CollectionSettingsDriver.spoken(tick), "Persons Index, \(Self.line), 0")
+    }
+
+    private func launch() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "coverage"
+        app.launchArguments = UITestLaunch.arguments(startingOn: .collections)
+        app.launch()
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "Could not open the Collections tab")
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

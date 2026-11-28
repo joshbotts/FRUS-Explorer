@@ -160,6 +160,11 @@ import UniformTypeIdentifiers
 ///          selects the snapshot (the design's §4.5); Snapshot runs the sequence the iOS list and editor run
 ///          (`SmartCollectionSnapshot.createFromLinkedSearch`); a block from the Apparatus menu goes where step 2's ticks
 ///          put it, the Note on the Text last
+///   1.31 — L45 (the design's §5.3; J33, J34): *Show Parts*, a switch on the preview and in the View menu, kept on this
+///          Mac (`collections.mac.showParts`); a click on a part selects its document's row, opens or turns the inspector
+///          column to it and brings the part's control into view there (`CollectionInspectorReveal`), leaves keyboard
+///          focus where the click was, and tells VoiceOver what was selected. A part of a document no row holds (a smart
+///          collection's) selects nothing, and says so
 struct MacCollectionManagerView: View {
 
     @Environment(AppState.self) private var appState
@@ -879,6 +884,13 @@ private struct CollectionDetailPane: View {
     /// "exactly what exports" preview beside the outline (Composer redesign 4 — the 4-pane
     /// intent), and persists the researcher's toolbar/Collection-menu toggle across sessions.
     @AppStorage("collections.mac.showPreview") private var showPreview = true
+    /// *Show Parts* (L45; the design's §5.3): whether the preview outlines and names each part of a document, so that
+    /// a click on one selects its row and brings its control into view in the inspector column. Off until the reader
+    /// turns it on, from the switch at the preview's foot or the View menu, and kept on this Mac, as the preview's
+    /// own visibility is: a way of looking at the page, not a setting of the collection's.
+    @AppStorage("collections.mac.showParts") private var showParts = false
+    /// The part a click on the preview last pointed at, whose control the inspector column brings into view (L45).
+    @State private var inspectorReveal: CollectionInspectorReveal?
     /// The id of the entry shown in the trailing inspector column (UI audit B8), or
     /// `nil` when the column is closed. Selection-driven: each row's ⓘ sets it (a
     /// second click on the same row's ⓘ closes the column), so clicking another ⓘ
@@ -957,7 +969,10 @@ private struct CollectionDetailPane: View {
                 CollectionPreviewView(collection: collection,
                                       entries: sortedEntries,
                                       allNotes: allNotes,
-                                      renderAll: $previewRenderAll, place: previewPlace)
+                                      renderAll: $previewRenderAll, place: previewPlace,
+                                      // L45: the settings are a column beside the page here, so a part can be pointed at.
+                                      pointing: CollectionPreviewPointing(showsParts: $showParts,
+                                                                          onPoint: { point(at: $0, part: $1) }))
                     .frame(maxWidth: .infinity)
             }
         }
@@ -1104,7 +1119,9 @@ private struct CollectionDetailPane: View {
                     } : nil,
                     // Composer v2 (§B): the row's own settings. The whole collection's are in the ⚙ popover, and
                     // since L44 the inspector shows nothing of them anywhere.
-                    isInspectorColumn: true
+                    isInspectorColumn: true,
+                    // L45: the control of the part the preview last pointed at, when it is this entry's.
+                    reveal: inspectorReveal?.entryId == entry.id ? inspectorReveal : nil
                 )
                 .id(entry.id)
                 .environment(appState)
@@ -1142,6 +1159,8 @@ private struct CollectionDetailPane: View {
             addApparatus: { addGeneratedEntry(type: $0) },
             sortByDate: { sortByDate() },
             togglePreview: { showPreview.toggle() },
+            isPartsShown: showParts,
+            toggleParts: { showParts.toggle() },
             toggleSettings: { showCollectionSettingsPopover.toggle() },
             exportCollection: { showExport = true }
         )
@@ -1170,6 +1189,39 @@ private struct CollectionDetailPane: View {
 
     private func toggleInspector(for entryId: UUID) {
         inspectedEntryId = (inspectedEntryId == entryId) ? nil : entryId
+    }
+
+    // MARK: - Pointing (L45)
+
+    /// Answers a click on a part of a document in the preview, with *Show Parts* on (L45; the design's §5.3): selects
+    /// the document's row, opens the inspector column on it or turns the open column to it, and brings the part's
+    /// control into view there. Keyboard focus stays where the click was, on the page: nothing here moves it, where the
+    /// second form of the design moved it to the control, which for a text field could have put the next keystroke
+    /// into a title. VoiceOver is told what was selected.
+    ///
+    /// The row's selection and the column's opening each choose the row for the preview (L36), which would bring the
+    /// document's top into view; the document is in view already, where the reader clicked, so the preview's place
+    /// is told first (`CollectionPreviewPlace.point(at:)`) and the page stays.
+    ///
+    /// A part of a document no row holds, a smart collection's, selects nothing: the click beeps, and VoiceOver says
+    /// that its settings are the collection's.
+    private func point(at entryId: UUID?, part: CollectionDocumentPlan.Role) {
+        guard let entryId, let entry = sortedEntries.first(where: { $0.id == entryId }) else {
+            NSSound.beep()
+            AccessibilityNotification.Announcement(CollectionPreviewPointing.noRowAnnouncement(part: part)).post()
+            return
+        }
+        previewPlace.point(at: entryId)
+        selectedEntryId = entryId
+        inspectedEntryId = entryId
+        inspectorReveal = CollectionInspectorReveal(entryId: entryId, part: part,
+                                                    serial: (inspectorReveal?.serial ?? 0) + 1)
+        let key = "\(entry.volumeId)/\(entry.documentId)"
+        let row = entry.titleOverride.flatMap { title -> String? in
+            let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        } ?? CitableDocumentNumber.rowLabel(printed: documentNumbers[key], documentId: entry.documentId)
+        AccessibilityNotification.Announcement(CollectionPreviewPointing.announcement(row: row, part: part)).post()
     }
 
     /// Refocuses the inspector on `entryId` — but only when it is already open (#188-E). A

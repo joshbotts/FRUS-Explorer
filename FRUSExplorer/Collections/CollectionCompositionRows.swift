@@ -687,6 +687,8 @@ struct CollectionOwnSettingsList: View {
 /// Version history:
 ///   1.0 — L44: initial implementation, with `CollectionCompositionRows`' Analysis & apparatus section and L58's line,
 ///          which says under the Note's tick what the Note would say
+///   1.1 — L50: the line of coverage under the Persons Index's and Sources & Archives' ticks
+///          (`CollectionApparatusRows.coverageLine(for:in:index:)`)
 struct CollectionApparatusStep: View {
     /// The collection whose settings these are.
     @Bindable var collection: Collection
@@ -760,6 +762,15 @@ struct CollectionApparatusStep: View {
                             // L58 (the design's §3.6): what the Note would say, where the collection has none.
                             Text(String(localized: "composition.noteOnTheText.line",
                                         defaultValue: "This collection’s export changes what its volumes print: it adds your titles or headnotes, or leaves something out. A Note on the Text would say so."))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        // L50 (the design's §8.2, A1): what the collection's volumes give the block, ticked or not, so
+                        // the tick says before it is ticked that the block will list nothing, or only part. In the label,
+                        // so VoiceOver says it with the block's name and the switch's value.
+                        if let coverage = CollectionApparatusRows.coverageLine(for: type, in: collection) {
+                            Text(coverage)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)

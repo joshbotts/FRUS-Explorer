@@ -70,6 +70,7 @@ public enum CollectionResolveError: Error, LocalizedError {
 ///   1.2 — L34: `summary(volumeId:documentId:promptId:)` answers with the newest summary under the prompt,
 ///          by `SummaryRecency`, the order the document's rail shows them in; `headnoteSummaries` in any
 ///          order, since the assembly orders them by the same rule
+///   1.3 — L50: `volumeAnnotations`, the bundled file the blocks' line of coverage reads, `nil` by default
 @MainActor
 public protocol CollectionContentDataSource {
 
@@ -100,6 +101,12 @@ public protocol CollectionContentDataSource {
 
     /// The indexes the Sources & Archives block links a lot through (`ArchivalResolver`).
     var archivalIndexes: ArchivalIndexes { get }
+
+    /// What each catalogue volume's editors marked, counted by volume (L50): the bundled
+    /// `volume-annotations-index.json`, which the blocks' line of coverage reads (`CollectionBlockCoverage`), passed to
+    /// the blocks' data source as the archival indexes are. `nil` where the host has none, and then no block prints the
+    /// line; the default, so a host that passes none prints what it printed before L50.
+    var volumeAnnotations: VolumeAnnotationsIndex? { get }
 
     // MARK: The researcher's store
 
@@ -158,6 +165,12 @@ public protocol CollectionContentDataSource {
     /// summary as its fields, 2026-10-31); until then it was the text alone.
     func generateSummaries(for documents: [CollectionExportDocument], promptId: UUID,
                            bodyTexts: [String: String]) async throws -> [String: GeneratedSummaryExport]
+}
+
+extension CollectionContentDataSource {
+
+    /// No annotations file (L50): a host that passes none prints no line of coverage, as before L50.
+    public var volumeAnnotations: VolumeAnnotationsIndex? { nil }
 }
 
 // MARK: - CollectionEntryExport.entryKind
@@ -249,6 +262,8 @@ extension CollectionEntryExport {
 ///          the *See also* line, a contents row (`CollectionExportDocument.shortCitation`) and, through the blocks'
 ///          data source, the Chronology's rows. A document's head, an excerpt's source line and the Bibliography keep
 ///          the full citation, which `fullCitation` names, where it was `shortCitation` though it made the full one
+///   1.5 — L50: the blocks' data source passes the host's annotations file (`volumeAnnotations`), which the line of
+///          coverage reads, and a block worded in the collection's own title keeps its line
 @MainActor
 public struct CollectionContentAssembly {
 
@@ -1481,12 +1496,12 @@ public struct CollectionContentAssembly {
     }
 
     /// `block` titled in the collection's own word for it (L43; `CollectionWording`), or as it was where the
-    /// collection has none.
+    /// collection has none; its rows and its line of coverage (L50) as they were.
     nonisolated static func worded(_ block: CollectionGeneratedBlock,
                                    options: CollectionExportOptions) -> CollectionGeneratedBlock {
         guard let label = CollectionWording.Label(rawValue: block.type.rawValue),
               let word = options.wording.ownWord(for: label) else { return block }
-        return CollectionGeneratedBlock(type: block.type, title: word, rows: block.rows)
+        return CollectionGeneratedBlock(type: block.type, title: word, rows: block.rows, coverageLine: block.coverageLine)
     }
 
     // MARK: - Assembled generated-block data source (Phase 6)
@@ -1577,6 +1592,9 @@ public struct CollectionContentAssembly {
                     volumeId: $0.volumeId, documentId: $0.documentId)
             }
         }
+
+        /// The host's annotations file (L50), for the blocks' line of coverage, read as the archival indexes are.
+        var volumeAnnotations: VolumeAnnotationsIndex? { assembly.source.volumeAnnotations }
 
         func tagRecords() async -> [CollectionGeneratedBlocks.TagRecord] {
             let tags = assembly.source.userTags()

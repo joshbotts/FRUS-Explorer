@@ -131,6 +131,12 @@ import WebKit
 ///          it; the page keeps the reader's place when it loads again, and a chosen row brings its own
 ///          document into view, past the cap too (`CollectionPreviewPlace`); the export options are the
 ///          export sheet's (`ExportFormat.exportOptions(for:)`), without the word cloud
+///   1.10 — L45 (the Collections design's §5.3; J33, J34): pointing, which the Mac's editor alone passes
+///          (`CollectionPreviewPointing`). The page marks each line of a document's plan as a part
+///          (`CollectionItemHTMLRenderer.marksParts`); *Show Parts*, a switch on the preview and in the View menu,
+///          outlines and names them; a click of the pointer on a part tells the editor which document and which part,
+///          and a link or a footnote call it lands on does nothing (`CollectionPreviewWebView.partsScript`). A row
+///          chosen by pointing is not brought into view again (`CollectionPreviewPlace.point(at:)`)
 struct CollectionPreviewView: View {
 
     // MARK: - Inputs
@@ -151,6 +157,11 @@ struct CollectionPreviewView: View {
     /// The reader's place on the page and the row last chosen in the outline (L36). Owned by the
     /// presenting editor, like `renderAll`, so a preview built again lands where the last one was.
     let place: CollectionPreviewPlace
+
+    /// Pointing at a document's parts (L45): *Show Parts*, and what a click on a part does. Passed by the Mac's editor
+    /// alone, whose settings are a column beside the page; `nil` on iPhone and iPad, where the page is not marked and
+    /// nothing changes (the design's §5.3; the iPad's is L59's).
+    var pointing: CollectionPreviewPointing? = nil
 
     // MARK: - Environment
 
@@ -279,6 +290,30 @@ struct CollectionPreviewView: View {
         return nil
     }
 
+    /// The entry whose document's section on the page is `anchor` (L45): what a click on one of its parts selects.
+    /// The reverse of ``revealTarget(of:in:)``, over the same numbering, so each copy of a document entered twice is
+    /// its own entry's (#2004). `nil` for an anchor no entry's document has, which a smart collection's documents are:
+    /// they come from its saved search, and no row holds them.
+    ///
+    /// Internal (not private) so tests can hold it to the page without a WebKit view.
+    static func entryId(forAnchor anchor: String, in entries: [CollectionEntry]) -> UUID? {
+        var keys: [(volumeId: String, documentId: String)] = []
+        var ids: [UUID] = []
+        for entry in entries.sorted(by: { $0.sortOrder < $1.sortOrder })
+        where entry.entryKind == .document && !entry.volumeId.isEmpty && !entry.documentId.isEmpty {
+            keys.append((volumeId: entry.volumeId, documentId: entry.documentId))
+            ids.append(entry.id)
+        }
+        return CollectionItemHTMLRenderer.anchorIds(forKeys: keys).firstIndex(of: anchor).map { ids[$0] }
+    }
+
+    /// Hands a click on a part to the editor (L45), with the entry it belongs to, or `nil` for a smart collection's
+    /// document or one the outline no longer holds.
+    private func handOn(_ point: CollectionPreviewPoint) {
+        let entryId = collection.savedSearchId == nil ? Self.entryId(forAnchor: point.anchor, in: entries) : nil
+        pointing?.onPoint(entryId, point.part)
+    }
+
     // MARK: - Body
 
     var body: some View {
@@ -346,7 +381,9 @@ struct CollectionPreviewView: View {
                     Text(error)
                 }
             } else if let html {
-                CollectionPreviewWebView(html: html, collectionId: collection.id, reveal: reveal, place: place)
+                CollectionPreviewWebView(html: html, collectionId: collection.id, reveal: reveal, place: place,
+                                         parts: pointing.map { CollectionPreviewParts(shown: $0.showsParts.wrappedValue) },
+                                         onPoint: { handOn($0) })
             } else {
                 ProgressView(String(localized: "collection.preview.loading",
                                     defaultValue: "Building preview…"))
@@ -437,15 +474,28 @@ struct CollectionPreviewView: View {
         .background(.bar)
     }
 
-    /// The honest-fidelity caption (A2): this is a reader proof, not a page proof.
+    /// The honest-fidelity caption (A2): this is a reader proof, not a page proof. Where the editor points (the Mac,
+    /// L45), *Show Parts* stands at its end, the switch on the preview the design's §5.3 asks for; the View menu holds
+    /// the same switch.
     private var fidelityFooter: some View {
-        Text(String(localized: "collection.preview.fidelityNote",
-                    defaultValue: "Preview of the HTML export — PDF and Word pagination will differ"))
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 4)
-            .padding(.horizontal, 8)
+        HStack(spacing: 8) {
+            Text(String(localized: "collection.preview.fidelityNote",
+                        defaultValue: "Preview of the HTML export — PDF and Word pagination will differ"))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+            if let pointing {
+                Toggle(CollectionPreviewPointing.showPartsTitle, isOn: pointing.showsParts)
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .font(.caption)
+                    .help(CollectionPreviewPointing.showPartsHelp)
+                    .accessibilityHint(CollectionPreviewPointing.showPartsHelp)
+                    .accessibilityIdentifier("collection.preview.showParts")
+            }
+        }
+        .padding(.vertical, 4)
+        .padding(.horizontal, 8)
     }
 
     // MARK: - Resolution
@@ -515,6 +565,9 @@ struct CollectionPreviewView: View {
             renderer.figureImages = FigureImageStore.shared
             renderer.citationOnlyVolumeIds = missing
             renderer.showsSummaryPlaceholders = true
+            // L45: the page's parts are marked where the editor points at them (the Mac), whether *Show Parts* is on
+            // or off, so the switch draws or hides them without a page loaded again.
+            renderer.marksParts = pointing != nil
             // The export sheet's own builder (#1463), so the preview's title is the exported file's.
             let metadata = CollectionExportMetadata.forExport(
                 of: collection, activeProject: activeProject, modelContext: modelContext)
@@ -690,13 +743,33 @@ final class CollectionPreviewPlace {
     @ObservationIgnored private var lastMark: Mark?
     @ObservationIgnored private var lastMarkCollectionId: UUID?
 
+    /// The row a click on one of its document's parts chose (L45), whose document is in view already, where the
+    /// reader clicked. Not observed: nothing is drawn from it.
+    @ObservationIgnored private(set) var pointedEntryId: UUID?
+
     /// An empty place: the top of the page, no row chosen.
     init() {}
 
     /// Chooses `entryId`'s row, whose document the preview brings into view; `nil` chooses nothing.
+    ///
+    /// A row chosen by pointing at its document (``point(at:)``) is chosen as shown already, so the page stays where
+    /// the reader clicked rather than moving to the document's top: the editor chooses the row it selects, and
+    /// again the row whose column it opens, and both follow the click. Choosing another row ends that, so the
+    /// pointed row chosen again later is brought into view as any row is.
     func choose(_ entryId: UUID?) {
         guard let entryId else { return }
         chosen = Choice(entryId: entryId, serial: (chosen?.serial ?? 0) + 1)
+        if entryId == pointedEntryId {
+            revealedSerial = chosen?.serial
+        } else {
+            pointedEntryId = nil
+        }
+    }
+
+    /// Notes that a click on a part of `entryId`'s document is about to choose its row (L45): its document is in
+    /// view, so ``choose(_:)`` does not bring it into view again.
+    func point(at entryId: UUID) {
+        pointedEntryId = entryId
     }
 
     /// Records `mark` as the reader's place on `collectionId`'s page.
@@ -717,6 +790,82 @@ struct CollectionPreviewReveal: Equatable, Sendable {
     let anchor: String
     /// `CollectionPreviewPlace.Choice.serial`.
     let serial: Int
+}
+
+// MARK: - Pointing (L45)
+
+/// Pointing at the parts of a collection's documents in its preview (L45; the Collections design's §5.3): *Show
+/// Parts*, and what a click on a part asks of the editor. The Mac's editor passes one, since its settings are a column
+/// beside the page; iPhone and iPad pass none, so their preview's page is not marked and nothing on it changes.
+///
+/// **The parts are the plan's** (L34): a part is a line of a document's plan, marked on the page with the line's role
+/// (`CollectionItemHTMLRenderer.marksParts`), and nothing here lists them a second time.
+struct CollectionPreviewPointing {
+
+    /// *Show Parts*: whether each part of a document is outlined and named. The switch on the preview and the View
+    /// menu's set it.
+    var showsParts: Binding<Bool>
+
+    /// Called on a click of the pointer on a part with *Show Parts* on: the entry whose document it is, or `nil` for
+    /// a document no row holds (a smart collection's), and the part.
+    var onPoint: @MainActor (UUID?, CollectionDocumentPlan.Role) -> Void
+
+    /// The switch's name, on the preview and in the View menu.
+    static var showPartsTitle: String {
+        String(localized: "collection.preview.showParts", defaultValue: "Show Parts")
+    }
+
+    /// What the switch does, as its help tag and VoiceOver's hint.
+    static var showPartsHelp: String {
+        String(localized: "collection.preview.showParts.help",
+               defaultValue: "Outlines and names each part of a document. Selecting a part selects its document and shows the setting that changes it.")
+    }
+
+    /// What VoiceOver says when a click on a part selects its document's row: *Selected Document 475: Source note.
+    /// Archival source note is in the inspector.* The row is named as its first line reads, by the author's title or
+    /// the document's number; the part by its name on the page; the control by its own label.
+    static func announcement(row: String, part: CollectionDocumentPlan.Role) -> String {
+        let control = CollectionInspectorControl.control(for: part).name
+        return String(format: String(localized: "collection.preview.pointed %@ %@ %@",
+                                     defaultValue: "Selected %1$@: %2$@. %3$@ is in the inspector."),
+                      row, part.partName, control)
+    }
+
+    /// What VoiceOver says when a click on a part finds no row to select: a smart collection's documents come from its
+    /// saved search, and follow the collection's settings.
+    static func noRowAnnouncement(part: CollectionDocumentPlan.Role) -> String {
+        String(format: String(localized: "collection.preview.pointed.noRow %@",
+                              defaultValue: "%@: this document comes from the saved search, so it has no row. Its settings are the collection’s, in Collection Settings."),
+               part.partName)
+    }
+}
+
+/// What the preview's page is told of *Show Parts* (L45): whether the parts are drawn. Only a page whose editor points
+/// is told anything.
+struct CollectionPreviewParts: Equatable, Sendable {
+    /// Whether each part is outlined and named.
+    let shown: Bool
+}
+
+/// A click on a part, as the page reports it (L45): the document's section on the page and the part.
+struct CollectionPreviewPoint: Equatable, Sendable {
+    /// The section's anchor: its entry's own (`CollectionItemHTMLRenderer.anchorIds(forKeys:)`).
+    let anchor: String
+    /// The part: the role of the plan's line, as the page's mark names it.
+    let part: CollectionDocumentPlan.Role
+
+    /// A click of these values.
+    init(anchor: String, part: CollectionDocumentPlan.Role) {
+        self.anchor = anchor
+        self.part = part
+    }
+
+    /// The click a page reported, from its message body; `nil` for a body of another shape or a part no line has.
+    init?(messageBody body: Any) {
+        guard let fields = body as? [String: Any], let anchor = fields["anchor"] as? String, !anchor.isEmpty,
+              let raw = fields["part"] as? String, let part = CollectionDocumentPlan.Role(rawValue: raw) else { return nil }
+        self.init(anchor: anchor, part: part)
+    }
 }
 
 // MARK: - The fingerprint's list (L36, #1997)
@@ -1079,6 +1228,10 @@ private struct CollectionPreviewUserDataObserver: View {
 /// loads carries it at the end of its body with its landing: the chosen row's document when
 /// the page holds it, else the reader's last place. The page itself is the export's, byte
 /// for byte; the script is added at load, and an export never carries it.
+///
+/// **Where the editor points** (the Mac, L45) a second script and handler are added the same way:
+/// `partsScript` draws *Show Parts* over the parts the page marks, and posts a click of the pointer on
+/// one to `partMessage`. The page is then the export's with each part's mark, which no export carries.
 struct CollectionPreviewWebView {
 
     /// The complete HTML page to display.
@@ -1093,8 +1246,88 @@ struct CollectionPreviewWebView {
     /// The editor's keeper of the reader's place.
     let place: CollectionPreviewPlace
 
+    /// *Show Parts* (L45), where the editor points; `nil` on iPhone and iPad, whose page has no parts script.
+    var parts: CollectionPreviewParts? = nil
+
+    /// Called with a click of the pointer on a part (L45).
+    var onPoint: @MainActor (CollectionPreviewPoint) -> Void = { _ in }
+
     /// The message handler the page posts the reader's place to.
     static let placeMessage = "frusPreviewPlace"
+
+    /// The message handler the page posts a click on a part to (L45).
+    static let partMessage = "frusPreviewPart"
+
+    /// The page's parts script (L45; the Collections design's §5.3, the third review's J33 and J34). Over the parts the
+    /// page marks (`data-part`, `data-part-name`):
+    ///
+    /// - `FRUSPreviewParts.show(on)` outlines each part and writes its name on the outline's corner, or takes both
+    ///   away. The name is text, a `<span>` the script adds as the part's first child, so VoiceOver reads it; with the
+    ///   parts hidden it is `display: none`, which no reader reads. Outlines take no room, so the page does not move.
+    /// - **A part is marked, never made a control** (J33): nothing here gives it a role or a tab stop, so the links and
+    ///   footnote calls inside it are what they were, to the keyboard and to VoiceOver.
+    /// - **A click of the pointer on a part points at it, whatever it lands on** (J34): with the parts shown, a click
+    ///   whose count is one or more, inside a part of a document's section, is stopped before it reaches its target
+    ///   and posted to `partMessage` with the section's id and the part. A link, a term's link or a footnote call it
+    ///   lands on does nothing, so the page does not jump. The second and third clicks of a double or triple click,
+    ///   which select a word or a paragraph, are stopped too, and post nothing more. A link or a call activated from
+    ///   the keyboard, or by VoiceOver, is a click with no count, and does what it always does. With the parts hidden,
+    ///   every click does.
+    /// - **The part pointed at stays where it was when the view's width changes**, as it does when the Mac's settings
+    ///   column opens beside the page at the click and the text reflows: for three seconds after the click, a resize
+    ///   scrolls the page to the place that puts the part where it was, which several resizes reach alike.
+    static let partsScript = """
+    (function () {
+      if (window.FRUSPreviewParts) { return; }
+      var parts = {};
+      var root = document.documentElement;
+      var style = document.createElement('style');
+      style.textContent = [
+        'html.frus-show-parts [data-part] { position: relative; outline: 1px dashed #1a4c8f; outline-offset: 3px; }',
+        '.frus-part-name { display: none; }',
+        'html.frus-show-parts .frus-part-name { display: block; position: absolute; top: -0.72rem; right: 0.4rem; z-index: 1;',
+        '  padding: 0 0.3rem; font: 600 0.62rem/1.05rem -apple-system, sans-serif; letter-spacing: 0.02em;',
+        '  font-style: normal; text-transform: none; text-indent: 0; color: #fff; background: #1a4c8f; border-radius: 3px; }'
+      ].join('\\n');
+      document.head.appendChild(style);
+      var marked = document.querySelectorAll('[data-part]');
+      for (var i = 0; i < marked.length; i++) {
+        var name = document.createElement('span');
+        name.className = 'frus-part-name';
+        name.textContent = marked[i].getAttribute('data-part-name') || marked[i].getAttribute('data-part');
+        marked[i].insertBefore(name, marked[i].firstChild);
+      }
+      parts.show = function (on) { root.classList.toggle('frus-show-parts', !!on); return root.classList.contains('frus-show-parts'); };
+      var pointed = null;
+      document.addEventListener('click', function (event) {
+        if (!root.classList.contains('frus-show-parts') || event.detail < 1) { return; }
+        var target = event.target && event.target.nodeType === 1 ? event.target : (event.target && event.target.parentElement);
+        var part = target ? target.closest('[data-part]') : null;
+        var section = part ? part.closest('section[id^="doc-"]') : null;
+        if (!section) { return; }
+        event.preventDefault();
+        event.stopPropagation();
+        // A double or triple click, which selects a word or a paragraph, is stopped too, and points once.
+        if (event.detail > 1) { return; }
+        pointed = { element: part, top: part.getBoundingClientRect().top, until: Date.now() + 3000 };
+        var handlers = window.webkit && window.webkit.messageHandlers;
+        if (handlers && handlers.\(CollectionPreviewWebView.partMessage)) {
+          handlers.\(CollectionPreviewWebView.partMessage).postMessage({ anchor: section.id, part: part.getAttribute('data-part') });
+        }
+      }, true);
+      // Three seconds after the click, the time a column takes to open, or until the reader scrolls: a later resize
+      // is the reader's own, and lands nowhere. The scroll is to a place, never by an amount: where a scroll is applied
+      // in another process (iOS), several resizes read the page before the first scroll lands, and amounts would add up.
+      window.addEventListener('resize', function () {
+        if (!pointed || Date.now() > pointed.until || !document.contains(pointed.element)) { pointed = null; return; }
+        var onPage = pointed.element.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo(0, Math.max(0, onPage - pointed.top));
+      });
+      window.addEventListener('wheel', function () { pointed = null; }, { passive: true });
+      window.addEventListener('keydown', function () { pointed = null; });
+      window.FRUSPreviewParts = parts;
+    })();
+    """
 
     /// The page's place script: `FRUSPreviewPlace.read()` gives the reader's place (the document
     /// section holding the top of the view and how far into it the view begins, or the page's
@@ -1141,11 +1374,13 @@ struct CollectionPreviewWebView {
     """
 
     /// A web view as the preview builds one, on either platform and in a test: a configuration of its
-    /// own with `coordinator` as its place handler, and `coordinator` as its navigation and UI delegate.
+    /// own with `coordinator` as its place handler and its part handler (L45), and `coordinator` as its
+    /// navigation and UI delegate. Only a page loaded with the parts script posts to the part handler.
     @MainActor
     static func makeWebView(coordinator: Coordinator) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.userContentController.add(coordinator, name: placeMessage)
+        configuration.userContentController.add(coordinator, name: partMessage)
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = coordinator
         webView.uiDelegate = coordinator
@@ -1192,6 +1427,15 @@ struct CollectionPreviewWebView {
         /// How many landings have run, each at a load's end or for a choice: what a test waits on.
         private(set) var landings = 0
 
+        /// Called with a click of the pointer on a part (L45), which the page posts with *Show Parts* on.
+        var onPoint: @MainActor (CollectionPreviewPoint) -> Void = { _ in }
+
+        /// What the page shown was last told of *Show Parts* (L45): `nil` for a page with no parts script.
+        private var partsShown: CollectionPreviewParts?
+
+        /// How many times the page has been told to show or hide its parts since it loaded: what a test waits on.
+        private(set) var partsTold = 0
+
         /// A coordinator that keeps the reader's place in `place`.
         init(place: CollectionPreviewPlace) {
             self.place = place
@@ -1201,7 +1445,12 @@ struct CollectionPreviewWebView {
         /// Shows `html`, `collectionId`'s page: loads it when it is not the page shown, landing on the
         /// chosen row's document or the reader's place, and otherwise brings a new choice's document
         /// into view. A choice whose document the page shown lacks waits for the next load.
-        func show(_ html: String, collectionId: UUID, reveal: CollectionPreviewReveal?, in webView: WKWebView) {
+        ///
+        /// Where the editor points (L45), `parts` says whether the page draws its parts: a page loaded
+        /// carries the parts script and is told at its landing, and the page shown is told when only that
+        /// changes, without loading it again.
+        func show(_ html: String, collectionId: UUID, reveal: CollectionPreviewReveal?,
+                  parts: CollectionPreviewParts? = nil, in webView: WKWebView) {
             self.collectionId = collectionId
             pendingReveal = reveal.flatMap { $0.serial == place.revealedSerial ? nil : $0 }
             let hash = html.hashValue
@@ -1211,21 +1460,50 @@ struct CollectionPreviewWebView {
                 self.landing = landing
                 isLoading = true
                 revealMissedOnPage = nil
-                navigation = webView.loadHTMLString(Self.page(html, landing: landing), baseURL: nil)
-            } else if !isLoading, let pending = pendingReveal, pending.serial != revealMissedOnPage {
-                land(anchor: pending.anchor, mark: nil, in: webView)
+                partsShown = parts
+                navigation = webView.loadHTMLString(Self.page(html, landing: landing, parts: parts), baseURL: nil)
+            } else {
+                if let parts, parts != partsShown {
+                    partsShown = parts
+                    tell(parts, in: webView)
+                }
+                if !isLoading, let pending = pendingReveal, pending.serial != revealMissedOnPage {
+                    land(anchor: pending.anchor, mark: nil, in: webView)
+                }
             }
         }
 
         /// `html` with the place script and its landing at the end of its body, where they run once the
-        /// page is parsed, before it is first drawn, so a page lands without showing its top first.
-        static func page(_ html: String, landing: (anchor: String?, mark: CollectionPreviewPlace.Mark?)) -> String {
-            let script = "<script>\n\(CollectionPreviewWebView.placeScript)\n"
+        /// page is parsed, before it is first drawn, so a page lands without showing its top first; and,
+        /// where the editor points (L45), the parts script, told whether to draw the parts, before them.
+        static func page(_ html: String, landing: (anchor: String?, mark: CollectionPreviewPlace.Mark?),
+                         parts: CollectionPreviewParts? = nil) -> String {
+            // A script of its own, so that nothing in it can stop the place script after it.
+            let partsScript = parts.map {
+                "<script>\n\(CollectionPreviewWebView.partsScript)\n\(showCall($0));\n</script>\n"
+            } ?? ""
+            let script = "\(partsScript)<script>\n\(CollectionPreviewWebView.placeScript)\n"
                 + "\(landingCall(anchor: landing.anchor, mark: landing.mark));\n</script>\n"
             guard let end = html.range(of: "</body>", options: .backwards) else { return html + script }
             var page = html
             page.insert(contentsOf: script, at: end.lowerBound)
             return page
+        }
+
+        /// The script that shows or hides the page's parts, answering whether they are shown (L45).
+        static func showCall(_ parts: CollectionPreviewParts) -> String {
+            "FRUSPreviewParts.show(\(parts.shown))"
+        }
+
+        /// Tells the page shown to draw or hide its parts (L45). A page still loading is told by its landing.
+        private func tell(_ parts: CollectionPreviewParts, in webView: WKWebView) {
+            guard !isLoading else { return }
+            let script = Self.showCall(parts)
+            Task { @MainActor [weak self, weak webView] in
+                guard let webView else { return }
+                _ = try? await webView.evaluateJavaScript(script)
+                self?.partsTold += 1
+            }
         }
 
         /// The script that lands the page on `anchor`'s section, answering `true`, or on `mark` when the
@@ -1266,6 +1544,8 @@ struct CollectionPreviewWebView {
             guard navigation === self.navigation else { return }
             isLoading = false
             land(anchor: pendingReveal?.anchor ?? landing?.anchor, mark: landing?.mark, in: webView)
+            // L45: *Show Parts* switched while the page loaded is told now; its landing told it the value before.
+            if let partsShown { tell(partsShown, in: webView) }
         }
 
         /// Ends the load under way when it fails, so a later choice is brought into view on the page shown.
@@ -1279,9 +1559,14 @@ struct CollectionPreviewWebView {
             if navigation === self.navigation { isLoading = false }
         }
 
-        /// Records the place the page reports as the reader's on the collection shown.
+        /// Records the place the page reports as the reader's on the collection shown, and passes on a
+        /// click on a part (L45).
         func userContentController(_ userContentController: WKUserContentController,
                                    didReceive message: WKScriptMessage) {
+            if message.name == CollectionPreviewWebView.partMessage {
+                if let point = CollectionPreviewPoint(messageBody: message.body) { onPoint(point) }
+                return
+            }
             guard message.name == CollectionPreviewWebView.placeMessage, let collectionId,
                   let mark = CollectionPreviewPlace.Mark(messageBody: message.body) else { return }
             place.record(mark, in: collectionId)
@@ -1343,12 +1628,14 @@ extension CollectionPreviewWebView: NSViewRepresentable {
 
     /// Shows the page, loading it when the HTML content changed.
     func updateNSView(_ webView: WKWebView, context: Context) {
-        context.coordinator.show(html, collectionId: collectionId, reveal: reveal, in: webView)
+        context.coordinator.onPoint = onPoint
+        context.coordinator.show(html, collectionId: collectionId, reveal: reveal, parts: parts, in: webView)
     }
 
-    /// Lets go of the place handler, which the web view's configuration holds.
+    /// Lets go of the place and part handlers, which the web view's configuration holds.
     static func dismantleNSView(_ webView: WKWebView, coordinator: Coordinator) {
         webView.configuration.userContentController.removeScriptMessageHandler(forName: placeMessage)
+        webView.configuration.userContentController.removeScriptMessageHandler(forName: partMessage)
     }
 
     /// Creates the shared navigation/UI delegate.
@@ -1366,12 +1653,14 @@ extension CollectionPreviewWebView: UIViewRepresentable {
 
     /// Shows the page, loading it when the HTML content changed.
     func updateUIView(_ webView: WKWebView, context: Context) {
-        context.coordinator.show(html, collectionId: collectionId, reveal: reveal, in: webView)
+        context.coordinator.onPoint = onPoint
+        context.coordinator.show(html, collectionId: collectionId, reveal: reveal, parts: parts, in: webView)
     }
 
-    /// Lets go of the place handler, which the web view's configuration holds.
+    /// Lets go of the place and part handlers, which the web view's configuration holds.
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
         webView.configuration.userContentController.removeScriptMessageHandler(forName: placeMessage)
+        webView.configuration.userContentController.removeScriptMessageHandler(forName: partMessage)
     }
 
     /// Creates the shared navigation/UI delegate.
