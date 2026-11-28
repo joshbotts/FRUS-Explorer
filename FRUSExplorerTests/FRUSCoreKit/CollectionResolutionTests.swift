@@ -183,6 +183,13 @@ enum CollectionResolutionFixtures {
         }
     }
 
+    /// The fixture volume's annotations (L50), counted from its three documents as the generator counts a volume: none
+    /// tags a person or cites another document, and two carry a source note of the citation form (d7's and d8's).
+    static let annotations = VolumeAnnotationsIndex(
+        generated: "2026-11-28", corpusCommit: "fixture", indexVersion: IndexingPipeline.currentDateIndexVersion,
+        volumes: [volume: VolumeAnnotations(documents: 3, historicalDocuments: 3, personsListed: 0, termsListed: 0,
+                                            era: .from1955, counts: [.sourceCitation: 2], sections: [])])
+
     /// The central-files index of two lots, `72D316` and `64D563`, and the claimants index dividing the
     /// second, as the shipped bundles hold every divided lot (`ArchivalResolver.lotResolution`'s note).
     static func archivalIndexes() throws -> ArchivalIndexes {
@@ -219,6 +226,8 @@ final class FixtureContentStore: CollectionContentDataSource {
     var crossReferences: [String: [(volumeId: String, documentId: String)]]? = [:]
     var personMentionStore: PersonMentionStore? = nil
     var archivalIndexes = ArchivalIndexes()
+    /// The fixture volume's own annotations (L50), which the blocks' line of coverage reads.
+    var volumeAnnotations: VolumeAnnotationsIndex? = CollectionResolutionFixtures.annotations
     var highlightRecords: [DocumentHighlightExport] = []
     var summaries: [GeneratedSummaryExport] = []
     var tags: [UserTagExport] = []
@@ -370,10 +379,15 @@ enum ResolvedItemsDump {
             return "excerpt \(excerpt.text.debugDescription) \(excerpt.volumeId)/\(excerpt.documentId) "
                 + "color=\(excerpt.colorTag ?? "-") citation=\(excerpt.citation)"
         case .generated(let block):
-            return "block \(block.type.rawValue) \(block.title)\n" + block.rows.map {
+            // L50: a block's line of coverage, where it has one, so a pinned fixture's line shows where it moved. A block
+            // always had a row before L50, so a block without a line dumps as it did.
+            var lines = ["block \(block.type.rawValue) \(block.title)"]
+            if let coverage = block.coverageLine { lines.append("  coverage=\(coverage)") }
+            lines += block.rows.map {
                 "  " + String(repeating: "  ", count: $0.indentLevel) + $0.text
                     + ($0.secondaryText.map { " | \($0)" } ?? "") + ($0.url.map { " <\($0)>" } ?? "")
-            }.joined(separator: "\n")
+            }
+            return lines.joined(separator: "\n")
         case .document(let doc):
             var lines = ["document \(doc.volumeId)/\(doc.documentId) #\(doc.sortOrder) depth=\(doc.bodyDepth.rawValue)"]
             lines.append("  title=\(doc.title) override=\(doc.titleOverride ?? "-") date=\(doc.date ?? "-")")
@@ -1636,5 +1650,404 @@ struct CollectionFileKeysTests {
                                             responseText: "Edited.", responseFormat: .general, wasChunked: false,
                                             authorship: .aiEdited)
         #expect(FRUSCollectionFile.Headnote(summary: edited, authorLine: " Jane Doe ")?.writerName == "Jane Doe")
+    }
+}
+
+// MARK: - L50: the line of coverage, shown first
+
+/// The gap L50 fills (the Collections design's §8.2, A1), written against what the blocks had before L50, so that the
+/// same suite fails on L44's tip and passes on L50's (decision 183: a row shows its defect first). Run 1 of Wave 6 prep
+/// read it in 1.0 (1861): a collection of the eight telegrams of `frus1946v06` with a Persons Index printed the one row
+/// *Nothing to list — this collection’s documents provided no entries for this block.*, and nothing on the page said
+/// that the volume's editors tagged no one, which the bundled `volume-annotations-index.json` records.
+///
+/// Each case reads the page as an export prints it (`CollectionItemHTMLRenderer.pageHTML`), over the shipped file and a
+/// data source that lists nothing, so the line is all that can say why a block is empty or short. The sentences are the
+/// owner's (Wave 6 prep, decision 6: "The browser's line, adapted"), and the one-volume form the row's.
+@Suite("L50: the line of coverage, shown first")
+@MainActor
+struct CollectionCoverageGapTests {
+
+    /// The eight telegrams of Run 1: documents 470, 473 to 477, 480 and 486 of `frus1946v06`.
+    static let telegrams: [(volumeId: String, documentId: String)] =
+        ["d470", "d473", "d474", "d475", "d476", "d477", "d480", "d486"].map { (volumeId: "frus1946v06", documentId: $0) }
+
+    /// The page an export prints for `block` alone.
+    private func page(_ block: CollectionGeneratedBlock) -> String {
+        CollectionItemHTMLRenderer(options: CollectionExportOptions())
+            .pageHTML(metadata: CollectionExportMetadata(name: "Coverage", note: nil), items: [.generated(block)])
+    }
+
+    /// `type` resolved over `documents` from a source that lists nothing and carries the shipped file.
+    private func resolved(_ type: CollectionGeneratedBlockType,
+                          _ documents: [(volumeId: String, documentId: String)]) async throws -> CollectionGeneratedBlock {
+        let source = CoverageBlockSource(volumeAnnotations: try CoverageFixtures.shippedAnnotations())
+        return await CollectionGeneratedBlocks.resolve(type: type, documents: documents, dataSource: source)
+    }
+
+    @Test("The file says what the lines say: frus1946v06 and frus1952-54v01p1 tag no person, frus1961-63v11 does")
+    func theFilesFacts() throws {
+        let index = try CoverageFixtures.shippedAnnotations()
+        #expect(try #require(index["frus1946v06"]).count(.people) == 0)
+        #expect(try #require(index["frus1952-54v01p1"]).count(.people) == 0)
+        #expect(try #require(index["frus1961-63v11"]).count(.people) > 0)
+        #expect(try #require(index["frus1898"]).sourceNotes == 0)
+    }
+
+    @Test("Run 1's Persons Index says that its one volume's editors tagged no one")
+    func runOne() async throws {
+        let html = page(try await resolved(.personsIndex, Self.telegrams))
+        #expect(html.contains("The editors did not tag people in this collection’s one volume, so no one is listed."),
+                "\(html)")
+    }
+
+    @Test("Over two volumes that tag no one, the owner's sentence")
+    func noneOfTwo() async throws {
+        let html = page(try await resolved(.personsIndex, Self.telegrams + [("frus1952-54v01p1", "d1")]))
+        #expect(html.contains("The editors tagged people in none of this collection’s volumes, so no one is listed."),
+                "\(html)")
+    }
+
+    @Test("Over a volume that tags people and one that does not, the line says which part is listed")
+    func oneOfTwo() async throws {
+        let html = page(try await resolved(.personsIndex, Self.telegrams + [("frus1961-63v11", "d1")]))
+        #expect(html.contains("The editors tagged people in 1 of this collection’s 2 volumes, and only that volume’s people are listed."),
+                "\(html)")
+    }
+
+    @Test("Sources & Archives over a volume with no source note says so")
+    func noSourceNotes() async throws {
+        let html = page(try await resolved(.archivalSources, [("frus1898", "d1"), ("frus1898", "d2")]))
+        #expect(html.contains("The editors did not write source notes in this collection’s one volume, so no source is listed."),
+                "\(html)")
+    }
+}
+
+/// The shipped `volume-annotations-index.json` for L50's suites: from the repository in the package, from the app's
+/// bundle in Xcode (`VolumeAnnotationsTests.shippedIndex()`'s way).
+enum CoverageFixtures {
+    static func shippedAnnotations() throws -> VolumeAnnotationsIndex {
+        #if SWIFT_PACKAGE
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer/Resources/volume-annotations-index.json")
+        return try JSONDecoder().decode(VolumeAnnotationsIndex.self, from: Data(contentsOf: url))
+        #else
+        return try #require(VolumeAnnotationsStore.shared, "volume-annotations-index.json must decode from the app bundle")
+        #endif
+    }
+}
+
+/// A blocks' data source that lists nothing (no dates, sources, people or tags) and carries an annotations file: what a
+/// block can say when its documents give it nothing.
+@MainActor
+struct CoverageBlockSource: CollectionGeneratedBlockDataSource {
+    /// The bundled file the line reads (L50).
+    var volumeAnnotations: VolumeAnnotationsIndex?
+    /// Person mentions to list, filtered to the documents asked for.
+    var mentions: [CollectionGeneratedBlocks.PersonMention] = []
+    /// Source records to list, filtered to the documents asked for.
+    var sources: [CollectionGeneratedBlocks.SourceRecord] = []
+
+    func citation(volumeId: String, documentId: String, printedNumber: String?) -> String {
+        "\(volumeId)/\(documentId)"
+    }
+
+    func documentNumbers(for documents: [(volumeId: String, documentId: String)]) async -> [String: String] { [:] }
+
+    func dateMetadata(for documents: [(volumeId: String, documentId: String)]) async
+        -> [String: DocumentDateMetadata] { [:] }
+
+    func documentSources(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.SourceRecord] {
+        let keys = Set(documents.map { "\($0.volumeId)/\($0.documentId)" })
+        return sources.filter { keys.contains("\($0.volumeId)/\($0.documentId)") }
+    }
+
+    func archivalResolution(recordGroup: String?, lotFile: String?) -> CollectionGeneratedBlocks.ArchivalLink? { nil }
+
+    func personMentions(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.PersonMention] {
+        let keys = Set(documents.map { "\($0.volumeId)/\($0.documentId)" })
+        return mentions.filter { keys.contains("\($0.volumeId)/\($0.documentId)") }
+    }
+
+    func tagRecords() async -> [CollectionGeneratedBlocks.TagRecord] { [] }
+}
+
+// MARK: - L50: the line of coverage
+
+/// The line of coverage (L50; the Collections design's §8.2, A1): the rule over the annotations file
+/// (`CollectionBlockCoverage`), each block's line as the seam resolves it, the line through the assembly's two paths,
+/// and the line on the web page and in Word. The PDF's, which only the app draws, and the tick's and the outline row's,
+/// which read the app's model, are `CollectionTests`'.
+@Suite("L50: the line of coverage")
+@MainActor
+struct CollectionCoverageTests {
+
+    typealias Fixtures = CollectionResolutionFixtures
+
+    /// A volume of `documents` documents carrying `counts`.
+    private static func volume(_ counts: [AnnotationCategory: Int], documents: Int = 10) -> VolumeAnnotations {
+        VolumeAnnotations(documents: documents, historicalDocuments: documents, personsListed: 0, termsListed: 0,
+                          era: .from1955, counts: counts, sections: [])
+    }
+
+    /// An annotations file of `volumes`.
+    private static func index(_ volumes: [String: VolumeAnnotations]) -> VolumeAnnotationsIndex {
+        VolumeAnnotationsIndex(generated: "2026-11-28", corpusCommit: "fixture",
+                               indexVersion: IndexingPipeline.currentDateIndexVersion, volumes: volumes)
+    }
+
+    /// Five volumes: two tag people and three do not; one writes no source note.
+    private static let five = index([
+        "v1": volume([.people: 4, .sourceCitation: 10]), "v2": volume([.people: 1, .sourceFileNumber: 9]),
+        "v3": volume([.sourceCitation: 10]), "v4": volume([.sourceCitation: 3]), "v5": volume([:]),
+    ])
+
+    private static let enUS = Locale(identifier: "en_US")
+
+    // MARK: The rule
+
+    @Test("A volume gives a layer where one of its documents carries it, whatever share")
+    func eachLayersCount() {
+        typealias Layer = CollectionBlockCoverage.Layer
+        let one = Self.volume([.people: 1, .sourceFileNumber: 1, .xrefPages: 1, .abbreviations: 1], documents: 900)
+        #expect(Layer.allCases.allSatisfy { $0.isGiven(by: one) }, "one document in 900 gives each layer")
+        let none = Self.volume([.correspondents: 900, .footnotes: 900, .xrefFootnotes: 900], documents: 900)
+        #expect(!Layer.allCases.contains { $0.isGiven(by: none) }, "no layer is read from another category")
+        // References to documents are the three kinds the index resolves to a document (J40).
+        for category in [AnnotationCategory.xrefDocuments, .xrefPages, .xrefVolumes] {
+            #expect(Layer.documentReferences.isGiven(by: Self.volume([category: 1])), "\(category)")
+        }
+        #expect(Layer.sourceNotes.isGiven(by: Self.volume([.sourceCitation: 1])))
+    }
+
+    @Test("The owner's two sentences, and the one-volume form", arguments: [
+        (["v1", "v2", "v3", "v4", "v5"], "The editors tagged people in 2 of this collection’s 5 volumes, and only those volumes’ people are listed."),
+        (["v1", "v3"], "The editors tagged people in 1 of this collection’s 2 volumes, and only that volume’s people are listed."),
+        (["v3", "v4", "v5"], "The editors tagged people in none of this collection’s volumes, so no one is listed."),
+        (["v5", "v5"], "The editors did not tag people in this collection’s one volume, so no one is listed."),
+    ])
+    func peopleSentences(volumes: [String], line: String) throws {
+        let coverage = try #require(CollectionBlockCoverage(layer: .people, volumeIds: volumes, index: Self.five))
+        #expect(coverage.line(locale: Self.enUS) == line)
+    }
+
+    @Test("Every layer has its four sentences, each naming its own list")
+    func everyLayersSentences() throws {
+        let words: [(CollectionBlockCoverage.Layer, String, String)] = [
+            (.people, "tagged people", "no one is listed"), (.sourceNotes, "wrote source notes", "no source is listed"),
+            (.documentReferences, "referred to other documents", "no document is listed"),
+            (.abbreviations, "linked abbreviations", "no term is listed"),
+        ]
+        let none = Self.index(["n1": Self.volume([:]), "n2": Self.volume([:])])
+        let all: [AnnotationCategory: Int] = [.people: 1, .sourceCitation: 1, .xrefDocuments: 1, .abbreviations: 1]
+        let some = Self.index(["n1": Self.volume([:]), "n2": Self.volume(all), "n3": Self.volume(all)])
+        for (layer, verb, nothing) in words {
+            let ofTwo = try #require(CollectionBlockCoverage(layer: layer, volumeIds: ["n1", "n2"], index: none))
+            #expect(ofTwo.line(locale: Self.enUS) == "The editors \(verb) in none of this collection’s volumes, so \(nothing).")
+            let ofOne = try #require(CollectionBlockCoverage(layer: layer, volumeIds: ["n1"], index: none))
+            #expect(ofOne.line(locale: Self.enUS)?.hasPrefix("The editors did not ") == true)
+            #expect(ofOne.line(locale: Self.enUS)?.hasSuffix(" in this collection’s one volume, so \(nothing).") == true)
+            let part = try #require(CollectionBlockCoverage(layer: layer, volumeIds: ["n1", "n2", "n3"], index: some))
+            #expect(part.line(locale: Self.enUS)?.hasPrefix("The editors \(verb) in 2 of this collection’s 3 volumes, and only those volumes’ ") == true,
+                    "\(part.line(locale: Self.enUS) ?? "nil")")
+            let full = try #require(CollectionBlockCoverage(layer: layer, volumeIds: ["n2", "n3"], index: some))
+            #expect(full.isComplete && full.line(locale: Self.enUS) == nil, "every volume gives it: nothing to say")
+        }
+    }
+
+    @Test("Both counts are grouped for the locale")
+    func countsAreGrouped() throws {
+        var volumes: [String: VolumeAnnotations] = [:]
+        for n in 0..<1_200 { volumes["v\(n)"] = Self.volume(n < 1_001 ? [.people: 1] : [:]) }
+        let coverage = try #require(CollectionBlockCoverage(layer: .people, volumeIds: Array(volumes.keys),
+                                                            index: Self.index(volumes)))
+        #expect(coverage.line(locale: Self.enUS)
+                == "The editors tagged people in 1,001 of this collection’s 1,200 volumes, and only those volumes’ people are listed.")
+    }
+
+    @Test("Nothing is said with no file, no document, or a volume the file does not hold")
+    func whatItCannotSay() {
+        #expect(CollectionBlockCoverage(layer: .people, volumeIds: ["v5"], index: nil) == nil)
+        #expect(CollectionBlockCoverage(layer: .people, volumeIds: [], index: Self.five) == nil)
+        #expect(CollectionBlockCoverage(layer: .people, volumeIds: [""], index: Self.five) == nil)
+        #expect(CollectionBlockCoverage(layer: .people, volumeIds: ["v5", "sideloaded"], index: Self.five) == nil,
+                "nothing says what a volume the file does not hold gives")
+    }
+
+    @Test("A volume the block lists something of gives it, whatever the file says")
+    func listedVolumesGive() throws {
+        // A volume corrected since the file was counted: the file says it tags no one, and the block lists its people.
+        let corrected = try #require(CollectionBlockCoverage(layer: .people, volumeIds: ["v5", "v3"], index: Self.five,
+                                                             listedFrom: ["v5"]))
+        #expect(corrected.giving == 1 && corrected.volumes == 2)
+        #expect(corrected.line(locale: Self.enUS)
+                == "The editors tagged people in 1 of this collection’s 2 volumes, and only that volume’s people are listed.")
+        // A volume the file does not hold, which the block lists something of.
+        let sideloaded = try #require(CollectionBlockCoverage(layer: .people, volumeIds: ["sideloaded", "v1"],
+                                                              index: Self.five, listedFrom: ["sideloaded"]))
+        #expect(sideloaded.isComplete && sideloaded.line() == nil)
+    }
+
+    @Test("The shipped file's figures, which the rule's note gives: 265 volumes tag no one, 53 write no source note")
+    func theShippedFiguresHold() throws {
+        let index = try CoverageFixtures.shippedAnnotations()
+        let tagNoOne = index.volumeIds { !CollectionBlockCoverage.Layer.people.isGiven(by: $0) }
+        let noSourceNote = index.volumeIds { !CollectionBlockCoverage.Layer.sourceNotes.isGiven(by: $0) }
+        #expect(tagNoOne.count == 265 && noSourceNote.count == 53, "\(tagNoOne.count), \(noSourceNote.count)")
+        // All but one of the 53 are from 1865 to 1906; the other is a Paris Peace Conference volume of two documents.
+        #expect(noSourceNote.filter { !$0.hasPrefix("frus18") && !$0.hasPrefix("frus190") } == ["frus1919Parisv13"])
+    }
+
+    // MARK: The blocks
+
+    @Test("A block that no volume gives anything prints its line in the place of Nothing to list")
+    func theLineStandsForTheEmptyRow() async throws {
+        let source = CoverageBlockSource(volumeAnnotations: Self.five)
+        let block = await CollectionGeneratedBlocks.resolve(type: .personsIndex, documents: [("v5", "d1"), ("v3", "d2")],
+                                                            dataSource: source, locale: Self.enUS)
+        #expect(block.rows.isEmpty, "\(block.rows.map(\.text))")
+        #expect(block.coverageLine == "The editors tagged people in none of this collection’s volumes, so no one is listed.")
+    }
+
+    @Test("A block some volumes give prints its rows under its line; one they give nothing found keeps Nothing to list")
+    func partlyFilled() async throws {
+        let mention = CollectionGeneratedBlocks.PersonMention(identityKey: "r1", name: "Kennan, George F.",
+                                                              description: nil, role: nil, volumeId: "v1", documentId: "d1")
+        var source = CoverageBlockSource(volumeAnnotations: Self.five, mentions: [mention])
+        let documents: [(volumeId: String, documentId: String)] = [("v1", "d1"), ("v5", "d1")]
+        let block = await CollectionGeneratedBlocks.resolve(type: .personsIndex, documents: documents,
+                                                            dataSource: source, locale: Self.enUS)
+        #expect(block.rows.map(\.text) == ["Kennan, George F."])
+        #expect(block.coverageLine
+                == "The editors tagged people in 1 of this collection’s 2 volumes, and only that volume’s people are listed.")
+        source.mentions = []
+        let found = await CollectionGeneratedBlocks.resolve(type: .personsIndex, documents: documents,
+                                                            dataSource: source, locale: Self.enUS)
+        // The volume tags people, so the line cannot say why none is listed: Nothing to list says that none was found.
+        #expect(found.rows.map(\.text) == [CollectionGeneratedBlocks.emptyRowText])
+        #expect(found.coverageLine == block.coverageLine)
+    }
+
+    @Test("The line never contradicts the rows: a volume the file says gives nothing, listed from, gives")
+    func neverContradictsTheRows() async throws {
+        // The file says v5 writes no source note; the index (a corrected volume) holds one.
+        let record = CollectionGeneratedBlocks.SourceRecord(volumeId: "v5", documentId: "d1", repository: "National Archives",
+                                                            recordGroup: "59", lotFile: nil, seriesName: nil,
+                                                            rawText: "Source: …")
+        let source = CoverageBlockSource(volumeAnnotations: Self.five, sources: [record])
+        let block = await CollectionGeneratedBlocks.resolve(type: .archivalSources, documents: [("v5", "d1")],
+                                                            dataSource: source, locale: Self.enUS)
+        #expect(block.coverageLine == nil, "\(block.coverageLine ?? "")")
+        #expect(!block.rows.isEmpty)
+    }
+
+    @Test("Only the Persons Index and Sources & Archives read a layer; no file, no line")
+    func whichBlocks() async throws {
+        #expect(CollectionGeneratedBlockType.allCases.filter { $0.coverageLayer != nil } == [.archivalSources, .personsIndex])
+        let source = CoverageBlockSource(volumeAnnotations: Self.five)
+        for type in CollectionGeneratedBlockType.allCases where type.coverageLayer == nil {
+            let block = await CollectionGeneratedBlocks.resolve(type: type, documents: [("v5", "d1")], dataSource: source)
+            #expect(block.coverageLine == nil, "\(type)")
+        }
+        let blind = await CollectionGeneratedBlocks.resolve(type: .personsIndex, documents: [("v5", "d1")],
+                                                            dataSource: CoverageBlockSource(volumeAnnotations: nil))
+        #expect(blind.coverageLine == nil && blind.rows.map(\.text) == [CollectionGeneratedBlocks.emptyRowText],
+                "a host with no file prints what it printed before L50")
+    }
+
+    // MARK: Through the assembly
+
+    /// The fixture collection's documents with a Persons Index and Sources & Archives, the first in the collection's
+    /// own word.
+    private static func withTheTwoBlocks() -> CollectionExport {
+        var collection = Fixtures.staticCollection()
+        collection.entries = collection.entries.filter { $0.entryKind == .document && !$0.documentId.isEmpty } + [
+            Fixtures.entry(20, kind: .generated) { $0.generatedBlockType = CollectionGeneratedBlockType.personsIndex.rawValue },
+            Fixtures.entry(21, kind: .generated) { $0.generatedBlockType = CollectionGeneratedBlockType.archivalSources.rawValue },
+        ]
+        collection.labelsJSON = CollectionWording.updating(nil, label: .personsIndex, with: "People")
+        return collection
+    }
+
+    @Test("A static collection's Persons Index says its one volume tags no one, under the collection's own title")
+    func staticPath() async throws {
+        try await withResolutionDirectory { dir in
+            let store = try await FixtureContentStore.make(in: dir)
+            let collection = Self.withTheTwoBlocks()
+            let items = try await CollectionContentAssembly(collection: collection, notes: Fixtures.notes, source: store)
+                .resolve(entries: Fixtures.entries(of: collection), introduction: nil, purpose: .preview)
+            let blocks = items.compactMap { item -> CollectionGeneratedBlock? in
+                if case .generated(let b) = item { return b } else { return nil }
+            }
+            let persons = try #require(blocks.first { $0.type == .personsIndex })
+            #expect(persons.title == "People", "the collection's own word")
+            #expect(persons.rows.isEmpty)
+            #expect(persons.coverageLine == "The editors did not tag people in this collection’s one volume, so no one is listed.")
+            let sources = try #require(blocks.first { $0.type == .archivalSources })
+            #expect(sources.coverageLine == nil, "the volume writes source notes, and the block lists them")
+            #expect(!sources.rows.isEmpty)
+        }
+    }
+
+    @Test("A smart collection's Persons Index says it over its saved search's documents")
+    func smartPath() async throws {
+        try await withResolutionDirectory { dir in
+            let store = try await FixtureContentStore.make(in: dir)
+            var collection = Self.withTheTwoBlocks()
+            collection.savedSearchId = UUID()
+            let refs = ["d7", "d8", "d9"].enumerated().map {
+                SmartCollectionDocumentRef(documentId: $1, volumeId: Fixtures.volume, sortOrder: $0)
+            }
+            let items = try await CollectionContentAssembly(collection: collection, notes: Fixtures.notes, source: store)
+                .resolve(smartRefs: refs, introduction: nil, purpose: .preview)
+            let persons = items.compactMap { item -> CollectionGeneratedBlock? in
+                if case .generated(let b) = item, b.type == .personsIndex { return b } else { return nil }
+            }.first
+            #expect(persons?.coverageLine
+                    == "The editors did not tag people in this collection’s one volume, so no one is listed.")
+        }
+    }
+
+    // MARK: On the page
+
+    /// A Persons Index with its line and no rows, and a Sources & Archives block with its line and a row.
+    private static let printed: [CollectionExportItem] = [
+        .generated(CollectionGeneratedBlock(type: .personsIndex, title: "Persons Index", rows: [],
+                                            coverageLine: "The editors tagged people in none of this collection’s volumes, so no one is listed.")),
+        .generated(CollectionGeneratedBlock(type: .archivalSources, title: "Sources & Archives",
+                                            rows: [CollectionGeneratedRow(text: "Lot 72 D 316, RG 59")],
+                                            coverageLine: "The editors wrote source notes in 1 of this collection’s 2 volumes, and only that volume’s sources are listed.")),
+    ]
+
+    @Test("The web page prints the line under the block's title, in the rows' secondary style, and no list beside it alone")
+    func onTheWebPage() {
+        let html = CollectionItemHTMLRenderer(options: CollectionExportOptions())
+            .pageHTML(metadata: CollectionExportMetadata(name: "Coverage", note: nil), items: Self.printed)
+        #expect(html.contains("""
+              <h2 class="generated-title">Persons Index</h2>
+              <p class="generated-coverage generated-secondary">The editors tagged people in none of this collection’s volumes, so no one is listed.</p>
+            </section>
+            """), "\(html)")
+        #expect(html.contains("""
+              <h2 class="generated-title">Sources &amp; Archives</h2>
+              <p class="generated-coverage generated-secondary">The editors wrote source notes in 1 of this collection’s 2 volumes, and only that volume’s sources are listed.</p>
+              <ul class="generated-rows">
+            """), "\(html)")
+        #expect(!html.contains("Nothing to list"))
+    }
+
+    @Test("Word prints the line under the block's title, in the secondary text's run")
+    func inWord() throws {
+        let data = DocxCollectionExporter().documentData(metadata: CollectionExportMetadata(name: "Coverage", note: nil),
+                                                         items: Self.printed, options: CollectionExportOptions())
+        let package = String(decoding: data, as: UTF8.self)
+        let title = try #require(package.range(of: ">Persons Index</w:t>"))
+        let line = try #require(package.range(of: "The editors tagged people in none of this collection’s volumes, so no one is listed."))
+        #expect(title.upperBound < line.lowerBound, "the line follows the title")
+        #expect(package.contains("<w:pStyle w:val=\"GeneratedRow\"/></w:pPr>\n      <w:r><w:rPr><w:color w:val=\"555555\"/>"),
+                "the line is a GeneratedRow paragraph in the secondary run")
     }
 }

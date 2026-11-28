@@ -206,6 +206,7 @@ import Foundation
 ///          leads, the citation a line of its own and *As published:* inside the volume's heading (#1998); the
 ///          source note once (#1991); the lines above the text kept with it (J16); and nothing for a
 ///          requested headnote with nothing stored (J10)
+///   1.29 — L50: a block's line of coverage, a paragraph under its title in the secondary text's gray small run
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -931,9 +932,18 @@ public final class DocxCollectionExporter: CollectionExporter {
     /// Navigation pane lists it like an authored section), then one `GeneratedRow` paragraph per row — the row
     /// text (wrapped in a real `<w:hyperlink>` when the row carries a URL), an optional
     /// gray small-run secondary text, and a per-row `<w:ind>` for indent levels.
+    ///
+    /// The block's line of coverage (L50) is a `GeneratedRow` paragraph under the title, in the secondary text's gray
+    /// small run, so the package's styles are unchanged.
     private func generatedDocxXML(_ block: CollectionGeneratedBlock,
                                   ctx: DocxRenderContext, bookmark: Int? = nil) -> String {
         var xml = markdownItalicRuns(block.title, styleId: "SectionHeading", bold: true, bookmark: bookmark)
+        if let line = block.coverageLine {
+            xml += "    <w:p>\n"
+                + "      <w:pPr><w:pStyle w:val=\"GeneratedRow\"/></w:pPr>\n"
+                + "      \(markdownItalicRunXML(line, baseRPr: "<w:color w:val=\"555555\"/><w:sz w:val=\"18\"/><w:szCs w:val=\"18\"/>"))\n"
+                + "    </w:p>\n"
+        }
         for row in block.rows {
             // Row text and secondary text run through the run-level `_…_` conversion:
             // bibliography/chronology rows carry the citation formatter's italicized
