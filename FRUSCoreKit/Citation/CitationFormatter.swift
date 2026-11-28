@@ -560,7 +560,8 @@ public struct HistoryAtStateCitationFormatter: CitationFormatter {
 /// - **The document first**, from its heading and dateline (``FRUSNoteHead``); a document whose heading the caller
 ///   does not have begins at the volume.
 /// - **The volume** as ``FRUSVolumeTitle`` divides its title, with the series' general editor and the volume's own
-///   editors, each "ed." as the FAQ gives them, every editor named.
+///   editors, each "ed." as the FAQ gives them: every editor to three, and from four the first and "et al."
+///   (`FRUSNoteCitation.editorList`; decision 258, the owner's).
 /// - **No place of publication**: the 18th edition leaves it out. Turabian keeps it (``TurabianCitationFormatter``).
 /// - **The publisher** is `FRUSVolumeMetadata.publisher`, which the app reads from the year. The FAQ's is the one on the
 ///   title page, and the TEI's `<publisher>` names another for 34 of the 553 volumes (L43's measurement): the Printing
@@ -578,7 +579,8 @@ public struct HistoryAtStateCitationFormatter: CitationFormatter {
 ///          available everywhere a citation is formatted
 ///   2.0 — L43 (decision 161): the FAQ's note in place of "*Full volume title*, edited by Name (City: Publisher,
 ///          Year), Document N.", which had a note's shape and named no document
-///   2.1 — L54: ``formatVolume(_:)``, the FAQ's bibliography entry for the volume
+///   2.1 — L54: ``formatVolume(_:)``, the FAQ's bibliography entry for the volume; from four editors a note names the
+///          first and "et al." (decision 258), where it named every one
 public struct ChicagoCitationFormatter: CitationFormatter {
 
     /// Creates the formatter.
@@ -614,7 +616,8 @@ public struct ChicagoCitationFormatter: CitationFormatter {
 ///   2.0 — L43 (decision 161): a note, as Chicago's is, in place of "*Full volume title*. Edited by Name. City:
 ///          Publisher, Year. Document N.", a bibliography entry's shape that ran its sentences together wherever
 ///          a line joined two citations
-///   2.1 — L54: ``formatVolume(_:)``, Chicago's bibliography entry for the volume, keeping the place
+///   2.1 — L54: ``formatVolume(_:)``, Chicago's bibliography entry for the volume, keeping the place; from four editors
+///          a note names the first and "et al." (decision 258), as Chicago's does
 public struct TurabianCitationFormatter: CitationFormatter {
 
     /// Creates the formatter.
@@ -635,6 +638,10 @@ public struct TurabianCitationFormatter: CitationFormatter {
 
 /// The note Chicago and Turabian share (L43): the document, then "in" the volume. See
 /// ``ChicagoCitationFormatter`` for the form and its source.
+///
+/// Version history:
+///   1.0 — L43 (decision 161): initial implementation
+///   1.1 — L54 (decision 258): from four editors, the first and "et al." (``editorList(_:)``)
 enum FRUSNoteCitation {
 
     /// The note for `document` in `volume`.
@@ -654,7 +661,7 @@ enum FRUSNoteCitation {
         }
         if let locator = title.locator { parts.append(locator) }
         if let volumeTitle = title.volumeTitle { parts.append("*\(volumeTitle)*") }
-        if !volume.editors.isEmpty { parts.append("ed. \(joinedNameList(volume.editors))") }
+        if !volume.editors.isEmpty { parts.append("ed. \(editorList(volume.editors))") }
         var text = parts.joined(separator: ", ")
         let year = publicationYearString(from: volume.publicationDate)
         let facts = includesPlaceOfPublication
@@ -665,6 +672,14 @@ enum FRUSNoteCitation {
         text += "."
         guard let head = FRUSNoteHead.head(header: document.header, dateline: document.dateline) else { return text }
         return "\(head), in \(text)"
+    }
+
+    /// A volume's editors as a note names them (decision 258, the owner's of 2026-11-28: "et al. Is fine for four
+    /// editors and up"): every name up to three, "Rogers P. Churchill and William Slany", and from four the first and
+    /// "et al.", "Matilda F. Axton et al.", as CMOS shortens a note's long list of authors. 97 of the manifest's 553
+    /// volumes have four editors or more. A bibliography's entry names them all (``FRUSVolumeEntry``).
+    static func editorList(_ editors: [String]) -> String {
+        editors.count >= 4 ? "\(editors[0]) et al." : joinedNameList(editors)
     }
 }
 
@@ -680,8 +695,9 @@ enum FRUSNoteCitation {
 ///   already writes inverted ("Glennon, John P.") is left as it is. A volume whose manifest names none begins at its
 ///   title, as a work with no author does.
 /// - **The series with its years**, in italics, then **the volume**: "Vol. 21", its own title in italics, and its
-///   editors "edited by", every one named, as the note names them (``FRUSNoteCitation``). A title with no volume number
-///   is a book of its own (``FRUSVolumeTitle``), and its editors stand in a sentence of their own, "Edited by …".
+///   editors "edited by", every one named, as CMOS lists a bibliography's authors in full up to ten (a note names the
+///   first and "et al." from four, decision 258). A title with no volume number is a book of its own
+///   (``FRUSVolumeTitle``), and its editors stand in a sentence of their own, "Edited by …".
 /// - **The publisher and year**, as the note reads them (`FRUSVolumeMetadata.publisher`, the year's rule, which names
 ///   another publisher than the title page for 34 of the 553 volumes; L43's measurement, offered to R10's manifest).
 ///   Turabian keeps the place of publication, as its 9th edition does in every book's entry; Chicago's 18th leaves it

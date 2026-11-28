@@ -336,9 +336,10 @@ struct ChicagoCitationFormatterTests {
                 + "ed. James Graham Wilson (United States Government Publishing Office, 2021), doc. 1.")
     }
 
-    /// A volume whose title names no volume number is a book of its own, cited whole; every editor is named, the
-    /// seven of `frus1937v01` among them, since neither source the owner checked answers "et al." (decision 161).
-    @Test("A title with no volume number is cited whole; every editor is named")
+    /// A volume whose title names no volume number is a book of its own, cited whole. Until L54 every editor was named,
+    /// the seven of `frus1937v01` among them, since neither source the owner checked answered "et al." (decision 161);
+    /// the owner's answer of 2026-11-28, "et al. Is fine for four editors and up" (decision 258), names the first.
+    @Test("A title with no volume number is cited whole; seven editors are the first and et al.")
     func bookAndManyEditors() {
         let book = makeVolume(
             title: "Papers Relating to the Foreign Relations of the United States, Transmitted to Congress, With the Annual Message of the President, December 7, 1874",
@@ -357,8 +358,7 @@ struct ChicagoCitationFormatterTests {
             generalEditor: "Gustave A. Nuermberger", publicationDate: "1954")
         #expect(formatter.format(document: makeDocument(header: "", dateline: nil), volume: seven)
                 == "*Foreign Relations of the United States, Diplomatic Papers, 1937*, ed. Gustave A. Nuermberger, vol. 1, "
-                + "*General*, ed. Matilda F. Axton, Rogers P. Churchill, N. O. Sappington, John G. Reid, Francis C. "
-                + "Prescott, Louis E. Gates, and Shirley L. Phillips (Government Printing Office, 1954), doc. 1.")
+                + "*General*, ed. Matilda F. Axton et al. (Government Printing Office, 1954), doc. 1.")
     }
 }
 

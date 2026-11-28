@@ -4673,8 +4673,10 @@ struct CollectionTests {
         #expect(first.rows.first?.text == "Undated")
         #expect(first.rows.last?.indentLevel == 1)
         #expect(last.type == .bibliography)
-        // Unknown volume: the bibliography cites via the "volumeId/documentId" fallback.
-        #expect(last.rows.map(\.text) == ["appvol/d3"])
+        // Unknown volume: the bibliography names it by its id, the short form's fallback, and the document under it by
+        // its number (L54, the Bibliography by volume; until then one "volumeId/documentId" citation).
+        #expect(last.rows.map(\.text) == ["appvol", "Document 3"])
+        #expect(last.rows.map(\.indentLevel) == [0, 1] && last.rows.allSatisfy { $0.url == nil })
 
         // Block resolution is read-only and purpose-independent: an export resolve
         // renders the identical blocks (no downloads, no generation involved).
@@ -5087,9 +5089,9 @@ struct CollectionTests {
         }
         #expect(front.type == .chronology)
         #expect(back.type == .bibliography)
-        // Block membership is the smart result set (fallback citations — no manifest
-        // volume metadata in tests).
-        #expect(back.rows.map(\.text) == ["smartvol/d1", "smartvol/d2"])
+        // Block membership is the smart result set: the volume by its id (no manifest volume metadata in tests) and
+        // both documents under it (L54, the Bibliography by volume; until then two fallback citations).
+        #expect(back.rows.map(\.text) == ["smartvol", "Document 1", "Document 2"])
 
         // Capped preview: per-document resolution sees only the first ref, but blocks
         // (fed fullRefs) still reflect the FULL result set — matching the export.
@@ -5097,7 +5099,7 @@ struct CollectionTests {
             Array(refs.prefix(1)), collection: coll, allNotes: [], fullRefs: refs)
         #expect(capped.map(kindLabel) == ["generated", "document", "generated"])
         if case .generated(let cappedBack) = capped[2] {
-            #expect(cappedBack.rows.map(\.text) == ["smartvol/d1", "smartvol/d2"])
+            #expect(cappedBack.rows.map(\.text) == ["smartvol", "Document 1", "Document 2"])
         } else {
             Issue.record("expected the back-matter bibliography in the capped resolve")
         }
