@@ -5955,7 +5955,7 @@ Row L52 of the plan of record from 2026-11-25 (the Collections design's A2; deci
 
 **J33 and J34 on the iPad:** L45's parts script unchanged. A real tap on the text reached it on iPadOS 27.2 (stage A); with the parts shown a tap on the citation, a link end to end, points and opens no browser, and with them hidden it opens Safari.
 
-**The row's own choices, for the owner to refuse:** the column the editor's own and 340 wide; Browse's and F-2's floors; the sheet at every accessibility size; a narrowing that closes the column; pointing wherever the iPad draws two columns; the opening under the fields, closed at an accessibility size; a section's settings left in their sheet.
+**The row's own choices, for the owner to refuse** (decisions 249 to 252, numbered at the head): the column the editor's own and 340 wide; Browse's and F-2's floors; the sheet at every accessibility size; a narrowing that closes the column; pointing wherever the iPad draws two columns; the opening under the fields, closed at an accessibility size; a section's settings left in their sheet.
 
 **Found, offered and not taken:** at AX3 and AX5 1.0's own rows put *Title override* below the first screen on the iPhone (the *Volume* row 418 points at AX3); moving it is §5's.
 
@@ -5971,10 +5971,11 @@ Row L52 of the plan of record from 2026-11-25 (the Collections design's A2; deci
 - The base (16:34 to 16:51 UTC): above. It also found the suite's own two flaws: XCUI read the preview's text in reach under the sheet, and at AX5 *Title override* is out of the tree; the column's tests now read the sheet's Done, and the AX tests *Open Document*.
 - The first dev run (`7e4f424a`, 16:58 to 18:13 UTC): the column suite 6 of 6 on the iPad; the unit target, 8,637 tests, none failed; the Mac build. Three faults on the tests' side: the opened opening found by an identifier the disclosure's had replaced (so the disclosure has none and is found by its name); the notes below the iPad sheet's first screen, where `CollectionInspectorSwitchNamesTests` counted without a drag (it drags now); *Show Parts* left on by a failed run (turned off in `tearDown`).
 - The second dev run, on the merge with `v2` at `27d07903` (L51's), `df07dd7a`: the iPad Pro under 27.2, 13 of 13 in five suites (18:38 to 19:10 UTC); the iPhone 17 under 27.0, 7 of 7 in four (19:10 to 19:28 UTC); the unit target, 8,648 tests in 1,059 suites, none failed, 37 skipped, 1 expected failure, the six known issues (781 s); the Mac build, the two known residues; the hygiene script, six checks.
-- LANDING.
+- **The landing runs** on `aa41001f` (`v2` at `2a91760f`, L48's, taken in as `69a01026`, and L52's head `4ee439ea` as `aa41001f`; the renderer L52's whole, the thirteen EditableContent conflicts on its ranges L52's side, both logs' entries kept, L52's first; the README's row 449 blocks), one plain `Scripts/heavy.sh` call, 20:20 to 21:08 UTC: the iPad Pro 13-inch (M5) under 27.2, the row's two suites, 9 of 9, given Windowed Apps back after them; the iPhone 17 under 27.0, the opening's suite, 3 of 3; the unit target, 8,688 tests in 1,064 suites, none failed, 37 skipped, 1 expected failure, the six known issues (813 s); the Mac build, the two known residues. No kit file, so no package run.
+- **At the head:** #2063 merged as `66275f38`, its head's tree, which the landing set's merge had taken in; `v2` taken in (`8346ce0c`) changed no file, the merged tree `aa41001f`'s. #2063's merge recorded in L52's entry. The row's four unasked choices are decisions 249 to 252, on the owner's list. The hygiene script, six checks.
 
 **The rest**
 - Both manuals: the iOS manual's 12.1 (the column), 12.6 (the inspector as a column or a sheet, and *Opening, as it prints*) and 12.9 (*Show Parts* on the iPad); the Mac manual's 12.5 (*Opening, as it prints*).
-- EditableContent: a section in `08-…`, four blocks (the iPad's announcement, the opening's caption and its two spoken forms), and 23 ranges re-pointed, in the Amendment Log; the README's row 425 blocks.
+- EditableContent: a section in `08-…`, four blocks (the iPad's announcement, the opening's caption and its two spoken forms), and 23 ranges re-pointed, in the Amendment Log; the README's row 445 → 449 blocks.
 - The UI runbook's two entries and `.claude/rules/ui-tests.md`'s two rows; the plan: L59's record.
 - FRUS Explorer Light: no kit file changes.
