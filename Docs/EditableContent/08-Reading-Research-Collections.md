@@ -2110,7 +2110,7 @@ Opened the settings of %1$@: %2$@. %3$@ is in view.
 <!-- END SOURCE: collection.preview.pointed.opened %@ %@ %@ -->
 
 #### Opening, as it prints
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.caption | lines: 1662–1662 | key: collection.inspector.opening.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.caption | lines: 1665–1665 | key: collection.inspector.opening.caption -->
 
 *The small line over a document's opening, drawn in its settings under Title override and Date line: its first lines as every export prints them, changing as you type. At an accessibility text size it is the name the opening is closed under until opened. VoiceOver starts its reading of the opening with these words.*
 
@@ -2119,7 +2119,7 @@ Opening, as it prints
 <!-- END SOURCE: collection.inspector.opening.caption -->
 
 #### %1$@, the heading: %2$@
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 1746–1747 | key: collection.inspector.opening.heading %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 1749–1750 | key: collection.inspector.opening.heading %@ %@ -->
 
 *How VoiceOver reads the opening's line that leads: the part's name, from the blocks above (*Title*, *Citation* or *Volume’s heading*), then the line's words: *Title, the heading: The Long Telegram.**
 
@@ -2128,7 +2128,7 @@ Opening, as it prints
 <!-- END SOURCE: collection.inspector.opening.heading %@ %@ -->
 
 #### %1$@: %2$@
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 1748–1749 | key: collection.inspector.opening.line %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionOpeningDrawing.spoken(_:) | lines: 1751–1752 | key: collection.inspector.opening.line %@ %@ -->
 
 *How VoiceOver reads each other line of the opening, the part's name then its words: *Volume’s heading: As published: The Chargé in the Soviet Union (Kennan) to the Secretary of State.**
 
@@ -2168,7 +2168,7 @@ Passages
 <!-- END SOURCE: collection.entry.chip.bodyDepth.selectedPassages -->
 
 #### %@ passage / %@ passages
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.chipText(_:) | lines: 109–109 | key: collection.entry.chip.passages.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.chipText(_:) | lines: 117–117 | key: collection.entry.chip.passages.one | shared: iOS+macOS (single edit point) -->
 
 *The chip on the row of a document at this depth, its own or followed: how many passages it prints. One form for one, the next block's for more.*
 
@@ -2177,7 +2177,7 @@ Passages
 <!-- END SOURCE: collection.entry.chip.passages.one -->
 
 #### %@ passages
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.chipText(_:) | lines: 110–110 | key: collection.entry.chip.passages.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.chipText(_:) | lines: 118–118 | key: collection.entry.chip.passages.many | shared: iOS+macOS (single edit point) -->
 
 *The same chip, for more than one.*
 
@@ -2186,7 +2186,7 @@ Passages
 <!-- END SOURCE: collection.entry.chip.passages.many -->
 
 #### No passages
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.chipText(_:) | lines: 96–96 | key: collection.entry.chip.passages.none | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.chipText(_:) | lines: 104–104 | key: collection.entry.chip.passages.none | shared: iOS+macOS (single edit point) -->
 
 *The chip of a document with no passage chosen, which prints its citation alone.*
 
@@ -2195,7 +2195,7 @@ No passages
 <!-- END SOURCE: collection.entry.chip.passages.none -->
 
 #### No passage found
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.chipText(_:) | lines: 99–99 | key: collection.entry.chip.passages.noneFound | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.chipText(_:) | lines: 107–107 | key: collection.entry.chip.passages.noneFound | shared: iOS+macOS (single edit point) -->
 
 *The chip of a document whose every passage is left out, its words not in the text as it now reads, so it prints its citation alone.*
 
@@ -2204,7 +2204,7 @@ No passage found
 <!-- END SOURCE: collection.entry.chip.passages.noneFound -->
 
 #### %@ passage left out
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.chipText(_:) | lines: 103–104 | key: collection.entry.chip.passages.leftOut.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.chipText(_:) | lines: 111–112 | key: collection.entry.chip.passages.leftOut.one | shared: iOS+macOS (single edit point) -->
 
 *The chip of a document one of whose passages is left out, its words not in the text as it now reads.*
 
@@ -2213,7 +2213,7 @@ No passage found
 <!-- END SOURCE: collection.entry.chip.passages.leftOut.one -->
 
 #### %@ passages left out
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.chipText(_:) | lines: 105–106 | key: collection.entry.chip.passages.leftOut.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.chipText(_:) | lines: 113–114 | key: collection.entry.chip.passages.leftOut.many | shared: iOS+macOS (single edit point) -->
 
 *The same chip, for more than one.*
 
@@ -2222,7 +2222,7 @@ No passage found
 <!-- END SOURCE: collection.entry.chip.passages.leftOut.many -->
 
 #### No passage of this document is chosen…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.sentence(_:) | lines: 118–119 | key: collection.passages.sentence.none | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.sentence(_:) | lines: 126–127 | key: collection.passages.sentence.none | shared: iOS+macOS (single edit point) -->
 
 *What VoiceOver reads for the *No passages* chip, and the line under a document's passages in its settings.*
 
@@ -2231,7 +2231,7 @@ No passage of this document is chosen, so it prints its heading only.
 <!-- END SOURCE: collection.passages.sentence.none -->
 
 #### None of this document’s passages is found…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.sentence(_:) | lines: 122–123 | key: collection.passages.sentence.noneFound | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.sentence(_:) | lines: 130–131 | key: collection.passages.sentence.noneFound | shared: iOS+macOS (single edit point) -->
 
 *What VoiceOver reads for the *No passage found* chip, and the line in the document's settings.*
 
@@ -2240,7 +2240,7 @@ None of this document’s passages is found in its text as it now reads, so it p
 <!-- END SOURCE: collection.passages.sentence.noneFound -->
 
 #### %@ passage is left out…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.sentence(_:) | lines: 127–128 | key: collection.passages.sentence.leftOut.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.sentence(_:) | lines: 135–136 | key: collection.passages.sentence.leftOut.one | shared: iOS+macOS (single edit point) -->
 
 *What VoiceOver reads for a *left out* chip of one, and the line in the document's settings, in orange.*
 
@@ -2249,7 +2249,7 @@ None of this document’s passages is found in its text as it now reads, so it p
 <!-- END SOURCE: collection.passages.sentence.leftOut.one -->
 
 #### %@ passages are left out…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.sentence(_:) | lines: 129–130 | key: collection.passages.sentence.leftOut.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.sentence(_:) | lines: 137–138 | key: collection.passages.sentence.leftOut.many | shared: iOS+macOS (single edit point) -->
 
 *The same, for more than one.*
 
@@ -2258,7 +2258,7 @@ None of this document’s passages is found in its text as it now reads, so it p
 <!-- END SOURCE: collection.passages.sentence.leftOut.many -->
 
 #### %@ passage prints…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.sentence(_:) | lines: 133–134 | key: collection.passages.sentence.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.sentence(_:) | lines: 141–142 | key: collection.passages.sentence.one | shared: iOS+macOS (single edit point) -->
 
 *What VoiceOver reads for the chip of a document that prints its one passage, and the line in its settings.*
 
@@ -2267,7 +2267,7 @@ None of this document’s passages is found in its text as it now reads, so it p
 <!-- END SOURCE: collection.passages.sentence.one -->
 
 #### %@ passages print…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.sentence(_:) | lines: 135–136 | key: collection.passages.sentence.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSelectedPassages+App.swift | CollectionSelectedPassages.sentence(_:) | lines: 143–144 | key: collection.passages.sentence.many | shared: iOS+macOS (single edit point) -->
 
 *The same, for more than one.*
 
@@ -2276,7 +2276,7 @@ None of this document’s passages is found in its text as it now reads, so it p
 <!-- END SOURCE: collection.passages.sentence.many -->
 
 #### At Selected passages, the checked passages are this document’s text…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 688–689 | key: collection.inspector.highlight.passagesCaption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 691–692 | key: collection.inspector.highlight.passagesCaption | shared: iOS+macOS (single edit point) -->
 
 *Under a document's highlights in its settings, where the document prints in selected passages, in place of the caption that says the checked passages are annotated when highlights apply.*
 
@@ -2285,7 +2285,7 @@ At Selected passages, the checked passages are this document’s text, and the r
 <!-- END SOURCE: collection.inspector.highlight.passagesCaption -->
 
 #### From the collection file
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 733–734 | key: collection.inspector.passages.fromFile | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 736–737 | key: collection.inspector.passages.fromFile | shared: iOS+macOS (single edit point) -->
 
 *The label over the passages a collection file brought for a document, listed in its settings by their words.*
 
@@ -2294,7 +2294,7 @@ From the collection file
 <!-- END SOURCE: collection.inspector.passages.fromFile -->
 
 #### These passages came with the collection file, and print…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 750–752 | key: collection.inspector.passages.fromFile.prints | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 753–755 | key: collection.inspector.passages.fromFile.prints | shared: iOS+macOS (single edit point) -->
 
 *Under those passages while no passage of yours is checked.*
 
@@ -2303,7 +2303,7 @@ These passages came with the collection file, and print until you check passages
 <!-- END SOURCE: collection.inspector.passages.fromFile.prints -->
 
 #### These passages came with the collection file. They are kept…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 752–754 | key: collection.inspector.passages.fromFile.kept | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.importedPassagesRows | lines: 755–757 | key: collection.inspector.passages.fromFile.kept | shared: iOS+macOS (single edit point) -->
 
 *Under them once a passage of yours is checked.*
 
@@ -4453,35 +4453,35 @@ Search the index, browse volumes, paste citations or history.state.gov links, or
 <!-- END SOURCE: collection.editor.addDocuments.footer -->
 
 #### Field prompt — Overrides the document title in the table of contents and…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.identitySection | lines: 405–406 | key: collection.inspector.titleOverride.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.identitySection | lines: 408–409 | key: collection.inspector.titleOverride.caption -->
 
 Overrides the document title in the table of contents and the export heading. Leave blank to use the derived title.
 
 <!-- END SOURCE: collection.inspector.titleOverride.caption -->
 
 #### Field caption — Prints under your title, above the words As published…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 438–439 | key: collection.inspector.dateLine.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 441–442 | key: collection.inspector.dateLine.caption -->
 
 Prints under your title, above the words As published: and the volume’s own heading and dateline.
 
 <!-- END SOURCE: collection.inspector.dateLine.caption -->
 
 #### Field caption — Not printed: a date line prints only under a title of yours…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 440–441 | key: collection.inspector.dateLine.withoutTitle -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 443–444 | key: collection.inspector.dateLine.withoutTitle -->
 
 Not printed: a date line prints only under a title of yours. Give the document a title to print it.
 
 <!-- END SOURCE: collection.inspector.dateLine.withoutTitle -->
 
 #### Checked notes are included when research notes apply to…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 595–596 | key: collection.inspector.note.selectionCaption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 598–599 | key: collection.inspector.note.selectionCaption -->
 
 Checked notes are included when research notes apply to this document. Unselecting every note turns notes off for it.
 
 <!-- END SOURCE: collection.inspector.note.selectionCaption -->
 
 #### Checked passages are included when highlights apply to this…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 701–702 | key: collection.inspector.highlight.selectionCaption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 704–705 | key: collection.inspector.highlight.selectionCaption -->
 
 Checked passages are included when highlights apply to this document. Unselecting every passage turns highlights off for it.
 
@@ -4489,7 +4489,7 @@ Checked passages are included when highlights apply to this document. Unselectin
 
 #### Adds a “See also” line listing cross-referenced documents…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overrideControls | lines: 827–828 | key: collection.inspector.override.related.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overrideControls | lines: 830–831 | key: collection.inspector.override.related.caption.v2 -->
 
 Adds a “See also” line listing cross-referenced documents that are also in this collection.
 
@@ -4497,7 +4497,7 @@ Adds a “See also” line listing cross-referenced documents that are also in t
 
 #### A setting that follows takes its section’s value where the…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overridesSection | lines: 870–871 | key: collection.inspector.overrides.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overridesSection | lines: 873–874 | key: collection.inspector.overrides.caption.v2 -->
 
 A setting that follows takes its section’s value where the section sets one, else the collection’s. On and Off are this document’s own.
 
@@ -4505,21 +4505,21 @@ A setting that follows takes its section’s value where the section sets one, e
 
 #### Documents in this section follow these settings unless they…
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.sectionDefaultsSection | lines: 894–895 | key: collection.inspector.sectionDefaults.caption.v2 -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.sectionDefaultsSection | lines: 897–898 | key: collection.inspector.sectionDefaults.caption.v2 -->
 
 Documents in this section follow these settings unless they set their own. A setting that follows takes the value of the section around this one, else the collection’s.
 
 <!-- END SOURCE: collection.inspector.sectionDefaults.caption.v2 -->
 
 #### Reorder or delete excerpts in the collection list. Insert…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.excerptsSection | lines: 1044–1045 | key: collection.inspector.excerpts.caption -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.excerptsSection | lines: 1047–1048 | key: collection.inspector.excerpts.caption -->
 
 Reorder or delete excerpts in the collection list. Insert new ones from the highlight rows above.
 
 <!-- END SOURCE: collection.inspector.excerpts.caption -->
 
 #### No headnote yet. Edit to write a key takeaway, or generate…
-<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1143–1144 | key: collection.inspector.headnote.empty -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.headnoteCard | lines: 1146–1147 | key: collection.inspector.headnote.empty -->
 
 No headnote yet. Edit to write a key takeaway, or generate a document summary to seed one.
 
