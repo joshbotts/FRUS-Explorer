@@ -182,6 +182,9 @@ import UIKit
 ///          the two steps, each a menu; a smart collection's Contents sentence offers Create Static Snapshot, which
 ///          opens the snapshot (the design's §4.5); a block from the Apparatus menu goes where step 2's ticks put it, the
 ///          Note on the Text last (`CollectionApparatusRows`)
+///   2026-11-28 — L47 (the design's candidate 9): a document's row offers **Same Settings for Others…** in its menu and
+///          as a VoiceOver action, where the collection takes hand-added entries and holds another document; its sheet
+///          (`CollectionSameSettingsSheet`) hangs on the shared body, as the timeline's does
 struct CollectionEditorView: View {
 
     @Environment(AppState.self) private var appState
@@ -302,6 +305,8 @@ struct CollectionEditorView: View {
     @State private var previewRenderAll = false
     /// The preview's place and chosen row (L36), hoisted with `previewRenderAll` so a rebuilt preview keeps them.
     @State private var previewPlace = CollectionPreviewPlace()
+    /// *Same settings as…*'s source while its sheet is open (L47), with the rows' names carried in the item.
+    @State private var sameSettingsRequest: CollectionSameSettingsRequest?
 
     /// Which surface the compact-width (iPhone) editor shows (Authoring Phase 2b).
     private enum EditorPane: String, CaseIterable {
@@ -485,6 +490,10 @@ struct CollectionEditorView: View {
                 }
             }
             #endif
+        }
+        // L47: Same settings as…, from a document's row on every platform, on the shared body as the timeline is.
+        .sheet(item: $sameSettingsRequest) { request in
+            CollectionSameSettingsSheet(collection: collection, request: request)
         }
     }
 
@@ -1547,7 +1556,8 @@ struct CollectionEditorView: View {
                      // (macBody has no drill-in destination — a chevron would imply a push that doesn't exist).
                      showsConfigurePill: isRegularWidth || isMacOS,
                      onMoveUp: moveUp,
-                     onMoveDown: moveDown)
+                     onMoveDown: moveDown,
+                     onSameSettings: sameSettingsAction(for: entry))
         case .heading:
             let range = CollectionOutline.sectionRange(of: row.index, in: outline)
             CollectionHeadingRow(
@@ -1867,6 +1877,15 @@ struct CollectionEditorView: View {
     /// which follows a link made on another device.
     private var takesHandAddedEntries: Bool {
         SmartCollectionRule.takesHandAddedEntries(savedSearchId: collection.savedSearchId)
+    }
+
+    /// Opens *Same settings as…* with `entry` as the source (L47), or `nil` where the row offers none: a smart
+    /// collection's documents take no settings of their own in an export (#1619), and with no other document there is
+    /// nothing to give them to.
+    private func sameSettingsAction(for entry: CollectionEntry) -> (() -> Void)? {
+        guard takesHandAddedEntries,
+              sortedEntries.contains(where: { $0.id != entry.id && $0.entryKind == .document }) else { return nil }
+        return { sameSettingsRequest = CollectionSameSettingsRequest(sourceId: entry.id, headers: documentHeaders) }
     }
 
     /// Document keys appearing on more than one entry, for the "Also in collection"

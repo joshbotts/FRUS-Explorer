@@ -27,10 +27,13 @@ import Testing
 ///   (`GeneratedSummary.deleteHeadnoteDraft(for:in:)`, as the inspector's Edit and Regenerate do), deletes the
 ///   source's.
 ///
-/// `sameSettings(from:to:in:)` is that copy here; L47 makes it the row's own rule, and the assertions stay.
+/// `sameSettings(from:to:in:)` was that copy here, on the gap commit (`d32ab4d0`), where all four tests failed; since
+/// L47 it is the row's own write (`CollectionSameSettingsWrite.apply(from:to:)`, the kit's `CollectionEntryChoices`),
+/// and the assertions are unchanged.
 ///
 /// Version history:
-///   1.0 — L47: initial implementation
+///   1.0 — L47: initial implementation, against the code before L47
+///   1.1 — L47: the copy is the row's rule
 @Suite("L47's gap: no record type for a saved template, and a copy of 1.0's fields hands a document another's records",
        .serialized)
 @MainActor
@@ -116,23 +119,12 @@ struct CollectionTemplateGapTests {
                        sourceHighlight: sourceHighlight, targetHighlight: targetHighlight, notes: [chosen, other, own])
     }
 
-    /// *Same settings as…* from `source` to `target`: before L47, the one copy of an entry's settings 1.0 makes,
-    /// Duplicate's field list (`Collection.duplicate(in:)`), less what places an entry and what its kind is.
+    /// *Same settings as…* from `source` to `target`: L47's write, the one the sheet makes. On the gap commit it was
+    /// the one copy of an entry's settings 1.0 makes, Duplicate's field list (`Collection.duplicate(in:)`), less what
+    /// places an entry and what its kind is, which gave the target the source's title, date line, chosen notes and
+    /// highlights and headnote draft.
     static func sameSettings(from source: CollectionEntry, to target: CollectionEntry, in context: ModelContext) {
-        target.titleOverride = source.titleOverride
-        target.dateLine = source.dateLine
-        target.headnoteDefault = source.headnoteDefault
-        target.selectedNoteIds = source.selectedNoteIds
-        target.bodyDepthOverride = source.bodyDepthOverride
-        target.applyHighlightsOverride = source.applyHighlightsOverride
-        target.includeNotesOverride = source.includeNotesOverride
-        target.includeSourceNoteOverride = source.includeSourceNoteOverride
-        target.includeFootnotesOverride = source.includeFootnotesOverride
-        target.summaryPromptIdOverride = source.summaryPromptIdOverride
-        target.selectedHighlightIds = source.selectedHighlightIds
-        target.includeRelatedDocuments = source.includeRelatedDocuments
-        target.includeHeadnote = source.includeHeadnote
-        target.headnoteSummaryId = source.headnoteSummaryId
+        _ = CollectionSameSettingsWrite.apply(from: source, to: [target])
     }
 
     @Test("The target takes the source's choices and keeps its own title, date line, notes, highlights and headnote")

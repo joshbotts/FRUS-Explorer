@@ -2472,6 +2472,291 @@ final class CollectionFactsAccessibilityTests: XCTestCase {
     }
 }
 
+// MARK: - CollectionTemplateActionsTests (L47)
+
+/// *Save as Template…* and *Same Settings for Others…* driven as a reader drives them (L47; the Collections design's
+/// candidates 2 and 9). A template saved in step 1 is drawn chosen under its name, says so with *Undo*, and is not offered
+/// again while it has the seven; *Undo* takes it away. A document's row offers *Same Settings for Others…* in its menu,
+/// whose sheet lists the collection's other documents, gives the chosen ones the settings, says what it did with *Undo*,
+/// and closes with Done. The collection is `UITestProjectSeeder`'s coverage collection (`FRUS_UI_TEST_SEED_PROJECT=coverage`):
+/// eight telegrams of `frus1946v06`, every choice following, so the copy reads *already had*, which needs neither the
+/// volume nor an index. The writes themselves are the unit target's (`CollectionSameSettingsTests`).
+///
+/// ## Devices
+/// iPhone 17 and iPad Pro 13-inch (M5), both `OS=27.0`: the iPhone pushes Collection settings and step 1 in the editor's
+/// stack, the iPad pushes step 1 in the settings sheet's own stack; the row's menu is a long-press on both. Never skips.
+/// Allow 600 s a test.
+///
+/// ## On the code before L47
+/// Step 1 has no *Save as Template…*, and a document's row no *Same Settings for Others…*, so each test fails at the
+/// first.
+///
+/// Version history:
+///   1.0 — L47: initial implementation
+@MainActor
+final class CollectionTemplateActionsTests: XCTestCase {
+
+    /// `UITestProjectSeeder.coverageCollectionName`.
+    private static let collectionName = "UI Test Coverage Collection"
+    /// The name typed for the new template.
+    private static let templateName = "Seminar reader"
+
+    var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+    private var driver: CollectionSettingsDriver { CollectionSettingsDriver(app: app) }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+        try await super.tearDown()
+    }
+
+    /// Save as Template… names the template in place, which is then drawn chosen, said with Undo and not offered again;
+    /// Undo takes it away and offers the button again.
+    func testSaveAsTemplateKeepsTheSevenUnderAName() throws {
+        launch()
+        openCoverageCollection()
+        driver.openSettings()
+        driver.openStep("collection.settings.documents.row", title: CollectionSettingsDriver.documentsTitle)
+
+        let save = driver.reveal(driver.element("collection.savedTemplate.save"), what: "Save as Template…",
+                                 under: CollectionSettingsDriver.documentsTitle)
+        XCTAssertEqual(save.label, "Save as Template…", "Step 1's button is not named Save as Template…")
+        XCTAssertTrue(save.isEnabled, "Save as Template… is not offered for seven no template has")
+        save.tap()
+
+        let field = driver.element("collection.savedTemplate.name.field")
+        XCTAssertTrue(field.waitForExistence(timeout: CollectionSettingsDriver.patience), "No name field opened")
+        XCTAssertEqual(field.label, "Name for the new template", "VoiceOver would not know what the field is for")
+        field.tap()
+        field.typeText(Self.templateName)
+        let commit = driver.element("collection.savedTemplate.name.commit")
+        XCTAssertTrue(commit.waitForExistence(timeout: CollectionSettingsDriver.patience) && commit.isEnabled,
+                      "Save Template is not offered for a name")
+        commit.tap()
+
+        let card = app.descendants(matching: .any).matching(identifier: "collection.savedTemplate.card")
+            .matching(NSPredicate(format: "label == %@", Self.templateName)).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: CollectionSettingsDriver.patience), "The saved card is not listed")
+        XCTAssertEqual(card.value as? String, "Active", "The saved template is not drawn chosen, though its seven are the collection's")
+        let line = driver.element("collection.savedTemplate.change")
+        XCTAssertTrue(line.waitForExistence(timeout: CollectionSettingsDriver.patience), "The save wrote no line")
+        XCTAssertTrue(line.label.hasPrefix("Saved \(Self.templateName)."), "The save's line: \(line.label)")
+        let refusal = driver.element("collection.savedTemplate.refusal")
+        XCTAssertTrue(refusal.waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "Save as Template… does not say why it is not offered")
+        XCTAssertEqual(refusal.label,
+                       "\(Self.templateName) already has these settings. Change one to save a template of your own.")
+        XCTAssertFalse(driver.element("collection.savedTemplate.save").isEnabled,
+                       "Save as Template… is offered for seven a template already has")
+        attachScreenshot("Your Templates, after the save")
+
+        let undo = driver.element("collection.savedTemplate.change.undo")
+        XCTAssertTrue(undo.waitForExistence(timeout: CollectionSettingsDriver.patience), "The save's line has no Undo")
+        undo.tap()
+        XCTAssertTrue(driver.waitUntil { !card.exists }, "Undo left the saved template")
+        XCTAssertTrue(driver.waitUntil { driver.element("collection.savedTemplate.save").isEnabled },
+                      "Save as Template… is not offered again after Undo")
+    }
+
+    /// A document's row offers Same Settings for Others…; its sheet lists the other seven documents, gives the one chosen
+    /// the settings and says so with Undo, and Done closes it.
+    func testSameSettingsForOthersGivesADocumentsSettings() throws {
+        launch()
+        openCoverageCollection()
+        let row = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Document d470")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: CollectionSettingsDriver.patience), "No row for d470 in the outline")
+        row.press(forDuration: 1.2)
+        let item = app.buttons["Same Settings for Others…"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The row's menu offers no Same Settings for Others…: \(app.buttons.allElementsBoundByIndex.prefix(20).map(\.label))")
+        item.tap()
+
+        XCTAssertTrue(app.navigationBars["Same Settings for Others"].waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The sheet did not open")
+        let targets = app.descendants(matching: .any).matching(identifier: "collection.sameSettings.target")
+        XCTAssertTrue(driver.waitUntil { targets.count == 7 }, "The sheet lists \(targets.count) documents, not the other seven")
+        let give = driver.element("collection.sameSettings.give")
+        XCTAssertFalse(give.isEnabled, "Give is offered with no document chosen")
+        targets.element(boundBy: 0).tap()
+        XCTAssertTrue(driver.waitUntil { give.isEnabled && give.label == "Give 1 Document These Settings" },
+                      "Give does not count the one document chosen: \(give.label)")
+        give.tap()
+
+        let line = driver.element("collection.sameSettings.change")
+        XCTAssertTrue(line.waitForExistence(timeout: CollectionSettingsDriver.patience), "The copy wrote no line")
+        XCTAssertEqual(line.label, "The 1 document chosen already had the same settings as frus1946v06 d470.",
+                       "Every choice follows in the seed, so the document chosen already had them")
+        attachScreenshot("Same Settings for Others, after the copy")
+        let undo = driver.element("collection.sameSettings.change.undo")
+        XCTAssertTrue(undo.waitForExistence(timeout: CollectionSettingsDriver.patience), "The copy's line has no Undo")
+        undo.tap()
+        XCTAssertTrue(driver.waitUntil { !line.exists }, "Undo left the copy's line")
+
+        let done = driver.element("collection.sameSettings.done")
+        XCTAssertTrue(done.waitForExistence(timeout: CollectionSettingsDriver.patience), "The sheet has no Done")
+        done.tap()
+        XCTAssertTrue(driver.waitUntil { !app.navigationBars["Same Settings for Others"].exists }, "Done left the sheet open")
+    }
+
+    private func launch() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "coverage"
+        app.launchArguments = UITestLaunch.arguments(startingOn: .collections)
+        app.launch()
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "Could not open the Collections tab")
+    }
+
+    private func openCoverageCollection() {
+        let collection = app.collectionViews.staticTexts[Self.collectionName].firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The seeded coverage collection is not listed")
+        collection.tap()
+        XCTAssertTrue(app.navigationBars[Self.collectionName].waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The coverage collection's editor did not open")
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
+
+// MARK: - CollectionTemplateActionNamesTests (L47)
+
+/// What VoiceOver offers for L47's two actions (the plan's brief: "Held by the VoiceOver suite, for both actions'
+/// names"): a document's row offers **Same Settings for Others…** among its actions, and a saved template's card
+/// **Rename…** and **Delete Template**. Both are a context menu's items too, which VoiceOver does not offer of itself.
+///
+/// ## How it reads them
+/// As `CollectionListRowActionsTests` does: iOS 27's VoiceOver service turns VoiceOver on, moves its cursor and returns
+/// what it spoke, and a flick up moves through the focused element's actions, its own *Activate Default* last. Every tap
+/// is made before VoiceOver is turned on. The saved card is `UITestProjectSeeder`'s *UI Test Template*, which the coverage
+/// value writes.
+///
+/// ## Devices
+/// iPhone 17 and iPad Pro 13-inch (M5), `OS=27.0`: two tests, each skipping below iOS 27. Under Xcode 27.2 VoiceOver
+/// stays on once its speech has been read, so run each test alone, on a simulator shut down before it (the
+/// `SearchResultVoiceOverTests` entry of `Planning/UI-Test-Destinations-Runbook.md`). Allow 600 s a test.
+///
+/// ## On the code before L47
+/// The row offers Open Document and its move actions alone, and step 1 has no saved card, so each test fails.
+///
+/// Version history:
+///   1.0 — L47: initial implementation
+@MainActor
+final class CollectionTemplateActionNamesTests: XCTestCase {
+
+    /// `UITestProjectSeeder.coverageCollectionName`.
+    private static let collectionName = "UI Test Coverage Collection"
+    /// `UITestProjectSeeder.savedTemplateName`.
+    private static let templateName = "UI Test Template"
+    /// VoiceOver's own action, which it reads last.
+    private static let activateDefault = "Activate Default"
+
+    var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+    private var driver: CollectionSettingsDriver { CollectionSettingsDriver(app: app) }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        turnVoiceOverOff()
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() async throws {
+        turnVoiceOverOff()
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+        try await super.tearDown()
+    }
+
+    /// A document's row offers Same Settings for Others… as an action, beside Open Document.
+    func testADocumentRowOffersSameSettingsForOthers() throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("Listens through iOS 27's VoiceOver service") }
+        launchIntoTheCollection()
+        let actions = try actions(ofTheElementSpoken: "Document d470")
+        print("[L47 VoiceOver] the row's actions: \(actions)")
+        XCTAssertTrue(actions.contains("Same Settings for Others…"),
+                      "VoiceOver offers no Same Settings for Others… on the row: \(actions)")
+        XCTAssertTrue(actions.contains("Open Document"), "The row lost Open Document: \(actions)")
+    }
+
+    /// A saved template's card offers Rename… and Delete Template as actions.
+    func testASavedCardOffersRenameAndDelete() throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("Listens through iOS 27's VoiceOver service") }
+        launchIntoTheCollection()
+        driver.openSettings()
+        driver.openStep("collection.settings.documents.row", title: CollectionSettingsDriver.documentsTitle)
+        let card = app.descendants(matching: .any).matching(identifier: "collection.savedTemplate.card")
+            .matching(NSPredicate(format: "label == %@", Self.templateName)).firstMatch
+        driver.reveal(card, what: "the seeded saved template's card", under: CollectionSettingsDriver.documentsTitle)
+        let actions = try actions(ofTheElementSpoken: Self.templateName)
+        print("[L47 VoiceOver] the card's actions: \(actions)")
+        XCTAssertEqual(actions.filter { $0 == "Rename…" || $0 == "Delete Template" }, ["Rename…", "Delete Template"],
+                       "VoiceOver does not offer the card's two actions, in the menu's order: \(actions)")
+    }
+
+    // MARK: Helpers
+
+    private func launchIntoTheCollection() {
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "coverage"
+        app.launchArguments = UITestLaunch.arguments(startingOn: .collections)
+        app.launch()
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "Could not open the Collections tab")
+        let collection = app.collectionViews.staticTexts[Self.collectionName].firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The seeded coverage collection is not listed")
+        collection.tap()
+        XCTAssertTrue(app.navigationBars[Self.collectionName].waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The coverage collection's editor did not open")
+    }
+
+    /// Turns VoiceOver on, moves until it speaks an element beginning `prefix`, and flicks through its actions.
+    @available(iOS 27.0, *)
+    private func actions(ofTheElementSpoken prefix: String) throws -> [String] {
+        let voiceOver = XCUIDevice.shared.voiceOverService
+        try voiceOver.enable()
+        defer { try? voiceOver.disable() }
+        var spokenOnTheWay: [String] = []
+        for _ in 1...80 {
+            let spoken = try voiceOver.moveForward().utterance
+            if spoken.hasPrefix(prefix) {
+                var actions: [String] = []
+                for _ in 1...10 {
+                    app.swipeUp()
+                    let action = try voiceOver.currentSpeech().utterance
+                    if action == Self.activateDefault { break }
+                    actions.append(action)
+                }
+                return actions
+            }
+            spokenOnTheWay.append(spoken)
+        }
+        XCTFail("VoiceOver never reached \(prefix): \(spokenOnTheWay.suffix(20))")
+        return []
+    }
+
+    /// Turns VoiceOver off if a test left it on.
+    private func turnVoiceOverOff() {
+        guard #available(iOS 27.0, *) else { return }
+        let voiceOver = XCUIDevice.shared.voiceOverService
+        if voiceOver.isEnabled { try? voiceOver.disable() }
+    }
+}
+
 // MARK: - CollectionSettingsDriver (L44)
 
 /// Drives a collection's settings for L44's suites: a new collection, Collection settings by whichever route the layout
