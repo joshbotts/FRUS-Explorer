@@ -853,7 +853,7 @@ struct CollectionApparatusStep: View {
 // MARK: - CollectionCitationsRows
 
 /// *Citation style* and *Wording* (L43, in the place L44 gives them): the style every citation in the collection's
-/// exports prints in, and a row that opens the collection's own words for the eleven labels its exports print. Pushed,
+/// exports prints in, and a row that opens the collection's own words for the twelve labels its exports print. Pushed,
 /// the row opens a screen of the eleven fields; in place, they open under it.
 ///
 /// Since L48 it also places the page's two choices the collection keeps (`CollectionPageRows`), in a section of their
@@ -1002,7 +1002,7 @@ struct CollectionPageRows: View {
 
 // MARK: - CollectionWordingFields
 
-/// The eleven labels' fields of a collection's *Wording* (L43): the app's word, and a field for the collection's own,
+/// The twelve labels' fields of a collection's *Wording* (L43): the app's word, and a field for the collection's own,
 /// which shows the app's word until one is typed. VoiceOver reads the label's name and the word the export prints.
 struct CollectionWordingFields: View {
     /// The collection whose words these are.

@@ -80,7 +80,8 @@ public struct PersonRollupMember: Sendable, Identifiable {
 /// One (rollup identity × mentioning document) pair, returned by
 /// `PersonMentionStore.rollupMentions(forDocuments:)` for the collections Persons Index
 /// block (Authoring Phase 6). Carries the rollup's display fields so callers never need
-/// a second lookup per identity.
+/// a second lookup per identity, and, from `rollupMentionsWithRefs(forDocuments:)`, the
+/// editors' id the document names the person by (L52).
 public struct PersonRollupMention: Sendable {
     /// The rollup id — pairs with the same id are the same person.
     public let rollupId: Int
@@ -94,16 +95,20 @@ public struct PersonRollupMention: Sendable {
     public let volumeId: String
     /// The mentioning document's id.
     public let documentId: String
+    /// The editors' id the document names the person by (`person_mentions.person_ref`, bare), or `nil` from a read
+    /// that does not select it (L52).
+    public let personRef: String?
 
     /// Creates a rollup-mention pair.
     public init(rollupId: Int, canonicalName: String, description: String?, role: String?,
-                volumeId: String, documentId: String) {
+                volumeId: String, documentId: String, personRef: String? = nil) {
         self.rollupId = rollupId
         self.canonicalName = canonicalName
         self.description = description
         self.role = role
         self.volumeId = volumeId
         self.documentId = documentId
+        self.personRef = personRef
     }
 }
 
@@ -182,6 +187,10 @@ public struct PersonMentionRanking: Sendable, Identifiable {
 ///          — the terms of its volume's list that a document links, from the new `term_mentions`
 ///          table, each with the parts of the document that link it (`LinkedTerm`,
 ///          `TermMentionParts`), for a collection's *Abbreviations & Terms* block. Read-only
+///   1.10 — L52: `termsLinked(inDocuments:)`, the same read for many documents at once, which the block reads, and
+///          `rollupMentionsWithRefs(forDocuments:)`, the Persons Index's read with the editors' id each document names
+///          a person by (`PersonRollupMention.personRef`), which a name's link on a collection's web page leads to its
+///          row by (decision 202). `rollupMentions(forDocuments:)` reads what it read. Read-only
 public actor PersonMentionStore {
 
     // nonisolated(unsafe): deinit is nonisolated and must close the handle.
@@ -412,6 +421,26 @@ public actor PersonMentionStore {
     public func rollupMentions(
         forDocuments docs: [(volumeId: String, documentId: String)]
     ) throws -> [PersonRollupMention] {
+        try rollupMentions(forDocuments: docs, withRefs: false)
+    }
+
+    /// `rollupMentions(forDocuments:)` with the editors' id each document names the person by (L52;
+    /// decision 202): one element per distinct (rollup × id × document), so a person a document names
+    /// by two ids of its volume's list is two. A collection's Persons Index carries the ids, which a
+    /// name's link on the web page leads to its row by. Read in the same chunks, from the same index.
+    ///
+    /// - Parameter docs: `(volumeId, documentId)` pairs restricting the mention scope.
+    /// - Returns: Distinct rollup × id × document triples, each with its `personRef`, unordered.
+    public func rollupMentionsWithRefs(
+        forDocuments docs: [(volumeId: String, documentId: String)]
+    ) throws -> [PersonRollupMention] {
+        try rollupMentions(forDocuments: docs, withRefs: true)
+    }
+
+    /// The two reads above: `withRefs` selects `person_mentions.person_ref` too.
+    private func rollupMentions(
+        forDocuments docs: [(volumeId: String, documentId: String)], withRefs: Bool
+    ) throws -> [PersonRollupMention] {
         guard !docs.isEmpty else { return [] }
         let chunkSize = 499
         var results: [PersonRollupMention] = []
@@ -420,7 +449,7 @@ public actor PersonMentionStore {
             let placeholders = chunk.map { _ in "(?, ?)" }.joined(separator: ", ")
             let sql = """
                 SELECT DISTINCT r.rollup_id, r.canonical_name, r.description, r.role,
-                                pm.volume_id, pm.document_id
+                                pm.volume_id, pm.document_id\(withRefs ? ", pm.person_ref" : "")
                 FROM person_mentions pm
                 JOIN person_rollup_member m
                   ON m.volume_id = pm.volume_id AND m.ref = pm.person_ref
@@ -440,7 +469,8 @@ public actor PersonMentionStore {
                     description: columnString(stmt, 2),
                     role: columnString(stmt, 3),
                     volumeId: columnString(stmt, 4) ?? "",
-                    documentId: columnString(stmt, 5) ?? ""))
+                    documentId: columnString(stmt, 5) ?? "",
+                    personRef: withRefs ? columnString(stmt, 6) : nil))
             }
         }
         return results
@@ -1160,6 +1190,47 @@ public actor PersonMentionStore {
         return results
     }
 
+    /// The terms of their volumes' lists that the documents link, keyed `"volumeId/documentId"`, each document's sorted
+    /// by term (L52): ``termsLinked(inDocument:volumeId:)`` for many documents in one read, as a collection's
+    /// *Abbreviations & Terms* reads them, in chunks of 499 documents, as ``rollupMentions(forDocuments:)`` reads the
+    /// people's, by `term_mentions`' primary key. A document that links none is absent.
+    ///
+    /// - Parameter docs: The documents, as `(volumeId, documentId)` pairs.
+    /// - Returns: Each document's linked terms.
+    public func termsLinked(
+        inDocuments docs: [(volumeId: String, documentId: String)]
+    ) throws -> [String: [LinkedTerm]] {
+        guard !docs.isEmpty else { return [:] }
+        let chunkSize = 499
+        var results: [String: [LinkedTerm]] = [:]
+        for start in stride(from: 0, to: docs.count, by: chunkSize) {
+            let chunk = Array(docs[start..<min(start + chunkSize, docs.count)])
+            let placeholders = chunk.map { _ in "(?, ?)" }.joined(separator: ", ")
+            let sql = """
+                SELECT m.volume_id, m.document_id, t.ref, t.term, t.definition, m.parts
+                FROM term_mentions m
+                JOIN terms t ON t.volume_id = m.volume_id AND t.ref = m.term_ref
+                WHERE (m.volume_id, m.document_id) IN (VALUES \(placeholders))
+                ORDER BY t.term, t.ref
+                """
+            let stmt = try prepare(sql)
+            defer { sqlite3_finalize(stmt) }
+            for (i, doc) in chunk.enumerated() {
+                bind(stmt, Int32(i * 2 + 1), doc.volumeId)
+                bind(stmt, Int32(i * 2 + 2), doc.documentId)
+            }
+            while step(stmt) {
+                let key = "\(columnString(stmt, 0) ?? "")/\(columnString(stmt, 1) ?? "")"
+                let entry = GlossEntry(ref: columnString(stmt, 2) ?? "",
+                                       term: columnString(stmt, 3) ?? "",
+                                       definition: columnString(stmt, 4))
+                let parts = TermMentionParts(rawValue: Int(sqlite3_column_int64(stmt, 5)))
+                results[key, default: []].append(LinkedTerm(entry: entry, parts: parts))
+            }
+        }
+        return results
+    }
+
     // MARK: - SQLite Helpers
 
     /// SQLite's result code for `sql` run on this store's connection, so a test can show that the
@@ -1237,6 +1308,10 @@ public struct TermMentionParts: OptionSet, Sendable, Hashable {
     public static let sourceNote = TermMentionParts(rawValue: 8)
     /// Named on the document's `@ana`, which prints nothing (`frus1981-88v16`).
     public static let annotation = TermMentionParts(rawValue: 16)
+
+    /// Every part a document prints in full, its footnotes with it: all but ``annotation``, which no export prints
+    /// (L52). What *Abbreviations & Terms* takes a document to print where it is told nothing of its settings.
+    public static let printedInFull: TermMentionParts = [.text, .heading, .footnote, .sourceNote]
 }
 
 /// A term one document links: its volume's entry for it, and the parts of the document that link

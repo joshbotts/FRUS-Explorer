@@ -5906,6 +5906,36 @@ Row L48 of the plan of record from 2026-11-25 (the Collections design's candidat
 - FRUS Explorer Light: the kit's public API gains `CollectionPaperSize`, `CollectionDocumentBreak`, three options, two fields of `CollectionExport` and two keys of `FRUSCollectionFile`, each defaulted, so a host compiles and prints as before; no hand-over note is owed (no issue).
 - Owed: the owner's Word check of the page numbers; R11's Development writes of the two fields (`documentBreak` only with a choice set); the exports by hand.
 
+## Session 2026-11-28 — L52, *Abbreviations & Terms*: each term the collection's documents link where it prints them, in the volume's words; and in the web page a term and a name lead to their rows, or are plain text
+
+Row L52 of the plan of record from 2026-11-25 (the Collections design's A2; decisions 171, 172, 174, 188, 189 and 202), started by "Development session orchestration" on `claude/l52-abbreviations-terms-ab4652`, held until its "L52: go", and built on L51's PR head `5e07fa3d` (#2061, on `v2` at `44d0ade5`), L51 not yet merged; when it merged as `27d07903`, `v2` was taken in (`3d876adb`), which changed no file. L48's #2062 landed first, as `2a91760f`, taking decision 244, so L52's are 245 to 248 (`6aef2303`), and `v2` was taken in at the head (`f550e906`), both rows' lines kept, L48's first. The block's title is the owner's answer from Wave 6 prep (`Wave6-prep-decisions.md` §8), recorded as decision 245; Run 3 of the same file, *Dept* in 1.0's exported web page, is what the gap shows. The row's three unasked choices are decisions 246 to 248, on the owner's list in §4.
+
+**Shown first** (decision 183)
+- `AbbreviationsTermsGapTests`, committed alone (`8518f8db`), on Run 3's page, d475 of `frus1946v06`, over the index's own rows at version 76: no block lists d475's terms with the volume's definitions; *Dept* is a `frusexplorer://gloss/t_Dept1` link that names no volume, with the block and without it (decision 174); Bundy's Persons Index row has no anchor and his name is a `frusexplorer://person/` link (decision 202); and *Kennan*, a name the editors did not tag, a link to `#` (A11Y-10).
+
+**What it built**
+- **The block** (`abbreviations`, before the Note on the Text): a row for each of a volume's entries the documents link (J5), the term as the list prints it, the volume's definition and the documents linking it, by number; across volumes the definition names its volume; one row per spelling (decision 189).
+- **What prints, not what is linked** (decision 188): each document's printed parts, by its settings through the cascade, which the blocks' data source passes; a term linked only where the collection does not print is left out, and the block's line says how many and where, and in a sentence of its own how many the editors name only on `@ana` (J40).
+- **The links:** a row's `linkTargets`, an anchor for each such row (`placesOnPage(in:)`), and the serializer's `ReferenceLinks.page(terms:persons:)`, which writes a term's or a person's link to its row, or as its text; a cross-reference as 1.0 wrote it. The reader's default writes what it wrote.
+- **The reads:** `PersonMentionStore.termsLinked(inDocuments:)` and `rollupMentionsWithRefs(forDocuments:)`; two requirements on the blocks' data source, each defaulted (J35).
+
+**Tests**
+- Kit (compiled twice): `AbbreviationsTermsGapTests` (3), `AbbreviationsTermsTests` (14); L50's `whichBlocks` moved, with its reason; the three web pages' pins re-taken, with their reason.
+- App: the vocabulary pin moved, with its reason; L45's WebKit suite moved from an untagged name's link to `#` to d475's *Dept*, which leads to its row.
+
+**Checked on the branch**
+- The gap, on `8518f8db` (16:53 to 16:58 UTC), from a detached worktree: 3 tests in 1 suite, all failed at their defects (7 issues).
+- On the code before its commit (18:13 to 18:37 UTC; the first two jobs stopped by two errors in test files): `swift build --target FRUSCoreKit`, no kit warning; `swift test --filter` over L52's, L51's, L50's, the resolution, rendering-pin, serializer and reader-link suites, 198 tests in 20 suites, the two pages' pins the only failures, re-taken.
+- **The landing runs, at the head** (`b2847be0`, tree `d117f92c`, `v2` at `2a91760f` taken in): 19:48 to 20:11 UTC, one plain `Scripts/heavy.sh` call under the orchestrator's priority flag, on the iPhone 17 under iOS 27.0: build-for-testing, the two known residues and no source warning; the unit target (`-only-testing:FRUSExplorerTests`, the app removed first, the TEI mirror set), 8,675 tests, 8,657 passed, 17 skipped, the one expected failure, none failed; `swift build --target FRUSCoreKit`; `swift test`, 39 runs and 5,486 tests in 639 suites, all passed; the `FRUSExplorerMac` build, the two known residues; `Scripts/check_repo_hygiene.py`, six checks passed.
+
+**The rest**
+- Manuals: the block in both lists of the blocks, in *What a block can fill* (241 volumes link no abbreviation), in step 2's ticks and their line, and *Wording*'s twelve labels; the web page's links in both *Export* sections.
+- EditableContent: a section of its own for the title and the row's nine strings; 85 ranges re-pointed, and 19 more after L48's merge, in the Amendment Log; the README's count (445, 269 KB).
+- The Agentic Analysis Guide: `abbreviations` in §15.1a's table (1.54). `Planning/FRUSCoreKit-Runbook.md`: L52's paragraph.
+- The plan: decisions 245 to 248, L52's record, §1c's row, §4.
+- At the head, L48 having landed: the counts in its files, *Wording*'s twelve labels (`CollectionCompositionRows.swift`) and the seven blocks' titles (`Collection.swift`).
+- FRUS Explorer Light: the kit's public API gains the block type and its label, `CollectionLinkTarget`, `CollectionGeneratedRow.linkTargets`, `FRUSRenderNodeHTMLSerializer.ReferenceLinks`, `CollectionItemHTMLRenderer.PlacesOnPage` and `placesOnPage(in:)`, `CollectionDocumentPlan.printedParts`, `CollectionContentAssembly.printedParts(over:collection:options:)`, `TermMentionParts.printedInFull`, the store's two reads, and the two data-source requirements, each defaulted; a host that passes a store over an index at version 76 gets the block with nothing more to write.
+
 ## Session 2026-11-28 — L59, the iPad's settings column, with pointing there, and the opening drawn in a document's settings: a column the editor draws beside the outline and the preview where the iPad is 1,162 points wide and the text at a standard size, the sheet elsewhere; *Show Parts* on the iPad's preview; a document's opening as it prints, under its title field
 
 **Started** by "Development session orchestration" with "L59: go", on L45's final code, `58e29198`, the row's base, while L45 landed; merged with `v2` at `44d0ade5` (L45's #2060, with L50's) as `a9626adb` and at `27d07903` (L51's) as `df07dd7a`, the row's code unchanged by either. The last row of Wave 5. No file of L48's or L51's, built alongside, is among the row's (read first, as the go asked).

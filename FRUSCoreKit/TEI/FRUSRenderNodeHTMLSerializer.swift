@@ -63,7 +63,9 @@ import SourceNoteKit
 ///
 /// ## Interactive links
 /// persName, gloss, and cross-reference links are emitted with `frusexplorer://`
-/// custom URLs, dispatched by `FRUSURLSchemeHandler` (Session 142).
+/// custom URLs, dispatched by `FRUSURLSchemeHandler` (Session 142). On a collection's web page
+/// (``ReferenceLinks/page(terms:persons:)``, L52) a person's and a term's link lead to their rows on
+/// the page instead, or are plain text; a cross-reference is written as the reader writes it.
 ///
 /// ## Relation to HTMLCollectionExporter
 /// Session 146 unified collection HTML export on this type; the call now comes from
@@ -159,6 +161,11 @@ import SourceNoteKit
 ///          `Headings` levels the document's, an attachment's and the notes' headings (J32), and labels
 ///          the document's first heading (*As published:*) under `data-skip`. The reader's defaults
 ///          (`Headings.reader`, every note) write what they wrote
+///   1.18 — L52 (decisions 174 and 202): ``ReferenceLinks/page(terms:persons:)``, a collection's web page: a term or a
+///          person links to its row on the page, where the page has one, and is written as its text where it has not,
+///          as a name the editors did not tag always is; the rules for a link inside a link, and for an item of links
+///          alone (`holdsOnlyLinks(_:links:)`), read a link the page writes as text as text. The reader's default
+///          (``ReferenceLinks/reader``) writes what it wrote
 public struct FRUSRenderNodeHTMLSerializer {
 
     /// Where a figure's image comes from (#1516).
@@ -177,6 +184,39 @@ public struct FRUSRenderNodeHTMLSerializer {
         /// image's address from `url`, which names it as the host serves it; the placeholder when
         /// `url` returns `nil`.
         case linked(url: @Sendable (FigureImageName) -> URL?)
+    }
+
+    /// Where a person's and a term's links lead (L52).
+    public enum ReferenceLinks: Sendable, Equatable {
+        /// The reader's: `frusexplorer://person/…` and `frusexplorer://gloss/…`, which a reader's scheme handler opens as
+        /// cards, and a name the editors did not tag a link to `#`. The default.
+        case reader
+        /// A collection's web page (decisions 174 and 202): a term or a person links to its row on the page, by the anchor
+        /// `terms` or `persons` gives its id, and is written as its text where the page has no row for it, as a name the
+        /// editors did not tag always is. Both maps are the document's volume's, keyed by the editors' bare id, as the
+        /// index keys a link (`IndexingPipeline.normalizeTermRef(_:)`): `t_Dept1`, `p_BMG1`. A cross-reference is the
+        /// reader's link.
+        case page(terms: [String: String], persons: [String: String])
+
+        /// The anchor of the row `link` leads to on a collection's page, or `nil`: the reader's links, a name the editors
+        /// did not tag, a term or a person the page has no row for, and every other node.
+        func pageAnchor(for link: FRUSRenderNode) -> String? {
+            guard case .page(let terms, let persons) = self else { return nil }
+            switch link {
+            case .persNameLink(.some(let ref), _, _):
+                return IndexingPipeline.normalizePersonRef(ref).flatMap { persons[$0] }
+            case .glossLink(.some(let ref), _, _):
+                return IndexingPipeline.normalizeTermRef(ref).flatMap { terms[$0] }
+            default:
+                return nil
+            }
+        }
+
+        /// Whether the links are a collection's page's.
+        var isPage: Bool {
+            if case .page = self { return true }
+            return false
+        }
     }
 
     /// When `true`, `.source` footnotes are annotated with a classification chip
@@ -237,6 +277,9 @@ public struct FRUSRenderNodeHTMLSerializer {
     /// The levels and the label this serializer writes headings with. ``Headings/reader`` by default.
     private let headings: Headings
 
+    /// Where a person's and a term's links lead (L52). ``ReferenceLinks/reader`` by default.
+    private let links: ReferenceLinks
+
     /// Which notes print and how each call is drawn, for the serialization in progress (L34).
     private var footnotePrinting: FootnotePrinting = .all
 
@@ -261,14 +304,16 @@ public struct FRUSRenderNodeHTMLSerializer {
     ///     are listed below it. Default `false` (exports).
     ///   - headings: The levels a document's headings are written at, and its heading's label.
     ///     Default ``Headings/reader``.
+    ///   - links: Where a person's and a term's links lead. Default ``ReferenceLinks/reader``.
     public init(annotateSourceClassification: Bool = false, idScope: String = "",
                 figureImages: FigureImages = .placeholder, listsNamedReferences: Bool = false,
-                headings: Headings = .reader) {
+                headings: Headings = .reader, links: ReferenceLinks = .reader) {
         self.annotateSourceClassification = annotateSourceClassification
         self.idScope = idScope
         self.figureImages = figureImages
         self.listsNamedReferences = listsNamedReferences
         self.headings = headings
+        self.links = links
     }
 
     /// A heading element at `level`: `h1` to `h6`, or past six a paragraph with the heading role and its
@@ -914,7 +959,7 @@ public struct FRUSRenderNodeHTMLSerializer {
             // `class="links-only"`, which the reader's stylesheet draws as targets.
             let inner = items.map { entry in
                 let id = entry.id.map { " id=\"ix-\(escaped($0))\"" } ?? ""
-                let linksOnly = Self.holdsLinksAlone(entry) ? " class=\"links-only\"" : ""
+                let linksOnly = Self.holdsOnlyLinks(entry, links: links) ? " class=\"links-only\"" : ""
                 return "<li\(id)\(linksOnly)>\(listLeadHTML(entry.lead))\(inline(entry.children))</li>"
             }.joined()
             html += "<\(tag) class=\"frus-list\(extraClass)\(labelled)\">\(inner)</\(tag)>"
@@ -1003,19 +1048,22 @@ public struct FRUSRenderNodeHTMLSerializer {
 
         // HTML nests no `<a>`: a link that holds another is written around its text alone
         // (`withoutLinks(_:)`), or, where it gives way to the one inside, as plain text around it
-        // (`givesWayToInnerLink(_:)`).
+        // (`givesWayToInnerLink(_:links:)`). On a collection's page (L52) a person or a term the page has no row for
+        // gives way, and is written as its text.
         case .persNameLink(let ref, let children, _):
-            if Self.givesWayToInnerLink(node) { return inline(children) }
-            let href = ref.map { "frusexplorer://person/\(urlEncoded($0.hasPrefix("#") ? String($0.dropFirst()) : $0))" } ?? "#"
+            if Self.givesWayToInnerLink(node, links: links) { return inline(children) }
+            let href = links.pageAnchor(for: node).map { "#\(escaped($0))" }
+                ?? ref.map { "frusexplorer://person/\(urlEncoded($0.hasPrefix("#") ? String($0.dropFirst()) : $0))" } ?? "#"
             return "<a class=\"pers-name\" href=\"\(href)\">\(inline(Self.withoutLinks(children)))</a>"
 
         case .glossLink(let ref, let children, _):
-            if Self.givesWayToInnerLink(node) { return inline(children) }
-            let href = ref.map { "frusexplorer://gloss/\(urlEncoded($0.hasPrefix("#") ? String($0.dropFirst()) : $0))" } ?? "#"
+            if Self.givesWayToInnerLink(node, links: links) { return inline(children) }
+            let href = links.pageAnchor(for: node).map { "#\(escaped($0))" }
+                ?? ref.map { "frusexplorer://gloss/\(urlEncoded($0.hasPrefix("#") ? String($0.dropFirst()) : $0))" } ?? "#"
             return "<a class=\"gloss\" href=\"\(href)\">\(inline(Self.withoutLinks(children)))</a>"
 
         case .crossRefLink(let target, let volumeId, let broken, let citing, let children):
-            if Self.givesWayToInnerLink(node) { return inline(children) }
+            if Self.givesWayToInnerLink(node, links: links) { return inline(children) }
             // URL: frusexplorer://doc/{target}/{volumeId} (target first so
             // FRUSURLSchemeHandler can extract it as pathComponents[0]).
             //
@@ -1099,9 +1147,16 @@ public struct FRUSRenderNodeHTMLSerializer {
     /// printed beside the item, which the stylesheet floats into the list's margin and axe reads as a
     /// block of its own, a space between two inline elements, a page break, a line break, a footnote
     /// marker and a nested list, whose items are blocks of their own, are no text. An item with no
-    /// link holds no links.
+    /// link holds no links. The reader's rule: ``holdsOnlyLinks(_:links:)`` with ``ReferenceLinks/reader``.
     static func holdsLinksAlone(_ entry: ListItemEntry) -> Bool {
-        var links = 0
+        holdsOnlyLinks(entry, links: .reader)
+    }
+
+    /// Whether `entry` holds links alone, its links read as `links` write them (L52): ``holdsLinksAlone(_:)``'s rule,
+    /// where on a collection's page a person or a term the page writes as its text is read as text around what it
+    /// holds. A name of its own, so that `holdsLinksAlone` stays one function a caller can pass.
+    static func holdsOnlyLinks(_ entry: ListItemEntry, links: ReferenceLinks) -> Bool {
+        var linkCount = 0
         /// Counts the links in `nodes`, and returns `false` at the first text.
         func holdsNoText(_ nodes: [FRUSRenderNode]) -> Bool {
             for node in nodes {
@@ -1110,10 +1165,10 @@ public struct FRUSRenderNodeHTMLSerializer {
                     if text.contains(where: { !$0.isWhitespace }) { return false }
                 case .persNameLink(_, let children, _), .glossLink(_, let children, _),
                      .crossRefLink(_, _, _, _, let children):
-                    if givesWayToInnerLink(node) {
+                    if givesWayToInnerLink(node, links: links) {
                         if !holdsNoText(children) { return false }
                     } else {
-                        links += 1
+                        linkCount += 1
                     }
                 case .boldText(let children), .italicText(let children), .smallCapsText(let children),
                      .underlineText(let children), .termText(let children), .sicText(let children),
@@ -1135,7 +1190,7 @@ public struct FRUSRenderNodeHTMLSerializer {
             case .other(let children): return holdsNoText(children)
             }
         }
-        return leadHoldsNoText && holdsNoText(entry.children) && links > 0
+        return leadHoldsNoText && holdsNoText(entry.children) && linkCount > 0
     }
 
     // MARK: - A link inside a link
@@ -1186,10 +1241,23 @@ public struct FRUSRenderNodeHTMLSerializer {
     /// index, frus1948v03's and frus1949v04's), and outranks a card. Of the catalogue's 3,268 outermost
     /// links that hold another, 171 in 37 volumes give way: in each, the link a tap reaches is the one
     /// it reached when the browser split them.
-    static func givesWayToInnerLink(_ link: FRUSRenderNode) -> Bool {
+    ///
+    /// **On a collection's page** (`links`, L52) a person or a term the page has no row for leads nowhere
+    /// and always gives way, written as its text, the links inside it by these rules, whether it holds one
+    /// or not; one the page has a row for is a card, as in the reader; and a link that works is one that
+    /// leads somewhere on the page, or a reference.
+    static func givesWayToInnerLink(_ link: FRUSRenderNode, links: ReferenceLinks = .reader) -> Bool {
+        if links.isPage {
+            switch link {
+            case .persNameLink, .glossLink:
+                if links.pageAnchor(for: link) == nil { return true }
+            default:
+                break
+            }
+        }
         switch link {
         case .persNameLink(.none, let children, _), .crossRefLink(_, _, .some(_), _, let children):
-            return holdsLink(children, where: isWorkingLink)
+            return holdsLink(children) { isWorkingLink($0, links: links) }
         case .persNameLink(.some(_), let children, _), .glossLink(_, let children, _):
             return holdsLink(children) { node in
                 if case .crossRefLink(_, _, .none, _, _) = node { return true }
@@ -1200,12 +1268,13 @@ public struct FRUSRenderNodeHTMLSerializer {
         }
     }
 
-    /// Whether `link` leads somewhere: a reference that is not dead, a person's card, a term's card.
-    private static func isWorkingLink(_ link: FRUSRenderNode) -> Bool {
+    /// Whether `link` leads somewhere: a reference that is not dead, a person's card, a term's card; on a
+    /// collection's page (L52), a person's or a term's row.
+    private static func isWorkingLink(_ link: FRUSRenderNode, links: ReferenceLinks = .reader) -> Bool {
         switch link {
         case .crossRefLink(_, _, let broken, _, _): return broken == nil
-        case .persNameLink(let ref, _, _): return ref != nil
-        case .glossLink(let ref, _, _): return ref != nil
+        case .persNameLink(let ref, _, _): return links.isPage ? links.pageAnchor(for: link) != nil : ref != nil
+        case .glossLink(let ref, _, _): return links.isPage ? links.pageAnchor(for: link) != nil : ref != nil
         default: return false
         }
     }
