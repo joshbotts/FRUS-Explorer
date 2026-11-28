@@ -5869,3 +5869,32 @@ Row L51 of the plan of record from 2026-11-25 (the Collections design's A4 and c
 - The plan: decision 243, L51's record, §1c's row, §4.
 - Left for the landing, in L48's files: the counts "ten labels" (`CollectionCompositionRows.swift`) and "the five blocks' titles" (`Collection.swift`), eleven and six since L51.
 - FRUS Explorer Light: the kit's public API gains `CitedReference`, `CrossReferenceStore.citedReferences(forDocuments:)`, the block type and its label, `CollectionContentAssembly.relatedDocuments(…)`, `RelatedDocument` and `citedByPage(_:page:)`, and the four reads, each defaulted; a host lists by page once its own source passes the store's references.
+
+## Session 2026-11-28 — L52, *Abbreviations & Terms*: each term the collection's documents link where it prints them, in the volume's words; and in the web page a term and a name lead to their rows, or are plain text
+
+Row L52 of the plan of record from 2026-11-25 (the Collections design's A2; decisions 171, 172, 174, 188, 189 and 202), started by "Development session orchestration" on `claude/l52-abbreviations-terms-ab4652`, held until its "L52: go", and built on L51's PR head `5e07fa3d` (#2061, on `v2` at `44d0ade5`), L51 not yet merged. The block's title is the owner's answer from Wave 6 prep (`Wave6-prep-decisions.md` §8), recorded as decision 244; Run 3 of the same file, *Dept* in 1.0's exported web page, is what the gap shows. The row's three unasked choices are decisions 245 to 247, on the owner's list in §4.
+
+**Shown first** (decision 183)
+- `AbbreviationsTermsGapTests`, committed alone (`8518f8db`), on Run 3's page, d475 of `frus1946v06`, over the index's own rows at version 76: no block lists d475's terms with the volume's definitions; *Dept* is a `frusexplorer://gloss/t_Dept1` link that names no volume, with the block and without it (decision 174); Bundy's Persons Index row has no anchor and his name is a `frusexplorer://person/` link (decision 202); and *Kennan*, a name the editors did not tag, a link to `#` (A11Y-10).
+
+**What it built**
+- **The block** (`abbreviations`, before the Note on the Text): a row for each of a volume's entries the documents link (J5), the term as the list prints it, the volume's definition and the documents linking it, by number; across volumes the definition names its volume; one row per spelling (decision 189).
+- **What prints, not what is linked** (decision 188): each document's printed parts, by its settings through the cascade, which the blocks' data source passes; a term linked only where the collection does not print is left out, and the block's line says how many and where, and in a sentence of its own how many the editors name only on `@ana` (J40).
+- **The links:** a row's `linkTargets`, an anchor for each such row (`placesOnPage(in:)`), and the serializer's `ReferenceLinks.page(terms:persons:)`, which writes a term's or a person's link to its row, or as its text; a cross-reference as 1.0 wrote it. The reader's default writes what it wrote.
+- **The reads:** `PersonMentionStore.termsLinked(inDocuments:)` and `rollupMentionsWithRefs(forDocuments:)`; two requirements on the blocks' data source, each defaulted (J35).
+
+**Tests**
+- Kit (compiled twice): `AbbreviationsTermsGapTests` (3), `AbbreviationsTermsTests` (13); L50's `whichBlocks` moved, with its reason; the three web pages' pins re-taken, with their reason.
+- App: the vocabulary pin moved, with its reason; L45's WebKit suite moved from an untagged name's link to `#` to d475's *Dept*, which leads to its row.
+
+**Checked on the branch**
+- The gap, on `8518f8db` (16:53 to 16:58 UTC), from a detached worktree: 3 tests in 1 suite, all failed at their defects (7 issues).
+- TODO
+
+**The rest**
+- Manuals: the block in both lists of the blocks, in *What a block can fill* (241 volumes link no abbreviation), in step 2's ticks and their line, and *Wording*'s twelve labels; the web page's links in both *Export* sections.
+- EditableContent: a section of its own for the title and the row's nine strings; TODO ranges re-pointed, in the Amendment Log; the README's count.
+- The Agentic Analysis Guide: `abbreviations` in §15.1a's table (1.54). `Planning/FRUSCoreKit-Runbook.md`: L52's paragraph.
+- The plan: decisions 244 to 247, L52's record, §1c's row, §4.
+- Left for the landing, in L48's files: the counts "ten labels" (`CollectionCompositionRows.swift`) and "the five blocks' titles" (`Collection.swift`), twelve and seven since L52.
+- FRUS Explorer Light: the kit's public API gains the block type and its label, `CollectionLinkTarget`, `CollectionGeneratedRow.linkTargets`, `FRUSRenderNodeHTMLSerializer.ReferenceLinks`, `CollectionItemHTMLRenderer.PlacesOnPage` and `placesOnPage(in:)`, `CollectionDocumentPlan.printedParts`, `CollectionContentAssembly.printedParts(over:collection:options:)`, `TermMentionParts.printedInFull`, the store's two reads, and the two data-source requirements, each defaulted; a host that passes a store over an index at version 76 gets the block with nothing more to write.
