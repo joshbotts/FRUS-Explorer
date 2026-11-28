@@ -1926,8 +1926,8 @@ struct CollectionCoverageTests {
         source.mentions = []
         let found = await CollectionGeneratedBlocks.resolve(type: .personsIndex, documents: documents,
                                                             dataSource: source, locale: Self.enUS)
-        #expect(found.rows.map(\.text) == [CollectionGeneratedBlocks.emptyRowText], "the volume tags people, so the line"
-                + " cannot say why none is listed: Nothing to list says that none was found")
+        // The volume tags people, so the line cannot say why none is listed: Nothing to list says that none was found.
+        #expect(found.rows.map(\.text) == [CollectionGeneratedBlocks.emptyRowText])
         #expect(found.coverageLine == block.coverageLine)
     }
 
