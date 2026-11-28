@@ -97,6 +97,9 @@ import SwiftData
 ///          (`CollectionSetting`); each research note's and highlight's switch is named by its opening words
 ///   1.17 — L45 (the Collections design's §5.3): `reveal`, a part of the document the Mac's preview pointed at, whose
 ///          control the column brings into view once it has loaded (`CollectionInspectorControl`); nothing moves focus
+///   1.18 — L59 (the design's §8.1, item 13): the document's opening drawn in its settings, from its plan
+///          (`CollectionOpeningDrawing`); `onCloseColumn`, the iPad's settings column under a header of its own; `reveal`
+///          from the iPad's preview too
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -161,10 +164,15 @@ struct CollectionEntryInspector: View {
     /// row's long press, a context-menu item the main interface did not offer.
     var onOpenDocument: (() -> Void)? = nil
 
-    /// A part of the document that a click in the Mac's preview pointed at (L45), whose control the column brings into
-    /// view once it has loaded: a new value each click, so pointing at a part again brings its control back. `nil`
-    /// everywhere else. Keyboard focus is not moved: it stays where the click was, on the page.
+    /// A part of the document that a click in the Mac's preview, or a tap in the iPad's (L59), pointed at (L45), whose
+    /// control the settings bring into view once they have loaded: a new value each click, so pointing at a part again
+    /// brings its control back. `nil` everywhere else. Keyboard focus is not moved: it stays where the click was.
     var reveal: CollectionInspectorReveal? = nil
+
+    /// Closes the iPad's settings column, where the inspector is drawn in it (L59; the design's §8.1, item 13): the
+    /// column has its own header, a title and **Done**, and no navigation stack of its own, since it stands inside the
+    /// editor's, beside the outline and the preview. `nil` everywhere else.
+    var onCloseColumn: (() -> Void)? = nil
 
     @Environment(AppState.self) private var appState
     /// Whether the scroll to a pointed part's control is made without motion (L45).
@@ -180,6 +188,11 @@ struct CollectionEntryInspector: View {
     /// the real export-heading fallback (M3, finding 1); empty until `load()` resolves it.
     @State private var resolvedCitation = ""
     @State private var sourceNote: String?
+    /// The volume's heading as the index stores it, which the drawn opening reads through the one reading (L59, L34);
+    /// `nil` until `load()` reads it, and for a document the index does not hold.
+    @State private var indexedHeader: String?
+    /// The volume's dateline as the index stores it, beside ``indexedHeader``.
+    @State private var indexedDateline: String?
     /// The AI summary row's text, as the reader shows it (``GeneratedSummary/readerText``).
     @State private var summaryPreview: AttributedString?
     @State private var summaryPromptName: String?
@@ -227,6 +240,8 @@ struct CollectionEntryInspector: View {
             // sheet's fixed minimum frame.
             inspectorBody
                 .inspectorColumnWidth(min: 340, ideal: 420, max: 560)
+        } else if let onCloseColumn {
+            columnBody(onClose: onCloseColumn)
         } else {
             inspectorBody
                 #if os(macOS)
@@ -246,21 +261,32 @@ struct CollectionEntryInspector: View {
         }
     }
 
+    /// The iPad's settings column (L59): the sections under a header of the column's own, the title and **Done**, which
+    /// closes it. No navigation stack, title or toolbar of its own: it stands inside the editor's stack, whose bar names
+    /// the collection, beside the outline and the preview.
+    private func columnBody(onClose: @escaping () -> Void) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Text(String(localized: "collection.inspector.title", defaultValue: "Document Details"))
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                Button(String(localized: "common.done", defaultValue: "Done"), action: onClose)
+                    .fontWeight(.semibold)
+                    .accessibilityIdentifier("collection.settingsColumn.done")
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            Divider()
+            sectionsList
+                .keyboardDismissBar()
+        }
+    }
+
     /// The sectioned inspector list + its title, Done button (sheet/column only), and load task. A part the Mac's
     /// preview pointed at has its control brought into view once the document's sections have loaded (L45).
     private var inspectorList: some View {
-        ScrollViewReader { proxy in
-            List {
-                // L44: a row's settings are the row's alone. The collection's are behind the editor's ⚙, in two steps, and
-                // a section's sheet holds the section's seven (the design's §5.2), where it held 21, 15 of them the
-                // collection's under other names.
-                if isHeading {
-                    headingIdentitySection
-                    sectionDefaultsSection
-                } else {
-                    documentSections
-                }
-            }
+        sectionsList
             .navigationTitle(collectionDisplayTitle)
             .keyboardDismissBar()
             #if os(iOS)
@@ -271,6 +297,23 @@ struct CollectionEntryInspector: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button(String(localized: "common.done", defaultValue: "Done")) { dismiss() }
                     }
+                }
+            }
+    }
+
+    /// The sections and their load task, scrolled to a pointed part's control once they have loaded (L45): what every
+    /// presentation shows, under its own chrome (L59).
+    private var sectionsList: some View {
+        ScrollViewReader { proxy in
+            List {
+                // L44: a row's settings are the row's alone. The collection's are behind the editor's ⚙, in two steps, and
+                // a section's sheet holds the section's seven (the design's §5.2), where it held 21, 15 of them the
+                // collection's under other names.
+                if isHeading {
+                    headingIdentitySection
+                    sectionDefaultsSection
+                } else {
+                    documentSections
                 }
             }
             .task { await load() }
@@ -315,6 +358,7 @@ struct CollectionEntryInspector: View {
 
     private var identitySection: some View {
         Section {
+            openingCard
             if let header, !header.isEmpty {
                 Text(header).font(.headline).textSelection(.enabled)
             }
@@ -382,6 +426,51 @@ struct CollectionEntryInspector: View {
             }
             .id(CollectionInspectorControl.dateLine)
         }
+    }
+
+    // MARK: - The opening, drawn (L59)
+
+    /// The document's opening as it prints (L59; the design's §8.1, item 13, and its three openings, §3.3): its first
+    /// lines drawn from its plan (``CollectionOpeningDrawing``), in the collection's *Opening* and citation style, and
+    /// following *Title override* and *Date line* as they are typed. One element to VoiceOver, which reads each line by
+    /// its part's name, the words *Show Parts* writes on the page.
+    @ViewBuilder private var openingCard: some View {
+        let lines = openingLines
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(CollectionOpeningDrawing.caption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    Text(CollectionOpeningDrawing.attributed(line))
+                        .font(line.isHeading ? .headline : (line.role == .citation || line.role == .dateline
+                                                            ? .footnote : .subheadline))
+                        .foregroundStyle(line.isHeading ? Color.primary : Color.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 2)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(CollectionOpeningDrawing.spoken(lines))
+            .accessibilityIdentifier("collection.inspector.opening")
+        }
+    }
+
+    /// The opening's lines for this document as it stands: its own title and date line, the citation in the collection's
+    /// style, the volume's heading and dateline from the index, and the collection's *Opening* and this document's depth.
+    private var openingLines: [CollectionOpeningDrawing.Line] {
+        CollectionOpeningDrawing.lines(
+            titleOverride: entry.titleOverride, dateLine: entry.dateLine, citation: resolvedCitation,
+            indexedHeader: indexedHeader, indexedDateline: indexedDateline,
+            volumeHeadingLeads: entry.collection?.opening == CollectionDocumentPlan.Opening.volumeHeading.rawValue,
+            textPrints: effectiveBodyDepth == .full)
+    }
+
+    /// The depth this document prints at: its own, else what it follows, else the full text.
+    private var effectiveBodyDepth: CollectionBodyDepth {
+        let raw = entry.bodyDepthOverride ?? (CollectionOwnSettings.followed(.bodyDepth, by: entry).value as? String)
+        return raw.flatMap(CollectionBodyDepth.init(rawValue:)) ?? .full
     }
 
     /// The derived default title shown as the override field's placeholder — the exact
@@ -1258,6 +1347,12 @@ struct CollectionEntryInspector: View {
                 pipeline: appState.indexingPipeline,
                 style: entry.collection?.citationStyle.flatMap(CitationStyle.init(rawValue:)) ?? .historyAtState)
         }
+        // L59: the volume's heading and dateline the drawn opening prints, which it reads through the one reading (L34).
+        if let stored = (try? await appState.indexingPipeline?.documentHeadingsByKey(
+            [(volumeId: vid, documentId: did)]))?["\(vid)/\(did)"] {
+            indexedHeader = stored.header
+            indexedDateline = stored.dateline
+        }
 
         let (docTags, docNotes) = ZoteroJSONExporter.fetchTagsAndNotes(
             documentId: did, volumeId: vid, context: modelContext)
@@ -1397,4 +1492,136 @@ enum CollectionInspectorControl: String, Hashable, Sendable, CaseIterable {
         case .headnote: return CollectionSetting.headnotes.displayName
         }
     }
+}
+
+// MARK: - The opening, drawn (L59)
+
+/// A document's opening as its settings draw it (L59; the Collections design's §8.1, item 13, and §3.3's three
+/// openings): the lines the document's plan (`CollectionDocumentPlan`, L34) prints first, in order (a title of the
+/// author's and their date line, the citation, the volume's heading and dateline), each with whether it is the
+/// document's heading, the line that leads. The plan decides what leads and what follows, and this reads it, so the
+/// drawing and the three formats cannot disagree.
+///
+/// - **A title of the author's leads** wherever one is given, its date line under it and only there (J41), then the
+///   citation as a small line, and *As published:* before the volume's heading (decision 154).
+/// - **Otherwise the collection's *Opening* decides:** the citation leads, as 1.0 opens every document, with the
+///   volume's heading under it; or the volume's heading leads, the citation a small line above it.
+/// - **The volume's heading and dateline** are the index's, through the one reading (`DocumentHeadingReading`), and
+///   stand where the plan puts them: at the head of the text where the text prints; as lines of their own where it does
+///   not, under a title or where the heading leads; and nowhere where the citation leads a document whose text does not
+///   print.
+///
+/// Version history:
+///   1.0 — L59: initial implementation
+enum CollectionOpeningDrawing {
+
+    /// One line of the opening.
+    struct Line: Equatable, Sendable {
+        /// What the line is, as the plan names it: a title, the author's date line, the citation, the volume's heading or
+        /// its dateline.
+        let role: CollectionDocumentPlan.Role
+        /// The line's words, a title's and a citation's italics marked `_…_`, as the exporters read them.
+        let text: String
+        /// *As published:*, before the volume's heading under a title of the author's; `nil` otherwise.
+        let label: String?
+        /// Whether the line is the document's heading: the one that leads.
+        let isHeading: Bool
+    }
+
+    /// The words over the lines, and the start of what VoiceOver reads.
+    static var caption: String {
+        String(localized: "collection.inspector.opening.caption", defaultValue: "Opening, as it prints")
+    }
+
+    /// The opening's lines, in the order they print.
+    ///
+    /// - Parameters:
+    ///   - titleOverride: The author's title, as the entry stores it.
+    ///   - dateLine: The author's date line, as the entry stores it.
+    ///   - citation: The document's citation in the collection's style, its italics marked `_…_`.
+    ///   - indexedHeader: The volume's heading as the index stores it, or `nil` where it holds none.
+    ///   - indexedDateline: The volume's dateline as the index stores it.
+    ///   - volumeHeadingLeads: Whether the collection's *Opening* is the volume's heading.
+    ///   - textPrints: Whether the document's text prints: its depth is the full text.
+    static func lines(titleOverride: String?, dateLine: String?, citation: String, indexedHeader: String?,
+                      indexedDateline: String?, volumeHeadingLeads: Bool, textPrints: Bool) -> [Line] {
+        let reading = indexedHeader.map { DocumentHeadingReading(indexedHeader: $0, indexedDateline: indexedDateline) }
+        let heading = reading?.printedHeading ?? ""
+        // The plan of a document of these values. Its text is a stand-in that prints where `textPrints` says, so the plan
+        // places the volume's heading as it does for the document itself.
+        let document = CollectionExportDocument(
+            documentId: "", volumeId: "", sortOrder: 0, bodyDepth: textPrints ? .full : .index, title: "",
+            titleOverride: titleOverride, dateLine: dateLine, bodyText: textPrints ? " " : "", citation: citation,
+            header: indexedHeader ?? "", dateline: indexedDateline)
+        let plan = CollectionDocumentPlan(document: document,
+                                          options: CollectionExportOptions(volumeHeadingLeads: volumeHeadingLeads))
+        var lines: [Line] = []
+        for line in plan.lines {
+            switch line.role {
+            case .title, .titleDateLine, .citation, .volumeHeading, .dateline:
+                guard !line.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+                lines.append(Line(role: line.role, text: line.text, label: line.label,
+                                  isHeading: line.headingLevel == plan.documentLevel))
+            case .text:
+                // The text prints, and the volume's heading and dateline open it, with *As published:* inside the heading
+                // under a title, as the plan's drawing of the text has it (`TextDrawing.headingLabel`).
+                guard !heading.isEmpty else { continue }
+                lines.append(Line(role: .volumeHeading, text: heading,
+                                  label: plan.opening == .title ? CollectionDocumentPlan.asPublishedLabel : nil,
+                                  isHeading: plan.opening == .volumeHeading))
+                if let dateline = reading?.dateline, !dateline.isEmpty {
+                    lines.append(Line(role: .dateline, text: dateline, label: nil, isHeading: false))
+                }
+            default:
+                continue
+            }
+        }
+        return lines
+    }
+
+    /// `line` as drawn: *As published:* in italics before the volume's heading, and a title's or a citation's `_…_` in
+    /// italics, by the rule the web page draws them with (`CollectionItemHTMLRenderer`'s `markdownItalics`), so nothing
+    /// is italic here that prints upright.
+    static func attributed(_ line: Line) -> AttributedString {
+        var drawn = AttributedString()
+        if let label = line.label {
+            var mark = AttributedString(label + " ")
+            mark.inlinePresentationIntent = .emphasized
+            drawn += mark
+        }
+        guard line.role == .title || line.role == .citation, let italics else {
+            drawn += AttributedString(line.text)
+            return drawn
+        }
+        let text = line.text as NSString
+        var start = 0
+        for match in italics.matches(in: line.text, range: NSRange(location: 0, length: text.length)) {
+            drawn += AttributedString(text.substring(with: NSRange(location: start, length: match.range.location - start)))
+            var emphasized = AttributedString(text.substring(with: match.range(at: 1)))
+            emphasized.inlinePresentationIntent = .emphasized
+            drawn += emphasized
+            start = match.range.location + match.range.length
+        }
+        drawn += AttributedString(text.substring(from: start))
+        return drawn
+    }
+
+    /// What VoiceOver reads for the opening: the caption, then each line by its part's name, the words *Show Parts*
+    /// writes on the page (`CollectionDocumentPlan.Role.partName`), the heading's saying it is the heading.
+    static func spoken(_ lines: [Line]) -> String {
+        let parts = lines.map { line -> String in
+            let plain = CitationPlainText.plain(line.text)
+            let words = line.label.map { "\($0) \(plain)" } ?? plain
+            let ended = words.hasSuffix(".") ? String(words.dropLast()) : words
+            return line.isHeading
+                ? String(format: String(localized: "collection.inspector.opening.heading %@ %@",
+                                        defaultValue: "%1$@, the heading: %2$@"), line.role.partName, ended)
+                : String(format: String(localized: "collection.inspector.opening.line %@ %@",
+                                        defaultValue: "%1$@: %2$@"), line.role.partName, ended)
+        }
+        return "\(caption): " + parts.joined(separator: ". ") + "."
+    }
+
+    /// A `_…_` span on one line, the web page's italics (`CollectionItemHTMLRenderer`'s `markdownItalics`).
+    private static let italics = try? NSRegularExpression(pattern: "_([^_\\n]+)_")
 }
