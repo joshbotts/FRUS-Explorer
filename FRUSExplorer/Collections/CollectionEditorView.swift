@@ -182,6 +182,11 @@ import UIKit
 ///          the two steps, each a menu; a smart collection's Contents sentence offers Create Static Snapshot, which
 ///          opens the snapshot (the design's §4.5); a block from the Apparatus menu goes where step 2's ticks put it, the
 ///          Note on the Text last (`CollectionApparatusRows`)
+///   2026-11-28 — L59 (the design's §8.1, item 13; the third review's J13): on an iPad wide enough for three columns
+///          (`CollectionSettingsColumnMetrics`), a document's settings are a column beside the outline and the preview,
+///          the editor's own, decided as they open (`settingsInColumn`), which a narrowing closes and a widening makes of
+///          an open sheet; *Show Parts* at the iPad preview's foot, a tap on a part opening its document's settings at the
+///          control that sets it (`point(at:part:)`)
 struct CollectionEditorView: View {
 
     @Environment(AppState.self) private var appState
@@ -195,6 +200,8 @@ struct CollectionEditorView: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
+    /// The reader's text size, at an accessibility size of which the iPad's settings column gives way to the sheet (L59).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     // MARK: - SwiftData queries
 
@@ -276,6 +283,19 @@ struct CollectionEditorView: View {
     /// The entry whose document the iPad's Configure sheet asked to open, read once the sheet has
     /// closed (L19, IPA-4).
     @State private var openAfterInspectorCloses: UUID?
+    /// Whether the open entry's settings are the iPad's column beside the outline and the preview (L59), decided when
+    /// they open: where the column fits (``CollectionSettingsColumnMetrics``), else the sheet, or the iPhone's push.
+    /// A narrowing that leaves no room closes the column, and no sheet is made of it, as the reader's rail since R6a;
+    /// a widening that makes room turns an open sheet into the column.
+    @State private var settingsInColumn = false
+    /// The editor's width on the iPad, which decides whether the settings column fits (L59).
+    @State private var editorWidth: CGFloat = 0
+    /// *Show Parts* in the iPad's preview (L59, after L45's Mac): whether each part of a document is outlined and named,
+    /// so that a tap on one opens the document's settings at the control that sets it. Off until the reader turns it on
+    /// at the preview's foot, and kept on this iPad, as the Mac keeps its own.
+    @AppStorage("collections.ipad.showParts") private var showParts = false
+    /// The part a tap in the iPad's preview last pointed at, whose control the settings bring into view (L59).
+    @State private var inspectorReveal: CollectionInspectorReveal?
     #if os(iOS)
     /// The documents opened from this collection, read INSIDE the stack hosting the editor (2026-09-11):
     /// the Collections tab when pushed, the sheet's own stack otherwise. See `InPlaceDocumentReader`.
@@ -693,9 +713,10 @@ struct CollectionEditorView: View {
         // the editor's navigation stack (Composer redesign 4); iPad (regular) hosts it in the shared
         // trailing `.inspector` column instead (see `iPadCollectionLayout`), so the outline stays
         // visible while it edits.
+        // L59: never the push of settings that are the iPad's column, which a narrowing closes rather than moves.
         .navigationDestination(isPresented: Binding(
-            get: { inspectedEntryId != nil && !isRegularWidth },
-            set: { if !$0 { inspectedEntryId = nil } }
+            get: { inspectedEntryId != nil && !isRegularWidth && !settingsInColumn },
+            set: { if !$0 && !settingsInColumn { inspectedEntryId = nil } }
         )) {
             if let entry = inspectedEntry {
                 // Composer v2 §C: document-only — the collection's settings/composition live in the
@@ -721,6 +742,19 @@ struct CollectionEditorView: View {
         // L19 (IPA-4): a reader opened from one entry's drill-in is not left for the next one's. L36: the entry
         // whose settings open is the preview's chosen row, whose document it brings into view.
         .onChange(of: inspectedEntryId) { _, id in inspectorReadingChain = []; previewPlace.choose(id) }
+        // L59: the iPad's column comes and goes with the room for it. A narrowing (a turn to portrait, a narrower window,
+        // the tab sidebar, compact width) closes an open column, and no sheet or push is made of it, as the reader's
+        // rail since R6a; a widening turns an open sheet into the column, so the two are never up at once.
+        .onChange(of: settingsColumnFits) { _, fits in
+            guard inspectedEntryId != nil else { return }
+            if !fits && settingsInColumn {
+                inspectedEntryId = nil
+                settingsInColumn = false
+            } else if fits && !settingsInColumn,
+                      inspectedEntry?.entryKind == .document {
+                settingsInColumn = true
+            }
+        }
         // Inline note-create (Collections Manager M2, D5): the entry inspector's
         // "New Note…" affordance links the created note to its document entry.
         .sheet(item: $noteCreateContext) { ctx in
@@ -854,25 +888,54 @@ struct CollectionEditorView: View {
     /// ⚙ Collection toolbar button and each row's ⚙ Configure — so the reading surface stays clear.
     /// Replaces the earlier 3-pane layout (a persistent metadata/composition `.inspector` column plus
     /// a toggled preview).
+    ///
+    /// **L59** (the design's §8.1, item 13; the third review's J13): a document's settings open in a third column, the
+    /// editor's own, beside the outline and the preview, where the editor is wide enough for all three
+    /// (``CollectionSettingsColumnMetrics``), and in the sheet they were elsewhere. With *Show Parts* on at the
+    /// preview's foot, a tap on a part of a document opens its settings at the control that sets it, beside the page
+    /// where the column fits.
     private var iPadCollectionLayout: some View {
-        HStack(spacing: 0) {
-            // Contents outline — bounded width so the live preview takes the rest.
+        let column = settingsColumnEntry
+        return HStack(spacing: 0) {
+            // Contents outline — bounded width so the live preview takes the rest. Beside the column (L59) it takes what
+            // the preview's floor leaves, between the rule's 340 and the 460 it has had.
             Form {
                 documentsSection
                 addDocumentsSection
             }
             .formStyle(.grouped)
-            .frame(maxWidth: 460)
+            .frame(width: column == nil ? nil : CollectionSettingsColumnMetrics.outlineWidth(containerWidth: editorWidth))
+            .frame(maxWidth: CollectionSettingsColumnMetrics.outlineWidest)
 
             Divider()
 
-            // Live preview (permanent) — the collection rendered exactly as its HTML export.
+            // Live preview (permanent) — the collection rendered exactly as its HTML export. On an iPad it points (L59).
             CollectionPreviewView(collection: collection,
                                   entries: sortedEntries,
                                   allNotes: allNotes,
-                                  renderAll: $previewRenderAll, place: previewPlace)
+                                  renderAll: $previewRenderAll, place: previewPlace,
+                                  pointing: isPad ? CollectionPreviewPointing(showsParts: $showParts,
+                                                                              onPoint: { point(at: $0, part: $1) })
+                                                  : nil)
                 .frame(maxWidth: .infinity)
+
+            // L59: a document's settings beside the page, a column the editor draws, as the reader draws its Research
+            // rail since R6a: a narrowing takes it away, and no sheet is ever made of it (`settingsColumnFits`).
+            if let column {
+                Divider()
+                entryInspectorContent(column, onOpenDocument: { openInReader(column) },
+                                      onCloseColumn: { inspectedEntryId = nil; settingsInColumn = false })
+                    .frame(width: CollectionSettingsColumnMetrics.columnWidth)
+                    #if os(iOS)
+                    // The list's own grouped background, behind the column's header too.
+                    .background(Color(uiColor: .systemGroupedBackground))
+                    #endif
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("collection.settingsColumn")
+                    .transition(.move(edge: .trailing))
+            }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { editorWidth = $0 }
         // Collection-wide settings — from the ⚙ Collection toolbar button.
         .sheet(isPresented: $showCollectionSettings) {
             iPadCollectionSettingsSheet
@@ -881,10 +944,10 @@ struct CollectionEditorView: View {
         }
         // Per-document settings — from a row's ⚙ Configure. Document-only (composition lives in the
         // ⚙ Collection sheet). iPhone (compact) drills in instead — see the editor's
-        // per-entry `.navigationDestination`.
+        // per-entry `.navigationDestination`. L59: the sheet where the column does not fit, never under it.
         .sheet(isPresented: Binding(
-            get: { inspectedEntryId != nil && isRegularWidth },
-            set: { if !$0 { inspectedEntryId = nil } }
+            get: { inspectedEntryId != nil && isRegularWidth && !settingsInColumn },
+            set: { if !$0 && !settingsInColumn { inspectedEntryId = nil } }
         ), onDismiss: openDocumentAfterInspector) {
             if let entry = inspectedEntry {
                 // L19 (IPA-4): Open Document closes the sheet and reads the document in the editor's
@@ -893,6 +956,32 @@ struct CollectionEditorView: View {
                                       onOpenDocument: { openWhenInspectorCloses(entry) })
             }
         }
+    }
+
+    /// The document whose settings are the iPad's column now (L59), or `nil`: settings opened as the column, while it
+    /// still fits.
+    private var settingsColumnEntry: CollectionEntry? {
+        guard settingsInColumn, settingsColumnFits, let entry = inspectedEntry, entry.entryKind == .document else {
+            return nil
+        }
+        return entry
+    }
+
+    /// Whether the iPad's settings column fits beside the outline and the preview (L59): on an iPad, at regular width,
+    /// and by ``CollectionSettingsColumnMetrics``' rule, which gives the sheet at an accessibility text size.
+    private var settingsColumnFits: Bool {
+        isPad && isRegularWidth && CollectionSettingsColumnMetrics.showsColumn(
+            containerWidth: editorWidth, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+    }
+
+    /// Whether this is an iPad (L59), by its idiom: an iPhone Plus or Max in landscape is at regular width too, and draws
+    /// the iPad's two columns, but neither points nor has the room for a third.
+    private var isPad: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .pad
+        #else
+        false
+        #endif
     }
 
     /// The iPad ⚙ Collection settings sheet (Composer v2 §A): a dismissible form sheet holding Collection settings' ten
@@ -2024,17 +2113,57 @@ struct CollectionEditorView: View {
     private func presentEntryInspector(for entryId: UUID) {
         // Composer v2: iPad (regular) presents the Configure sheet, iPhone (compact) drills in —
         // both driven purely by `inspectedEntryId` (see `iPadCollectionLayout` and the editor's
-        // per-entry `.navigationDestination`).
+        // per-entry `.navigationDestination`). L59: a document's settings are the iPad's column where it fits, decided
+        // here, as they open.
+        settingsInColumn = settingsColumnFits
+            && sortedEntries.first(where: { $0.id == entryId })?.entryKind == .document
         inspectedEntryId = entryId
+    }
+
+    // MARK: - Pointing on the iPad (L59)
+
+    /// Answers a tap on a part of a document in the iPad's preview, with *Show Parts* on (L59; L45's pointing, the
+    /// design's §5.3): opens the document's settings, beside the page where the column fits and in the sheet elsewhere,
+    /// or turns the open column to it, and brings the part's control into view there. VoiceOver is told what opened.
+    ///
+    /// Opening the settings chooses the row for the preview (L36), which would bring the document's top into view; the
+    /// document is in view already, where the reader tapped, so the preview's place is told first
+    /// (`CollectionPreviewPlace.point(at:)`) and the page stays. A part of a document no row holds, a smart collection's,
+    /// opens nothing, and VoiceOver says that its settings are the collection's.
+    private func point(at entryId: UUID?, part: CollectionDocumentPlan.Role) {
+        guard let entryId, let entry = sortedEntries.first(where: { $0.id == entryId }) else {
+            AccessibilityNotification.Announcement(CollectionPreviewPointing.noRowAnnouncement(part: part)).post()
+            return
+        }
+        previewPlace.point(at: entryId)
+        inspectorReveal = CollectionInspectorReveal(entryId: entryId, part: part,
+                                                    serial: (inspectorReveal?.serial ?? 0) + 1)
+        presentEntryInspector(for: entryId)
+        AccessibilityNotification.Announcement(
+            CollectionPreviewPointing.openedAnnouncement(row: pointedRowName(entry), part: part)).post()
+    }
+
+    /// The name VoiceOver gives a document's settings opened by pointing: the author's title, else the document's heading
+    /// as its row shows it, else its id.
+    private func pointedRowName(_ entry: CollectionEntry) -> String {
+        if let title = entry.titleOverride?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty {
+            return title
+        }
+        if let header = documentHeaders["\(entry.volumeId)/\(entry.documentId)"], !header.isEmpty { return header }
+        return entry.documentId
     }
 
     /// The shared per-entry inspector content — the same `CollectionEntryInspector` used
     /// as an iPhone `.sheet` and an iPad `.inspector` column. `onNewNote` opens the inline
     /// note-create sheet for the entry's document (D5); `onInsertExcerpt` keeps the entry
     /// list in sync when a highlight is inserted as an excerpt.
+    ///
+    /// L59: `onCloseColumn` draws it as the iPad's settings column, under a header of its own, and a part a tap in the
+    /// iPad's preview pointed at has its control brought into view, in the column or the sheet.
     @ViewBuilder
     private func entryInspectorContent(_ entry: CollectionEntry, isPushed: Bool = false,
-                                       onOpenDocument: (() -> Void)? = nil) -> some View {
+                                       onOpenDocument: (() -> Void)? = nil,
+                                       onCloseColumn: (() -> Void)? = nil) -> some View {
         CollectionEntryInspector(
             entry: entry,
             // #1619: no Insert as Excerpt into a smart collection, which leaves hand-added passages out of every export.
@@ -2051,7 +2180,10 @@ struct CollectionEditorView: View {
             // its own navigation stack + Done button.
             isPushed: isPushed,
             // L19 (IPA-4): the reader, from the screen a row's tap opens.
-            onOpenDocument: onOpenDocument
+            onOpenDocument: onOpenDocument,
+            // L59: the control of the part a tap in the iPad's preview last pointed at, when it is this entry's.
+            reveal: inspectorReveal?.entryId == entry.id ? inspectorReveal : nil,
+            onCloseColumn: onCloseColumn
         )
         .id(entry.id)
         .environment(appState)
@@ -2909,4 +3041,55 @@ extension CollectionEditorView {
     /// Every saved search, one copy of each, newest first: what Link to Saved Search… offers and
     /// what names a smart collection's search.
     private var allSavedSearches: [SavedSearch] { SavedSearch.oneCopyEach(allSavedSearchCopies) }
+}
+
+// MARK: - CollectionSettingsColumnMetrics (L59)
+
+/// When the iPad's collection editor draws a document's settings as a third column, beside its outline and its preview,
+/// and when they are the sheet they were (L59; the Collections design's §8.1, item 13; the third review's J13). Browse
+/// met the same case and wrote its rule in `BrowseTwoPaneMetrics`: a column is drawn only where every column keeps the
+/// width it needs, and this is that rule with a third column.
+///
+/// - **The outline** keeps 340 points, Browse's list pane, and takes up to the 460 it has had since Composer v2 where the
+///   preview's floor leaves it room.
+/// - **The preview** keeps 480, F-2's detail floor (`BrowseTwoPaneMetrics.detailFloor`), under which the page sits below
+///   its 70-character measure.
+/// - **The column** is 340, the Mac's inspector column's least width (`CollectionEntryInspector`'s
+///   `inspectorColumnWidth(min:)`), since it holds the same settings under the same names.
+///
+/// So the column needs 1,162 points (340 + 480 + 340, and two dividers): a 13-inch iPad in landscape (1,376 or 1,366),
+/// and an 11-inch (1,210 or 1,180), with the tab bar at the top. Never in portrait, whose widest is 1,032, nor on the
+/// iPad mini, 1,133 in landscape. Below that, and at every accessibility text size, a document's settings are the sheet.
+///
+/// Version history:
+///   1.0 — L59: initial implementation
+enum CollectionSettingsColumnMetrics {
+
+    /// The outline's least width beside the column: Browse's list pane.
+    static let outlineFloor: CGFloat = BrowseTwoPaneMetrics.listPaneWidth
+    /// The outline's widest, as Composer v2 bounded it.
+    static let outlineWidest: CGFloat = 460
+    /// The preview's least width: F-2's detail floor.
+    static let previewFloor: CGFloat = BrowseTwoPaneMetrics.detailFloor
+    /// The column's width: the Mac's inspector column's least.
+    static let columnWidth: CGFloat = 340
+    /// What the two dividers between the three columns take, allowed for in full.
+    static let dividers: CGFloat = 2
+
+    /// The editor's least width for the column.
+    static var minimumWidth: CGFloat { outlineFloor + previewFloor + columnWidth + dividers }
+
+    /// Whether the column is drawn in an editor `containerWidth` points wide, at a text size that is an accessibility
+    /// size (AX1 to AX5) or not. At an accessibility size it never is: a 340-point column of the settings' eight choices
+    /// runs to several screens there, and the sheet, about twice as wide, to fewer (HIG Typography: "Reduce the number
+    /// of columns when the font size increases").
+    static func showsColumn(containerWidth: CGFloat, isAccessibilitySize: Bool) -> Bool {
+        !isAccessibilitySize && containerWidth >= minimumWidth
+    }
+
+    /// The outline's width beside the column: what the column and the preview's floor leave, between the outline's
+    /// floor and its widest.
+    static func outlineWidth(containerWidth: CGFloat) -> CGFloat {
+        min(outlineWidest, max(outlineFloor, containerWidth - columnWidth - previewFloor - dividers))
+    }
 }

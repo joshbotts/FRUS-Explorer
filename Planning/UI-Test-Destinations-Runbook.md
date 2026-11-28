@@ -1198,6 +1198,78 @@ xcodebuild test \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 
+**`CollectionSettingsColumnTests` (L59, in `CollectionEditorTitleTests.swift`) runs on an iPad, and an iPhone skips
+it.** The iPad's settings column (the Collections design's §8.1, item 13; the third review's J13). In landscape, where
+the editor is 1,162 points wide or more (`CollectionSettingsColumnMetrics`), a document's Configure opens its settings in
+a column beside the outline and the preview, no sheet over the page (no Done in any navigation bar, which only the sheet
+has), the preview at least 480 points wide, and the column's Done closes it. With *Show Parts* on at the preview's foot, a
+tap on the document's text opens its settings in the column with *Body depth* in view, and a tap on its citation, a link
+from end to end, brings *Title override* into view and leaves the app in front (J34); with the parts hidden the same tap
+opens Safari, the control that says the tap was a link's. In portrait the same tap on the text opens the settings in the
+sheet with *Body depth* in view, and a document's settings are the sheet in portrait, and in landscape at AX3 and AX5,
+each of the two measured as it opens. It reads the column by its Done (`collection.settingsColumn.done`), the preview by
+the seeded document's paragraph, which only the page prints, and the citation among the app's links. **Run it on the iPad
+Pro 13-inch (M5) under `OS=27.2`, in Full Screen Apps.** A fresh 27.x simulator is in Windowed Apps, where a window need
+not have the screen's width: set Full Screen Apps (Settings ▸ Multitasking & Gestures, or SpringBoard's
+`SBMedusaMultitaskingEnabled` and `SBChamoisWindowingEnabled` false while the device is shut down, the keys the 27.0 mini
+holds after L19 set it from Settings) and give Windowed Apps back after, as L59's job did; boot the device first
+(`xcrun simctl bootstatus <udid> -b`), since a shut-down iPad met "Failed to prepare device … Invalid connectionUUID
+specified" at the runner's launch. **The tab bar's sidebar takes 280 points:** a landscape test closes it and `tearDown`
+puts the representation back, as `TwoPaneDocumentTests` does. L59's stage A run found it open, the editor 1,096 points
+wide, under the rule, so the settings rightly opened as the sheet while a guard on the editor's bar, which spans the
+sidebar, read 1,376 and passed. Allow 900 s a test. **On the code before L59** (L45's, `58e29198`, with this suite: the
+harness `2645e879`, not on the branch; 16:34 to 16:51 UTC), its 6 tests with the opening suite's first: 2 passed (portrait's sheet, and AX3's: the field at
+y 860, out of view, and none of the eight choices in view as the settings opened), and the column's test failed at its
+first check, the settings a sheet, both pointing tests at *Show Parts*, which the iPad's preview did not offer, and AX5's
+on the suite's own first form, which took *Title override*, there out of the tree, for the settings' opening; it reads
+*Open Document* now. **What the row measured before it built the column's accessibility rule** (stage A's code, the
+column at every size, with this suite: the harness `14f2c94b`): in landscape at AX3 the column's header was 48 points high
+and the drawn opening under it, at the column's head, 1,015 in 312 of text width, so its first screen held nothing else;
+at AX5 the header 63.5 and the opening 1,966.5, nearly two windows. **On L59's code** (`df07dd7a`, the merge with
+`v2` at `27d07903`; 18:38 to 19:10 UTC), 6 passed: beside the page (126 s), the column 340 points wide at x 1,036 and
+the preview 575 beside it; pointing in landscape (145 s), the tapped text kept at y 796 as the column opened and the
+text reflowed; pointing in portrait (102 s); and the sheet in portrait (61 s), at AX3 (171 s) and at AX5 (158 s), the
+field at AX3 at y 860, out of view, and at AX5 out of the tree, none of the eight choices in view as the settings
+opened.
+
+**`CollectionOpeningCardTests` (L59, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and nothing
+skips.** The opening drawn in a document's settings (the design's §8.1, item 13; the second review's A11Y-8). At the
+default size a document's settings draw its opening as it prints, under *Title override* (the seeded collection's
+document opens on its citation, the volume's heading under it, and no *As published:*), and a title typed in the field
+leads at once, before *As published:* and the volume's heading. At AX3 and AX5 it reveals the field, by drags inside the
+settings' own list, then requires the opening under it, closed under its name and found by it (an identifier on the group is handed
+down to the lines it opens on, over theirs), its lines not drawn until it is opened, and opens it on the lines. **iPhone 17 under `OS=27.0` and iPad Pro 13-inch (M5)
+under `OS=27.2`, in portrait**: the iPhone's settings are a screen pushed in the editor's stack, the iPad's a sheet.
+Allow 900 s a test. **On the code before L59** its opening test fails at its first check, "A document's settings draw no
+opening", on the iPhone 17 (L59's gap run, 15:37 UTC) and on the iPad Pro (the harness `2645e879`, 16:34 to 16:51 UTC).
+**At AX3 and AX5 1.0's own rows already put the field below the first screen:** on the iPhone 17 at AX3 the heading's row
+ended at y 277, *Open Document* at 403, *Document* at 533 and *Volume*, its title wrapping, at 951, in a window 874 high.
+**What the row measured before it built the opening's accessibility rule** (stage A, the opening at the head of the
+settings, the second form's place): on the iPhone 17, 370 points wide, 919 high at AX3 and 1,360 at AX5, taller than the
+window; in the iPad's sheet, 548 wide, 548 and 941.5. **On L59's code** (`df07dd7a`), 3 passed on each: on the iPad
+Pro the default size (97 s), AX3 (102 s) and AX5 (114 s), the disclosure 78 and 93.5 points high under the field and
+the opening 506.5 and 887 high once opened; on the iPhone 17 (100, 109 and 125 s), the disclosure 126 and 155.3 high
+and the opening 877.7 and 1,379. **Its first form failed at AX3 and AX5 on both devices, the opening drawn:** it found
+the opened lines by their identifier, and an identifier on the disclosure, which SwiftUI hands down to the lines it
+opens on over their own, hid it (the recording shows them). It finds the disclosure by its name now.
+
+```bash
+xcodebuild test \
+  -project FRUSExplorer.xcodeproj \
+  -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/CollectionSettingsColumnTests \
+  -only-testing FRUSExplorerUITests/CollectionOpeningCardTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900
+
+xcodebuild test \
+  -project FRUSExplorer.xcodeproj \
+  -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/CollectionOpeningCardTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900
+```
+
 **`CollectionListExportTests` (L35, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and neither
 test skips.** It seeds `UITestProjectSeeder`'s collection, one document (`FRUS_UI_TEST_SEED_PROJECT=1`).
 `testTheRowsMenuExportOpensTheSheet` touches and holds the row, chooses **Export…** and requires the export sheet, whose

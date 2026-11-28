@@ -1658,7 +1658,7 @@ public enum CollectionGeneratedBlocks {
     ///   words, the clause the pointer was read from. A clause that only says *Ibid.*, or repeats the file's label, is left
     ///   out, and a box or film number the clause does not carry stands in its place. Two pointers that print alike are one
     ///   row.
-    /// - **Whatever the collection prints of a document** (decision 252): each row carries the note's number in its volume
+    /// - **Whatever the collection prints of a document** (decision 256): each row carries the note's number in its volume
     ///   and the editors' words, so it stands without the note printed, and a collection of citations lists its documents'
     ///   files as one of their texts does.
     ///
@@ -1822,7 +1822,7 @@ public enum CollectionGeneratedBlocks {
     /// *Archival Files Cited*'s line (L53; decisions 191 and 196): which kinds of file the footnote grammar reads, for
     /// which years, and what it does not read; then that a file is listed wherever a note names it, the file a document
     /// was printed from included. The first two sentences are the owner's (Wave 6 prep, "Archival Files Cited + line"),
-    /// as drafted; the third is the row's, after Source Explorer's footer (decision 251). The owner reviews them in
+    /// as drafted; the third is the row's, after Source Explorer's footer (decision 255). The owner reviews them in
     /// `Docs/EditableContent/`.
     static var archivalFilesCitedLine: String {
         [String(localized: "collection.generated.archivalFilesCited.line.kinds",

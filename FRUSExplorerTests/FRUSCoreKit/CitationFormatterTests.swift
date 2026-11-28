@@ -1350,18 +1350,21 @@ struct PrintedDocumentNumberExportTests {
         #expect(quoted[0].citation.hasSuffix("\(Self.publication), Document 373a."), "\(quoted[0].citation)")
         #expect(quoted[1].citation.hasSuffix("\(Self.publication), Document ETA–1."), "\(quoted[1].citation)")
 
-        // The bibliography block, in series order: 331 < 373 < 373a, number-less last.
+        // The bibliography block, in series order: 331 < 373 < 373a, number-less last. Since L54 the volume is cited
+        // once, its citation with no document, and each member follows by its printed number (the Collections design's
+        // A10), where each member was a full citation of its own.
         let blocks = items.compactMap { item -> CollectionGeneratedBlock? in
             if case .generated(let block) = item { return block }
             return nil
         }
         try #require(blocks.count == 1)
         let rows = blocks[0].rows.map(\.text)
-        try #require(rows.count == 4, "one bibliography row per member, got \(rows)")
-        #expect(rows[0].hasSuffix("Document 331."), "series order: \(rows)")
-        #expect(rows[1].hasSuffix("Document 373."), "series order: \(rows)")
-        #expect(rows[2].hasSuffix("Document 373a."), "373a sorts after 373: \(rows)")
-        #expect(rows[3].hasSuffix("\(Self.publication)."), "number-less last: \(rows)")
+        try #require(rows.count == 5, "the volume's entry and a row per member, got \(rows)")
+        #expect(rows[0].hasSuffix("\(Self.publication)."), "the volume, cited with no document: \(rows)")
+        #expect(rows[1] == "Document 331", "series order: \(rows)")
+        #expect(rows[2] == "Document 373", "series order: \(rows)")
+        #expect(rows[3] == "Document 373a", "373a sorts after 373: \(rows)")
+        #expect(rows[4] == "Unnumbered (d710a-1)", "number-less last: \(rows)")
     }
 
     /// The inspector's placeholder citation — the indexed path and the no-index fallback.
@@ -1441,6 +1444,12 @@ private struct NumberedBlockSource: CollectionGeneratedBlockDataSource {
     var tags: [CollectionGeneratedBlocks.TagRecord] = []
     /// `document_dates` rows, keyed `volumeId/documentId`.
     var dates: [String: DocumentDateMetadata] = [:]
+    /// The pages each document is printed on, keyed `volumeId/documentId` (L54), which the Bibliography prints.
+    var pages: [String: ClosedRange<Int>] = [:]
+
+    func printedPages(for documents: [(volumeId: String, documentId: String)]) async -> [String: ClosedRange<Int>] {
+        pages
+    }
 
     func citation(volumeId: String, documentId: String, printedNumber: String?) -> String {
         "\(volumeId)/\(documentId) n=\(printedNumber ?? "nil")"
@@ -1480,25 +1489,29 @@ struct GeneratedBlockNumberTests {
         ids.map { (volumeId: volume, documentId: $0) }
     }
 
-    @Test("The bibliography sorts 373 < 373a < 374 < ETA–1, number-less last, and hands each citation its number")
+    /// Since L54 the Bibliography cites the volume once and names each document under it by the number the store holds
+    /// (the Collections design's A10), where it handed each document's citation that number; `ETA–1` still shows the
+    /// block READ it, and the Potsdam document reads as #1493's unnumbered label.
+    @Test("The bibliography sorts 373 < 373a < 374 < ETA–1, number-less last, and names each document by its number")
     func bibliographyOrderAndNumbers() async {
         let block = await CollectionGeneratedBlocks.resolve(
             type: .bibliography, documents: Self.docs(["d374", "d710a-1", "eta_d1", "d373a", "d373"]),
             dataSource: NumberedBlockSource(numbers: Self.numbers))
         #expect(block.rows.map(\.text) == [
-            "v/d373 n=373", "v/d373a n=373a", "v/d374 n=374", "v/eta_d1 n=ETA–1",
-            "v/d710a-1 n=\(CitableDocumentNumberTests.potsdamN)",
+            "v", "Document 373", "Document 373a", "Document 374", "Document ETA–1", "Unnumbered (d710a-1)",
         ])
     }
 
     /// Two documents printing the same number sort by id — the tie-break the comparison needs to
     /// be a strict order (no two ids in one shipped volume share an `@n`, so this is a guard).
+    /// The two rows read alike by number since L54, so each document's page tells them apart.
     @Test("Two documents printing one number sort by id")
     func equalNumbersSortById() async {
+        var source = NumberedBlockSource(numbers: ["v/d331": "331", "v/appA": "331"])
+        source.pages = ["v/appA": 1...1, "v/d331": 2...2]
         let block = await CollectionGeneratedBlocks.resolve(
-            type: .bibliography, documents: Self.docs(["d331", "appA"]),
-            dataSource: NumberedBlockSource(numbers: ["v/d331": "331", "v/appA": "331"]))
-        #expect(block.rows.map(\.text) == ["v/appA n=331", "v/d331 n=331"])
+            type: .bibliography, documents: Self.docs(["d331", "appA"]), dataSource: source)
+        #expect(block.rows.map(\.text) == ["v", "Document 331, p. 1", "Document 331, p. 2"])
     }
 
     @Test("The chronology's undated rows hand each citation its number")
