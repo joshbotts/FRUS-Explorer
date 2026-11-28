@@ -5997,3 +5997,34 @@ Row L54 of the plan of record from 2026-11-25 (the Collections design's A8, A10 
 - The Agentic Analysis Guide: §15.1a's table (1.56). `Planning/FRUSCoreKit-Runbook.md`: L54's paragraph.
 - The plan: decisions 257 and 258, the owner's, and 259 to 262, the row's (provisional; numbered after L59's 249 to 252 and L53's 253 to 256, which land first), L54's record, §1c's row, §4, §5's *Found by L54*, and §5's two L43 items marked answered.
 - FRUS Explorer Light: `CitationFormatter` gains a requirement with no default, `formatVolume(_:)`; the blocks' and the host's data sources gain reads with defaults; `ArchivalIndexes`, `DocumentArchivalSource` and `SourceRecord` gain fields with defaults; `CollectionGeneratedBlocks.ArchivalScan` and `PageRangeStore.printedPages(forDocuments:inVolume:)` are new. A host that passes nothing new prints the Bibliography by volume, an unheaded Chronology and its central files by class without words.
+
+## Session 2026-11-28 — L55, the word cloud's terms as tables: the terms the image places and the same count's distinctive terms, under the image, in all three formats
+
+Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; decision 171, with no switch; the third review's J22), started by "Development session orchestration" on `claude/l55-word-cloud-table-4b6051`, held until its "L55: go", and built on L54's ready commit `c44b7268` (`claude/l54-three-blocks-changed-7d9723`, on L53's `923cbe78`), L53 and L54 not yet merged.
+
+**Shown first** (decision 183)
+- `WordCloudTableGapTests`, committed alone (`2acafb66`): two one-document collections whose texts use different words, exported through the drawing the export sheet hands the web page's and Word's exporters and through the PDF's own. On the gap commit in this worktree (22:37 to 22:41 UTC): 3 tests in 1 suite, all failed at their defects, 10 issues. The web page and the Word file printed no table, no header and no term of the cloud as text, and described both collections' images in one sentence; the PDF printed no term.
+
+**What it built**
+- **The handoff carries the terms** (`CollectionWordCloud` 1.1, decision 263): the terms the image places, at most 140, in its order; what was counted; and the same count's distinctive terms (decision 264), ranked by the app as the Word Cloud's *Distinctive* ranks a scope, over every term kept, and made the export's rows by `CollectionWordCloud.Distinctive.init(_:limit:)` (`KeynessCloud.swift`). Each defaulted, so a host that passes the image alone prints 1.0's figure to the byte.
+- **The words, once** (`CollectionWordCloud.tables(locale:)`, `imageDescription(locale:)`): two tables with a header for each column, the lines that say what was counted (every document's whole text with its notes, whatever the export prints, under the device's word forms and hidden words) and what the ranking could see, or a sentence that says why there is none; the image's description names its largest terms (decision 266).
+- **Three formats:** the web page and Word print them as tables under the image (`CollectionItemHTMLRenderer` 1.24, a stylesheet layer of their own; `DocxCollectionExporter` 1.31, `w:tblHeader` and `w:tblCaption`), the PDF as lines, as it prints a volume's tables (`PDFCollectionExporter` 1.31, decision 265).
+- **The eight telegrams** (the third review's measurement for L55; `WordCloudEightTelegramsTests`, the corpus mirror's, the iPhone 17 under iOS 27.0): 1,857 terms counted after stopwords and lemmas, where J22 estimated about 2,300 forms; the image places 86 of the 140 most frequent, those that fit, from *soviet* 129; 475 words ranked, 390 over-represented, led by *soviet*, *capitalist* and *kennan*, of which the table prints 140; the reference's cutoff is 110.
+
+**Tests**
+- Kit (compiled twice): `CollectionWordCloudTableTests` (4), `CollectionDistinctiveTermsTests` (2); `CollectionRenderingPinTests`' everything page and package re-taken with their reason.
+- App: `WordCloudTableGapTests` (3), `WordCloudEightTelegramsTests` (1, the corpus mirror's), `CollectionExportParityTests.wordCloudTermsInEveryFormat`.
+
+**Checked on the branch**
+- The gap, above.
+- `swift build --target FRUSCoreKit`, no kit warning; the kit's touched suites, 33 tests in 4 suites, the two pins the only failures, re-taken (with the cloud's terms taken out both matched their old pins).
+- The app's suites on the iPhone 17 under iOS 27.0 (23:00 to 23:08 UTC): 201 tests in 17 suites, all passed; after the shown line's correction, 17 tests in 3 suites, all passed.
+- The eight telegrams' page, Word file and PDF rendered once and looked at: two tables under the image in the page and in Word, the PDF's lines on pages 2 to 6 of 22.
+- TODO: the symbol diff and `swift test`; the landing set, at the orchestrator's word.
+
+**The rest**
+- Manuals: the *Word-cloud overview* setting in both, what it now prints.
+- EditableContent: a section of its own, thirty blocks; 13 ranges re-pointed, in the Amendment Log; the README's count (496, 297 KB).
+- `Planning/FRUSCoreKit-Runbook.md`: L55's paragraph.
+- The plan: decisions 263 to 266, the row's (provisional; numbered after L54's 259 to 262), L55's record, §1c's row, §4 and §5's *Found by L55*.
+- FRUS Explorer Light: `CollectionWordCloud` gains `terms`, `counting` and `distinctive`, with their types, `tables(locale:)`, `imageDescription(locale:)` and two constants, all public and each defaulted in the initializer; `CollectionWordCloud.Distinctive.init(_:limit:)` is public, in `KeynessCloud.swift`; `CollectionItemHTMLRenderer.pageHTML` gains `wordCloud:`. A host that passes the image alone compiles and prints as before.
