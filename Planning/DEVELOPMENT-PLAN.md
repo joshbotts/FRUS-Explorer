@@ -6020,7 +6020,8 @@ Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; dec
 - `swift build --target FRUSCoreKit`, no kit warning; the kit's touched suites, 33 tests in 4 suites, the two pins the only failures, re-taken (with the cloud's terms taken out both matched their old pins).
 - The app's suites on the iPhone 17 under iOS 27.0 (23:00 to 23:08 UTC): 201 tests in 17 suites, all passed; after the shown line's correction, 17 tests in 3 suites, all passed.
 - The eight telegrams' page, Word file and PDF rendered once and looked at: two tables under the image in the page and in Word, the PDF's lines on pages 2 to 6 of 22.
-- TODO: the symbol diff and `swift test`; the landing set, at the orchestrator's word.
+- The kit's public symbols beside L54's (`swift symbolgraph-extract`): 2 removed, the two signatures that gained defaulted parameters, and 57 added, the cloud's new members and types; nothing else moved. `swift test`: 39 runs, 5,521 tests in 647 suites, all passed. The hygiene script: six checks passed.
+- TODO: the landing set, at the orchestrator's word.
 
 **The rest**
 - Manuals: the *Word-cloud overview* setting in both, what it now prints.
