@@ -12,7 +12,8 @@ import SwiftData
 // The collection's settings in two steps (L44; the Collections design's §4.3 and §5.2, decision 153): *Documents*, how
 // each document is presented, then *Apparatus*, what is added around the documents. The settings open on ten controls
 // (a row for each step, the title page's five fields, *Citation style*, *Wording* and the linked saved search), and
-// each step holds its templates and, under them, its own controls. The views here are placed by the iPhone's pushed
+// since L48 on the page's two as well (*Between documents*, *Page numbers in Word*), and each step holds its templates
+// and, under them, its own controls. The views here are placed by the iPhone's pushed
 // Collection settings, the iPad's settings sheet and the Mac's ⚙ popover; the Mac's New Collection form takes the two
 // steps as menus (`CollectionDocumentsMenu`, `CollectionApparatusMenu`).
 //
@@ -32,6 +33,8 @@ import SwiftData
 //          author line and three switches in a section's sheet under other names, is gone with that sheet's copy of
 //          them; the template cards' type follows the reader's text size and goes to one column at the accessibility
 //          sizes (#2006); the cards are a grid of two in the iPad's sheet as on the Mac (`collectionTemplatesInGrid`)
+//   2.1 — L48: the page's two choices a collection keeps, *Between documents* and *Page numbers in Word*
+//          (`CollectionPageRows`), in a section of their own under *Citations & wording*
 
 // MARK: - collectionTemplatesInGrid
 
@@ -850,15 +853,19 @@ struct CollectionApparatusStep: View {
 // MARK: - CollectionCitationsRows
 
 /// *Citation style* and *Wording* (L43, in the place L44 gives them): the style every citation in the collection's
-/// exports prints in, and a row that opens the collection's own words for the ten labels its exports print. Pushed, the
-/// row opens a screen of the ten fields; in place, they open under it.
+/// exports prints in, and a row that opens the collection's own words for the eleven labels its exports print. Pushed,
+/// the row opens a screen of the eleven fields; in place, they open under it.
+///
+/// Since L48 it also places the page's two choices the collection keeps (`CollectionPageRows`), in a section of their
+/// own under these, so that every surface that shows the collection's citations shows its page too: the iPhone's pushed
+/// Collection settings, the iPad's sheet and the Mac's ⚙ popover.
 struct CollectionCitationsRows: View {
     /// The collection whose settings these are.
     @Bindable var collection: Collection
     /// How *Wording* opens.
     let presentation: CollectionSettingsPresentation
 
-    /// In place: whether the ten fields are open.
+    /// In place: whether the eleven fields are open.
     @State private var wordingOpen = false
 
     var body: some View {
@@ -903,6 +910,9 @@ struct CollectionCitationsRows: View {
         } header: {
             Text(String(localized: "composition.group.citations", defaultValue: "Citations & wording"))
         }
+
+        // L48: the page's two choices the collection keeps, in their own section under these.
+        CollectionPageRows(collection: collection)
     }
 
     private var wordingTitle: String {
@@ -924,10 +934,76 @@ struct CollectionCitationsRows: View {
     }
 }
 
+// MARK: - CollectionPageRows
+
+/// The page's two choices a collection keeps (L48; the Collections design's §8.1, candidate 7), which follow the work
+/// (the owner's answer of 2026-11-27, "Split by who it follows"):
+///
+/// - ***Between documents*:** *Each format’s own* until a choice is made, then *A new page for each* or *Run on*. The
+///   line under its name says what the choice prints in each of the three formats that print pages: for no choice,
+///   what each printed in 1.0 (J28), so the one control shows every format's default. In the label, so VoiceOver says
+///   it with the choice.
+/// - ***Page numbers in Word*:** off until turned on, as 1.0's Word file numbered no page. A PDF numbers every page
+///   whatever it says.
+///
+/// The page's third choice, its paper, is the device's, chosen in the export sheet under the PDF's and Word's cards
+/// (`CollectionPaperSizeMemory`): the section's footer says so. Placed by `CollectionCitationsRows`.
+///
+/// Version history:
+///   1.0 — L48: initial implementation
+struct CollectionPageRows: View {
+    /// The collection whose page these are.
+    @Bindable var collection: Collection
+
+    /// The collection's choice between documents, or `nil` for none: also what a value this build does not know reads
+    /// as.
+    private var documentBreak: CollectionDocumentBreak? {
+        collection.documentBreak.flatMap(CollectionDocumentBreak.init(rawValue:))
+    }
+
+    var body: some View {
+        Section {
+            Picker(selection: Binding(get: { documentBreak }, set: { collection.documentBreak = $0?.rawValue })) {
+                Text(CollectionDocumentBreak.formatDefaultName).tag(CollectionDocumentBreak?.none)
+                ForEach(CollectionDocumentBreak.allCases) { choice in
+                    Text(choice.displayName).tag(CollectionDocumentBreak?.some(choice))
+                }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(CollectionDocumentBreak.controlName)
+                    Text(CollectionDocumentBreak.sentence(for: documentBreak))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("composition.page.documentBreak")
+
+            Toggle(isOn: $collection.pageNumbersInWord) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "composition.page.numbersInWord", defaultValue: "Page numbers in Word"))
+                    Text(String(localized: "composition.page.numbersInWord.subtitle",
+                                defaultValue: "At the foot of each page of the Word file. A PDF numbers its pages whatever this says."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityIdentifier("composition.page.numbersInWord.toggle")
+        } header: {
+            Text(String(localized: "composition.group.page", defaultValue: "Page"))
+        } footer: {
+            Text(String(localized: "composition.group.page.footer",
+                        defaultValue: "Paper size, Letter or A4, is chosen when you export a PDF or a Word file, and kept on this device for every collection."))
+        }
+    }
+}
+
 // MARK: - CollectionWordingFields
 
-/// The ten labels' fields of a collection's *Wording* (L43): the app's word, and a field for the collection's own, which
-/// shows the app's word until one is typed. VoiceOver reads the label's name and the word the export prints.
+/// The eleven labels' fields of a collection's *Wording* (L43): the app's word, and a field for the collection's own,
+/// which shows the app's word until one is typed. VoiceOver reads the label's name and the word the export prints.
 struct CollectionWordingFields: View {
     /// The collection whose words these are.
     @Bindable var collection: Collection

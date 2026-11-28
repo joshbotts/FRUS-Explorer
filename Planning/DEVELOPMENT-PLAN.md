@@ -5869,3 +5869,39 @@ Row L51 of the plan of record from 2026-11-25 (the Collections design's A4 and c
 - The plan: decision 243, L51's record, §1c's row, §4.
 - Left for the landing, in L48's files: the counts "ten labels" (`CollectionCompositionRows.swift`) and "the five blocks' titles" (`Collection.swift`), eleven and six since L51.
 - FRUS Explorer Light: the kit's public API gains `CitedReference`, `CrossReferenceStore.citedReferences(forDocuments:)`, the block type and its label, `CollectionContentAssembly.relatedDocuments(…)`, `RelatedDocument` and `citedByPage(_:page:)`, and the four reads, each defaulted; a host lists by page once its own source passes the store's references.
+
+## Session 2026-11-28 — L48, the page: Letter or A4, the device's, under the PDF's and Word's cards; each document on a new page or run on, and page numbers in Word, the collection's
+
+Row L48 of the plan of record from 2026-11-25 (the Collections design's candidate 7, decision 164; the tagged PDF is L60's, decision 199), started by "Development session orchestration" on `claude/l48-page-settings-4eea2e` and held until its "L48: go", built on `v2` at `5500092f` (L44's merge, #2058): the gap (`ee7da8a7`), the code, its tests and the docs (`9ba214a3`), then the records. The owner's answer was Wave 6 prep's (`Wave6-prep-decisions.md` §4), recorded as decision 244 (numbered after L51's 243 at the head).
+
+**Shown first** (decision 183)
+- `CollectionPageGapTests`, written against the code before L48: a collection file asking for each of the collection's two choices, imported and exported as the export sheet exports it. On the gap commit, in a detached worktree through `Scripts/heavy.sh`: the four tests that ask for a choice failed at what each asks for, and the control passed (a PDF of 612 by 792 points with a page per document, the web page's break after each text, Word's empty section): J28's defaults as the brief has them.
+- Word's page field, before it was written: four hand-made files (three A4 pages, a centred footer, the field simple or complex, with a stored "1" or none), exported to PDF by Pages 14.5 and read with PDFKit: every page 595 by 842, numbered 1, 2 and 3. Word's own reading is the owner's.
+
+**What it built**
+- **The paper** (`CollectionPaperSize`, the kit; `CollectionPaperSizeMemory`, the app): Letter or A4, one choice for every collection on the device, in the export sheet under the PDF's and Word's cards, handed to those two alone (`ExportFormat.exportOptions(for:paperSize:)`). The PDF lays its pages out on it with 1.0's margins (`PageGeometry`); Word's section names it.
+- **Between documents** (`CollectionDocumentBreak`, `Collection.documentBreak`): each format's own, a new page for each, or run on. A new page for each is the PDF's 1.0 rule in all three formats (Word's `w:pageBreakBefore`, the web page's print rule); run on puts the PDF's documents in the flow, each heading kept with three lines of its text, and undoes the web page's break after each text.
+- **Page numbers in Word** (`Collection.pageNumbersInWord`): `word/footer1.xml`, a `PAGE` field with no stored result.
+- **The controls:** a *Page* section under *Citations & wording* (`CollectionPageRows`, placed by `CollectionCitationsRows`, so neither editor changed).
+- **What travels:** the collection file's two keys, the research export's version 8 with two `Fields` cases, Duplicate and the snapshot; the preview's refresh list names both. CloudKit: two identifiers awaiting R11's deploy.
+
+**Found, not taken** (§5): a Word file breaks its page wherever the volume's page turned between two paragraphs (since Session 83); the PDF's query log reads from the foot of its page up.
+
+**Tests**
+- Kit (compiled twice): `CollectionPageRuleTests` (paper sizes, the options, Word's section, footer and breaks, the web page's rules, the file's keys); the version-8 fixture, `ResearchDataEnvelopeTests`, `ResearchImportPlanTests` brought to the two fields.
+- App: `CollectionPageGapTests` (the gap, now passing), `CollectionPagePDFTests` (the paper read back, run on, the heading kept with its text over thirty documents, the device's paper, the format's options); the Duplicate fixture and the sheet's source scan brought to the two fields and the paper.
+
+**Checked** (each a `Scripts/heavy.sh` job through the side-row loop, this worktree's build folders, the iPhone 17 under iOS 27.0)
+- The gap, on `ee7da8a7` in a detached worktree (14:36 to 14:41 UTC): 5 tests, 4 failed with 6 issues, the control passed.
+- First run (15:01 to 15:10): `swift build --target FRUSCoreKit`, no warning; the kit's touched suites, 126 tests, one issue (the import plan's list of its fields); build-for-testing from an empty build folder, the two known residues; 32 unit suites chosen by the files they read, 572 tests, 568 passed. The four failures were tests to bring to the change: the fields' list, the sheet's source scan of its options call, and two new PDF tests that searched the cover's contents list before the body.
+- Second run, on `9ba214a3` (16:51 to 16:56): `swift test`, 39 runs and 5,434 tests in 632 suites, none failed; build-for-testing; ten suites (the three new, the EditableContent gate, the export pins, the CloudKit inventory, the research export's), 125 tests, none failed.
+- The `FRUSExplorerMac` build, from an empty build folder: succeeded, the two known residues. `Scripts/check_repo_hygiene.py`: six checks passed. The whole unit target is the landing's.
+- **The landing runs**, the pre-run on `51b91738` (tree `30c0d6e3`; 18:13 to 18:34 UTC, one plain `Scripts/heavy.sh` call under the orchestrator's priority flag), after `v2` (`44d0ade5`: L50's #2059 and L45's #2060) and L51's head (`5e07fa3d`) were merged in, their conflicts the records' and the version-history lines' alone: build-for-testing, the two known residues; the unit target (`-only-testing:FRUSExplorerTests`, the app removed first, the TEI mirror set), 8,658 tests, 8,640 passed, 17 skipped, the one expected failure, none failed, in 839 s; `swift build --target FRUSCoreKit`, no warning; `swift test`, 39 runs and 5,469 tests in 637 suites, none failed; the `FRUSExplorerMac` build, the two known residues; hygiene, six checks passed.
+- **At the head**, after #2061 merged as `27d07903`: `v2` taken in (`39b194d2`). L51's squash keeps its head's tree, so the merge changed no file and the tree is the pre-run's; its six conflicts, in the records and the manuals, were resolved to the branch's side. #2061's merge is recorded in L51's entry of the plan.
+
+**The rest**
+- Manuals: iPhone and iPad 12.7 and 12.10, the Mac's 12.6 and 12.9; the *AI Generated* notice kept (decision 94). The Research Guide's §15.1a table names the file's two keys.
+- EditableContent: six blocks added, 113 ranges re-pointed and 24 more after the merges, in the Amendment Log; the README's counts 435 (L51's ten blocks with L48's four) and 238.
+- `Planning/FRUSCoreKit-Runbook.md`: L48's paragraph.
+- FRUS Explorer Light: the kit's public API gains `CollectionPaperSize`, `CollectionDocumentBreak`, three options, two fields of `CollectionExport` and two keys of `FRUSCollectionFile`, each defaulted, so a host compiles and prints as before; no hand-over note is owed (no issue).
+- Owed: the owner's Word check of the page numbers; R11's Development writes of the two fields (`documentBreak` only with a choice set); the exports by hand.

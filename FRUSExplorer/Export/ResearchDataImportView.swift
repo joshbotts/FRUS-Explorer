@@ -531,6 +531,13 @@ enum ResearchImportCopy {
         case .headnoteWriter:
             return String(localized: "settings.import.field.headnoteWriter",
                           defaultValue: "who wrote a headnote")
+        // L48: the page's two choices a collection keeps, in version 8 too.
+        case .collectionDocumentBreak:
+            return String(localized: "settings.import.field.collectionDocumentBreak",
+                          defaultValue: "where a collection’s exports break the page between documents")
+        case .collectionWordPageNumbers:
+            return String(localized: "settings.import.field.collectionWordPageNumbers",
+                          defaultValue: "whether a collection’s Word file numbers its pages")
         }
     }
 

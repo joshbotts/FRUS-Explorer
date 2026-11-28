@@ -53,6 +53,8 @@ import UIKit
 ///   1.8 — L64 (#1923): a send that stops part-way is kept on this device (`ZoteroSendProgressStore`) and
 ///          recorded in the export history with the documents it sent; the row then reads Finish Sending to
 ///          Zotero Library, which sends the rest into the same Zotero collection and nothing twice
+///   1.9 — L48: under the PDF's and Word's cards, the paper they are laid out on, Letter or A4: the device's choice
+///          for every collection (`CollectionPaperSizeMemory`), *Not chosen* until one is made
 struct ExportSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -79,6 +81,7 @@ struct ExportSheetView: View {
         self.appState = appState
         _selectedFormat = State(initialValue: CollectionExportFormatMemory.format(
             for: collection.id, offered: ExportFormat.gridFormats(smartCollection: collection.savedSearchId != nil)))
+        _paperSize = State(initialValue: CollectionPaperSizeMemory.paperSize())
     }
 
     /// All projects, to resolve the active project for export provenance (#377 Phase 4) — mirrors
@@ -90,6 +93,9 @@ struct ExportSheetView: View {
 
     /// The format chosen: the one this collection last exported as on this device as the sheet opens, else PDF.
     @State private var selectedFormat: ExportFormat
+    /// The paper the PDF and the Word file are laid out on (L48): this device's choice for every collection, or `nil`
+    /// until one is made. Kept as it is chosen.
+    @State private var paperSize: CollectionPaperSize?
     /// What the export will print, counted as the sheet opens (`CollectionContentResolver.exportTally`); `nil` until
     /// then, and when it could not be counted.
     @State private var tally: CollectionExportTally?
@@ -369,6 +375,11 @@ struct ExportSheetView: View {
 
                 exportFormatGrid
 
+                // L48: the paper, under the PDF's and Word's cards.
+                if selectedFormat.printsOnPaper {
+                    VStack(alignment: .leading, spacing: 6) { paperOptions }
+                }
+
                 if selectedFormat == .fruscollection {
                     VStack(alignment: .leading, spacing: 6) { nativeShareOptions }
                 }
@@ -530,6 +541,11 @@ struct ExportSheetView: View {
                                 .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
                                 .listRowBackground(Color.clear)
                         }
+                    }
+
+                    // L48: the paper, under the PDF's and Word's cards.
+                    if selectedFormat.printsOnPaper {
+                        Section { paperOptions }
                     }
 
                     // Native `.fruscollection` file: research-notes privacy opt-in.
@@ -700,8 +716,10 @@ struct ExportSheetView: View {
             guard let exporter = selectedFormat.makeExporter() else { return }
             // #1585: the format builds the options, so Word is asked for the word cloud as PDF
             // and HTML are, and `CollectionExportParityTests` hands each exporter these same ones.
+            // L48: with the device's paper, which the format passes on only to the PDF and Word.
             let url = try await exporter.export(
-                metadata: metadata, items: items, options: selectedFormat.exportOptions(for: collection))
+                metadata: metadata, items: items,
+                options: selectedFormat.exportOptions(for: collection, paperSize: paperSize))
             exportedURL = url
             recordExport(format: selectedFormat.rawValue,
                          documentCount: items.documents.count)
@@ -805,6 +823,37 @@ struct ExportSheetView: View {
             onPreparingStatus: { preparingMessage = $0 },
             onSummaryStatus: { summaryGeneratingMessage = $0 }
         )
+    }
+
+    // MARK: - Paper (L48)
+
+    /// The paper the PDF and the Word file are laid out on, shown under their cards (L48): the device's choice, kept for
+    /// every collection (`CollectionPaperSizeMemory`), since a paper size follows the person who prints (the owner's
+    /// answer of 2026-11-27). Until a choice is made it reads *Not chosen*, and the line under it says what each format
+    /// prints then (J28): the PDF on Letter, the Word file with no size of its own.
+    @ViewBuilder
+    private var paperOptions: some View {
+        Picker(selection: Binding(get: { paperSize },
+                                  set: { paperSize = $0; CollectionPaperSizeMemory.remember($0) })) {
+            Text(CollectionPaperSizeMemory.notChosenName).tag(CollectionPaperSize?.none)
+            ForEach(CollectionPaperSize.allCases) { size in
+                VStack(alignment: .leading) {
+                    Text(size.displayName)
+                    Text(size.dimensions)
+                }
+                .tag(CollectionPaperSize?.some(size))
+            }
+        } label: {
+            Text(CollectionPaperSizeMemory.controlName)
+        }
+        .pickerStyle(.menu)
+        .disabled(isExporting)
+        .accessibilityIdentifier("collection.export.paper")
+        Text(CollectionPaperSizeMemory.caption(for: paperSize, format: selectedFormat))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("collection.export.paper.caption")
     }
 
     // MARK: - Native collection file (Phase 4 / D9)
@@ -1448,6 +1497,71 @@ enum CollectionExportFormatMemory {
         var formats = (defaults.dictionary(forKey: defaultsKey) as? [String: String]) ?? [:]
         formats[collectionId.uuidString] = format.rawValue
         defaults.set(formats, forKey: defaultsKey)
+    }
+}
+
+// MARK: - CollectionPaperSizeMemory (L48)
+
+/// The paper this device lays a collection's PDF and Word file out on, Letter or A4 (L48; the Collections design's §8.1,
+/// candidate 7), which the export sheet shows under those two cards and hands their exporters.
+///
+/// **It is the device's, as the remembered format is** (the owner's answer of 2026-11-27, "Split by who it follows"): a
+/// paper size follows the person who prints, and a recipient in Europe prints A4. So it is kept in `UserDefaults`, not
+/// on the collection and not as a synced preference, and nothing is promoted to CloudKit for it. It is one choice for
+/// every collection: the person's paper does not change from one collection to the next, where the format they last
+/// exported one as does.
+///
+/// **Until a choice is made, nothing is kept**, and each format prints what it printed in 1.0 (J28): the PDF on Letter,
+/// the Word file with no page size, which the application that opens it sets. Choosing *Not chosen* again returns to that.
+///
+/// Version history:
+///   1.0 — L48: initial implementation
+enum CollectionPaperSizeMemory {
+
+    /// The defaults key: a `CollectionPaperSize` raw value, absent until a choice is made.
+    static let defaultsKey = "frus.collections.paperSize"
+
+    /// The paper chosen on this device, or `nil` for none: also what a value this build does not know reads as.
+    static func paperSize(in defaults: UserDefaults = .standard) -> CollectionPaperSize? {
+        defaults.string(forKey: defaultsKey).flatMap(CollectionPaperSize.init(rawValue:))
+    }
+
+    /// Keeps `paperSize` as this device's paper, or forgets the choice for `nil`.
+    static func remember(_ paperSize: CollectionPaperSize?, in defaults: UserDefaults = .standard) {
+        if let paperSize {
+            defaults.set(paperSize.rawValue, forKey: defaultsKey)
+        } else {
+            defaults.removeObject(forKey: defaultsKey)
+        }
+    }
+
+    /// The control's name: *Paper size*.
+    static var controlName: String {
+        String(localized: "export.paper.label", defaultValue: "Paper size")
+    }
+
+    /// The choice of a device that has made none: *Not chosen*.
+    static var notChosenName: String {
+        String(localized: "export.paper.notChosen", defaultValue: "Not chosen")
+    }
+
+    /// The line under the control: what the chosen format prints on, and that the choice is the device's.
+    ///
+    /// - Parameters:
+    ///   - paperSize: The device's paper, or `nil` for none chosen.
+    ///   - format: The format chosen in the sheet, the PDF or Word.
+    static func caption(for paperSize: CollectionPaperSize?, format: ExportFormat) -> String {
+        switch (paperSize, format) {
+        case (nil, .docx):
+            return String(localized: "export.paper.caption.notChosen.word",
+                          defaultValue: "Until you choose, the Word file names no paper size, so Word or Pages uses its own. Your choice is kept on this device, for every collection.")
+        case (nil, _):
+            return String(localized: "export.paper.caption.notChosen.pdf",
+                          defaultValue: "Until you choose, the PDF prints on Letter. Your choice is kept on this device, for every collection.")
+        case (_?, _):
+            return String(localized: "export.paper.caption.chosen",
+                          defaultValue: "Kept on this device, for every collection’s PDF and Word file.")
+        }
     }
 }
 
