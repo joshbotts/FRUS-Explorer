@@ -25,6 +25,12 @@ import CryptoKit
 #else
 import Crypto
 #endif
+// L51's page fixtures write their rows with SQLite directly; on Linux the web edition supplies CSQLite.
+#if canImport(SQLite3)
+import SQLite3
+#else
+import CSQLite
+#endif
 
 // MARK: - CollectionResolutionFixtures
 
@@ -2050,4 +2056,208 @@ struct CollectionCoverageTests {
         #expect(package.contains("<w:pStyle w:val=\"GeneratedRow\"/></w:pPr>\n      <w:r><w:rPr><w:color w:val=\"555555\"/>"),
                 "the line is a GeneratedRow paragraph in the secondary run")
     }
+}
+
+// MARK: - L51: Documents Cited, Not Included, and See also by page, shown first
+
+/// L51's two defects, shown first (decision 183).
+///
+/// - **No export lists what the collection's documents cite and the collection does not hold** (the Collections design's
+///   A4). The index holds each reference, and no block reads them. Run 1's eight telegrams (`frus1946v06` d470, d473 to
+///   d477, d480 and d486) cite two documents of their own volume and four pages of another, and their export says
+///   nothing of any.
+/// - **The *See also* line names the document a page reference was stored as, never the page the editors cited**
+///   (candidate 10). Where several documents begin on the page and the note names none of them, the index stores the
+///   first (`page_resolution` `first`, decision 190), so the line names the index's pick as the editors' citation, and
+///   misses the collection's document beside it on the page.
+///
+/// The references are the index's own rows, read from a full index at version 76 on 2026-11-28. d470's note cites d463,
+/// the one document beginning on p. 676 (`one`). d486's cites "telegram 3306, August 25, 1946, from Moscow, p. 776",
+/// d530 of the two documents beginning there, by its day (`day`). d475's note 45 cites *Foreign Relations*, 1943, vol.
+/// III, pp. 531–532 and 542–543, two ranges across documents, which the index leaves on that volume as four pages. And
+/// d669's note "Ante, p. 931." names neither of the two documents that begin on p. 931, d659 and d660: the index stores
+/// d659, the first.
+@Suite("L51: documents cited outside a collection, and See also by page, shown first")
+@MainActor
+struct DocumentsCitedGapTests {
+
+    /// The block's stored raw value, which a build before L51 keeps as an inert block.
+    static let blockType = "documentsCited"
+
+    /// Each telegram's references, as the index's rows give their targets.
+    static let telegramReferences: [String: [(volumeId: String, documentId: String)]] = [
+        "frus1946v06/d470": [("frus1946v06", "d463")],
+        "frus1946v06/d475": [("frus1943v03", "pg_531"), ("frus1943v03", "pg_532"),
+                             ("frus1943v03", "pg_542"), ("frus1943v03", "pg_543")],
+        "frus1946v06/d486": [("frus1946v06", "d530")],
+    ]
+
+    /// A static collection of `documents`, with a block of each raw type in `blocks` after them, and its *See also*
+    /// line on where `seeAlso`.
+    static func collection(_ documents: [(volumeId: String, documentId: String)], blocks: [String] = [],
+                           seeAlso: Bool = false) -> CollectionExport {
+        var entries = documents.enumerated().map { position, document in
+            CollectionEntryExport(id: UUID(), documentId: document.documentId, volumeId: document.volumeId,
+                                  sortOrder: position, selectedNoteIds: [], kind: CollectionEntryKind.document.rawValue,
+                                  level: 1)
+        }
+        for (offset, raw) in blocks.enumerated() {
+            entries.append(CollectionEntryExport(id: UUID(), documentId: "", volumeId: "",
+                                                 sortOrder: documents.count + offset, selectedNoteIds: [],
+                                                 kind: CollectionEntryKind.generated.rawValue, level: 1,
+                                                 generatedBlockType: raw))
+        }
+        return CollectionExport(id: UUID(), name: "Eight telegrams", projectIds: [], entries: entries,
+                                defaultBodyDepth: "full", footnoteStyle: "all", tocStyle: "citation",
+                                applyHighlights: false, includeNotes: true, includeWordCloud: false,
+                                defaultIncludeHeadnote: false, defaultIncludeRelatedDocuments: seeAlso)
+    }
+
+    /// `collection` resolved for the preview through `source`.
+    static func items(_ collection: CollectionExport, source: any CollectionContentDataSource) async throws
+        -> [CollectionExportItem] {
+        try await CollectionContentAssembly(collection: collection, notes: [], source: source)
+            .resolve(entries: collection.entries.map { CollectionContentAssembly.Entry($0, proseParagraphs: nil) },
+                     introduction: nil, purpose: .preview)
+    }
+
+    /// The rows of the block of `type` on `html`, each as its indent and its text with its tags left out; `nil` where the
+    /// page has no such block.
+    static func rows(ofBlock type: String, in html: String) -> [(indent: Int, text: String)]? {
+        guard let start = html.range(of: "<section class=\"generated-block generated-\(type)\">"),
+              let end = html.range(of: "</section>", range: start.upperBound..<html.endIndex) else { return nil }
+        let section = String(html[start.upperBound..<end.lowerBound])
+        let row = /<li class="generated-row(?: indent-(\d))?">(.*?)<\/li>/
+        return section.matches(of: row).map { match in
+            let text = String(match.output.2).replacing(/<[^>]+>/, with: "")
+                .replacingOccurrences(of: "&amp;", with: "&")
+            return (Int(match.output.1.map(String.init) ?? "0") ?? 0, text)
+        }
+    }
+
+    @Test("An export of the eight telegrams lists the documents and pages they cite, each with the telegram citing it")
+    func theEightTelegrams() async throws {
+        let telegrams = CollectionCoverageGapTests.telegrams
+        let source = try CitedReferencesFixtureSource(references: Self.telegramReferences)
+        let collection = Self.collection(telegrams, blocks: [Self.blockType])
+        let items = try await Self.items(collection, source: source)
+        let html = CollectionItemHTMLRenderer(options: CollectionExportOptions(composing: collection))
+            .pageHTML(metadata: CollectionExportMetadata(name: collection.name, note: nil), items: items)
+        #expect(html.contains("<h2 class=\"generated-title\">Documents Cited, Not Included</h2>"))
+        let rows = try #require(Self.rows(ofBlock: Self.blockType, in: html), "no block lists what the telegrams cite")
+        try #require(rows.count == 6, "\(rows)")
+        // The pages the index left on 1943 vol. III, as the note cites them, and never a document of its choosing.
+        #expect(rows[0].indent == 0 && rows[0].text == "FRUS, 1943, vol. III, pp. 531, 532, 542 and 543.", "\(rows[0])")
+        #expect(rows[1].indent == 1 && rows[1].text == "FRUS, 1946, vol. VI, doc. 475.", "\(rows[1])")
+        // A cited document the collection does not hold keeps the full form (decision 238); a telegram, its short form.
+        #expect(rows[2].indent == 0 && rows[2].text.hasPrefix("Foreign Relations of the United States, 1946")
+                && rows[2].text.hasSuffix(", Document 463."), "\(rows[2])")
+        #expect(rows[3].indent == 1 && rows[3].text == "FRUS, 1946, vol. VI, doc. 470.", "\(rows[3])")
+        #expect(rows[4].indent == 0 && rows[4].text.hasSuffix(", Document 530."), "\(rows[4])")
+        #expect(rows[5].indent == 1 && rows[5].text == "FRUS, 1946, vol. VI, doc. 486.", "\(rows[5])")
+    }
+
+    @Test("A page several documents begin on: See also names the collection's document on it, with the page cited")
+    func seeAlsoByPage() async throws {
+        try await withResolutionDirectory { dir in
+            let store = try CitedPageFixtures.store(in: dir)
+            let source = try CitedReferencesFixtureSource(store: store)
+            // The collection holds d660, which begins on the page d669's note cites; the index stored d659.
+            let beside = try await Self.items(Self.collection([("frus1946v06", "d669"), ("frus1946v06", "d660")],
+                                                              seeAlso: true), source: source)
+            #expect(try #require(beside.documents.first { $0.documentId == "d669" }).relatedDocumentCitations
+                    == ["_FRUS_, 1946, vol. VI, doc. 660 (p. 931)."])
+            // The collection holds d659, the index's pick: the line says it was cited by its page.
+            let picked = try await Self.items(Self.collection([("frus1946v06", "d669"), ("frus1946v06", "d659")],
+                                                              seeAlso: true), source: source)
+            #expect(try #require(picked.documents.first { $0.documentId == "d669" }).relatedDocumentCitations
+                    == ["_FRUS_, 1946, vol. VI, doc. 659 (p. 931)."])
+        }
+    }
+}
+
+/// L51's page fixture: an index holding d669's reference to p. 931 of `frus1946v06` as the index at version 76 stores it,
+/// d659 by `first`, with the page rows of d658, d659 and d660 and their printed numbers (a full index at version 76,
+/// 2026-11-28).
+enum CitedPageFixtures {
+
+    /// A store over a fresh index in `directory`, its tables made by the kit's pipeline, holding the fixture's rows.
+    @MainActor
+    static func store(in directory: URL) throws -> CrossReferenceStore {
+        let dbURL = directory.appendingPathComponent("cited.sqlite")
+        let volumes = directory.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        let fts5 = try FTS5Store(databaseURL: dbURL)
+        _ = try IndexingPipeline(fts5Store: fts5, databaseURL: dbURL, volumesDirectory: volumes, concurrencyLimit: 1)
+        var db: OpaquePointer?
+        try #require(sqlite3_open_v2(dbURL.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK)
+        defer { sqlite3_close_v2(db) }
+        let statements = [
+            """
+            INSERT INTO cross_references (source_volume_id, source_document_id, target_volume_id, target_document_id,
+                                          is_broken, reference_type, context, cited_page_id, page_resolution)
+            VALUES ('frus1946v06', 'd669', NULL, 'd659', 0, 'footnote', 'Ante, p. 931.', 'pg_931', 'first')
+            """,
+        ] + [("d658", 930, 1), ("d658", 931, 0), ("d659", 931, 1), ("d660", 931, 1), ("d660", 932, 0), ("d660", 933, 0)]
+            .map { document, page, isStart in
+                """
+                INSERT INTO page_ranges (volume_id, document_id, section_id, page_number_type, page_number_int,
+                                         page_number_raw, is_start)
+                VALUES ('frus1946v06', '\(document)', '\(document)', 'arabic', \(page), '\(page)', \(isStart))
+                """
+            } + ["d658", "d659", "d660", "d669"].map { document in
+                """
+                INSERT INTO document_cache (volume_id, document_id, document_number, header, dateline, source_note,
+                                            body_text, subject_tag_ids, user_tag_ids, summary_text, note_text)
+                VALUES ('frus1946v06', '\(document)', '\(document.dropFirst())', 'Fixture', NULL, NULL, '', NULL, NULL,
+                        NULL, NULL)
+                """
+            }
+        for sql in statements {
+            try #require(sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK, "fixture: \(String(cString: sqlite3_errmsg(db)))")
+        }
+        return try CrossReferenceStore(databaseURL: dbURL, volumes: try crossReferenceTestCatalogue())
+    }
+}
+
+/// A data source for L51's suites: the catalogue's entries for the volumes cited, no index and no parse, and each
+/// document's references from a store, where it has one, or as given. It reads what the app's data source reads: the
+/// store's outbound edges.
+@MainActor
+final class CitedReferencesFixtureSource: CollectionContentDataSource {
+    let manifestEntries: [VolumeManifestEntry]
+    var indexingPipeline: IndexingPipeline? { nil }
+    var personMentionStore: PersonMentionStore? { nil }
+    var archivalIndexes: ArchivalIndexes { ArchivalIndexes() }
+    /// The store the references are read from, or `nil`.
+    let store: CrossReferenceStore?
+    /// The references by `"volumeId/documentId"`, where no store is given.
+    let references: [String: [(volumeId: String, documentId: String)]]
+
+    init(store: CrossReferenceStore? = nil, references: [String: [(volumeId: String, documentId: String)]] = [:]) throws {
+        manifestEntries = try testManifestEntries().filter { ["frus1946v06", "frus1943v03"].contains($0.volumeId) }
+        self.store = store
+        self.references = references
+    }
+
+    func documentAST(volumeId: String, documentId: String) async -> FRUSDocumentAST? { nil }
+
+    func crossReferenceTargets(volumeId: String, documentId: String) async -> [(volumeId: String, documentId: String)]? {
+        guard let store else { return references["\(volumeId)/\(documentId)"] ?? [] }
+        let edges = (try? await store.outboundEdges(forDocumentId: documentId, volumeId: volumeId)) ?? []
+        return edges.map { (volumeId: $0.targetVolumeId, documentId: $0.targetDocumentId) }
+    }
+
+    func highlights(volumeId: String, documentId: String) -> [DocumentHighlightExport] { [] }
+    func summary(id: UUID) -> GeneratedSummaryExport? { nil }
+    func headnoteSummaries(volumeId: String, documentId: String) -> [GeneratedSummaryExport] { [] }
+    func summary(volumeId: String, documentId: String, promptId: UUID) -> GeneratedSummaryExport? { nil }
+    func zoteroTags(volumeId: String, documentId: String) -> [String] { [] }
+    func userTags() -> [UserTagExport] { [] }
+    func tagAssignments() -> [DocumentTagAssignmentExport] { [] }
+    func smartDocumentRefs() async throws -> [SmartCollectionDocumentRef] { [] }
+    func prepareVolumesForExport(_ volumeIds: Set<String>) async {}
+    func fetchAbsentFigureImages(_ images: [FigureImageName]) async {}
+    func generateSummaries(for documents: [CollectionExportDocument], promptId: UUID,
+                           bodyTexts: [String: String]) async throws -> [String: GeneratedSummaryExport] { [:] }
 }
