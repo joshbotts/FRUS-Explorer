@@ -215,6 +215,9 @@ struct CollectionEntryInspector: View {
     @State private var highlightCount = 0
     /// The document's highlights as insertable rows (Authoring Phase 5).
     @State private var highlightChoices: [HighlightChoice] = []
+    /// What the document prints at the selected passages depth, as its export resolves it (L46); `nil` at another depth,
+    /// or until it is read.
+    @State private var passagesResolution: CollectionSelectedPassages.Resolution?
     /// Ids of highlights inserted as excerpts during this presentation — feedback only.
     @State private var insertedHighlightIds: Set<UUID> = []
     @State private var crossRefCount = 0
@@ -322,6 +325,15 @@ struct CollectionEntryInspector: View {
                 }
             }
             .task { await load() }
+            // L46: what the document prints at the selected passages depth, read as its export reads it.
+            .task(id: passagesSignature) {
+                if isAtPassagesDepth {
+                    passagesResolution = await CollectionSelectedPassages.resolution(of: entry, appState: appState,
+                                                                                     in: modelContext)
+                } else {
+                    passagesResolution = nil
+                }
+            }
             // L45: the pointed part's control, once the sections below the identity have loaded, so it stays where it is
             // brought. Centred, so the controls around it show what it belongs with. A turn of the main actor later,
             // so the sections the load has just drawn are rows the list holds when it scrolls.
@@ -493,7 +505,21 @@ struct CollectionEntryInspector: View {
             titleOverride: entry.titleOverride, dateLine: entry.dateLine, citation: resolvedCitation,
             indexedHeader: indexedHeader, indexedDateline: indexedDateline,
             volumeHeadingLeads: entry.collection?.opening == CollectionDocumentPlan.Opening.volumeHeading.rawValue,
-            textPrints: effectiveBodyDepth == .full)
+            textPrints: effectiveBodyDepth == .full
+                || (effectiveBodyDepth == .selectedPassages && passagesResolution?.printsHeadingOnly != true))
+    }
+
+    /// Whether this document prints the passages chosen from it (L46): its depth, its own or followed, is that one.
+    private var isAtPassagesDepth: Bool { !isHeading && effectiveBodyDepth == .selectedPassages }
+
+    /// The passages a collection file brought for this document, which its entry keeps (the owner's answer 8 for L46).
+    private var importedPassages: [CollectionSelectedPassages.Passage] {
+        CollectionSelectedPassages.importedPassages(inEntryText: entry.text) ?? []
+    }
+
+    /// Whether the file's passages print: the depth is the passages', and no highlight of the document is chosen.
+    private var importedPassagesPrint: Bool {
+        isAtPassagesDepth && !importedPassages.isEmpty && entry.selectedHighlightIds.isEmpty
     }
 
     /// The depth this document prints at: its own, else what it follows, else the full text.
@@ -658,7 +684,23 @@ struct CollectionEntryInspector: View {
                 }
             }
 
-            if !highlightChoices.isEmpty {
+            if isAtPassagesDepth {
+                // L46: the passages are the checked highlights, and *Highlights in body* is their colours alone (the owner's
+                // answer 6); with none checked the document prints its heading only (answer 3).
+                if !highlightChoices.isEmpty {
+                    Text(String(localized: "collection.inspector.highlight.passagesCaption",
+                                defaultValue: "At Selected passages, the checked passages are this document’s text, and the rest of it is left out. Unchecking every one prints its heading only. Highlights in body says whether the passages print in their colours."))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                if !importedPassages.isEmpty { importedPassagesRows }
+                if let sentence = CollectionSelectedPassages.sentence(passagesResolution) {
+                    Text(sentence)
+                        .font(.caption)
+                        .foregroundStyle((passagesResolution?.notFound ?? 0) > 0 ? Color.orange : Color.secondary)
+                        .accessibilityIdentifier("collection.inspector.passages.sentence")
+                }
+            } else if !highlightChoices.isEmpty {
                 Text(String(localized: "collection.inspector.highlight.selectionCaption",
                             defaultValue: "Checked passages are included when highlights apply to this document. Unselecting every passage turns highlights off for it."))
                     .font(.caption2)
@@ -685,6 +727,41 @@ struct CollectionEntryInspector: View {
                 } icon: { Image(systemName: "sparkles") }
             }
         }
+    }
+
+    /// The passages a collection file brought (L46; the owner's answer 8), each by its opening words: they print until a
+    /// highlight of the document is checked, and are kept after.
+    @ViewBuilder private var importedPassagesRows: some View {
+        Label {
+            Text(String(localized: "collection.inspector.passages.fromFile",
+                        defaultValue: "From the collection file"))
+                .font(.callout)
+        } icon: { Image(systemName: "doc.text") }
+        ForEach(Array(importedPassages.enumerated()), id: \.offset) { _, passage in
+            HStack(alignment: .top, spacing: 8) {
+                Circle()
+                    .fill(passage.color.swiftUIColor)
+                    .frame(width: 10, height: 10)
+                    .padding(.top, 5)
+                    .accessibilityHidden(true)
+                Text(passage.text)
+                    .font(.caption)
+                    .lineLimit(3)
+            }
+        }
+        Text(importedPassagesPrint
+             ? String(localized: "collection.inspector.passages.fromFile.prints",
+                      defaultValue: "These passages came with the collection file, and print until you check passages of your own above.")
+             : String(localized: "collection.inspector.passages.fromFile.kept",
+                      defaultValue: "These passages came with the collection file. They are kept, and print again if no passage of yours is checked."))
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+    }
+
+    /// What the document prints at the passages depth is read again when what it depends on changes (L46).
+    private var passagesSignature: [String] {
+        [effectiveBodyDepth.rawValue, entry.selectedHighlightIds.map(\.uuidString).joined(separator: ","),
+         entry.text ?? "", String(highlightChoices.count)]
     }
 
     // MARK: - What a choice follows (L44)
@@ -835,9 +912,12 @@ struct CollectionEntryInspector: View {
     // MARK: - Per-highlight selection (A8)
 
     /// Whether a highlight is included when highlights apply: an empty
-    /// `selectedHighlightIds` means **all** (the pre-override behavior).
+    /// `selectedHighlightIds` means **all** (the pre-override behavior). At the selected passages depth (L46) an entry that
+    /// keeps a collection file's passages prints those while it chooses none (the owner's answer 8), so no highlight of its
+    /// reads checked then; and ``CollectionSelectedPassages/noneChosen`` is no highlight's.
     private func highlightIncluded(_ id: UUID) -> Bool {
-        entry.selectedHighlightIds.isEmpty || entry.selectedHighlightIds.contains(id)
+        if entry.selectedHighlightIds.isEmpty { return !importedPassagesPrint }
+        return entry.selectedHighlightIds.contains(id)
     }
 
     /// Writes one highlight's inclusion, keeping the canonical A8 forms: a selection of
@@ -845,9 +925,32 @@ struct CollectionEntryInspector: View {
     /// flowing in automatically), and unselecting the last passage turns the entry's
     /// highlight override off — the empty set cannot mean "none", so "none" is
     /// expressed as `applyHighlightsOverride = false` (the row caption says so).
+    ///
+    /// **At the selected passages depth** (L46) the switch says only whether the passages print in their colours (the
+    /// owner's answer 6), so "none" is ``CollectionSelectedPassages/noneChosen``, and the document prints its heading only
+    /// (answer 3). A selection of every highlight stays explicit where the entry keeps a file's passages, since the empty
+    /// set prints those (answer 8).
     private func setHighlightIncluded(_ id: UUID, _ include: Bool) {
         let allIds = highlightChoices.map(\.id)
-        var selected = entry.selectedHighlightIds.isEmpty ? allIds : entry.selectedHighlightIds
+        let current = entry.selectedHighlightIds.isEmpty
+            ? (importedPassagesPrint ? [] : allIds)
+            : entry.selectedHighlightIds
+        var selected = current.filter { $0 != CollectionSelectedPassages.noneChosen }
+        if isAtPassagesDepth {
+            if include {
+                if !selected.contains(id) { selected.append(id) }
+            } else {
+                selected.removeAll { $0 == id }
+            }
+            if selected.isEmpty {
+                entry.selectedHighlightIds = [CollectionSelectedPassages.noneChosen]
+            } else if Set(selected).isSuperset(of: allIds), importedPassages.isEmpty {
+                entry.selectedHighlightIds = []
+            } else {
+                entry.selectedHighlightIds = selected
+            }
+            return
+        }
         if include {
             if !selected.contains(id) { selected.append(id) }
         } else {

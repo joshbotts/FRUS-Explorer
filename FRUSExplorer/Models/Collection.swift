@@ -314,6 +314,9 @@ import SwiftData
         case .index:
             lead = String(localized: "collection.export.summary.lead.index",
                           defaultValue: "Exports a citation-only index")
+        case .selectedPassages:
+            lead = String(localized: "collection.export.summary.lead.passages",
+                          defaultValue: "Exports the passages chosen from each document")
         }
         var included: [String] = []
         if defaultIncludeHeadnote {

@@ -529,11 +529,12 @@ public struct CollectionContentAssembly {
     }
 
     /// The figure images `items` print, each once, in reading order: those in the render model
-    /// of each document resolved at `.full` body depth (#1516).
+    /// of each document resolved at `.full` body depth (#1516), and at the selected passages depth those in its cut,
+    /// the passages', alone (L46).
     public nonisolated static func printedFigureImages(in items: [CollectionExportItem]) -> [FigureImageName] {
         var seen = Set<FigureImageName>()
         return items.documents
-            .filter { $0.bodyDepth == .full }
+            .filter { $0.bodyDepth.printsText }
             .flatMap { $0.renderModel?.figureImages ?? [] }
             .filter { seen.insert($0).inserted }
     }
@@ -742,12 +743,73 @@ public struct CollectionContentAssembly {
     }
 
     /// The Note on the Text's reading of `entries` (L58; the third review's J18), with this assembly's store answering
-    /// who wrote each headnote that prints (`headnoteText`): see ``noteOnTheText(over:collection:options:headnote:)``.
-    func noteOnTheText(over entries: [Entry], options: CollectionExportOptions) -> CollectionNoteOnTheText {
-        Self.noteOnTheText(over: entries, collection: collection, options: options) { ref, promptId in
+    /// who wrote each headnote that prints (`headnoteText`), and `passages` what each document at the selected passages
+    /// depth prints (L46; ``passageResolutions(over:renderModels:bodyTexts:)``): see
+    /// ``noteOnTheText(over:collection:options:headnote:passages:)``.
+    func noteOnTheText(over entries: [Entry], options: CollectionExportOptions,
+                       passages: [String: CollectionSelectedPassages.Resolution] = [:]) -> CollectionNoteOnTheText {
+        Self.noteOnTheText(over: entries, collection: collection, options: options, headnote: { ref, promptId in
             headnoteText(volumeId: ref.volumeId, documentId: ref.documentId,
                          summaryId: ref.headnoteSummaryId, preferredPromptId: promptId)
                 .map { headnoteWriter($0.authorship, storedName: $0.writerName) }
+        }, passages: { passages[Self.passageKey($0)] })
+    }
+
+    /// The key a document entry's resolution at the selected passages depth is kept by: its place and its document, since
+    /// one document entered twice can choose its passages twice.
+    nonisolated static func passageKey(_ entry: Entry) -> String {
+        "\(entry.sortOrder)/\(entry.volumeId)/\(entry.documentId)"
+    }
+
+    /// What each document entry of `entries` at the selected passages depth prints (L46), keyed by ``passageKey(_:)``: for
+    /// the Note on the Text, which reads the whole collection. A document the batch loaded is read from its model; one it
+    /// did not, past a preview's cap, is parsed here, as the export parses it, so that the preview's Note is the export's.
+    /// Only a collection with a Note's row asks, and only documents at this depth are read.
+    ///
+    /// - Parameters:
+    ///   - entries: The entries the Note reads.
+    ///   - renderModels: The batch's models, keyed `"volumeId/documentId"`.
+    ///   - bodyTexts: The batch's indexed texts, keyed the same way.
+    /// - Returns: Each such entry's resolution.
+    private func passageResolutions(over entries: [Entry], renderModels: [String: FRUSDocumentRenderModel],
+                                    bodyTexts: [String: String]) async -> [String: CollectionSelectedPassages.Resolution] {
+        var resolutions: [String: CollectionSelectedPassages.Resolution] = [:]
+        for ref in Self.entries(atDepth: .selectedPassages, in: entries, collection: collection) {
+            if Task.isCancelled { break }
+            let key = "\(ref.volumeId)/\(ref.documentId)"
+            var model = renderModels[key]
+            if model == nil, let ast = await source.documentAST(volumeId: ref.volumeId, documentId: ref.documentId) {
+                var converter = ASTToRenderNodeConverter(volumeId: ref.volumeId)
+                model = converter.convert(ast)
+            }
+            var body = bodyTexts[key]
+            if body == nil, let pipeline = source.indexingPipeline {
+                body = try? await pipeline.fetchDocumentBodyText(volumeId: ref.volumeId, documentId: ref.documentId)
+            }
+            resolutions[Self.passageKey(ref)] = CollectionSelectedPassages.resolve(
+                highlights: source.highlights(volumeId: ref.volumeId, documentId: ref.documentId),
+                selectedHighlightIds: ref.selectedHighlightIds, imported: ref.importedPassages,
+                model: model, bodyText: body).resolution
+        }
+        return resolutions
+    }
+
+    /// The document entries of `entries` whose depth, through the cascade (`sectionOverrides`), is `depth`, in order.
+    nonisolated static func entries(atDepth depth: CollectionBodyDepth, in entries: [Entry],
+                                    collection: CollectionExport) -> [Entry] {
+        let ordered = entries.sorted { $0.sortOrder < $1.sortOrder }
+        let structuralRefs = ordered.map {
+            CollectionOutline.StructuralRef(isHeading: $0.kind == .heading, level: $0.level,
+                                            bodyDepthOverride: $0.bodyDepthOverride)
+        }
+        let sections = sectionOverrides(ordered: ordered, structuralRefs: structuralRefs)
+        let defaultDepth = collection.defaultBodyDepth ?? CollectionBodyDepth.full.rawValue
+        return ordered.indices.compactMap { i in
+            let ref = ordered[i]
+            guard ref.kind == .document, !ref.volumeId.isEmpty, !ref.documentId.isEmpty,
+                  CollectionBodyDepth.resolve(entryOverride: ref.bodyDepthOverride, sectionOverride: sections[i].bodyDepth,
+                                              collectionDefault: defaultDepth) == depth else { return nil }
+            return ref
         }
     }
 
@@ -764,10 +826,14 @@ public struct CollectionContentAssembly {
     ///   - options: The collection's options.
     ///   - headnote: Who wrote the headnote a document entry prints, under the prompt preferred for it (its own, its
     ///     section's, else the collection's); `nil` where none is stored. Asked only for a document whose headnote is on.
+    ///   - passages: What a document entry at the selected passages depth prints (L46): how many of its passages print
+    ///     and how many were not found; `nil` where the host has not read it, and the Note then names the document as one
+    ///     given in selected passages and says nothing of what it leaves out. Asked only for a document at that depth.
     /// - Returns: The Note's reading.
     public static func noteOnTheText(
         over entries: [Entry], collection: CollectionExport, options: CollectionExportOptions,
-        headnote: (_ entry: Entry, _ preferredPromptId: UUID?) -> CollectionHeadnoteWriter?
+        headnote: (_ entry: Entry, _ preferredPromptId: UUID?) -> CollectionHeadnoteWriter?,
+        passages: (_ entry: Entry) -> CollectionSelectedPassages.Resolution? = { _ in nil }
     ) -> CollectionNoteOnTheText {
         let ordered = entries.sorted { $0.sortOrder < $1.sortOrder }
         let structuralRefs = ordered.map {
@@ -792,18 +858,20 @@ public struct CollectionContentAssembly {
                 let headnoteOn = ref.includeHeadnote ?? section.includeHeadnote ?? options.includeHeadnoteDefault
                 let promptId = ref.summaryPromptIdOverride ?? section.summaryPromptId ?? options.summaryPromptId
                 let writer = headnoteOn ? headnote(ref, promptId) : nil
+                let depth = CollectionBodyDepth.resolve(entryOverride: ref.bodyDepthOverride,
+                                                        sectionOverride: section.bodyDepth,
+                                                        collectionDefault: defaultDepth)
                 documents.append(CollectionNoteOnTheText.Document(
                     number: documents.count + 1,
                     hasTitle: !title.isEmpty,
                     hasDateLine: !dateLine.isEmpty,
-                    bodyDepth: CollectionBodyDepth.resolve(entryOverride: ref.bodyDepthOverride,
-                                                           sectionOverride: section.bodyDepth,
-                                                           collectionDefault: defaultDepth),
+                    bodyDepth: depth,
                     includesFootnotes: ref.includeFootnotesOverride ?? section.includeFootnotes
                         ?? options.includeFootnotes,
                     includesSourceNote: ref.includeSourceNoteOverride ?? section.includeSourceNote
                         ?? options.includeSourceNote,
-                    headnote: writer))
+                    headnote: writer,
+                    passages: depth == .selectedPassages ? passages(ref) : nil))
             case .heading, .prose, .generated, .unrecognized:
                 break
             }
@@ -932,6 +1000,10 @@ public struct CollectionContentAssembly {
         /// A heading's headnote default for its section (L43; J24; `nil` = follow the enclosing section, else the
         /// collection). Read on headings only.
         public let headnoteDefault: Bool?
+        /// The passages a collection file brought for this document (L46; the owner's answer 8), which its entry keeps in
+        /// `text` (`CollectionSelectedPassages.importedPassages(inEntryText:)`); `nil` where it keeps none, and on every
+        /// kind but a document.
+        public let importedPassages: [CollectionSelectedPassages.Passage]?
         /// How research-note texts are resolved for this entry.
         let noteResolution: NoteResolution
 
@@ -966,6 +1038,8 @@ public struct CollectionContentAssembly {
             includeRelatedDocuments = entry.includeRelatedDocuments
             dateLine = kind == .document ? entry.dateLine : nil
             headnoteDefault = kind == .heading ? entry.headnoteDefault : nil
+            importedPassages = kind == .document
+                ? CollectionSelectedPassages.importedPassages(inEntryText: entry.text) : nil
             noteResolution = .entrySelection(selectedNoteIds: entry.selectedNoteIds,
                                              legacyNoteId: entry.researchNoteId)
         }
@@ -996,6 +1070,7 @@ public struct CollectionContentAssembly {
             includeRelatedDocuments = nil
             dateLine = nil
             headnoteDefault = nil
+            importedPassages = nil
             noteResolution = .allDocumentNotes
         }
 
@@ -1184,12 +1259,17 @@ public struct CollectionContentAssembly {
         let citationHeadings = options.citationStyle == .historyAtState ? [:]
             : ((try? await source.indexingPipeline?.documentHeadingsByKey(citable)) ?? [:])
 
-        // L58: the Note on the Text, read once for the batch over the whole collection, where it has a row.
-        let note = hasNoteOnTheText
-            ? noteOnTheText(over: noteEntries ?? collection.entries.map { Entry($0, proseParagraphs: nil) },
-                            options: options)
+        // L58: the Note on the Text, read once for the batch over the whole collection, where it has a row; with what each
+        // document at the selected passages depth prints (L46), read over the same entries.
+        let note: CollectionGeneratedBlock?
+        if hasNoteOnTheText {
+            let all = noteEntries ?? collection.entries.map { Entry($0, proseParagraphs: nil) }
+            let passages = await passageResolutions(over: all, renderModels: renderModels, bodyTexts: bodyTexts)
+            note = noteOnTheText(over: all, options: options, passages: passages)
                 .block(title: CollectionGeneratedBlockType.noteOnTheText.displayName)
-            : nil
+        } else {
+            note = nil
+        }
         // L52: what each document prints, read over the same entries, where a row of *Abbreviations & Terms* reads it.
         let printedParts = hasAbbreviations
             ? Self.printedParts(over: noteEntries ?? collection.entries.map { Entry($0, proseParagraphs: nil) },
@@ -1273,7 +1353,8 @@ public struct CollectionContentAssembly {
         let manifestEntry = batch.manifestMap[ref.volumeId]
         let volMeta = manifestEntry.map { FRUSVolumeMetadata($0) }
         let key = "\(ref.volumeId)/\(ref.documentId)"
-        let renderModel = batch.renderModels[key]
+        // At the selected passages depth this becomes the cut (L46), below.
+        var renderModel = batch.renderModels[key]
 
         // The one reading of the heading and the dateline (L34), from the document's parse: the heading
         // as the volume prints it, its calls left out (#1992) and through an editorial note's wrapper
@@ -1358,8 +1439,30 @@ public struct CollectionContentAssembly {
         // Highlights (when highlights apply here and body is full). The entry's
         // selectedHighlightIds filter the set (A8): empty means all. A highlight's colour reads
         // its stored tag as `DocumentHighlight.color` does: yellow for a tag this build does not know.
+        // At the selected passages depth (L46) the passages are the highlights chosen, else the file's, else all of them;
+        // the document prints the cut of its model to them, and *Highlights in body* says only whether they are drawn in
+        // their colours (the owner's answer 6). Where none prints, the document prints its heading only (answer 3).
         let resolvedHighlights: [ExportHighlight]
-        if (highlightsOverride ?? batch.options.applyHighlights) && effectiveDepth == .full {
+        var passages: CollectionSelectedPassages.Resolution? = nil
+        if effectiveDepth == .selectedPassages {
+            let (resolution, printed) = CollectionSelectedPassages.resolve(
+                highlights: source.highlights(volumeId: ref.volumeId, documentId: ref.documentId),
+                selectedHighlightIds: ref.selectedHighlightIds, imported: ref.importedPassages,
+                model: renderModel, bodyText: batch.bodyTexts[key])
+            passages = resolution
+            if let model = renderModel, !printed.isEmpty {
+                let cut = CollectionSelectedPassages.cut(model, passages: printed.map { $0.range })
+                renderModel = cut.model
+                resolvedHighlights = (highlightsOverride ?? batch.options.applyHighlights)
+                    ? cut.highlights(printed.map {
+                        ExportHighlight(startOffset: $0.range.lowerBound, endOffset: $0.range.upperBound, color: $0.color)
+                    })
+                    : []
+            } else {
+                renderModel = nil
+                resolvedHighlights = []
+            }
+        } else if (highlightsOverride ?? batch.options.applyHighlights) && effectiveDepth == .full {
             resolvedHighlights = source.highlights(volumeId: ref.volumeId, documentId: ref.documentId)
                 .filter { ref.selectedHighlightIds.isEmpty
                     || ref.selectedHighlightIds.contains($0.id) }
@@ -1474,7 +1577,8 @@ public struct CollectionContentAssembly {
             includeFootnotesOverride: footnotesOverride,
             summaryPromptIdOverride: promptOverride,
             relatedDocumentCitations: relatedCitations,
-            zoteroItem: zoteroItem
+            zoteroItem: zoteroItem,
+            passages: passages
         ))
     }
 

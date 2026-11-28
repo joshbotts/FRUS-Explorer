@@ -711,6 +711,8 @@ enum CollectionTemplateWords {
 ///          asks Apple Intelligence, stays in the app (`CollectionExporter+App.swift`)
 ///   1.2 — 2026-10-27 (FRUS Explorer Light, S18b): `available(summariesAvailable:)`, the rule `available`
 ///          reads, with whether summaries can be had passed in
+///   1.3 — L46: `selectedPassages`, the fourth depth, offered at every scope and whether or not summaries can be had;
+///          `printsText`, the two depths that print the document's text
 public enum CollectionBodyDepth: String, CaseIterable, Identifiable, Sendable {
     /// Full document body — current default. Respects the document as written.
     case full
@@ -721,6 +723,11 @@ public enum CollectionBodyDepth: String, CaseIterable, Identifiable, Sendable {
     /// No body text — citation, date, and research notes only. Produces a compact
     /// reference list or briefing outline.
     case index
+    /// The passages chosen from the document, under its heading and dateline, with *Left out of this collection.* where
+    /// its text is left out (L46; the Collections design's §8.1, candidate 1): `CollectionSelectedPassages`. A document
+    /// with no passage prints its heading only, as at `.index`. 1.0 (1861) reads the value as `.full`, as it reads any it
+    /// does not know (`resolve`), so a collection set to it prints every word there.
+    case selectedPassages
 
     public var id: String { rawValue }
 
@@ -732,11 +739,13 @@ public enum CollectionBodyDepth: String, CaseIterable, Identifiable, Sendable {
                                          defaultValue: "Summary only")
         case .index:       return String(localized: "export.bodyDepth.index",
                                          defaultValue: "Index / outline")
+        case .selectedPassages: return String(localized: "export.bodyDepth.selectedPassages",
+                                              defaultValue: "Selected passages")
         }
     }
 
     /// A short label for the compact override chip on a document row (Composer redesign 3):
-    /// "Full" / "Summary" / "Index" — briefer than `displayName`, which labels full controls.
+    /// "Full" / "Summary" / "Index" / "Passages" — briefer than `displayName`, which labels full controls.
     public var chipLabel: String {
         switch self {
         case .full:        return String(localized: "collection.entry.chip.bodyDepth.full",
@@ -745,8 +754,14 @@ public enum CollectionBodyDepth: String, CaseIterable, Identifiable, Sendable {
                                          defaultValue: "Summary")
         case .index:       return String(localized: "collection.entry.chip.bodyDepth.index",
                                          defaultValue: "Index")
+        case .selectedPassages: return String(localized: "collection.entry.chip.bodyDepth.selectedPassages",
+                                              defaultValue: "Passages")
         }
     }
+
+    /// Whether the document's text prints at this depth, all of it or the passages chosen from it, so that its body,
+    /// its footnotes and its highlights are the plan's to draw: `.full` and `.selectedPassages`.
+    public var printsText: Bool { self == .full || self == .selectedPassages }
 
     /// A document's effective body depth (Phase 3c cascade, most specific wins): the entry's
     /// own override → the section override (the nearest preceding heading's) → the collection
@@ -1428,6 +1443,8 @@ public struct CollectionWording: Sendable, Equatable {
 ///          on the Text counts by
 ///   1.13 — L49: `shortCitation`, the short form a contents row names the document by (`FRUSShortCitation`), where
 ///          the row printed the full citation
+///   1.14 — L46: `passages`, what a document at the selected passages depth prints and leaves out, which the Note on
+///          the Text says; its `renderModel` is then the cut (`CollectionSelectedPassages.cut(_:passages:)`)
 public struct CollectionExportDocument: Sendable {
     /// The FRUS document identifier (e.g. `"d1"`).
     public let documentId: String
@@ -1534,6 +1551,11 @@ public struct CollectionExportDocument: Sendable {
     /// Pre-built Zotero JSON item for `.zoteroJSON` export. `nil` if volume
     /// metadata was unavailable when this document was resolved.
     public let zoteroItem: ZoteroJSONExporter.Item?
+    /// What the document prints at the selected passages depth (L46): how many passages it offered and printed, how many
+    /// were not found in its text, and where they came from (`CollectionSelectedPassages.Resolution`). `nil` at every
+    /// other depth. Where it prints a passage, `renderModel` is the cut and `highlights` are placed in the cut's text;
+    /// where it prints none, `renderModel` is `nil` and the document prints its heading only (the owner's answer 3).
+    public let passages: CollectionSelectedPassages.Resolution?
 
     /// Backward-compatible single-note accessor.
     public var noteText: String? { noteTexts.first }
@@ -1604,7 +1626,8 @@ public struct CollectionExportDocument: Sendable {
         includeFootnotesOverride: Bool? = nil,
         summaryPromptIdOverride: UUID? = nil,
         relatedDocumentCitations: [String] = [],
-        zoteroItem: ZoteroJSONExporter.Item? = nil
+        zoteroItem: ZoteroJSONExporter.Item? = nil,
+        passages: CollectionSelectedPassages.Resolution? = nil
     ) {
         self.documentId = documentId
         self.volumeId = volumeId
@@ -1644,6 +1667,7 @@ public struct CollectionExportDocument: Sendable {
         self.summaryPromptIdOverride = summaryPromptIdOverride
         self.relatedDocumentCitations = relatedDocumentCitations
         self.zoteroItem = zoteroItem
+        self.passages = passages
     }
 
     /// Returns a copy of this document with `summaryText` set, written in `format` — used after
@@ -1666,7 +1690,8 @@ public struct CollectionExportDocument: Sendable {
             includeFootnotesOverride: includeFootnotesOverride,
             summaryPromptIdOverride: summaryPromptIdOverride,
             relatedDocumentCitations: relatedDocumentCitations,
-            zoteroItem: zoteroItem)
+            zoteroItem: zoteroItem,
+            passages: passages)
     }
 }
 

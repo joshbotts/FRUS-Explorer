@@ -85,6 +85,12 @@ import Foundation
 ///   2.8 — L48 (still formatVersion 2, floor stays 1): the page's two choices a collection keeps, as optional keys
 ///          written only where set — `documentBreak` (`newPage`, `runOn`) and `pageNumbersInWord`. The paper size is the
 ///          device's and never travels: a recipient prints on their own. 1.0 drops both keys and prints as it did
+///   2.9 — L46 (still formatVersion 2, floor stays 1): a document's `passages`, written where it prints in selected
+///          passages: each passage as its text, with the offsets, the rendering version and the colour of the highlight it
+///          came from (`CollectionSelectedPassages.Passage`), since highlights do not travel. An import keeps them on the
+///          entry, which prints them until the recipient chooses highlights (the owner's answer 8). The depth itself is a
+///          new value of `bodyDepthOverride` and `defaultBodyDepth`, strings 1.0 reads, so no key changes type: 1.0 drops
+///          `passages` and prints the document whole, as it reads any depth it does not know
 public struct FRUSCollectionFile: Codable, Sendable, Equatable {
 
     /// Format discriminator; always `NativeCollectionSerializer.formatIdentifier`. Checked on
@@ -322,7 +328,7 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
     /// `prose` uses `text` and optional `richText` (RTF); `excerpt` uses `text` (the
     /// frozen passage) + `documentId`/`volumeId` (provenance) + the `excerpt*` anchors;
     /// `generated` uses only `generatedBlockType`. L58 adds a document's `dateLine` and `headnote` and a heading's
-    /// `headnoteDefault`.
+    /// `headnoteDefault`; L46 a document's `passages`.
     public struct Entry: Codable, Sendable, Equatable {
         /// `CollectionEntryKind` raw value (`"document"` / `"heading"` / `"prose"` /
         /// `"excerpt"` / `"generated"`).
@@ -371,6 +377,12 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
         /// review's J24; heading entries only): `true` or `false`, written where it is set. A heading's own
         /// `includeHeadnote` is never written, and never read as its section's default.
         public var headnoteDefault: Bool?
+        /// The passages this document prints from (L46; document entries only), written where its depth is selected
+        /// passages: the highlights chosen for it, else those an earlier file brought, else all of its highlights, each as
+        /// its words with where they were (`CollectionSelectedPassages.Passage`). **Never a highlight's id.** An import
+        /// keeps them on the entry (`CollectionSelectedPassages.entryText(keeping:)`), and each is found in the
+        /// recipient's text and put to the excerpt check before it prints.
+        public var passages: [CollectionSelectedPassages.Passage]?
         /// Excerpt anchor: UTF-16 start offset in the source document's flat
         /// text (excerpt entries only; v2 optional key). Anchors travel so precision
         /// rendering (A9) stays possible on the recipient's device; the frozen `text`
@@ -427,7 +439,8 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
                     includeSourceNoteOverride: Bool? = nil, includeFootnotesOverride: Bool? = nil,
                     summaryPromptIdOverride: UUID? = nil, includeRelatedDocuments: Bool? = nil,
                     generatedBlockType: String? = nil, notes: [String]? = nil, headnote: Headnote? = nil,
-                    dateLine: String? = nil, headnoteDefault: Bool? = nil) {
+                    dateLine: String? = nil, headnoteDefault: Bool? = nil,
+                    passages: [CollectionSelectedPassages.Passage]? = nil) {
             self.kind = kind
             self.documentId = documentId
             self.volumeId = volumeId
@@ -453,6 +466,7 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
             self.headnote = headnote
             self.dateLine = dateLine
             self.headnoteDefault = headnoteDefault
+            self.passages = passages
         }
     }
 }
@@ -563,6 +577,9 @@ public enum NativeCollectionError: Error, LocalizedError {
 ///   1.14 — L48: `makeFile` writes the page's two choices a collection keeps, `documentBreak` and
 ///          `pageNumbersInWord`, each where it is set, and `importedValues` reads them. Still format version 2 with
 ///          floor 1
+///   1.15 — L46: `makeFile` writes the passages a document prints from where its depth is selected passages
+///          (`resolvePassages`, by the depth's cascade), and `importedValues` keeps them on the entry's `text`. Still
+///          format version 2 with floor 1
 public enum NativeCollectionSerializer {
 
     /// The `FRUSCollectionFile.format` discriminator.
@@ -641,12 +658,19 @@ public enum NativeCollectionSerializer {
     ///     summary, else its newest stored summary under `preferredPromptId` (its prompt, its section's, else the
     ///     collection's), else its newest; `nil` where none is stored. Invoked once for each document entry whose
     ///     headnote is on, in order. The default supplies none, as a host without a store has none.
+    ///   - resolvePassages: Supplies the passages a document entry prints from (L46), as the export chooses them
+    ///     (`CollectionSelectedPassages.candidates(highlights:selectedHighlightIds:imported:)`). Invoked once for each
+    ///     document entry whose depth is selected passages, by the cascade the assembly resolves it by, in order. The
+    ///     default supplies those an earlier file brought, which the entry keeps, as a host without highlights has no other.
     public static func makeFile(
         from collection: CollectionExport,
         includeNotes: Bool,
         resolveNoteTexts: (CollectionEntryExport) -> [String],
         resolveHeadnote: (_ entry: CollectionEntryExport, _ preferredPromptId: UUID?)
-            -> FRUSCollectionFile.Headnote? = { _, _ in nil }
+            -> FRUSCollectionFile.Headnote? = { _, _ in nil },
+        resolvePassages: (CollectionEntryExport) -> [CollectionSelectedPassages.Passage] = {
+            CollectionSelectedPassages.importedPassages(inEntryText: $0.text) ?? []
+        }
     ) -> FRUSCollectionFile {
         let composition = FRUSCollectionFile.Composition(
             defaultBodyDepth: collection.defaultBodyDepth ?? CollectionBodyDepth.full.rawValue,
@@ -684,6 +708,10 @@ public enum NativeCollectionSerializer {
         let sectionPrompts = CollectionOutline.sectionOverrideValues(
             refs, headingValues: sorted.map { $0.entryKind == .heading ? $0.summaryPromptIdOverride : nil })
         let collectionHeadnotes = collection.defaultIncludeHeadnote ?? false
+        // L46: a document's passages travel where it prints in them, by the depth's cascade: its own, its section's,
+        // else the collection's.
+        let sectionDepths = CollectionOutline.sectionBodyDepthOverrides(refs)
+        let collectionDepth = collection.defaultBodyDepth ?? CollectionBodyDepth.full.rawValue
         let entries: [FRUSCollectionFile.Entry] = sorted.indices
             .compactMap { index in
                 let entry = sorted[index], depth = depths[index]
@@ -698,6 +726,10 @@ public enum NativeCollectionSerializer {
                         ? resolveHeadnote(entry, entry.summaryPromptIdOverride ?? sectionPrompts[index]
                                             ?? collection.summaryPromptId)
                         : nil
+                    let inPassages = CollectionBodyDepth.resolve(entryOverride: entry.bodyDepthOverride,
+                                                                 sectionOverride: sectionDepths[index],
+                                                                 collectionDefault: collectionDepth) == .selectedPassages
+                    let passages = inPassages ? resolvePassages(entry) : []
                     return FRUSCollectionFile.Entry(
                         kind: CollectionEntryKind.document.rawValue,
                         documentId: entry.documentId,
@@ -726,7 +758,9 @@ public enum NativeCollectionSerializer {
                         // L58: the headnote the document prints, as its text with its writer (decision 166).
                         headnote: headnote,
                         // L58: the compiler's date line, written where it is set, as the title is.
-                        dateLine: entry.dateLine.flatMap { $0.isEmpty ? nil : $0 }
+                        dateLine: entry.dateLine.flatMap { $0.isEmpty ? nil : $0 },
+                        // L46: the passages the document prints from, as their text, where it prints in them.
+                        passages: passages.isEmpty ? nil : passages
                     )
                 case .heading:
                     return FRUSCollectionFile.Entry(
@@ -845,6 +879,8 @@ public enum NativeCollectionSerializer {
                     || $0.summaryPromptIdOverride != nil
                     || $0.includeRelatedDocuments != nil
             }
+            // L46: a document's passages.
+            || entries.contains { $0.passages != nil }
             // L58: a collection's own facts, a document's date line and a section's headnote default.
             || citationStyle != nil
             || opening != nil
@@ -904,6 +940,10 @@ public enum NativeCollectionSerializer {
     /// stamps them), no `projectIds` (device-local), no saved search or summary prompt, and entry order
     /// normalized to the file's positions. Inline notes are recreated as new research notes and linked via
     /// `selectedNoteIds`.
+    ///
+    /// **The passages a document's entry carries are kept on the new entry** (L46; the owner's answer 8): its `text`,
+    /// which a document entry leaves empty by rule, holds them (`CollectionSelectedPassages.entryText(keeping:)`), and they
+    /// print until the recipient chooses highlights for the document.
     ///
     /// **A headnote the file carries as its text becomes a draft of the import's own** (L58; decision 166; #1999),
     /// with its text, format and authorship, which the entry's `headnoteSummaryId` names: every import makes its own,
@@ -969,7 +1009,9 @@ public enum NativeCollectionSerializer {
                 // or future-writer file) degrades to the nearest valid depth, never
                 // corrupts. Non-heading levels are ignored (tolerant reader).
                 level: kind == .heading ? min(max(dto.level ?? 1, 1), CollectionOutline.maxLevel) : 1,
-                text: dto.text,
+                // L46: a document entry keeps in its `text` the passages the file brought (the owner's answer 8), the
+                // field every entry has, which a document's leaves empty by rule; nothing else of a document's is text.
+                text: isDocument ? CollectionSelectedPassages.entryText(keeping: dto.passages ?? []) : dto.text,
                 richText: dto.richText,
                 // Phase 5 excerpt anchors (content + provenance travel on the shared
                 // fields above; anchors keep precision rendering possible per A9).

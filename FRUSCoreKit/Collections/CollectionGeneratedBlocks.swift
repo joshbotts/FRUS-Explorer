@@ -1319,8 +1319,9 @@ public enum CollectionGeneratedBlocks {
 /// It says, each where it applies:
 /// - that titles, and the date lines under them, are the compiler's, and that under each the words *As published:*
 ///   introduce the heading as the volume prints it;
-/// - what is left out: a document given as a summary or by its citation in place of its text, footnotes (their numbers
-///   remain in the text) and archival source notes;
+/// - what is left out: a document given as a summary or by its citation in place of its text, a document given in selected
+///   passages and the sign that marks its omissions, one with no passage to print, a passage whose words its text no
+///   longer holds (L46), footnotes (their numbers remain in the text) and archival source notes;
 /// - who wrote the headnotes, by the names they carry (``CollectionHeadnoteWriter``);
 /// - that the quoted passages are excerpts, and how the app checks them;
 /// - which of the app's labels the compiler reworded (``CollectionWording/rewordedLabels``).
@@ -1332,6 +1333,8 @@ public enum CollectionGeneratedBlocks {
 /// Version history:
 ///   1.0 — L58: initial implementation
 ///   1.1 — L51: ``joined(_:)`` is internal, so *Documents Cited, Not Included* writes its lists as the Note does
+///   1.2 — L46: the selected passages depth: the documents given in passages and the sign, those with no passage to
+///          print, and the passages left out because their words are not found (``Document/passages``)
 public struct CollectionNoteOnTheText: Sendable, Equatable {
 
     /// One document as the Note reads it: what the collection prints of it, through the cascade.
@@ -1350,11 +1353,14 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
         public var includesSourceNote: Bool
         /// Who wrote the headnote it prints, or `nil` where it prints none.
         public var headnote: CollectionHeadnoteWriter?
+        /// At the selected passages depth, what it prints (L46): how many of its passages print and how many were not
+        /// found; `nil` at another depth, or where the host has not read it.
+        public var passages: CollectionSelectedPassages.Resolution?
 
         /// Creates a document's reading.
         public init(number: Int, hasTitle: Bool = false, hasDateLine: Bool = false, bodyDepth: CollectionBodyDepth = .full,
                     includesFootnotes: Bool = true, includesSourceNote: Bool = true,
-                    headnote: CollectionHeadnoteWriter? = nil) {
+                    headnote: CollectionHeadnoteWriter? = nil, passages: CollectionSelectedPassages.Resolution? = nil) {
             self.number = number
             self.hasTitle = hasTitle
             self.hasDateLine = hasTitle && hasDateLine
@@ -1362,14 +1368,22 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
             self.includesFootnotes = includesFootnotes
             self.includesSourceNote = includesSourceNote
             self.headnote = headnote
+            self.passages = bodyDepth == .selectedPassages ? passages : nil
         }
 
+        /// Whether it prints its text: all of it, or passages of it (L46).
+        var printsText: Bool { bodyDepth == .full || (bodyDepth == .selectedPassages && !printsHeadingOnly) }
+
+        /// Whether it is at the selected passages depth with no passage to print, so that it prints its heading only (the
+        /// owner's answer 3 for L46).
+        var printsHeadingOnly: Bool { bodyDepth == .selectedPassages && passages?.printsHeadingOnly == true }
+
         /// Whether its footnotes are left out: its text prints and its footnotes do not.
-        var leavesOutFootnotes: Bool { bodyDepth == .full && !includesFootnotes }
+        var leavesOutFootnotes: Bool { printsText && !includesFootnotes }
 
         /// Whether its archival source note is left out. Where its text prints with its footnotes, the volume's source
         /// note prints among them whatever the switch says (#1991), so it is left out only where neither prints it.
-        var leavesOutSourceNote: Bool { !includesSourceNote && !(bodyDepth == .full && includesFootnotes) }
+        var leavesOutSourceNote: Bool { !includesSourceNote && !(printsText && includesFootnotes) }
     }
 
     /// The collection's documents, in order.
@@ -1460,6 +1474,9 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
                                         defaultValue: "\(Self.capitalized(Self.documentsPhrase(summaries))) are given as summaries written by Apple Intelligence, in place of their text."))
             }
         }
+        // L46: the documents given in selected passages, and the sign that stands where their text is left out; those
+        // with no passage to print, which print their headings only (answer 3); and the passages whose words are not found.
+        if let passages = passagesParagraph { sentences.append(passages) }
         let citations = documents.filter { $0.bodyDepth == .index }.map(\.number)
         if !citations.isEmpty {
             if citations.count == all, all > 1 {
@@ -1493,6 +1510,49 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
                 sentences.append(String(localized: "collection.note.sourceNotes.some",
                                         defaultValue: "The archival source notes of \(Self.documentsPhrase(sourceNotes)) are left out."))
             }
+        }
+        return sentences.isEmpty ? nil : sentences.joined(separator: " ")
+    }
+
+    /// What the selected passages depth leaves out (L46): the documents given in passages, with the sign that marks where
+    /// their text is left out (the owner's answer 1); those with no passage to print, given by their citations alone
+    /// (answer 3); and the passages whose words are not found in their documents' text as it now reads (answer 4). `nil`
+    /// where no document is at that depth.
+    private var passagesParagraph: String? {
+        let all = documents.count
+        let inPassages = documents.filter { $0.bodyDepth == .selectedPassages && !$0.printsHeadingOnly }.map(\.number)
+        let headingOnly = documents.filter(\.printsHeadingOnly).map(\.number)
+        var sentences: [String] = []
+        if !inPassages.isEmpty {
+            if inPassages.count == all, all > 1 {
+                sentences.append(String(localized: "collection.note.passages.all",
+                                        defaultValue: "Every document is given in selected passages; the words _Left out of this collection._ stand where its text is left out."))
+            } else if inPassages.count == 1 {
+                sentences.append(String(localized: "collection.note.passages.one",
+                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(inPassages))) is given in selected passages; the words _Left out of this collection._ stand where its text is left out."))
+            } else {
+                sentences.append(String(localized: "collection.note.passages.some",
+                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(inPassages))) are given in selected passages; the words _Left out of this collection._ stand where their text is left out."))
+            }
+        }
+        if !headingOnly.isEmpty {
+            sentences.append(headingOnly.count == 1
+                ? String(localized: "collection.note.passages.none.one",
+                         defaultValue: "\(Self.capitalized(Self.documentsPhrase(headingOnly))) has no passage to print, and is given by its citation alone.")
+                : String(localized: "collection.note.passages.none.some",
+                         defaultValue: "\(Self.capitalized(Self.documentsPhrase(headingOnly))) have no passage to print, and are given by their citations alone."))
+        }
+        let notFound = documents.filter { ($0.passages?.notFound ?? 0) > 0 }
+        let count = notFound.reduce(0) { $0 + ($1.passages?.notFound ?? 0) }
+        if count > 0 {
+            let phrase = Self.documentsPhrase(notFound.map(\.number))
+            sentences.append(count == 1
+                ? String(localized: "collection.note.passages.notFound.one",
+                         defaultValue: "One passage chosen in \(phrase) is left out: its words are not found in the volume’s text as it now reads.")
+                // The count is formatted for the locale, as `CountCopy` formats one; a single passage is "One passage".
+                : String(format: String(localized: "collection.note.passages.notFound.many",
+                                        defaultValue: "%1$@ passages chosen in %2$@ are left out: their words are not found in the volume’s text as it now reads."),
+                         count.formatted(.number), phrase))
         }
         return sentences.isEmpty ? nil : sentences.joined(separator: " ")
     }

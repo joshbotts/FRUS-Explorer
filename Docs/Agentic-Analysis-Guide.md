@@ -2913,6 +2913,7 @@ app does something with each of them (`NativeCollectionFormat.swift`, `ExcerptVe
 | `includeHeadnote` on a `document` entry, and `headnoteDefault` on a `heading` | Whether a document's headnote prints: `true` or `false`; absent, the section's `headnoteDefault`, then the collection's `composition.defaultIncludeHeadnote` | `true` where you supply a `headnote`, and nothing elsewhere |
 | `citationStyle`, `opening`, `labels`, `includeRelatedDocuments` at the top level | The collection's citation style (`historyAtState`, `chicago`, `turabian`), which line leads a document with no title (`citation`, `volumeHeading`), its own words for the labels its exports print, and its *See also* default | Nothing: they are the historian's to choose |
 | `documentBreak`, `pageNumbersInWord` at the top level | Where the exports break the page between documents (`newPage`, `runOn`; absent, each format as it always has), and whether the Word file numbers its pages. The paper, Letter or A4, is the reader's device's and has no key | Nothing: they are the historian's to choose |
+| `"selectedPassages"` as a depth (`composition.defaultBodyDepth`, or `bodyDepthOverride` on a `heading` or a `document`), and `passages` on a `document` entry: each `{ "text", "start", "end", "renderingVersion", "colorTag" }`, only `text` required | The document prints the passages alone, in its own order, under its heading and dateline, with *Left out of this collection.* in italics where its text is left out, and the footnotes the passages call. Each passage is found in the reader's own copy of the text, by its offsets where its `renderingVersion` is the reader's and otherwise by its words, and is checked as an excerpt is before it prints; one not found is left out, and the Note on the Text says so. The passages are kept on the entry, and print until the reader chooses highlights of their own for the document. A document at that depth with no passage prints its citation alone | The passages the reading turns on, verbatim, as retrieved; `text` alone is enough, since the app finds each by its words |
 
 A note on a document the vectors found says so in the reader's words, after its attribution line:
 *Found by its similarity to* the edition citation of the document it was found from, *by no word
@@ -3009,6 +3010,10 @@ for e in c.get("entries", []):
         problems.append("a headnote with no text, no known authorship, or not on a document (§15.1a)")
     if "includeHeadnote" in e and type(e["includeHeadnote"]) is not bool:
         problems.append("includeHeadnote is not true or false, which an older app refuses (§15.3)")
+    ps = e.get("passages")
+    if ps is not None and (e.get("kind") != "document" or not isinstance(ps, list)
+            or any(not isinstance(p, dict) or not str(p.get("text") or "").strip() for p in ps)):
+        problems.append("passages not on a document, or a passage with no text (§15.1a)")
 if len(pairs) != len(set(pairs)): problems.append(f"{len(pairs) - len(set(pairs))} duplicate pairs")
 con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
 known = set(con.execute("SELECT volume_id, document_id FROM document_cache"))
@@ -3032,14 +3037,16 @@ file declaring `formatVersion: 3` with no floor is *rejected* by a version-2 rea
 declaring `"minimumReaderVersion": 1` is accepted and its unknown features ignored. Write
 `formatVersion: 1` and no floor unless you have a reason. The reason §15.1a gives is the common
 one: a file carrying an excerpt, a generated block, a document's `notes`, `headnote`,
-`includeHeadnote`, `titleOverride` or `dateLine`, a title-page field or one of the collection's
+`includeHeadnote`, `titleOverride`, `dateLine` or `passages`, a title-page field or one of the collection's
 own settings is a version-2 file, so write `"formatVersion": 2` with
 `"minimumReaderVersion": 1`, as its example does, since every one of those degrades in a
 version-1 reader rather than corrupting. Version 1.1 of the app added a headnote's text, the
 date line, a section's `headnoteDefault` and the four collection settings at version 2, with the
 floor kept at 1: an app before 1.1 opens such a file and ignores the keys it does not know. It
 refuses the whole file, though, when a key it knows has another type, so `includeHeadnote` is
-`true` or `false` and nothing else.
+`true` or `false` and nothing else. A depth of `"selectedPassages"` is a string where a string
+goes, so an app before 1.1 opens the file too; it reads the depth as the full text, as it reads
+any depth it does not know, ignores `passages`, and prints the document whole.
 
 **Unknown top-level keys are free.** You may stamp provenance without any format change:
 
@@ -3461,6 +3468,11 @@ terms are here because they appear in the outputs.
 
 *Version history*
 
+- 1.55 — 2026-11-28: selected passages as a document's text (plan of record row L46; the Collections design's
+  §8.1, candidate 1). §15.1a's table gains the depth `"selectedPassages"` and a document's `passages`, each a
+  passage's words with where they were, which the app finds in the reader's own text and checks as an excerpt
+  before it prints; §15.2's checker checks that passages are a document's and have words; §15.3 says what a version
+  of the app before 1.1 does with them: it prints the document whole. No change of version or floor.
 - 1.54 — 2026-11-28: *Abbreviations & Terms* (plan of record row L52; the Collections design's A2).
   §15.1a's table gains its block type, `abbreviations`, read from index version 76's table of each document's
   linked terms. A version of the app before 1.1 keeps the block in its place and prints nothing for it, as it keeps
