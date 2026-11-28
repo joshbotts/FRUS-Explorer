@@ -31,6 +31,9 @@ import SourceNoteKit
 ///   1.3 — L50: ``volumeAnnotations``, the bundled file the line of coverage reads (`CollectionBlockCoverage`), whose
 ///          default is `nil`, so the Archives Visit packet's source, which resolves no block, and its stubs say nothing
 ///          of it (the third review's J35)
+///   1.4 — L51: ``citedReferences(for:)``, ``citations(ofDocumentsOutside:)`` and ``shortVolumeCitation(volumeId:)``,
+///          what *Documents Cited, Not Included* reads, each with a default, so the Archives Visit packet's source and its
+///          stubs compile unchanged and list nothing
 @MainActor
 public protocol CollectionGeneratedBlockDataSource {
 
@@ -96,9 +99,43 @@ public protocol CollectionGeneratedBlockDataSource {
     /// (`CollectionBlockCoverage`). `nil` where the host has none, and then no block prints the line. The default is
     /// `nil`; the collection's own data source passes the host's (`CollectionContentDataSource.volumeAnnotations`).
     var volumeAnnotations: VolumeAnnotationsIndex? { get }
+
+    /// The references the documents' notes make (L51), each as the index resolved it, with the page a page pass chose
+    /// a document by and how (decision 190): what *Documents Cited, Not Included* lists. The collection's own data source
+    /// passes the host's (`CollectionContentDataSource.citedReferences(for:)`). The default is none.
+    func citedReferences(for documents: [(volumeId: String, documentId: String)]) async -> [CitedReference]
+
+    /// The full citation of each document of `documents`, which the collection does not hold, keyed
+    /// `"volumeId/documentId"` (L51): read as the Bibliography's are, its printed number and, for a Chicago or Turabian
+    /// note, its heading, from the index where the device holds the document. The default cites each by
+    /// ``citation(volumeId:documentId:printedNumber:)`` with the number ``documentNumbers(for:)`` gives it.
+    func citations(ofDocumentsOutside documents: [(volumeId: String, documentId: String)]) async -> [String: String]
+
+    /// A volume's short form (L49's `FRUSShortCitation.volume(in:)`), "_FRUS_, 1943, vol. III", in the collection's
+    /// style: what *Documents Cited, Not Included* names a page by (L51). The default is the volume's id.
+    func shortVolumeCitation(volumeId: String) -> String
 }
 
 extension CollectionGeneratedBlockDataSource {
+
+    /// No references (L51), for a data source that resolves no block, the Archives Visit packet's, and a test's.
+    public func citedReferences(for documents: [(volumeId: String, documentId: String)]) async -> [CitedReference] { [] }
+
+    /// Each document by ``citation(volumeId:documentId:printedNumber:)`` with the number the source gives it (L51).
+    public func citations(ofDocumentsOutside documents: [(volumeId: String, documentId: String)]) async
+        -> [String: String] {
+        let numbers = await documentNumbers(for: documents)
+        var citations: [String: String] = [:]
+        for document in documents {
+            let key = "\(document.volumeId)/\(document.documentId)"
+            citations[key] = citation(volumeId: document.volumeId, documentId: document.documentId,
+                                      printedNumber: numbers[key])
+        }
+        return citations
+    }
+
+    /// The volume's id (L51), for a data source that makes no short form.
+    public func shortVolumeCitation(volumeId: String) -> String { volumeId }
 
     /// The full citation (L49), for a data source that makes no short form: the Archives Visit packet's, which resolves
     /// no Chronology, and a test's.
@@ -138,6 +175,9 @@ extension CollectionGeneratedBlockDataSource {
 ///   larger ones filter walk-on mentions).
 /// - **Thematic Index** — user tags via the Phase 3 union (notes + direct assignments),
 ///   intersected with the membership; tags reaching no collection document are skipped.
+/// - **Documents Cited, Not Included** (L51) — the documents' references as the index resolved them
+///   (`cross_references`, with index version 76's page and resolution), less what the collection holds; a page the
+///   index could not settle to one document is named as the page the editors cited (decision 190).
 ///
 /// Rows are **never serialized** (not into `.fruscollection` files, not into SwiftData):
 /// only the block TYPE persists, and every device re-resolves rows against its own data.
@@ -178,6 +218,8 @@ extension CollectionGeneratedBlockDataSource {
 ///          since the collection prints the document in full; the Bibliography keeps the full citation
 ///   1.9 — L50: the line of coverage (the Collections design's §8.2, A1): the Persons Index and Sources & Archives say
 ///          what the collection's volumes give them, and where none gives anything the line is the block's only line
+///   1.10 — L51: *Documents Cited, Not Included* (the design's A4), with its line of coverage, the references to
+///          documents the volumes give it
 public enum CollectionGeneratedBlocks {
 
     /// Resolves one generated block from the collection's resolved document membership.
@@ -227,6 +269,11 @@ public enum CollectionGeneratedBlocks {
         case .thematicIndex:
             rows = await thematicIndexRows(documents: documents, numbers: numbers,
                                            dataSource: dataSource)
+        case .documentsCited:
+            let listing = await documentsCitedRows(documents: documents, numbers: numbers,
+                                                   dataSource: dataSource)
+            rows = listing.rows
+            listedFrom = listing.volumes
         case .noteOnTheText:
             // Not a list of the documents (the third review's J18): the assembly writes the Note from the resolved
             // entries (`CollectionNoteOnTheText`) and never asks the seam for it. Asked here, with the membership
@@ -671,6 +718,186 @@ public enum CollectionGeneratedBlocks {
         return rows
     }
 
+    // MARK: - Documents Cited, Not Included
+
+    /// *Documents Cited, Not Included* rows (L51; the Collections design's A4): what the collection's documents cite and
+    /// the collection does not hold, read from their references as the index resolved them (`citedReferences(for:)`).
+    ///
+    /// - **A document** a reference names, or a page the index settled to one document, is a row of its full citation
+    ///   (decision 238: a cited document the collection does not hold keeps the full form).
+    /// - **A page the reference leaves open** is a row of the page as the editors cited it, never of a document the index
+    ///   chose (decision 190): "_FRUS_, 1946, vol. VI, p. 931." Where several documents share the page and the note names
+    ///   none of them (`first`), the row names every document on it, with how they stand on it. The pages of one volume
+    ///   the index left on their page ("ff.", the ends of a range across documents, a page naming nothing) that the same
+    ///   documents cite are one row, "_FRUS_, 1943, vol. III, pp. 531, 532, 542 and 543.", which names none, since a
+    ///   range's end page names the document after the one cited.
+    /// - **What the collection holds is left out:** a document it holds, and a page that names one, which its *See also*
+    ///   line names.
+    ///
+    /// Rows run most cited first, by the number of the collection's documents citing them, then in series order: by
+    /// volume, and in a volume its documents by number before its pages by page. Under each, at indent 1, the documents
+    /// citing it, in collection order, each by its short form (decision 238). With the rows, the volumes of the documents
+    /// citing them, each of which gives the block its layer (L50).
+    @MainActor
+    private static func documentsCitedRows(
+        documents: [(volumeId: String, documentId: String)],
+        numbers: [String: String],
+        dataSource: some CollectionGeneratedBlockDataSource
+    ) async -> Listing {
+        let references = await dataSource.citedReferences(for: documents)
+        guard !references.isEmpty else { return Listing() }
+        let members = Set(documents.map(documentKey))
+        let position = Dictionary(documents.enumerated().map { (documentKey($0.element), $0.offset) },
+                                  uniquingKeysWith: { first, _ in first })
+
+        // Each thing cited, with the collection's documents citing it.
+        var citedDocuments: [String: CitedItem] = [:]
+        var citedPages: [String: CitedItem] = [:]
+        for reference in references {
+            let citer = documentKey((reference.sourceVolumeId, reference.sourceDocumentId))
+            guard members.contains(citer), let citing = reference.citing else { continue }
+            switch citing {
+            case .document(let volumeId, let documentId):
+                let key = documentKey((volumeId, documentId))
+                guard !members.contains(key) else { continue }
+                citedDocuments[key, default: CitedItem(volumeId: volumeId, documentId: documentId)].citers.insert(citer)
+            case .page(let volumeId, let page, let onPage, let isFirstOfSeveral):
+                // A page with a document on it the collection holds is the *See also* line's (candidate 10).
+                if (reference.documentsOnOpenPage ?? []).contains(where: { members.contains(documentKey((volumeId, $0))) }) {
+                    continue
+                }
+                let key = "\(volumeId)#\(page)"
+                var item = citedPages[key] ?? CitedItem(volumeId: volumeId, pages: [page])
+                item.citers.insert(citer)
+                if isFirstOfSeveral, let onPage { item.onPage = onPage }
+                citedPages[key] = item
+            }
+        }
+        guard !citedDocuments.isEmpty || !citedPages.isEmpty else { return Listing() }
+
+        // The pages that name no document, one row for a volume's pages the same documents cite.
+        var rowsOfPages = citedPages.values.filter { $0.onPage != nil }
+        let unnamed = Dictionary(grouping: citedPages.values.filter { $0.onPage == nil }) {
+            "\($0.volumeId)|\($0.citers.sorted().joined(separator: "|"))"
+        }
+        for group in unnamed.values {
+            guard var merged = group.first else { continue }
+            merged.pages = group.flatMap(\.pages).sorted()
+            rowsOfPages.append(merged)
+        }
+
+        // The numbers and citations of what is cited, read once.
+        let outside = Array(citedDocuments.values).map { (volumeId: $0.volumeId, documentId: $0.documentId ?? "") }
+        let onPages = rowsOfPages.flatMap { item in
+            (item.onPage?.documentIds ?? []).map { (volumeId: item.volumeId, documentId: $0) }
+        }
+        let citations = await dataSource.citations(ofDocumentsOutside: outside)
+        let citedNumbers = await dataSource.documentNumbers(for: outside + onPages)
+
+        var items = Array(citedDocuments.values) + rowsOfPages
+        items.sort { a, b in
+            if a.citers.count != b.citers.count { return a.citers.count > b.citers.count }
+            if a.volumeId != b.volumeId {
+                return a.volumeId.localizedStandardCompare(b.volumeId) == .orderedAscending
+            }
+            switch (a.documentId, b.documentId) {
+            case (let x?, let y?):
+                let left = documentNumber((a.volumeId, x), numbers: citedNumbers) ?? x
+                let right = documentNumber((b.volumeId, y), numbers: citedNumbers) ?? y
+                let order = left.localizedStandardCompare(right)
+                if order != .orderedSame { return order == .orderedAscending }
+                return x.localizedStandardCompare(y) == .orderedAscending
+            case (_?, nil): return true
+            case (nil, _?): return false
+            case (nil, nil): return (a.pages.first ?? 0) < (b.pages.first ?? 0)
+            }
+        }
+
+        var rows: [CollectionGeneratedRow] = []
+        var volumes: Set<String> = []
+        for item in items {
+            if let documentId = item.documentId {
+                let key = documentKey((item.volumeId, documentId))
+                rows.append(CollectionGeneratedRow(text: citations[key] ?? dataSource.citation(
+                    volumeId: item.volumeId, documentId: documentId, printedNumber: citedNumbers[key])))
+            } else {
+                rows.append(CollectionGeneratedRow(
+                    text: pageCitation(volume: dataSource.shortVolumeCitation(volumeId: item.volumeId), pages: item.pages),
+                    secondaryText: item.onPage.map { pageDocumentsText($0, volumeId: item.volumeId, numbers: citedNumbers) }))
+            }
+            // The documents citing it, in collection order, each by its short form.
+            let citers = item.citers.sorted { (position[$0] ?? .max) < (position[$1] ?? .max) }
+            for citer in citers {
+                guard let index = position[citer] else { continue }
+                let document = documents[index]
+                volumes.insert(document.volumeId)
+                rows.append(CollectionGeneratedRow(
+                    text: dataSource.shortCitation(volumeId: document.volumeId, documentId: document.documentId,
+                                                   printedNumber: numbers[citer]),
+                    indentLevel: 1))
+            }
+        }
+        return Listing(rows: rows, volumes: volumes)
+    }
+
+    /// One thing *Documents Cited, Not Included* lists: a document (`documentId`), or a volume's pages (`pages`), with the
+    /// documents on them where the row names them (`onPage`), and the collection's documents citing it.
+    private struct CitedItem {
+        /// The volume cited.
+        let volumeId: String
+        /// The document cited, or `nil` for pages.
+        var documentId: String? = nil
+        /// The pages cited, ascending; empty for a document.
+        var pages: [Int] = []
+        /// What a page several documents share names, where the note named none of them (`first`).
+        var onPage: CitedPageMap.Entry? = nil
+        /// The citing documents' keys.
+        var citers: Set<String> = []
+    }
+
+    /// A volume's pages as the editors cite them: "_FRUS_, 1946, vol. VI, p. 931.", "_FRUS_, 1943, vol. III, pp. 531,
+    /// 532, 542 and 543.".
+    private static func pageCitation(volume: String, pages: [Int]) -> String {
+        let numbers = pages.map(String.init)
+        if numbers.count == 1 {
+            return String(localized: "collection.generated.documentsCited.page",
+                          defaultValue: "\(volume), p. \(numbers[0]).")
+        }
+        return String(localized: "collection.generated.documentsCited.pages",
+                      defaultValue: "\(volume), pp. \(CollectionNoteOnTheText.joined(numbers)).")
+    }
+
+    /// What a page several documents share names, where the note named none of them (decision 190): "Documents 659 and
+    /// 660 begin on this page; the note does not say which.", the numbers its volume's.
+    private static func pageDocumentsText(_ onPage: CitedPageMap.Entry, volumeId: String,
+                                          numbers: [String: String]) -> String {
+        let tokens = onPage.documentIds.map {
+            referenceToken((volumeId: volumeId, documentId: $0), multiVolume: false, numbers: numbers).text
+        }
+        let list = CollectionNoteOnTheText.joined(tokens)
+        let one = tokens.count == 1
+        switch onPage.claim {
+        case .begins:
+            return one
+                ? String(localized: "collection.generated.documentsCited.begins.one",
+                         defaultValue: "Document \(list) begins on this page.")
+                : String(localized: "collection.generated.documentsCited.begins.many",
+                         defaultValue: "Documents \(list) begin on this page; the note does not say which.")
+        case .printed:
+            return one
+                ? String(localized: "collection.generated.documentsCited.printed.one",
+                         defaultValue: "Document \(list) is printed on this page.")
+                : String(localized: "collection.generated.documentsCited.printed.many",
+                         defaultValue: "Documents \(list) are printed on this page; the note does not say which.")
+        case .numberedPerDocument:
+            return one
+                ? String(localized: "collection.generated.documentsCited.numbered.one",
+                         defaultValue: "Document \(list) prints a page of this number.")
+                : String(localized: "collection.generated.documentsCited.numbered.many",
+                         defaultValue: "Documents \(list) each print a page of this number; the note does not say which.")
+        }
+    }
+
     // MARK: - The tag union
 
     /// Every document carrying `tagId`, from BOTH annotation types — research notes tagged with it
@@ -841,6 +1068,7 @@ public enum CollectionGeneratedBlocks {
 ///
 /// Version history:
 ///   1.0 — L58: initial implementation
+///   1.1 — L51: ``joined(_:)`` is internal, so *Documents Cited, Not Included* writes its lists as the Note does
 public struct CollectionNoteOnTheText: Sendable, Equatable {
 
     /// One document as the Note reads it: what the collection prints of it, through the cascade.
@@ -1106,8 +1334,9 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
             : String(localized: "collection.note.documents", defaultValue: "documents \(list)")
     }
 
-    /// Items joined as the Note writes a list: "a", "a and b", "a, b and c".
-    private static func joined(_ items: [String]) -> String {
+    /// Items joined as the Note writes a list: "a", "a and b", "a, b and c". *Documents Cited, Not Included* joins its
+    /// pages and a page's documents with it too (L51).
+    static func joined(_ items: [String]) -> String {
         guard let last = items.last else { return "" }
         guard items.count > 1 else { return last }
         let andWord = String(localized: "collection.note.and", defaultValue: "and")
@@ -1150,6 +1379,7 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
 ///
 /// Version history:
 ///   1.0 — L50: initial implementation
+///   1.1 — L51: *Documents Cited, Not Included* reads ``Layer/documentReferences``, worded since L50
 public struct CollectionBlockCoverage: Sendable, Equatable {
 
     /// What a block fills from, as the volumes' editors marked it.
@@ -1160,8 +1390,8 @@ public struct CollectionBlockCoverage: Sendable, Equatable {
         /// (``VolumeAnnotations/sourceNotes``): Sources & Archives.
         case sourceNotes
         /// A reference to another document: by its number, to a printed page or to another volume (`xrefDocuments`,
-        /// `xrefPages`, `xrefVolumes`), each of which the index resolves to a document (the third review's J40). Worded
-        /// here for *Documents Cited, Not Included* (L51), which no block reads until it lands.
+        /// `xrefPages`, `xrefVolumes`), each of which the index resolves to a document (the third review's J40):
+        /// *Documents Cited, Not Included* (L51).
         case documentReferences
         /// A linked abbreviation, in any part of a document or on its `@ana` (`AnnotationCategory.abbreviations`; J40,
         /// DATA-7). Worded here for *Abbreviations & Terms* (L52), whose own block says where it leaves out a term linked
@@ -1297,10 +1527,12 @@ extension CollectionGeneratedBlockType {
     /// What the block fills from as the volumes' editors marked it, which its line of coverage reads (L50), or `nil` for a
     /// block every volume can fill (the Bibliography and the Chronology list every document), one the author fills (the
     /// Thematic Index, from the author's tags), or one that lists nothing of the documents (the Note on the Text).
+    /// *Documents Cited, Not Included* fills from the references to documents the editors made (L51).
     public var coverageLayer: CollectionBlockCoverage.Layer? {
         switch self {
         case .personsIndex: return .people
         case .archivalSources: return .sourceNotes
+        case .documentsCited: return .documentReferences
         case .bibliography, .chronology, .thematicIndex, .noteOnTheText: return nil
         }
     }

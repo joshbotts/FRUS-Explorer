@@ -55,6 +55,113 @@ public struct CrossReferenceEdge: Sendable {
     }
 }
 
+// MARK: - CitedReference
+
+/// One reference a document's notes make, as the index resolved it (L51; decision 190): the document or page its row
+/// names and, where a page pass chose the document, the page the editors cited and how the document was chosen.
+///
+/// `CrossReferenceStore.citedReferences(forDocuments:)` reads it for a collection's *Documents Cited, Not Included* and
+/// its *See also* line, the first readers of `cross_references.cited_page_id` and `page_resolution` (index version 76).
+/// ``citing`` reads what it cites as the editors cited it: a document, or a page the index could not settle to one.
+///
+/// Version history:
+///   1.0 — L51: initial implementation
+public struct CitedReference: Sendable, Equatable {
+    /// The citing document's volume.
+    public let sourceVolumeId: String
+    /// The citing document's id.
+    public let sourceDocumentId: String
+    /// The volume cited: the row's target volume, else the citing document's own.
+    public let targetVolumeId: String
+    /// What the row names: a document's id, a page the index left on its page (`pg_531`), or another anchor.
+    public let targetDocumentId: String
+    /// The page a page pass resolved to ``targetDocumentId`` (`pg_931`), or `nil` where no pass did.
+    public let citedPageId: String?
+    /// How the pass chose the document, or `nil` where no pass did.
+    public let pageResolution: PageSpanResolver.PageResolution?
+    /// What the page the reference leaves open names (``openPage``): its documents and how they stand on it, from the
+    /// device's page index where it holds the volume, else from the bundled page map. `nil` where neither says, and
+    /// for a reference whose document is settled.
+    public var pageDocuments: CitedPageMap.Entry?
+
+    /// A reference as given.
+    public init(sourceVolumeId: String, sourceDocumentId: String, targetVolumeId: String, targetDocumentId: String,
+                citedPageId: String? = nil, pageResolution: PageSpanResolver.PageResolution? = nil,
+                pageDocuments: CitedPageMap.Entry? = nil) {
+        self.sourceVolumeId = sourceVolumeId
+        self.sourceDocumentId = sourceDocumentId
+        self.targetVolumeId = targetVolumeId
+        self.targetDocumentId = targetDocumentId
+        self.citedPageId = citedPageId
+        self.pageResolution = pageResolution
+        self.pageDocuments = pageDocuments
+    }
+
+    /// What a reference cites, as the editors cited it.
+    public enum Citing: Sendable, Equatable {
+        /// A document: the reference names it, or a page the index settled to it, because the page names it alone
+        /// (`one`), a range's two ends name it alone (`range`), or the note names its number or day (`number`, `day`).
+        case document(volumeId: String, documentId: String)
+        /// A page the reference leaves open: one several documents share and the note names none of (`first`, the
+        /// index's pick set aside), or one the index left on its page ("ff.", an end of a range across documents, a page
+        /// naming nothing). `documents` is what it names, where that is known.
+        case page(volumeId: String, page: Int, documents: CitedPageMap.Entry?, isFirstOfSeveral: Bool)
+    }
+
+    /// What the reference cites, or `nil` for an anchor that is neither a document nor an arabic page: a chapter, a
+    /// compilation, a part of the front matter or the index, a term (``isDocumentId(_:)``).
+    public var citing: Citing? {
+        if pageResolution == .first, let page = citedPageId.flatMap(Self.arabicPage) {
+            return .page(volumeId: targetVolumeId, page: page, documents: pageDocuments, isFirstOfSeveral: true)
+        }
+        if let page = Self.arabicPage(targetDocumentId) {
+            return .page(volumeId: targetVolumeId, page: page, documents: pageDocuments, isFirstOfSeveral: false)
+        }
+        guard Self.isDocumentId(targetDocumentId) else { return nil }
+        return .document(volumeId: targetVolumeId, documentId: targetDocumentId)
+    }
+
+    /// The page the reference leaves open, whose documents ``pageDocuments`` holds: the page of a `first` pick, or the
+    /// page a row left on its page; `nil` for a reference whose document is settled.
+    public var openPage: Int? {
+        if pageResolution == .first { return citedPageId.flatMap(Self.arabicPage) }
+        return Self.arabicPage(targetDocumentId)
+    }
+
+    /// The documents a reference that leaves its page open may mean: those the page names (``pageDocuments``), else, for
+    /// a `first` pick, the pick, the one document known to be on the page; empty for a page left on its page whose
+    /// documents are not known, and `nil` for a reference whose document is settled. A collection holding one of them
+    /// names it on its *See also* line, with the page, and leaves the page out of *Documents Cited, Not Included* (L51).
+    public var documentsOnOpenPage: [String]? {
+        guard openPage != nil else { return nil }
+        if let pageDocuments { return pageDocuments.documentIds }
+        return pageResolution == .first ? [targetDocumentId] : []
+    }
+
+    /// The arabic page an id names (`pg_531` → 531), or `nil` for any other id, a roman or front-matter page among them.
+    public static func arabicPage(_ id: String) -> Int? {
+        guard id.hasPrefix("pg_") else { return nil }
+        let digits = id.dropFirst(3)
+        guard !digits.isEmpty, digits.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+        return Int(digits).flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    /// Whether `id` has a document's form: `d` and a digit (`d463`, `d373a`, `d710a-1`), or a prefix, `_d` and a digit
+    /// (`eta_d4`). Counted on a full index at version 76 (2026-11-28), 314,597 of `document_cache`'s 321,749 ids have one
+    /// of the two; the rest are promoted sections, compilations and front matter (`ch3`, `comp1`, `preface`), and the 173
+    /// targets the index holds no row for are anchors of that kind (`ch2`, `index`, `t_NSC1`, `pg-seq-3`).
+    public static func isDocumentId(_ id: String) -> Bool {
+        func startsDocument(_ text: Substring) -> Bool {
+            text.first == "d" && (text.dropFirst().first.map { $0.isASCII && $0.isNumber } ?? false)
+        }
+        if startsDocument(id[...]) { return true }
+        guard let underscore = id.firstIndex(of: "_") else { return false }
+        let prefix = id[..<underscore]
+        return !prefix.isEmpty && prefix.allSatisfy { $0.isASCII && $0.isLowercase }
+            && startsDocument(id[id.index(after: underscore)...])
+    }
+}
+
 // MARK: - CrossReferenceNodeMetadata
 
 /// Display-ready metadata for a single node (document) in the cross-reference graph.

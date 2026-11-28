@@ -4597,9 +4597,11 @@ struct CollectionTests {
     func generatedBlockTypeVocabulary() {
         // The raw values are persisted (entry field + .fruscollection key) — renaming
         // any of them is a data-format break, so they are pinned here. L58 adds the Note on the Text, whose string
-        // 1.0 keeps as an inert block (the file run of 2026-11-27).
+        // 1.0 keeps as an inert block (the file run of 2026-11-27), and L51 Documents Cited, Not Included before it, so
+        // that step 2 lists it with the other lists and the Note last; a build before L51 keeps it inert too.
         #expect(CollectionGeneratedBlockType.allCases.map(\.rawValue) ==
-                ["bibliography", "chronology", "archivalSources", "personsIndex", "thematicIndex", "noteOnTheText"])
+                ["bibliography", "chronology", "archivalSources", "personsIndex", "thematicIndex", "documentsCited",
+                 "noteOnTheText"])
         // Chronology opens the reader (front matter); everything else is back matter, the Note added last.
         #expect(CollectionGeneratedBlockType.chronology.defaultPosition == .frontMatter)
         for type in CollectionGeneratedBlockType.allCases where type != .chronology {
@@ -14875,5 +14877,76 @@ struct CollectionCoverageAppTests {
         #expect(words.contains(Self.noOneInOneVolume), "\(words)")
         #expect(words.contains("only that volume’s sources are listed. Lot 72 D 316, RG 59"),
                 "the line comes before the block's rows: \(words)")
+    }
+}
+
+// MARK: - L51: Documents Cited, Not Included, and See also by page, in the app
+
+/// *Documents Cited, Not Included* and the *See also* line by page (L51) where the app reads them: through its own data
+/// source (`CollectionContentResolver`), which reads the cross-reference store's references with index version 76's
+/// page and resolution (`CrossReferenceStore.citedReferences(forDocuments:)`). The fixture is d669's note "Ante,
+/// p. 931.", which the index stores as d659, the first of the two documents that begin on p. 931
+/// (`CitedPageFixtures`). The rule and the formats are `DocumentsCitedTests`' and `DocumentsCitedGapTests`'.
+@Suite("L51: Documents Cited, Not Included, and See also by page, in the app")
+@MainActor
+struct DocumentsCitedAppTests {
+
+    /// A collection of `documents` of `frus1946v06` with its See also on and a *Documents Cited, Not Included* block.
+    private static func collection(_ documents: [String], in context: ModelContext) throws -> (Collection, [CollectionEntry]) {
+        let collection = Collection(name: "By page")
+        collection.defaultIncludeRelatedDocuments = true
+        context.insert(collection)
+        var entries: [CollectionEntry] = []
+        for (position, documentId) in documents.enumerated() {
+            let entry = CollectionEntry(collectionId: collection.id, documentId: documentId, volumeId: "frus1946v06",
+                                        sortOrder: position)
+            entry.collection = collection
+            context.insert(entry)
+            entries.append(entry)
+        }
+        let block = CollectionEntry(collectionId: collection.id, documentId: "", volumeId: "", sortOrder: documents.count)
+        block.entryKind = .generated
+        block.generatedBlockType = CollectionGeneratedBlockType.documentsCited.rawValue
+        block.collection = collection
+        context.insert(block)
+        entries.append(block)
+        try context.save()
+        return (collection, entries)
+    }
+
+    @Test("The app's data source reads the store's references: See also names the document on the page, the block the page")
+    func throughTheAppsDataSource() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSDocumentsCited-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let appState = AppState()
+        appState.crossReferenceStore = try CitedPageFixtures.store(in: dir)
+        let container = try ModelContainer.makeTestContainer()
+        let context = ModelContext(container)
+        let resolver = CollectionContentResolver(appState: appState, modelContext: context)
+
+        // The collection holds d660, which begins on the page the note cites: See also names it, with the page, and the
+        // block, which lists what the collection does not hold, has nothing to list.
+        let (beside, besideEntries) = try Self.collection(["d669", "d660"], in: context)
+        let items = try await resolver.resolve(collection: beside, entries: besideEntries, allNotes: [], purpose: .preview)
+        let d669 = try #require(items.documents.first { $0.documentId == "d669" })
+        #expect(d669.relatedDocumentCitations == ["_FRUS_, 1946, vol. VI, doc. 660 (p. 931)."])
+        let besideBlock = try #require(items.compactMap { item -> CollectionGeneratedBlock? in
+            if case .generated(let block) = item { return block } else { return nil }
+        }.first)
+        #expect(besideBlock.rows.map(\.text) == [CollectionGeneratedBlocks.emptyRowText])
+
+        // The collection holds d669 alone: the block lists the page as the note cites it, and every document on it.
+        let (alone, aloneEntries) = try Self.collection(["d669"], in: context)
+        let aloneItems = try await resolver.resolve(collection: alone, entries: aloneEntries, allNotes: [], purpose: .preview)
+        let block = try #require(aloneItems.compactMap { item -> CollectionGeneratedBlock? in
+            if case .generated(let block) = item { return block } else { return nil }
+        }.first)
+        #expect(block.title == "Documents Cited, Not Included")
+        #expect(block.rows.map(\.text) == ["_FRUS_, 1946, vol. VI, p. 931.", "_FRUS_, 1946, vol. VI, doc. 669."])
+        #expect(block.rows.first?.secondaryText
+                == "Documents 659 and 660 begin on this page; the note does not say which.")
+        #expect(block.rows.map(\.indentLevel) == [0, 1])
     }
 }

@@ -5839,6 +5839,37 @@ Each one `Scripts/heavy.sh` job through the orchestrator's side-row loop, this w
 - The plan: L45's record.
 - FRUS Explorer Light: the kit's public API gains `CollectionItemHTMLRenderer.marksParts` and `CollectionDocumentPlan.Role.partName`; a host that sets neither draws the page it drew.
 
+## Session 2026-11-28 — L51, *Documents Cited, Not Included*: what a collection's documents cite and it does not hold, a page the index could not settle named as the editors' page; and the *See also* line by page
+
+Row L51 of the plan of record from 2026-11-25 (the Collections design's A4 and candidate 10; decisions 171 and 164), started by "Development session orchestration" on `claude/l51-documents-cited-40ba07`, held until its "L51: go", and built on L50's PR head `8f8a26a2` (#2059, on `v2` at `5500092f`), L50 not yet merged. The block's title is the owner's answer from Wave 6 prep (`Wave6-prep-decisions.md` §7), recorded as decision 243. It is the first reader of index version 76's `cited_page_id` and `page_resolution` (decision 190), so the block prints the editors' citations and never passes off the index's picks as theirs.
+
+**Shown first** (decision 183)
+- `DocumentsCitedGapTests`, committed alone (`ffa3a87a`), over the index's own rows at version 76: an export of Run 1's eight telegrams lists none of what they cite outside the collection (d470's d463, d486's d530, and d475's note 45, *Foreign Relations*, 1943, vol. III, pp. 531–532 and 542–543, which the index leaves as four pages); and d669's "Ante, p. 931.", stored as d659, the first of the two documents that begin there: the *See also* line names d659 as cited, and misses d660 beside it. Run through `Scripts/heavy.sh` on the gap commit at 16:00 UTC, from a detached worktree so that the tree the job built was the gap's (`swift test --filter FRUSCoreKitTests.DocumentsCitedGapTests`): 2 tests in 1 suite, both failed at their defects, with 4 issues: the telegrams' page had no block's title and no block's rows, and d669's line failed both expectations, beside d660 and beside d659; nothing else ran.
+
+**What it built**
+- **The read** (`CrossReferenceStore.citedReferences(forDocuments:)`, `CitedReference`): each reference with the page a pass chose by and how, and for a page left open (a `first` pick, or a page left on its page) what the page names, from the device's page index, else the bundled page map.
+- **The block** (`documentsCited`, before the Note on the Text): a cited document in full (decision 238), its citers under it by their short form; a page several documents share named as its page, with every document on it; a volume's pages left on their page one row, naming none, since a range's end page names the document after the one cited; what the collection holds left out; most cited first, then by volume. Its line of coverage is L50's for the references to documents; a label of its own under *Wording*; `frusText` in the statement of sources.
+- ***See also* by page:** the line reads the same references and names each of the collection's documents on a page a note cites that the index could not settle, the page after it: "_FRUS_, 1946, vol. VI, doc. 660 (p. 931)." A first pick the collection holds is named the same way.
+- **The protocols** (J35): one new read on the host's data source and three on the blocks', each with a default, so FRUS Explorer Light's host, the Archives Visit packet's source and every fixture compile unchanged.
+
+**Tests**
+- Kit (compiled twice): `DocumentsCitedGapTests` (2), `DocumentsCitedTests` (8); L50's `whichBlocks` moved, with its reason.
+- App: `DocumentsCitedAppTests` (1, the app's data source end to end); the vocabulary pin moved, with its reason.
+
+**Checked on the branch**
+- The gap, on `ffa3a87a` (16:00 UTC), from a detached worktree: 2 tests in 1 suite, both failed at their defects (4 issues).
+- On `839ed018` (16:02 to 16:04 UTC), in the same `Scripts/heavy.sh` call, under the orchestrator's priority flag: `swift build --target FRUSCoreKit`, no kit warning; `swift test --filter` over L51's, L50's, `CollectionResolutionTests`' and the cross-reference store's suites, 80 tests in 8 suites, all passed, both L51 suites among them.
+- **The landing runs**, the pre-run on `6a5bcc58` (tree `f342139f`), with `v2` at `e4d2b8ef` (L50, #2059) taken in as `e39564e9`, no file changed, and L45's head `7510093b` (#2060) as `6a5bcc58`, its conflicts the records' alone, L51's title renumbered 243: 16:10 to 16:33 UTC, one `Scripts/heavy.sh` call under the orchestrator's priority flag, on the iPhone 17 under iOS 27.0: build-for-testing, the two known residues and no source warning; the unit target (`-only-testing:FRUSExplorerTests`, the app removed first, the TEI mirror set), 8,635 tests, 8,617 passed, 17 skipped, the one expected failure, none failed, in 881 s; `swift build --target FRUSCoreKit`; `swift test`, 39 runs and 5,459 tests in 636 suites, all passed; the `FRUSExplorerMac` build, the two known residues; `Scripts/check_repo_hygiene.py`, six checks passed.
+- **At the head** (the orchestrator's "L51: you're at the head", after #2060 merged as `44d0ade5`): `v2` taken in (`7720c70f`), which changed no file, the tree the pre-run's, `f342139f`; the landing runs are the pre-run's. #2060's merge recorded in L45's entry of the plan.
+
+**The rest**
+- Manuals: the block in both lists of the blocks, in *What a block can fill* (27 volumes refer to no other document), in step 2's ticks and their line, and *Wording*'s eleven labels; *See also* by page in both inspectors' *See also*.
+- EditableContent: a section of its own for the title and the row's nine strings; 57 ranges re-pointed, in the Amendment Log.
+- The Agentic Analysis Guide: `documentsCited` in §15.1a's table (1.53).
+- The plan: decision 243, L51's record, §1c's row, §4.
+- Left for the landing, in L48's files: the counts "ten labels" (`CollectionCompositionRows.swift`) and "the five blocks' titles" (`Collection.swift`), eleven and six since L51.
+- FRUS Explorer Light: the kit's public API gains `CitedReference`, `CrossReferenceStore.citedReferences(forDocuments:)`, the block type and its label, `CollectionContentAssembly.relatedDocuments(…)`, `RelatedDocument` and `citedByPage(_:page:)`, and the four reads, each defaulted; a host lists by page once its own source passes the store's references.
+
 ## Session 2026-11-28 — L59, the iPad's settings column, with pointing there, and the opening drawn in a document's settings: a column the editor draws beside the outline and the preview where the iPad is 1,162 points wide and the text at a standard size, the sheet elsewhere; *Show Parts* on the iPad's preview; a document's opening as it prints, under its title field
 
 **Started** by "Development session orchestration" with "L59: go", on L45's final code, `58e29198`, the row's base, while L45 landed; merged with `v2` at `44d0ade5` (L45's #2060, with L50's) as `a9626adb`, the row's code unchanged by it. The last row of Wave 5. No file of L48's or L51's, built alongside, is among the row's (read first, as the go asked).
