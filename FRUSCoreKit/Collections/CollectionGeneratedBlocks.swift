@@ -937,7 +937,9 @@ public enum CollectionGeneratedBlocks {
                 // Under a class or the Foreign Policy File the row names the file number; under any other group the
                 // group's label is the file, as in 1.0.
                 let number = group.centralFile?.rowsNameTheirFiles == true ? CitedFile.trimmed(member.record.seriesName) : nil
-                let scan = scan(of: member.record, filingYear: member.filingYear, indexes: indexes)
+                // A scan is a central file's: a lot's or a library's series is never read as a file number.
+                let scan = group.centralFile == nil ? nil
+                    : scan(of: member.record, filingYear: member.filingYear, indexes: indexes)
                 let secondary = [number, scan.map(scanCaveat)].compactMap { $0 }.joined(separator: ". ")
                 return CollectionGeneratedRow(text: referenceRowText(member.document, multiVolume: multiVolume,
                                                                      numbers: numbers),
