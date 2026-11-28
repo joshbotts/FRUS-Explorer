@@ -113,12 +113,15 @@ struct ResearchDataEnvelopeTests {
         #expect(collection.citationStyle == "chicago" && collection.opening == "volumeHeading")
         #expect(CollectionWording(json: collection.labelsJSON).text(for: .researchNote) == "Commentary")
         #expect(collection.defaultIncludeRelatedDocuments == true)
+        // L48: the page's two choices the collection keeps.
+        #expect(collection.documentBreak == "runOn" && collection.pageNumbersInWord == true)
         #expect(collection.entries.first { $0.id == id(8) }?.headnoteDefault == true)
         #expect(collection.entries.first { $0.id == id(7) }?.dateLine == "Paris, 27 January 1973")
         #expect(envelope.summaries.map(\.writerName) == [nil, "A. Researcher"])
         // A version-7 file says none of them.
         let older = try decode(ResearchDataFixtures.version7)
         #expect(older.collections.first?.citationStyle == nil && older.collections.first?.labelsJSON == nil)
+        #expect(older.collections.first?.documentBreak == nil && older.collections.first?.pageNumbersInWord == nil)
         #expect(older.summaries.allSatisfy { $0.writerName == nil })
     }
 

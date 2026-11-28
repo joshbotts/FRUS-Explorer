@@ -33,6 +33,7 @@ import Foundation
 ///   1.1 — FRUS Explorer Light: version 7
 ///   1.2 — #1915 (L23): `webEditionVersion7`, version 7 as FRUS Explorer Light writes it, with its key
 ///   1.3 — L43: version 8, and version 7 among the earlier versions
+///   1.4 — L48: version 8's collection with its page's two choices, which L48 adds to version 8
 enum ResearchDataFixtures {
 
     /// The fixtures' ids: `id(1)` is the project, 2 the tag, 3 the note, 4 the highlight, 5 the
@@ -1642,7 +1643,8 @@ enum ResearchDataFixtures {
 
     /// A version-8 file (L43): version 7's records with every field version 8 added: the collection's citation style,
     /// opening, wording and See also default, the heading's headnote default, the document entry's date line, and the
-    /// headnote draft's writer's name.
+    /// headnote draft's writer's name; and since L48, which adds them to version 8, the collection's page break between
+    /// documents (run on) and its Word page numbers (on).
     static let version8 = #"""
 {
   "annotationReviews" : [
@@ -1721,6 +1723,7 @@ enum ResearchDataFixtures {
       "defaultBodyDepth" : "full",
       "defaultIncludeHeadnote" : false,
       "defaultIncludeRelatedDocuments" : true,
+      "documentBreak" : "runOn",
       "entries" : [
         {
           "createdAt" : "2026-08-20T09:00:00Z",
@@ -1825,6 +1828,7 @@ enum ResearchDataFixtures {
       "name" : "Vietnam Negotiations",
       "note" : "For chapter 3",
       "opening" : "volumeHeading",
+      "pageNumbersInWord" : true,
       "projectIds" : [
         "10000000-0000-4000-8000-000000000001"
       ],

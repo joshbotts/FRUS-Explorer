@@ -82,6 +82,9 @@ import Foundation
 ///          which the writer now writes (Off travels as Off, decision 193; the third review's J6), and
 ///          `noteOnTheText`, the Note on the Text's block type, as an inert block. `headnoteSummaryId` is read and no
 ///          longer written: a headnote travels as its text, not as an id of the author's library
+///   2.8 — L48 (still formatVersion 2, floor stays 1): the page's two choices a collection keeps, as optional keys
+///          written only where set — `documentBreak` (`newPage`, `runOn`) and `pageNumbersInWord`. The paper size is the
+///          device's and never travels: a recipient prints on their own. 1.0 drops both keys and prints as it did
 public struct FRUSCollectionFile: Codable, Sendable, Equatable {
 
     /// Format discriminator; always `NativeCollectionSerializer.formatIdentifier`. Checked on
@@ -137,6 +140,13 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
     /// not set its *See also* line, in a section that does not, prints it. Emitted only when `true`. A document's and
     /// a heading's own `includeRelatedDocuments` are 1.0's keys, on entries.
     public var includeRelatedDocuments: Bool?
+    /// Where the collection's exports break the page between documents, a `CollectionDocumentBreak` raw value
+    /// (`"newPage"`, `"runOn"`), as `Collection.documentBreak` stores it (L48). Written only where it is set; absent reads
+    /// as each format's own, as 1.0 prints, and so does a value this build does not know.
+    public var documentBreak: String?
+    /// Whether the collection's Word file numbers its pages (L48; `Collection.pageNumbersInWord`). Emitted only when
+    /// `true`; `nil` means `false`.
+    public var pageNumbersInWord: Bool?
     /// The persisted composition settings (what an export of this collection contains).
     public var composition: Composition
     /// The ordered structural entries. Array order *is* the collection order.
@@ -149,6 +159,7 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
                 includeColophon: Bool? = nil, includeProjectProvenance: Bool? = nil,
                 includeMethodAppendix: Bool? = nil, citationStyle: String? = nil, opening: String? = nil,
                 labels: [String: String]? = nil, includeRelatedDocuments: Bool? = nil,
+                documentBreak: String? = nil, pageNumbersInWord: Bool? = nil,
                 composition: Composition, entries: [Entry]) {
         self.format = format
         self.formatVersion = formatVersion
@@ -166,6 +177,8 @@ public struct FRUSCollectionFile: Codable, Sendable, Equatable {
         self.opening = opening
         self.labels = labels
         self.includeRelatedDocuments = includeRelatedDocuments
+        self.documentBreak = documentBreak
+        self.pageNumbersInWord = pageNumbersInWord
         self.composition = composition
         self.entries = entries
     }
@@ -547,6 +560,9 @@ public enum NativeCollectionError: Error, LocalizedError {
 ///          (`resolveHeadnote`), and no longer a headnote's id; `importedValues` reads them, and makes a headnote draft
 ///          of the import's own from each headnote a file carries (`NativeCollectionImport.headnoteDrafts`). Still
 ///          format version 2 with floor 1: 1.0 opens every file the writer writes
+///   1.14 — L48: `makeFile` writes the page's two choices a collection keeps, `documentBreak` and
+///          `pageNumbersInWord`, each where it is set, and `importedValues` reads them. Still format version 2 with
+///          floor 1
 public enum NativeCollectionSerializer {
 
     /// The `FRUSCollectionFile.format` discriminator.
@@ -795,6 +811,9 @@ public enum NativeCollectionSerializer {
         let opening = collection.opening.flatMap { $0.isEmpty ? nil : $0 }
         let labels = CollectionWording(json: collection.labelsJSON).storedWords
         let seeAlso = collection.defaultIncludeRelatedDocuments == true ? true : nil
+        // L48: the page's two choices the collection keeps, each where it is set. Its paper is the device's.
+        let documentBreak = collection.documentBreak.flatMap { $0.isEmpty ? nil : $0 }
+        let pageNumbersInWord = collection.pageNumbersInWord == true ? true : nil
 
         // Write-minimum: computed from content, never hardcoded. Any front-matter field
         // set, a colophon opt-in, any heading deeper than level 1, any member of the
@@ -832,6 +851,9 @@ public enum NativeCollectionSerializer {
             || !labels.isEmpty
             || seeAlso != nil
             || entries.contains { $0.dateLine != nil || $0.headnoteDefault != nil }
+            // L48: the page's two choices.
+            || documentBreak != nil
+            || pageNumbersInWord != nil
 
         guard usesV2Features else {
             // No v2 feature: a pure v1 file, byte-identical to a pre-Phase-4 export
@@ -865,6 +887,8 @@ public enum NativeCollectionSerializer {
             opening: opening,
             labels: labels.isEmpty ? nil : labels,
             includeRelatedDocuments: seeAlso,
+            documentBreak: documentBreak,
+            pageNumbersInWord: pageNumbersInWord,
             composition: composition,
             entries: entries
         )
@@ -1011,7 +1035,10 @@ public enum NativeCollectionSerializer {
             citationStyle: file.citationStyle,
             opening: file.opening,
             labelsJSON: labelsJSON(file.labels),
-            defaultIncludeRelatedDocuments: file.includeRelatedDocuments ?? false
+            defaultIncludeRelatedDocuments: file.includeRelatedDocuments ?? false,
+            // L48: the page's two choices; absent → nil (or no page numbers), which reads as 1.0 prints.
+            documentBreak: file.documentBreak,
+            pageNumbersInWord: file.pageNumbersInWord ?? false
         )
         return NativeCollectionImport(collection: collection, notes: notes, headnoteDrafts: headnoteDrafts)
     }

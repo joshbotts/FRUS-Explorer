@@ -263,7 +263,7 @@ import SwiftData
 
     /// The collection's own words for the labels its exports print over the author's material and the apparatus, as
     /// one JSON object from a label's name to its text (`CollectionWording`): *Contents*, *Headnote*, *Summary*,
-    /// *Research Note*, *See also* and the five blocks' titles (L43; the design's §5.2 and §7.3). `nil` reads as the
+    /// *Research Note*, *See also* and the six blocks' titles (L43; the design's §5.2 and §7.3). `nil` reads as the
     /// app's words. It is read and written as a plain map, so a build that does not know a label's name carries it
     /// through an edit of another (`CollectionWording.updating(_:with:)`).
     var labelsJSON: String? {
@@ -274,6 +274,27 @@ import SwiftData
     /// for documents that do not set it and whose section does not (L43; decision 164's sixth candidate, "See also for
     /// the collection"). `false`, 1.0's behaviour for every collection, by default.
     var defaultIncludeRelatedDocuments: Bool = false {
+        didSet { lastModified = .now }
+    }
+
+    // MARK: - The page (L48)
+
+    /// Where the collection's exports break the page between documents, a `CollectionDocumentBreak` raw value:
+    /// `"newPage"`, each document on a new page, or `"runOn"` (L48; the Collections design's §8.1, candidate 7). `nil`,
+    /// which every collection made before L48 holds, reads as each format's own, as 1.0 prints: the PDF a new page for
+    /// each document, the printed web page a new page after each document's text, Word none (J28). A value this build
+    /// does not know, a later build's, reads as `nil` too.
+    ///
+    /// The collection's, not the device's (the owner's answer of 2026-11-27, "Split by who it follows"), so it syncs and
+    /// travels in the collection's file. The page's third choice, its paper, is the device's
+    /// (`CollectionPaperSizeMemory`). Like L43's facts, a build that knows the field sends it with every save.
+    var documentBreak: String? {
+        didSet { lastModified = .now }
+    }
+
+    /// Whether the collection's Word file numbers its pages, at the foot of each (L48). `false`, 1.0's, by default. The
+    /// PDF numbers every page whatever this says, and a printed web page's page numbers are the browser's.
+    var pageNumbersInWord: Bool = false {
         didSet { lastModified = .now }
     }
 
@@ -920,6 +941,10 @@ extension Collection {
         copy.labelsJSON = labelsJSON
         copy.defaultIncludeRelatedDocuments = defaultIncludeRelatedDocuments
 
+        // The page's two choices the collection keeps (L48)
+        copy.documentBreak = documentBreak
+        copy.pageNumbersInWord = pageNumbersInWord
+
         context.insert(copy)
 
         // Deep-copy every entry in order, preserving all per-entry overrides.
@@ -1253,7 +1278,9 @@ extension CollectionExport {
             citationStyle: collection.citationStyle,
             opening: collection.opening,
             labelsJSON: collection.labelsJSON,
-            defaultIncludeRelatedDocuments: collection.defaultIncludeRelatedDocuments
+            defaultIncludeRelatedDocuments: collection.defaultIncludeRelatedDocuments,
+            documentBreak: collection.documentBreak,
+            pageNumbersInWord: collection.pageNumbersInWord
         )
     }
 

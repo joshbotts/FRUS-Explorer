@@ -136,6 +136,9 @@ import SwiftData
 ///          entry's date line and a section's headnote default, and a headnote's writer's name. The baseline count
 ///          and digest are unchanged, so `installed − awaiting` still describes Production; the deploy is R11's,
 ///          once, with the rest of 1.1's.
+///   2.2 — L48: the page's two choices a collection keeps, `CD_Collection.CD_documentBreak` and
+///          `CD_Collection.CD_pageNumbersInWord`, added to the inventory **and** to ``identifiersAwaitingDeploy`` for
+///          R11's one promotion. The paper size is the device's and adds nothing. The baseline is unchanged again
 enum CloudKitSchemaInventory {
 
     // MARK: - The installed model set (pinned by CloudKitSchemaInventoryTests)
@@ -194,6 +197,7 @@ enum CloudKitSchemaInventory {
         "CD_Collection.CD_defaultBodyDepth",
         "CD_Collection.CD_defaultIncludeHeadnote",
         "CD_Collection.CD_defaultIncludeRelatedDocuments",
+        "CD_Collection.CD_documentBreak",
         "CD_Collection.CD_documentEntries",
         "CD_Collection.CD_footnoteStyle",
         "CD_Collection.CD_id",
@@ -211,6 +215,7 @@ enum CloudKitSchemaInventory {
         "CD_Collection.CD_name",
         "CD_Collection.CD_note",
         "CD_Collection.CD_opening",
+        "CD_Collection.CD_pageNumbersInWord",
         "CD_Collection.CD_projectIds",
         "CD_Collection.CD_savedSearchId",
         "CD_Collection.CD_subtitle",
@@ -521,6 +526,11 @@ enum CloudKitSchemaInventory {
         "CD_CollectionEntry.CD_dateLine",
         "CD_CollectionEntry.CD_headnoteDefault",
         "CD_GeneratedSummary.CD_writerName",
+        // L48 (2026-11-28): the page's two choices a collection keeps, each with its control in the collection's
+        // settings, for the same promotion. Neither is in Development yet: the owner's write on a Development build makes
+        // each (`documentBreak` only once a choice is set, since a nil makes no field).
+        "CD_Collection.CD_documentBreak",
+        "CD_Collection.CD_pageNumbersInWord",
         // Before L43 this list was empty from the TENTH promotion (2026-09-13, build 47), which carried #1275's two
         // identifiers: `CD_ResearchNote.CD_richText` and `CD_SyncedPreferences.CD_listOrderJSON`.
         // The NINTH (2026-09-03, build 44) was recorded as carrying nine of R-5 P3b-2's ten
