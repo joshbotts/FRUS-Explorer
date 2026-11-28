@@ -275,14 +275,18 @@ struct CollectionEntryInspector: View {
             }
             .task { await load() }
             // L45: the pointed part's control, once the sections below the identity have loaded, so it stays where it is
-            // brought. Centred, so the controls around it show what it belongs with.
+            // brought. Centred, so the controls around it show what it belongs with. A turn of the main actor later,
+            // so the sections the load has just drawn are rows the list holds when it scrolls.
             .onChange(of: isLoading ? nil : reveal, initial: true) { _, reveal in
                 guard let reveal else { return }
                 let control = CollectionInspectorControl.control(for: reveal.part)
-                if reduceMotion {
-                    proxy.scrollTo(control, anchor: .center)
-                } else {
-                    withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(control, anchor: .center) }
+                let animates = !reduceMotion
+                Task { @MainActor in
+                    if animates {
+                        withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(control, anchor: .center) }
+                    } else {
+                        proxy.scrollTo(control, anchor: .center)
+                    }
                 }
             }
         }
