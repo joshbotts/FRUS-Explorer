@@ -101,6 +101,9 @@ import SwiftData
 ///          (`CollectionOpeningDrawing`), under *Title override* and *Date line*, closed under its name until opened at an
 ///          accessibility text size; `onCloseColumn`, the iPad's settings column under a header of its own; `reveal` from
 ///          the iPad's preview too
+///   1.19 — L69 (decision 292): the headnote card's chip names whose headnote it is, as the export does
+///          (`HeadnoteWriterChip`), where a colleague's read *Yours*; VoiceOver reads the export's line for it; its
+///          `Label` is pinned to its title and icon, and it goes under the card's title where the two do not fit
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -1107,16 +1110,20 @@ struct CollectionEntryInspector: View {
     /// document's summaries and, once edited, is not labeled AI. (Regenerate arrives next.)
     @ViewBuilder private var headnoteCard: some View {
         let summary = currentHeadnoteSummary
+        let writer = summary.map { headnoteWriterChip(for: $0) }
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(String(localized: "collection.inspector.headnote.keyTakeaway",
-                            defaultValue: "Key takeaway \u{00B7} headnote"))
-                    .font(.caption2).fontWeight(.semibold)
-                    .textCase(.uppercase)
-                    .tracking(0.4)
-                    .foregroundStyle(FRUSTheme.headnotePurple)
-                Spacer()
-                headnoteProvenanceChip(summary.map { $0.authorship ?? .aiGenerated })
+            // L69: the chip names a person, and a name can be long (an author line is a free byline), so where the title
+            // and the chip do not fit on one line the chip goes under the title.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    headnoteCardTitle
+                    Spacer()
+                    if let writer { headnoteProvenanceChip(writer) }
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    headnoteCardTitle
+                    if let writer { headnoteProvenanceChip(writer) }
+                }
             }
 
             if isEditingHeadnote {
@@ -1156,26 +1163,34 @@ struct CollectionEntryInspector: View {
             .strokeBorder(FRUSTheme.headnotePurpleBorder, lineWidth: 1))
     }
 
-    /// The provenance chip in the headnote card header — AI draft / AI · edited / Yours.
-    @ViewBuilder private func headnoteProvenanceChip(_ authorship: SummaryAuthorship?) -> some View {
-        if let authorship {
-            let label: (text: String, icon: String) = {
-                switch authorship {
-                case .aiGenerated:
-                    return (String(localized: "collection.inspector.headnote.chip.ai",
-                                   defaultValue: "AI draft"), "sparkles")
-                case .aiEdited:
-                    return (String(localized: "collection.inspector.headnote.chip.aiEdited",
-                                   defaultValue: "AI \u{00B7} edited"), "pencil")
-                case .userWritten:
-                    return (String(localized: "collection.inspector.headnote.chip.user",
-                                   defaultValue: "Yours"), "person")
-                }
-            }()
-            Label(label.text, systemImage: label.icon)
-                .font(.caption2)
-                .foregroundStyle(authorship == .userWritten ? Color.secondary : FRUSTheme.headnotePurple)
-        }
+    /// The headnote card's title, *Key takeaway · headnote*.
+    private var headnoteCardTitle: some View {
+        Text(String(localized: "collection.inspector.headnote.keyTakeaway",
+                    defaultValue: "Key takeaway \u{00B7} headnote"))
+            .font(.caption2).fontWeight(.semibold)
+            .textCase(.uppercase)
+            .tracking(0.4)
+            .foregroundStyle(FRUSTheme.headnotePurple)
+    }
+
+    /// Who wrote `summary`, as its export names the writer (L69): by the name it carries, else the collection's author
+    /// line as it reads now, in the collection's word for a headnote.
+    private func headnoteWriterChip(for summary: GeneratedSummary) -> HeadnoteWriterChip {
+        HeadnoteWriterChip(authorship: summary.authorship ?? .aiGenerated, storedName: summary.writerName,
+                           authorLine: entry.collection?.authorLine,
+                           headnoteWord: CollectionWording(json: entry.collection?.labelsJSON).text(for: .headnote))
+    }
+
+    /// The chip in the headnote card's header: whose headnote it is, as the export names the writer under it (L69;
+    /// ``HeadnoteWriterChip``). Its style is pinned to its title and its icon, so that nothing around it can turn its
+    /// words off (`ProvenanceChip`'s note), and VoiceOver reads it as an element of its own, the export's line.
+    private func headnoteProvenanceChip(_ chip: HeadnoteWriterChip) -> some View {
+        Label(chip.text, systemImage: chip.systemImage)
+            .labelStyle(.titleAndIcon)
+            .font(.caption2)
+            .foregroundStyle(chip.isAIAssisted ? FRUSTheme.headnotePurple : Color.secondary)
+            .accessibilityLabel(chip.accessibilityLabel)
+            .accessibilityIdentifier("collection.inspector.headnote.writer")
     }
 
     /// The display-mode action row under the headnote text: **Edit** plus — when the on-device
@@ -1756,4 +1771,129 @@ enum CollectionOpeningDrawing {
 
     /// A `_…_` span on one line, the web page's italics (`CollectionItemHTMLRenderer`'s `markdownItalics`).
     private static let italics = try? NSRegularExpression(pattern: "_([^_\\n]+)_")
+}
+
+// MARK: - Whose headnote it is (L69)
+
+/// What the headnote card's chip says of who wrote the headnote (L69; decision 292): the writer every export names under
+/// it, read by the export's own rule (`CollectionHeadnoteWriter(authorship:storedName:authorLine:)`), so that a
+/// document's settings, its web page, its Word file and its PDF name one person.
+///
+/// - **Apple Intelligence's, unedited:** *AI draft*.
+/// - **A person's:** their name, the one the headnote was stamped with when it was written (`GeneratedSummary.writerName`,
+///   L43), else the collection's author line as it reads now (decision 234); and for an edit of Apple Intelligence's
+///   draft, *AI · edited by* that name. So the reader's own headnote names the author line too, where it read *Yours*.
+/// - **An edit of Apple Intelligence's draft that names no one:** *AI · edited*, where the export prints *Headnote
+///   drafted by Apple Intelligence and edited*.
+/// - **A person's headnote that names nobody,** where the export prints no line under it, in two forms the chip tells
+///   apart. *Yours*: a headnote written in this library while its collection had no author line, which carries no
+///   stamp, and which an author line set later names, as it names it in the export. *Writer not named*: a headnote
+///   whose collection file named nobody, stamped `CollectionHeadnoteWriter.unnamed`, which no author line claims. An
+///   import stamps every person's headnote it makes (the file's name for it, else the file's author line, else that
+///   empty name; `NativeCollectionSerializer`'s `headnoteDraft`), so a headnote with no stamp was written here.
+///
+/// **VoiceOver reads the export's line** (``accessibilityLabel``), in the collection's word for a headnote, *Headnote by
+/// Jane Doe*, and where the export prints none the chip's own words.
+///
+/// Until L69 the chip read the authorship alone, *AI draft*, *AI · edited* or *Yours*, so a colleague's headnote that
+/// came in a collection file read *Yours* while every export named the colleague (decision 194; the third review's J8).
+///
+/// Version history:
+///   1.0 — L69: initial implementation
+struct HeadnoteWriterChip: Equatable, Sendable {
+
+    /// Who wrote the headnote, as the chip tells them apart: the export's writer, with its person named by nobody in two
+    /// forms.
+    enum Writer: Equatable, Sendable {
+        /// Apple Intelligence, and nobody edited it.
+        case appleIntelligence
+        /// A person, by name.
+        case person(String)
+        /// A person, by name, who edited Apple Intelligence's draft.
+        case personFromDraft(String)
+        /// A person named by nobody, who edited Apple Intelligence's draft.
+        case unnamedFromDraft
+        /// A person's headnote written in this library that names nobody: never stamped, in a collection with no
+        /// author line.
+        case yours
+        /// A person's headnote whose collection file named nobody.
+        case unnamed
+    }
+
+    /// Who wrote the headnote.
+    let writer: Writer
+
+    /// The line an export prints under the headnote (`CollectionAIAttribution.headnoteLabel(writer:label:)`), or `nil`
+    /// where it prints none.
+    let exportLine: String?
+
+    /// The chip of a headnote with `authorship`, stamped with `storedName`, in a collection whose author line is
+    /// `authorLine` and whose word for a headnote is `headnoteWord`.
+    ///
+    /// - Parameters:
+    ///   - authorship: The headnote's authorship.
+    ///   - storedName: The name it was stamped with: `nil` where it never was, `CollectionHeadnoteWriter.unnamed` where
+    ///     its file named nobody.
+    ///   - authorLine: The collection's author line, which names a headnote that was never stamped.
+    ///   - headnoteWord: The word the collection labels a headnote with (`CollectionWording`), *Headnote* unless the
+    ///     compiler chose their own.
+    init(authorship: SummaryAuthorship, storedName: String?, authorLine: String?, headnoteWord: String) {
+        let exported = CollectionHeadnoteWriter(authorship: authorship, storedName: storedName, authorLine: authorLine)
+        switch exported {
+        case .appleIntelligence:
+            writer = .appleIntelligence
+        case .person(let name?):
+            writer = .person(name)
+        case .personFromDraft(let name?):
+            writer = .personFromDraft(name)
+        case .personFromDraft(nil):
+            writer = .unnamedFromDraft
+        case .person(nil):
+            // The rule reads a stamp before the author line, so a person's headnote names nobody either because it was
+            // never stamped and the collection has no author line, or because its stamp names nobody.
+            writer = storedName == nil ? .yours : .unnamed
+        }
+        exportLine = CollectionAIAttribution.headnoteLabel(writer: exported, label: headnoteWord)
+    }
+
+    /// The chip's words.
+    var text: String {
+        switch writer {
+        case .appleIntelligence:
+            String(localized: "collection.inspector.headnote.chip.ai", defaultValue: "AI draft")
+        case .person(let name):
+            String(localized: "collection.inspector.headnote.chip.person", defaultValue: "\(name)")
+        case .personFromDraft(let name):
+            String(localized: "collection.inspector.headnote.chip.aiEditedBy",
+                   defaultValue: "AI \u{00B7} edited by \(name)")
+        case .unnamedFromDraft:
+            String(localized: "collection.inspector.headnote.chip.aiEdited", defaultValue: "AI \u{00B7} edited")
+        case .yours:
+            String(localized: "collection.inspector.headnote.chip.user", defaultValue: "Yours")
+        case .unnamed:
+            String(localized: "collection.inspector.headnote.chip.unnamed", defaultValue: "Writer not named")
+        }
+    }
+
+    /// The symbol beside the words: sparkles for Apple Intelligence's draft, a pencil for an edit of it, a person for a
+    /// person's headnote.
+    var systemImage: String {
+        switch writer {
+        case .appleIntelligence: "sparkles"
+        case .personFromDraft, .unnamedFromDraft: "pencil"
+        case .person, .yours, .unnamed: "person"
+        }
+    }
+
+    /// Whether Apple Intelligence had a part in the headnote, which the chip draws in the headnote's purple; a person's
+    /// own is drawn in the secondary colour, as the chip's *Yours* always was.
+    var isAIAssisted: Bool {
+        switch writer {
+        case .appleIntelligence, .personFromDraft, .unnamedFromDraft: true
+        case .person, .yours, .unnamed: false
+        }
+    }
+
+    /// What VoiceOver reads for the chip: the line an export prints under the headnote, else the chip's words.
+    var accessibilityLabel: String { exportLine ?? text }
 }
