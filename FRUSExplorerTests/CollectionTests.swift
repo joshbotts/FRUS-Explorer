@@ -7255,7 +7255,7 @@ struct CrossReferenceLinkGapTests {
             #expect(id.flatMap { id in aloneNotes.rels.flatMap { Self.target(of: id, in: $0) } } == chartPage,
                     "\(aloneNotes.links.map(\.text))")
             // The PDF: d310's note leads to d225's page; alone, to the chart's page.
-            func pdf(_ documents: [(volumeId: String, documentId: String)]) async throws -> PDFDocument {
+            @MainActor func pdf(_ documents: [(volumeId: String, documentId: String)]) async throws -> PDFDocument {
                 let collection = F.collection(documents)
                 let url = try await PDFCollectionExporter().export(
                     metadata: CollectionExportMetadata(name: "L75", note: nil), items: try await F.items(collection, source: source),
