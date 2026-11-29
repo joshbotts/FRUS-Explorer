@@ -6549,7 +6549,7 @@ L70's session, reopened by the orchestrator session ("Development session orches
 
 **Measured first.** Where every source note of every catalogue document stands (corpus `216cdb764`, each document's own text):
 - before the heading at the top level, 188,957 documents, and inside the heading, 74,674: the two places the cut printed;
-- after the heading at the top level, 1,415 documents (1,417 notes: 716 right after the heading, 528 after an opener, 145 after a dateline, 17 after a paragraph);
+- after the heading at the top level, 1,412 documents (1,417 notes: 716 right after the heading, 528 after an opener, 145 after a dateline, 14 after a paragraph, 7 after a page break, 4 after another note, 3 after a closer);
 - inside an opener, 26 documents;
 - in a document with no heading, 6;
 - inside the text: an attachment's, 1,741 documents, or a paragraph's, a list's, a table's, a quotation's, a closer's or a postscript's, 89.
@@ -6567,9 +6567,18 @@ Run on `v2`'s code from a detached worktree, 3 of 3 failed. With *Source note* o
 
 **A trap, found by the count** (`a773482b`; decision 183). The count's first run stopped at `frus1865p4` with *Range requires lowerBound <= upperBound*. The trap was in `subtracting(_:from:)`, which takes the head's ranges and the kept marks' from each passage. A passage begun inside one of them left the part before it with its lower bound past its upper. That is L46's path for a passage begun inside the heading, and L70's for one begun or ended inside a kept mark. Each part is now clamped to the range it is taken from. Three tests in `CollectionCutBoundsTests` cover it. The orchestrator kept the fix in L74 and has R8b wait for it (decision 329).
 
-**The count after**, measured apart from the rule (a throwaway test, never committed, over 302 volumes: the 277 with a source note anywhere but the two places the cut printed, and 25 others as a control), on the merged head `80280c28` under the landing flag. The cut's one passage was the last twelve units of the text. Of 152,249 documents, 116,925 have a source note, and the cut holds all of them for 115,112. The 2,879 notes it does not hold, in 1,813 documents of 193 volumes, all stand inside the text: an attachment's, 2,656; a paragraph's, 166; a list's, 47; a table's, a quotation's, 4 each; a postscript's, 2. None is lost at the heading's level, inside an opener or in the head, and the control lost none.
+**The count after**, measured apart from the rule (a throwaway test, never committed, over 302 of the catalogue's 553 volumes: the 277 with a source note anywhere but the two places the cut printed, and 25 others as a control), on the merged head `80280c28` under the landing flag. The cut's one passage was the last twelve units of the text. Of 152,249 documents, 116,925 have a source note, and the cut holds all of them for 115,112. The 2,879 notes it does not hold, in 1,813 documents of 193 volumes, all stand inside the text: an attachment's, 2,656; a paragraph's, 166; a list's, 47; a table's, a quotation's, 4 each; a postscript's, 2. None is lost at the heading's level, inside an opener or in the head, and the control lost none. The 302 hold every document the defect lived in, read over all 553 apart from the count: L70's 1,107, and L74's 1,444 (1,412 after the heading, 26 inside an opener, 6 with no heading). A second throwaway over those 1,444 alone found each in the parse with its source note, and the cut keeps every note the head prints. 20 of them lose only notes inside the text, 22 in all.
 
-**Checked**: ⟦CHECKS⟧
+**Checked**:
+- **Dev runs, through the side-row loop.** The kit's on `f07dfd0a` and again on `a773482b`: no warning; 225, then 228 tests in 41 and 42 suites, none failed. The app's on `f07dfd0a`: build-for-testing with the two known residues, and 19 suites by `-only-testing`, 189 tests, all passed.
+- **The landing set** on `e74788a6` (tree `75d75f0e`, `v2` at `5a38ae40` with L73's head `074ecc1c`, #2110), one `Scripts/heavy.sh` call under the landing flag, 16:02:45 to 16:22:24 UTC:
+  - the kit's build, with no warning;
+  - `swift test`: 39 runs, 5,629 tests in 670 suites, none failed;
+  - build-for-testing, the residues alone;
+  - the unit target: 8,915 tests in 1,116 suites, 8,897 passed, 17 skipped, the one test with its six known issues, none failed (821 s);
+  - the Mac build, the residues alone;
+  - hygiene, six checks.
+- **After it:** #2110 merged as `1761d5ef`, whose tree is the one tested, and `v2` was taken in at the head.
 
 **The rest**:
 - both manuals' *Selected passages* sentence;
