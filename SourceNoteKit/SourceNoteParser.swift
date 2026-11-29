@@ -1525,6 +1525,9 @@ public struct SourceNoteParser {
     /// - a comma or a colon for the class's dot (`File No. 822,032.`, `731:51/32.`, `412, 11/39.`), at which the comma
     ///   split cut the class;
     /// - a slash for the class's dot before its item's slash (`File No. 763/72112/2556`);
+    /// - a class's dot, a space and a letter before a digit (`756. D.00/5–258.`, `500. A 4e/23`), at which the sentence
+    ///   split ended the citation after `756.`: a country's letter joined to its class (`756D.00`), and a subdivision's
+    ///   to the subdivision (`500.A4e`);
     /// - the dot dropped, in a number no Numerical File case reaches, 26,000 or more (`File No. 86100/2262` is
     ///   `861.00`, `812512/318` is `812.512`), or of four digits before a dated item (`7405/10–351` is `740.5`): the
     ///   Numerical File's cases run to about 26,000, and a dated item is the decimal file's from 1945.
@@ -1556,6 +1559,8 @@ public struct SourceNoteParser {
         (try? NSRegularExpression(pattern: #"(Central Files?)\.?\s+(?=\d{3}[A-Za-z]?(?:\.\d|/))"#), "$1, "),
         (try? NSRegularExpression(pattern: "^(" + numberLead + #")(\d{3}[A-Z]?)\s?[,:]\s?\.?(?=\d{2})"#), "$1$2."),
         (try? NSRegularExpression(pattern: "^(" + numberLead + #")(\d{3})/(\d{2,})(?=/)"#), "$1$2.$3"),
+        (try? NSRegularExpression(pattern: "^(" + numberLead + #")([6-8]\d{2})\.\s+([A-Z])\.(?=\d)"#), "$1$2$3."),
+        (try? NSRegularExpression(pattern: "^(" + numberLead + #")(\d{3})\.\s+([A-Z])\s*(?=\d)"#), "$1$2.$3"),
     ]
 
     /// A number of four to six digits before its item's slash at the head of a note: the lead, the class's three
