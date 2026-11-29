@@ -198,10 +198,13 @@ enum CorporaAxis {
 ///
 /// Version history:
 ///   1.0 — #1051 B-4: initial implementation
+///   1.1 — 2026-11-29: L65 — a row's menu has *Word Cloud* (`WorkingCorpusWordCloudButton`)
 struct CorporaIndexView: View {
 
     /// Opens a corpus's document drill.
     let onOpen: @MainActor (UUID, String) -> Void
+
+    @Environment(AppState.self) private var appState
 
     @Query(sort: \WorkingCorpus.capturedAt, order: .reverse)
     private var corpora: [WorkingCorpus]
@@ -276,6 +279,70 @@ struct CorporaIndexView: View {
         )
         .help(String(localized: "browser.corpora.row.help",
                      defaultValue: "Browse this corpus’s documents, grouped by volume"))
+        // L65: the corpus's word cloud, as a volume scope's row offers its own.
+        .contextMenu {
+            WorkingCorpusWordCloudButton(
+                corpusId: corpus.id,
+                isEnabled: WorkingCorpusCloudChoice(corpus, indexedVolumeIds: appState.indexedVolumeIds).isEnabled,
+                hostTool: .corpusBrowser)
+        }
+    }
+}
+
+// MARK: - WorkingCorpusWordCloudButton
+
+/// *Word Cloud* for a working corpus (L65): on its row in Settings ▸ Working Corpora and in Browse's list of corpora,
+/// and on the corpus's own screen.
+///
+/// It opens the corpus's cloud where every other producer opens one: on iPhone and iPad in the sheet of the window it
+/// is drawn in (`AppState.openWordCloud(_:from:)`, by the scene's id), and on the Mac in the Word Cloud window, brought
+/// forward. Disabled while none of the corpus's documents is indexed here, since the cloud reads indexed text, as a
+/// volume scope's row's *Word Cloud* is (`CustomScopesView`).
+///
+/// Version history:
+///   1.0 — 2026-11-29: L65: initial implementation
+struct WorkingCorpusWordCloudButton: View {
+
+    /// The corpus.
+    let corpusId: UUID
+    /// Whether some document of the corpus is indexed on this device (`WorkingCorpusCloudChoice.isEnabled`).
+    let isEnabled: Bool
+    /// The tool window whose document host the Mac's cloud takes for its own, so a document the cloud opens goes where
+    /// that window's do; `nil` where the button stands in no such window, as in Settings, where the volume scope's
+    /// row passes none either.
+    var hostTool: ToolWindowID? = nil
+
+    @Environment(AppState.self) private var appState
+    /// The scene this button is drawn in, so the sheet opens in this window and no other (#338).
+    @Environment(\.sceneID) private var sceneID
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #endif
+
+    /// The action's name, which VoiceOver reads where the toolbar draws the glyph alone.
+    static var title: String {
+        String(localized: "corpora.wordCloud", defaultValue: "Word Cloud")
+    }
+
+    var body: some View {
+        Button {
+            open()
+        } label: {
+            Label { Text(Self.title) } icon: { Image(systemName: WordCloudGlyph.symbol) }
+        }
+        .disabled(!isEnabled)
+        .help(String(localized: "corpora.wordCloud.help",
+                     defaultValue: "Open a word cloud of this corpus’s documents indexed on this device"))
+    }
+
+    private func open() {
+        #if os(macOS)
+        appState.openWordCloud(.workingCorpus(id: corpusId), from: nil)   // #338: macOS singleton window
+        appState.bindTool(.wordCloud, to: hostTool.flatMap { appState.provenance(of: $0) })
+        openWindow.fronting(id: "frus.wordcloud")            // #334: open directly, and raise it if open
+        #else
+        appState.openWordCloud(.workingCorpus(id: corpusId), from: sceneID)
+        #endif
     }
 }
 
@@ -295,6 +362,7 @@ struct CorporaIndexView: View {
 ///
 /// Version history:
 ///   1.0 — #1051 B-4: initial implementation
+///   1.1 — 2026-11-29: L65 — *Word Cloud* in the toolbar (`WorkingCorpusWordCloudButton`)
 struct CorpusDocumentsView: View {
 
     /// The corpus under browse, resolved live (a deletion elsewhere becomes the explicit
@@ -349,6 +417,18 @@ struct CorpusDocumentsView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+        // L65: the corpus's word cloud, from its own screen as from its row.
+        .toolbar {
+            if let corpus {
+                ToolbarItem(placement: .primaryAction) {
+                    WorkingCorpusWordCloudButton(
+                        corpusId: corpus.id,
+                        isEnabled: WorkingCorpusCloudChoice(corpus,
+                                                            indexedVolumeIds: appState.indexedVolumeIds).isEnabled,
+                        hostTool: .corpusBrowser)
+                }
+            }
+        }
         // Re-keyed on the indexed-volume count so finishing an index pass upgrades the
         // degraded rows without navigating away.
         .task(id: "\(corpusId)-\(appState.indexedVolumeIds.count)") {

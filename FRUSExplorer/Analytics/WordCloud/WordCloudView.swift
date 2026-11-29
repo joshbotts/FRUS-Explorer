@@ -730,6 +730,8 @@ struct WordCloudView: View {
 
     @Query(sort: \Collection.name) private var collections: [Collection]
     @Query(sort: \UserTag.name) private var tags: [UserTag]
+    /// The reader's working corpora, which *Compare with…* lists (L65).
+    @Query(sort: \WorkingCorpus.name) private var corpora: [WorkingCorpus]
 
     /// Maximum terms requested from the service (the cloud places a subset).
     /// Shared with the background precompute so their cache keys match.
@@ -1845,8 +1847,8 @@ struct WordCloudView: View {
         }
     }
 
-    /// "Compare with…" submenu: pick a second scope (corpus, a collection, or a
-    /// tag) to view side by side with the current one.
+    /// "Compare with…" submenu: pick a second scope (corpus, a collection, a
+    /// tag, or a working corpus, L65) to view side by side with the current one.
     @ViewBuilder
     private var compareMenu: some View {
         Menu {
@@ -1882,6 +1884,20 @@ struct WordCloudView: View {
                         let candidate = WordCloudScope.userTag(id: tag.id)
                         if candidate != scope {
                             Button(tag.name) { comparisonScope = candidate }
+                        }
+                    }
+                }
+            }
+            // L65: the corpora, so a corpus is compared with another, or with the series. Each says how much of it
+            // this device has indexed, and one with none cannot be chosen, as in the Mac's scope menu.
+            if corpora.contains(where: { WordCloudScope.workingCorpus(id: $0.id) != scope }) {
+                Menu(String(localized: "wordcloud.compare.workingCorpora", defaultValue: "Working Corpus")) {
+                    ForEach(corpora) { corpus in
+                        let candidate = WordCloudScope.workingCorpus(id: corpus.id)
+                        if candidate != scope {
+                            let choice = WorkingCorpusCloudChoice(corpus, indexedVolumeIds: appState.indexedVolumeIds)
+                            Button(choice.title) { comparisonScope = candidate }
+                                .disabled(!choice.isEnabled)
                         }
                     }
                 }
@@ -2373,7 +2389,7 @@ struct WordCloudView: View {
 /// Seeds its scope from `appState.pendingWordCloud` (set by whichever surface opened
 /// the window) and tracks subsequent hand-offs, but also hosts a `WordCloudScopeBar`
 /// so the user can retarget the cloud to any available scope — corpus, subseries,
-/// volume, collection, tag, saved search, or custom volume scope — directly from
+/// volume, collection, tag, saved search, custom volume scope or working corpus — directly from
 /// this app-level window.
 ///
 /// `pendingWordCloud` is cleared here after each consumption (mirroring how
@@ -2406,7 +2422,7 @@ struct WordCloudWindowContent: View {
                     systemImage: WordCloudGlyph.symbol,
                     description: Text(String(
                         localized: "wordcloud.window.empty.detail",
-                        defaultValue: "Pick a scope above, or open a word cloud from a document, volume, collection, tag, saved search, volume scope, or the corpus."
+                        defaultValue: "Pick a scope above, or open a word cloud from a document, volume, collection, tag, saved search, volume scope, working corpus, or the corpus."
                     ))
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -2436,7 +2452,7 @@ struct WordCloudWindowContent: View {
 ///
 /// Presents a single menu listing every scope the cloud can target: the whole
 /// corpus, a subseries, a specific volume (grouped under its subseries), a user
-/// collection / tag / saved search, or a custom volume scope. The button shows a
+/// collection / tag / saved search, a custom volume scope, or a working corpus. The button shows a
 /// readable label for the current scope so the window always says what it's
 /// analysing.
 ///
@@ -2448,6 +2464,8 @@ struct WordCloudWindowContent: View {
 ///   1.2 — #1791: the saved-search section offers each saved search once, however many copies of
 ///          it are stored
 ///   1.3 — 2026-11-15: #1905 (L15) — *By Subject*, *Subjects — experimental*, *Browse all subjects…*
+///   1.4 — 2026-11-29: L65 — *Working Corpus*, after *Saved Search*: each corpus with how much of it is indexed here,
+///          one with none listed and not chosen (`WorkingCorpusCloudChoice`); the label names the corpus in force
 private struct WordCloudScopeBar: View {
 
     /// The scene this bar renders in, so the hand-off addresses the presenting window (#338) —
@@ -2464,7 +2482,7 @@ private struct WordCloudScopeBar: View {
     @Query(sort: \UserTag.name) private var tags: [UserTag]
     @Query(sort: \SavedSearch.createdAt, order: .reverse) private var savedSearchCopies: [SavedSearch]
     @Query(sort: \CustomVolumeScope.name) private var customScopes: [CustomVolumeScope]
-    /// The reader's working corpora, which name the corpus in force (L65).
+    /// The reader's working corpora, which the menu lists after the saved searches (L65).
     @Query(sort: \WorkingCorpus.name) private var corpora: [WorkingCorpus]
 
     /// The known volume manifest entries (diffed if available, else bundled).
@@ -2587,6 +2605,14 @@ private struct WordCloudScopeBar: View {
                         }
                     }
                 }
+                // L65: the reader's working corpora, each with how much of it this device has indexed.
+                if !corpora.isEmpty {
+                    Menu(String(localized: "wordcloud.scope.workingCorpus", defaultValue: "Working Corpus")) {
+                        ForEach(corpora) { corpus in
+                            workingCorpusItem(corpus)
+                        }
+                    }
+                }
                 if !customScopes.isEmpty {
                     Menu(String(localized: "analytics.scope.customScopes",
                                 defaultValue: "My Volume Scopes")) {
@@ -2659,6 +2685,17 @@ private struct WordCloudScopeBar: View {
             }
             .disabled(true)
         }
+    }
+
+    /// One working corpus's menu item (L65), as a volume scope's is drawn above: enabled with how many of its
+    /// documents are indexed here, and listed but disabled when none is, since the cloud reads indexed text.
+    @ViewBuilder
+    private func workingCorpusItem(_ corpus: WorkingCorpus) -> some View {
+        let choice = WorkingCorpusCloudChoice(corpus, indexedVolumeIds: appState.indexedVolumeIds)
+        Button(choice.title) {
+            scope = .workingCorpus(id: corpus.id)
+        }
+        .disabled(!choice.isEnabled)
     }
 
     /// A sensible default date-range scope when the user first picks "Date Range":
