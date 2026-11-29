@@ -2628,6 +2628,9 @@ struct FRUSExplorerApp: App {
         // #1704: a saved search, and on request a collection linked to it, for CollectionEditorTitleTests. Beside the
         // scope seeder for the reason given above. Inert without FRUS_UI_TEST_SEED_SAVED_SEARCH.
         UITestSavedSearchSeeder.seedIfRequested(context: modelContainer.mainContext)
+        // L65: a working corpus over the fixture's documents and one no device holds, for WorkingCorpusCloudUITests.
+        // Beside the scope seeder for the reason given above. Inert without FRUS_UI_TEST_SEED_CORPUS.
+        UITestCorpusSeeder.seedIfRequested(context: modelContainer.mainContext)
         // W-9 step 1's evaluation seam — inert unless FRUS_CSQUERY_EVAL names a query
         // file. Detached; queries the app's own Spotlight donations via CSUserQuery.
         CSUserQueryEvalRunner.runIfRequested()

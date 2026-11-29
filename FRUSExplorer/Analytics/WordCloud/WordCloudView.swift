@@ -1479,6 +1479,7 @@ struct WordCloudView: View {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
+                    .accessibilityIdentifier("wordcloud.header.title")
                 // Counts what is ACTUALLY shown: under keyness, the ranking's size. Absent for a lens
                 // the tagger cannot serve, which was never counted (#1373).
                 if let count = WordCloudDisplayState.headerCountLine(
@@ -1494,6 +1495,8 @@ struct WordCloudView: View {
                     Text(coverage.coverageDescription)
                         .font(.caption)
                         .foregroundStyle(coverage.isComplete ? Color.secondary : Color.orange)
+                        // The cloud's own line, which a UI test tells from the row's same sentence under the sheet.
+                        .accessibilityIdentifier("wordcloud.header.coverage")
                 }
                 // A word lens counted without the lemmatiser counts printed forms, so
                 // "negotiate" and "negotiated" are two words here and one on a device whose
