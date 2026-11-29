@@ -59,6 +59,7 @@ measured failure).
 | `SemanticVectorsGenerator` | `semantic-vectors-*`, the shards and their manifest, `semantic-map*` | the chunk-vector store, `tools/semantic-map/build_layout.py`'s layout |
 | `CloudVectorsGenerator` | `cloud-vectors-core.json`, `cloud-vectors-volumes.json`, `keyness-baseline.json`, `keyness-baseline-printed.json` | the lexicon and stopword payloads |
 | `EarlyEraNERControl`, `tools/semantic-harvest/*.py` | the #234 detector stores and scores | the R-0 text layer |
+| `tools/series-maps/build_series_maps.py` | `Planning/series-maps/`: the series maps' six images and `figures.json`, for the website and slides | `CORPUS_COMMIT` (required); `semantic-map.bin` and `resolved-edge-index.json`, which it refuses unless they were made from the corpus it reads |
 
 Rules that span entries:
 

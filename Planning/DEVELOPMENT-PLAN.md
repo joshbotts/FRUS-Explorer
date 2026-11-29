@@ -6693,3 +6693,28 @@ The same CI fix session, on the orchestrator's sixth case: push run 46294099127 
 - The landing set at `c084bcbf`: the unit target (`-only-testing:FRUSExplorerTests`) with the TEI mirror and the app removed first, 8,933 tests in 1,123 suites, 8,915 passed, none failed, 17 skipped, and the one test with the six known issues, in 816 s, the corpus test in 0.115 s; then the `FRUSExplorerMac` build. The three builds' warnings are the two known residues alone.
 - No `swift test`: the code change is in `FRUSExplorer/Summarization/` and `FRUSExplorerTests/` (outside its `FRUSCoreKit/` folder) alone, which no package target compiles.
 - This entry and #2114's Merged line were written after the landing run; no unit test reads either. `Scripts/check_repo_hygiene.py`: its six checks passed.
+
+## Session 2026-11-29 — The series maps: the whole series' chronology and cross-reference graph, drawn outside the app for the website and slides (`tools/series-maps/`)
+
+The owner asked for "additional maps of the entire series to complement the semantic map", static assets drawn outside the app "for the website tour, presentations, and other marketing contexts", then for "a second version of the cross-reference map that excludes unlinked documents", laid out for standalone use, and then for the images and their scripts in the repository's visual marketing tools, "so they can be regenerated as new volumes or documents are released". This session made the maps in a cloud session from the public corpus at `216cdb76` and adds them here.
+
+**What was made**
+- `tools/series-maps/`: `build_series_maps.py` and four modules, a README, and a venv pinned for Python 3.9 (`requirements.txt`, `requirements-lock.txt`), the second non-stdlib Python tool after `tools/semantic-map/`.
+- `Planning/series-maps/`: the chronology, the cross-reference graph and the graph without its rim of unlinked documents, each as a 3840×2160 PNG and a 1920×1080 copy, with `figures.json`. All seven files come out of one run and are committed together.
+- The chronology places the 303,030 documents dated to one day, one pixel per day in fourteen decade rows, in the semantic map's region colours on a square-root scale. Each row labels its densest month and marks its busiest day. The busiest days are 21 and 25 July 1945, at Potsdam, with 81 documents each.
+- The graph draws 146,699 links (112,325 within a volume, 34,374 between; 139,285 footnotes). 70,720 documents are in its central web and 51,825 in 16,325 smaller groups, placed by date, and 192,071 documents with no link run around a dated rim.
+
+**How it agrees with the app.** The tool ports `DocumentIdInventory`, `RefHarvester`, `CrossRefGrammar.resolveDestination` and `extractDateRange`'s #1326 rule. At `216cdb76` it reproduces `resolved-edge-index.json`'s funnel exactly: 314,616 documents, 2,714,106 references, 181,907 inside documents, 77,898 to a document and 69,261 within the volume. Two departures, both in its README: a page of the same volume goes to the document that begins on it without #1509's footnote tie-break, and a page of another volume is taken from the bundled edge index.
+
+**What it refuses, and what it asks a person to read.**
+- It refuses to draw without `CORPUS_COMMIT`, when the semantic map places another number of documents than the corpus holds, and when the edge index's funnel counts differently. So after a release it runs after the map is relaid and the edge index regenerated, as the release runbook's new step 12a says.
+- `SUBJECTS` (a decade's densest month's subject) and `HUBS` (the ten labelled most-cited documents, each with the start of the heading it must carry) are written by hand. The run refuses when a hub is gone or its heading changed, and prints `REVIEW:` lines for what a release may have outgrown. At `216cdb76` it printed none.
+- Every image carries `Visual-Marketing-Plan.md` §5's sentences in its pixels: the plate attribution, About's independence line, the map's experimental caveat without its clause on region names, and a stamp of the corpus commit and the map's date. The graph adds that its links chart the editors' annotation practice, not a relation between the documents.
+
+**The records.** The tool's row in `.claude/rules/generators.md` and its entry in `Planning/Generators-Runbook.md`, whose `build_layout.py` entry said it was the only non-stdlib Python in the program and now names the second. Step 12a in `Planning/New-Volume-Release-Plan.md` §10, and §4.4 in `Planning/Visual-Marketing-Plan.md`, outside §7, so the plan of record's struck-step line is untouched.
+
+**Checks**
+- Run from the repository under Python 3.9.25 with the locked set: 138 s with no cached layout, 78 s with one, and the two runs wrote the same seven files byte for byte. A first version differed between the two, because the groups' layouts drew from the random state the DrL layout had used. They are seeded again after it now.
+- The images were read at both sizes, every printed figure against `figures.json`.
+- No app, kit or test file changed, so no `swift test`, unit target or Mac build is owed. `Scripts/check_repo_hygiene.py` is run before the push.
+- Not done: putting the images in the tour or on the website, which is the owner's to place.

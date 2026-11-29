@@ -1,0 +1,9 @@
+# The exact set the series maps were last drawn with, resolved by pip under Python 3.9 from
+# requirements.txt beside this (2026-11-29).
+igraph==0.11.9
+lxml==6.0.2
+numpy==2.0.2
+pillow==11.3.0
+python-igraph==0.11.9
+scipy==1.13.1
+texttable==1.7.4

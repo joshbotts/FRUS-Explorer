@@ -1,0 +1,331 @@
+{
+ "generated": "2026-11-29",
+ "corpusCommit": "216cdb7649a8e29504377d4f2858351dc46331a8",
+ "volumes": 553,
+ "documents": 314616,
+ "semanticMap": {
+  "generated": "2026-10-15",
+  "provenanceDigest": "89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101",
+  "regions": 140
+ },
+ "resolvedEdgeIndexGenerated": "2026-11-06",
+ "funnel": {
+  "referencesScanned": 2714106,
+  "referencesInsideDocuments": 181907,
+  "sameVolumePageReferencesUnresolved": 179,
+  "sameVolumePageReferences": 54870,
+  "documentEdges": 77898,
+  "sameVolumeEdges": 69261
+ },
+ "python": "3.9.25",
+ "font": "Inter-Regular.otf",
+ "chronology": {
+  "placedDocuments": 303030,
+  "spanningDocuments": 11166,
+  "documentsBefore1860": 420,
+  "busiestDayCount": 81,
+  "lastDay": "1991-11-20",
+  "rows": 14,
+  "barHeightPx": 85,
+  "decades": [
+   {
+    "decade": 1860,
+    "densestMonth": "1865-05",
+    "densestMonthDocuments": 847,
+    "densestMonthLeadVolume": "frus1865p4",
+    "busiestDays": [
+     "1865-05-03"
+    ],
+    "busiestDayDocuments": 80
+   },
+   {
+    "decade": 1870,
+    "densestMonth": "1873-11",
+    "densestMonthDocuments": 186,
+    "densestMonthLeadVolume": "frus1874",
+    "busiestDays": [
+     "1872-06-10"
+    ],
+    "busiestDayDocuments": 23
+   },
+   {
+    "decade": 1880,
+    "densestMonth": "1888-03",
+    "densestMonthDocuments": 140,
+    "densestMonthLeadVolume": "frus1888p1",
+    "busiestDays": [
+     "1888-03-19"
+    ],
+    "busiestDayDocuments": 15
+   },
+   {
+    "decade": 1890,
+    "densestMonth": "1898-04",
+    "densestMonthDocuments": 175,
+    "densestMonthLeadVolume": "frus1898",
+    "busiestDays": [
+     "1898-02-17"
+    ],
+    "busiestDayDocuments": 30
+   },
+   {
+    "decade": 1900,
+    "densestMonth": "1902-09",
+    "densestMonthDocuments": 167,
+    "densestMonthLeadVolume": "frus1902",
+    "busiestDays": [
+     "1901-09-16"
+    ],
+    "busiestDayDocuments": 23
+   },
+   {
+    "decade": 1910,
+    "densestMonth": "1918-11",
+    "densestMonthDocuments": 710,
+    "densestMonthLeadVolume": "frus1919Parisv02",
+    "busiestDays": [
+     "1919-01-09"
+    ],
+    "busiestDayDocuments": 44
+   },
+   {
+    "decade": 1920,
+    "densestMonth": "1929-12",
+    "densestMonthDocuments": 367,
+    "densestMonthLeadVolume": "frus1929v02",
+    "busiestDays": [
+     "1929-12-03"
+    ],
+    "busiestDayDocuments": 28
+   },
+   {
+    "decade": 1930,
+    "densestMonth": "1937-08",
+    "densestMonthDocuments": 682,
+    "densestMonthLeadVolume": "frus1937v03",
+    "busiestDays": [
+     "1939-09-01"
+    ],
+    "busiestDayDocuments": 43
+   },
+   {
+    "decade": 1940,
+    "densestMonth": "1945-07",
+    "densestMonthDocuments": 1561,
+    "densestMonthLeadVolume": "frus1945Berlinv02",
+    "busiestDays": [
+     "1945-07-21",
+     "1945-07-25"
+    ],
+    "busiestDayDocuments": 81
+   },
+   {
+    "decade": 1950,
+    "densestMonth": "1954-05",
+    "densestMonthDocuments": 813,
+    "densestMonthLeadVolume": "frus1952-54v16",
+    "busiestDays": [
+     "1954-06-17"
+    ],
+    "busiestDayDocuments": 52
+   },
+   {
+    "decade": 1960,
+    "densestMonth": "1962-10",
+    "densestMonthDocuments": 495,
+    "densestMonthLeadVolume": "frus1961-63v10-12mSupp",
+    "busiestDays": [
+     "1962-10-24"
+    ],
+    "busiestDayDocuments": 39
+   },
+   {
+    "decade": 1970,
+    "densestMonth": "1970-09",
+    "densestMonthDocuments": 397,
+    "densestMonthLeadVolume": "frus1969-76v24",
+    "busiestDays": [
+     "1970-09-21"
+    ],
+    "busiestDayDocuments": 31
+   },
+   {
+    "decade": 1980,
+    "densestMonth": "1980-01",
+    "densestMonthDocuments": 283,
+    "densestMonthLeadVolume": "frus1977-80v12",
+    "busiestDays": [
+     "1980-01-02"
+    ],
+    "busiestDayDocuments": 23
+   },
+   {
+    "decade": 1990,
+    "densestMonth": "1990-05",
+    "densestMonthDocuments": 27,
+    "densestMonthLeadVolume": "frus1989-92v31",
+    "busiestDays": [
+     "1990-04-06"
+    ],
+    "busiestDayDocuments": 6
+   }
+  ]
+ },
+ "cross-references": {
+  "documents": 314616,
+  "links": 146699,
+  "linksWithinVolumes": 112325,
+  "linksBetweenVolumes": 34374,
+  "footnoteLinks": 139285,
+  "textLinks": 7414,
+  "linkedDocuments": 122545,
+  "centralWeb": 70720,
+  "smallerGroups": 16325,
+  "smallerGroupDocuments": 51825,
+  "unlinkedDocuments": 192071,
+  "eraAlignment": 0.413,
+  "mirrored": false,
+  "turnDegrees": -122.3,
+  "hubs": [
+   {
+    "volume": "frus1941v01",
+    "document": "d372",
+    "label": "Atlantic Charter, 1941",
+    "citedBy": 161
+   },
+   {
+    "volume": "frus1945Berlinv02",
+    "document": "d1384",
+    "label": "Potsdam communiqué, 1945",
+    "citedBy": 154
+   },
+   {
+    "volume": "frus1945Berlinv02",
+    "document": "d1383",
+    "label": "Potsdam protocol, 1945",
+    "citedBy": 146
+   },
+   {
+    "volume": "frus1943v01",
+    "document": "d684",
+    "label": "Moscow protocol, 1943",
+    "citedBy": 144
+   },
+   {
+    "volume": "frus1922v01",
+    "document": "d84",
+    "label": "Nine-Power Treaty, 1922",
+    "citedBy": 109
+   },
+   {
+    "volume": "frus1923v02",
+    "document": "d28",
+    "label": "Treaty with Germany, 1923",
+    "citedBy": 103
+   },
+   {
+    "volume": "frus1945Malta",
+    "document": "d500",
+    "label": "Yalta communiqué, 1945",
+    "citedBy": 84
+   },
+   {
+    "volume": "frus1922v01",
+    "document": "d77",
+    "label": "Five-Power Treaty, 1922",
+    "citedBy": 79
+   },
+   {
+    "volume": "frus1942v01",
+    "document": "d18",
+    "label": "Declaration by United Nations, 1942",
+    "citedBy": 74
+   },
+   {
+    "volume": "frus1901China",
+    "document": "d179",
+    "label": "Boxer Protocol, 1901",
+    "citedBy": 70
+   }
+  ]
+ },
+ "linked": {
+  "documents": 314616,
+  "links": 146699,
+  "linksWithinVolumes": 112325,
+  "linksBetweenVolumes": 34374,
+  "footnoteLinks": 139285,
+  "textLinks": 7414,
+  "linkedDocuments": 122545,
+  "centralWeb": 70720,
+  "smallerGroups": 16325,
+  "smallerGroupDocuments": 51825,
+  "unlinkedDocuments": 192071,
+  "eraAlignment": 0.413,
+  "mirrored": false,
+  "turnDegrees": -122.3,
+  "hubs": [
+   {
+    "volume": "frus1941v01",
+    "document": "d372",
+    "label": "Atlantic Charter, 1941",
+    "citedBy": 161
+   },
+   {
+    "volume": "frus1945Berlinv02",
+    "document": "d1384",
+    "label": "Potsdam communiqué, 1945",
+    "citedBy": 154
+   },
+   {
+    "volume": "frus1945Berlinv02",
+    "document": "d1383",
+    "label": "Potsdam protocol, 1945",
+    "citedBy": 146
+   },
+   {
+    "volume": "frus1943v01",
+    "document": "d684",
+    "label": "Moscow protocol, 1943",
+    "citedBy": 144
+   },
+   {
+    "volume": "frus1922v01",
+    "document": "d84",
+    "label": "Nine-Power Treaty, 1922",
+    "citedBy": 109
+   },
+   {
+    "volume": "frus1923v02",
+    "document": "d28",
+    "label": "Treaty with Germany, 1923",
+    "citedBy": 103
+   },
+   {
+    "volume": "frus1945Malta",
+    "document": "d500",
+    "label": "Yalta communiqué, 1945",
+    "citedBy": 84
+   },
+   {
+    "volume": "frus1922v01",
+    "document": "d77",
+    "label": "Five-Power Treaty, 1922",
+    "citedBy": 79
+   },
+   {
+    "volume": "frus1942v01",
+    "document": "d18",
+    "label": "Declaration by United Nations, 1942",
+    "citedBy": 74
+   },
+   {
+    "volume": "frus1901China",
+    "document": "d179",
+    "label": "Boxer Protocol, 1901",
+    "citedBy": 70
+   }
+  ]
+ },
+ "warnings": []
+}
