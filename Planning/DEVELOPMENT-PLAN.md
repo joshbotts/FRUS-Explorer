@@ -5905,3 +5905,29 @@ Row L48 of the plan of record from 2026-11-25 (the Collections design's candidat
 - `Planning/FRUSCoreKit-Runbook.md`: L48's paragraph.
 - FRUS Explorer Light: the kit's public API gains `CollectionPaperSize`, `CollectionDocumentBreak`, three options, two fields of `CollectionExport` and two keys of `FRUSCollectionFile`, each defaulted, so a host compiles and prints as before; no hand-over note is owed (no issue).
 - Owed: the owner's Word check of the page numbers; R11's Development writes of the two fields (`documentBreak` only with a choice set); the exports by hand.
+
+## Session 2026-11-28 — L47, *Save as Template* and *Same settings as…*: step 1's seven settings kept under a name, a record type of its own, listed under the six for every collection; and a document's row gives its eight choices to the documents chosen, never its title, date line, notes, highlights or headnote
+
+Row L47 of the plan of record from 2026-11-25 (the Collections design's candidates 2 and 9, decision 164; C2-4's answer, decision 195; the third review's J1 and J15), started by "Development session orchestration" on `claude/l47-save-as-template-ebe55a` and held until its "L47: go", built on L48's PR head `f9c42a3f` (#2062, on `v2` `27d07903`), the orchestrator's word, so that it adds its record type after L48's two fields: the gap (`d32ab4d0`), *Save as Template* (`4c2a576a`), *Same settings as…* (`13618568`), then the docs and the records. Its two choices are the row's, not yet the owner's: decisions 248 and 249, provisional, numbered after L52's at the head.
+
+**Shown first** (decision 183)
+- `CollectionTemplateGapTests`, written against the code before L47: the model set holds no record type for a saved template; and a copy of one document's settings to another by the one copy 1.0 makes of an entry's settings, Duplicate's field list, gives the target the source's title, date line, chosen note and highlight and headnote draft, prints the source's note and headnote under it, and an edit of its headnote deletes the source's (J1, measured through the content resolver). On the gap commit in a detached worktree (20:13 to 20:19 UTC): 4 tests, all failed with 10 issues, each at what it asks for.
+
+**What it built**
+- **Save as Template** (`CollectionTemplate`, the app; `CollectionSavedTemplates`, the kit): step 1's seven under a name, in `frusModelTypes`, each field written with a value by every save. *Your Templates* under the six in step 1 on every platform, and in the Mac's New Collection menu; a card's line written from its seven; chosen as one of the six; *Save as Template…* names it in place, refused, with the reason, where a template already has the seven; *Rename…* and *Delete Template* in the card's menu and as VoiceOver actions; a save and a delete said with *Undo*. Copies under one id are left by the cleanup and read one of each (#1791, the design's §7.6). Erase Everything deletes them.
+- **Same settings as…** (`CollectionEntryChoices`, `CollectionSameSettings`, the kit; `CollectionSameSettingsWrite`, `CollectionSameSettingsSheet`, the app): *Same Settings for Others…* on a document's row, its menu and a VoiceOver action, on every platform; the sheet gives the source's eight choices, a following one as following, to the documents chosen, with *Undo*; never a title, a date line, the note and highlight selections or a headnote's text. The row's two `.contextMenu`s are one menu now.
+- **What travels:** the research export's version 8 (`collectionTemplates`, `ModelType.collectionTemplate`), its fixture re-taken; Contents' count; two keys minted anew where their words name what a file or a reset holds. CloudKit: `CD_CollectionTemplate` and eleven fields awaiting R11's deploy, after L43's seven and L48's two.
+
+**Tests**
+- Kit (compiled twice): `CollectionSavedTemplateRulesTests` (8), `CollectionSameSettingsRuleTests` (5); the envelope's and the import plan's suites brought to the new type.
+- App: `CollectionTemplateGapTests` (4, through the row's write now), `CollectionTemplateTests` (5), `CollectionSameSettingsTests` (3); the importer's and the exporter's suites.
+- UI: `CollectionTemplateActionsTests` (2) and `CollectionTemplateActionNamesTests` (2, VoiceOver's service).
+
+**Checked** ⟨runs⟩
+
+**The rest**
+- Manuals: iPhone and iPad 12.6 and 12.7, the Mac's 12.5 and 12.6, and both manuals' Data & Recovery; the *AI Generated* notice kept (decision 94).
+- EditableContent: thirteen blocks added, one added and two re-keyed in Settings, 92 ranges re-pointed, in the Amendment Log; the README's counts 448 and 239.
+- `Planning/FRUSCoreKit-Runbook.md`: L47's paragraph. `.claude/rules/ui-tests.md` and the UI-test runbook: the two suites.
+- FRUS Explorer Light: two new public kit files, the envelope's new array and record type, and a new case of `ResearchImportPlan.ModelType`, which a host's exhaustive switch needs; no hand-over note is owed (no issue).
+- Owed: the owner's word on decisions 248 and 249; R11's save of one template on a Development build.

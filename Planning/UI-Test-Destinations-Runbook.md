@@ -1171,6 +1171,53 @@ xcodebuild test \
 
 The same on `iPad Pro 13-inch (M5),OS=27.0`.
 
+**`CollectionTemplateActionsTests` (L47, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and
+nothing skips.** *Save as Template…* and *Same Settings for Others…* driven as a reader drives them, on the coverage
+collection (`FRUS_UI_TEST_SEED_PROJECT=coverage`, the eight telegrams of `frus1946v06`, every choice following), which
+needs neither the volume nor an index. The first test opens step 1, requires *Save as Template…* named and offered,
+types a name in the field it opens (whose label VoiceOver reads, since iOS 27 gives a form's field none), saves, and
+requires the saved card drawn chosen (value *Active*), the line *Saved Seminar reader. …* with *Undo*, the button no
+longer offered and the line saying why; then *Undo*, which takes the card away and offers the button again. The second
+long-presses d470's row, requires *Same Settings for Others…* in its menu, the sheet's *Research notes* among the settings it gives, d473 as
+the first document to give them to (the list draws only the rows on screen, two on the iPhone 17, so it is not
+counted: the seven are the kit's rule's test), *Give* counting the one chosen, dragged into view, the line *The 1 document chosen already had the same settings as
+frus1946v06 d470.* (every choice follows in the seed) with *Undo*, and Done closing the sheet. The iPhone pushes
+Collection settings and step 1 in the editor's stack, the iPad step 1 in the settings sheet's own stack. **On the code
+before L47** step 1 has no *Save as Template…* and the row no *Same Settings for Others…*: read from the code, with no
+control run. **On L47's code:** ⟨runs⟩
+
+```bash
+xcodebuild test \
+  -project FRUSExplorer.xcodeproj \
+  -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/CollectionTemplateActionsTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+The same on `iPad Pro 13-inch (M5),OS=27.0`.
+
+**`CollectionTemplateActionNamesTests` (L47, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, each
+test alone.** What VoiceOver offers for L47's two actions, the plan's "held by the VoiceOver suite, for both actions'
+names": a document's row's actions include *Same Settings for Others…* beside *Open Document*, and the seeded saved
+template's card (*UI Test Template*, which the coverage value writes) offers *Rename…* then *Delete Template*. It reads
+them as `CollectionListRowActionsTests` does, through iOS 27's VoiceOver service, every tap made before VoiceOver is on,
+and skips below iOS 27. Under Xcode 27.2 VoiceOver stays on once its speech has been read, so run each test alone, on a
+simulator shut down before it, as `SearchResultVoiceOverTests`' entry says. **On the code before L47** the row offers no
+such action and step 1 no saved card: read from the code. **On L47's code:** ⟨runs⟩
+
+```bash
+xcodebuild test \
+  -project FRUSExplorer.xcodeproj \
+  -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/CollectionTemplateActionNamesTests/testADocumentRowOffersSameSettingsForOthers \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+Then `testASavedCardOffersRenameAndDelete` the same way, on a simulator shut down before it, and both on
+`iPad Pro 13-inch (M5),OS=27.0`.
+
 **`CollectionInspectorOpenDocumentTests` (#1919, IPA-4, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an
 iPad, and nothing skips.** The iPhone's per-entry drill-in and the iPad's Configure sheet are different code. It taps
 the seeded document's row, requires **Open Document** (`collection.inspector.openDocument`) in the settings the tap

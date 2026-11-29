@@ -128,7 +128,14 @@ struct CollectionTemplateTests {
                                                                 progress: { _, _ in })
         #expect(outcome.added == 1)
         let imported = try #require(try ModelContext(empty).fetch(FetchDescriptor<CollectionTemplate>()).first)
-        #expect(CollectionTemplateExport(imported) == record)
+        // The record as the file carries it: the file writes its dates to the second (ISO 8601), where the record in
+        // memory keeps the fractions `Date.now` gave it, so the import is held to the file's copy.
+        let filed = try #require(file.envelope.collectionTemplates.first)
+        #expect(CollectionTemplateExport(imported) == filed)
+        var withoutDates = record
+        withoutDates.createdAt = filed.createdAt
+        withoutDates.lastModified = filed.lastModified
+        #expect(filed == withoutDates, "the file lost a field of the template other than its dates' fractions")
         withExtendedLifetime(library) {}
         withExtendedLifetime(empty) {}
     }

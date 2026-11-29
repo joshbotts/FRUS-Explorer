@@ -2560,8 +2560,8 @@ final class CollectionTemplateActionsTests: XCTestCase {
                       "Save as Template… is not offered again after Undo")
     }
 
-    /// A document's row offers Same Settings for Others…; its sheet lists the other seven documents, gives the one chosen
-    /// the settings and says so with Undo, and Done closes it.
+    /// A document's row offers Same Settings for Others…; its sheet lists the settings it gives and the other documents,
+    /// the next in the outline first, gives the one chosen the settings and says so with Undo, and Done closes it.
     func testSameSettingsForOthersGivesADocumentsSettings() throws {
         launch()
         openCoverageCollection()
@@ -2574,13 +2574,20 @@ final class CollectionTemplateActionsTests: XCTestCase {
                       "The row's menu offers no Same Settings for Others…: \(app.buttons.allElementsBoundByIndex.prefix(20).map(\.label))")
         item.tap()
 
-        XCTAssertTrue(app.navigationBars["Same Settings for Others"].waitForExistence(timeout: CollectionSettingsDriver.patience),
+        let sheetTitle = "Same Settings for Others"
+        XCTAssertTrue(app.navigationBars[sheetTitle].waitForExistence(timeout: CollectionSettingsDriver.patience),
                       "The sheet did not open")
-        let targets = app.descendants(matching: .any).matching(identifier: "collection.sameSettings.target")
-        XCTAssertTrue(driver.waitUntil { targets.count == 7 }, "The sheet lists \(targets.count) documents, not the other seven")
-        let give = driver.element("collection.sameSettings.give")
-        XCTAssertFalse(give.isEnabled, "Give is offered with no document chosen")
-        targets.element(boundBy: 0).tap()
+        XCTAssertTrue(driver.element("collection.sameSettings.setting.notes").waitForExistence(
+                          timeout: CollectionSettingsDriver.patience),
+                      "The sheet does not list the document's Research notes among the settings it gives")
+        // The documents to give them to, in the outline's order: d473 first, never d470 itself. The list draws the rows
+        // on screen alone (two, under the eight settings, on the iPhone 17), so the rows are not counted here; the rule
+        // that lists the seven is `CollectionSameSettingsRuleTests.targets`'.
+        let first = app.descendants(matching: .any).matching(identifier: "collection.sameSettings.target").firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: CollectionSettingsDriver.patience), "The sheet lists no other document")
+        XCTAssertTrue(first.label.hasPrefix("frus1946v06 d473"), "The first document to give them to: \(first.label)")
+        first.tap()
+        let give = driver.reveal(driver.element("collection.sameSettings.give"), what: "Give", under: sheetTitle)
         XCTAssertTrue(driver.waitUntil { give.isEnabled && give.label == "Give 1 Document These Settings" },
                       "Give does not count the one document chosen: \(give.label)")
         give.tap()
@@ -2598,7 +2605,7 @@ final class CollectionTemplateActionsTests: XCTestCase {
         let done = driver.element("collection.sameSettings.done")
         XCTAssertTrue(done.waitForExistence(timeout: CollectionSettingsDriver.patience), "The sheet has no Done")
         done.tap()
-        XCTAssertTrue(driver.waitUntil { !app.navigationBars["Same Settings for Others"].exists }, "Done left the sheet open")
+        XCTAssertTrue(driver.waitUntil { !app.navigationBars[sheetTitle].exists }, "Done left the sheet open")
     }
 
     private func launch() {
