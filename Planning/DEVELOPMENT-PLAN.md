@@ -6182,12 +6182,12 @@ Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; dec
 
 **Checked**
 - The gap run (above). The kit's dev run on `bf05539c`, 23:17 to 23:19 UTC: no warning; 168 tests in 30 suites, none failed, the pins unmoved. The app's dev run on `bf05539c`, 23:31 to 23:51 UTC: build-for-testing, the residues alone; the unit target, 8,719 tests, 8,700 passed, 17 skipped, 1 expected failure, 1 failed (`EditableContentKeyTests`: 29 ranges moved by two late edits, re-pointed in `265ce78c`); the Mac build, the residues alone.
-- The full set on the merged tree (L55's head taken in, `MERGE55`): FULLSET.
+- The full set on the merged tree (L55's head taken in as `1fda1f0b`, the runbook's paragraph `f8939e21`), one `Scripts/heavy.sh` job, 2026-11-29 00:30:59 to 00:53:00 UTC: the kit's build, no warning; `swift test`, 39 runs, 5,547 tests in 653 suites, none failed, L55's rendering pins unmoved; build-for-testing, the two residues alone (6 lines); the unit target, 8,760 tests, 8,742 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone (5 lines).
 - `Scripts/check_repo_hygiene.py`: six checks passed.
 
 **The rest**
 - Both manuals: the row's chips, the inspector's Body depth and highlight selection, the collection's Body depth and *Highlights in body*, the Note on the Text, the export sheet's sentence, and the collection file's sharing and import.
-- The Agentic Analysis Guide 1.57: §15.1a's row, §15.2's checker, §15.3.
+- The Agentic Analysis Guide 1.57: §15.1a's row, §15.2's checker, §15.3. `Planning/FRUSCoreKit-Runbook.md`: L46's paragraph, after L55's.
 - EditableContent: a section in `08-…` with 26 blocks; the export sentence's block grown to three parts; 96 ranges re-pointed, and L55's 30 again on its merge; the README's row 526, after L53's, L54's and L55's; the Amendment Log.
 - The plan: decisions 271 to 283, L46's record, §4's two lines and §5's *Found by L46*.
 - FRUS Explorer Light: `FRUSCoreKit/Collections/CollectionSelectedPassages.swift` is new, Foundation alone; `swift build --target FRUSCoreKit` and `swift test` above.
