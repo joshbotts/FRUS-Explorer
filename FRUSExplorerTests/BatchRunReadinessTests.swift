@@ -32,7 +32,8 @@ struct BatchRunReadinessTests {
             downloadedVolumeCount: 12,
             scopeType: scope,
             scopeSelectionComplete: true,
-            customScopeDownloadedCount: 4
+            customScopeDownloadedCount: 4,
+            workingCorpusDownloadedCount: 7
         )
     }
 
@@ -96,7 +97,7 @@ struct BatchRunReadinessTests {
     }
 
     @Test("An unfilled scope blocks Start and names the scope kind",
-          arguments: [ScopeType.volume, .subseries, .userTag, .savedSearch, .dateRange])
+          arguments: [ScopeType.volume, .subseries, .userTag, .savedSearch, .dateRange, .workingCorpus])
     func incompleteScope(scope: ScopeType) {
         var r = ready(scope: scope)
         r.scopeSelectionComplete = false
@@ -117,6 +118,46 @@ struct BatchRunReadinessTests {
         unchosen.scopeSelectionComplete = false
         unchosen.customScopeDownloadedCount = 0
         #expect(unchosen.blocker == .scopeIncomplete(.customScope))
+    }
+
+    /// L65 (decision 266): a corpus may name documents in volumes this device has not downloaded, and a run reads
+    /// each volume's file, never the index. A corpus with none of its documents in a downloaded volume would summarize
+    /// nothing, so it is refused, as a volume scope with none downloaded is, and told apart from one not yet chosen.
+    @Test("A working corpus none of whose documents is in a downloaded volume is blocked, and distinctly")
+    func workingCorpusNotDownloaded() {
+        let chosen = ready(scope: .workingCorpus)
+        #expect(chosen.canStart, "control: a corpus with documents in downloaded volumes can start")
+
+        var noneDownloaded = chosen
+        noneDownloaded.workingCorpusDownloadedCount = 0
+        #expect(noneDownloaded.blocker == .workingCorpusNotDownloaded)
+        #expect(noneDownloaded.blocker?.reason.contains("download") == true)
+        // A volume scope's downloads say nothing of a corpus's.
+        noneDownloaded.customScopeDownloadedCount = 12
+        #expect(noneDownloaded.blocker == .workingCorpusNotDownloaded)
+
+        var unchosen = chosen
+        unchosen.scopeSelectionComplete = false
+        unchosen.workingCorpusDownloadedCount = 0
+        #expect(unchosen.blocker == .scopeIncomplete(.workingCorpus))
+
+        // Nothing downloaded at all is the more fundamental obstacle, and is said first.
+        var nothing = noneDownloaded
+        nothing.downloadedVolumeCount = 0
+        #expect(nothing.blocker == .nothingDownloaded)
+    }
+
+    @Test("A corpus's documents in downloaded volumes are counted by their volumes")
+    func documentsInDownloadedVolumes() {
+        let keys = ["frus1961-63v14/d1", "frus1961-63v14/d2", "frus1961-63v15/d9", "frus1969-76v01/d3", "no-slash"]
+        #expect(BatchRunReadiness.documentsInDownloadedVolumes(keys, downloadedVolumeIds: ["frus1961-63v14"]) == 2)
+        #expect(BatchRunReadiness.documentsInDownloadedVolumes(
+            keys, downloadedVolumeIds: ["frus1961-63v14", "frus1961-63v15", "frus1969-76v01"]) == 4,
+            "a key with no volume is not counted")
+        #expect(BatchRunReadiness.documentsInDownloadedVolumes(keys, downloadedVolumeIds: []) == 0)
+        // A volume id that is a prefix of another names only itself.
+        #expect(BatchRunReadiness.documentsInDownloadedVolumes(["frus1961-63v1/d1"],
+                                                               downloadedVolumeIds: ["frus1961-63v14"]) == 0)
     }
 
     // MARK: - Ordering
@@ -152,7 +193,7 @@ struct BatchRunReadinessTests {
         let all: [BatchRunBlocker] = [
             .modelUnavailable(.notEligible), .modelUnavailable(.notEnabled), .modelUnavailable(.modelNotReady),
             .notReady, .noPrompts, .promptMissing, .nothingDownloaded,
-            .customScopeNotDownloaded,
+            .customScopeNotDownloaded, .workingCorpusNotDownloaded,
         ] + ScopeType.allCases.map { BatchRunBlocker.scopeIncomplete($0) }
         for blocker in all {
             #expect(!blocker.reason.isEmpty, "no reason for \(blocker)")

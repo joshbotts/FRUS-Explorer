@@ -1245,6 +1245,30 @@ xcodebuild test \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 
+**`CollectionHeadnoteWriterChipTests` (L69, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and
+nothing skips.** Whose headnote a document's settings name (decision 297). It launches with
+`FRUS_UI_TEST_SEED_COLLEAGUE_FILE=1`, whose seeder (`UITestColleagueCollectionSeeder`) writes a colleague's collection
+file with L58's keys and imports it through `NativeCollectionSerializer.importCollection(from:into:)` once the search
+pipeline is built: Jane Doe's headnote on d1, under a file whose author line is *Prepared for HIST 310*; an edited draft
+on d2; and on d3 a headnote whose file names nobody, all in the fixture volume (`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`).
+It opens d1's settings (the iPhone's drill-in, the iPad's Configure sheet), drags them inside their own list until the
+headnote card's title is on screen, and requires the chip as an element of its own (`collection.inspector.headnote.writer`)
+whose label, what VoiceOver reads, is the export's line, *Headnote by Jane Doe*. **On the code before L69** (`65b2c20a`,
+the iPhone 17, 2026-11-29): 1 test, 1 failed at that first check (115 s), the card's texts reading *Key takeaway ·
+headnote*, *Yours* and the colleague's headnote. **On L69's code** (`d281965a`, 2026-11-29): 1 passed on the iPhone 17
+(105 s) and on the iPad Pro 13-inch (M5) (134 s), whose sheet shows the card's title at its foot.
+
+```bash
+xcodebuild test \
+  -project FRUSExplorer.xcodeproj \
+  -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/CollectionHeadnoteWriterChipTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+The same on `iPad Pro 13-inch (M5),OS=27.0`.
+
 **`CollectionSettingsColumnTests` (L59, in `CollectionEditorTitleTests.swift`) runs on an iPad, and an iPhone skips
 it.** The iPad's settings column (the Collections design's §8.1, item 13; the third review's J13). In landscape, where
 the editor is 1,162 points wide or more (`CollectionSettingsColumnMetrics`), a document's Configure opens its settings in
@@ -1975,6 +1999,34 @@ passed alone after); **under 27.0, 3 passed** (Tokyo 99 s, the pickers 133 s, AX
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -only-testing FRUSExplorerUITests/ChronologyRangeHandOffTests -only-testing FRUSExplorerUITests/ChronologyRangeSaveTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`WorkingCorpusCloudUITests` (L65) runs on an iPhone and an iPad, and nothing skips.** It opens a working corpus's word
+cloud three ways and reads the cloud's header: from the corpus's row menu in Settings ▸ Working Corpora
+(`testACorpusRowInSettingsOpensItsWordCloud`), from its row menu in Browse ▸ Working Corpora
+(`testACorpusRowInBrowseOpensItsWordCloud`), and from the toolbar of the corpus's own screen
+(`testACorpusScreenOpensItsWordCloud`). The app seeds the corpus (`FRUS_UI_TEST_SEED_CORPUS=1`, `UITestCorpusSeeder`): the
+browse fixture's `d1`, `d2` and `d3` (`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`) and one document in a volume no manifest
+holds, `frus-uitest-absent/d1`, so once the fixture is indexed the corpus's sentence reads *3 of 4 documents indexed on
+this device*, whatever real volumes the simulator holds besides.
+- **Waiting for the index.** *Word Cloud* is disabled while none of a corpus's documents is indexed, and the fixture is
+  indexed as the app boots, so every test first opens Settings ▸ Working Corpora and waits for the row to read *3 of 4*.
+- **The cloud's own line.** The row under the sheet can carry the same sentence, so the header's title and coverage are
+  read by identifier (`wordcloud.header.title`, `wordcloud.header.coverage`).
+- **On the iPad the screen's Word Cloud is in More.** The corpus's screen shares its bar with Browse's own items, and on the
+  iPad Pro 13-inch (M5) the bar folds *Word Cloud* into its overflow, More (the first run's failure, *The corpus's screen
+  has no Word Cloud*, listed `More` among the bar's buttons). The test looks in the bar and then in More.
+
+Measured on 2026-11-29 under iOS 27.0 (the shared iPhone 17 `80CF0F18`; iPad Pro 13-inch (M5) `9AB3A0C9`, booted for the
+run and shut down after): **iPhone 17: 3 tests, 3 passed** (Settings 134 s, Browse 228 s, the screen 146 s, 03:12 to
+03:22 UTC). **iPad: the two rows passed** (Settings 158 s, Browse 259 s) and the screen's test failed at the bar, before
+the overflow was read (186 s); with it, the screen's test passed alone on both, reaching *Word Cloud* through More on the iPad and in the bar on the iPhone (iPad 240 s, iPhone 157 s, 03:39 to 03:47 UTC). There is no control run: the suite is the row's feature, which the
+code before it does not have.
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/WorkingCorpusCloudUITests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 

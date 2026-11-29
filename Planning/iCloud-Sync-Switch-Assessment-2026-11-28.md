@@ -1,17 +1,18 @@
 # A switch that turns iCloud sync off: an assessment, 2026-11-28
 
-**What this is.** The reading made for the third part of the owner's request of 2026-11-28, "User option to turn off iCloud sync" (the live plan of record's decision 263). The owner planned the switch after 1.1 (decision 264), so it has no row yet. This memo keeps what was read, for the row that takes it. Based on `v2` at `4a370cf7`.
+**What this is.** The reading made for the third part of the owner's request of 2026-11-28, "User option to turn off iCloud sync" (the live plan of record's decision 263). The owner planned the switch after 1.1 (decision 264), so it has no row yet. This memo keeps what was read, for the row that takes it. Based on `v2` at `4a370cf7`; §7's check of the system's switch was run on 2026-11-29, on `8fd6faf5`.
 
 **How.**
 - **The code,** read at `4a370cf7`: the store's configuration and its fallback, the app's one container, the iCloud status, the iCloud Sync section, Data & Recovery's repairs, the two keys, and the Privacy Policy.
 - **Three threads of Apple's developer forums,** in which Apple's engineers answer developers who built such a switch, or who met what the system's own switch does (§4).
 - **Nothing was built or run.** The session's container has no Xcode, no Swift toolchain and no device. Every statement about the app is read from its code. Every statement about what CloudKit's container does is an engineer's or a developer's report, and says whose. None was tried in this app.
+- **One check since, on 2026-11-29:** the system's switch, tried in a Debug build on a simulator signed into iCloud (§7). The rest of this memo is still read, not run.
 
 ## 1. In brief
 
 - **The app has no switch for research.** Every launch opens one store, mirrored to the reader's private iCloud database. The one switch it has shares the settings, and starts off.
 - **A reader who wants research on one device is sent to the system's switch.** The Privacy Policy says to turn iCloud off for FRUS Explorer in the device's iCloud settings.
-- **That switch may take the research off the device while it is off.** By an Apple engineer's report, the container clears the device's copy of a mirrored store when its account signs out, and downloads it again when the same account signs in. A developer reports the device's records erased when iCloud is turned off for one app, too (§4, §7).
+- **That switch takes the research off the device while it is off.** Tried on 2026-11-29 in a Debug build (§7). When the app next came forward, Core Data's mirroring removed every row of the research store, as it does when an account signs out. When iCloud was turned on for the app again and the app relaunched, every record came back from iCloud. An Apple engineer had reported the first for a sign-out, and a developer for one app's switch (§4).
 - **A switch in the app can be built three ways, and each has a cost** (§3): the same store, opened without mirroring; two stores, with the research copied between them; or no switch, and a row in Settings that explains the system's.
 - **Apple's engineer advises against a switch in an app** over a store that has synced, and would leave the choice to the system's switch (§4).
 - **Before any code, a run on two devices** in CloudKit's Development environment shows what turning sync off, and on again, does to this app's store (§5). No path in the app opens the mirrored store without mirroring today.
@@ -38,7 +39,7 @@
   - Here the nearest thing to that copy is the research export and its import. Whether they carry every type the store holds was not read.
   - It is the larger row, and its copy is a new way to lose or double a record.
 - **C. No switch in the app:** a row in Settings that says where the system's switch is, and what it does. It is that engineer's own choice.
-  - By the same engineer's report, and by a developer's in thread 771870, the system's switch may not keep the research on the device while it is off (§7). Keeping it there is what a switch in the app is for.
+  - The system's switch does not keep the research on the device while it is off: in §7's check it removed every row. Keeping it there is what a switch in the app is for.
 
 ## 4. What Apple's engineers have said
 
@@ -58,7 +59,7 @@ Each speaks of Core Data's `NSPersistentCloudKitContainer`. Each is paraphrased 
   - A developer writes that when a reader signs out of iCloud, or turns iCloud off for the app, the container erases the device's records at the app's next launch, and takes that for intended.
   - The same engineer's reply does not dispute it. It says a check of the account at launch does not cover an account that changes while the app runs, when the container may erase the data before the app has let go of its store.
 
-**What the threads do not settle for this app.** They speak of Core Data's container. The app opens its store through SwiftData's `ModelConfiguration`, which takes the CloudKit database as a parameter and has no parameter for history tracking. Whether a store that mirroring has used opens for writing under a configuration with no database is the run's first reading (§5).
+**What the threads do not settle for this app.** They speak of Core Data's container. The app opens its store through SwiftData's `ModelConfiguration`, which takes the CloudKit database as a parameter and has no parameter for history tracking. Whether a store that mirroring has used opens for writing under a configuration with no database is the run's first reading (§5). §7's check settled one report for this app: thread 771870's, of the device's records erased when iCloud is turned off for the app.
 
 ## 5. First, a run on two devices
 
@@ -70,7 +71,7 @@ Before any code lands. It is made in CloudKit's Development environment, with tw
 - **A store first made while off,** on a device that has never synced, then turned on: whether its records reach iCloud.
 - **Erase Everything while off,** then on: whether the erasure reaches the other device.
 - **The account:** signed out of iCloud while off, and in again; then the same under a second account, which the guard should refuse.
-- **The system's own switch,** with the app's on: iCloud turned off for the app in the device's settings. What the device then keeps is read against the Privacy Policy's sentence (§7). The change of account and this step are ones only the owner can take.
+- **The system's own switch,** with the app's on: iCloud turned off for the app in the device's settings. Today's app, whose store is always mirrored, was tried so on 2026-11-29 (§7): every row went, and came back when iCloud was turned on again. With the branch's build the step is made once more, to see that the switch changes nothing there. The change of account and this step are ones only the owner can take.
 
 **If the run does not hold** (the store opens read-only, or what was made while off does not reach iCloud, or a record is lost or doubled), A is not built, and the owner chooses between B and C.
 
@@ -98,13 +99,27 @@ Read for way A. B and C touch less of the launch, and the same sentences.
 
 ## 7. Found on the way
 
-- **The Privacy Policy's way to keep research on one device may take it off that device.** It tells the reader to turn iCloud off for the app in the device's settings (`Docs/Privacy-Policy.md:36`). By the engineer's report in thread 764080, the container clears the device's copy when the account signs out, and the data downloads again when the same account signs in. By the developer's in thread 771870, it erases the device's records when iCloud is turned off for the app, too. Neither thread says what comes back when the app's access is turned on again. If the developer's report holds here, a reader who follows the sentence opens the app to no research.
-  - **It was not tried in this app.** It can be tried apart from any switch: a Debug build, signed in, with a note made and synced; iCloud turned off for the app in the device's settings; the app opened.
-  - It is in the plan's §5, unfiled, and its question is in the plan's §4.
+- **The Privacy Policy's way to keep research on one device takes it off that device. Tried on 2026-11-29.** The policy tells the reader to turn iCloud off for the app in the device's settings (`Docs/Privacy-Policy.md:36`). By the engineer's report in thread 764080, the container clears the device's copy when the account signs out. By the developer's in thread 771870, it erases the device's records when iCloud is turned off for the app, too. On the owner's word of 2026-11-29 ("Try it now, in a session"), a session tried it apart from any switch, and the developer's report holds here.
+  - **The run.** `v2` at `8fd6faf5`, built in the Debug configuration as 1.1 (1862), so its stores were its own and it reached CloudKit's Development environment (`FRUSStoreConfiguration`). The device was a new simulator, an iPhone 17 under iOS 27.2, which the owner signed into iCloud. Times are UTC. At each step the session read the store from a copy: its rows, and the mirror's own record of events and uploads. It also read the Sync Log's file, the console, the unified log of Core Data's mirroring, and the screens. The evidence is kept on the Mac, in `~/Library/Caches/FRUS-Explorer/icloud-off/runs/`, and not in the repository.
+  - **Made and synced (03:16 to 03:20).** On document 2 of `frus1917-72PubDip`: a note, a tag on the note and on the document, a yellow highlight, and a collection holding the document. Every upload succeeded, and the mirror recorded each record as uploaded. The Research tab counted one of each, Settings read *Synced*, and the device's iCloud settings listed FRUS Explorer at 293.3 KB.
+  - **iCloud turned off for the app (03:21).** The system's switch asked nothing. The app was in the background, and its store still held every row seven seconds later. The app came forward at 03:21:19, and within two seconds Core Data's mirroring read the switch as an account signed out. CloudKit answered *"CloudKit access was denied by user settings"* (`CKError` 9/1002), and the mirroring reset with the reason `AccountLogout`. It removed every row of all 23 mirrored types: the note, the tag, the highlight, the collection, the project and the reading history. The device kept none of them.
+    - The file stayed, at 528,384 bytes. The deletions are in its write-ahead log, so a file's size does not show them. No fallback store was made.
+    - On screen, Data & Recovery counted 0 of everything, and so did the Research tab. The reader drew the passage without its highlight. The note editor said *No tags yet* and *No projects yet*.
+    - A relaunch with iCloud still off opened the same store, mirrored (the console's *CloudKit sync ENABLED*), and its setup failed: *Unable to initialize without an iCloud account* (134400). The downloaded volume and its index stayed, since they are not in the store.
+    - A note made while iCloud was off (03:25) was kept on the device.
+  - **iCloud turned on again (03:26).** The device's iCloud settings still listed FRUS Explorer at 293.3 KB. The running app did not sync, and said so: *iCloud Sync Failed. Your changes are kept on this device. Relaunch the app to try again.* At the relaunch the mirroring set up again (03:26:45) and imported (03:26:51). Every record came back, one of each and none doubled, and the note made while off was uploaded.
+  - **What it means for the sentence.** A reader who follows it opens the app to none of their research on that device. The research stays in iCloud and on their other devices, and it comes back when iCloud is turned on for the app again and the app next opens. What the reader adds while iCloud is off stays on the device until then, and then goes to iCloud. So the switch keeps on one device only what is added while it is off, and only until it is turned on again.
+  - **Not tried:**
+    - A change not yet uploaded when the switch is turned off (made offline, say). By the log the mirroring removes every row of every mirrored type, so such a change would go and not come back. The run's own changes had all reached iCloud first.
+    - A first use with iCloud already off for the app.
+    - The Mac, an iPad, another iOS version, Production, and a change of account.
+  - **The sentence is corrected (2026-11-29).** By the owner's answer that day, a sentence the check found wrong went to the owner before 1.1. The owner took the session's draft word for word ("Say what it does"), now ("Now, before 1.1"). `Docs/Privacy-Policy.md` and its three copies now read: *If you turn off iCloud for FRUS Explorer in your device's iCloud settings, your research is removed from that device. What has reached iCloud stays there and on your other devices, and returns when you turn iCloud on for the app again. What you add while iCloud is off stays on the device, and syncs when you turn it on.* The owner publishes the live page.
+  - It is in the plan's §5, answered.
+- **The status calls iCloud off for the app *Not signed in*.** With the switch off, CloudKit reported no account (`accountStatus` 3, the Sync Log's `account` row), as it does for a device signed out of iCloud. So Settings and the banner told a reader who was signed in *Not signed in to iCloud — notes, highlights, and collections won’t sync. Sign in via Settings → Apple ID.* CloudKit gives the one status for both, so `ICloudStatusSummary` cannot tell them apart by it (§6, *A status of its own*). Seen in the run; unfiled.
 
 ## 8. Not done
 
-- **Nothing was built or run** (*How*, above).
+- **Nothing was built or run but §7's check** (*How*, above).
 - **SwiftData's own behaviour was not established:** whether a configuration with no CloudKit database keeps history tracking on for a store that had it, which thread 118924's error turns on.
 - **The research export was not read as way B's copy:** which of the store's types it carries, and what an import does to a store that already holds them.
 - **Apple's documentation was not searched** for a statement of what the system's switch does to an app's mirrored store. The two threads are reports, not documentation.
@@ -114,4 +129,4 @@ Read for way A. B and C touch less of the launch, and the same sentences.
 - **When the switch gets a row,** and which way it is built. The session's recommendation was A, after the run.
 - **The switch's name and its sentences.**
 - **Whether a first launch asks before anything syncs.** Not proposed: with a switch alone, a new device syncs until its reader turns the switch off.
-- **The Privacy Policy's sentence** (§7): whether to try what it recommends, now, apart from any switch.
+- ~~**The Privacy Policy's sentence**~~ (§7): answered on 2026-11-29. It was tried, and the owner took its rewording, which the policy now carries.

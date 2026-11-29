@@ -399,7 +399,7 @@ enum CollectionRenderingFixtures {
 ///          matched their 1.9 pins byte for byte, so nothing else moved. The plain and preview pages, the plain package,
 ///          BibTeX and RIS draw no cloud, and their five pins hold
 ///   1.11 — L68: the everything collection's page re-pinned, because its word cloud now follows its contents list, where
-///          Word and the PDF print it (#2089, decision 292): the same 51,816 bytes in another order, the cloud's figure,
+///          Word and the PDF print it (#2089, decision 321): the same 51,816 bytes in another order, the cloud's figure,
 ///          its two tables and their notes after the `<nav>` where they stood before it. With the cloud moved back before
 ///          the list, the page matched its 1.10 pin byte for byte, so nothing else moved. The fixtures hold no
 ///          cross-reference, so the addresses L68 writes for one change none of the seven outputs, and the other six pins
@@ -804,7 +804,7 @@ struct CollectionWordCloudTableTests {
     }
 
     /// The page from its word cloud's figure to the first item after it, a document's section. Until L68 the cloud stood
-    /// before the contents list and this cut to `<nav>`; since #2089 (L68, decision 292) the list comes first, and the
+    /// before the contents list and this cut to `<nav>`; since #2089 (L68, decision 321) the list comes first, and the
     /// cut ends where the cloud's tables do.
     static func cloudSection(_ page: String) throws -> String {
         let start = try #require(page.range(of: "<figure class=\"word-cloud\">"), "the page draws no word cloud")

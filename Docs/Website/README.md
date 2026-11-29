@@ -1,9 +1,11 @@
-# The website's pages: Privacy Policy, Support and the quick starts
+# The website's pages: Home, the tour, the Privacy Policy, Support and the quick starts
 
 App Store Connect requires a Privacy Policy URL and a Support URL. Plan of record decision 36
 (2026-10-15) keeps each page in two copies, in step, with the store's fields naming the domain's.
 The two quick starts are kept the same way since 2026-11-03, on the owner's word that they should
-be on frusexplorer.app when the site launches; the Support page links to them there.
+be on frusexplorer.app when the site launches; the Support page links to them there. The home page
+and the tour are kept here too since 2026-11-29, on the owner's word ("Fold them into Docs/", the
+plan of record's decision 308); until then they were drafts in `Planning/website-drafts/`.
 
 | Page | GitHub copy (edited) | Domain copy (written from it) | Address |
 |---|---|---|---|
@@ -11,6 +13,8 @@ be on frusexplorer.app when the site launches; the Support page links to them th
 | Support | `Docs/Support.md` | `Docs/Website/support.html` | `https://frusexplorer.app/support`, its Support URL |
 | Quick start, iPad and iPhone | `Docs/iOS-Quick-Start.md` | `Docs/Website/quick-start-ios.html` | `https://frusexplorer.app/quick-start-ios` |
 | Quick start, Mac | `Docs/macOS-Quick-Start.md` | `Docs/Website/quick-start-mac.html` | `https://frusexplorer.app/quick-start-mac` |
+| Home | `Docs/Website/home.html` | the Code Block `Planning/website-drafts/build_paste.py` cuts from it, `paste/home-launch.txt` | `https://frusexplorer.app/` |
+| Tour | `Docs/Website/tour/tour.html`, its screens in `Docs/Website/tour/img/` | the blocks the same script cuts from it, `paste/tour-block-1.txt`, `tour-block-2.txt` and the closing's, with a Video block for the film | `https://frusexplorer.app/tour` |
 
 The two quick-start addresses are the app's too since 2026-11-20, when its links moved to them for
 1.0 (1861) on the owner's word: a different slug is a change to `PAGES` in the script, to the two
@@ -41,6 +45,16 @@ branch's head, so a retaken capture shows on the site with no new paste, and the
 stay public for the pictures to load. And the page carries a short `<style>`, scoped to its own
 wrapper, that underlines its links, sizes the screenshots and rules the tables; type and colour
 stay the site's.
+
+Home and the tour are kept the other way round. Their HTML is the copy that is edited, by hand or
+by a session folding in the owner's edits to their editing copies (`Planning/website-drafts/Home-draft.md`
+and `Tour-draft.md`, which no build reads), and `python3 Planning/website-drafts/build_paste.py`
+cuts from it the blocks Squarespace shows: Home's in each version, and the tour's two large blocks
+and its small ones. Its `--check` fails when a block is not what the HTML makes. The tour's screens
+load from `Docs/Website/tour/img/` on GitHub, as the quick starts' load from `Docs/screenshots/`.
+The blocks on the site load them from `Planning/website-drafts/tour/img/` until they are pasted
+again, so that folder stays until then; the tour's second block waits for 1.1's release, since it
+carries 1.1's template names (`Planning/website-drafts/Squarespace-Entry.md`, its first section).
 
 A published page is a third copy the repository cannot see: after a change lands, the owner
 pastes the new HTML into the site, and the two copies are in step again only then.
@@ -102,6 +116,7 @@ record** does.
 | Files the reader exports go only where they are saved or sent | Every export leaves through a share sheet or a save panel, and none is among the network call sites above: `DataExportSections` (`Export/ResearchDataExportView.swift`: `ShareLink` for the JSON export, the notes and the method appendix; `NSSavePanel` for **Export Research Database…**, under `#if os(macOS)`); `Collections/CollectionExportSheet.swift`; `Analytics/Export/AnalyticsExportDelivery.swift` |
 | Handoff names the document, or the map's volumes and scope | `DocumentView.swift` and `MacDocumentView.swift` (`userInfo` = volume and document ids); `Semantic/Map/SemanticMapSpikeView.swift` (`SemanticMapRequest`: volume ids, scope label, lens, axis poles) |
 | iCloud: the private database; local-only without iCloud | `ModelContainer+FRUS.swift` (`cloudKitDatabase: .private("iCloud.bottsywattsy.FRUS-Explorer")`, and `makeLocalContainer()` when CloudKit cannot start) |
+| iCloud turned off for the app in the device's settings: the research is removed from the device, comes back when it is turned on again, and what is added while off stays, then syncs | Not the app's code: Core Data's mirroring (`NSCloudKitMirroringDelegate`) reads the switch as an account signed out and removes every mirrored row. Measured on 2026-11-29 in a Debug build, `Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md` §7 |
 | Volumes and the index are not synced | They are files on disk, outside SwiftData; `Reset This Device` in both manuals' recovery ladder: "iCloud data survives" |
 | Sync Settings Across Devices: off by default, and what it shares | `SettingsSyncCoordinator` (`enabledKey`, every path gated on `isEnabled`); `SyncSettingsSection` (`settings.sync.toggle.detail`) |
 | API keys in the keychain, carried by iCloud Keychain | `KeychainStore`, `NARAAPIKeyStore`, `ZoteroAccountStore` (`kSecAttrSynchronizable` true); `ConnectionsView` (`Held in your keychain and synced via iCloud Keychain…`) |
@@ -159,3 +174,60 @@ bar owes them an edit. `Docs/screenshots/README.md` names the twenty captures th
 | The research database export: Mac only, its path, a checked copy, the reader's writing left out unless switched on; the guide | `DataExportSections` (`Export/ResearchDataExportView.swift`: the section under `#if os(macOS)`, `Export Research Database…`, `Include My Notes, Summaries, and Tags`, a `@State` that is `false` on every entry, an `NSSavePanel` named `frus-index.sqlite`), hosted by `DataRecoveryView` in Settings' System group (`SettingsPaneModel.group`); `ResearchDataExporter` (`PRAGMA quick_check` and each FTS table's `integrity-check` after the copy; a copy that fails is named on screen, `settings.export.database.integrity`, never reported as a plain success); `Docs/Agentic-Analysis-Guide.md` |
 | Where the iCloud status is, and the recovery ladder | iOS manual §17 (Settings opens with the status); macOS manual §4.4 (the status bar's iCloud chip); both manuals' Data & Recovery ladder |
 | Source code public under Apache 2.0 | `LICENSE`; `AboutLinks.frusExplorerRepo` |
+
+### The home page
+
+Read at `9af47de0` on 2026-11-29, the tree its fold began from. The page describes 1.0 (1861), as the
+website row read it on 2026-11-20 (`Planning/website-drafts/README.md`). A change to anything on the
+right owes it an edit, and so does 1.1's release, where 1.1 changes what a sentence says.
+
+| Claim | Where it is true |
+|---|---|
+| Free, for iPhone, iPad and Mac | Decisions 28 to 36 (the listing, free in every storefront); the app's page, `APP_STORE_URL` in `Planning/website-drafts/build_paste.py` |
+| All 553 volumes, and 165 years of the series | `manifest.json`'s entries, which the preview's review sheet recounts on every build (`Planning/website-drafts/build_site.py`, `figures()`); `Planning/Store-Listing-Draft.md` §2, the series published since 1861 |
+| The disclaimer, in the hero and the first question | As the Support page's row: `Planning/Store-Listing-Draft.md` §2. The hero's shorter form is the owner's of 2026-11-06 (`Planning/website-drafts/README.md`, *What the drafts already follow*) |
+| Search what is downloaded, offline; narrow by year, volume, person or subject; or search by meaning | `SearchService` over the index on the device (`FRUSCoreKit/Search/`); the facet panel's narrowing (`FacetNarrowing`, `FRUSCoreKit/Search/FacetNarrowing.swift`); a search by meaning through the downloaded model, as the policy's row has it |
+| Highlight, note and tag as you read; save searches, gather collections, plan a trip to the archives | `SelectionVerb` (`FRUSCoreKit/DocumentView/`); `ModelContainer.frusModelTypes`, which holds the tags, saved searches, collections and Archives Visit plans (`Models/ModelContainer+FRUS.swift`) |
+| Chart a word across the years, lay out a crisis day by day, follow documents' references | Corpus Analytics (`FRUSCoreKit/Analytics/`), Chronology (`Chronology/ChronologyView.swift`) and the cross-reference graph (`CrossReference/CrossReferenceGraphView.swift`) |
+| Export analytics, word clouds and collections with your annotations | The analytics exports (`FRUSCoreKit/Analytics/Export/`), `WordCloudExport`, and a collection's web page, PDF and Word file (`FRUSCoreKit/Collections/`) |
+| The editors' work, and the series as open TEI | The Office's repository, `HistoryAtState/frus`, from which every volume downloads (`VolumeManifestEntry.downloadUrl`); `Planning/Store-Listing-Draft.md` §2 |
+| Each volume's page shows its kinds of annotation before a download, and Browse lays each kind out across the eras | `VolumeAnnotationsSection` (`Browser/VolumeAnnotationsSection.swift`), over the bundled `volume-annotations-index.json`; Browse's Annotations tile (`Browser/AnnotationsAxisViews.swift`) |
+| The app labels where each value came from | `ProvenanceSource`'s labels (`FRUSCoreKit/Provenance/ProvenanceSource.swift:105-130`): *FRUS text*, *FRUS + NARA catalog*, *FRUS + OH people data*, *FRUS + OH subjects*, *FRUS + State Dept. schedule*, *FRUS + this app's word lists*, *This app's model* and *Your reading* |
+| A record of searches, saved sets and charts, down to the searches that found nothing | The research trail (the policy's *Log Research Sessions* row); the method appendix's query log, which names its rows that found nothing (`QueryMethodAppendix.zeroResultRowCount`, `FRUSCoreKit/Export/QueryMethodAppendix.swift:274-276`) |
+| Paste a footnote, or a chapter's notes, and review the documents they identify | Citation Lookup, with its batch of pasted notes (`Citation/CitationLookupView.swift`; `CitationMatchingEngine`, `FRUSCoreKit/Citation/`) |
+| When the Office corrects a volume, the app shows what changed in the documents you marked | The corrections check (`VolumeUpdateChecker`, `FRUSCoreKit/Downloads/`) and the review of what moved (`HighlightReview` and `ExcerptReview`, `FRUSCoreKit/DocumentView/`) |
+| No data collected; sync only through your own iCloud; NARA and Zotero only when asked | As the policy's rows: *No data collected*, *iCloud: the private database*, and its NARA and Zotero rows |
+| What it needs: iOS or iPadOS 26, macOS 26; summaries need Apple Intelligence | As the Support page's *Requirements* row (`project.yml`, `deploymentTarget: "26.0"`); Apple Intelligence, as the policy's row on summaries |
+| The internet only to download, and for NARA and Zotero with a key | As the policy's rows on network requests |
+| About 3.3 GB; the index about as much again; about 7 GB in all | `manifest.json`'s `sizeBytes`, summed (3.34 GB), and the hub's sentence, measured on two full libraries for L20 (#1920), both recounted by the review sheet (`figures()`); the app's own line, *about 7 GB once indexed* (`Onboarding/OnboardingView.swift:642`) |
+| Two optional models on the device; a summary is labeled as generated; nothing typed leaves the device | As the policy's rows on summaries and on a question typed into a search by meaning |
+| The quick starts take a first session from a download to a cited document | `Docs/iOS-Quick-Start.md` and `Docs/macOS-Quick-Start.md` (*The quick starts*, above) |
+| English only | Decisions 28 to 36 |
+| The address for questions | Decision 26: help@frusexplorer.app, as the Support page has it |
+| The FRUS series is in the public domain | `Planning/Store-Listing-Draft.md` §2, the listing's wording |
+
+### The tour
+
+Its twenty steps, the section on the editors' work and its closing were read against 1.0 (1861) on
+2026-11-20 and 2026-11-21, screen by screen and label by label (`Planning/website-drafts/README.md`,
+*What the review owes*). Each screen is a crop of a capture in `Docs/screenshots/`, which its
+production note names, and the labels, paths and counts a screen shows are that capture's. The
+figures its text states are those the review sheet recounts from the bundle on every build
+(`Planning/website-drafts/build_site.py`, `figures()`), and one a screen shows:
+
+| Figure | Stated | Where it is counted |
+|---|---|---|
+| Volumes in the catalogue | 553 | `manifest.json`, its entries |
+| Source notes paired with a document | 264,598 | `collection-usage-index.json`, `coverage.noteCount` |
+| Volumes with source notes | 502 | the same, `volumesWithNotes` |
+| Cross-references between volumes | 8,637 | `resolved-edge-index.json`: its document edges less those within a volume |
+| Documents on the semantic map | 314,616 | `semantic-map-index.json`, `documentCount` |
+| Volumes whose editors tagged people | 288 | `volume-annotations-index.json`, by the kit's rule: at least half a volume's documents link a name |
+| Kinds of annotation | sixteen | the cases of `AnnotationLayer` (`FRUSExplorer/Browser/AnnotationsAxis.swift`) |
+| Kissinger's documents, in step 5's screen | 13,177 | the capture `ipad/people-detail`, at person rollup v15 (`Docs/screenshots/README.md`, its retake's entry) |
+
+A change to a screen the tour shows owes it a new crop, its caption and its alt text, and a change to
+a label it names owes it an edit. Two are owed already: step 16 names three templates L44 renamed,
+which the tour's second block carries since #2058 and which goes up at 1.1's release
+(`Planning/website-drafts/Squarespace-Entry.md`, its first section); and R10's corpus moves the
+source notes paired with a document to 264,736 (`Planning/New-Volume-Release-Plan.md`, step 20b).

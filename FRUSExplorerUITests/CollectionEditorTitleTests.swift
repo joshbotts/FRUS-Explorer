@@ -4058,3 +4058,117 @@ final class CollectionCoverageLineTests: XCTestCase {
         add(shot)
     }
 }
+
+// MARK: - CollectionHeadnoteWriterChipTests (L69)
+
+/// A document's settings name whose headnote it is, as every export names the writer under the headnote (L69; decision
+/// 297): a colleague's headnote that came in a collection file names the colleague, where its chip read *Yours*
+/// (decision 194; the third review's J8). The file is `UITestColleagueCollectionSeeder`'s, imported at launch through
+/// Import Collection…'s own path (`FRUS_UI_TEST_SEED_COLLEAGUE_FILE=1`): `d1`'s headnote is Jane Doe's, in a file whose
+/// author line, *Prepared for HIST 310*, names someone else, so the chip must read the name the headnote carries and not
+/// the collection's author line.
+///
+/// What VoiceOver reads for the chip is its label, which XCUI reads back: the line the export prints under the headnote,
+/// *Headnote by Jane Doe*. The chip is found by its own identifier, so it is an element of its own and not folded into a
+/// label of the card's header (`ProvenanceChip`'s note on a container's label).
+///
+/// ## Devices
+/// iPhone 17 and iPad Pro 13-inch (M5), both `OS=27.0`: the iPhone's drill-in and the iPad's Configure sheet. Never
+/// skips. Allow 600 s.
+///
+/// ## On the code before L69
+/// The chip has no identifier and reads *Yours*, so the test fails at its first check, the card's texts in its message.
+///
+/// Version history:
+///   1.0 — L69: initial implementation
+@MainActor
+final class CollectionHeadnoteWriterChipTests: XCTestCase {
+
+    /// `UITestColleagueCollectionSeeder.collectionName`.
+    private static let collectionName = "UI Test Colleague Collection"
+    /// What VoiceOver reads for `d1`'s chip: the line every export prints under the colleague's headnote.
+    private static let spokenWriter = "Headnote by Jane Doe"
+    /// The chip's accessibility identifier.
+    private static let chipIdentifier = "collection.inspector.headnote.writer"
+
+    var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+        try await super.tearDown()
+    }
+
+    func testAColleaguesHeadnoteNamesTheColleague() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = "frus1961-63v06"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_COLLEAGUE_FILE"] = "1"
+        app.launchArguments = UITestLaunch.arguments(startingOn: .collections)
+        app.launch()
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "Could not open the Collections tab")
+
+        let collection = app.collectionViews.staticTexts[Self.collectionName].firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The colleague's collection was not imported")
+        collection.tap()
+        let row = documentRowText(in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: CollectionSettingsDriver.patience), "No d1 row in Contents")
+        // On the iPad a row's Configure pill opens its settings; on the iPhone the row does.
+        let configure = app.buttons["Configure"].firstMatch
+        (configure.waitForExistence(timeout: 5) ? configure : row).tap()
+
+        let title = revealHeadnoteCard()
+        attachScreenshot("The headnote card")
+        let chip = app.descendants(matching: .any).matching(identifier: Self.chipIdentifier).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), """
+            The headnote card names no writer in a chip of its own. The card's title reads "\(title.label)"; \
+            the texts on screen: \(texts())
+            """)
+        XCTAssertEqual(chip.label, Self.spokenWriter,
+                       "The chip does not say whose headnote it is as the export prints it")
+    }
+
+    /// Drags the document's settings until the headnote card's title is on screen, and returns it: the card follows the
+    /// annotations and the document's own settings, below the first screen on every device. Each drag runs inside the
+    /// settings' own list, so on the iPad's sheet it never touches the dimmed window around it, where a touch closes it.
+    private func revealHeadnoteCard() -> XCUIElement {
+        let list = app.collectionViews.containing(.button, identifier: "collection.inspector.openDocument").firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The document's settings did not open")
+        // The sections under the document's identity load after it; a drag before them could carry the list past the card.
+        let annotations = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Your Annotations")).firstMatch
+        XCTAssertTrue(annotations.waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The settings' sections did not load")
+        let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Key takeaway")).firstMatch
+        let frame = list.frame
+        let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        var drags = 0
+        while !(title.exists && title.isHittable) && drags < 12 {
+            origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * 0.7))
+                .press(forDuration: 0.05,
+                       thenDragTo: origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * 0.35)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3)
+            drags += 1
+        }
+        XCTAssertTrue(title.exists && title.isHittable, "The headnote card is not on screen after \(drags) drag(s)")
+        return title
+    }
+
+    /// Failure-message aid: the texts on screen.
+    private func texts() -> [String] {
+        app.staticTexts.allElementsBoundByIndex.prefix(60).map(\.label).filter { !$0.isEmpty }
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

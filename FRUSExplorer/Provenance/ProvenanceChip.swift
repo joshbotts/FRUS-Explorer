@@ -67,9 +67,9 @@ import SwiftUI
 /// **The glyph is an `HStack`, not a `Label`, on purpose.** `Label` renders icon-only in a macOS
 /// toolbar unless `.labelStyle(.titleAndIcon)` is forced, and `labelStyle` is an environment value
 /// this chip cannot see from where it is declared — so a caller could turn its words off from
-/// outside. `WordCloudView` has to force the style for exactly this reason, and the sibling
-/// `headnoteProvenanceChip` in `CollectionEntryInspector` is an unpinned `Label` today. The words
-/// are one of the three channels; nothing outside this file may switch them off.
+/// outside. `WordCloudView` has to force the style for exactly this reason, and so, since L69, does the
+/// sibling `headnoteProvenanceChip` in `CollectionEntryInspector`, an unpinned `Label` until then. The
+/// words are one of the three channels; nothing outside this file may switch them off.
 ///
 /// ## Two properties of the API that are prohibitions, not features
 ///
@@ -89,6 +89,7 @@ import SwiftUI
 ///
 /// Version history:
 ///   1.0 — PV-2: initial implementation
+///   1.1 — L69: the note on the headnote card's chip says its `Label` is pinned to its title and icon
 struct ProvenanceChip: View {
 
     /// Where the value beside this chip came from.

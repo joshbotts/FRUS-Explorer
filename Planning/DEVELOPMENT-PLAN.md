@@ -6254,6 +6254,180 @@ Row L60 of the plan of record from 2026-11-25 (the Collections design's candidat
 - The plan: decisions 286 to 289, the row's four choices, which the owner kept on 2026-11-29 ("Keep: tags on 27 only" and "Keep as built" three times, each asked alone by the orchestrator), L60's record, §1c's row, §4 and §5's *Found by L60*.
 - FRUS Explorer Light: nothing; the PDF exporter is the app's alone.
 
+## Session 2026-11-28 — The iCloud-off check: turning iCloud off for the app in the device's settings takes the research off the device, and turning it on again brings it back; the Privacy Policy now says so
+
+**Branch:** `claude/icloud-off-check-b3c3d0`, from `v2` at `8fd6faf5`; documents only. The owner's answer of 2026-11-29 to the plan's §4 question: "Try it now, in a session".
+
+**The run** (times UTC, 2026-11-29)
+- A Debug build of `8fd6faf5`, 1.1 (1862), in 56 s, through the side-row loop and `Scripts/heavy.sh` (the lock taken at 02:43:49, after L60's landing). It was installed on a new simulator, "iCloud-off check" (iPhone 17, iOS 27.2), and not launched until the owner had signed it into iCloud (about 03:10). The first CloudKit setup succeeded (03:12:40), with no PCS 5004 this time.
+- **Made and synced (03:16 to 03:20):** on document 2 of `frus1917-72PubDip`, a note, a tag, a yellow highlight and a collection, each uploaded.
+- **iCloud off for the app (03:21),** with the app in the background. The switch asked nothing. When the app came forward (03:21:20), Core Data's mirroring read `CKError` 9/1002 (*CloudKit access was denied by user settings*) as an account signed out (`AccountLogout`). It removed every row of all 23 mirrored types.
+  - A relaunch while off opened the same mirrored store, and its setup failed with 134400.
+  - A note made while off was kept.
+- **iCloud on again (03:26).** The running app said *iCloud Sync Failed. Your changes are kept on this device. Relaunch the app to try again.* At the relaunch, setup (03:26:45) and import (03:26:51) brought every record back, none doubled, and the note made while off was uploaded.
+- **The evidence:** the store read from copies at each step (its rows, and the mirror's events and uploads), the Sync Log's file, the console, the unified log and 18 screenshots. It is kept in `~/Library/Caches/FRUS-Explorer/icloud-off/runs/` on the Mac. The build folder was removed, and the simulator deleted on the owner's word, its sign-in with it.
+
+**Found**
+- The Privacy Policy's sentence (`Docs/Privacy-Policy.md:36`) said the opposite of what the switch does. A reader who followed it opened the app to no research on that device; the research stays in iCloud and comes back when iCloud is turned on again.
+- With the switch off, the iCloud status reads *Not signed in to iCloud* to a reader who is signed in, since CloudKit reports no account for both. Unfiled.
+- Not tried: a change not yet uploaded when the switch is turned off (by the log, it would be lost); a first use with iCloud already off; the Mac.
+
+**Documents**
+- `Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md`: §7 holds the run, and §1, §3, §4, §5, §8 and §9 follow it.
+- The plan: §5's finding with the result; §4's line, now the rewording.
+- **The Privacy Policy, on the owner's word of 2026-11-29** ("Say what it does", the drafted rewording word for word; "Now, before 1.1"). `Docs/Privacy-Policy.md` says what the switch does, in place of *To keep your research on one device, turn off iCloud for FRUS Explorer in your device's iCloud settings.*, and its *Last updated* line moves to November 28, 2026. `Scripts/build_website_pages.py` and `Planning/website-drafts/build_paste.py` wrote its three copies and the paste kit's table, and `Docs/Website/README.md` traces the sentences to the run. The owner publishes the live page.
+- EditableContent: the policy's sentences as a block of `09-…`. Its ⚑ and ✎ were answered and closed the same day. The README's row and the Amendment Log follow.
+
+## Session 2026-11-29 — L65, a working corpus as a scope of the word cloud and of a batch summarization run: counted, and summarized, over what this device holds of the corpus, with that said; and a cloud of a set the reader builds counted again after its documents change
+
+**Branch:** `claude/l65-corpus-scope-9f0e85`, from `v2` at `8fd6faf5` (L46's merge, #2069), which holds Wave 7's amendment and L55, on the orchestrator's "L65: go". The plan of record's row L65, Wave 7's first (decisions 263 and 266); the row's own choices are decisions 290 to 294.
+
+**The owner's answers of 2026-11-29:** a word's *Search* from a corpus's cloud runs across the series, as planned; a collection's or a tag's cloud counted earlier in a launch, answering again after its documents change, is fixed here, which closes §5's finding.
+
+**Shown first** (decision 183): the gap tests (`1eabf358`), run on `v2`'s code. The kit, 02:37 to 02:39 UTC: 1 test, 1 failed, no signature naming a working corpus. The app, on the iPhone 17 under iOS 27.0, 02:39 to 02:43 UTC: 5 tests in 2 suites, 5 failed: a collection's and a tag's clouds gave their first counts again after a document was added, the run's form had no working corpus, and no request scoped to one read back.
+
+**What it builds**
+- The kit: `WordCloudScope.workingCorpus(id:)`, signature `workingcorpus:<id>`; the public symbol graph gains that case and loses nothing (7,973 → 7,974).
+- The app: the corpus resolved to its documents indexed here, with its coverage; the corpus's sentence under the count, in a comparison column, the CSV's *Coverage* caveat and the image's caption; the Mac's scope menu, *Compare with…*, and *Word Cloud* on a corpus's rows in Settings and Browse and on its own screen, a corpus with none indexed listed and not chosen; the count's progress readout and its loading message; the cloud's memory keyed by the documents of every scope the reader builds (`WordCloudLoader.cacheSignature(for:keys:)`).
+- The batch run's seventh kind of scope: the corpus picker, *142 of 267 documents in downloaded volumes*, the refusal of a corpus with none, the keys taken when the run starts, and `SummarizationScope.memberKeys` for the run's two filters.
+- Nothing stored in the reader's research: no CloudKit change, no index version.
+
+**What did not hold:** a volume's removal changes a corpus's reach and empties no memory, so a corpus's key carries its documents too; the scope menu is the Mac's alone; `WordCloudExport.swift` needed no change.
+
+**Measured:** a 7,500-document corpus (1945's first 7,500 by date, 24 volumes, a full index at version 76) counted in 19.0 s on the Mac (the kit, in the package) and in 136.2 s in the iPhone 17 simulator's test host, 165.5 s through the app's own service there.
+
+**Found, offered and not taken:** a volume removed from the index empties none of the cloud's memory (§5, *Found by L65*).
+
+**Tests**
+- Kit (`FRUSExplorerTests/FRUSCoreKit/WorkingCorpusCloudScopeTests.swift`, both compilations): the gap (1) and the scope's signature both ways, coded (4).
+- App: `WorkingCorpusCloudTests.swift` (the gap, 4; the resolution, 4; the menus' row, 2; the memory's signature, 4 with their arguments; the coverage caveat, 1; a corpus's cloud loaded over an index, its progress and a volume removed, 1); `WordCloudScopeTests`' round trip; `BatchRunReadinessTests` (2 new, 2 widened); `SummarizationScopeCodableTests` and `BackgroundSummarizationRequestStoreTests` (a request of 7,500 keys); `BackgroundSummarizationTests` (the volumes a run opens; a run over a fixture volume summarizing the corpus's two documents and not the third).
+- UI: `WorkingCorpusCloudUITests`, 3, and its seeder (`FRUS_UI_TEST_SEED_CORPUS`).
+
+**Checked** (each a `Scripts/heavy.sh` job, the iPhone 17 under iOS 27.0)
+- Dev run 1 on `b5ece548`, 02:51 to 03:01 UTC: the kit's build, no warning; the kit's suites, 5 tests, all passed; build-for-testing, the two known residues alone; 17 suites, 163 tests, all passed but the range gate (the ranges then re-pointed); the Mac build, the residues alone.
+- Dev run 2 on `38115f43`, 03:04 to 03:33 UTC: the symbol graphs and the measurement above; the UI suite on the iPhone 17, 3 tests, 3 passed; on the iPad Pro 13-inch (M5) the two rows passed and the screen's test failed at the bar, where the iPad folds *Word Cloud* into More.
+- Dev run 3 on `df3b5b03`, 03:37 to 03:47 UTC: build-for-testing, the residues alone; 125 tests in 11 suites, all passed, the range gate among them; the screen's UI test with the overflow, passed on both devices.
+- `Scripts/check_repo_hygiene.py`: six checks passed.
+- **At the head:** `v2` at `f528805a` (L47, #2092; L60, #2093) taken in normally (`9a27268c`): the code clean, the project file equal to `xcodegen`'s, the records' five conflicts kept with `v2`'s side first; the decisions 290 to 294, after L60's; L47's and L60's *Merged* lines written in their records.
+- **The landing set** on `15f08345` (tree `3060a4f7`), one `Scripts/heavy.sh` call, 03:58 to 04:19 UTC: the unit target, 8,827 tests in 1,097 suites, 8,809 passed, 17 skipped, 1 expected failure, none failed; the kit's build, no warning; `swift test`, 39 runs, 5,565 tests in 657 suites, none failed; the Mac build, the residues alone; the hygiene script, six checks passed.
+
+**The rest**
+- Both manuals: the iOS manual's 6.1f, 7.9, 13.4 and 15.2; the Mac manual's Corpus Browser, 7.9, 13.4 and 15.2.
+- EditableContent: five blocks added, two blocks' texts changed (the cloud's ⓘ in both its copies, the Mac window's empty state), 56 ranges re-pointed; the README's two rows; the Amendment Log.
+- `Planning/FRUSCoreKit-Runbook.md`: L65's paragraph, after L46's. The UI runbook's entry and the rules' row for the new suite.
+- The plan: L65's record, decisions 290 to 294, §5's finding taken and *Found by L65*.
+- FRUS Explorer Light: the kit's one change is the new case; `swift build --target FRUSCoreKit` and `swift test` below.
+
+## Session 2026-11-29 — The owner's answers of 2026-11-29 in the plan of record: twenty-six row choices kept, decisions 295 to 311, five rows beside Wave 7 and before R8b (L68 to L72), and §5's twenty-two filed findings numbered
+
+**What was asked.** "Development session orchestration" asked for the owner's answers of 2026-11-29 to be written into the plan of record as one documents-only pull request, in the queue after L60: the row choices the owner kept, the new decisions, rows L68 to L71 with their briefs, §5's twenty-two filed findings given their numbers, and §4 brought to what is still the owner's. The owner gave the answers that day, one at a time, in the orchestrator's session; its notes give each in the owner's words, with where it lands (`Owner-answers-2026-11-29.md` and `Section5-triage-2026-11-29.md`, in the group's notes folder). A later answer the same day, index version 77 in 1.1, which the notes land here too, added row L72; the orchestrator's follow-up asked for 77 wherever the plan names the version for R8b, R10 and R11, and for L72's brief to be a pointer. On `claude/records-owner-answers-1129-d53ebc`, from `v2` at `8fd6faf5` (#2069, L46's merge). Documents only.
+
+**What changed** (documents only; no source, test, resource or manual):
+- **`Planning/Plan-Of-Record-2026-11-25.md`, the live plan.**
+  - **§0.** Twenty-six row choices marked as the owner's, each "kept on 2026-11-29" in the form L47's pull request (#2092) gives a kept choice, with each section's line saying so: L45's 240 to 242, L52's 246 to 248, L59's 249 to 252, L53's 254 to 256, L54's 259 to 262, L55's 267 to 270 and L46's 279 to 283. 248 is kept but for a cross-reference, whose candidate the owner took as row L68. L47's 284 and 285 and L60's four are left to those rows, which record them at their heads.
+  - **Decisions 295 to 311:** L44's six choices; L49's "Russia" and "Supplement N"; L58's words accepted, J7's first form kept and the chip a short row, L69; L50's other forms accepted and the sheet's sentence left; L48's own choices; the words of L51's to L55's blocks; L65's two answers; L66's refusal over 7,500 documents; the editors' marks of omission, L70; #2047, L71; the four rows' place, before R8b and beside Wave 7; the iCloud-off check, tried in a session, with its result and the owner's sentence for the Policy (answers 60 and 61, folded in at the orchestrator's word); #1767's reports, not now; Home and the tour folded into `Docs/`; §5's twenty-two filed; index version 77, L72, which amends the rule that 1.1 carries version 76 alone; and the CloudKit promotion's writes made by a session, the owner deploying before R8b's archive (answer 59, at the orchestrator's word), with the rule, R11, §2 and §4 brought to it.
+  - **§1.** L68 to L72 in the rows' table, as two groups beside Wave 7; in what each row touches; in where two rows meet (`CollectionItemHTMLRenderer.swift`, `PDFCollectionExporter.swift` after L60, the page grammar between L68 and L72, `IndexingPipeline.swift` for L72, and the records); in the calendar and its arithmetic; and a brief for each of L68 to L71, read at `8fd6faf5`, with a pointer for L72, whose session writes its brief and record at its head (the orchestrator's word). §1a places #2047 (L71), #2079 and #2075 (L72), and names the twenty-two. The freeze, R11's notes and sitting and R12's pass wait for and name the five; *In brief*'s early build, R10's generators and R11's notes say 77, and decision 310 lists what it changes in R8b's notes and pass. The plan has forty-six rows, L26 to L72, where it had forty-one; no row is L67.
+  - **The head, §2, §4 and §5.** The status paragraph, the sources and *In brief* say what 2026-11-29 added. §2's words are marked chosen or accepted. §4 holds only what is still the owner's: L44's walk of the ⚙ popover, L47's template on a Development build, L48's Word file opened in Word, L66's names and labels, the five rows' own choices to come, the release's, the Privacy Policy's sentence if the check finds it wrong, when the iCloud switch gets a row, and the carried items. In §5 each filed finding has its number, the six left say why they stay, the settled ones say how, and a heading keeps *unfiled* only where something is.
+  - **Four merges recorded,** each checked against git and GitHub (the squash, its base, the time, the head and its tree, auto-merge off, no issue closed): L47's (#2092, `431466b9`) and L60's (#2093, `f528805a`), which L60 found owed, in one copy each, this record's, since L65's #2095 wrote shorter ones and this keeps the checked lines; #2094's (`36a17cbc`) where the iCloud check's result is recorded, in §5; and #2095's (`1e946627`) in L65's record.
+  - **Records** that waited on the owner say what the owner chose: L44's, L45's, L48's, L49's, L50's, L51's, L58's and L59's, and L65's and L66's briefs.
+- **This log:** this entry.
+
+**How it was read.**
+- **The plan whole,** at `8fd6faf5`. L47's open pull request (#2092), for its decisions' numbers and its form for a choice kept; R8b's plan change, which has not landed (`claude/r8b-second-early-build-8e0059`, two commits), for what R8b is and where it waits; L60's branch, for what it gives the PDF; and L72's brief, in its session.
+- **The code at `8fd6faf5`,** each line the briefs cite read back there for the words it is cited for:
+  - L68: the serializer's cross-reference case and its links (`FRUSRenderNodeHTMLSerializer.swift`), the page's anchors and places (`CollectionItemHTMLRenderer.swift`), the cross-reference grammar (`FRUSURLScheme.swift`), history.state.gov's addresses (`FRUSCanonicalURL.swift`), Word's runs, bookmarks and relationships, the PDF's string, and the preview's link policy;
+  - L69: the chip, the stored writer's name, the kit's writer rule and caption, the provenance chip's note, and both manuals' sentence on the chip;
+  - L70: L46's cut and its sign, and the record of the asterisk rows with Lane 1's rule;
+  - L71: #2047 on GitHub, the window's value, its scene, the view's seeding, the Mac's window and the UI rules' row for Chronology;
+  - L72: the index's version and the decimal class reader.
+- **The twenty-two issues on GitHub,** #2070 to #2091, by title and state: all open, in the triage's order.
+- **Nothing was built or run.** No heavy job.
+
+**What is left to others.**
+- **R8b's plan change** places R8b "when L60 has merged" and says a device on 1.1 (1862) does not re-index. At its head it takes in decisions 305 and 310: R8b waits for L65, L66 and L68 to L72, and a TestFlight device re-indexes once more, at 77.
+- **The decisions' numbers** follow L65's 290 to 294 (#2095), which lands first: they were 290 to 306 until L65's pull request took those five, and are 295 to 311, each reference with them, in the plan and here.
+- **The second documents-only pull request,** after this one, folds Home and the tour into `Docs/` as copies of record (decision 308).
+
+**Checked:**
+- **The plan against itself,** by a script that is not committed: one live plan of record; its *§7 struck:* line as `v2` has it; the decisions from 145 to 311, each once and in order, L47's, L60's and L65's among them; every table with one column count, six tables; for each of L68 to L72 a row in the rows' table, a row in what each touches and a brief, before R10; no line left that says a choice is not yet the owner's; and each of #2070 to #2091 in §5.
+- **Every path the new texts name,** found in the tree.
+- **`Scripts/check_repo_hygiene.py`:** six checks passed.
+- **`git diff origin/v2 --stat`:** the plan and this log alone.
+
+## Session 2026-11-29 — Home and the tour become copies of record in `Docs/Website/`, as the Privacy Policy and Support are, with the tour's screens copied beside them and the blocks the owner pastes again named
+
+**What was asked.** The owner's answer of 2026-11-29, "Fold them into Docs/" (the plan of record's decision 308), to the question the website row had carried since 2026-11-10: whether the home page and the tour stay drafts in `Planning/website-drafts/` or become copies of record, as Support and the Privacy Policy did on 2026-11-20. "Development session orchestration" gave it to the records session as a second documents-only pull request, after #2096, and approved its plan: the screens copied, not moved. On `claude/website-home-tour-docs-1129`, from `v2` at `9af47de0` (#2096).
+
+**What changed** (documents and the two website scripts; nothing a target compiles):
+- **The two pages,** moved with git so their history follows: `Planning/website-drafts/site-src/home.html` to `Docs/Website/home.html`, and `Planning/website-drafts/tour/tour.html` to `Docs/Website/tour/tour.html`. Home's one image path reads `tour/img/` beside it, and its head comment and review note say what it now is. The tour's 35 relative image paths stand, since its folder's layout is kept.
+- **The screens:** the tour's 37 files (6.7 MB), copied byte for byte to `Docs/Website/tour/img/`, which git stores once. `Planning/website-drafts/tour/img/` stays, since the blocks on the site load from it until they are pasted again; `img-builds-47-48/` stays for the review sheet.
+- **The kit and the preview** (`build_paste.py`, `build_site.py`) read the new sources, and load the screens from the new folder, on GitHub and in the preview. The pastes were made again: Home's two versions and the tour's two large blocks differ from `v2`'s in their comment, fingerprint and image addresses alone; the tour's small blocks in their comment alone, their fingerprints kept.
+- **`Docs/Website/README.md`:** the two pages in its table, how they are kept in step, and their traces: a row for each of Home's factual sentences, and the tour's figures, each with where it is counted.
+- **The guide** (`Squarespace-Entry.md`): a first section on the three blocks to paste again, and when. Home's and the tour's first can go whenever the owner likes; the tour's second waits for 1.1's release, since L44 put 1.1's template names into its step 16 (#2058), which the site's block, `e40ae6ae`, does not show. Its paths, and its generated parts.
+- **The rest:** the folder's README, the two editing copies' head comments, the release runbook's step 20b, the map film's README, and the plan's decision 308, §2 and §4.
+
+**What the reading found.** The kit's second tour block has carried 1.1's wording since L44, so pasting all three blocks at once, as first planned, would have put 1.1's template names on the site while 1.0 is the app readers have. The plan's decision 308, §4 and the guide say which two can go now.
+
+**Checked:**
+- `python3 Scripts/build_website_pages.py --check` and `python3 Planning/website-drafts/build_paste.py --check`: in step.
+- Each paste made again, diffed against `v2`'s with the image addresses set aside: the same, every one.
+- The preview built into its ignored `site/`, and every local reference in it resolved: 319, 157 of them images. A first build found two of the session's own errors, Home's icon left on its old path and the review sheet's screens named by step, and both were fixed before the second. Built beside it from `v2` in a throwaway worktree, it differs only where a page names its source, in the byte counts those names make, and in the review sheet's two calls the fold answers.
+- Every path and type the new traces name, found where they say.
+- The plan against itself: one live plan of record, its *§7 struck:* line as `v2` has it, decisions 145 to 311 each once and in order, every table one column count.
+- `Scripts/check_repo_hygiene.py`: six checks passed.
+
+## Session 2026-11-29 — CI fix, the runner's own failures: C reruns them once, and passes only if each passes again
+
+The same CI fix session, on the orchestrator's fifth case: `v2`'s C failed twice in a row, push run 46203617747 at `dd2a02bb` (L54, #2066) on `ArchivalLibraryProfileTests` and `BackgroundTaskNextRunTests`, and push run 46207486977 at `93f552d1` (#2067, documents only, so the same code) on `InAppBrowserCoordinatorTests`; push run 46213907794 at `8fd6faf5` (L46, #2069) then passed A, B and C. The question: whether any of the three failures is a real regression, and the smallest change on CI's side. On `claude/v2-ci-rerun-runner-flakes` from `v2` at `8fd6faf5`; the orchestrator agreed to the verdict and the remedy before it landed. `.github/workflows/ci.yml` and this entry alone; it closes no issue.
+
+**#2096's and #2097's merges**
+- The plan of record's owner answers of 2026-11-29 (#2096) merged as `9af47de0`, a squash onto `1e946627` (L65, #2095), at 06:02:03 UTC on 2026-11-29, from its head `881576a7`, whose tree, `f6d4b3e9`, it keeps.
+- Home and the tour as copies of record (#2097) merged as `f6383d9c`, a squash onto `9af47de0`, at 06:50:31 UTC, from its head `51cdafdf`, whose tree, `dbbc4e3a`, it keeps.
+- Each closed no issue, and auto-merge was off on both. #2097's entry names `9af47de0` as its base and records no merge, so this entry records both.
+- The merges between this branch's base and #2096 (L47's #2092, L60's #2093, the iCloud check's #2094 and L65's #2095) are recorded in the plan of record, as is L46's #2069, where this branch began.
+
+**None is a regression: each is the runner's**
+- `ArchivalLibraryProfileTests/compositionBarKeepsItsHeightUnderTheLegend()`: "the bar is 0 points high in a chart of 187". During the test the log has `building pipeline mask_accumulate… took 1.644036 seconds`, then the image provider "timed out while waiting for phase 6": `ImageRenderer` gave up on a Metal pipeline the runner was still compiling and returned the drawing without the masked bar, while the legend's text drew. That pipeline compiles once a host; in 20 C logs it fell inside this test four times, and 0.52, 0.75 and 0.82 s passed, 1.64 s failed. That run had compiled another variant in 20.9 s. Nothing the test or the chart reads changed between #1562 and `dd2a02bb`.
+- `BackgroundTaskNextRunTests/expiryDuringTheBootAsksForTheNextRun()`: "The test runner timed out while preparing to run tests". XCTest replaced its runner 9 minutes into the first host. The same failure came in three runs before, each in one of `CodingStandardsAuditTests`' scans: 45966752299 (`macTextNeverSaysTap`, 2026-11-27, ahead of that run's removed-volume waits), 46054712743 (`countsGoThroughCountCopy`) and 46113924451 (`macClickVariantsStayOffIOS`). All four came 9 to 13 minutes into the first host, and none of the four runs left a crash report for the app.
+- `InAppBrowserCoordinatorTests/webKitAsksTheCoordinator()`: "Timed out after 600.0 seconds waiting for the opening page". The run's first web view's GPU process took 40.9 s to launch and its web content process 41.8 s; no page loaded in the 9.3 minutes after, and the test's wait fired 3.8 s after its deadline, so the host's main thread was free. Run 46011019732 failed the same test at a later question.
+- The passing run, 46213907794 (C 02:22:10 to 03:22:05 UTC, 8,759 tests in 1,082 suites), has the same three at normal speed: the pipeline compiled in 0.64 s, the opening page loaded after 3.6 s, WebKit's processes launched in 1.2 and 1.05 s, and no runner was replaced.
+
+**What changed**
+- The unit step has `id: unit` and `continue-on-error: true`, and *What a failure left* runs on `steps.unit.outcome == 'failure'`, since `failure()` no longer fires there.
+- A new step, *Rerun the runner's own failures once*, on the same condition, reads the failures' `summary.json`. Only when every failure it records is one of three (any test with "The test runner timed out while preparing to run tests."; `InAppBrowserCoordinatorTests/webKitAsksTheCoordinator()` timed out waiting for the opening page or for WebKit's question; an `ArchivalLibraryProfileTests` composition test's bar 0 points high) does it run those tests once more with `test-without-building`. C then passes only if that run exits 0 and its bundle counts exactly as many tests run and passed as it named: a name that matches nothing runs zero tests and reports green. Any other failure keeps C failed.
+- The list only chooses which failures earn a second try: a failure that comes every time fails again. What it could hide is an intermittent real fault with one of those three failure texts; a bar drawn but short, the fault the chart test is for, is not one of them.
+- Not taken: a skip in `ci.yml`, which cannot cover a timeout that comes in any test and would end C's check of the other two suites.
+- C runs on pushes to `v2` and by hand, never on a pull request, so the step first runs live on the push after this merge; until then the fixture run below stands in for it.
+
+**Checks**
+- The YAML parses (Ruby's Psych), and the step's script read from it is the one the fixture run ran, byte for byte.
+- The step's classifier over the eight failed C runs' summaries since 2026-11-26: it reruns 46011019732, 46113924451, 46203617747 and 46207486977, and keeps failed 45930491832 (`CollectionEditorNamingTests`, "Collection settings did not open over the editor", beside a seeder's 20-minute removal wait), 45966752299 and 46054712743 (the removed-volume waits #2042 removed, each beside a runner timeout that alone would have been rerun) and 46022965606 (`ListLabelSelectionTests`, the selection bridge's wait #2039 widened).
+- **The fixture run,** one `Scripts/heavy.sh` call on `99bf0478` (`v2` at `9af47de0` with this change), 06:20:45 to 06:24:59 UTC, on the iPhone 17 under iOS 27.0. `build-for-testing` succeeded. Then the step's script, run by `bash --noprofile --norc -eo pipefail` as GitHub runs it, ran against four summaries:
+  - Run 46203617747's: its 2 tests rerun, "2 tests in 2 suites passed", exit 0.
+  - Run 46207486977's: its 1 test, "1 test in 1 suite passed", exit 0.
+  - Run 46054712743's: refused, "not the runner's: `DocumentRevisionsTests/removedVolumeRowsHideAndReturn()`", exit 1, with no rerun.
+  - A made-up composition test with the chart's failure text: xcodebuild ran "0 tests in 1 suite" and reported `** TEST EXECUTE SUCCEEDED **`, and the count check failed the step, exit 1.
+  - The simulator was shut down after.
+- **At the head of the queue,** `v2` at `f6383d9c` taken in normally (`5222f58e`), as `9af47de0` was (`219bafed`) before the fixture run. #2097 touches no workflow, app, kit or test file, so the fixture run stands.
+- `Scripts/check_repo_hygiene.py`, after that merge: its six checks passed.
+- `git diff origin/v2 --stat`: `ci.yml` and this log alone.
+
+## Session 2026-11-29 — L69, the headnote chip names whose headnote it is: a colleague's headnote from a collection file names the colleague, as every export does, where it read *Yours*
+
+The orchestrator session ("Development session orchestration") started this one for row L69, on `claude/l69-yours-chip-46bfef` from `v2` at `f528805a` (L60's merge, #2093), on the owner's answer of 2026-11-29 to L58's finding, "A short row in 1.1" (decision 297). Its brief was read from the records branch before that landed (#2096, `9af47de0`), where the answer was decision 292. Commits: `65b2c20a` (shown first), `d281965a` (the chip), `493912b9` (the docs), `e41ec49d` (`v2` at `9af47de0` taken in), and this entry's (the plan's record and decisions 312 to 314).
+
+**Shown first** (decision 183): `UITestColleagueCollectionSeeder` and `CollectionHeadnoteWriterChipTests` alone, at `65b2c20a`, from a detached worktree through `Scripts/heavy.sh`, on the iPhone 17 under iOS 27.0: 1 test, 1 failed at its first check (115 s), the card reading *Key takeaway · headnote* and *Yours* over Jane Doe's headnote, which her file brought in through the import's own path. *Yours* was an element of its own, so no container swallowed the chip: its words were the defect.
+
+**The chip.** `HeadnoteWriterChip` (`Collections/CollectionEntryInspector.swift`) reads the export's own writer, `CollectionHeadnoteWriter(authorship:storedName:authorLine:)`, over the headnote's authorship, the name it was stamped with and the collection's author line as it reads now, so the card and the three formats name one person: *AI draft*; the name alone; *AI · edited by* the name; *AI · edited* for an edit no one is named for. Where the export prints no line, two forms told apart: *Yours*, a headnote written in this library while its collection had no author line, and *Writer not named*, one whose collection file named nobody (`CollectionHeadnoteWriter.unnamed`), which no author line claims; an import stamps every person's headnote it makes, so one with no stamp was written here. VoiceOver reads the export's line, in the collection's word for a headnote, else the chip's words; the `Label` is pinned to its title and icon (`ProvenanceChip`'s note had named it unpinned) and goes under the card's title where the two do not fit. The reader's own headnote now shows the author line where it read *Yours*, as L44's record foresaw. Nothing stored, and no kit change: the kit's writer folds the two headnotes that name nobody into one, so the chip reads the stored name beside it.
+
+**The UI suite's fixture.** `UITestColleagueCollectionSeeder` (`App/UITestResearchSeeder.swift`, DEBUG) writes a colleague's file with L58's keys (Jane Doe's headnote on d1 under the author line *Prepared for HIST 310*, an edited draft on d2, a headnote whose file names nobody on d3) and imports it through `NativeCollectionSerializer.importCollection(from:into:)`, saving and indexing its notes as `ImportedNoteIndexTests.everyImportPathIndexes` holds every import path to; `FRUSExplorerApp` asks it once the pipeline is built (`FRUS_UI_TEST_SEED_COLLEAGUE_FILE`).
+
+**What did not hold** (decision 183): the brief's UI test "on an iPhone and on the Mac". The UI test target is iOS's alone, so the suite runs on the iPhone and the iPad, and the Mac's card is a walk in the check copy, owed by hand: a check copy of `d281965a` is set up for it beside a colleague's file, and the screen was locked when the row was ready.
+
+**Checked**, before landing: a dev run at `d281965a`, one `Scripts/heavy.sh` job through the side-row loop: build-for-testing with the two known residues alone; 15 suites by `-only-testing`, 170 tests, all passed; `CollectionHeadnoteWriterChipTests` 1 of 1 on the iPhone 17 (105 s) and on the iPad Pro 13-inch (M5) (134 s), iOS 27.0; the `FRUSExplorerMac` build, the residues alone; `Scripts/check_repo_hygiene.py`, its six checks. The landing set is in the plan's record.
+
+**The rest**: both manuals' sentence on the chip and their *Importing* paragraphs; EditableContent's six blocks for the chip, after the four *Under a headnote in an export* blocks, 21 ranges re-pointed (and the four citing `FRUSExplorerApp.swift` again after `v2` was taken in), the README's row and the Amendment Log; the UI suite's row in `.claude/rules/ui-tests.md` and its entry in `Planning/UI-Test-Destinations-Runbook.md`; the plan's L69 record and decisions 312 to 314, provisional until the owner keeps or refuses each. FRUS Explorer Light: nothing; the shared code is untouched. Not taken: #2084 and #2090 (decision 309).
+
 ## Session 2026-11-29 — L68, a cross-reference in an export: in the web page, Word and the PDF it leads to the cited document's place where the collection holds it, a note's where its document prints it, and to its page on history.state.gov where it does not, in place of 1.0's `frusexplorer://doc/` link; and the web page's word cloud after its contents list (#2089)
 
 Row L68 of the plan of record from 2026-11-25, which the owner added on 2026-11-29 by taking decision 248's candidate (decision 305: before R8b, beside Wave 7). Started by "Development session orchestration" and held until its "L68: go"; built on `claude/l68-web-crossrefs-c5e79a` from `v2` at `f528805a` (L60's #2093), the brief read from the records' branch before it landed as #2096. No issue of its own; #2089 taken. No CloudKit change, no index version, no version of the collection file.
@@ -6262,9 +6436,9 @@ Row L68 of the plan of record from 2026-11-25, which the owner added on 2026-11-
 - `CrossReferenceLinkGapTests`, committed alone (`f2e3a4cc`), over four letters of `frus1961-63v06` and three telegrams of `frus1946v06`, their references resolved over a full v76 index's own rows: on the gap commit (05:45 to 05:49 UTC), 6 tests, 5 failed at their defects with 10 issues, the control passed. The page wrote every reference as the reader's link (`frusexplorer://doc/%23d7`, …), Word's notes held no hyperlink, and the PDF linked each document's own address alone. Its first commit, `e48534eb`, did not build: three of its own calls were refused by Swift 6.4's actor isolation, fixed before anything was pushed.
 
 **What it built**
-- **The rule** (`CollectionCrossReferences`, new in FRUSCoreKit): a document leads to its first entry, else its page on history.state.gov; a note to the note where its document's first entry prints it, else the document; a printed page to the document the index settled it to where every row agrees, else to the page itself on history.state.gov, `…/pg_{n}` (decision 290); a front-matter page, a whole volume and an outside address to their own; an index's *See* reference to its entry where the citing document prints it; nothing navigable and a dead reference nowhere. `CollectionExportDocument.settledPages`, read once per document with the *See also* line's references.
-- **The web page** (`FRUSRenderNodeHTMLSerializer` 1.19, `CollectionItemHTMLRenderer` 1.25): `ReferenceLinks.page(terms:persons:references:)`; a reference with no address is its words, and gives way to a link inside it; the reader's links unchanged. The cloud after the contents list (decision 292, #2089).
-- **Word and the PDF** (`DocxCollectionExporter` 1.32, `PDFCollectionExporter` 1.33; decision 291): a hyperlink and a link annotation, in the text's own look; a note's bookmark and destination; a Word note's links off the file through `word/_rels/footnotes.xml.rels`. Word's trim of a paragraph's first run reads through a reference's hyperlink (`0b5180a0`): the full unit run found L68's first build printing a note that opens on one two spaces after its number (`FootnoteBlockDocxTests`, `frus1969-76v41` d76 fn 4).
+- **The rule** (`CollectionCrossReferences`, new in FRUSCoreKit): a document leads to its first entry, else its page on history.state.gov; a note to the note where its document's first entry prints it, else the document; a printed page to the document the index settled it to where every row agrees, else to the page itself on history.state.gov, `…/pg_{n}` (decision 319); a front-matter page, a whole volume and an outside address to their own; an index's *See* reference to its entry where the citing document prints it; nothing navigable and a dead reference nowhere. `CollectionExportDocument.settledPages`, read once per document with the *See also* line's references.
+- **The web page** (`FRUSRenderNodeHTMLSerializer` 1.19, `CollectionItemHTMLRenderer` 1.25): `ReferenceLinks.page(terms:persons:references:)`; a reference with no address is its words, and gives way to a link inside it; the reader's links unchanged. The cloud after the contents list (decision 321, #2089).
+- **Word and the PDF** (`DocxCollectionExporter` 1.32, `PDFCollectionExporter` 1.33; decision 320): a hyperlink and a link annotation, in the text's own look; a note's bookmark and destination; a Word note's links off the file through `word/_rels/footnotes.xml.rels`. Word's trim of a paragraph's first run reads through a reference's hyperlink (`0b5180a0`): the full unit run found L68's first build printing a note that opens on one two spaces after its number (`FootnoteBlockDocxTests`, `frus1969-76v41` d76 fn 4).
 - **The preview** opens a `mailto:` outside, as it opens `http(s)`.
 
 **Tests**
@@ -6281,6 +6455,6 @@ Row L68 of the plan of record from 2026-11-25, which the owner added on 2026-11-
 **The rest**
 - Manuals: both, a bullet *A reference to another document leads to it*, the PDF's links, and 1.0's sentence that only FRUS Explorer's reader follows a reference gone.
 - EditableContent: no block added or worded; fifty-five ranges re-pointed, with the Amendment Log's bullet.
-- The plan: decisions 290 to 292 (renumbered at the head), L68's record, §4's line and §5's *Found by L68*.
+- The plan: decisions 319 to 321 (290 to 292 when drafted, renumbered at the head after L69's and L66's), L68's record, §4's line and §5's *Found by L68*.
 - FRUS Explorer Light: shared code changes; the hand-over note goes on the pull request (no issue of its own): the kit's new and changed public names, and the web's steps (its data source's `citedReferences(for:)`, its preview, its goldens).
 - Owed: the brief's by-hand pass, in Safari on a Mac without the app, then Word and a PDF.

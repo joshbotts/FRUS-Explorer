@@ -5,6 +5,7 @@ Visual-marketing plan §7 **step 11**, plan-of-record row **F-1**. The capture h
 publishable film. **No re-render** — the frames are the expensive part and they are already correct.
 
 **Re-rendered 2026-11-06 for build 51's layout** (the website tour's step 13 carries it as
+`Docs/Website/tour/img/map-film.mp4`, the tour's copy of record since 2026-11-29, and until then
 `Planning/website-drafts/tour/img/map-film.mp4`): 554 frames on an iPhone 17 simulator, iOS 27.0, mean
 103.9 ms a frame. The new layout's content is x 418..1501, y 147..932 (786 rows), with no island to
 trim, so the frame is 46 + 786 + 68 = 900; the badge covers 0 ink px. A layout change needs both stages:
