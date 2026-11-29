@@ -6489,6 +6489,7 @@ Row L68 of the plan of record from 2026-11-25, which the owner added on 2026-11-
 - EditableContent's ranges, read as the gate reads them: 1,627 ranged blocks, none outside.
 - The links, by machine: the fixtures' pages and Word files, written by a throwaway test; 22 references on three pages (9 distinct) and 19 hyperlinks in three Word files, each to a place the file holds once or an address history.state.gov answers with 200.
 - The symbol diff of the kit's prelinked object against `v2` at `f528805a` (a `git archive` built from empty): 75,700 names there and 76,012 here, 25 removed, each a signature the row replaced or a part of one, and 337 added, every one the row's own.
+- **At the head:** `v2` at `f2252e5e` merged (`a346cbe2`), then L66's head `6cd53936` (#2100; `8baf345e`), the records in the order of landing, the decisions 319 to 321. The landing set on `8baf345e`, one `Scripts/heavy.sh` call under the flag (08:23 to 08:44 UTC): the kit's build, no warning; `swift test`, 39 runs, 5,603 tests, all passed; the unit target, "Test run with 8883 tests in 1108 suites passed after 774.339 seconds with 6 known issues."; the `FRUSExplorerMac` build, the two known residues; hygiene, six checks passed.
 
 **The rest**
 - Manuals: both, a bullet *A reference to another document leads to it*, the PDF's links, and 1.0's sentence that only FRUS Explorer's reader follows a reference gone.
