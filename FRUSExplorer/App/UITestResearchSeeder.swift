@@ -206,7 +206,9 @@ enum UITestScopeSeeder {
 /// With the value ``coverageValue`` the seed also writes ``coverageCollectionName`` (L50): Run 1's collection of Wave 6
 /// prep, the eight telegrams of `frus1946v06` (documents 470, 473 to 477, 480 and 486) with a Persons Index and a Sources
 /// & Archives block, for `CollectionCoverageLineTests`. The volume's editors tagged no one, so the Persons Index's tick
-/// and its row in the outline carry the line of coverage, which reads the bundled annotations file and no index.
+/// and its row in the outline carry the line of coverage, which reads the bundled annotations file and no index. Since
+/// L47 it also writes one saved template, ``savedTemplateName``, whose seven no other template has, for
+/// `CollectionTemplateActionNamesTests`, which reads a saved card's actions.
 ///
 /// ## Contract — the other seeders' own
 /// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_PROJECT` is `1`, ``exportValue`` or ``coverageValue``. Runs at the top
@@ -216,6 +218,7 @@ enum UITestScopeSeeder {
 ///   1.0 — #1457: initial implementation
 ///   1.1 — L35: ``exportValue`` and the export collection
 ///   1.2 — L50: ``coverageValue`` and the coverage collection
+///   1.3 — L47: a saved template with the coverage collection (``savedTemplateName``)
 enum UITestProjectSeeder {
 
     /// The launch-environment key a UI test sets to request the seed.
@@ -242,6 +245,9 @@ enum UITestProjectSeeder {
 
     /// The coverage collection's name.
     static let coverageCollectionName = "UI Test Coverage Collection"
+
+    /// The saved template the coverage value also writes (L47).
+    static let savedTemplateName = "UI Test Template"
 
     /// Seeds the project and the collection if requested, once per store, and the export collection when asked.
     @MainActor
@@ -289,6 +295,10 @@ enum UITestProjectSeeder {
             block.collection = collection
             context.insert(block)
         }
+        // L47: a saved template whose seven are no other's: the citation alone, with footnotes.
+        context.insert(CollectionTemplate(name: savedTemplateName, documents: CollectionDocumentSettings(
+            opening: .citation, bodyDepth: .index, footnotes: true, sourceNote: false, notes: false,
+            highlights: false, headnotes: false)))
     }
 
     /// Writes the export collection (the type's doc says what it holds and why).
@@ -407,4 +417,52 @@ enum UITestSavedSearchSeeder {
         collection.savedSearchId = searchId
     }
 }
+/// Seeds one working corpus over the fixture volume's first three documents and one no device holds, for
+/// `WorkingCorpusCloudUITests` (L65).
+///
+/// ## Why a document no device holds
+/// A corpus's cloud says how much of the corpus this device has indexed, in the corpus's own sentence. With one key in a
+/// volume that is in no manifest, the sentence reads *3 of 4 documents indexed on this device* once the fixture is
+/// indexed, which no whole corpus reads, whatever real volumes the simulator holds besides.
+///
+/// ## Contract — the other seeders' own
+/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_CORPUS` is `1`. Runs at the top of the boot path, beside
+/// ``UITestScopeSeeder``, for the reason given at that call site. Launch with `FRUS_UI_TEST_MODE`, so the corpus lives in
+/// the in-memory store and goes with the process, and with `FRUS_UI_TEST_SEED_VOLUME`, so its documents are indexed.
+///
+/// Version history:
+///   1.0 — 2026-11-29 (L65): initial implementation
+enum UITestCorpusSeeder {
+
+    /// The launch-environment key a UI test sets to request the seed.
+    static let environmentKey = "FRUS_UI_TEST_SEED_CORPUS"
+
+    /// The seeded corpus's name, which its rows and its cloud's title show. `WorkingCorpusCloudUITests` repeats it,
+    /// because a UI-test target cannot import the app.
+    static let corpusName = "UI Test Working Corpus"
+
+    /// The key of the document no device holds: its volume is in no manifest.
+    static let absentKey = "frus-uitest-absent/d1"
+
+    /// Seeds the corpus, once per store.
+    @MainActor
+    static func seedIfRequested(context: ModelContext) {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment[environmentKey] == "1" else { return }
+        let name = corpusName
+        let existing = (try? context.fetchCount(FetchDescriptor<WorkingCorpus>(
+            predicate: #Predicate { $0.name == name }))) ?? 0
+        guard existing == 0 else { return }
+        let volumeId = environment[UITestVolumeSeeder.environmentKey] ?? "frus1961-63v06"
+        let corpus = WorkingCorpus(name: corpusName,
+                                   documentKeys: ["d1", "d2", "d3"].map { "\(volumeId)/\($0)" } + [absentKey],
+                                   sourceDescription: "UI test seed",
+                                   indexedVolumeCountAtCapture: 1,
+                                   wasTruncatedAtCapture: false)
+        context.insert(corpus)
+        try? context.save()
+        print("[UITestCorpusSeeder] Seeded working corpus \"\(corpusName)\"")
+    }
+}
+
 #endif

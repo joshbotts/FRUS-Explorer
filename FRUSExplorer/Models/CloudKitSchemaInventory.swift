@@ -139,6 +139,9 @@ import SwiftData
 ///   2.2 — L48: the page's two choices a collection keeps, `CD_Collection.CD_documentBreak` and
 ///          `CD_Collection.CD_pageNumbersInWord`, added to the inventory **and** to ``identifiersAwaitingDeploy`` for
 ///          R11's one promotion. The paper size is the device's and adds nothing. The baseline is unchanged again
+///   2.3 — L47: one record type, `CD_CollectionTemplate`, and its eleven fields (a template the reader saves: step 1's
+///          seven settings under a name, decision 195), added to the inventory **and** to ``identifiersAwaitingDeploy``
+///          for the same promotion: 293 identifiers, 24 record types. The baseline is unchanged again
 enum CloudKitSchemaInventory {
 
     // MARK: - The installed model set (pinned by CloudKitSchemaInventoryTests)
@@ -254,6 +257,18 @@ enum CloudKitSchemaInventory {
         "CD_CollectionEntry.CD_text",
         "CD_CollectionEntry.CD_titleOverride",
         "CD_CollectionEntry.CD_volumeId",
+        "CD_CollectionTemplate",
+        "CD_CollectionTemplate.CD_applyHighlights",
+        "CD_CollectionTemplate.CD_bodyDepth",
+        "CD_CollectionTemplate.CD_createdAt",
+        "CD_CollectionTemplate.CD_id",
+        "CD_CollectionTemplate.CD_includeFootnotes",
+        "CD_CollectionTemplate.CD_includeHeadnotes",
+        "CD_CollectionTemplate.CD_includeNotes",
+        "CD_CollectionTemplate.CD_includeSourceNote",
+        "CD_CollectionTemplate.CD_lastModified",
+        "CD_CollectionTemplate.CD_name",
+        "CD_CollectionTemplate.CD_opening",
         "CD_CustomVolumeScope",
         "CD_CustomVolumeScope.CD_createdAt",
         "CD_CustomVolumeScope.CD_id",
@@ -531,6 +546,21 @@ enum CloudKitSchemaInventory {
         // each (`documentBreak` only once a choice is set, since a nil makes no field).
         "CD_Collection.CD_documentBreak",
         "CD_Collection.CD_pageNumbersInWord",
+        // L47 (2026-11-28): a saved template's record type and its eleven fields (decision 195), each with its control in
+        // step 1 (Save as Template…), for the same promotion. None is in Development yet: the owner's save of one template
+        // on a Development build makes the type and every field, since each field is written with a value by every save.
+        "CD_CollectionTemplate",
+        "CD_CollectionTemplate.CD_applyHighlights",
+        "CD_CollectionTemplate.CD_bodyDepth",
+        "CD_CollectionTemplate.CD_createdAt",
+        "CD_CollectionTemplate.CD_id",
+        "CD_CollectionTemplate.CD_includeFootnotes",
+        "CD_CollectionTemplate.CD_includeHeadnotes",
+        "CD_CollectionTemplate.CD_includeNotes",
+        "CD_CollectionTemplate.CD_includeSourceNote",
+        "CD_CollectionTemplate.CD_lastModified",
+        "CD_CollectionTemplate.CD_name",
+        "CD_CollectionTemplate.CD_opening",
         // Before L43 this list was empty from the TENTH promotion (2026-09-13, build 47), which carried #1275's two
         // identifiers: `CD_ResearchNote.CD_richText` and `CD_SyncedPreferences.CD_listOrderJSON`.
         // The NINTH (2026-09-03, build 44) was recorded as carrying nine of R-5 P3b-2's ten

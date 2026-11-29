@@ -1171,6 +1171,53 @@ xcodebuild test \
 
 The same on `iPad Pro 13-inch (M5),OS=27.0`.
 
+**`CollectionTemplateActionsTests` (L47, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and
+nothing skips.** *Save as Template…* and *Same Settings for Others…* driven as a reader drives them, on the coverage
+collection (`FRUS_UI_TEST_SEED_PROJECT=coverage`, the eight telegrams of `frus1946v06`, every choice following), which
+needs neither the volume nor an index. The first test opens step 1, requires *Save as Template…* named and offered,
+types a name in the field it opens (whose label VoiceOver reads, since iOS 27 gives a form's field none), saves, and
+requires the saved card drawn chosen (value *Active*), the line *Saved Seminar reader. …* with *Undo*, the button no
+longer offered and the line saying why; then *Undo*, which takes the card away and offers the button again. The second
+long-presses d470's row, requires *Same Settings for Others…* in its menu, the sheet's *Research notes* among the settings it gives, d473 as
+the first document to give them to (the list draws only the rows on screen, two on the iPhone 17, so it is not
+counted: the seven are the kit's rule's test), *Give* counting the one chosen, dragged into view, the line *The 1 document chosen already had the same settings as
+frus1946v06 d470.* (every choice follows in the seed) with *Undo*, and Done closing the sheet. The iPhone pushes
+Collection settings and step 1 in the editor's stack, the iPad step 1 in the settings sheet's own stack. **On the code
+before L47** step 1 has no *Save as Template…* and the row no *Same Settings for Others…*: read from the code, with no
+control run. **On L47's code** (`c0ff6a4c`, 2026-11-29): 2 of 2 on the iPhone 17 (Save as Template 278 s, Same settings 204 s); on the iPad Pro 13-inch (M5) Save as Template passed (320 s) and Same settings found no line, which the form sheet had left below the fold, so the sheet scrolls to it since `08ef0631` and the test requires the line in view where *Give* was tapped. On `08ef0631` (01:52 to 02:04 UTC, one `Scripts/heavy.sh` call): Same settings passed on the iPad Pro 13-inch (M5) (213 s) and on the iPhone 17 (223 s). Two earlier runs failed on the test's own faults, a count of a list that draws the rows on screen alone and a date compared to the fraction, both fixed.
+
+```bash
+xcodebuild test \
+  -project FRUSExplorer.xcodeproj \
+  -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/CollectionTemplateActionsTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+The same on `iPad Pro 13-inch (M5),OS=27.0`.
+
+**`CollectionTemplateActionNamesTests` (L47, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, each
+test alone.** What VoiceOver offers for L47's two actions, the plan's "held by the VoiceOver suite, for both actions'
+names": a document's row's actions include *Same Settings for Others…* beside *Open Document*, and the seeded saved
+template's card (*UI Test Template*, which the coverage value writes) offers *Rename…* then *Delete Template*. It reads
+them as `CollectionListRowActionsTests` does, through iOS 27's VoiceOver service, every tap made before VoiceOver is on,
+and skips below iOS 27. Under Xcode 27.2 VoiceOver stays on once its speech has been read, so run each test alone, on a
+simulator shut down before it, as `SearchResultVoiceOverTests`' entry says. **On the code before L47** the row offers no
+such action and step 1 no saved card: read from the code. **On L47's code** (`c0ff6a4c`, 2026-11-29, the iPhone 17): 1 of 1 each, alone on a simulator shut down before it; VoiceOver read the row's actions as *Delete*, *Open Document*, *Same Settings for Others…*, *Move Up*, *Move Down*, *Delete*, and the card's as *Rename…*, *Delete Template* (their `[L47 VoiceOver]` lines). Not run on the iPad.
+
+```bash
+xcodebuild test \
+  -project FRUSExplorer.xcodeproj \
+  -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/CollectionTemplateActionNamesTests/testADocumentRowOffersSameSettingsForOthers \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+Then `testASavedCardOffersRenameAndDelete` the same way, on a simulator shut down before it, and both on
+`iPad Pro 13-inch (M5),OS=27.0`.
+
 **`CollectionInspectorOpenDocumentTests` (#1919, IPA-4, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an
 iPad, and nothing skips.** The iPhone's per-entry drill-in and the iPad's Configure sheet are different code. It taps
 the seeded document's row, requires **Open Document** (`collection.inspector.openDocument`) in the settings the tap
@@ -1928,6 +1975,34 @@ passed alone after); **under 27.0, 3 passed** (Tokyo 99 s, the pickers 133 s, AX
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -only-testing FRUSExplorerUITests/ChronologyRangeHandOffTests -only-testing FRUSExplorerUITests/ChronologyRangeSaveTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`WorkingCorpusCloudUITests` (L65) runs on an iPhone and an iPad, and nothing skips.** It opens a working corpus's word
+cloud three ways and reads the cloud's header: from the corpus's row menu in Settings ▸ Working Corpora
+(`testACorpusRowInSettingsOpensItsWordCloud`), from its row menu in Browse ▸ Working Corpora
+(`testACorpusRowInBrowseOpensItsWordCloud`), and from the toolbar of the corpus's own screen
+(`testACorpusScreenOpensItsWordCloud`). The app seeds the corpus (`FRUS_UI_TEST_SEED_CORPUS=1`, `UITestCorpusSeeder`): the
+browse fixture's `d1`, `d2` and `d3` (`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`) and one document in a volume no manifest
+holds, `frus-uitest-absent/d1`, so once the fixture is indexed the corpus's sentence reads *3 of 4 documents indexed on
+this device*, whatever real volumes the simulator holds besides.
+- **Waiting for the index.** *Word Cloud* is disabled while none of a corpus's documents is indexed, and the fixture is
+  indexed as the app boots, so every test first opens Settings ▸ Working Corpora and waits for the row to read *3 of 4*.
+- **The cloud's own line.** The row under the sheet can carry the same sentence, so the header's title and coverage are
+  read by identifier (`wordcloud.header.title`, `wordcloud.header.coverage`).
+- **On the iPad the screen's Word Cloud is in More.** The corpus's screen shares its bar with Browse's own items, and on the
+  iPad Pro 13-inch (M5) the bar folds *Word Cloud* into its overflow, More (the first run's failure, *The corpus's screen
+  has no Word Cloud*, listed `More` among the bar's buttons). The test looks in the bar and then in More.
+
+Measured on 2026-11-29 under iOS 27.0 (the shared iPhone 17 `80CF0F18`; iPad Pro 13-inch (M5) `9AB3A0C9`, booted for the
+run and shut down after): **iPhone 17: 3 tests, 3 passed** (Settings 134 s, Browse 228 s, the screen 146 s, 03:12 to
+03:22 UTC). **iPad: the two rows passed** (Settings 158 s, Browse 259 s) and the screen's test failed at the bar, before
+the overflow was read (186 s); with it, the screen's test passed alone on both, reaching *Word Cloud* through More on the iPad and in the bar on the iPhone (iPad 240 s, iPhone 157 s, 03:39 to 03:47 UTC). There is no control run: the suite is the row's feature, which the
+code before it does not have.
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/WorkingCorpusCloudUITests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 

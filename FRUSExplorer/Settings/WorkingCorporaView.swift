@@ -31,6 +31,7 @@ import SwiftUI
 /// Version history:
 ///   1.0 — M-1: initial implementation
 ///   1.1 — #1761: the provenance line quotes a query that is one phrase once, without its own marks
+///   1.2 — 2026-11-29: L65 — a row's menu has *Word Cloud*, as a volume scope's row has (`WorkingCorpusWordCloudButton`)
 struct WorkingCorporaView: View {
 
     @Environment(AppState.self) private var appState
@@ -101,6 +102,9 @@ struct WorkingCorporaView: View {
         }
         .padding(.vertical, 2)
         .contextMenu {
+            // L65: the corpus's word cloud, of its documents indexed here; disabled while none is.
+            WorkingCorpusWordCloudButton(corpusId: corpus.id,
+                                         isEnabled: resolution.indexedCount > 0)
             Button {
                 draftName = corpus.name
                 renaming = corpus

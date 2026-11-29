@@ -35,6 +35,10 @@ import SwiftData
 //          sizes (#2006); the cards are a grid of two in the iPad's sheet as on the Mac (`collectionTemplatesInGrid`)
 //   2.1 — L48: the page's two choices a collection keeps, *Between documents* and *Page numbers in Word*
 //          (`CollectionPageRows`), in a section of their own under *Citations & wording*
+//   2.2 — L47: the templates the reader saves (decisions 164 and 195): step 1's *Your Templates*, with *Save as
+//          Template…*, each saved template's card chosen as one of the six is and renamed and deleted from its menu,
+//          each change said in view with *Undo*; step 1's row names a saved template in force, and the Mac's New
+//          Collection menu lists them
 
 // MARK: - collectionTemplatesInGrid
 
@@ -105,6 +109,8 @@ struct CollectionSettingsSteps: View {
     @State private var openStep: Step?
     /// The one tap's *Undo*, while the screen that took it is open.
     @State private var offerUndo: CollectionApparatusRows.Undo?
+    /// The templates the reader saved (L47), every stored copy: step 1's row names one in force.
+    @Query private var templateCopies: [CollectionTemplate]
 
     /// One of the two steps.
     enum Step {
@@ -115,11 +121,13 @@ struct CollectionSettingsSteps: View {
     }
 
     var body: some View {
-        let documents = CollectionDocumentsState(collection.documentSettings)
+        let documents = CollectionSavedTemplates.summary(
+            of: collection.documentSettings,
+            saved: CollectionTemplate.oneCopyEach(templateCopies).map(\.savedTemplate))
         let apparatus = CollectionApparatusRows.settings(of: collection, outline: CollectionApparatusRows.liveOutline(of: collection))
         Section {
             stepRow(.documents, number: 1, title: CollectionSettingsSteps.documentsTitle,
-                    value: documents.summary, identifier: "collection.settings.documents.row")
+                    value: documents, identifier: "collection.settings.documents.row")
             stepRow(.apparatus, number: 2, title: CollectionSettingsSteps.apparatusTitle,
                     value: apparatus.summary, identifier: "collection.settings.apparatus.row")
             if let offerUndo {
@@ -297,8 +305,17 @@ struct CollectionChangeLine: View {
 /// §5.4): a grid where the editor is of regular width (`collectionTemplatesInGrid`, since the iPad's sheet is compact
 /// itself), and one column at the accessibility sizes, whose type follows the reader's text size (#2006).
 ///
+/// **Your Templates** (L47; decisions 164 and 195): the templates the reader saved, each a card that is chosen as one
+/// of the six is and holds step 1's seven alone, and *Save as Template…*, which keeps the collection's seven under a
+/// name typed in place. A saved card's menu, and VoiceOver's actions, rename it in place and delete it. A save and a
+/// delete each say what they did, with *Undo*, where they were made; a delete changes no collection, since a
+/// collection never records which template set it. Saving is refused, and says why, where a template already has the
+/// seven (`CollectionSavedTemplates.saveRefusal`), since two would be drawn chosen. The name is typed in the step and
+/// not in an alert, so the iPhone's screen, the iPad's sheet and the Mac's popover take it alike.
+///
 /// Version history:
 ///   1.0 — L44: initial implementation, from `CollectionCompositionRows`' preset grid and its first two sections
+///   1.1 — L47: *Your Templates*
 struct CollectionDocumentsStep: View {
     /// The collection whose settings these are.
     @Bindable var collection: Collection
@@ -322,23 +339,61 @@ struct CollectionDocumentsStep: View {
     @State private var lastChoice: Choice?
     /// In place: the setting whose list of the rows that set their own is open.
     @State private var openOwnList: CollectionSetting?
+    /// The templates the reader saved (L47), every stored copy (``savedTemplates`` reads one of each).
+    @Query private var templateCopies: [CollectionTemplate]
+    /// The name being typed for a new template or a renamed one, while its field is open (L47).
+    @State private var nameEditor: NameEditor?
+    /// The field's text.
+    @State private var draftName = ""
+    /// Whether the name field has the keyboard's focus.
+    @FocusState private var nameFieldFocused: Bool
+    /// The last save or delete of a template while the screen is open, for its line and *Undo* (L47).
+    @State private var lastTemplateChange: TemplateChange?
 
     /// A template chosen, and what it changed.
     private struct Choice {
-        /// The template.
-        let preset: CollectionPreset
+        /// The template: one of the six, or a saved one.
+        let template: ChosenTemplate
         /// The stored fields before it, which *Undo* writes back.
         let before: Collection.DocumentFields
         /// What changed.
         let sentence: String
     }
 
+    /// Which template a choice was (L47): the line goes under its card.
+    private enum ChosenTemplate: Equatable {
+        /// One of the six.
+        case preset(CollectionPreset)
+        /// A saved template, by its id.
+        case saved(UUID)
+    }
+
+    /// What the name field is for (L47).
+    private enum NameEditor: Equatable {
+        /// A new template of the collection's seven.
+        case new
+        /// A saved template's new name.
+        case rename(id: UUID, name: String)
+    }
+
+    /// A save or a delete of a template, and how *Undo* puts it back (L47).
+    private struct TemplateChange {
+        /// What it did.
+        let sentence: String
+        /// Puts it back.
+        let undo: () -> Void
+    }
+
     /// The id of the line a choice writes, which the screen brings into view.
     static let changeLineID = "collection.documents.change"
+    /// The id of the line a save or a delete of a template writes (L47).
+    static let templateChangeLineID = "collection.savedTemplate.change"
 
     var body: some View {
         let settings = collection.documentSettings
         let state = CollectionDocumentsState(settings)
+        let saved = savedTemplates
+        let savedInForce = Set(CollectionSavedTemplates.inForce(settings, among: saved).map(\.id))
         Section {
             ForEach(Array(templateRows.enumerated()), id: \.offset) { _, row in
                 HStack(alignment: .top, spacing: 8) {
@@ -354,16 +409,11 @@ struct CollectionDocumentsStep: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
                 .listRowSeparator(.hidden)
-                if let lastChoice, row.contains(lastChoice.preset) {
-                    CollectionChangeLine(sentence: lastChoice.sentence, identifier: Self.changeLineID) {
-                        collection.documentFields = lastChoice.before
-                        try? collection.modelContext?.save()
-                        self.lastChoice = nil
-                    }
-                    .id(Self.changeLineID)
+                if let lastChoice, case .preset(let preset) = lastChoice.template, row.contains(preset) {
+                    changeLine(lastChoice)
                 }
             }
-            if lastChoice == nil, let line = state.differencesSentence(settings) {
+            if lastChoice == nil, savedInForce.isEmpty, let line = state.differencesSentence(settings) {
                 Text(line)
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -376,6 +426,8 @@ struct CollectionDocumentsStep: View {
             Text(String(localized: "collection.documents.templates.footer",
                         defaultValue: "A template sets the seven settings below and nothing else: not the apparatus, nor what a section or a document sets for itself."))
         }
+
+        savedTemplatesSection(settings: settings, saved: saved, inForce: savedInForce)
 
         Section {
             Picker(CollectionSetting.opening.displayName, selection: opening) {
@@ -471,12 +523,32 @@ struct CollectionDocumentsStep: View {
 
     /// Writes the template's seven, keeps what was there for *Undo*, and brings the line into view.
     private func choose(_ preset: CollectionPreset) {
+        choose(preset.documents, as: .preset(preset))
+    }
+
+    /// Writes a saved template's seven, as one of the six's are written (L47).
+    private func choose(_ template: CollectionSavedTemplate) {
+        choose(template.documents, as: .saved(template.id))
+    }
+
+    /// Writes `documents`, keeps what was there for *Undo*, and brings the line into view.
+    private func choose(_ documents: CollectionDocumentSettings, as template: ChosenTemplate) {
         let before = collection.documentFields
         let old = collection.documentSettings
-        collection.applyDocuments(preset.documents)
+        collection.applyDocuments(documents)
         try? collection.modelContext?.save()
-        lastChoice = Choice(preset: preset, before: before, sentence: old.changeSentence(to: preset.documents))
+        lastChoice = Choice(template: template, before: before, sentence: old.changeSentence(to: documents))
         scroll?(Self.changeLineID)
+    }
+
+    /// The line a choice writes under its card, with *Undo*, which writes back the fields as they were stored.
+    private func changeLine(_ choice: Choice) -> some View {
+        CollectionChangeLine(sentence: choice.sentence, identifier: Self.changeLineID) {
+            collection.documentFields = choice.before
+            try? collection.modelContext?.save()
+            self.lastChoice = nil
+        }
+        .id(Self.changeLineID)
     }
 
     /// How many cards a row holds: two at regular width, one at compact width and at the accessibility sizes.
@@ -491,8 +563,208 @@ struct CollectionDocumentsStep: View {
 
     /// The templates in the grid's rows, in `CollectionPreset.allCases`' order.
     private var templateRows: [[CollectionPreset]] {
-        let all = CollectionPreset.allCases
-        return stride(from: 0, to: all.count, by: columns).map { Array(all[$0..<min($0 + columns, all.count)]) }
+        gridRows(Array(CollectionPreset.allCases))
+    }
+
+    /// `items` in the grid's rows, ``columns`` to a row.
+    private func gridRows<Item>(_ items: [Item]) -> [[Item]] {
+        stride(from: 0, to: items.count, by: columns).map { Array(items[$0..<min($0 + columns, items.count)]) }
+    }
+
+    // MARK: Your Templates (L47)
+
+    /// The templates the reader saved, one copy of each (#1791), in step 1's order.
+    private var savedTemplates: [CollectionSavedTemplate] {
+        CollectionSavedTemplates.sorted(CollectionTemplate.oneCopyEach(templateCopies).map(\.savedTemplate))
+    }
+
+    /// *Your Templates*: a card for each saved template, chosen as one of the six is, and *Save as Template…*, with the
+    /// line a save or a delete writes and its *Undo*.
+    @ViewBuilder
+    private func savedTemplatesSection(settings: CollectionDocumentSettings, saved: [CollectionSavedTemplate],
+                                       inForce: Set<UUID>) -> some View {
+        Section {
+            ForEach(Array(gridRows(saved).enumerated()), id: \.offset) { _, row in
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(row) { template in
+                        CollectionTemplateCard(title: template.name,
+                                               subtitle: CollectionSavedTemplates.documentsLine(template.documents),
+                                               needs: nil, isInForce: inForce.contains(template.id),
+                                               identifier: "collection.savedTemplate.card") {
+                            choose(template)
+                        }
+                        .contextMenu { savedTemplateMenu(template) }
+                        .accessibilityAction(named: Text(Self.renameTitle)) { beginRename(template) }
+                        .accessibilityAction(named: Text(Self.deleteTitle)) { delete(template) }
+                    }
+                    if row.count < columns {
+                        Color.clear.frame(maxWidth: .infinity)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
+                .listRowSeparator(.hidden)
+                if let lastChoice, case .saved(let id) = lastChoice.template, row.contains(where: { $0.id == id }) {
+                    changeLine(lastChoice)
+                }
+            }
+            if let nameEditor {
+                nameField(nameEditor)
+            } else {
+                saveButton(refusal: CollectionSavedTemplates.saveRefusal(for: settings, saved: saved))
+            }
+            if let change = lastTemplateChange {
+                CollectionChangeLine(sentence: change.sentence, identifier: Self.templateChangeLineID) {
+                    change.undo()
+                    lastTemplateChange = nil
+                }
+                .id(Self.templateChangeLineID)
+            }
+        } header: {
+            Text(String(localized: "collection.savedTemplate.header", defaultValue: "Your Templates"))
+        } footer: {
+            Text(String(localized: "collection.savedTemplate.footer",
+                        defaultValue: "Save the seven settings below under a name to choose them for another collection. A template you save is listed here for every collection, on each of your devices. Renaming or deleting one changes no collection."))
+        }
+    }
+
+    /// *Save as Template…*, or, where a template already has these seven, the button not offered and the reason under
+    /// it, which VoiceOver reads as the button's hint too.
+    @ViewBuilder
+    private func saveButton(refusal: String?) -> some View {
+        Button(Self.saveTitle, systemImage: "plus.rectangle.on.rectangle") {
+            draftName = ""
+            nameEditor = .new
+        }
+        .disabled(refusal != nil)
+        .accessibilityHint(refusal ?? String(localized: "collection.savedTemplate.saveAction.hint",
+                                             defaultValue: "Keeps the seven settings below under a name you type."))
+        .accessibilityIdentifier("collection.savedTemplate.save")
+        if let refusal {
+            Text(refusal)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("collection.savedTemplate.refusal")
+        }
+    }
+
+    /// The field a new template's name, or a saved one's new name, is typed in, with *Cancel* and the button that
+    /// writes it, which waits for a name.
+    private func nameField(_ editor: NameEditor) -> some View {
+        let label: String
+        let commit: String
+        switch editor {
+        case .new:
+            label = String(localized: "collection.savedTemplate.name.new", defaultValue: "Name for the new template")
+            commit = String(localized: "collection.savedTemplate.name.saveButton", defaultValue: "Save Template")
+        case .rename(_, let name):
+            label = String(format: String(localized: "collection.savedTemplate.name.rename %@",
+                                          defaultValue: "New name for %@"), name)
+            commit = String(localized: "collection.savedTemplate.name.renameButton", defaultValue: "Rename")
+        }
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(label)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            TextField(text: $draftName,
+                      prompt: Text(String(localized: "collection.savedTemplate.name.prompt",
+                                          defaultValue: "Template name"))) {
+                Text(label)
+            }
+            .focused($nameFieldFocused)
+            .submitLabel(.done)
+            .onSubmit { commitName(editor) }
+            // iOS 27 gives a form's text field no label of its own (L43's finding): VoiceOver reads this one.
+            .accessibilityLabel(label)
+            .accessibilityIdentifier("collection.savedTemplate.name.field")
+            HStack {
+                Button(String(localized: "common.cancel", defaultValue: "Cancel")) {
+                    nameEditor = nil
+                    draftName = ""
+                }
+                .accessibilityIdentifier("collection.savedTemplate.name.cancel")
+                Spacer()
+                Button(commit) { commitName(editor) }
+                    .disabled(CollectionSavedTemplates.validName(draftName) == nil)
+                    .accessibilityIdentifier("collection.savedTemplate.name.commit")
+            }
+            .buttonStyle(.borderless)
+        }
+        .padding(.vertical, 2)
+        .onAppear { nameFieldFocused = true }
+    }
+
+    /// A saved card's menu: *Rename…* and *Delete Template*, which VoiceOver offers as the card's actions too.
+    @ViewBuilder
+    private func savedTemplateMenu(_ template: CollectionSavedTemplate) -> some View {
+        Button { beginRename(template) } label: { Label(Self.renameTitle, systemImage: "pencil") }
+        Button(role: .destructive) { delete(template) } label: { Label(Self.deleteTitle, systemImage: "trash") }
+    }
+
+    /// Opens the name field on `template`'s name.
+    private func beginRename(_ template: CollectionSavedTemplate) {
+        draftName = template.name
+        nameEditor = .rename(id: template.id, name: template.name)
+    }
+
+    /// Writes the name: a new template of the collection's seven, said with *Undo*, or every copy of a saved one
+    /// renamed. Nothing where the name is empty.
+    private func commitName(_ editor: NameEditor) {
+        guard let name = CollectionSavedTemplates.validName(draftName),
+              let context = collection.modelContext else { return }
+        switch editor {
+        case .new:
+            let template = CollectionTemplate(name: name, documents: collection.documentSettings)
+            context.insert(template)
+            try? context.save()
+            let id = template.id
+            lastTemplateChange = TemplateChange(sentence: CollectionSavedTemplates.savedSentence(name: name)) {
+                CollectionTemplate.delete(id, in: context)
+                try? context.save()
+            }
+            scroll?(Self.templateChangeLineID)
+        case .rename(let id, _):
+            CollectionTemplate.rename(id, to: name, in: context)
+            try? context.save()
+        }
+        nameEditor = nil
+        draftName = ""
+        nameFieldFocused = false
+    }
+
+    /// Deletes every copy of `template`, said with *Undo*, which saves it again under its id, its name and its seven.
+    private func delete(_ template: CollectionSavedTemplate) {
+        guard let context = collection.modelContext else { return }
+        let createdAt = CollectionTemplate.copies(of: template.id, in: context).first?.createdAt
+        CollectionTemplate.delete(template.id, in: context)
+        try? context.save()
+        if lastChoice?.template == .saved(template.id) { lastChoice = nil }
+        if case .rename(let id, _)? = nameEditor, id == template.id { nameEditor = nil }
+        lastTemplateChange = TemplateChange(sentence: CollectionSavedTemplates.deletedSentence(name: template.name)) {
+            let restored = CollectionTemplate(name: template.name, documents: template.documents)
+            restored.id = template.id
+            restored.createdAt = createdAt ?? restored.createdAt
+            context.insert(restored)
+            try? context.save()
+        }
+        scroll?(Self.templateChangeLineID)
+    }
+
+    /// *Save as Template…*, the action's name on every platform.
+    static var saveTitle: String {
+        String(localized: "collection.savedTemplate.saveAction", defaultValue: "Save as Template…")
+    }
+
+    /// *Rename…*, a saved template's menu item and VoiceOver action.
+    static var renameTitle: String {
+        String(localized: "collection.savedTemplate.rename", defaultValue: "Rename…")
+    }
+
+    /// *Delete Template*, a saved template's menu item and VoiceOver action.
+    static var deleteTitle: String {
+        String(localized: "collection.savedTemplate.delete", defaultValue: "Delete Template")
     }
 
     // MARK: Bindings
@@ -562,25 +834,49 @@ struct CollectionDocumentsStep: View {
 
 /// One document template's card (L44): its name, its line of what the documents print, and what it needs, in text
 /// styles that follow the reader's text size (#2006, which found them fixed at 14, 11.5, 13 and 10 points), drawn chosen
-/// while the template is in force.
+/// while the template is in force. One of the six's, or since L47 a saved template's, whose line is written from its
+/// seven (`CollectionSavedTemplates.documentsLine`).
 private struct CollectionTemplateCard: View {
-    /// The template.
-    let preset: CollectionPreset
+    /// The template's name.
+    let title: String
+    /// What its documents print.
+    let subtitle: String
+    /// What it needs, if anything.
+    let needs: String?
     /// Whether its seven settings are the collection's.
     let isInForce: Bool
+    /// The card's identifier, for the UI suites.
+    let identifier: String
     /// Chooses it.
     let onChoose: () -> Void
+
+    /// One of the six's card.
+    init(preset: CollectionPreset, isInForce: Bool, onChoose: @escaping () -> Void) {
+        self.init(title: preset.displayName, subtitle: preset.subtitle, needs: preset.needs, isInForce: isInForce,
+                  identifier: "collection.template.\(preset.rawValue)", onChoose: onChoose)
+    }
+
+    /// A card of the words given: a saved template's (L47).
+    init(title: String, subtitle: String, needs: String?, isInForce: Bool, identifier: String,
+         onChoose: @escaping () -> Void) {
+        self.title = title
+        self.subtitle = subtitle
+        self.needs = needs
+        self.isInForce = isInForce
+        self.identifier = identifier
+        self.onChoose = onChoose
+    }
 
     var body: some View {
         Button(action: onChoose) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(preset.displayName)
+                Text(title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(isInForce ? Color.accentColor : .primary)
-                Text(preset.subtitle)
+                Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                if let needs = preset.needs {
+                if let needs {
                     Text(needs)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -599,14 +895,14 @@ private struct CollectionTemplateCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(preset.displayName)
+        .accessibilityLabel(title)
         .accessibilityValue(isInForce
             ? String(localized: "composition.presets.active", defaultValue: "Active")
-            : [preset.subtitle, preset.needs].compactMap { $0 }.joined(separator: ". "))
+            : [subtitle, needs].compactMap { $0 }.joined(separator: ". "))
         .accessibilityHint(String(localized: "collection.template.hint",
                                   defaultValue: "Sets the seven settings below. Undo stays offered while this screen is open."))
         .accessibilityAddTraits(isInForce ? [.isButton, .isSelected] : .isButton)
-        .accessibilityIdentifier("collection.template.\(preset.rawValue)")
+        .accessibilityIdentifier(identifier)
     }
 }
 
@@ -1039,13 +1335,20 @@ struct CollectionWordingFields: View {
 
 /// Step 1 as a menu (L44; the design's §5.2), for the Mac's New Collection form, which Add to Collection opens: the six
 /// templates, the one in force marked, under a label that says what is set, *Like Full text as printed · 2 differ* for a
-/// new collection, which equals none (decision 159; the third review's J26).
+/// new collection, which equals none (decision 159; the third review's J26). Since L47 the templates the reader saved
+/// follow the six, under *Your Templates*, and the label names one in force.
 struct CollectionDocumentsMenu: View {
     /// The new collection.
     @Bindable var collection: Collection
 
+    /// The templates the reader saved (L47), every stored copy.
+    @Query private var templateCopies: [CollectionTemplate]
+
     var body: some View {
-        let state = CollectionDocumentsState(collection.documentSettings)
+        let settings = collection.documentSettings
+        let state = CollectionDocumentsState(settings)
+        let saved = CollectionSavedTemplates.sorted(CollectionTemplate.oneCopyEach(templateCopies).map(\.savedTemplate))
+        let savedInForce = Set(CollectionSavedTemplates.inForce(settings, among: saved).map(\.id))
         LabeledContent(CollectionSettingsSteps.documentsTitle) {
             Menu {
                 ForEach(CollectionPreset.allCases) { preset in
@@ -1060,13 +1363,29 @@ struct CollectionDocumentsMenu: View {
                         Text(preset.subtitle)
                     }
                 }
+                if !saved.isEmpty {
+                    Section(String(localized: "collection.savedTemplate.header", defaultValue: "Your Templates")) {
+                        ForEach(saved) { template in
+                            Button {
+                                collection.applyDocuments(template.documents)
+                            } label: {
+                                if savedInForce.contains(template.id) {
+                                    Label(template.name, systemImage: "checkmark")
+                                } else {
+                                    Text(template.name)
+                                }
+                                Text(CollectionSavedTemplates.documentsLine(template.documents))
+                            }
+                        }
+                    }
+                }
             } label: {
-                Text(state.summary)
+                Text(CollectionSavedTemplates.summary(of: settings, saved: saved))
             }
             .fixedSize()
             .accessibilityIdentifier("collection.newCollection.documents")
         }
-        if let line = state.differencesSentence(collection.documentSettings) {
+        if savedInForce.isEmpty, let line = state.differencesSentence(settings) {
             Text(line)
                 .font(.caption)
                 .foregroundStyle(.secondary)

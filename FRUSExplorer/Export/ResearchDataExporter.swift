@@ -49,6 +49,8 @@ import SQLite3
 ///          through too; the records written are unchanged
 ///   1.8 — L43: format version 8, the collections' own facts, an entry's date line, a section's headnote default and
 ///          a headnote's writer; a collection's headnote drafts written whatever `includeGeneratedSummaries` says (J45)
+///   1.9 — L47: the templates the reader saved (`collectionTemplates`, version 8), one copy of each, oldest first,
+///          with their count in **Contents**
 @MainActor
 enum ResearchDataExporter {
 
@@ -156,6 +158,9 @@ enum ResearchDataExporter {
             lastModified: { $0.lastComputedAt })
         let syncedPreferences = try modelContext.fetch(
             FetchDescriptor<SyncedPreferences>(sortBy: [SortDescriptor(\.createdAt)]))
+        // Format version 8 (L47): the templates the reader saved, one copy of each (#1791), oldest first.
+        let collectionTemplates = CollectionTemplate.oneCopyEach(try modelContext.fetch(
+            FetchDescriptor<CollectionTemplate>(sortBy: [SortDescriptor(\.createdAt)])))
 
         let highlightsByNoteId = Dictionary(grouping: highlights, by: \.noteId)
 
@@ -209,7 +214,8 @@ enum ResearchDataExporter {
             personClusterOverrides: personClusterOverrides.map(PersonClusterOverrideExport.init),
             annotationReviews: annotationReviews.map(AnnotationReviewExport.init),
             projectLeads: projectLeads.map(ProjectLeadEntryExport.init),
-            syncedPreferences: syncedPreferences.map(SyncedPreferencesExport.init)
+            syncedPreferences: syncedPreferences.map(SyncedPreferencesExport.init),
+            collectionTemplates: collectionTemplates.map(CollectionTemplateExport.init)
         )
     }
 
@@ -233,8 +239,8 @@ enum ResearchDataExporter {
         )
     }
 
-    /// How many records each of the eight types format version 7 added holds, for the **Contents**
-    /// inventory: the distinct ids, which are the records the JSON export writes (#1791).
+    /// How many records each of the eight types format version 7 added holds, and the saved templates of version 8
+    /// (L47), for the **Contents** inventory: the distinct ids, which are the records the JSON export writes (#1791).
     ///
     /// Fetches of the ids alone, like ``trailCounts(modelContext:)``, and taken in the same pass that
     /// writes the file, so the numbers on screen and the file on offer describe one read. The review
@@ -255,7 +261,8 @@ enum ResearchDataExporter {
             personCorrections: count(PersonClusterOverride.self, id: \.id),
             reviewedChanges: count(AnnotationReview.self, id: \.id),
             suggestedLeads: count(ProjectLeadEntry.self, id: \.id),
-            syncedSettings: (try? modelContext.fetchCount(FetchDescriptor<SyncedPreferences>())) ?? 0)
+            syncedSettings: (try? modelContext.fetchCount(FetchDescriptor<SyncedPreferences>())) ?? 0,
+            collectionTemplates: count(CollectionTemplate.self, id: \.id))
     }
 
     /// How many distinct ids `type` holds, reading the ids alone: the records the JSON export writes,
@@ -276,7 +283,7 @@ enum ResearchDataExporter {
     }
 
     /// The counts ``inventoryCounts(modelContext:)`` returns, one for each of the **Contents** rows
-    /// format version 7 added.
+    /// format version 7 added, and the saved templates' row of version 8 (L47).
     struct InventoryCounts: Equatable {
         var savedSearches = 0
         var workingCorpora = 0
@@ -286,6 +293,8 @@ enum ResearchDataExporter {
         var reviewedChanges = 0
         var suggestedLeads = 0
         var syncedSettings = 0
+        /// The templates the reader saved (L47).
+        var collectionTemplates = 0
     }
 
     /// Builds the query-log method appendix from the stored trail (M-2).
@@ -725,6 +734,25 @@ extension WorkingCorpusExport {
             totalMatchCountAtCapture: corpus.totalMatchCountAtCapture,
             createdAt: corpus.createdAt,
             lastModified: corpus.lastModified
+        )
+    }
+}
+
+extension CollectionTemplateExport {
+    /// The saved template's record (L47): its seven settings as stored.
+    init(_ template: CollectionTemplate) {
+        self.init(
+            id: template.id,
+            name: template.name,
+            opening: template.opening,
+            bodyDepth: template.bodyDepth,
+            includeFootnotes: template.includeFootnotes,
+            includeSourceNote: template.includeSourceNote,
+            includeNotes: template.includeNotes,
+            applyHighlights: template.applyHighlights,
+            includeHeadnotes: template.includeHeadnotes,
+            createdAt: template.createdAt,
+            lastModified: template.lastModified
         )
     }
 }
