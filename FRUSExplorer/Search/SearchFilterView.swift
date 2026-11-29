@@ -60,6 +60,7 @@ import SwiftData
 ///          drives live application; `dismiss()` closes the popover)
 ///   1.4 — 2026-11-15: #1905 (L15) — *By Subject*, *Filter by subject…*; both subject footers lead with the caption
 ///   1.5 — 2026-11-15: #1918 (L18, IPS-1) — the header says what the iOS sheet's closing does; the view is unchanged
+///   1.6 — 2026-11-29: L66 — the working corpora's footer names Browse beside Settings, where corpora are combined
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
@@ -802,7 +803,7 @@ struct SearchFilterView: View {
                 summary: workingCorpusSummary,
                 forced: workingCorpusNeedsAttention,
                 footer: Text(String(localized: "search.corpus.footer",
-                                    defaultValue: "A working corpus is a fixed set of documents. Applying one searches only inside it. Manage them in Settings."))
+                                    defaultValue: "A working corpus is a fixed set of documents. Applying one searches only inside it. Manage them in Settings or in Browse, where corpora can be combined into new ones."))
             ) {
                 ForEach(workingCorpora) { corpus in
                     workingCorpusRow(corpus)
