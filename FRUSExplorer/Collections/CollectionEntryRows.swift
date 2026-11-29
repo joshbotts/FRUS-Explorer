@@ -1273,6 +1273,12 @@ func entryStatusChips(entry: CollectionEntry, availableNoteCount: Int) -> some V
         EntryStatusChip(text: depth.chipLabel)
     }
 
+    // L46: at the selected passages depth, its own or followed, what the document prints: its passages' count, or that
+    // it has none and prints its heading only, or how many are left out (the owner's answers 3 and 4).
+    if entry.entryKind == .document, CollectionSelectedPassages.depth(of: entry) == .selectedPassages {
+        EntryPassagesChip(entry: entry)
+    }
+
     // Research notes: when the entry has turned notes off (D5 uncheck-last end state, or
     // an explicit override) no notes export, so report "Notes off" — mirroring the
     // "Highlights off" chip — rather than a misleading count. Otherwise show the effective
@@ -1321,6 +1327,54 @@ func entryStatusChips(entry: CollectionEntry, availableNoteCount: Int) -> some V
         EntryStatusChip(
             text: String(localized: "collection.entry.chip.seeAlso",
                          defaultValue: "See also"))
+    }
+}
+
+// MARK: - EntryPassagesChip (L46)
+
+/// The chip a document's row shows at the selected passages depth (L46): *3 passages*, *No passages*, *No passage
+/// found* or *1 passage left out*, read by the export's rule (`CollectionSelectedPassages.resolution(of:appState:in:)`),
+/// which VoiceOver reads as the sentence the document's settings print. The owner's answers 3 and 4: the editor's row says
+/// that a document has no passage and prints its heading only, and that a passage whose words its text no longer holds
+/// is left out.
+///
+/// Until its document is read it shows what the entry offers, read from the store: the count of its passages, or *No
+/// passages*. It reads its document when it appears and when the entry's choice changes, through the parse cache an export
+/// reads, and parses nothing where every passage was made against the text the volume holds now.
+///
+/// Version history:
+///   1.0 — L46: initial implementation
+struct EntryPassagesChip: View {
+    /// The document entry.
+    let entry: CollectionEntry
+
+    @Environment(AppState.self) private var appState
+    @Environment(\.modelContext) private var modelContext
+    /// What the document prints, once read.
+    @State private var resolution: CollectionSelectedPassages.Resolution?
+
+    /// What the read depends on: the entry's choice, the passages it keeps from a file, and its depth.
+    private var signature: [String] {
+        [entry.selectedHighlightIds.map(\.uuidString).joined(separator: ","), entry.text ?? "",
+         entry.bodyDepthOverride ?? "", entry.collection?.defaultBodyDepth ?? ""]
+    }
+
+    /// What the chip says: the read, else what the entry offers, as if each of its passages printed.
+    private var shown: CollectionSelectedPassages.Resolution {
+        if let resolution { return resolution }
+        let offered = CollectionSelectedPassages.offered(by: entry, in: modelContext)
+        return CollectionSelectedPassages.Resolution(origin: offered.origin, offered: offered.passages.count,
+                                                     printed: offered.passages.count, notFound: 0, placed: false)
+    }
+
+    var body: some View {
+        let text = CollectionSelectedPassages.chipText(shown) ?? CollectionBodyDepth.selectedPassages.chipLabel
+        EntryStatusChip(text: text)
+            .accessibilityLabel(CollectionSelectedPassages.sentence(shown) ?? text)
+            .accessibilityIdentifier("collection.entry.chip.passages")
+            .task(id: signature) {
+                resolution = await CollectionSelectedPassages.resolution(of: entry, appState: appState, in: modelContext)
+            }
     }
 }
 

@@ -792,6 +792,12 @@ class CollectionContentResolver {
     /// when the volume XML is unavailable (e.g. `.preview` of an un-downloaded volume)
     /// or the document cannot be parsed.
     private func cachedAST(volumeId: String, documentId: String) async -> FRUSDocumentAST? {
+        await Self.cachedAST(volumeId: volumeId, documentId: documentId, appState: appState)
+    }
+
+    /// The parsed AST for a document through `appState`'s cache, as a resolve reads it: the editor's row and a document's
+    /// settings read a document at the selected passages depth through it (L46), so they read what its export reads.
+    static func cachedAST(volumeId: String, documentId: String, appState: AppState) async -> FRUSDocumentAST? {
         if let hit = await appState.documentASTCache.ast(volumeId: volumeId, documentId: documentId) {
             return hit
         }
@@ -1023,14 +1029,19 @@ enum CollectionSummaryExportError: LocalizedError, Equatable {
 ///
 /// Version history:
 ///   1.0 — L35 (J9, decision 192): initial implementation
+///   1.1 — L46: `inPassages`, the documents printed in selected passages; one at that depth with no passage to print is
+///          counted with the citations, which it prints as
 struct CollectionExportTally: Equatable, Sendable {
     /// The documents the export prints.
     var documents = 0
     /// Of those, the ones printed in full.
     var inFull = 0
+    /// The ones printed in the passages chosen from them (L46).
+    var inPassages = 0
     /// The ones printed as a summary.
     var asSummaries = 0
-    /// The ones printed as a citation alone.
+    /// The ones printed as a citation alone: at Index depth, and at the selected passages depth with no passage to print
+    /// (the owner's answer 3 for L46).
     var asCitations = 0
     /// The documents that ask for a headnote, by their own setting or the collection's.
     var headnotesAsked = 0
@@ -1062,6 +1073,8 @@ struct CollectionExportTally: Equatable, Sendable {
                 if document.summaryText == nil { toWrite.insert("\(document.volumeId)/\(document.documentId)") }
             case .index:
                 asCitations += 1
+            case .selectedPassages:
+                if document.passages?.printsHeadingOnly == true { asCitations += 1 } else { inPassages += 1 }
             }
             if document.includeHeadnote {
                 headnotesAsked += 1

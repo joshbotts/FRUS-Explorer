@@ -63,6 +63,8 @@ import Foundation
 ///          where figures come from and how the word cloud is drawn (`wordCloud`), which the exporter
 ///          took from the app's `FigureImageStore.shared` and `WordCloudExporter`: the app's
 ///          `ExportFormat.makeExporter()` passes both, and an exporter given none draws no cloud
+///   1.13 — L55: hands the renderer the whole cloud, its terms with its image, which it prints under the image as
+///          tables (`CollectionWordCloud.tables(locale:)`)
 public final class HTMLCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -92,15 +94,13 @@ public final class HTMLCollectionExporter: CollectionExporter {
         items: [CollectionExportItem],
         options: CollectionExportOptions
     ) async throws -> URL {
-        var cloudBase64: String?
+        var cloud: CollectionWordCloud?
         if options.includeWordCloud, let wordCloud {
-            cloudBase64 = await wordCloud(items.documents.map(\.bodyText), metadata.name)?
-                .png.base64EncodedString()
+            cloud = await wordCloud(items.documents.map(\.bodyText), metadata.name)
         }
         var renderer = CollectionItemHTMLRenderer(options: options)
         renderer.figureImages = figureImages
-        let html = renderer.pageHTML(metadata: metadata, items: items,
-                                     wordCloudPNGBase64: cloudBase64)
+        let html = renderer.pageHTML(metadata: metadata, items: items, wordCloud: cloud)
         let url = CollectionExportNaming.temporaryFileURL(savedName: metadata.name, suffix: ".html")
         do {
             try html.write(to: url, atomically: true, encoding: .utf8)

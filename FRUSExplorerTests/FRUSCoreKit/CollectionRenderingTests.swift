@@ -35,6 +35,8 @@ import Crypto
 ///          move into the kit
 ///   1.1 — 2026-10-31: the everything collection holds a structured summary (`d11`, `meeting`), at
 ///          summary depth with a structured headnote
+///   1.2 — L55: the word cloud carries the terms it places, what was counted and two distinctive terms, as the app's
+///          drawing hands them to the exporters
 enum CollectionRenderingFixtures {
 
     /// The Meeting Record template's fields, as `SummarizationPromptSeeder` seeds them.
@@ -60,11 +62,22 @@ enum CollectionRenderingFixtures {
     static let figurePNG = Data(base64Encoded:
         "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAEElEQVR42mM4IScHQQxwFgBBAAYZ1ETuGQAAAABJRU5ErkJggg==")!
 
-    /// A 4×1 PNG, the word cloud.
+    /// A 4×1 PNG, the word cloud, with the terms it places, what was counted and two distinctive terms, one of them
+    /// unpriced (L55): what the app hands an exporter.
     static let cloud = CollectionWordCloud(
-        png: Data(base64Encoded:
-            "iVBORw0KGgoAAAANSUhEUgAAAAQAAAABCAIAAAB2XpiaAAAADUlEQVR42mOQszkBRwAa2QSJDqOG5AAAAABJRU5ErkJggg==")!,
-        pixelWidth: 4, pixelHeight: 1)
+        png: cloudPNG, pixelWidth: 4, pixelHeight: 1,
+        terms: [.init(term: "quarantine", count: 1_204), .init(term: "ambassador", count: 7),
+                .init(term: "line", count: 7), .init(term: "minister", count: 3)],
+        counting: .init(documentCount: 5, termCount: 212, dictionaryForms: true),
+        distinctive: .ranked(.init(
+            rows: [.init(term: "quarantine", keyness: 1_240.46, fold: 38.2, count: 1_204, corpusCount: 2_411),
+                   .init(term: "babelsberg", keyness: 80.1, fold: 6.44, count: 4, corpusCount: nil)],
+            overRepresentedCount: 2, minimumCount: 3, rankedAmongTopFrequent: false, candidateCount: 40,
+            referenceCutoffCount: 20, comparedAsPrinted: false)))
+
+    /// The word cloud's image, a 4×1 PNG.
+    static let cloudPNG = Data(base64Encoded:
+        "iVBORw0KGgoAAAANSUhEUgAAAAQAAAABCAIAAAB2XpiaAAAADUlEQVR42mOQszkBRwAa2QSJDqOG5AAAAABJRU5ErkJggg==")!
 
     /// Every figure's image is the same three-by-two PNG, whatever its volume.
     struct FixedFigureImages: FigureImageSource {
@@ -376,6 +389,15 @@ enum CollectionRenderingFixtures {
 ///          link twice at 60, where d8 prints its summary and not its heading; 121 in the plain collection's (33,044 to
 ///          32,923), Gavin's 60 and Bundy's 61. The preview's page holds no name its text prints, and Word, BibTeX and RIS
 ///          print names as text already, so their five pins hold
+///   1.10 — L55: the everything collection's page and package re-pinned, because its word cloud carries the terms its
+///          image places, what was counted and two distinctive terms, as the app's drawing hands them over from L55
+///          (the Collections design's A12), and both print them under the image as two tables. The page grows by 2,642
+///          bytes (49,174 to 51,816): the two tables, the lines under them, the stylesheet layer that comes with them,
+///          and the image's description, which names the cloud's largest terms where every collection had one
+///          sentence. The package grows by 6,267 (43,172 to 49,439): the two tables with their captions and header rows,
+///          their notes, and the drawing's description. Rendered by the new code with the cloud's terms taken out, both
+///          matched their 1.9 pins byte for byte, so nothing else moved. The plain and preview pages, the plain package,
+///          BibTeX and RIS draw no cloud, and their five pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -383,8 +405,8 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("240bcb44695973d7eb3aec5dff750e6d242c79d73fe15b8c5287648a4d80dc29", 49_174),
-        "everything.docx": ("c42729d1c769f15ab31a5bc1501bc6b0d5a4eecba84cd057f67850224f7b74b6", 43_172),
+        "everything.html": ("ed8d723ba4fcc6b7a2e2f8ef4585a8247b1a37f7784f2b35b2ab4db3aaa28686", 51_816),
+        "everything.docx": ("15715f64976121e52fe5c82f7b31209c7b470c841f961992150d0e8bf5890b06", 49_439),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
         "plain.html": ("5a41bfa2b0bb869313aff223e99ff4626b49f96cd126df1e9277d67e018e4dc7", 32_923),
@@ -405,10 +427,12 @@ struct CollectionRenderingPinTests {
         let (metadata, items, options) = try await F.everything()
         var renderer = CollectionItemHTMLRenderer(options: options)
         renderer.figureImages = F.FixedFigureImages()
-        let html = renderer.pageHTML(metadata: metadata, items: items,
-                                     wordCloudPNGBase64: F.cloud.png.base64EncodedString())
+        let html = renderer.pageHTML(metadata: metadata, items: items, wordCloud: F.cloud)
         // What the pin holds, in part.
         #expect(html.contains("<title>The Crisis: A Reader</title>"))
+        // L55: the cloud's two tables, under its image.
+        #expect(html.contains("<caption class=\"table-caption\">Terms in the word cloud</caption>")
+                && html.contains("<caption class=\"table-caption\">Distinctive terms</caption>"))
         #expect(html.contains("· October 25, 2026</p>"), "the colophon is not dated by the export's date")
         #expect(html.contains("src=\"data:image/png;base64,\(F.figurePNG.base64EncodedString())\""), "the figure is not embedded")
         #expect(html.contains("<a href=\"https://history.state.gov/\">a link</a>"))
@@ -428,6 +452,9 @@ struct CollectionRenderingPinTests {
         #expect(package.contains("Exported October 25, 2026"), "the cover is not dated by the export's date")
         #expect(package.contains("word/media/wordcloud.png") && package.contains("word/media/figure1.png"))
         #expect(package.contains("<w:highlight w:val=\"yellow\"/>"))
+        // L55: the cloud's two tables, under its drawing.
+        #expect(package.contains("<w:tblCaption w:val=\"Terms in the word cloud\"/>")
+                && package.contains("<w:tblCaption w:val=\"Distinctive terms\"/>"))
         Self.expectPin("everything.docx", data)
     }
 
@@ -740,5 +767,178 @@ struct CollectionProseSpanTests {
         #expect(CollectionProse.hex(r: 0.079, g: 0.0, b: 0.07) == nil)
         #expect(CollectionProse.hex(r: 1, g: 0, b: 0) == "FF0000")
         #expect(CollectionProse.hex(r: 0.5, g: 0.08, b: 0.999) == "7F14FE")
+    }
+}
+
+// MARK: - CollectionWordCloudTableTests (L55)
+
+/// The word cloud's terms as tables (L55; the Collections design's A12): what the web page and the Word package print
+/// under the image, from the values the app's drawing hands an exporter, and the words the tables carry. Compiled
+/// twice, as the suites above are, so the page and the package print the same bytes in `swift test` and on Linux.
+///
+/// The PDF, which the app draws, prints the same rows as lines; `WordCloudTableGapTests` and the export parity suite
+/// (`CollectionTests.swift`, Xcode's) hold it to them.
+///
+/// Version history:
+///   1.0 — L55: initial implementation
+@Suite("The word cloud's terms print as tables under its image, in the web page and in Word (L55)")
+struct CollectionWordCloudTableTests {
+
+    typealias F = CollectionRenderingFixtures
+
+    /// One document, exported with the word cloud on.
+    static func collection() -> (CollectionExportMetadata, [CollectionExportItem], CollectionExportOptions) {
+        let metadata = CollectionExportMetadata(name: "Cloud", note: nil, exportDate: F.exportDate)
+        let items: [CollectionExportItem] = [.document(CollectionExportDocument(
+            documentId: "d7", volumeId: "frus1961-63v11", sortOrder: 0, title: "Telegram", bodyText: "The quarantine.",
+            citation: "Foreign Relations of the United States, 1961–1963, Volume XI, Document 7."))]
+        var options = CollectionExportOptions()
+        options.includeWordCloud = true
+        return (metadata, items, options)
+    }
+
+    /// The page from its word cloud's figure to its contents list.
+    static func cloudSection(_ page: String) throws -> String {
+        let start = try #require(page.range(of: "<figure class=\"word-cloud\">"), "the page draws no word cloud")
+        let end = try #require(page.range(of: "<nav>", range: start.upperBound..<page.endIndex))
+        return String(page[start.lowerBound..<end.lowerBound])
+    }
+
+    /// The description the fixture's cloud gives its image: its first three terms listed as the export's locale lists
+    /// them, `en_US`'s with a comma before *and*.
+    static let description = "Word cloud of this collection’s most frequent terms, led by quarantine, ambassador, and line. "
+        + "The table after it lists every term it shows, with its count."
+
+    @Test("The web page prints the terms the image places as a table with a header for each column, then the distinctive terms")
+    func webPage() throws {
+        let (metadata, items, options) = Self.collection()
+        let page = CollectionItemHTMLRenderer(options: options).pageHTML(metadata: metadata, items: items, wordCloud: F.cloud)
+        let section = try Self.cloudSection(page)
+        #expect(section.contains("<img alt=\"\(Self.description)\" src=\"data:image/png;base64,\(F.cloudPNG.base64EncodedString())\""))
+        #expect(section.contains("""
+            </figure>
+            <table class="frus-table word-cloud-table">
+              <caption class="table-caption">Terms in the word cloud</caption>
+              <thead><tr><th scope="col">Term</th><th scope="col" class="num">Occurrences</th></tr></thead>
+              <tbody>
+                <tr><td>quarantine</td><td class="num">1,204</td></tr>
+                <tr><td>ambassador</td><td class="num">7</td></tr>
+                <tr><td>line</td><td class="num">7</td></tr>
+                <tr><td>minister</td><td class="num">3</td></tr>
+              </tbody>
+            </table>
+            <p class="word-cloud-note">Counted in the full text of this collection’s 5 documents, notes included, whatever this export prints: each word in its dictionary form, leaving out common words and those hidden in the Word Cloud’s settings on the device that made the export.</p>
+            <p class="word-cloud-note">The cloud shows 4 of the 212 terms counted, the most frequent that fit it.</p>
+            <table class="frus-table word-cloud-table">
+              <caption class="table-caption">Distinctive terms</caption>
+              <thead><tr><th scope="col">Term</th><th scope="col" class="num">Keyness (G²)</th><th scope="col" class="num">More often here</th><th scope="col" class="num">In this collection</th><th scope="col" class="num">In the corpus</th></tr></thead>
+              <tbody>
+                <tr><td>quarantine</td><td class="num">1,240.5</td><td class="num">38×</td><td class="num">1,204</td><td class="num">2,411</td></tr>
+                <tr><td>babelsberg</td><td class="num">80.1</td><td class="num">6.4×</td><td class="num">4</td><td class="num">fewer than 20 (unpriced)</td></tr>
+              </tbody>
+            </table>
+            <p class="word-cloud-note">Ranked by keyness (log-likelihood) against the FRUS corpus reference that comes with FRUS Explorer, over every word that occurs at least 3 times in this collection; a word is listed only where this collection uses it more often than the corpus does.</p>
+            <p class="word-cloud-note">A word that occurs fewer than 20 times across the corpus is unpriced: the reference does not count it, so it scores as if it were new.</p>
+
+            """), "the page does not print the cloud's two tables under its image")
+        // The tables' styles come with them, once.
+        #expect(page.components(separatedBy: "The word cloud's terms (L55)").count - 1 == 1)
+        #expect(page.contains("table.word-cloud-table .num { text-align: right;"))
+    }
+
+    @Test("The Word package prints them as tables whose first row is a header row, under the drawing it describes")
+    func wordPackage() throws {
+        let (metadata, items, options) = Self.collection()
+        let package = String(decoding: DocxCollectionExporter().documentData(metadata: metadata, items: items,
+                                                                              options: options, wordCloud: F.cloud),
+                             as: UTF8.self)
+        let drawing = try #require(package.range(of: "descr=\"\(Self.description)\""), "the drawing is not described as the collection's own")
+        let pageBreak = try #require(package.range(of: "<w:br w:type=\"page\"/>", range: drawing.upperBound..<package.endIndex))
+        let tables = String(package[drawing.upperBound..<pageBreak.lowerBound])
+        let header = "<w:tc><w:p><w:pPr><w:spacing w:after=\"0\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr>"
+            + "<w:t xml:space=\"preserve\">Term</w:t></w:r></w:p></w:tc>"
+        #expect(tables.contains("<w:tblCaption w:val=\"Terms in the word cloud\"/></w:tblPr>\n      <w:tr><w:trPr><w:tblHeader/></w:trPr>" + header))
+        #expect(tables.contains("<w:tc><w:p><w:pPr><w:spacing w:after=\"0\"/><w:jc w:val=\"right\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr>"
+                                + "<w:t xml:space=\"preserve\">Occurrences</w:t></w:r></w:p></w:tc></w:tr>"),
+                "the count's header is not bold and to the right")
+        #expect(tables.contains("<w:tr><w:tc><w:p><w:pPr><w:spacing w:after=\"0\"/></w:pPr><w:r><w:t xml:space=\"preserve\">quarantine</w:t></w:r></w:p></w:tc>"
+                                + "<w:tc><w:p><w:pPr><w:spacing w:after=\"0\"/><w:jc w:val=\"right\"/></w:pPr><w:r><w:t xml:space=\"preserve\">1,204</w:t></w:r></w:p></w:tc></w:tr>"))
+        #expect(tables.contains("<w:tblCaption w:val=\"Distinctive terms\"/>"))
+        #expect(tables.contains("<w:t xml:space=\"preserve\">fewer than 20 (unpriced)</w:t>"))
+        // Each table's caption precedes it, kept with it, and its notes follow it.
+        let caption = try #require(tables.range(of: "<w:t xml:space=\"preserve\">Terms in the word cloud</w:t>"))
+        let table = try #require(tables.range(of: "<w:tbl>"))
+        let note = try #require(tables.range(of: "The cloud shows 4 of the 212 terms counted, the most frequent that fit it."))
+        #expect(caption.lowerBound < table.lowerBound && table.lowerBound < note.lowerBound)
+        #expect(tables.contains("<w:pPr><w:pStyle w:val=\"Normal\"/><w:keepNext/><w:spacing w:before=\"240\"/></w:pPr>"))
+        #expect(tables.components(separatedBy: "<w:tbl>").count - 1 == 2, "the package does not print the cloud's two tables")
+    }
+
+    @Test("A cloud with no terms prints the image alone, as every export did before L55")
+    func noTerms() throws {
+        let (metadata, items, options) = Self.collection()
+        let bare = CollectionWordCloud(png: F.cloudPNG, pixelWidth: 4, pixelHeight: 1)
+        let renderer = CollectionItemHTMLRenderer(options: options)
+        let page = renderer.pageHTML(metadata: metadata, items: items, wordCloud: bare)
+        #expect(try Self.cloudSection(page) == """
+            <figure class="word-cloud">
+              <img alt="Word cloud of the most frequent terms in this collection" src="data:image/png;base64,\(F.cloudPNG.base64EncodedString())" style="max-width:100%;height:auto;" />
+              <figcaption>Most frequent terms in this collection</figcaption>
+            </figure>
+
+
+            """)
+        #expect(!page.contains("word-cloud-table") && !page.contains("The word cloud's terms (L55)"))
+        // A host that hands the page the image alone gets the same page.
+        #expect(renderer.pageHTML(metadata: metadata, items: items, wordCloudPNGBase64: F.cloudPNG.base64EncodedString()) == page)
+        let package = String(decoding: DocxCollectionExporter().documentData(metadata: metadata, items: items,
+                                                                              options: options, wordCloud: bare),
+                             as: UTF8.self)
+        #expect(package.contains("descr=\"Word cloud of the most frequent terms in this collection\""))
+        #expect(!package.contains("<w:tbl>") && !package.contains("Terms in the word cloud"))
+    }
+
+    @Test("The tables say what was counted, and the distinctive terms what their ranking could see")
+    func words() {
+        func notes(_ cloud: CollectionWordCloud) -> [[String]] { cloud.tables(locale: Locale(identifier: "en_US")).map(\.notes) }
+        func cloud(termCount: Int = 212, dictionaryForms: Bool = true,
+                   distinctive: CollectionWordCloud.Distinctive? = nil) -> CollectionWordCloud {
+            CollectionWordCloud(png: F.cloudPNG, pixelWidth: 4, pixelHeight: 1,
+                                terms: [.init(term: "quarantine", count: 9), .init(term: "line", count: 2)],
+                                counting: .init(documentCount: 1, termCount: termCount, dictionaryForms: dictionaryForms),
+                                distinctive: distinctive)
+        }
+        // What was counted: in the form the device counted in, and how many of the terms the cloud shows.
+        #expect(notes(cloud(termCount: 2, dictionaryForms: false)) == [[
+            "Counted in the full text of this collection’s one document, notes included, whatever this export prints: each word as printed, which another device may count differently, leaving out common words and those hidden in the Word Cloud’s settings on the device that made the export.",
+            "The cloud shows every term counted."]])
+        // A host that says nothing of its count prints no lines.
+        #expect(CollectionWordCloud(png: F.cloudPNG, pixelWidth: 4, pixelHeight: 1, terms: [.init(term: "line", count: 2)])
+            .tables().map(\.notes) == [[]])
+        // The ranking, among the most frequent words alone, priced throughout, compared as printed, and cut short.
+        let ranked = CollectionWordCloud.Distinctive.ranked(.init(
+            rows: [.init(term: "quarantine", keyness: 9.04, fold: 12.5, count: 9, corpusCount: 1_000)],
+            overRepresentedCount: 1_500, minimumCount: 3, rankedAmongTopFrequent: true, candidateCount: 220,
+            referenceCutoffCount: 1, comparedAsPrinted: true))
+        #expect(notes(cloud(distinctive: ranked)).last == [
+            "Ranked by keyness (log-likelihood) against the FRUS corpus reference that comes with FRUS Explorer, over this collection’s 220 most frequent words; a word is listed only where this collection uses it more often than the corpus does.",
+            "Counted and compared as printed on this device; another device may count and compare differently.",
+            "The table lists the 1 most distinctive of the 1,500 words this collection uses more often than the corpus does."])
+        // No ranking: the caption and the sentence that says why, and no columns.
+        let reasons: [(CollectionWordCloud.Distinctive.Unavailable, String)] = [
+            (.noTermsAboveFloor(minimum: 3), "None is listed: no word occurs at least 3 times in this collection, too few to rank."),
+            (.noTermsAboveFloor(minimum: 1), "None is listed: no word occurs at least once in this collection, too few to rank."),
+            (.nothingOverRepresented, "None is listed: this collection uses no word more often than the FRUS corpus does."),
+            (.settingsDiffer, "None is listed: the Word Cloud’s settings on the device that made this export count words differently from the FRUS corpus reference, so the two cannot be compared."),
+            (.noReference, "None is listed: the device that made this export could not compare its count with the FRUS corpus reference."),
+        ]
+        for (reason, sentence) in reasons {
+            let table = cloud(distinctive: .unavailable(reason)).tables().last
+            #expect(table?.caption == "Distinctive terms" && table?.columns == [] && table?.rows == [] && table?.notes == [sentence],
+                    "\(reason)")
+        }
+        // No distinctive reading at all prints one table; no terms prints none.
+        #expect(cloud().tables().count == 1)
+        #expect(CollectionWordCloud(png: F.cloudPNG, pixelWidth: 4, pixelHeight: 1, distinctive: ranked).tables().isEmpty)
     }
 }

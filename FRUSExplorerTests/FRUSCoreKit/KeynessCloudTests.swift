@@ -370,3 +370,72 @@ struct KeynessCloudTests {
         #expect(KeynessCloud.layoutTerms([score]).first?.count == 1)
     }
 }
+
+// MARK: - CollectionDistinctiveTermsTests (L55)
+
+/// A collection export's distinctive terms are a keyness reading's (L55; the Collections design's A12): the reading's
+/// first scores, each with its measures and a word the reference does not price without a corpus count, and the facts
+/// its caveats say; or why there is no reading, in the four reasons the export can say.
+///
+/// Version history:
+///   1.0 — L55: initial implementation
+@Suite("A collection export's distinctive terms are the keyness reading's (L55)")
+struct CollectionDistinctiveTermsTests {
+
+    /// A reading of four terms against a reference where `treaty` is ordinary, `quarantine` rare and `babelsberg`
+    /// unpriced.
+    private static func reading(wordForm: WordCloudWordForm = .dictionary) -> KeynessCloud.Outcome {
+        let reference = KeynessReference(terms: ["treaty": 50_000, "quarantine": 400], totalTokens: 1_000_000,
+                                         cutoffCount: 12, wordForm: wordForm, distinctTerms: 250_000,
+                                         generated: "2026-07-27")
+        let terms = [TermCount(term: "quarantine", count: 40), TermCount(term: "treaty", count: 30),
+                     TermCount(term: "babelsberg", count: 12), TermCount(term: "line", count: 2)]
+        return KeynessCloud.rank(terms: terms, scopeTotal: 10_000, fetchedTermCount: terms.count, termLimit: .max,
+                                 availability: .available(reference))
+    }
+
+    @Test("The rows are the reading's first scores, a word the reference does not price without a corpus count")
+    func rows() throws {
+        let outcome = Self.reading()
+        guard case .ranked(let ranking) = outcome else { Issue.record("no reading: \(outcome)"); return }
+        #expect(Set(ranking.scores.map(\.term)) == ["quarantine", "babelsberg"], "the fixture no longer reads as it should")
+        guard case .ranked(let printed) = CollectionWordCloud.Distinctive(outcome) else {
+            Issue.record("the export has no reading"); return
+        }
+        #expect(printed.rows.map(\.term) == ranking.scores.map(\.term))
+        for (row, score) in zip(printed.rows, ranking.scores) {
+            #expect(row.keyness == score.logLikelihood && row.fold == score.foldOverRepresentation
+                    && row.count == score.scopeCount)
+            #expect(row.corpusCount == (score.term == "babelsberg" ? nil : score.referenceCount), "\(score.term)")
+        }
+        #expect(printed.overRepresentedCount == 2 && printed.minimumCount == ranking.minimumScopeCount
+                && printed.rankedAmongTopFrequent == false && printed.candidateCount == ranking.candidateCount
+                && printed.referenceCutoffCount == 12 && printed.comparedAsPrinted == false)
+        // A limit keeps the first rows and says how many there were.
+        guard case .ranked(let cut) = CollectionWordCloud.Distinctive(outcome, limit: 1) else {
+            Issue.record("the export has no reading"); return
+        }
+        #expect(cut.rows.map(\.term) == [ranking.scores[0].term] && cut.overRepresentedCount == 2)
+        // A reading counted as printed says so.
+        guard case .ranked(let printedForms) = CollectionWordCloud.Distinctive(Self.reading(wordForm: .printed)) else {
+            Issue.record("the export has no reading"); return
+        }
+        #expect(printedForms.comparedAsPrinted)
+    }
+
+    @Test("A reading that could not be made gives the reason the export can say")
+    func reasons() {
+        let cases: [(KeynessCloud.Unavailable, CollectionWordCloud.Distinctive.Unavailable)] = [
+            (.noTermsAboveFloor(minimum: 3), .noTermsAboveFloor(minimum: 3)),
+            (.nothingOverRepresented, .nothingOverRepresented),
+            (.configurationMismatch([.foldPlurals]), .settingsDiffer),
+            (.noArtifact, .noReference),
+            (.pending, .noReference),
+            (.languageAnalysisUnavailable, .noReference),
+            (.lensNotPriced(.people), .noReference),
+        ]
+        for (reason, said) in cases {
+            #expect(CollectionWordCloud.Distinctive(.unavailable(reason)) == .unavailable(said), "\(reason)")
+        }
+    }
+}

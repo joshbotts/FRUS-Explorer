@@ -815,10 +815,12 @@ struct CollectionValuesTests {
         #expect(CollectionFootnoteStyle.derivedFlags(fromStyleRawValue: "unknown") == (true, false))
     }
 
+    /// L46 adds the fourth depth, *Selected passages*, which needs no summary and is offered everywhere (the owner's
+    /// answer 5), after the three it follows.
     @Test("Summary-only depth is offered only where summaries can be had")
     func summaryAvailability() {
-        #expect(CollectionBodyDepth.available(summariesAvailable: true) == [.full, .summaryOnly, .index])
-        #expect(CollectionBodyDepth.available(summariesAvailable: false) == [.full, .index])
+        #expect(CollectionBodyDepth.available(summariesAvailable: true) == [.full, .summaryOnly, .index, .selectedPassages])
+        #expect(CollectionBodyDepth.available(summariesAvailable: false) == [.full, .index, .selectedPassages])
     }
 
     @Test("A snapshot copies the smart collection's name, note, projects and composition, with one entry per result")
