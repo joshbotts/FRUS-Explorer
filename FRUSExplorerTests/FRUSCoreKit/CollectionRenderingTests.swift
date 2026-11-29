@@ -398,6 +398,12 @@ enum CollectionRenderingFixtures {
 ///          their notes, and the drawing's description. Rendered by the new code with the cloud's terms taken out, both
 ///          matched their 1.9 pins byte for byte, so nothing else moved. The plain and preview pages, the plain package,
 ///          BibTeX and RIS draw no cloud, and their five pins hold
+///   1.11 — L68: the everything collection's page re-pinned, because its word cloud now follows its contents list, where
+///          Word and the PDF print it (#2089, decision 321): the same 51,816 bytes in another order, the cloud's figure,
+///          its two tables and their notes after the `<nav>` where they stood before it. With the cloud moved back before
+///          the list, the page matched its 1.10 pin byte for byte, so nothing else moved. The fixtures hold no
+///          cross-reference, so the addresses L68 writes for one change none of the seven outputs, and the other six pins
+///          hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -405,7 +411,7 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("ed8d723ba4fcc6b7a2e2f8ef4585a8247b1a37f7784f2b35b2ab4db3aaa28686", 51_816),
+        "everything.html": ("028dcedaf0ca9a3db373fa202b23febdb5ec98180843d2bc476e4709982b6459", 51_816),
         "everything.docx": ("15715f64976121e52fe5c82f7b31209c7b470c841f961992150d0e8bf5890b06", 49_439),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
@@ -797,10 +803,12 @@ struct CollectionWordCloudTableTests {
         return (metadata, items, options)
     }
 
-    /// The page from its word cloud's figure to its contents list.
+    /// The page from its word cloud's figure to the first item after it, a document's section. Until L68 the cloud stood
+    /// before the contents list and this cut to `<nav>`; since #2089 (L68, decision 321) the list comes first, and the
+    /// cut ends where the cloud's tables do.
     static func cloudSection(_ page: String) throws -> String {
         let start = try #require(page.range(of: "<figure class=\"word-cloud\">"), "the page draws no word cloud")
-        let end = try #require(page.range(of: "<nav>", range: start.upperBound..<page.endIndex))
+        let end = try #require(page.range(of: "<section", range: start.upperBound..<page.endIndex))
         return String(page[start.lowerBound..<end.lowerBound])
     }
 

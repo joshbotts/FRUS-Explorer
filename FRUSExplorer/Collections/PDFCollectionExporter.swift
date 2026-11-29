@@ -187,6 +187,11 @@ import ImageIO
 ///          element. Before 27 the PDF has its title and links and no tags. A line that holds one element is drawn as
 ///          `CTFrameDraw` drew it, one that holds several a part at a time, at its place in the line
 ///          (`PDFStructureTagWriter.draw(_:of:)`); `planRoleKey` is gone, the tags carrying each line's role
+///   1.33 — L68 (decision 248's candidate): a cross-reference is a link where the web page's is
+///          (`CollectionCrossReferences`): to the cited document's heading, the destination its contents row leads to;
+///          to a note a reference leads to, whose first line is a destination of its own (`noteDestination(_:_:)`,
+///          `destinationKey`); or to its page on history.state.gov. The text is drawn as before. A reference that leads
+///          nowhere, and an index's entry, which the PDF holds no place for, are their words, as before
 final class PDFCollectionExporter: CollectionExporter {
 
     /// Custom attribute key carrying a highlight `CGColor` for a span of body text.
@@ -262,6 +267,13 @@ final class PDFCollectionExporter: CollectionExporter {
     /// The plan's label for the text's first heading, until that heading is drawn (L34).
     private var pendingHeadingLabel: String?
 
+    /// Where the export's cross-references lead (L68), from its plan; set for the length of `buildPDF`.
+    private var crossReferences = CollectionCrossReferences()
+
+    /// The document whose text is being drawn, and its number in the export (L68): the one a reference in it is read
+    /// from, and the one whose notes may be a destination. `nil` outside a document's text.
+    private var citingDocument: (volumeId: String, documentId: String, number: Int)?
+
     // MARK: - Tags (L60)
 
     /// The attribute a range of drawn text carries the innermost element of the PDF's structure tree it belongs to
@@ -292,6 +304,14 @@ final class PDFCollectionExporter: CollectionExporter {
 
     /// The destination a contents row links to for the collection's document numbered `number` (L60).
     static func documentDestination(_ number: Int) -> String { "document-\(number)" }
+
+    /// The destination a reference to the note keyed `key` of the collection's document numbered `number` leads to
+    /// (L68): the note's first line, where the document's first entry prints it.
+    static func noteDestination(_ number: Int, _ key: String) -> String { "note-\(number)-\(key)" }
+
+    /// The attribute the first character of a note a reference leads to carries its destination's name under (L68),
+    /// which the writer names at the line that character is drawn on (`PDFTagWriter.addLinks(in:of:)`).
+    static let destinationKey = NSAttributedString.Key("FRUSPDFDestination")
 
     // MARK: - CollectionExporter
 
@@ -349,6 +369,9 @@ final class PDFCollectionExporter: CollectionExporter {
         // The export's plan (L34): the contents rows and each document's lines, decided once for the three
         // formats.
         let plan = CollectionExportPlan(items: items, options: options)
+        // L68: where each cross-reference leads.
+        crossReferences = CollectionCrossReferences(plan: plan)
+        defer { crossReferences = CollectionCrossReferences() }
 
         // Cover page — the table of contents reflects the composed structure (numbered documents plus
         // authored section headings), and runs on over as many pages as it needs (#1984).
@@ -612,16 +635,20 @@ final class PDFCollectionExporter: CollectionExporter {
                 documentNumber += 1
                 if let documentPlan = planned.document {
                     if !flowOpen { beginFlow() }
+                    citingDocument = (doc.volumeId, doc.documentId, documentNumber)
                     flowY = drawDocumentSection(ctx: ctx, doc: doc, plan: documentPlan, pageNumber: &pageNumber,
                                                 destination: Self.documentDestination(documentNumber),
                                                 runningOnFrom: flowY)
+                    citingDocument = nil
                 }
             case .document(let doc):
                 documentNumber += 1
                 endFlow()   // documents always start on a fresh page
                 if let documentPlan = planned.document {
+                    citingDocument = (doc.volumeId, doc.documentId, documentNumber)
                     drawDocumentSection(ctx: ctx, doc: doc, plan: documentPlan, pageNumber: &pageNumber,
                                         destination: Self.documentDestination(documentNumber))
+                    citingDocument = nil
                 }
             case .heading(let text, let level):
                 drawHeadingFlow(text, level: level)
@@ -1391,7 +1418,18 @@ final class PDFCollectionExporter: CollectionExporter {
                                                                       gray: 0.7)
             result.append(NSAttributedString(string: "\n\u{00A0}\n", attributes: ruleAttrs))
             for note in printed {
-                if case .footnoteBody(_, _, _, _, let label, let children) = note {
+                if case .footnoteBody(let id, _, _, let seq, let label, let children) = note {
+                    // L68: a note a reference leads to is a destination, named at its first character's line.
+                    let key = FRUSRenderNode.footnoteDOMKey(id: id, sequentialNumber: seq)
+                    let start = result.length
+                    defer {
+                        if let citing = citingDocument, result.length > start,
+                           crossReferences.notesLinked.contains(CollectionCrossReferences.Note(number: citing.number,
+                                                                                               key: key)) {
+                            result.addAttribute(Self.destinationKey, value: Self.noteDestination(citing.number, key),
+                                                range: NSRange(location: start, length: 1))
+                        }
+                    }
                     // L60: a note of the tree, its number a label and its body its paragraphs.
                     result.append(container(.note) {
                         let body = NSMutableAttributedString()
@@ -1820,7 +1858,15 @@ final class PDFCollectionExporter: CollectionExporter {
             // The reading view shows an archival glyph for `.source` here; a PDF cannot carry the
             // inline SVG, and a bullet keeps the marker paired with its endnote entry either way.
             return NSAttributedString(string: label ?? "\u{2022}", attributes: attrs)
-        case .persNameLink(_, let c, _), .glossLink(_, let c, _), .crossRefLink(_, _, _, _, let c):
+        case .persNameLink(_, let c, _), .glossLink(_, let c, _):
+            return inlineAttributedString(c, fontSize: fontSize, bold: bold, italic: italic)
+        case .crossRefLink(let target, _, let broken, _, let c):
+            // L68: a link where the web page's reference is a link, around its words, a link inside it drawn as its
+            // words; its words alone where it leads nowhere, the links inside them each by this rule.
+            if broken == nil, let link = crossReferenceLink(target) {
+                return linked(inlineAttributedString(FRUSRenderNodeHTMLSerializer.withoutLinks(c), fontSize: fontSize,
+                                                     bold: bold, italic: italic), to: link)
+            }
             return inlineAttributedString(c, fontSize: fontSize, bold: bold, italic: italic)
         case .pageBreak:
             return NSAttributedString()
@@ -2038,6 +2084,20 @@ final class PDFCollectionExporter: CollectionExporter {
     /// list, a table, a row. The ranges that carry no element stay artifacts, as the bars between a row's cells are.
     private func container(_ kind: PDFTag.Kind, _ build: () -> NSAttributedString) -> NSAttributedString {
         within(PDFTag(kind, in: tagParent), build)
+    }
+
+    /// Where a cross-reference to `target` in the document being drawn leads in the PDF (L68): the cited document's
+    /// heading, a note's first line, or an address off the file; `nil` where it leads nowhere the PDF holds.
+    private func crossReferenceLink(_ target: String) -> PDFLink? {
+        guard let citing = citingDocument,
+              let destination = crossReferences.destination(of: target, inDocumentOf: citing.volumeId,
+                                                            citing.documentId) else { return nil }
+        switch destination {
+        case .document(let number): return PDFLink(.destination(Self.documentDestination(number)))
+        case .note(let number, let key): return PDFLink(.destination(Self.noteDestination(number, key)))
+        case .indexEntry: return nil
+        case .web(let url): return PDFLink(.url(url))
+        }
     }
 
     /// `string` as a link to `link`'s target: a link element under the element being composed in, every range of it
@@ -2455,7 +2515,8 @@ class PDFTagWriter {
     }
 
     /// An annotation for each line of each linked range of `frame` (``PDFCollectionExporter/linkKey``), over the line's
-    /// words: a URL's, or a destination's.
+    /// words: a URL's, or a destination's. And, since L68, a destination at the top of the line each character that
+    /// names one is drawn on (``PDFCollectionExporter/destinationKey``): a note a reference leads to.
     final func addLinks(in frame: CTFrame, of string: NSAttributedString) {
         guard let lines = CTFrameGetLines(frame) as? [CTLine], !lines.isEmpty else { return }
         var origins = [CGPoint](repeating: .zero, count: lines.count)
@@ -2467,6 +2528,10 @@ class PDFTagWriter {
             guard lineRange.length > 0, NSMaxRange(lineRange) <= string.length else { continue }
             var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
             _ = CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
+            string.enumerateAttribute(PDFCollectionExporter.destinationKey, in: lineRange) { value, _, _ in
+                guard let name = value as? String else { return }
+                addDestination(name, at: CGPoint(x: base.x + origin.x, y: base.y + origin.y + ascent))
+            }
             string.enumerateAttribute(PDFCollectionExporter.linkKey, in: lineRange) { value, linked, _ in
                 guard let link = value as? PDFLink else { return }
                 // The words alone: a line's break, or the space a wrapped line ends in, is no part of the link's box.
