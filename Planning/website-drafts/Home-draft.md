@@ -1,6 +1,7 @@
 <!--
-  An editing copy of the home page's words, 2026-11-04. Its source is site-src/home.html, which
-  build_site.py builds into the preview; this file is not read by any build. Edit the language here,
+  An editing copy of the home page's words, 2026-11-04. Its source is Docs/Website/home.html, the
+  page's copy of record since 2026-11-29 (site-src/home.html until then), which build_site.py
+  builds into the preview; this file is not read by any build. Edit the language here,
   and a session folds the changes back into the HTML. Layout and styling are left out.
 
   Markers:
@@ -9,7 +10,7 @@
 -->
 
 > **[Review note]**
-> - **Source:** `Planning/website-drafts/site-src/home.html`, from the home frame of `page-drafts.html` (2026-10-27).
+> - **Source:** `Docs/Website/home.html`, the copy of record since 2026-11-29 (until then `Planning/website-drafts/site-src/home.html`), from the home frame of `page-drafts.html` (2026-10-27).
 > - **Revised 2026-11-03:** the hero's second link and the closing links go to the two quick starts, which did not exist when this was drafted, in place of the iOS manual alone; every link goes to this site's own pages.
 > - **Figures:** 553 volumes and 3.3 GB recounted from the bundle; the index's size, about as much again and about 7 GB in all, measured on two full libraries for L20 (#1920), as the app now states it (`MacVolumesStorageHub`). See the review sheet.
 > - **Checked 2026-11-10 against 1.0 (1812)**, which the owner expects to ship as 1.0 (1861) with no further features: no sentence changed. 553 volumes, 3.3 GB and the system requirement recount the same, and the door to Editors’ Annotations, now the Browse grid's Annotations tile (#1884), is still “Browse lays out each kind of annotation”.
