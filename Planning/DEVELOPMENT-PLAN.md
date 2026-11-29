@@ -6528,3 +6528,38 @@ The orchestrator session ("Development session orchestration") started this one 
 
 **The rest**: the manuals unchanged, since neither says what Chronology opens on; EditableContent's 17 ranges citing `ChronologyView.swift` re-pointed (+23), with the Amendment Log's bullet; the UI suite's row in `.claude/rules/ui-tests.md` and its entry in `Planning/UI-Test-Destinations-Runbook.md`; the plan's L71 record, and #2047's §5 entry marked fixed. The Mac's window was read from the code, not walked in the check copy: the screen was locked. FRUS Explorer Light: nothing; the shared code is untouched.
 
+
+## Session 2026-11-29 — L74, a source note the volume calls after a document's heading, or inside an opener, prints at *Selected passages* as it does at Full depth; and a passage begun inside the heading or a kept mark no longer traps the cut
+
+L70's session, reopened by the orchestrator session ("Development session orchestration") on its "L74: go", built row L74 of the plan of record from 2026-11-25. The row is the owner's answer of 2026-11-29, "Short row before R8b (Recommended)" (decision 325), to L70's finding (§5, *Found by L70*). From `v2` at `5a38ae40` (L71's merge, #2103), on `claude/l74-source-note-calls`. No issue: the plan tracks the row. Commits: `e6fc7fb5` (shown first), `5f83d271` (the cut), `ac4ef8f3` (the docs), `f07dfd0a` (a document with no heading), `a773482b` (the trap's fix), and this entry's (the plan's record).
+
+**Measured first.** Where every source note of every catalogue document stands (corpus `216cdb764`, each document's own text):
+- before the heading at the top level, 188,957 documents, and inside the heading, 74,674: the two places the cut printed;
+- after the heading at the top level, 1,415 documents (1,417 notes: 716 right after the heading, 528 after an opener, 145 after a dateline, 17 after a paragraph);
+- inside an opener, 26 documents;
+- in a document with no heading, 6;
+- inside the text: an attachment's, 1,741 documents, or a paragraph's, a list's, a table's, a quotation's, a closer's or a postscript's, 89.
+
+The cut printed the third, fourth and fifth groups, the document's own source notes, nowhere.
+
+**Shown first** (`e6fc7fb5`; decision 183). `CollectionSourceNoteCallGapTests` takes three documents, each as a web page at Full depth and at *Selected passages*, with *Source note* off and on. They are shaped as:
+- `frus1861` d5, *[Extract.]* right after the heading;
+- `frus1945-50Intel` d171, after a top-level dateline (1996);
+- `frus1948v01p2` d2, inside an opener before the heading (1976).
+
+Run on `v2`'s code from a detached worktree, 3 of 3 failed. With *Source note* off, each printed its note at Full depth and nowhere at *Selected passages*. With it on, the two after the heading printed the *Source:* line from the index's stored note. The one inside an opener, which the index does not store, printed nothing.
+
+**The cut** (`5f83d271`, `f07dfd0a`). `sourceCalls(besideHeadingAt:dateline:in:)` finds two kinds of call: those at the heading's level after the heading, and those inside an opener, but not the dateline's. The cut prints them with the head and skips them in the passages, so each prints once. One before the heading prints among the calls before it; in a document with no heading, every call at the top level prints first; the others print right after the heading. The head keeps the heading, then the dateline, as L46 printed it (decision 280). The row's choice (decision 326, provisional until the owner keeps or refuses it): a source note inside the text stays with its text.
+
+**A trap, found by the count** (`a773482b`; decision 183). The count's first run stopped at `frus1865p4` with *Range requires lowerBound <= upperBound*. The trap was in `subtracting(_:from:)`, which takes the head's ranges and the kept marks' from each passage. A passage begun inside one of them left the part before it with its lower bound past its upper. That is L46's path for a passage begun inside the heading, and L70's for one begun or ended inside a kept mark. Each part is now clamped to the range it is taken from. Three tests in `CollectionCutBoundsTests` cover it. The orchestrator kept the fix in L74 and has R8b wait for it (decision 325).
+
+**The count after**, measured apart from the rule: ⟦COUNT⟧
+
+**Checked**: ⟦CHECKS⟧
+
+**The rest**:
+- both manuals' *Selected passages* sentence;
+- EditableContent's section head, the sign's range re-pointed (56 to 58), and the Amendment Log;
+- the plan: L74's row in both tables, its brief and record, decisions 325 (the owner's) and 326 (the row's, provisional), §4's line, R8b's line in decision 305, and §5's *Found by L70* marked taken.
+
+No pin moved. FRUS Explorer Light gets a hand-over in the session notes; no API changed.
