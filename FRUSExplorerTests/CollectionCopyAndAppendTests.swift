@@ -706,3 +706,138 @@ struct NoteOnTheTextSettingsLineTests {
         withExtendedLifetime(container) {}
     }
 }
+
+// MARK: - HeadnoteWriterChipTests (L69)
+
+/// The headnote card's chip names whose headnote it is, as every export names the writer under it (L69; decision 297;
+/// `HeadnoteWriterChip`): Apple Intelligence; a person by the name the headnote was stamped with, by the collection's
+/// author line, and by a collection file's name for it; an edit of Apple Intelligence's draft, named and not; and the two
+/// headnotes that name nobody, told apart. VoiceOver reads the export's own line, in the collection's word for a headnote.
+///
+/// Until L69 the chip read the authorship alone, so every person's headnote read *Yours*, a colleague's among them.
+///
+/// Version history:
+///   1.0 — L69: initial implementation
+@Suite("The headnote card's chip names whose headnote it is, as the export does (L69)", .serialized)
+@MainActor
+struct HeadnoteWriterChipTests {
+
+    /// The chip of a headnote with `authorship`, stamped `stored`, in a collection whose author line is `authorLine`.
+    private static func chip(_ authorship: SummaryAuthorship, stored: String?, authorLine: String?,
+                             word: String = "Headnote") -> HeadnoteWriterChip {
+        HeadnoteWriterChip(authorship: authorship, storedName: stored, authorLine: authorLine, headnoteWord: word)
+    }
+
+    @Test("Apple Intelligence's headnote reads AI draft, and VoiceOver reads the export's line")
+    func appleIntelligence() {
+        let chip = Self.chip(.aiGenerated, stored: nil, authorLine: "Jane Doe")
+        #expect(chip.writer == .appleIntelligence)
+        #expect(chip.text == "AI draft" && chip.systemImage == "sparkles" && chip.isAIAssisted)
+        #expect(chip.accessibilityLabel == "Headnote by Apple Intelligence (on-device)")
+        #expect(Self.chip(.aiGenerated, stored: "Jane Doe", authorLine: nil).writer == .appleIntelligence,
+                "the model's headnote is the model's, whatever name it carries")
+    }
+
+    @Test("A person's headnote names them by its stamp, else by the collection's author line as it reads now")
+    func personByStampElseAuthorLine() {
+        let stamped = Self.chip(.userWritten, stored: "Jane Doe", authorLine: "Prepared for HIST 310")
+        #expect(stamped.writer == .person("Jane Doe"), "the stamp, not the author line as it reads now")
+        #expect(stamped.text == "Jane Doe" && stamped.systemImage == "person" && !stamped.isAIAssisted)
+        #expect(stamped.accessibilityLabel == "Headnote by Jane Doe")
+
+        // The reader's own: stamped with the author line as Edit stamps it (decision 234), so it names the author line
+        // where it read Yours, and keeps that name when the author line changes.
+        let written = CollectionEntryInspector.headnoteWriterName(authorLine: "  Prepared for HIST 310 ")
+        let own = Self.chip(.userWritten, stored: written, authorLine: "Jane Doe and John Smith")
+        #expect(own.writer == .person("Prepared for HIST 310"))
+        #expect(own.accessibilityLabel == "Headnote by Prepared for HIST 310")
+
+        // One never stamped takes the author line as it reads now, trimmed, as the export does.
+        #expect(Self.chip(.userWritten, stored: nil, authorLine: "  Jane Doe ").writer == .person("Jane Doe"))
+    }
+
+    @Test("An edit of Apple Intelligence's draft names its editor, and with no name says only that it was edited")
+    func editedDraft() {
+        let named = Self.chip(.aiEdited, stored: "Jane Doe", authorLine: nil)
+        #expect(named.writer == .personFromDraft("Jane Doe"))
+        #expect(named.text == "AI \u{00B7} edited by Jane Doe" && named.systemImage == "pencil" && named.isAIAssisted)
+        #expect(named.accessibilityLabel == "Headnote by Jane Doe, from a draft by Apple Intelligence")
+
+        for stored in [nil, CollectionHeadnoteWriter.unnamed] {
+            let nobody = Self.chip(.aiEdited, stored: stored, authorLine: nil)
+            #expect(nobody.writer == .unnamedFromDraft)
+            #expect(nobody.text == "AI \u{00B7} edited" && nobody.isAIAssisted)
+            #expect(nobody.accessibilityLabel == "Headnote drafted by Apple Intelligence and edited")
+        }
+    }
+
+    @Test("The two headnotes that name nobody are told apart, and only the one written here takes an author line")
+    func namedByNobody() {
+        let yours = Self.chip(.userWritten, stored: nil, authorLine: nil)
+        let unnamed = Self.chip(.userWritten, stored: CollectionHeadnoteWriter.unnamed, authorLine: nil)
+        #expect(yours.writer == .yours && yours.text == "Yours")
+        #expect(unnamed.writer == .unnamed && unnamed.text == "Writer not named")
+        #expect(yours.systemImage == "person" && unnamed.systemImage == "person")
+        // The export prints no line under either, so VoiceOver reads the chip's words.
+        #expect(yours.exportLine == nil && yours.accessibilityLabel == "Yours")
+        #expect(unnamed.exportLine == nil && unnamed.accessibilityLabel == "Writer not named")
+
+        // An author line set later names the one written here, and never the one its file named nobody for.
+        #expect(Self.chip(.userWritten, stored: nil, authorLine: "Jane Doe").writer == .person("Jane Doe"))
+        #expect(Self.chip(.userWritten, stored: CollectionHeadnoteWriter.unnamed, authorLine: "Jane Doe").writer
+                == .unnamed)
+        // An author line of spaces names nobody, and a stamp of spaces is a stamp that names nobody.
+        #expect(Self.chip(.userWritten, stored: nil, authorLine: "   ").writer == .yours)
+        #expect(Self.chip(.userWritten, stored: "  ", authorLine: "Jane Doe").writer == .unnamed)
+    }
+
+    @Test("VoiceOver reads the export's own line for every writer it names, in the collection's word for a headnote")
+    func spokenIsTheExportsLine() {
+        let cases: [(SummaryAuthorship, String?, String?)] = [
+            (.aiGenerated, nil, nil), (.userWritten, "Jane Doe", nil), (.userWritten, nil, "Jane Doe"),
+            (.aiEdited, "Jane Doe", nil), (.aiEdited, nil, nil), (.userWritten, nil, nil),
+            (.userWritten, CollectionHeadnoteWriter.unnamed, "Jane Doe"),
+        ]
+        for (authorship, stored, authorLine) in cases {
+            let chip = Self.chip(authorship, stored: stored, authorLine: authorLine, word: "Abstract")
+            let exported = CollectionAIAttribution.headnoteLabel(
+                writer: CollectionHeadnoteWriter(authorship: authorship, storedName: stored, authorLine: authorLine),
+                label: "Abstract")
+            #expect(chip.exportLine == exported, "\(authorship) \(stored ?? "nil") \(authorLine ?? "nil")")
+            #expect(chip.accessibilityLabel == (exported ?? chip.text))
+        }
+        #expect(Self.chip(.userWritten, stored: "Jane Doe", authorLine: nil, word: "Abstract").accessibilityLabel
+                == "Abstract by Jane Doe")
+    }
+
+    /// The UI suite's file (`UITestColleagueCollectionSeeder`), imported as Import Collection… imports it: each draft is
+    /// stamped with the file's name for it, so the chip names the colleague and not the collection's author line, which
+    /// the file gave it, nor a later one of the recipient's.
+    @Test("A colleague's headnote from a collection file names the colleague, never an author line")
+    func colleaguesFile() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let collection = NativeCollectionSerializer.apply(UITestColleagueCollectionSeeder.colleagueFile(), into: context)
+        try context.save()
+        let entries = (collection.documentEntries ?? []).sorted { $0.sortOrder < $1.sortOrder }
+        try #require(entries.count == 3)
+        func chip(_ entry: CollectionEntry) throws -> HeadnoteWriterChip {
+            let id = try #require(entry.headnoteSummaryId)
+            let draft = try #require(try context.fetch(FetchDescriptor<GeneratedSummary>(
+                predicate: #Predicate { $0.id == id })).first)
+            return HeadnoteWriterChip(authorship: draft.authorship ?? .aiGenerated, storedName: draft.writerName,
+                                      authorLine: collection.authorLine, headnoteWord: "Headnote")
+        }
+        #expect(collection.authorLine == UITestColleagueCollectionSeeder.fileAuthorLine)
+        #expect(try chip(entries[0]).writer == .person(UITestColleagueCollectionSeeder.colleagueName))
+        #expect(try chip(entries[0]).accessibilityLabel == "Headnote by Jane Doe")
+        #expect(try chip(entries[1]).writer == .personFromDraft(UITestColleagueCollectionSeeder.colleagueName))
+        #expect(try chip(entries[2]).writer == .unnamed)
+
+        collection.authorLine = "The Recipient"
+        try context.save()
+        #expect(try chip(entries[0]).writer == .person(UITestColleagueCollectionSeeder.colleagueName))
+        #expect(try chip(entries[2]).writer == .unnamed, "no author line claims a headnote its file named nobody for")
+        withExtendedLifetime(container) {}
+    }
+}
