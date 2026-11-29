@@ -1235,4 +1235,26 @@ struct TripPacketBuilderTests {
         let rows = TripPacketExporter(model: model, projectName: "Paris").targetRows(target).joined(separator: "\n")
         #expect(rows.contains("638858") && rows.contains("M820"), "\(rows)")
     }
+
+    /// The Numerical File's case numbers (L72, the owner's answer of 2026-11-29, "Take L72's picks", D): one target per
+    /// case, `nf|4478`, "Numerical File, case 4478", answered by the Numerical File's series (NAID 654171). Until 77 each
+    /// note was a target of its own, keyed on its text.
+    @MainActor
+    @Test("The Numerical File's case numbers are a target per case (L72)")
+    func numericalFileCaseTargets() async throws {
+        let stub = Stub(sources: [
+            record("frus1907p1", "d10", era: "decimal", repository: "Department of State", series: "4478/1",
+                   rawText: "File No. 4478/1."),
+            record("frus1907p1", "d11", era: "decimal", repository: "Department of State", series: "4478/2",
+                   rawText: "File No. 4478/2."),
+        ])
+        let model = await TripPacketBuilder.build(
+            documents: stub.sources.map { ($0.volumeId, $0.documentId) }, researchQuestion: nil, dataSource: stub)
+        #expect(model.targets.map(\.key) == ["nf|4478"], "\(model.targets.map(\.key))")
+        let target = try #require(model.targets.first)
+        #expect(target.label == "Numerical File, case 4478")
+        #expect(target.form.rawValue == "numericalFileCase")
+        #expect(target.drawnFrom.count == 2)
+        #expect(target.resolution?.naId == "654171")
+    }
 }

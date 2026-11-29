@@ -4639,4 +4639,62 @@ struct ParisPeaceConferenceSourcesTests {
         #expect(!block.rows.contains { $0.text.hasPrefix("Paris Peace Conference Records") }, "\(block.rows.map(\.text))")
         #expect(block.rows.filter { $0.indentLevel == 0 }.count == 2, "\(block.rows.map(\.text))")
     }
+
+    /// The Commission's own personnel files (`184.1 Polk, Frank L.`), which the parser took for no central file until L72
+    /// (the owner's answer "Take L72's picks", the 41 outside the residue), are grouped by their class as the rest of the
+    /// Commission's file is.
+    @Test("The Commission's personnel files are grouped by their class")
+    func theCommissionsPersonnelFiles() async {
+        var source = CoverageBlockSource()
+        source.sources = [Self.paris("d58", "184.1 Polk, Frank L"), Self.paris("d59", "184.1–Helms, Birch")]
+        let documents = source.sources.map { (volumeId: $0.volumeId, documentId: $0.documentId) }
+        let block = await CollectionGeneratedBlocks.resolve(type: .archivalSources, documents: documents,
+                                                            dataSource: source)
+        #expect(block.rows.map(\.text) == [
+            "Paris Peace Conference Records, 184.1, RG 256", "Document 58", "Document 59",
+        ], "\(block.rows.map(\.text))")
+    }
+}
+
+// MARK: - L72: the Numerical File's case numbers, a kind of their own
+
+/// The Numerical File's case numbers in Sources & Archives (L72, the owner's answer of 2026-11-29, "Take L72's picks",
+/// D): from 1906 to 1910 the Department filed by case, and the volumes of 1907 to 1911 cite a document by its case and
+/// its item, `File No. 4478/1.`. Until L72 each number was a group of its own, as 1.0 made every file: 2,435 notes in
+/// 421 cases. Since L72 a group per case, "Numerical File, case 4478, RG 59", each row naming its number. A case number
+/// is not a class, so none is stored as one; a number of the same shape in a later volume stays by its number.
+///
+/// Version history:
+///   1.0 — 2026-11-29 (L72): initial implementation
+@Suite("L72: the Numerical File's case numbers in Sources & Archives")
+@MainActor
+struct NumericalFileCaseSourcesTests {
+
+    /// A note of `volume`'s that cites `number` with the *File No.* label, as the index stores it.
+    private static func note(_ volume: String, _ document: String, _ number: String) -> CollectionGeneratedBlocks.SourceRecord {
+        .init(volumeId: volume, documentId: document, repository: "Department of State", recordGroup: "59",
+              lotFile: nil, seriesName: number, rawText: "File No. \(number).", citationEra: "decimal")
+    }
+
+    @Test("A group per case, each row naming its number; a later volume's number stays by itself")
+    func groupedByCase() async {
+        var source = CoverageBlockSource()
+        source.sources = [
+            Self.note("frus1907p1", "d10", "4478/1"),
+            Self.note("frus1907p1", "d11", "4478/2"),
+            Self.note("frus1907p1", "d2", "1271"),
+            Self.note("frus1917", "d754", "6993/3"),
+        ]
+        let documents = source.sources.map { (volumeId: $0.volumeId, documentId: $0.documentId) }
+        let block = await CollectionGeneratedBlocks.resolve(type: .archivalSources, documents: documents,
+                                                            dataSource: source)
+        #expect(block.rows.map(\.text) == [
+            "Central Files, 6993/3, RG 59", "Document 754 (frus1917)",
+            "Numerical File, case 1271, RG 59", "Document 2 (frus1907p1)",
+            "Numerical File, case 4478, RG 59", "Document 10 (frus1907p1)", "Document 11 (frus1907p1)",
+        ], "\(block.rows.map(\.text))")
+        #expect(block.rows.filter { $0.indentLevel == 1 }.map { $0.secondaryText ?? "-" } == [
+            "-", "1271", "4478/1", "4478/2",
+        ])
+    }
 }

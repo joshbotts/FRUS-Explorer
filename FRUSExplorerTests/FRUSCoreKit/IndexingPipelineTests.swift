@@ -11282,3 +11282,61 @@ struct IndexVersion77Tests {
         return rows
     }
 }
+
+// MARK: - L72: a labelled class with no subdivision, from 1912
+
+/// A labelled number of three digits stores its class from the volumes of 1912 on (L72, the owner's answer of
+/// 2026-11-29, "Take L72's picks", E): `File No. 195/82` in `frus1917Supp02v01` is a file of the decimal class 195, where
+/// before 1911 the same shape is a Numerical File case (`File No. 774/42.` in `frus1908`). FRUS 1911 still prints case
+/// numbers (`File No. 20437/83.`), so a three-digit one there stays unread (`frus1911` d399's `815/1245A`). Read through the
+/// index, which knows the volume's year where the class reader does not: until L72 the label refused every one.
+///
+/// Version history:
+///   1.0 — 2026-11-29 (L72): initial implementation
+@Suite("L72: a labelled class with no subdivision, from 1912")
+struct LabelledBareClassTests {
+
+    /// `document_id → decimal_class` for every row of the index at `dbURL`.
+    private static func decimalClasses(_ dbURL: URL) throws -> [String: String?] {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(dbURL.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK, let db else {
+            throw NSError(domain: "LabelledBareClassTests", code: 1)
+        }
+        defer { sqlite3_close_v2(db) }
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT document_id, decimal_class FROM document_sources", -1, &stmt, nil)
+                == SQLITE_OK else { throw NSError(domain: "LabelledBareClassTests", code: 2) }
+        defer { sqlite3_finalize(stmt) }
+        var rows: [String: String?] = [:]
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            let id = sqlite3_column_text(stmt, 0).map { String(cString: $0) } ?? ""
+            rows.updateValue(sqlite3_column_text(stmt, 1).map { String(cString: $0) }, forKey: id)
+        }
+        return rows
+    }
+
+    @Test("From 1912 a labelled three-digit number is its class; before, a case number")
+    func labelledBareClassByYear() async throws {
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            let volumes = dir.appendingPathComponent("volumes")
+            let notes: [(volume: String, id: String, note: String)] = [
+                ("frus1917Supp02v01", "d504", "File No. 195/82"),
+                ("frus1918Supp02", "d921", "File No. 138/609"),
+                ("frus1908", "d86", "File No. 774/42."),
+                ("frus1911", "d399", "File No. 815/1245A."),
+            ]
+            for (volume, id, note) in notes {
+                try writeTEIVolume(to: volumes.appendingPathComponent("\(volume).xml"), volumeId: volume, documents: [
+                    (id, "<head>1. Telegram</head><note type=\"source\">\(note)</note><p>Text.</p>"),
+                ])
+                try await pipeline.indexVolume(volume)
+            }
+            let classes = try Self.decimalClasses(dir.appendingPathComponent("test.sqlite"))
+            #expect(classes["d504"] == .some("195"), "\(classes)")
+            #expect(classes["d921"] == .some("138"), "\(classes)")
+            #expect(classes["d86"] == .some(nil), "a Numerical File case read as a class: \(classes)")
+            #expect(classes["d399"] == .some(nil), "a 1911 case number read as a class: \(classes)")
+        }
+    }
+}

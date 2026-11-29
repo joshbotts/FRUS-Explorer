@@ -34,12 +34,20 @@ import Testing
 /// officer, as the 38 notes that print a dotted code store theirs (`123.G35`), by the officer's code (`123 P 14/48a` →
 /// `123.P14`) or by name (`123 Stuart, J. Leighton/…` → `123 Stuart, J. Leighton`).
 ///
+/// And, on the owner's answer of 2026-11-29 to L72's list of the residue's other shapes ("Take L72's picks"), the same
+/// class printed another way (a letter spaced or glued on, a comma, colon, space or slash for the dot, a dash for the
+/// item's slash, the dot dropped), a class with a qualifier (a word or capitals after a dash, an agency after a dotless
+/// class), the files of people (an officer's code glued to 123, a private person's file by name), and the notes the
+/// parser took for no central file (the Commission's own personnel files, officers' names in editors' brackets).
+///
 /// Version history:
 ///   1.0 — 2026-11-29 (L72, #2079): initial implementation
 ///   1.1 — 2026-11-29 (L72): a named file's dotless class, a class spaced before a name, a class joined
 ///          to a hyphenated word
 ///   1.2 — 2026-11-29 (L72, the owner's answer "Per officer"): an officer's personnel file, class 123, by
 ///          code and by name
+///   1.3 — 2026-11-29 (L72, the owner's answer "Take L72's picks"): the same class printed another way, a class
+///          with a qualifier, the files of people, and the notes the parser took for no central file
 @Suite("Decimal class forms (#2079)")
 struct DecimalClassFormsTests {
 
@@ -199,5 +207,113 @@ struct DecimalClassFormsTests {
         // Two officers of one surname stay apart.
         #expect(scanned("123 Service, John S.: Telegram") == "123 Service, John S.")
         #expect(scanned("123 Service, Richard M./4") == "123 Service, Richard M.")
+    }
+
+    @Test("The same class printed another way is read as its usual spelling is")
+    func theSameClassPrintedAnotherWay() {
+        // A country letter spaced from its class, after a dot or none.
+        #expect(scanned("851 G.00/1–1449: Telegram") == "851G.00")
+        #expect(stored("851 G.00/1–1449: Telegram") == "851G.00")
+        #expect(scanned("867 N.01/10–1945") == "867N.01")
+        #expect(scanned("860 E.00/12: Telegram") == "860E.00")
+        #expect(scanned("Source: Department of State, Central Files, 756. D.00/5–258. Secret; Priority.") == "756D.00")
+        // A subdivision letter spaced from its class.
+        #expect(scanned("550 E 1/4: Telegram") == "550.E1")
+        #expect(scanned("500 A 4002/79a: Telegram") == "500.A4002")
+        #expect(scanned("500 A.14/167a") == "500.A14")
+        #expect(scanned("File No. 710 C2/103.") == "710.C2")
+        #expect(scanned("500. A 4e/23: Telegram") == "500.A4e")
+        // A country letter glued on with its subdivision undotted, and a subdivision letter glued to the class.
+        #expect(scanned("762A00/7–1651: Telegram") == "762A.00")
+        #expect(scanned("860C 00/4–2546: Telegram") == "860C.00")
+        #expect(scanned("Source: Department of State, Central Files, 860H .01/2–1145") == "860H.01")
+        #expect(scanned("500A14/462½") == "500.A14")
+        #expect(scanned("560AL/12–2045: Telegram") == "560.AL")
+        #expect(scanned("File No. 344d62/16") == "344d.62")
+        // A comma, colon, space or slash for the dot, a dot with no subdivision.
+        #expect(scanned("File No. 822,032.") == "822.032")
+        #expect(scanned("File No. 731:51/32.") == "731.51")
+        #expect(scanned("File No. 412, 11/39.") == "412.11")
+        #expect(scanned("File No. 861,.00/2647") == "861.00")
+        #expect(scanned("File No. 763 72112/468") == "763.72112")
+        #expect(scanned("File No. 763/72112/2556") == "763.72112")
+        #expect(scanned("File No. 731./52.") == "731")
+        // A dash for the item's slash or before it, a full stop for it before a dated item.
+        #expect(scanned("File No. 838.00–1374") == "838.00")
+        #expect(scanned("892.01–/53") == "892.01")
+        #expect(scanned("Source: Department of State, Central Files, 674.84A.1–2257. Confidential.") == "674.84A")
+        // The dot dropped: a number no Numerical File case reaches, or one before a dated item.
+        #expect(scanned("File No. 86100/2262") == "861.00")
+        #expect(scanned("File No. 812512/318.") == "812.512")
+        #expect(scanned("7405/10–351: Telegram") == "740.5")
+        // A full stop, or no comma, after the central files; the item in brackets; a file it was filed with.
+        #expect(scanned("Source: Department of State, Central Files. 611.93/5–1156. Confidential; Niact.") == "611.93")
+        #expect(scanned("Source: Department of State, Central Files 840.1901/3–757. Official Use Only.") == "840.1901")
+        #expect(scanned("103.9169[/2–645]: Telegram") == "103.9169")
+        #expect(scanned("F.W. 824.6363/10–2846") == "824.6363")
+        // Case numbers keep no class, as before.
+        #expect(scanned("File No. 17554/22.") == nil)
+        #expect(scanned("File No. 4478/1.") == nil)
+    }
+
+    @Test("A class with a qualifier is read as the spaced spelling is")
+    func aClassWithAQualifier() {
+        // A word after a dash, or joined to a class by an en dash.
+        #expect(scanned("812.52–Agrarian Commission/27 1/7") == "812.52")
+        #expect(stored("812.52–Agrarian Commission/27 1/7") == "812.52")
+        #expect(scanned("500.A15Franco–British/4: Telegram") == "500.A15")
+        #expect(scanned("412.11–Catron, Hiram/Orig.: Telegram") == "412.11")
+        #expect(scanned("393.1111—Lundeen, Anton: Telegram") == "393.1111")
+        #expect(scanned("740.00119–Control (Japan)/3–149") == "740.00119")
+        #expect(scanned("Source: Department of State, Central Files, 110.12–McG/9–2362. Secret; Priority.") == "110.12")
+        // A United Nations organ and a name, as the spaced `501. BC Indonesia` is read.
+        #expect(scanned("501.BC–Indonesia/10–2547: Telegram") == "501.BC")
+        #expect(scanned("501 BB Palestine/9–2247") == "501.BB")
+        #expect(scanned("501BB. Palestine/2–1148") == "501.BB")
+        // Capitals after a dash, kept as the spaced `740.00119 PW` is.
+        #expect(scanned("740.00111A.R.–N.C./5") == "740.00111A.R-NC")
+        #expect(scanned("740.00119–P.W./1–847") == "740.00119-PW")
+        // An agency after a dotless class, as the dotted `103. XMB` is read.
+        #expect(scanned("Source: Department of State, Central Files, 103– XMB /3–1355. Confidential.") == "103.XMB")
+        #expect(scanned("103 XMB/2–751") == "103.XMB")
+        #expect(scanned("357 AC/2–551: Telegram") == "357.AC")
+        #expect(scanned("138 U.S.S.R./607: Telegram") == "138.USSR")
+        #expect(scanned("138USSR/599: Telegram") == "138.USSR")
+        // Capitals joined by an ampersand.
+        #expect(scanned("767.68119T&M/7: Telegram") == "767.68119TM")
+    }
+
+    @Test("The files of people: an officer's code glued to 123, and a private person's file by name")
+    func theFilesOfPeople() {
+        #expect(scanned("123W85/171: Telegram") == "123.W85")
+        #expect(stored("123W85/171: Telegram") == "123.W85")
+        #expect(scanned("File No. 123F63/149") == "123.F63")
+        #expect(scanned("123EN3/490: Telegram") == "123.EN3")
+        #expect(scanned("File No. 123R27/69.") == "123.R27")
+        // The glued code and the spaced one are one officer's key.
+        #expect(scanned("123W85/171: Telegram") == scanned("123 W 85/170: Telegram"))
+        // A private person's file, under the class of its subject, by name.
+        #expect(scanned("130 Petrides, Basil") == "130 Petrides, Basil")
+        #expect(stored("130 Petrides, Basil") == "130 Petrides, Basil")
+        #expect(scanned("032 Kung, H. H. /2") == "032 Kung, H. H.")
+        #expect(scanned("Source: Department of State, Central Files, 032–Kalonji, Isaac/3–557. Confidential.")
+                == "032 Kalonji, Isaac")
+    }
+
+    @Test("A note the parser took for no central file: the Commission's own files, an officer in brackets")
+    func notesTakenForNoCentralFile() {
+        func file(_ note: String) -> (String?, String?) {
+            guard case .centralFiles(let group, let identifier) = SourceNoteParser().parse(note) else { return (nil, nil) }
+            return (group, identifier)
+        }
+        #expect(file("Paris Peace Conf.184.01102/146").0 == "RG-256")
+        #expect(file("Paris Peace Conf.184.01102/146").1 == "Paris Peace Conf. 184.01102/146")
+        #expect(file("Paris Peace Conf. 184.1 Polk, Frank L.: Telegram").0 == "RG-256")
+        #expect(file("Paris Peace Conf. 184.1–Helms, Birch").0 == "RG-256")
+        #expect(file("Paris Peace Conf, 861.77/12").0 == "RG-256")
+        #expect(file("123 [Ward, Angus I.]: Telegram").0 == "RG-59")
+        #expect(stored("123 [Ward, Angus I.]: Telegram") == "123 Ward, Angus I.")
+        #expect(file("123 Ward, Angus I.: Circular telegram").0 == "RG-59")
+        #expect(stored("123 Ward, Angus I.: Circular telegram") == "123 Ward, Angus I.")
     }
 }
