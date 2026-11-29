@@ -6354,6 +6354,64 @@ Row L60 of the plan of record from 2026-11-25 (the Collections design's candidat
 - **`Scripts/check_repo_hygiene.py`:** six checks passed.
 - **`git diff origin/v2 --stat`:** the plan and this log alone.
 
+## Session 2026-11-29 — Home and the tour become copies of record in `Docs/Website/`, as the Privacy Policy and Support are, with the tour's screens copied beside them and the blocks the owner pastes again named
+
+**What was asked.** The owner's answer of 2026-11-29, "Fold them into Docs/" (the plan of record's decision 308), to the question the website row had carried since 2026-11-10: whether the home page and the tour stay drafts in `Planning/website-drafts/` or become copies of record, as Support and the Privacy Policy did on 2026-11-20. "Development session orchestration" gave it to the records session as a second documents-only pull request, after #2096, and approved its plan: the screens copied, not moved. On `claude/website-home-tour-docs-1129`, from `v2` at `9af47de0` (#2096).
+
+**What changed** (documents and the two website scripts; nothing a target compiles):
+- **The two pages,** moved with git so their history follows: `Planning/website-drafts/site-src/home.html` to `Docs/Website/home.html`, and `Planning/website-drafts/tour/tour.html` to `Docs/Website/tour/tour.html`. Home's one image path reads `tour/img/` beside it, and its head comment and review note say what it now is. The tour's 35 relative image paths stand, since its folder's layout is kept.
+- **The screens:** the tour's 37 files (6.7 MB), copied byte for byte to `Docs/Website/tour/img/`, which git stores once. `Planning/website-drafts/tour/img/` stays, since the blocks on the site load from it until they are pasted again; `img-builds-47-48/` stays for the review sheet.
+- **The kit and the preview** (`build_paste.py`, `build_site.py`) read the new sources, and load the screens from the new folder, on GitHub and in the preview. The pastes were made again: Home's two versions and the tour's two large blocks differ from `v2`'s in their comment, fingerprint and image addresses alone; the tour's small blocks in their comment alone, their fingerprints kept.
+- **`Docs/Website/README.md`:** the two pages in its table, how they are kept in step, and their traces: a row for each of Home's factual sentences, and the tour's figures, each with where it is counted.
+- **The guide** (`Squarespace-Entry.md`): a first section on the three blocks to paste again, and when. Home's and the tour's first can go whenever the owner likes; the tour's second waits for 1.1's release, since L44 put 1.1's template names into its step 16 (#2058), which the site's block, `e40ae6ae`, does not show. Its paths, and its generated parts.
+- **The rest:** the folder's README, the two editing copies' head comments, the release runbook's step 20b, the map film's README, and the plan's decision 308, §2 and §4.
+
+**What the reading found.** The kit's second tour block has carried 1.1's wording since L44, so pasting all three blocks at once, as first planned, would have put 1.1's template names on the site while 1.0 is the app readers have. The plan's decision 308, §4 and the guide say which two can go now.
+
+**Checked:**
+- `python3 Scripts/build_website_pages.py --check` and `python3 Planning/website-drafts/build_paste.py --check`: in step.
+- Each paste made again, diffed against `v2`'s with the image addresses set aside: the same, every one.
+- The preview built into its ignored `site/`, and every local reference in it resolved: 319, 157 of them images. A first build found two of the session's own errors, Home's icon left on its old path and the review sheet's screens named by step, and both were fixed before the second. Built beside it from `v2` in a throwaway worktree, it differs only where a page names its source, in the byte counts those names make, and in the review sheet's two calls the fold answers.
+- Every path and type the new traces name, found where they say.
+- The plan against itself: one live plan of record, its *§7 struck:* line as `v2` has it, decisions 145 to 311 each once and in order, every table one column count.
+- `Scripts/check_repo_hygiene.py`: six checks passed.
+
+## Session 2026-11-29 — CI fix, the runner's own failures: C reruns them once, and passes only if each passes again
+
+The same CI fix session, on the orchestrator's fifth case: `v2`'s C failed twice in a row, push run 46203617747 at `dd2a02bb` (L54, #2066) on `ArchivalLibraryProfileTests` and `BackgroundTaskNextRunTests`, and push run 46207486977 at `93f552d1` (#2067, documents only, so the same code) on `InAppBrowserCoordinatorTests`; push run 46213907794 at `8fd6faf5` (L46, #2069) then passed A, B and C. The question: whether any of the three failures is a real regression, and the smallest change on CI's side. On `claude/v2-ci-rerun-runner-flakes` from `v2` at `8fd6faf5`; the orchestrator agreed to the verdict and the remedy before it landed. `.github/workflows/ci.yml` and this entry alone; it closes no issue.
+
+**#2096's and #2097's merges**
+- The plan of record's owner answers of 2026-11-29 (#2096) merged as `9af47de0`, a squash onto `1e946627` (L65, #2095), at 06:02:03 UTC on 2026-11-29, from its head `881576a7`, whose tree, `f6d4b3e9`, it keeps.
+- Home and the tour as copies of record (#2097) merged as `f6383d9c`, a squash onto `9af47de0`, at 06:50:31 UTC, from its head `51cdafdf`, whose tree, `dbbc4e3a`, it keeps.
+- Each closed no issue, and auto-merge was off on both. #2097's entry names `9af47de0` as its base and records no merge, so this entry records both.
+- The merges between this branch's base and #2096 (L47's #2092, L60's #2093, the iCloud check's #2094 and L65's #2095) are recorded in the plan of record, as is L46's #2069, where this branch began.
+
+**None is a regression: each is the runner's**
+- `ArchivalLibraryProfileTests/compositionBarKeepsItsHeightUnderTheLegend()`: "the bar is 0 points high in a chart of 187". During the test the log has `building pipeline mask_accumulate… took 1.644036 seconds`, then the image provider "timed out while waiting for phase 6": `ImageRenderer` gave up on a Metal pipeline the runner was still compiling and returned the drawing without the masked bar, while the legend's text drew. That pipeline compiles once a host; in 20 C logs it fell inside this test four times, and 0.52, 0.75 and 0.82 s passed, 1.64 s failed. That run had compiled another variant in 20.9 s. Nothing the test or the chart reads changed between #1562 and `dd2a02bb`.
+- `BackgroundTaskNextRunTests/expiryDuringTheBootAsksForTheNextRun()`: "The test runner timed out while preparing to run tests". XCTest replaced its runner 9 minutes into the first host. The same failure came in three runs before, each in one of `CodingStandardsAuditTests`' scans: 45966752299 (`macTextNeverSaysTap`, 2026-11-27, ahead of that run's removed-volume waits), 46054712743 (`countsGoThroughCountCopy`) and 46113924451 (`macClickVariantsStayOffIOS`). All four came 9 to 13 minutes into the first host, and none of the four runs left a crash report for the app.
+- `InAppBrowserCoordinatorTests/webKitAsksTheCoordinator()`: "Timed out after 600.0 seconds waiting for the opening page". The run's first web view's GPU process took 40.9 s to launch and its web content process 41.8 s; no page loaded in the 9.3 minutes after, and the test's wait fired 3.8 s after its deadline, so the host's main thread was free. Run 46011019732 failed the same test at a later question.
+- The passing run, 46213907794 (C 02:22:10 to 03:22:05 UTC, 8,759 tests in 1,082 suites), has the same three at normal speed: the pipeline compiled in 0.64 s, the opening page loaded after 3.6 s, WebKit's processes launched in 1.2 and 1.05 s, and no runner was replaced.
+
+**What changed**
+- The unit step has `id: unit` and `continue-on-error: true`, and *What a failure left* runs on `steps.unit.outcome == 'failure'`, since `failure()` no longer fires there.
+- A new step, *Rerun the runner's own failures once*, on the same condition, reads the failures' `summary.json`. Only when every failure it records is one of three (any test with "The test runner timed out while preparing to run tests."; `InAppBrowserCoordinatorTests/webKitAsksTheCoordinator()` timed out waiting for the opening page or for WebKit's question; an `ArchivalLibraryProfileTests` composition test's bar 0 points high) does it run those tests once more with `test-without-building`. C then passes only if that run exits 0 and its bundle counts exactly as many tests run and passed as it named: a name that matches nothing runs zero tests and reports green. Any other failure keeps C failed.
+- The list only chooses which failures earn a second try: a failure that comes every time fails again. What it could hide is an intermittent real fault with one of those three failure texts; a bar drawn but short, the fault the chart test is for, is not one of them.
+- Not taken: a skip in `ci.yml`, which cannot cover a timeout that comes in any test and would end C's check of the other two suites.
+- C runs on pushes to `v2` and by hand, never on a pull request, so the step first runs live on the push after this merge; until then the fixture run below stands in for it.
+
+**Checks**
+- The YAML parses (Ruby's Psych), and the step's script read from it is the one the fixture run ran, byte for byte.
+- The step's classifier over the eight failed C runs' summaries since 2026-11-26: it reruns 46011019732, 46113924451, 46203617747 and 46207486977, and keeps failed 45930491832 (`CollectionEditorNamingTests`, "Collection settings did not open over the editor", beside a seeder's 20-minute removal wait), 45966752299 and 46054712743 (the removed-volume waits #2042 removed, each beside a runner timeout that alone would have been rerun) and 46022965606 (`ListLabelSelectionTests`, the selection bridge's wait #2039 widened).
+- **The fixture run,** one `Scripts/heavy.sh` call on `99bf0478` (`v2` at `9af47de0` with this change), 06:20:45 to 06:24:59 UTC, on the iPhone 17 under iOS 27.0. `build-for-testing` succeeded. Then the step's script, run by `bash --noprofile --norc -eo pipefail` as GitHub runs it, ran against four summaries:
+  - Run 46203617747's: its 2 tests rerun, "2 tests in 2 suites passed", exit 0.
+  - Run 46207486977's: its 1 test, "1 test in 1 suite passed", exit 0.
+  - Run 46054712743's: refused, "not the runner's: `DocumentRevisionsTests/removedVolumeRowsHideAndReturn()`", exit 1, with no rerun.
+  - A made-up composition test with the chart's failure text: xcodebuild ran "0 tests in 1 suite" and reported `** TEST EXECUTE SUCCEEDED **`, and the count check failed the step, exit 1.
+  - The simulator was shut down after.
+- **At the head of the queue,** `v2` at `f6383d9c` taken in normally (`5222f58e`), as `9af47de0` was (`219bafed`) before the fixture run. #2097 touches no workflow, app, kit or test file, so the fixture run stands.
+- `Scripts/check_repo_hygiene.py`, after that merge: its six checks passed.
+- `git diff origin/v2 --stat`: `ci.yml` and this log alone.
+
 ## Session 2026-11-29 — L69, the headnote chip names whose headnote it is: a colleague's headnote from a collection file names the colleague, as every export does, where it read *Yours*
 
 The orchestrator session ("Development session orchestration") started this one for row L69, on `claude/l69-yours-chip-46bfef` from `v2` at `f528805a` (L60's merge, #2093), on the owner's answer of 2026-11-29 to L58's finding, "A short row in 1.1" (decision 297). Its brief was read from the records branch before that landed (#2096, `9af47de0`), where the answer was decision 292. Commits: `65b2c20a` (shown first), `d281965a` (the chip), `493912b9` (the docs), `e41ec49d` (`v2` at `9af47de0` taken in), and this entry's (the plan's record and decisions 312 to 314).
