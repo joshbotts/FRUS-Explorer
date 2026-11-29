@@ -35,6 +35,14 @@ import Foundation
 ///   the volume does not have). A page is never led to the index's pick as though the editors had cited it.
 /// - **A page of the front matter** (`#pg_III`) leads to that page on history.state.gov, by the anchor as the reference
 ///   writes it, the page break's own id.
+/// - **A page break a reference names by its id** (`CrossRefDestination.pageAnchor`: `frus1943CairoTehran`'s two charts,
+///   `#pg-seq-299-chart-1`, plates inside d225) leads where a printed page leads (L75, the owner's answer of 2026-11-29
+///   refusing decision 344, "Link them in exports"): to the place of the document that holds the break, where the
+///   collection holds it, by the index's `page_break_holders` (the export document's `settledPages` holds it, which the
+///   assembly fills from the host's pipeline); and
+///   otherwise to the break's own page on history.state.gov, `…/{volume}/{break id}`, which shows the plate's scan and
+///   offers *Show Documents on this Page* (200 for both charts on 2026-11-29). A document's place is the finest the three
+///   formats name; the chart prints in its subenclosure there.
 /// - **A whole volume** leads to the volume's page on history.state.gov (`FRUSCanonicalURL.volumeURL(volumeId:)`), which
 ///   answers for a volume the catalogue does not hold too.
 /// - **An index's "See" reference** leads to its entry where the citing document prints it, which only an index does; a
@@ -53,6 +61,8 @@ import Foundation
 ///   1.0 — L68: initial implementation
 ///   1.1 — L72 (#2075), on merging v2: a page break named by its id (`CrossRefDestination.pageAnchor`) leads
 ///          nowhere, as it did while the grammar read it as `.unresolved`
+///   1.2 — L75 (the owner's answer refusing decision 344): a page break named by its id leads to the document that
+///          holds it where the collection holds that document, else to the break's page on history.state.gov
 public struct CollectionCrossReferences: Sendable, Equatable {
 
     /// Where a reference leads.
@@ -185,11 +195,12 @@ public struct CollectionCrossReferences: Sendable, Equatable {
             return indexEntries[citing]?.contains(anchor) == true ? .indexEntry(id: anchor) : nil
         case .external(let url):
             return .web(url)
-        case .pageAnchor:
-            // A page break a reference names by its id (L72, #2075: the two charts of `frus1943CairoTehran`, 8
-            // references) leads nowhere in an export, as while the grammar read it as `.unresolved`; the reader opens
-            // the division or document that holds it (`PageLink.destination(pageAnchor:volumeId:onDevice:store:)`).
-            return nil
+        case .pageAnchor(let volume, let anchor):
+            let volume = volume ?? volumeId
+            if let holder = pages[citing]?[Page(volumeId: volume, pageId: anchor)], let number = numbers[volume]?[holder] {
+                return .document(number: number)
+            }
+            return FRUSCanonicalURL.url(volumeId: volume, documentId: anchor).map(Destination.web)
         case .unresolved:
             return nil
         }
