@@ -6247,7 +6247,7 @@ Row L60 of the plan of record from 2026-11-25 (the Collections design's candidat
 - Two runs of the 55 suites that name the PDF exporter or PDFKit, with the coding standards and EditableContent, on the iPhone 17 under iOS 27.0: 596 of 600, then 598 of 599, each failure read and fixed (the reader's two, a kerned space between a list's label and body, a missing image's placeholder; then the links test's own page search). The `FRUSExplorerMac` build, the two known residues. The hygiene script, six checks.
 - PDFKit's accessibility tree on macOS 27.2, the everything collection's PDF by default and run on: 16 headings at levels 1 to 6, the 6 contents rows each moving to its document's page, 9 addresses each opening its URL, 4 tables, 4 lists, the word cloud named by its description.
 - The two suites again on `69606326`: 15 tests, all passed.
-- TODO: the landing set, at the orchestrator's word.
+- **At the landing:** L47's ready head `f7fa595a` (#2092; `v2` at `8fd6faf5` with Wave 7, L55 and L46, and L47) merged as `57062690`, the Planning records' conflicts kept on both sides, the decisions renumbered 286 to 289. One `Scripts/heavy.sh` call (02:19 to 02:37 UTC): build-for-testing, the two known residues; the unit target, 8,800 tests, 8,782 passed, 17 skipped, 1 expected failure, none failed; the `FRUSExplorerMac` build; the hygiene script, six checks.
 
 **The rest**
 - Manuals: both, the PDF's format card, a bullet *A PDF reads as it prints*, prose links and a film's address in a PDF.
