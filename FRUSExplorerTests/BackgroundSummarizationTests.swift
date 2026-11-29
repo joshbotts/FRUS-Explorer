@@ -193,6 +193,22 @@ struct BackgroundSummarizationTests {
         #expect(Set(await provider.documents) == ["vol1/d1", "vol1/d3"])
     }
 
+    // MARK: - The completion notice (CI fix, 2026-11-29)
+
+    /// The service posts its completion notice everywhere but a unit test's host, which is this suite's. There
+    /// `runIsHeldToTheCorpus`, the one test whose run notifies, awaited the simulator's notification daemon, which on
+    /// CI's runner held it 2 to 18 minutes after its last summary and once past its 20-minute allowance (2026-11-29).
+    /// A UI test's app is launched without `XCTestConfigurationFilePath`, so it posts.
+    @Test("The completion notice is posted in the app, and not in a unit test's host")
+    func theCompletionNoticeStaysOffTheNotificationCenterInATestHost() {
+        #expect(BackgroundSummarizationService.postsNotifications([:]), "the app a reader launches")
+        #expect(BackgroundSummarizationService.postsNotifications(["FRUS_UI_TEST_MODE": "1"]), "a UI test's app")
+        #expect(!BackgroundSummarizationService.postsNotifications(
+            ["XCTestConfigurationFilePath": "/tmp/run.xctestconfiguration"]))
+        #expect(!BackgroundSummarizationService.postsNotifications(ProcessInfo.processInfo.environment),
+                "this suite runs in a unit test's host, whose runs must not wait on the notification daemon")
+    }
+
     // MARK: - SkipExistingTest
 
     @Test("SkipExistingTest: shouldSkip returns true when summary exists for document + prompt")
