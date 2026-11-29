@@ -4538,4 +4538,30 @@ struct CrossReferenceLinkTests {
         let footnotes = try #require(F.part("word/footnotes.xml", root: "w:footnotes", in: package))
         #expect(!footnotes.contains("xmlns:r="))
     }
+
+    /// Whitespace normalisation keeps one space where the TEI had whitespace before a text node, so a note can open on a
+    /// reference whose words open on a space (`frus1969-76v41` d76 fn 4, ` Document 71`), as can the words a list's end
+    /// leaves in a paragraph. Word's trim of a paragraph's first run (#1371) reads through the reference's hyperlink to
+    /// the run inside it, as it reads through a run's formatting: L68's first build did not, and printed the note two
+    /// spaces after its number (`FootnoteBlockDocxTests`).
+    @Test("Word: a note, or the words after a list, that open on a reference open on its first word")
+    func wordOpensOnTheReferencesFirstWord() async throws {
+        let body = """
+            <div type="document" xml:id="d31"><p>Body text.<note n="1" xml:id="d31fn1"><ref target="#d71"> Document 71</ref>.</note> Before a list:<list><item>An item.</item></list><ref target="#d7"> Document 7</ref> follows it.</p></div>
+            """
+        let documents = [try await Self.document("d7", F.d7), try await Self.document("d31", body)]
+        let data = DocxCollectionExporter().documentData(metadata: CollectionExportMetadata(name: "L68", note: nil),
+                                                         items: documents.map { .document($0) },
+                                                         options: CollectionExportOptions())
+        let package = String(decoding: data, as: UTF8.self)
+        let document = try #require(F.part("word/document.xml", root: "w:document", in: package))
+        let footnotes = try #require(F.part("word/footnotes.xml", root: "w:footnotes", in: package))
+        let footnoteRels = try #require(F.part("word/_rels/footnotes.xml.rels", root: "Relationships", in: package))
+        #expect(footnotes.contains("<w:hyperlink r:id=\"rIdNote1\" w:history=\"1\">"
+                                   + "<w:r><w:t xml:space=\"preserve\">Document 71</w:t></w:r></w:hyperlink>"), "\(footnotes)")
+        #expect(F.target(of: "rIdNote1", in: footnoteRels) == "\(Self.hsg)frus1961-63v06/d71")
+        #expect(document.contains("<w:hyperlink w:anchor=\"frus_row_1\" w:history=\"1\">"
+                                  + "<w:r><w:t xml:space=\"preserve\">Document 7</w:t></w:r></w:hyperlink>"), "\(document)")
+        #expect(!package.contains("> Document 71<") && !package.contains("> Document 7<"))
+    }
 }

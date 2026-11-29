@@ -222,7 +222,9 @@ import Foundation
 ///          history.state.gov, through a relationship of `word/document.xml`'s, or, in a note, of
 ///          `word/_rels/footnotes.xml.rels`, the part written only where a note holds such a link. The text keeps its own
 ///          look, as the contents rows' links do. A reference that leads nowhere, and an index's entry, which Word holds
-///          no place for, print as their words, as before. With no reference, the package is the one before L68
+///          no place for, print as their words, as before. With no reference, the package is the one before L68. A
+///          paragraph or a note that opens on a reference still opens on its first word: the trim of 1.18 reads through
+///          the hyperlink to the first run inside it (`trimmingLeadingSpace(ofFirstRun:)`)
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -1732,7 +1734,17 @@ public final class DocxCollectionExporter: CollectionExporter {
     /// before, so the tracker still counts it, as the flat text does: a highlight that starts on
     /// the space shades the words after it, and every later highlight keeps its words. A first run
     /// holding no text — a footnote reference, a line break — leaves `runs` as it is.
+    ///
+    /// Since L68 a cross-reference's runs sit inside its `<w:hyperlink>`, so a paragraph or a note
+    /// that opens on one (`frus1969-76v41` d76 fn 4, ` Document 71`) opens on the hyperlink: the
+    /// space comes off the first run inside it, and a hyperlink left holding no run goes with it.
     private static func trimmingLeadingSpace(ofFirstRun runs: String) -> String {
+        if runs.hasPrefix("<w:hyperlink "), let tagEnd = runs.range(of: ">") {
+            let inside = trimmingLeadingSpace(ofFirstRun: String(runs[tagEnd.upperBound...]))
+            let close = "</w:hyperlink>"
+            return inside.hasPrefix(close) ? String(inside.dropFirst(close.count))
+                : String(runs[..<tagEnd.upperBound]) + inside
+        }
         guard runs.hasPrefix("<w:r>"), let runEnd = runs.range(of: "</w:r>") else { return runs }
         let run = runs[..<runEnd.upperBound]
         guard let open = run.range(of: "<w:t xml:space=\"preserve\">") ?? run.range(of: "<w:t>"),

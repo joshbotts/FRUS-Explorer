@@ -11654,6 +11654,9 @@ struct FootnoteBlockDocxTests {
     /// carries. `printed` trims, so only the exact XML can show the space; this pins it for bare words, for an italic
     /// and a cross-reference run (notes 3 and 4 are `frus1925v02` d601 fn 3 and `frus1969-76v41` d76 fn 4), for a
     /// `<p>`, for a second paragraph that opens on a line break, and for a space inside a paragraph, which stays.
+    /// Since L68 note 4's reference is a hyperlink, to d71's page on history.state.gov (the collection holds d1 alone)
+    /// through the notes part's own relationship, so its run opens inside the hyperlink, and the trim reads through
+    /// it: L68's first build did not, and printed ` Document 71` two spaces after the number, which this test caught.
     @Test("Each paragraph of a note in Word opens on its first word, with one space after the number")
     func aNotesParagraphOpensOnItsFirstWord() async throws {
         let part = try await footnotesPart("""
@@ -11685,7 +11688,8 @@ struct FootnoteBlockDocxTests {
                 + "      </w:footnote>")
         #expect(refNote == "<w:footnote w:id=\"4\">\n"
                 + "        <w:p>\(pPr)\(number("4"))"
-                + "<w:r><w:t xml:space=\"preserve\">Document 71</w:t></w:r>"
+                + "<w:hyperlink r:id=\"rIdNote1\" w:history=\"1\">"
+                + "<w:r><w:t xml:space=\"preserve\">Document 71</w:t></w:r></w:hyperlink>"
                 + "<w:r><w:t xml:space=\"preserve\">.</w:t></w:r></w:p>\n"
                 + "      </w:footnote>")
         #expect(bareNote == "<w:footnote w:id=\"1\">\n"
