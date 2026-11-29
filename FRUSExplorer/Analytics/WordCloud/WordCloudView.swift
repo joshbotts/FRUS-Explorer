@@ -2407,15 +2407,22 @@ struct WordCloudView: View {
 ///   2.0 — Word Cloud: in-window scope picker
 ///   2.1 — Word Cloud fixes: consume-and-clear `pendingWordCloud` so repeating a
 ///          hand-off for an identical scope reopens the window
+///   2.2 — L73: `scopeRevision`, raised where a hand-off or *Date Range* moves the scope, keys the scope bar's two date
+///          pickers, so a range handed to the open window draws its own days, where From drew a day of the range before
 struct WordCloudWindowContent: View {
     @Environment(AppState.self) private var appState
 
     /// The scope currently displayed; `nil` until one is chosen or handed off.
     @State private var scope: WordCloudScope?
+    /// How many times code, not the reader, has moved ``scope``: a hand-off that changes it, or the scope menu's *Date
+    /// Range*. The scope bar's two date pickers are keyed by it, so each is made again with its day and its bound
+    /// together: a compact picker bounded by its partner's day drew the day clamped to the partner's old one when a
+    /// hand-off moved both, *10/31/1962* for a range of November 1963 (L73).
+    @State private var scopeRevision = 0
 
     var body: some View {
         VStack(spacing: 0) {
-            WordCloudScopeBar(scope: $scope)
+            WordCloudScopeBar(scope: $scope, scopeRevision: $scopeRevision)
             Divider()
             if let scope {
                 WordCloudView(scope: scope)
@@ -2439,6 +2446,7 @@ struct WordCloudWindowContent: View {
             // every consumption clears it.
             // #338 step 2: consume the hand-off addressed to this singleton window.
             if let handoff = appState.pendingWordCloud, handoff.target == .macWordCloud {
+                if scope != handoff.payload { scopeRevision += 1 }
                 scope = handoff.payload
                 appState.pendingWordCloud = nil
             }
@@ -2446,6 +2454,7 @@ struct WordCloudWindowContent: View {
         .onChange(of: appState.pendingWordCloud) { _, handoff in
             // A hand-off arriving while the window is already open retargets it.
             guard let handoff, handoff.target == .macWordCloud else { return }
+            if scope != handoff.payload { scopeRevision += 1 }
             scope = handoff.payload
             appState.pendingWordCloud = nil
         }
@@ -2470,6 +2479,8 @@ struct WordCloudWindowContent: View {
 ///   1.3 — 2026-11-15: #1905 (L15) — *By Subject*, *Subjects — experimental*, *Browse all subjects…*
 ///   1.4 — 2026-11-29: L65 — *Working Corpus*, after *Saved Search*: each corpus with how much of it is indexed here,
 ///          one with none listed and not chosen (`WorkingCorpusCloudChoice`); the label names the corpus in force
+///   1.5 — L73: the two date pickers are keyed by `scopeRevision`, which a hand-off and *Date Range* raise where the
+///          scope moves, so each draws the day the range holds
 private struct WordCloudScopeBar: View {
 
     /// The scene this bar renders in, so the hand-off addresses the presenting window (#338) —
@@ -2480,6 +2491,9 @@ private struct WordCloudScopeBar: View {
     #endif
     /// The scope binding shared with `WordCloudWindowContent`.
     @Binding var scope: WordCloudScope?
+    /// The count of code's moves of the scope, shared with `WordCloudWindowContent`: the two date pickers are keyed by
+    /// it (L73).
+    @Binding var scopeRevision: Int
 
     @Environment(AppState.self) private var appState
     @Query(sort: \Collection.name) private var collections: [Collection]
@@ -2631,7 +2645,9 @@ private struct WordCloudScopeBar: View {
                 }
                 Divider()
                 Button(String(localized: "wordcloud.scope.dateRange", defaultValue: "Date Range")) {
-                    scope = defaultDateRangeScope()
+                    let range = defaultDateRangeScope()
+                    if scope != range { scopeRevision += 1 }
+                    scope = range
                 }
             } label: {
                 Text(currentLabel)
@@ -2647,6 +2663,7 @@ private struct WordCloudScopeBar: View {
                 .datePickerStyle(.compact)
                 .labelsHidden()
                 .accessibilityLabel(String(localized: "wordcloud.scope.dateRange.from", defaultValue: "Range start"))
+                .id(scopeRevision)
                 Text(verbatim: "–").foregroundStyle(.tertiary)
                 DatePicker("", selection: Binding(
                     get: { WordCloudScope.day(fromISO: endISO) ?? .now },
@@ -2655,6 +2672,7 @@ private struct WordCloudScopeBar: View {
                 .datePickerStyle(.compact)
                 .labelsHidden()
                 .accessibilityLabel(String(localized: "wordcloud.scope.dateRange.to", defaultValue: "Range end"))
+                .id(scopeRevision)
             }
             Spacer()
         }
