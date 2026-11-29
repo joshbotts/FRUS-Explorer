@@ -627,7 +627,12 @@ public struct ArchiveCitation: Sendable {
 ///          and the parser takes the Commission's personnel files and an officer's name in brackets
 ///   1.27 — 2026-11-29 (L72, index version 77, the owner's answer "As proposed"): every dotted class in
 ///          one spelling (`canonicalDecimalSpelling(_:)`), for the 264 classes the index stored under two
-///          or three
+///          or three spellings; a country's letter between two full stops joins its class; a class's dot,
+///          a space and a letter at a number's head joined before the citation is cut into sentences
+///   1.28 — 2026-11-29 (L72, index version 77, found by its measure at the head): a space inside a dotted
+///          class's subdivision read joined (`500.A15 a 1/–` is `500.A15a1`, where the scan stored
+///          `500.A15`), and a country's letter after a spaced class dot with no full stop after it left
+///          unread, a misprint (`790. C11`)
 public struct SourceNoteParser {
 
     public init() {}
@@ -1550,7 +1555,13 @@ public struct SourceNoteParser {
     /// - a slash for the class's dot before its item's slash (`File No. 763/72112/2556`);
     /// - a class's dot, a space and a letter before a digit (`756. D.00/5–258.`, `500. A 4e/23`), at which the sentence
     ///   split ended the citation after `756.`: a country's letter joined to its class (`756D.00`), and a subdivision's
-    ///   to the subdivision (`500.A4e`);
+    ///   to the subdivision (`500.A4e`); but not a country's class (6 to 8) whose letter has no full stop after it, a
+    ///   misprint left unread (`790. C11/6–558`, Nepal's `790C.11`), where a subdivision letter would name a class no
+    ///   note has;
+    /// - a space inside a dotted class's subdivision before its item's slash (`500.A15 a 1/–`, `500.A 4 e/434`,
+    ///   `710.G 1A/127`, `500. A15A 5/549`), at which the scan stopped and stored the class above it (`500.A15`, the
+    ///   Preparatory Commission's, for the 1927 Geneva Naval Conference's `500.A15a1`): the subdivision read unspaced,
+    ///   its elements digits or single letters, so a word after it is still a named file's (`500.C Covenant/62`);
     /// - the dot dropped, in a number no Numerical File case reaches, 26,000 or more (`File No. 86100/2262` is
     ///   `861.00`, `812512/318` is `812.512`), or of four digits before a dated item (`7405/10–351` is `740.5`): the
     ///   Numerical File's cases run to about 26,000, and a dated item is the decimal file's from 1945.
@@ -1563,6 +1574,12 @@ public struct SourceNoteParser {
         for (regex, template) in citationRespellings {
             guard let regex else { continue }
             s = regex.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: template)
+        }
+        if let regex = spacedSubdivisionRegex,
+           let match = regex.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)),
+           let head = Range(match.range(at: 2), in: s), let tail = Range(match.range(at: 3), in: s),
+           s[tail].contains(where: \.isWhitespace) {
+            s = String(s[..<head.upperBound]) + s[tail].filter { !$0.isWhitespace } + String(s[tail.upperBound...])
         }
         if let regex = droppedDotRegex,
            let match = regex.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)),
@@ -1583,8 +1600,15 @@ public struct SourceNoteParser {
         (try? NSRegularExpression(pattern: "^(" + numberLead + #")(\d{3}[A-Z]?)\s?[,:]\s?\.?(?=\d{2})"#), "$1$2."),
         (try? NSRegularExpression(pattern: "^(" + numberLead + #")(\d{3})/(\d{2,})(?=/)"#), "$1$2.$3"),
         (try? NSRegularExpression(pattern: "^(" + numberLead + #")([6-8]\d{2})\.\s+([A-Z])\.(?=\d)"#), "$1$2$3."),
-        (try? NSRegularExpression(pattern: "^(" + numberLead + #")(\d{3})\.\s+([A-Z])\s*(?=\d)"#), "$1$2.$3"),
+        (try? NSRegularExpression(pattern: "^(" + numberLead + #")([0-59]\d{2})\.\s+([A-Z])\s*(?=\d)"#), "$1$2.$3"),
     ]
+
+    /// A dotted class's subdivision that opens with a capital letter, at the head of a note, and the rest of the
+    /// subdivision before its item's slash, in elements of digits (and the letters after them) or single letters with
+    /// spaces among them: the lead, the class and its letter, and the rest.
+    private static let spacedSubdivisionRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "^(" + numberLead + #")(\d{3}\.[A-Z])((?:\s*\d[0-9A-Za-z]*|\s+[A-Za-z](?![A-Za-z]))+)(?=\s*/)"#,
+        options: [])
 
     /// A number of four to six digits before its item's slash at the head of a note: the lead, the class's three
     /// digits, the rest, and what follows.
