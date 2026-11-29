@@ -1184,7 +1184,7 @@ counted: the seven are the kit's rule's test), *Give* counting the one chosen, d
 frus1946v06 d470.* (every choice follows in the seed) with *Undo*, and Done closing the sheet. The iPhone pushes
 Collection settings and step 1 in the editor's stack, the iPad step 1 in the settings sheet's own stack. **On the code
 before L47** step 1 has no *Save as Template…* and the row no *Same Settings for Others…*: read from the code, with no
-control run. **On L47's code:** ⟨runs⟩
+control run. **On L47's code** (`c0ff6a4c`, 2026-11-29): 2 of 2 on the iPhone 17 (Save as Template 278 s, Same settings 204 s); on the iPad Pro 13-inch (M5) Save as Template passed (320 s) and Same settings found no line, which the form sheet had left below the fold, so the sheet scrolls to it since `08ef0631` and the test requires the line in view where *Give* was tapped. On `08ef0631` (01:52 to 02:04 UTC, one `Scripts/heavy.sh` call): Same settings passed on the iPad Pro 13-inch (M5) (213 s) and on the iPhone 17 (223 s). Two earlier runs failed on the test's own faults, a count of a list that draws the rows on screen alone and a date compared to the fraction, both fixed.
 
 ```bash
 xcodebuild test \
@@ -1204,7 +1204,7 @@ template's card (*UI Test Template*, which the coverage value writes) offers *Re
 them as `CollectionListRowActionsTests` does, through iOS 27's VoiceOver service, every tap made before VoiceOver is on,
 and skips below iOS 27. Under Xcode 27.2 VoiceOver stays on once its speech has been read, so run each test alone, on a
 simulator shut down before it, as `SearchResultVoiceOverTests`' entry says. **On the code before L47** the row offers no
-such action and step 1 no saved card: read from the code. **On L47's code:** ⟨runs⟩
+such action and step 1 no saved card: read from the code. **On L47's code** (`c0ff6a4c`, 2026-11-29, the iPhone 17): 1 of 1 each, alone on a simulator shut down before it; VoiceOver read the row's actions as *Delete*, *Open Document*, *Same Settings for Others…*, *Move Up*, *Move Down*, *Delete*, and the card's as *Rename…*, *Delete Template* (their `[L47 VoiceOver]` lines). Not run on the iPad.
 
 ```bash
 xcodebuild test \
