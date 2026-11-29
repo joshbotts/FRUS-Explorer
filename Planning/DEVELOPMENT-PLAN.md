@@ -6184,6 +6184,7 @@ Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; dec
 **Checked**
 - The gap run (above). The kit's dev run on `bf05539c`, 23:17 to 23:19 UTC: no warning; 168 tests in 30 suites, none failed, the pins unmoved. The app's dev run on `bf05539c`, 23:31 to 23:51 UTC: build-for-testing, the residues alone; the unit target, 8,719 tests, 8,700 passed, 17 skipped, 1 expected failure, 1 failed (`EditableContentKeyTests`: 29 ranges moved by two late edits, re-pointed in `265ce78c`); the Mac build, the residues alone.
 - The full set on the merged tree (L55's head taken in as `1fda1f0b`, the runbook's paragraph `f8939e21`), one `Scripts/heavy.sh` job, 2026-11-29 00:30:59 to 00:53:00 UTC: the kit's build, no warning; `swift test`, 39 runs, 5,547 tests in 653 suites, none failed, L55's rendering pins unmoved; build-for-testing, the two residues alone (6 lines); the unit target, 8,760 tests, 8,742 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone (5 lines).
+- **At the head:** `v2` at `d5a1984d` (#2068) taken in (`27bce78c`), every file but two Planning records keeping the branch's tree; #2068's merge recorded in L55's record (`d5a1984d`, 01:18:21 UTC); one live plan, *§7 struck:* as `v2` has it, the decisions 145 to 283 each once and in order, the diff against `v2` L46's 28 files alone.
 - `Scripts/check_repo_hygiene.py`: six checks passed.
 
 **The rest**
