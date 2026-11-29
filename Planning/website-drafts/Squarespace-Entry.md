@@ -32,6 +32,27 @@ to App Review, on 2026-11-20, and every figure on them was recounted from its bu
 Work in that order. App Store Connect needs the first two addresses, Support links to the two
 quick starts, and Home links to all of the others.
 
+## Home and the tour, copies of record since 29 November: two blocks to paste when you like, one at 1.1
+
+On your word of 29 November ("Fold them into Docs/"), Home and the tour became copies of record in
+`Docs/Website/`, as the Privacy Policy and Support are, and the tour's screens were copied there with
+them (the plan of record's decision 308). Nothing a visitor reads changed. The kit's blocks now load
+their images from the new folder, so three of them differ from the site's:
+
+| Page | Block | What to do, and when | Fingerprint, from → to |
+|---|---|---|---|
+| Home | its one Code Block | paste [paste/home-launch.txt](paste/home-launch.txt) over it, whenever you like | `52c56bf9` → `8ff2dd6e` |
+| Tour | the first large block, the Tour chapter's section 2 | paste [paste/tour-block-1.txt](paste/tour-block-1.txt) over it, whenever you like | `d39128dd` → `ab6b51df` |
+| Tour | the second large block, section 4 | paste [paste/tour-block-2.txt](paste/tour-block-2.txt) over it **at 1.1's release**, not before | `e40ae6ae` on the site → `0a688dac` |
+
+What differs in the first two is their opening comment, which names the source, their fingerprint,
+and each image's address, which moved from `Planning/website-drafts/tour/img/` to
+`Docs/Website/tour/img/` on GitHub; nothing else. The second large block differs in the same way and
+in one more: since L44 (#2058) its step 16 names 1.1's templates, which 1.0 does not have, so it goes
+up with 1.1, as L44's record says. Until then the site's pages load their images from the old folder,
+which stays in the repository until that paste, and goes in a later change. The tour's closing block
+differs only in its comment, keeps its fingerprint, and needs no paste.
+
 ## Release day: done on 21 November
 
 Apple approved 1.0 (1861), and it was released on 21 November. That evening, on your word, a session
@@ -340,8 +361,8 @@ for the same typefaces by name and fall back to Georgia where the site does not 
 ## Home
 
 One Code Block, as the four pages above are: a blank page, a blank section, a Code Block dragged to
-the section's full width. Set the page as the homepage from its gear. Its draft is
-`site-src/home.html`, which the preview shows.
+the section's full width. Set the page as the homepage from its gear. Its source is
+`Docs/Website/home.html`, its copy of record, which the preview shows.
 
 Squarespace has no switch between a page's two versions, so each is a file, and release day is one
 paste over the other.
@@ -391,11 +412,11 @@ that does not change at launch, the two small ones hold what does, and the film 
 |---|---|---|
 | 1, coming soon only | Code | all of [paste/tour-coming-soon-line.txt](paste/tour-coming-soon-line.txt) |
 | 2 | Code | all of [paste/tour-block-1.txt](paste/tour-block-1.txt) |
-| 3, optional | Video | the film: upload [tour/img/map-film.mp4](tour/img/map-film.mp4) (3.2 MB) |
+| 3, optional | Video | the film: upload [Docs/Website/tour/img/map-film.mp4](../../Docs/Website/tour/img/map-film.mp4) (3.2 MB) |
 | 4 | Code | all of [paste/tour-block-2.txt](paste/tour-block-2.txt) |
 | 5 | Code | all of [paste/tour-closing-coming-soon.txt](paste/tour-closing-coming-soon.txt) |
 
-**Section 3, the film.** Add Block ▸ **Video**, the block's pencil, then **Upload file**. Leave **Autoplay** off and the player's controls on. For the frame shown before it plays, turn on **Custom featured image** and upload [tour/img/map-film-poster.jpg](tour/img/map-film-poster.jpg). In the editor's **Description** field, which shows under the film as its caption:
+**Section 3, the film.** Add Block ▸ **Video**, the block's pencil, then **Upload file**. Leave **Autoplay** off and the player's controls on. For the frame shown before it plays, turn on **Custom featured image** and upload [Docs/Website/tour/img/map-film-poster.jpg](../../Docs/Website/tour/img/map-film-poster.jpg). In the editor's **Description** field, which shows under the film as its caption:
 
 > The record as it was released: each frame lights every mapped document in the volumes published so far, whole volumes, whatever each document is about. 553 volumes in 46 seconds, drawn by the app from the map it ships with.
 
@@ -435,7 +456,7 @@ the tile itself.
 | **Sharing image** | Settings ▸ Website ▸ **Social Sharing** (search *social sharing*) | [brand/share-card.png](brand/share-card.png), 1,200 × 630 | What Messages, Slack, mail and social sites show for a link to any page. It says *Free · iPhone, iPad and Mac*, as Home's label does. |
 
 Home's hero also opens with the tile, at 88 points: that one is part of Home's paste, and loads
-from GitHub (`tour/img/app-icon.png`) as the tour's screens do.
+from GitHub (`Docs/Website/tour/img/app-icon.png`) as the tour's screens do.
 
 ## Going public, and release day
 
@@ -452,8 +473,8 @@ assumes approval, *It will be free*, which App Review decides.
 
 A change to a page's source reaches the site only when you paste it again.
 
-1. The source changes: `Docs/Support.md`, `Docs/Privacy-Policy.md`, a quick start, `tour/tour.html`
-   or `site-src/home.html`.
+1. The source changes: `Docs/Support.md`, `Docs/Privacy-Policy.md`, a quick start,
+   `Docs/Website/tour/tour.html` or `Docs/Website/home.html`.
 2. `python3 Scripts/build_website_pages.py` writes the four pages' HTML, and
    `python3 Planning/website-drafts/build_paste.py` writes the paste files and this guide's
    generated parts. Each has a `--check`.
@@ -472,13 +493,13 @@ this table:
 | [paste/quick-start-ios.txt](paste/quick-start-ios.txt) | `/quick-start-ios` | 26,523 bytes | `bb9f168e` |
 | [paste/quick-start-mac.txt](paste/quick-start-mac.txt) | `/quick-start-mac` | 27,211 bytes | `42253095` |
 | [paste/footer.txt](paste/footer.txt) | the footer of every page | 1,253 bytes | `6a78a398` |
-| [paste/home-coming-soon.txt](paste/home-coming-soon.txt) | `/`, until release day | 12,278 bytes | `a4e78a81` |
-| [paste/home-launch.txt](paste/home-launch.txt) | `/`, from release day | 12,119 bytes | `52c56bf9` |
-| [paste/tour-coming-soon-line.txt](paste/tour-coming-soon-line.txt) | `/tour`, section 1, until release day | 1,053 bytes | `1f4f80f1` |
-| [paste/tour-block-1.txt](paste/tour-block-1.txt) | `/tour`, section 2 | 67,765 bytes | `d39128dd` |
-| [paste/tour-block-2.txt](paste/tour-block-2.txt) | `/tour`, section 4 | 37,724 bytes | `ad6bf9d2` |
-| [paste/tour-closing-coming-soon.txt](paste/tour-closing-coming-soon.txt) | `/tour`, section 5, until release day | 4,175 bytes | `d772ef44` |
-| [paste/tour-closing-launch.txt](paste/tour-closing-launch.txt) | `/tour`, section 5, from release day | 4,080 bytes | `5fa9945b` |
+| [paste/home-coming-soon.txt](paste/home-coming-soon.txt) | `/`, until release day | 12,247 bytes | `244b26b1` |
+| [paste/home-launch.txt](paste/home-launch.txt) | `/`, from release day | 12,088 bytes | `8ff2dd6e` |
+| [paste/tour-coming-soon-line.txt](paste/tour-coming-soon-line.txt) | `/tour`, section 1, until release day | 1,042 bytes | `1f4f80f1` |
+| [paste/tour-block-1.txt](paste/tour-block-1.txt) | `/tour`, section 2 | 67,270 bytes | `ab6b51df` |
+| [paste/tour-block-2.txt](paste/tour-block-2.txt) | `/tour`, section 4 | 37,471 bytes | `0a688dac` |
+| [paste/tour-closing-coming-soon.txt](paste/tour-closing-coming-soon.txt) | `/tour`, section 5, until release day | 4,164 bytes | `d772ef44` |
+| [paste/tour-closing-launch.txt](paste/tour-closing-launch.txt) | `/tour`, section 5, from release day | 4,069 bytes | `5fa9945b` |
 
 <!-- /generated:kit -->
 

@@ -12,8 +12,8 @@ Nothing here is published, and nothing is a copy of record. The preview puts eve
 is to carry in one shell standing in for Squarespace's (header, nav, footer), with a review bar on
 top that switches between the coming-soon and launch versions and shows or hides review notes:
 
-    site/index.html             Home             from site-src/home.html
-    site/tour.html              Tour             from tour/tour.html (images from tour/img/)
+    site/index.html             Home             from Docs/Website/home.html, the copy of record
+    site/tour.html              Tour             from Docs/Website/tour/tour.html (images from its img/)
     site/tour-pasted.html       Tour, as pasted  the two Code Blocks build_paste.py makes of it, in
                                                  this shell, with stand-ins for its native sections
     site/home-pasted.html       Home, as pasted  the home page's Code Block in both its versions, on
@@ -57,6 +57,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 SRC = HERE / "site-src"
+# The home page and the tour, copies of record in Docs/Website/ since 2026-11-29 (the plan of record's
+# decision 308), and where the preview's pages, under site/, load the tour's screens from. The
+# preview is served from the repository's root, so the path climbs out of this folder.
+HOME_SOURCE = REPO / "Docs" / "Website" / "home.html"
+TOUR_SOURCE = REPO / "Docs" / "Website" / "tour" / "tour.html"
+TOUR_IMG = "../../../Docs/Website/tour/img/"
 OUT = HERE / "site"
 RES = REPO / "FRUSExplorer" / "Resources"
 
@@ -104,7 +110,7 @@ SHELL = """<!doctype html>
 <body data-state="soon">
 {bar}
 <header class="site-head"><div class="inner">
-  <a class="brand" href="index.html"><img src="../tour/img/icon.png" alt="">FRUS Explorer</a>
+  <a class="brand" href="index.html"><img src="../../../Docs/Website/tour/img/icon.png" alt="">FRUS Explorer</a>
   <nav class="site-nav" aria-label="Site">{nav}</nav>
 </div></header>
 <div class="soon-strip" data-show="soon"><div class="inner"><b>In review</b><span>FRUS Explorer is in App Store review for iPhone, iPad and Mac. It is not yet on the App Store.</span></div></div>
@@ -184,8 +190,8 @@ def markdown_page(source, extra_class=""):
 # ---- The tour: its own stylesheet and script, with the site's links and a review note added.
 
 def build_tour():
-    t = (HERE / "tour" / "tour.html").read_text(encoding="utf-8")
-    t = t.replace('src="img/', 'src="../tour/img/').replace('poster="img/', 'poster="../tour/img/')
+    t = TOUR_SOURCE.read_text(encoding="utf-8")
+    t = t.replace('src="img/', 'src="' + TOUR_IMG).replace('poster="img/', 'poster="' + TOUR_IMG)
     t = t.replace('<a class="btn" href="https://frusexplorer.app" target="_blank" rel="noopener">',
                   '<a class="btn" href="index.html">')
     t = t.replace('href="https://frusexplorer.app/support" target="_blank" rel="noopener"',
@@ -208,7 +214,8 @@ def build_tour():
               'body.hide-notes [data-rv]{display:none!important}</style>\n')
     t = t.replace("<script>document.body", rv_css + "<script>document.body", 1)
     rv = note("Tour", [
-        "<b>Source:</b> <code>Planning/website-drafts/tour/tour.html</code> (2026-10-27). Its closing section "
+        "<b>Source:</b> <code>Docs/Website/tour/tour.html</code>, the copy of record since 2026-11-29 (a draft "
+        "here from 2026-10-27). Its closing section "
         "points to the quick starts and this site's pages.",
         "<b>Revised 2026-11-03:</b> all seventeen screens re-cropped from the build-1861 captures, and their "
         "captions, alt text and production notes brought to them. The review sheet sets each beside the crop it replaced.",
@@ -267,9 +274,9 @@ def build_pasted_tour():
     so a rule a paste left unscoped, or one of the shell's that reaches into it, shows here first."""
     kit = paste_kit()
     blocks = dict(kit.tour_blocks(), **kit.tour_small_blocks())
-    tour = (HERE / "tour" / "tour.html").read_text(encoding="utf-8")
+    tour = TOUR_SOURCE.read_text(encoding="utf-8")
     film = re.search(r'<figure class="film">.*?</figure>', tour, re.S).group(0)
-    film = film.replace('="img/', '="../tour/img/')
+    film = film.replace('="img/', '="' + TOUR_IMG)
     rv = note("Tour, as pasted", [
         "<b>What this is:</b> the page's Code Blocks, each under the name of its file in "
         "<code>paste/</code> and byte for byte what that file holds, but for where the screens load "
@@ -287,7 +294,7 @@ def build_pasted_tour():
     def pasted(number, name, when="", state=None):
         block = blocks[name]
         text = tag.format(number, name, len(block.encode("utf-8")), when) + block.replace(
-            kit.TOUR_IMAGES, "../tour/img/")
+            kit.TOUR_IMAGES, TOUR_IMG)
         return '<div data-show="{}">\n{}\n</div>'.format(state, text) if state else text
 
     parts = [NATIVE_CSS, rv,
@@ -488,9 +495,9 @@ def build_review(texts):
                   if (HERE / "tour" / "img-builds-47-48" / crop).exists() else
                   "<figure><figcaption>before: none, a new screen</figcaption></figure>")
         shots.append(
-            "<tr><td class=num>{}</td><td><div class=shots>{}<figure><img src=\"../tour/img/{}\" alt=\"\" loading=lazy>"
+            "<tr><td class=num>{}</td><td><div class=shots>{}<figure><img src=\"{}{}\" alt=\"\" loading=lazy>"
             "<figcaption>now: from <code>{}</code>, committed {}</figcaption></figure></div></td><td>{}</td></tr>".format(
-                step, before, crop, cap, capture_date(cap), change))
+                step, before, TOUR_IMG, crop, cap, capture_date(cap), change))
     try:
         behind = paste_kit().stale()
         kit = ('<span class="st ok">The kit is in step with its sources.</span>' if not behind else
@@ -510,7 +517,7 @@ REVIEW = """<div class="sheet">
 <section>
 <h2><span class="n">1</span>The pages</h2>
 <div class="pages">
-  <a href="index.html"><b>Home</b><span>frusexplorer.app/ · from site-src/home.html</span></a>
+  <a href="index.html"><b>Home</b><span>frusexplorer.app/ · from Docs/Website/home.html</span></a>
   <a href="home-pasted.html"><b>Home, as pasted</b><span>/ · both versions of its Code Block, on a bare page</span></a>
   <a href="tour.html"><b>Tour</b><span>/tour · from tour/tour.html</span></a>
   <a href="tour-pasted.html"><b>Tour, as pasted</b><span>/tour · the two Code Blocks of paste/, in this shell</span></a>
@@ -575,8 +582,8 @@ REVIEW = """<div class="sheet">
 <h2><span class="n">6</span>Your calls</h2>
 <ol class="calls">
   <li><b>The quick-start addresses.</b> <code>/quick-start-ios</code> and <code>/quick-start-mac</code> are still proposals (<code>Docs/Website/README.md</code>).</li>
-  <li><b>Home and the tour as copies of record</b>, under <code>Docs/Website/</code> with a trace per factual sentence, or drafts here.</li>
-  <li><b>Where the pasted tour's screens live.</b> Its blocks load them from <code>Planning/website-drafts/tour/img/</code> on GitHub, so the folder stays where it is while they are published, or the blocks are made and pasted again.</li>
+  <li><b>Home and the tour as copies of record:</b> made on 2026-11-29 (the plan of record's decision 308), under <code>Docs/Website/</code>, with a trace per factual sentence in its README.</li>
+  <li><b>Where the pasted tour's screens live.</b> The kit's blocks load them from <code>Docs/Website/tour/img/</code>. The blocks on the site load them from <code>Planning/website-drafts/tour/img/</code> until the owner pastes Home and the tour's two blocks again, so that folder stays until then.</li>
 </ol>
 </section>
 </div>"""
@@ -589,7 +596,8 @@ def build():
     for name in ("site.css", "site.js", "reload.js"):
         (OUT / name).write_text((SRC / name).read_text(encoding="utf-8"), encoding="utf-8")
     texts = {}
-    home = re.sub(r"<!--.*?-->\s*", "", (SRC / "home.html").read_text(encoding="utf-8"), count=1, flags=re.S)
+    home = re.sub(r"<!--.*?-->\s*", "", HOME_SOURCE.read_text(encoding="utf-8"), count=1, flags=re.S)
+    home = home.replace('src="tour/img/', 'src="' + TOUR_IMG)
     texts["Home"] = page("index.html", "FRUS Explorer", home)
     texts["Tour"] = build_tour()
     build_pasted_tour()
@@ -636,9 +644,9 @@ def build():
 # The files a build reads. A change to any of them rebuilds; a change to this script or to
 # Scripts/build_website_pages.py needs --watch restarted, since the running code is already loaded.
 def sources():
-    files = [REPO / "Docs" / "Support.md", REPO / "Docs" / "Privacy-Policy.md", HERE / "tour" / "tour.html",
+    files = [REPO / "Docs" / "Support.md", REPO / "Docs" / "Privacy-Policy.md", TOUR_SOURCE, HOME_SOURCE,
              REPO / "Docs" / "iOS-Quick-Start.md", REPO / "Docs" / "macOS-Quick-Start.md"]
-    files += sorted(SRC.glob("*")) + sorted((HERE / "tour" / "img").glob("*"))
+    files += sorted(SRC.glob("*")) + sorted((TOUR_SOURCE.parent / "img").glob("*"))
     return files
 
 
