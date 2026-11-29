@@ -2,9 +2,9 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §18.13–§18.15, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave) and your 2026-11-20 review was written back for 1.0 (1861); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 227 blocks · no ⚑ wording issues
+**In this file:** 229 blocks · no ⚑ wording issues
 
-✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part)
+✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part) · ✓ the Privacy Policy's sentences on turning iCloud off for the app, answered and written into the policy 2026-11-29 (iCloud Sync, Settings Sync & Privacy)
 
 ---
 
@@ -38,6 +38,17 @@ Settings sync needs iCloud. Sign in to iCloud and enable it for FRUS Explorer to
 When this is on, the device shares the settings above with your other devices that also have it on. Turning it on adopts the settings already in iCloud. Leave it off to keep this device’s settings separate.
 
 <!-- END SOURCE: settings.sync.footer -->
+
+#### The Privacy Policy's iCloud paragraph — what turning iCloud off for the app does (a document's, not app copy)
+<!-- Added 2026-11-29 by the iCloud-off check, and written into the policy the same day on the owner's word. The app does not ship these sentences: they are the Privacy Policy's, a document of record. Their copies are Docs/Privacy-Policy.md (the source), Docs/Website/privacy.html, Planning/website-drafts/paste/privacy.txt and Planning/website-drafts/page-drafts.html; Scripts/build_website_pages.py and Planning/website-drafts/build_paste.py write the last three from the first. -->
+
+<!-- SOURCE: Docs/Privacy-Policy.md | ## iCloud, its first paragraph | lines: 36 | key: privacy-policy.icloud.turned-off (a document's sentences, not a localization key) -->
+
+If you turn off iCloud for FRUS Explorer in your device's iCloud settings, your research is removed from that device. What has reached iCloud stays there and on your other devices, and returns when you turn iCloud on for the app again. What you add while iCloud is off stays on the device, and syncs when you turn it on.
+
+<!-- END SOURCE: privacy-policy.icloud.turned-off -->
+
+*Answered 2026-11-29: "Say what it does", the session's draft word for word, "Now, before 1.1" (the owner's answers 60 and 61 of the day). These sentences replaced "To keep your research on one device, turn off iCloud for FRUS Explorer in your device's iCloud settings.", which the iCloud-off check found said the opposite of what the switch does: turning it off removed the research from the device (`Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md` §7). Not tried: a change made offline that had not reached iCloud when the switch went off, which by the log would be lost. The live page changes when the owner publishes it.*
 
 ### After an Update — the storage hubs' post-update summary (R-5 P2)
 
