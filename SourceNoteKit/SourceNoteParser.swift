@@ -625,6 +625,9 @@ public struct ArchiveCitation: Sendable {
 ///          class); a code glued to 123 and a private person's file by name; a labelled
 ///          three-digit class from the volumes of 1912 (`decimalClassLocation(inCitation:volumeYear:)`);
 ///          and the parser takes the Commission's personnel files and an officer's name in brackets
+///   1.27 — 2026-11-29 (L72, index version 77, the owner's answer "As proposed"): every dotted class in
+///          one spelling (`canonicalDecimalSpelling(_:)`), for the 264 classes the index stored under two
+///          or three
 public struct SourceNoteParser {
 
     public init() {}
@@ -865,7 +868,9 @@ public struct SourceNoteParser {
         let ns = NSRange(s.startIndex..., in: s)
         let isSubjectNumeric = subjectNumericClassRegex?.firstMatch(in: s, range: ns) != nil
         let isDottedDecimal = dottedDecimalClassRegex?.firstMatch(in: s, range: ns) != nil
-        if isSubjectNumeric || isDottedDecimal { return completingShortForm(s) }
+        if isSubjectNumeric { return completingShortForm(s) }
+        // A dotted class in its one spelling (index version 77, the owner's answer "As proposed").
+        if isDottedDecimal { return canonicalDecimalSpelling(s) }
         // A Subject-Numeric designation the strict shape refuses for its spelling alone (index
         // version 69). Read from the candidate as printed: `unifyingSpacedClassSuffix` has by
         // now removed a dash that a space follows, and `POL 1 US - USSR` needs it.
@@ -1355,6 +1360,12 @@ public struct SourceNoteParser {
     ///     (index version 77), or `nil`, which reads no labelled three-digit class and makes every respelling.
     /// - Returns: The canonical class location, or `nil` when no segment is a class leaf.
     public static func decimalClassLocation(inCitation text: String, volumeYear: Int? = nil) -> String? {
+        // Every dotted class in its one spelling (index version 77, the owner's answer "As proposed").
+        readClassLocation(inCitation: text, volumeYear: volumeYear).map(canonicalDecimalSpelling)
+    }
+
+    /// `decimalClassLocation(inCitation:volumeYear:)`'s reading, before the class is given its one spelling.
+    private static func readClassLocation(inCitation text: String, volumeYear: Int?) -> String? {
         // An officer's personnel file, read before the sentence split cuts `J. Leighton` after its initial and the comma
         // split cuts the surname from the given names (index version 77).
         if let key = personnelFileKey(inCitation: text) { return key }
@@ -1448,6 +1459,38 @@ public struct SourceNoteParser {
         guard trimmed.count == 4, trimmed.hasSuffix("."), trimmed.dropLast().allSatisfy(\.isNumber) else { return nil }
         return String(trimmed.dropLast())
     }
+
+    /// `key`, a dotted decimal class, in the one spelling a class has (index version 77, the owner's answer of 2026-11-29,
+    /// "As proposed", for the 264 classes the index stored under two or three spellings, 1,536 notes on the spellings
+    /// fewer of them print):
+    /// 1. **A class letter in capitals**, one that stands alone after the class number or between digits: `760d.61` is
+    ///    `760D.61`, `500.A15a3` is `500.A15A3`, as NARA's catalogue writes them and most notes print them (944 notes of
+    ///    `867N.01`, 54 of `867n.01`). A word keeps its letters (`710.Consultation`, `812.00Sonora`), and so do two
+    ///    letters together (`123.Sm61`).
+    /// 2. **A one-letter qualifier joins the class with no dash**, as the Department's notation writes it: `462.00-R` is
+    ///    `462.00R`, `893.102-S` is `893.102S`. The dash was the kit's own, joining a spaced letter (`462.00 R 29`). **Two
+    ///    or more letters keep their dash**, as most notes print them: `740.0011EW` is `740.0011-EW`.
+    /// 3. **A full stop inside a subdivision is dropped**: `740.00.119` is `740.00119`, `839.5.1` is `839.51`.
+    ///
+    /// A key with a space (an officer's name, a Subject-Numeric file) or no dot is returned as it is, and so is a dash
+    /// before a letter and a digit (`711.11-E1`), the four groups the rule leaves apart.
+    public static func canonicalDecimalSpelling(_ key: String) -> String {
+        guard key.first?.isNumber == true, !key.contains(" "), let dot = key.firstIndex(of: ".") else { return key }
+        var characters = Array(String(key[...dot]) + key[key.index(after: dot)...].filter { $0 != "." })
+        for index in characters.indices where characters[index].isLowercase {
+            let before = index > 0 ? characters[index - 1] : " "
+            let after = index + 1 < characters.count ? characters[index + 1] : " "
+            if !before.isLetter && !after.isLetter { characters[index] = Character(characters[index].uppercased()) }
+        }
+        let s = String(characters)
+        guard let match = qualifierRegex?.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)),
+              let body = Range(match.range(at: 1), in: s), let letters = Range(match.range(at: 2), in: s) else { return s }
+        return s[letters].count == 1 ? String(s[body]) + s[letters] : String(s[body]) + "-" + s[letters]
+    }
+
+    /// A class that ends on a digit and then capitals, with a dash between them or none.
+    private static let qualifierRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^(.*\d)-?([A-Z]+)$"#, options: [])
 
     /// The year a volume's id opens with (`frus1917Supp02v01` → 1917), or `nil`: the era
     /// `decimalClassLocation(inCitation:volumeYear:)` and `CollectionKeying.numericalFileCase(ofFileNumber:volumeYear:)`
