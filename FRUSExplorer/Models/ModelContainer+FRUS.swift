@@ -76,7 +76,8 @@ extension ModelContainer {
     ///   2.2 — L47: `CollectionTemplate` — one new CloudKit record type (a template the reader saves
     ///          with Save as Template…: step 1's seven settings under a name, decision 195). Boards
     ///          R11's one promotion with L43's and L48's fields; held in `identifiersAwaitingDeploy`
-    ///          until then.
+    ///          until then. That promotion ran on 2026-11-29, before build 1863, R8b's, was archived
+    ///          (`CloudKitSchemaInventory` 2.4). The model list is unchanged.
     ///
     /// ## A note on schema migrations
     /// Every new `PersistentModel` type added to this list — most recently
