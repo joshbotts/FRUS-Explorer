@@ -6284,6 +6284,8 @@ Row L60 of the plan of record from 2026-11-25 (the Collections design's candidat
 - Dev run 2 on `38115f43`, 03:04 to 03:33 UTC: the symbol graphs and the measurement above; the UI suite on the iPhone 17, 3 tests, 3 passed; on the iPad Pro 13-inch (M5) the two rows passed and the screen's test failed at the bar, where the iPad folds *Word Cloud* into More.
 - Dev run 3 on `df3b5b03`, 03:37 to 03:47 UTC: build-for-testing, the residues alone; 125 tests in 11 suites, all passed, the range gate among them; the screen's UI test with the overflow, passed on both devices.
 - `Scripts/check_repo_hygiene.py`: six checks passed.
+- **At the head:** `v2` at `f528805a` (L47, #2092; L60, #2093) taken in normally (`9a27268c`): the code clean, the project file equal to `xcodegen`'s, the records' five conflicts kept with `v2`'s side first; the decisions 290 to 294, after L60's; L47's and L60's *Merged* lines written in their records.
+- **The landing set** on `15f08345` (tree `3060a4f7`), one `Scripts/heavy.sh` call, 03:58 to 04:19 UTC: the unit target, 8,827 tests in 1,097 suites, 8,809 passed, 17 skipped, 1 expected failure, none failed; the kit's build, no warning; `swift test`, 39 runs, 5,565 tests in 657 suites, none failed; the Mac build, the residues alone; the hygiene script, six checks passed.
 
 **The rest**
 - Both manuals: the iOS manual's 6.1f, 7.9, 13.4 and 15.2; the Mac manual's Corpus Browser, 7.9, 13.4 and 15.2.
