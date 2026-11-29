@@ -4598,10 +4598,12 @@ struct CollectionTests {
         // The raw values are persisted (entry field + .fruscollection key) — renaming
         // any of them is a data-format break, so they are pinned here. L58 adds the Note on the Text, whose string
         // 1.0 keeps as an inert block (the file run of 2026-11-27), and L51 Documents Cited, Not Included before it, so
-        // that step 2 lists it with the other lists and the Note last; a build before L51 keeps it inert too.
+        // that step 2 lists it with the other lists and the Note last; a build before L51 keeps it inert too. L52 adds
+        // Abbreviations & Terms after it, before the Note, for the same reason; a build before L52 keeps it inert. L53 adds
+        // Archival Files Cited after that, before the Note; a build before L53 keeps it inert.
         #expect(CollectionGeneratedBlockType.allCases.map(\.rawValue) ==
                 ["bibliography", "chronology", "archivalSources", "personsIndex", "thematicIndex", "documentsCited",
-                 "noteOnTheText"])
+                 "abbreviations", "archivalFilesCited", "noteOnTheText"])
         // Chronology opens the reader (front matter); everything else is back matter, the Note added last.
         #expect(CollectionGeneratedBlockType.chronology.defaultPosition == .frontMatter)
         for type in CollectionGeneratedBlockType.allCases where type != .chronology {
@@ -4671,8 +4673,10 @@ struct CollectionTests {
         #expect(first.rows.first?.text == "Undated")
         #expect(first.rows.last?.indentLevel == 1)
         #expect(last.type == .bibliography)
-        // Unknown volume: the bibliography cites via the "volumeId/documentId" fallback.
-        #expect(last.rows.map(\.text) == ["appvol/d3"])
+        // Unknown volume: the bibliography names it by its id, the short form's fallback, and the document under it by
+        // its number (L54, the Bibliography by volume; until then one "volumeId/documentId" citation).
+        #expect(last.rows.map(\.text) == ["appvol", "Document 3"])
+        #expect(last.rows.map(\.indentLevel) == [0, 1] && last.rows.allSatisfy { $0.url == nil })
 
         // Block resolution is read-only and purpose-independent: an export resolve
         // renders the identical blocks (no downloads, no generation involved).
@@ -4686,16 +4690,14 @@ struct CollectionTests {
         }
     }
 
-    @Test("Bibliography block: dedupes by document key, sorts by volume then document number (series order), cites through the data source")
+    /// Since L54 the block cites each volume once, through the data source's `volumeCitation(volumeId:)`, linked to its
+    /// page, and lists its documents under it by number (the Collections design's A10): until then each document was a
+    /// full citation of its own, through `citation(volumeId:documentId:printedNumber:)`, in the same order.
+    @Test("Bibliography block: dedupes by document key, sorts by volume then document number (series order), each volume cited once through the data source")
     @MainActor
     func generatedBibliographyBlock() async {
         var fixture = FixtureBlockDataSource()
-        fixture.citations = [
-            "v1/d2":   "Doc 2 of Volume One",
-            "v1/d10":  "Doc 10 of Volume One",
-            "v1/app1": "Appendix of Volume One",
-            "v2/d2":   "Doc 2 of Volume Two",
-        ]
+        fixture.volumeCitations = ["v1": "Volume One.", "v2": "Volume Two."]
         // Duplicated membership + shuffled order: dedupe by key, then series order —
         // volume id first, numeric document number within it (d10 after d2, never
         // lexicographic), non-numeric ids after the numbered documents.
@@ -4706,10 +4708,12 @@ struct CollectionTests {
             type: .bibliography, documents: documents, dataSource: fixture)
         #expect(block.title == CollectionGeneratedBlockType.bibliography.displayName)
         #expect(block.rows.map(\.text) == [
-            "Doc 2 of Volume One", "Doc 10 of Volume One",
-            "Appendix of Volume One", "Doc 2 of Volume Two",
+            "Volume One.", "Document 2", "Document 10", "Document app1",
+            "Volume Two.", "Document 2",
         ])
-        #expect(block.rows.allSatisfy { $0.indentLevel == 0 && $0.url == nil })
+        #expect(block.rows.map(\.indentLevel) == [0, 1, 1, 1, 0, 1])
+        #expect(block.rows.map(\.url) == ["https://history.state.gov/historicaldocuments/v1", nil, nil, nil,
+                                         "https://history.state.gov/historicaldocuments/v2", nil])
     }
 
     @Test("Chronology block: date order with precision-honest labels and ranges, citations as secondary text, undated documents in a trailing indented group")
@@ -5085,9 +5089,9 @@ struct CollectionTests {
         }
         #expect(front.type == .chronology)
         #expect(back.type == .bibliography)
-        // Block membership is the smart result set (fallback citations — no manifest
-        // volume metadata in tests).
-        #expect(back.rows.map(\.text) == ["smartvol/d1", "smartvol/d2"])
+        // Block membership is the smart result set: the volume by its id (no manifest volume metadata in tests) and
+        // both documents under it (L54, the Bibliography by volume; until then two fallback citations).
+        #expect(back.rows.map(\.text) == ["smartvol", "Document 1", "Document 2"])
 
         // Capped preview: per-document resolution sees only the first ref, but blocks
         // (fed fullRefs) still reflect the FULL result set — matching the export.
@@ -5095,7 +5099,7 @@ struct CollectionTests {
             Array(refs.prefix(1)), collection: coll, allNotes: [], fullRefs: refs)
         #expect(capped.map(kindLabel) == ["generated", "document", "generated"])
         if case .generated(let cappedBack) = capped[2] {
-            #expect(cappedBack.rows.map(\.text) == ["smartvol/d1", "smartvol/d2"])
+            #expect(cappedBack.rows.map(\.text) == ["smartvol", "Document 1", "Document 2"])
         } else {
             Issue.record("expected the back-matter bibliography in the capped resolve")
         }
@@ -5551,6 +5555,11 @@ private struct FixtureBlockDataSource: CollectionGeneratedBlockDataSource {
     /// The annotations file the blocks' line of coverage reads (L50); none by default, so no block prints a line and every
     /// block resolves as it did before L50.
     var volumeAnnotations: VolumeAnnotationsIndex? = nil
+    /// Each volume's entry in the Bibliography (L54); a volume with none is named by its id.
+    var volumeCitations: [String: String] = [:]
+
+    /// The canned volume entry (L54).
+    func volumeCitation(volumeId: String) -> String? { volumeCitations[volumeId] }
 
     /// The canned citation. The printed number is ignored here: this fixture's documents are
     /// all unindexed (``documentNumbers(for:)`` answers nothing); #1406's printed-number cases
@@ -14186,6 +14195,178 @@ struct CollectionPreviewPointingTests {
     }
 }
 
+// MARK: - The iPad's settings column (L59)
+
+/// When the iPad's editor draws a document's settings as a column beside its outline and its preview, and when they are
+/// the sheet (L59; the Collections design's §8.1, item 13; the third review's J13): `CollectionSettingsColumnMetrics`
+/// at each iPad's widths, with the tab bar at the top, and at an accessibility text size. The column itself, pointing
+/// there and the sheet where it gives way are held on the iPad by `CollectionSettingsColumnTests`, a UI suite.
+@Suite("The iPad's settings column shows only where every column keeps its width, and never at an accessibility size (L59)")
+struct CollectionSettingsColumnMetricsTests {
+
+    private typealias M = CollectionSettingsColumnMetrics
+
+    @Test("The column needs 1,162 points: every iPad but the mini in landscape, and none in portrait")
+    func theWidths() {
+        #expect(M.minimumWidth == 1_162)
+        let landscape: [(name: String, width: CGFloat, shows: Bool)] = [
+            ("iPad Pro 13-inch", 1_376, true), ("iPad Air 13-inch", 1_366, true), ("iPad Pro 11-inch", 1_210, true),
+            ("iPad Air 11-inch", 1_180, true), ("iPad mini", 1_133, false),
+        ]
+        for iPad in landscape {
+            #expect(M.showsColumn(containerWidth: iPad.width, isAccessibilitySize: false) == iPad.shows,
+                    "\(iPad.name) in landscape, \(iPad.width) points")
+        }
+        for (name, width) in [("iPad Pro 13-inch", 1_032), ("iPad Air 13-inch", 1_024), ("iPad Pro 11-inch", 834),
+                              ("iPad Air 11-inch", 820), ("iPad mini", 744)] as [(String, CGFloat)] {
+            #expect(!M.showsColumn(containerWidth: width, isAccessibilitySize: false), "\(name) in portrait")
+        }
+        #expect(M.showsColumn(containerWidth: 1_162, isAccessibilitySize: false))
+        #expect(!M.showsColumn(containerWidth: 1_161.5, isAccessibilitySize: false))
+        // A 13-inch iPad in landscape with the tab bar drawn as a sidebar has less than the rule's width.
+        #expect(!M.showsColumn(containerWidth: 1_376 - 320, isAccessibilitySize: false))
+    }
+
+    @Test("At an accessibility text size the settings are the sheet, however wide the editor")
+    func anAccessibilitySizeTakesTheSheet() {
+        for width: CGFloat in [1_162, 1_376, 2_732] {
+            #expect(!M.showsColumn(containerWidth: width, isAccessibilitySize: true), "a column at \(width) points")
+        }
+    }
+
+    @Test("Beside the column the outline takes what the preview's floor leaves, between 340 and 460")
+    func theOutlinesWidth() {
+        #expect(M.outlineWidth(containerWidth: 1_376) == 460)
+        #expect(M.outlineWidth(containerWidth: 1_210) == 388)
+        #expect(M.outlineWidth(containerWidth: 1_162) == 340)
+        for width: CGFloat in [1_162, 1_180, 1_210, 1_366, 1_376, 1_600] {
+            let outline = M.outlineWidth(containerWidth: width)
+            let preview = width - outline - M.columnWidth - M.dividers
+            #expect(outline >= M.outlineFloor && outline <= M.outlineWidest, "the outline is \(outline) at \(width)")
+            #expect(preview >= M.previewFloor, "the preview keeps \(preview) points at \(width)")
+        }
+        #expect(M.columnWidth == 340, "the Mac's inspector column's least width, which holds the same settings")
+    }
+
+    @Test("A tap in the iPad's preview tells VoiceOver what opened: the document, the part and the control")
+    func whatVoiceOverIsToldOnTheIPad() {
+        #expect(CollectionPreviewPointing.openedAnnouncement(row: "UI Test Document One", part: .text)
+                == "Opened the settings of UI Test Document One: Text. Body depth is in view.")
+        #expect(CollectionPreviewPointing.openedAnnouncement(row: "The Long Telegram", part: .citation)
+                == "Opened the settings of The Long Telegram: Citation. Title override is in view.")
+    }
+}
+
+// MARK: - The opening, drawn (L59)
+
+/// A document's settings draw its opening from its plan (L59; the Collections design's §8.1, item 13, and §3.3's three
+/// openings): `CollectionOpeningDrawing` over the plan of document 475 of `frus1946v06`, in each opening, with the text
+/// printing and not, as the drawing's lines, its italics and what VoiceOver reads.
+@Suite("A document's settings draw its opening as its plan prints it (L59)")
+struct CollectionOpeningDrawingTests {
+
+    private typealias D = CollectionOpeningDrawing
+
+    static let citation = "_Foreign Relations of the United States_, 1946, Eastern Europe, The Soviet Union, Volume VI, Document 475."
+    static let heading = "The Chargé in the Soviet Union (Kennan) to the Secretary of State"
+    static let dateline = "Moscow, February 22, 1946—9 p.m."
+
+    private static func lines(title: String? = nil, dateLine: String? = nil, heading: String? = Self.heading,
+                              headingLeads: Bool = false, textPrints: Bool = true) -> [D.Line] {
+        D.lines(titleOverride: title, dateLine: dateLine, citation: citation, indexedHeader: heading,
+                indexedDateline: heading == nil ? nil : dateline, volumeHeadingLeads: headingLeads, textPrints: textPrints)
+    }
+
+    @Test("Where the collection opens on the citation, it leads, with the volume's heading and dateline under it")
+    func theCitationLeads() {
+        let lines = Self.lines()
+        #expect(lines.map(\.role) == [.citation, .volumeHeading, .dateline])
+        #expect(lines.map(\.isHeading) == [true, false, false])
+        #expect(lines.allSatisfy { $0.label == nil })
+        #expect(lines.map(\.text) == [Self.citation, Self.heading, Self.dateline])
+    }
+
+    @Test("Where it opens on the volume's heading, that leads, the citation a small line above it")
+    func theVolumesHeadingLeads() {
+        let lines = Self.lines(headingLeads: true)
+        #expect(lines.map(\.role) == [.citation, .volumeHeading, .dateline])
+        #expect(lines.map(\.isHeading) == [false, true, false])
+        #expect(lines.allSatisfy { $0.label == nil })
+    }
+
+    @Test("A title of the author's leads in either opening, its date line under it, and As published: marks the volume's")
+    func aTitleLeads() {
+        for headingLeads in [false, true] {
+            let lines = Self.lines(title: "  The Long Telegram ", dateLine: "Moscow, 22 February 1946",
+                                   headingLeads: headingLeads)
+            #expect(lines.map(\.role) == [.title, .titleDateLine, .citation, .volumeHeading, .dateline])
+            #expect(lines.map(\.isHeading) == [true, false, false, false, false])
+            #expect(lines.first?.text == "The Long Telegram", "the title is printed trimmed")
+            #expect(lines.map(\.label) == [nil, nil, nil, CollectionDocumentPlan.asPublishedLabel, nil])
+        }
+    }
+
+    @Test("A date line prints only under a title: with none it is not drawn (J41)")
+    func aDateLineWithoutATitle() {
+        let lines = Self.lines(title: "   ", dateLine: "Moscow, 22 February 1946")
+        #expect(!lines.contains { $0.role == .titleDateLine })
+        #expect(lines.first?.role == .citation)
+    }
+
+    @Test("Where the text does not print, the volume's lines stand as the plan stands them, and not under a leading citation")
+    func theTextDoesNotPrint() {
+        #expect(Self.lines(textPrints: false).map(\.role) == [.citation])
+        let leading = Self.lines(headingLeads: true, textPrints: false)
+        #expect(leading.map(\.role) == [.citation, .volumeHeading, .dateline])
+        #expect(leading.map(\.isHeading) == [false, true, false])
+        let titled = Self.lines(title: "The Long Telegram", textPrints: false)
+        #expect(titled.map(\.role) == [.title, .citation, .volumeHeading, .dateline])
+        #expect(titled[2].label == CollectionDocumentPlan.asPublishedLabel)
+    }
+
+    @Test("With no heading in the index, the opening is the citation, and the title where one is given")
+    func noIndexedHeading() {
+        #expect(Self.lines(heading: nil).map(\.role) == [.citation])
+        #expect(Self.lines(title: "The Long Telegram", heading: nil).map(\.role) == [.title, .citation])
+        #expect(D.lines(titleOverride: nil, dateLine: nil, citation: "", indexedHeader: nil, indexedDateline: nil,
+                        volumeHeadingLeads: false, textPrints: true).isEmpty,
+                "nothing is drawn before the citation has been read")
+    }
+
+    @Test("The volume's own number is kept in its heading, as As published: quotes it (decision 197)")
+    func theVolumesNumberIsKept() {
+        let lines = Self.lines(title: "A Title", heading: "No. 98. Mr. Fish to Mr. Mathews.")
+        #expect(lines.first { $0.role == .volumeHeading }?.text == "No. 98. Mr. Fish to Mr. Mathews.")
+    }
+
+    @Test("A title's and a citation's _…_ are italic as the web page draws them, and As published: is too; nothing else")
+    func italics() {
+        let lines = Self.lines(title: "The _Long_ Telegram", dateLine: "the _22nd_")
+        let title = D.attributed(lines[0])
+        #expect(String(title.characters) == "The Long Telegram")
+        #expect(title.runs.contains { $0.inlinePresentationIntent == .emphasized && String(title[$0.range].characters) == "Long" })
+        let citation = D.attributed(lines[2])
+        #expect(String(citation.characters).hasPrefix("Foreign Relations of the United States, 1946"))
+        #expect(citation.runs.first?.inlinePresentationIntent == .emphasized)
+        #expect(String(D.attributed(lines[1]).characters) == "the _22nd_", "a date line prints its underscores")
+        let published = D.attributed(lines[3])
+        #expect(String(published.characters) == "As published: \(Self.heading)")
+        #expect(published.runs.first?.inlinePresentationIntent == .emphasized)
+        #expect(published.runs.count == 2)
+    }
+
+    @Test("VoiceOver reads the opening line by line, by each part's name, the heading's saying it is the heading")
+    func whatVoiceOverReads() {
+        #expect(D.spoken(Self.lines()) == """
+            Opening, as it prints: Citation, the heading: Foreign Relations of the United States, 1946, Eastern Europe, \
+            The Soviet Union, Volume VI, Document 475. Volume’s heading: \(Self.heading). Volume’s dateline: \(Self.dateline)
+            """, "a line's own period ends the reading once")
+        let titled = D.spoken(Self.lines(title: "The Long Telegram", dateLine: "Moscow, 22 February 1946"))
+        #expect(titled.hasPrefix("Opening, as it prints: Title, the heading: The Long Telegram. Date line: Moscow, 22 February 1946."))
+        #expect(titled.contains("Volume’s heading: As published: \(Self.heading)."))
+    }
+}
+
 #if os(iOS)
 // MARK: - The reader's place, in WebKit (L36)
 
@@ -14344,16 +14525,18 @@ struct CollectionPreviewPlaceWebKitTests {
 /// **Which wins where a click lands on a link inside a part** (J34): with *Show Parts* on, the pointer's click points
 /// at the part, and the link, a term's or a person's link or a footnote call does nothing, so the page does not move.
 /// From the keyboard, or by VoiceOver, whose activation is a click with no count, the link does what it always did.
-/// With *Show Parts* off every click is the page's, as it was before L45: there a click on a person the volume does not
-/// tag, written as a link to `#`, still moves the preview to its top (the third review's A11Y-10, L52's to settle).
+/// With *Show Parts* off every click is the page's, as it was before L45. The link the suite clicks is a term's: since
+/// L52 (decision 174) it leads to its row in *Abbreviations & Terms*, so a click that is the page's moves the preview to
+/// the row. Until L52 the suite clicked a person the volume does not tag, written as a link to `#`, which moved the
+/// preview to its top (the third review's A11Y-10); the page now writes such a name as its text.
 @MainActor
 @Suite("Show Parts outlines and names each part, and a click of the pointer on one points at it, in WebKit (L45)", .serialized)
 struct CollectionPreviewPartsWebKitTests {
 
     private typealias Place = CollectionPreviewPlaceWebKitTests
 
-    /// A telegram whose first paragraph names a person the volume does not tag and calls a note, then thirty more
-    /// paragraphs, so that a page of six is tall.
+    /// A telegram whose first paragraph links a term of its volume's list, as d475 links *Dept*, and calls a note, then
+    /// thirty more paragraphs, so that a page of six is tall.
     static let telegram: String = {
         let paragraphs = (1...30).map {
             "<p>Paragraph \($0), long enough to wrap across the column more than once, so that the page is tall.</p>"
@@ -14363,20 +14546,25 @@ struct CollectionPreviewPartsWebKitTests {
           <note rend="inline" type="source">861.00/2–2246: Telegram</note>
           <head>The Chargé in the Soviet Union (Kennan) to the Secretary of State</head>
           <opener><dateline rendition="#right"><placeName>Moscow</placeName>, <date calendar="gregorian" when="1946-02-22">February 22, 1946—9 p.m.</date></dateline></opener>
-          <p>511. Answer to <persName>Byrnes</persName>’s 284, Feb 3 [13]<note n="44" xml:id="d475fn44">Not printed.</note> involves questions so intricate.</p>
+          <p>511. Answer to <gloss target="#t_Dept1">Dept</gloss>’s 284, Feb 3 [13]<note n="44" xml:id="d475fn44">Not printed.</note> involves questions so intricate.</p>
           \(paragraphs)
         </div>
         """
     }()
 
     /// Documents 1 to 6, each the telegram with its source note, as the preview draws them: with the preview's
-    /// placeholders, and marked where the editor points (the Mac).
+    /// placeholders, and marked where the editor points (the Mac); then *Abbreviations & Terms*, with the row that each
+    /// document's *Dept* leads to (L52).
     static func page(marked: Bool = true) async throws -> String {
         var items: [CollectionExportItem] = []
         for n in 1...6 {
             let doc = try await CollectionPartMarkTests.document(telegram, id: "d\(n)", sourceNote: PlanFixtures.earlySource)
             items.append(.document(doc))
         }
+        items.append(.generated(CollectionGeneratedBlock(type: .abbreviations, title: "Abbreviations & Terms", rows: [
+            CollectionGeneratedRow(text: "Dept", secondaryText: "Department (usually the Department of State) — Documents 1, 2, 3, 4, 5, 6",
+                                   linkTargets: [CollectionLinkTarget(kind: .term, volumeId: "frus1946v06", ref: "t_Dept1")]),
+        ])))
         var renderer = CollectionItemHTMLRenderer()
         renderer.showsSummaryPlaceholders = true
         renderer.marksParts = marked
@@ -14423,6 +14611,19 @@ struct CollectionPreviewPartsWebKitTests {
         """, in: webView)
     }
 
+    /// Dept's row in *Abbreviations & Terms*, which each document's *Dept* leads to (L52).
+    static let deptRow = "term-frus1946v06-t-Dept1"
+
+    /// Whether Dept's row is in the view, as a click that followed its link leaves it, within two seconds.
+    static func rowInView(_ webView: WKWebView) async throws -> Bool {
+        for _ in 0..<40 {
+            let top = try await Place.viewportTop(of: deptRow, in: webView)
+            if top >= 0 && top < 600 { return true }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return false
+    }
+
     /// Scrolls the page to `anchor`'s section and returns the scroll once it settles.
     static func scroll(to anchor: String, in webView: WKWebView) async throws -> Double {
         let top = try await Place.pageTop(of: anchor, in: webView)
@@ -14435,20 +14636,20 @@ struct CollectionPreviewPartsWebKitTests {
         for _ in 0..<40 where reports.points.count < count { try? await Task.sleep(for: .milliseconds(50)) }
     }
 
-    @Test("With the parts shown, a pointer's click on a person's link inside the text points at the text, and the page stays (J34)")
+    @Test("With the parts shown, a pointer's click on a term's link inside the text points at the text, and the page stays (J34)")
     func aClickOnALinkPointsAtItsPart() async throws {
         let (_, webView, reports) = try await Self.loaded(shown: true)
         let before = try await Self.scroll(to: "doc-frus1946v06-d4", in: webView)
         #expect(before > 1_000, "the page did not scroll to the fourth document: \(before)")
-        // An untagged name is a link to `#`, which on any other page moves the preview to its top.
-        #expect(try await Self.bool("document.querySelector('#doc-frus1946v06-d4 a.pers-name').getAttribute('href') === '#'",
+        // A term's link leads to its row in Abbreviations & Terms (L52), which on any other page moves the preview there.
+        #expect(try await Self.bool("document.querySelector('#doc-frus1946v06-d4 a.gloss').getAttribute('href') === '#\(Self.deptRow)'",
                                     in: webView))
-        let stopped = try await Self.click("a.pers-name", in: "doc-frus1946v06-d4", detail: 1, webView: webView)
+        let stopped = try await Self.click("a.gloss", in: "doc-frus1946v06-d4", detail: 1, webView: webView)
         #expect(stopped, "the click on the link was not stopped")
         await Self.reported(reports, 1)
         #expect(reports.points == [CollectionPreviewPoint(anchor: "doc-frus1946v06-d4", part: .text)])
         // A double click's second click, which selects a word, is stopped and points no second time.
-        #expect(try await Self.click("a.pers-name", in: "doc-frus1946v06-d4", detail: 2, webView: webView),
+        #expect(try await Self.click("a.gloss", in: "doc-frus1946v06-d4", detail: 2, webView: webView),
                 "a double click's second click was let through to the link")
         try await Task.sleep(for: .milliseconds(600))
         #expect(reports.points.count == 1, "a double click pointed \(reports.points.count) times")
@@ -14461,29 +14662,26 @@ struct CollectionPreviewPartsWebKitTests {
         // The keyboard's activation, and VoiceOver's: a click with no count.
         let (_, shownView, shownReports) = try await Self.loaded(shown: true)
         _ = try await Self.scroll(to: "doc-frus1946v06-d4", in: shownView)
-        let keyboard = try await Self.click("a.pers-name", in: "doc-frus1946v06-d4", detail: 0, webView: shownView)
+        let keyboard = try await Self.click("a.gloss", in: "doc-frus1946v06-d4", detail: 0, webView: shownView)
         #expect(!keyboard, "a click with no count was stopped")
-        for _ in 0..<40 { if await Place.settledScrollY(shownView) < 1 { break }; try await Task.sleep(for: .milliseconds(50)) }
-        #expect(await Place.settledScrollY(shownView) < 1, "the link to # did not answer the keyboard")
+        #expect(try await Self.rowInView(shownView), "the term's link did not answer the keyboard")
         #expect(shownReports.points.isEmpty, "a click with no count was reported as pointing")
-        // The control: with the parts hidden, the pointer's click on the same link moves the page to its top.
+        // The control: with the parts hidden, the pointer's click on the same link moves the page to the term's row.
         let (_, hiddenView, hiddenReports) = try await Self.loaded(shown: false)
         let before = try await Self.scroll(to: "doc-frus1946v06-d4", in: hiddenView)
         #expect(before > 1_000)
-        let stopped = try await Self.click("a.pers-name", in: "doc-frus1946v06-d4", detail: 1, webView: hiddenView)
+        let stopped = try await Self.click("a.gloss", in: "doc-frus1946v06-d4", detail: 1, webView: hiddenView)
         #expect(!stopped, "a click was stopped with the parts hidden")
-        for _ in 0..<40 { if await Place.settledScrollY(hiddenView) < 1 { break }; try await Task.sleep(for: .milliseconds(50)) }
-        #expect(await Place.settledScrollY(hiddenView) < 1, "with the parts hidden the link to # no longer moves the page, as it did")
+        #expect(try await Self.rowInView(hiddenView), "with the parts hidden the term's link does not move the page to its row")
         try await Task.sleep(for: .milliseconds(300))
         #expect(hiddenReports.points.isEmpty)
-        // The defect as shipped (decision 183; J34): the page of a device that does not point is the page every
-        // preview drew before L45, byte for byte, and there the same click moves the preview to its top.
+        // The page of a device that does not point is the page every preview drew before L45, byte for byte (decision
+        // 183; J34), and there the same click moves the preview to the row: what the exported page does (L52).
         let (_, baseView, baseReports) = try await Self.loaded(shown: nil)
         let baseBefore = try await Self.scroll(to: "doc-frus1946v06-d4", in: baseView)
         #expect(baseBefore > 1_000)
-        #expect(!(try await Self.click("a.pers-name", in: "doc-frus1946v06-d4", detail: 1, webView: baseView)))
-        for _ in 0..<40 { if await Place.settledScrollY(baseView) < 1 { break }; try await Task.sleep(for: .milliseconds(50)) }
-        #expect(await Place.settledScrollY(baseView) < 1, "on the page as shipped the link to # did not move the preview")
+        #expect(!(try await Self.click("a.gloss", in: "doc-frus1946v06-d4", detail: 1, webView: baseView)))
+        #expect(try await Self.rowInView(baseView), "on the unpointed page the term's link did not move the preview to its row")
         #expect(baseReports.points.isEmpty)
         #expect(try await Self.bool("document.querySelectorAll('[data-part], .frus-part-name').length === 0 && !window.FRUSPreviewParts",
                                     in: baseView), "a device that does not point has parts or the parts script")
@@ -14526,7 +14724,7 @@ struct CollectionPreviewPartsWebKitTests {
             if (name.textContent !== p.getAttribute('data-part-name')) { return 'the name reads ' + name.textContent; }
             if (p.hasAttribute('role') || p.hasAttribute('tabindex')) { return p.getAttribute('data-part') + ' is a control'; }
           }
-          var link = document.querySelector('[data-part] a.pers-name');
+          var link = document.querySelector('[data-part] a.gloss');
           if (!link || link.tabIndex < 0) { return 'the link inside a part lost its tab stop'; }
           return getComputedStyle(parts[0].firstElementChild).display + ' ' + getComputedStyle(parts[0]).outlineStyle;
         })()
@@ -14777,5 +14975,58 @@ struct DocumentsCitedAppTests {
         #expect(block.rows.first?.secondaryText
                 == "Documents 659 and 660 begin on this page; the note does not say which.")
         #expect(block.rows.map(\.indentLevel) == [0, 1])
+    }
+}
+
+// MARK: - L53: Archival Files Cited, in the app
+
+/// *Archival Files Cited* (L53) where the app reads it: through its own data source (`CollectionContentResolver`), which
+/// passes the index the app holds, and the assembly's blocks' source, which reads the documents' `external_citations`
+/// from it as the Archives Visit packet does. The fixture is d474 and d475 of `frus1946v06`, indexed by the kit's pipeline
+/// (`ArchivalFilesFixtures`); the block's rules are `ArchivalFilesCitedTests`' and `ArchivalFilesCitedGapTests`'.
+@Suite("L53: Archival Files Cited, in the app")
+@MainActor
+struct ArchivalFilesCitedAppTests {
+
+    @Test("The app's data source reads the index's pointers: the files d474's and d475's notes name, each under its file")
+    func throughTheAppsDataSource() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSArchivalFiles-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let appState = AppState()
+        appState.indexingPipeline = try await ArchivalFilesFixtures.pipeline(in: dir)
+        let container = try ModelContainer.makeTestContainer()
+        let context = ModelContext(container)
+        let resolver = CollectionContentResolver(appState: appState, modelContext: context)
+
+        let collection = Collection(name: "Two telegrams")
+        context.insert(collection)
+        var entries: [CollectionEntry] = []
+        for (position, documentId) in ["d474", "d475"].enumerated() {
+            let entry = CollectionEntry(collectionId: collection.id, documentId: documentId, volumeId: "frus1946v06",
+                                        sortOrder: position)
+            entry.collection = collection
+            context.insert(entry)
+            entries.append(entry)
+        }
+        let block = CollectionEntry(collectionId: collection.id, documentId: "", volumeId: "", sortOrder: 2)
+        block.entryKind = .generated
+        block.generatedBlockType = CollectionGeneratedBlockType.archivalFilesCited.rawValue
+        block.collection = collection
+        context.insert(block)
+        entries.append(block)
+        try context.save()
+
+        let items = try await resolver.resolve(collection: collection, entries: entries, allNotes: [], purpose: .preview)
+        let resolved = try #require(items.compactMap { item -> CollectionGeneratedBlock? in
+            if case .generated(let block) = item { return block } else { return nil }
+        }.first)
+        #expect(resolved.title == "Archival Files Cited")
+        #expect(resolved.rows.map(\.text) == ["Central Files, 761.00", "_FRUS_, 1946, vol. VI, doc. 474, note 39.",
+                                              "Central Files, 861.00", "_FRUS_, 1946, vol. VI, doc. 474, note 39.",
+                                              "_FRUS_, 1946, vol. VI, doc. 475, note 44."], "\(resolved.rows.map(\.text))")
+        #expect(resolved.rows.map(\.secondaryText) == [nil, "761.00/2–1146", nil, "861.00/2–1246", "861.00/2–1246"])
+        #expect(resolved.coverageLine == CollectionGeneratedBlocks.archivalFilesCitedLine)
     }
 }

@@ -74,4 +74,17 @@ extension ArchivalIndexes {
                         volumeSources: VolumeSourcesIndexStore.shared,
                         claimants: LotClaimantsIndexStore.shared)
     }
+
+    /// ``bundled`` with the four files a collection's Sources & Archives block reads besides (L54): the two class label
+    /// tables, which say a central file's class in words, and the digitized ranges and roll scans, which give a
+    /// document's row its scan. Only a collection's resolve asks for them, so the Archives Visit packet and the graph,
+    /// which read ``bundled``, decode none of them.
+    static var bundledForCollections: ArchivalIndexes {
+        var indexes = bundled
+        indexes.decimalClassLabels = DecimalClassLabelStore.shared
+        indexes.subjectNumericLabels = SubjectNumericLabelStore.shared
+        indexes.digitizedRanges = DigitizedRangeIndexStore.shared
+        indexes.rollScans = RollScansIndexStore.shared
+        return indexes
+    }
 }

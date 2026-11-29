@@ -336,9 +336,10 @@ struct ChicagoCitationFormatterTests {
                 + "ed. James Graham Wilson (United States Government Publishing Office, 2021), doc. 1.")
     }
 
-    /// A volume whose title names no volume number is a book of its own, cited whole; every editor is named, the
-    /// seven of `frus1937v01` among them, since neither source the owner checked answers "et al." (decision 161).
-    @Test("A title with no volume number is cited whole; every editor is named")
+    /// A volume whose title names no volume number is a book of its own, cited whole. Until L54 every editor was named,
+    /// the seven of `frus1937v01` among them, since neither source the owner checked answered "et al." (decision 161);
+    /// the owner's answer of 2026-11-28, "et al. Is fine for four editors and up" (decision 258), names the first.
+    @Test("A title with no volume number is cited whole; seven editors are the first and et al.")
     func bookAndManyEditors() {
         let book = makeVolume(
             title: "Papers Relating to the Foreign Relations of the United States, Transmitted to Congress, With the Annual Message of the President, December 7, 1874",
@@ -357,8 +358,159 @@ struct ChicagoCitationFormatterTests {
             generalEditor: "Gustave A. Nuermberger", publicationDate: "1954")
         #expect(formatter.format(document: makeDocument(header: "", dateline: nil), volume: seven)
                 == "*Foreign Relations of the United States, Diplomatic Papers, 1937*, ed. Gustave A. Nuermberger, vol. 1, "
-                + "*General*, ed. Matilda F. Axton, Rogers P. Churchill, N. O. Sappington, John G. Reid, Francis C. "
-                + "Prescott, Louis E. Gates, and Shirley L. Phillips (Government Printing Office, 1954), doc. 1.")
+                + "*General*, ed. Matilda F. Axton et al. (Government Printing Office, 1954), doc. 1.")
+    }
+}
+
+// MARK: - A volume's entry (L54)
+
+/// A volume cited once, as a collection's Bibliography lists it (L54; the Collections design's A10): Chicago's and
+/// Turabian's bibliography entry, the *Chicago Manual of Style*'s answer on citing FRUS (faq0443, 18th edition; decision
+/// 161's desk check, the volume's entry), and History at State's citation with no document.
+struct VolumeEntryTests {
+
+    /// The FAQ's own volume, `frus1969-76v21`: the general editor first, inverted, then the series with its years, "Vol.
+    /// 21", the volume's title and its editors, and the publisher and year. From the general editor on it is the FAQ's
+    /// entry but for the publisher, which the app reads from the year (the FAQ's is the title page's), and the address,
+    /// which the caller adds.
+    @Test("The FAQ's volume: the general editor inverted, the series, Vol. 21, its title and editors, the publisher")
+    func faqVolume() {
+        let volume = makeVolume(
+            title: "Foreign Relations of the United States, 1969–1976, Volume XXI, Chile, 1969–1973",
+            editors: ["James McElveen", "James Siekmeier"], generalEditor: "Adam Howard", publicationDate: "2014",
+            publicationPlace: "Washington, D.C.")
+        #expect(ChicagoCitationFormatter().formatVolume(volume)
+                == "Howard, Adam, ed. *Foreign Relations of the United States, 1969–1976*. Vol. 21, *Chile, 1969–1973*, "
+                + "edited by James McElveen and James Siekmeier. Government Printing Office, 2014.")
+        #expect(TurabianCitationFormatter().formatVolume(volume)
+                == "Howard, Adam, ed. *Foreign Relations of the United States, 1969–1976*. Vol. 21, *Chile, 1969–1973*, "
+                + "edited by James McElveen and James Siekmeier. Washington, D.C.: Government Printing Office, 2014.")
+    }
+
+    /// History at State's volume is its citation of a document with no number, which ends after the publication facts.
+    @Test("History at State's volume is the citation with no document")
+    func historyAtStateVolume() throws {
+        let entry = try #require(testManifestEntries().first { $0.volumeId == "frus1946v06" })
+        let volume = FRUSVolumeMetadata(entry)
+        let formatter = HistoryAtStateCitationFormatter()
+        #expect(formatter.formatVolume(volume)
+                == "_Foreign Relations of the United States_, 1946, Eastern Europe, The Soviet Union, Volume VI, eds. "
+                + "Rogers P. Churchill and William Slany (Washington, D.C.: Government Printing Office, 1969).")
+        #expect(formatter.formatVolume(volume) == formatter.format(
+            document: FRUSDocumentMetadata(documentId: "d475", documentNumber: nil, header: "", dateline: nil),
+            volume: volume))
+    }
+
+    /// A title with no volume number is a book of its own, and its editors stand in a sentence of their own; a volume
+    /// with no general editor begins at its title; every editor is named, the seven of `frus1937v01` among them.
+    @Test("A book and its editors' sentence; no general editor; seven editors, each named")
+    func booksAndEditors() {
+        let book = makeVolume(
+            title: "Papers Relating to the Foreign Relations of the United States, Transmitted to Congress, With the Annual Message of the President, December 7, 1874",
+            editors: [], publicationDate: "1874")
+        #expect(ChicagoCitationFormatter().formatVolume(book)
+                == "*Papers Relating to the Foreign Relations of the United States, Transmitted to Congress, With the "
+                + "Annual Message of the President, December 7, 1874*. Government Printing Office, 1874.")
+        let edited = makeVolume(title: "Foreign Relations of the United States, 1894, Appendix I",
+                                editors: ["One Editor"], publicationDate: "1895")
+        #expect(ChicagoCitationFormatter().formatVolume(edited)
+                == "*Foreign Relations of the United States, 1894, Appendix I*. Edited by One Editor. Government Printing "
+                + "Office, 1895.")
+        let seven = makeVolume(
+            title: "Foreign Relations of the United States, Diplomatic Papers, 1937, General, Volume I",
+            editors: ["Matilda F. Axton", "Rogers P. Churchill", "N. O. Sappington", "John G. Reid",
+                      "Francis C. Prescott", "Louis E. Gates", "Shirley L. Phillips"],
+            generalEditor: "Gustave A. Nuermberger", publicationDate: "1954")
+        #expect(ChicagoCitationFormatter().formatVolume(seven)
+                == "Nuermberger, Gustave A., ed. *Foreign Relations of the United States, Diplomatic Papers, 1937*. Vol. 1, "
+                + "*General*, edited by Matilda F. Axton, Rogers P. Churchill, N. O. Sappington, John G. Reid, Francis C. "
+                + "Prescott, Louis E. Gates, and Shirley L. Phillips. Government Printing Office, 1954.")
+    }
+
+    /// The general editor is inverted at the last name, a suffix kept after the given names; a name the manifest already
+    /// writes inverted, as it does once (`Glennon, John P.`), is left as it is.
+    @Test("The general editor inverted", arguments: [
+        ("S. Everett Gleason", "Gleason, S. Everett"), ("J.S. Beddie", "Beddie, J.S."),
+        ("Glennon, John P.", "Glennon, John P."), ("John Doe Jr.", "Doe, John, Jr."), ("Aandahl", "Aandahl"),
+    ])
+    func invertedGeneralEditor(name: String, inverted: String) {
+        #expect(FRUSVolumeEntry.invertedName(name) == inverted)
+    }
+
+    /// Every volume of the manifest has an entry in each style, which ends in one period and opens its italics as often
+    /// as it closes them.
+    @Test("Every manifest volume has an entry in each style, one period at its end, its italics balanced",
+          arguments: CitationStyle.allCases)
+    func everyVolume(style: CitationStyle) throws {
+        let formatter = style.makeFormatter()
+        for entry in try testManifestEntries() {
+            let text = formatter.formatVolume(FRUSVolumeMetadata(entry))
+            #expect(text.hasSuffix(".") && !text.hasSuffix(".."), "\(entry.volumeId): \(text)")
+            #expect(text.filter { $0 == "*" }.count % 2 == 0 && text.filter { $0 == "_" }.count % 2 == 0,
+                    "\(entry.volumeId): \(text)")
+        }
+    }
+}
+
+// MARK: - A note's editors (L54)
+
+/// A note's editors, as the owner answered on 2026-11-28: "et al. Is fine for four editors and up". From four editors a
+/// Chicago or Turabian note names the first and "et al.", as CMOS shortens a note's long list of authors; with three or
+/// fewer it names every one. A bibliography's entry keeps every name, and History at State, BibTeX, RIS and Zotero
+/// every editor.
+struct NoteEditorsTests {
+
+    /// `frus1937v01`'s seven editors and one of four, each volume's note in Chicago and Turabian.
+    @Test("From four editors, a Chicago or Turabian note names the first and et al.")
+    func fourAndUp() {
+        let seven = makeVolume(
+            title: "Foreign Relations of the United States, Diplomatic Papers, 1937, General, Volume I",
+            editors: ["Matilda F. Axton", "Rogers P. Churchill", "N. O. Sappington", "John G. Reid",
+                      "Francis C. Prescott", "Louis E. Gates", "Shirley L. Phillips"],
+            generalEditor: "Gustave A. Nuermberger", publicationDate: "1954", publicationPlace: "Washington, D.C.")
+        let document = makeDocument(header: "", dateline: nil)
+        #expect(ChicagoCitationFormatter().format(document: document, volume: seven)
+                == "*Foreign Relations of the United States, Diplomatic Papers, 1937*, ed. Gustave A. Nuermberger, vol. 1, "
+                + "*General*, ed. Matilda F. Axton et al. (Government Printing Office, 1954), doc. 1.")
+        #expect(TurabianCitationFormatter().format(document: document, volume: seven)
+                == "*Foreign Relations of the United States, Diplomatic Papers, 1937*, ed. Gustave A. Nuermberger, vol. 1, "
+                + "*General*, ed. Matilda F. Axton et al. (Washington, D.C.: Government Printing Office, 1954), doc. 1.")
+        let four = makeVolume(title: "Foreign Relations of the United States, 1946, Volume III",
+                              editors: ["One", "Two", "Three", "Four"], publicationDate: "1969")
+        #expect(ChicagoCitationFormatter().format(document: document, volume: four).contains("ed. One et al. ("))
+    }
+
+    /// Three editors are each named, as before; a bibliography's entry names all seven.
+    @Test("Three editors are each named, and a bibliography's entry names every editor")
+    func threeAndTheEntry() {
+        let three = makeVolume(title: "Foreign Relations of the United States, 1961–1963, Volume XI, Cuban Missile Crisis and Aftermath",
+                               editors: ["Edward C. Keefer", "Charles S. Sampson", "Louis J. Smith"], publicationDate: "1996")
+        #expect(ChicagoCitationFormatter().format(document: makeDocument(header: "", dateline: nil), volume: three)
+                .contains("ed. Edward C. Keefer, Charles S. Sampson, and Louis J. Smith ("))
+        let seven = makeVolume(
+            title: "Foreign Relations of the United States, Diplomatic Papers, 1937, General, Volume I",
+            editors: ["Matilda F. Axton", "Rogers P. Churchill", "N. O. Sappington", "John G. Reid",
+                      "Francis C. Prescott", "Louis E. Gates", "Shirley L. Phillips"], publicationDate: "1954")
+        #expect(ChicagoCitationFormatter().formatVolume(seven).contains("and Shirley L. Phillips."))
+    }
+
+    /// Over the manifest, the notes of the 97 volumes with four editors or more name their first and "et al.", 32 of
+    /// four, 17 of five, 13 of six and the 35 of seven to nine L43 counted; History at State names every editor of each.
+    @Test("97 of the manifest's 553 volumes have four editors or more, and only their notes shorten the list")
+    func overTheManifest() throws {
+        let entries = try testManifestEntries()
+        let document = makeDocument(header: "", dateline: nil)
+        let many = entries.filter { $0.editors.count >= 4 }
+        #expect(entries.count == 553 && many.count == 97)
+        for style in [CitationStyle.chicago, .turabian] {
+            let shortened = entries.filter {
+                style.makeFormatter().format(document: document, volume: FRUSVolumeMetadata($0)).contains(" et al. (")
+            }
+            #expect(shortened.map(\.volumeId) == many.map(\.volumeId), "\(style)")
+        }
+        #expect(!entries.contains {
+            HistoryAtStateCitationFormatter().format(document: document, volume: FRUSVolumeMetadata($0)).contains("et al.")
+        })
     }
 }
 
@@ -797,7 +949,9 @@ struct CitationStyleTests {
 struct CitationPunctuationTests {
 
     /// The volume #1392's type case sits beside — its editor list prints "Sanford, Jr., and",
-    /// so a citation from it contains ".," that no rule may touch.
+    /// so a citation from it contains ".," that no rule may touch. Since L54 a Chicago or Turabian note names the
+    /// first of its editors and "et al." (decision 258), whose period no rule may touch either; History at State
+    /// names them all.
     private static let volumeId = "frus1952-54v01p1"
 
     @Test("Every style ends in one period, and exactly that one comes off (#1392)",
@@ -819,7 +973,7 @@ struct CitationPunctuationTests {
                 """)
             #expect(stripped + "." == citation, "exactly one character, the period, comes off")
             #expect(!stripped.hasSuffix("."), "\(style) left a period behind: \(stripped)")
-            #expect(stripped.contains("Sanford, Jr., and"),
+            #expect(stripped.contains(style == .historyAtState ? "Sanford, Jr., and" : "David M. Baehler et al. ("),
                     "the editor list's own punctuation must survive — the rule touches the end only")
             checked += 1
         }
@@ -1196,18 +1350,21 @@ struct PrintedDocumentNumberExportTests {
         #expect(quoted[0].citation.hasSuffix("\(Self.publication), Document 373a."), "\(quoted[0].citation)")
         #expect(quoted[1].citation.hasSuffix("\(Self.publication), Document ETA–1."), "\(quoted[1].citation)")
 
-        // The bibliography block, in series order: 331 < 373 < 373a, number-less last.
+        // The bibliography block, in series order: 331 < 373 < 373a, number-less last. Since L54 the volume is cited
+        // once, its citation with no document, and each member follows by its printed number (the Collections design's
+        // A10), where each member was a full citation of its own.
         let blocks = items.compactMap { item -> CollectionGeneratedBlock? in
             if case .generated(let block) = item { return block }
             return nil
         }
         try #require(blocks.count == 1)
         let rows = blocks[0].rows.map(\.text)
-        try #require(rows.count == 4, "one bibliography row per member, got \(rows)")
-        #expect(rows[0].hasSuffix("Document 331."), "series order: \(rows)")
-        #expect(rows[1].hasSuffix("Document 373."), "series order: \(rows)")
-        #expect(rows[2].hasSuffix("Document 373a."), "373a sorts after 373: \(rows)")
-        #expect(rows[3].hasSuffix("\(Self.publication)."), "number-less last: \(rows)")
+        try #require(rows.count == 5, "the volume's entry and a row per member, got \(rows)")
+        #expect(rows[0].hasSuffix("\(Self.publication)."), "the volume, cited with no document: \(rows)")
+        #expect(rows[1] == "Document 331", "series order: \(rows)")
+        #expect(rows[2] == "Document 373", "series order: \(rows)")
+        #expect(rows[3] == "Document 373a", "373a sorts after 373: \(rows)")
+        #expect(rows[4] == "Unnumbered (d710a-1)", "number-less last: \(rows)")
     }
 
     /// The inspector's placeholder citation — the indexed path and the no-index fallback.
@@ -1287,6 +1444,12 @@ private struct NumberedBlockSource: CollectionGeneratedBlockDataSource {
     var tags: [CollectionGeneratedBlocks.TagRecord] = []
     /// `document_dates` rows, keyed `volumeId/documentId`.
     var dates: [String: DocumentDateMetadata] = [:]
+    /// The pages each document is printed on, keyed `volumeId/documentId` (L54), which the Bibliography prints.
+    var pages: [String: ClosedRange<Int>] = [:]
+
+    func printedPages(for documents: [(volumeId: String, documentId: String)]) async -> [String: ClosedRange<Int>] {
+        pages
+    }
 
     func citation(volumeId: String, documentId: String, printedNumber: String?) -> String {
         "\(volumeId)/\(documentId) n=\(printedNumber ?? "nil")"
@@ -1326,25 +1489,29 @@ struct GeneratedBlockNumberTests {
         ids.map { (volumeId: volume, documentId: $0) }
     }
 
-    @Test("The bibliography sorts 373 < 373a < 374 < ETA–1, number-less last, and hands each citation its number")
+    /// Since L54 the Bibliography cites the volume once and names each document under it by the number the store holds
+    /// (the Collections design's A10), where it handed each document's citation that number; `ETA–1` still shows the
+    /// block READ it, and the Potsdam document reads as #1493's unnumbered label.
+    @Test("The bibliography sorts 373 < 373a < 374 < ETA–1, number-less last, and names each document by its number")
     func bibliographyOrderAndNumbers() async {
         let block = await CollectionGeneratedBlocks.resolve(
             type: .bibliography, documents: Self.docs(["d374", "d710a-1", "eta_d1", "d373a", "d373"]),
             dataSource: NumberedBlockSource(numbers: Self.numbers))
         #expect(block.rows.map(\.text) == [
-            "v/d373 n=373", "v/d373a n=373a", "v/d374 n=374", "v/eta_d1 n=ETA–1",
-            "v/d710a-1 n=\(CitableDocumentNumberTests.potsdamN)",
+            "v", "Document 373", "Document 373a", "Document 374", "Document ETA–1", "Unnumbered (d710a-1)",
         ])
     }
 
     /// Two documents printing the same number sort by id — the tie-break the comparison needs to
     /// be a strict order (no two ids in one shipped volume share an `@n`, so this is a guard).
+    /// The two rows read alike by number since L54, so each document's page tells them apart.
     @Test("Two documents printing one number sort by id")
     func equalNumbersSortById() async {
+        var source = NumberedBlockSource(numbers: ["v/d331": "331", "v/appA": "331"])
+        source.pages = ["v/appA": 1...1, "v/d331": 2...2]
         let block = await CollectionGeneratedBlocks.resolve(
-            type: .bibliography, documents: Self.docs(["d331", "appA"]),
-            dataSource: NumberedBlockSource(numbers: ["v/d331": "331", "v/appA": "331"]))
-        #expect(block.rows.map(\.text) == ["v/appA n=331", "v/d331 n=331"])
+            type: .bibliography, documents: Self.docs(["d331", "appA"]), dataSource: source)
+        #expect(block.rows.map(\.text) == ["v", "Document 331, p. 1", "Document 331, p. 2"])
     }
 
     @Test("The chronology's undated rows hand each citation its number")

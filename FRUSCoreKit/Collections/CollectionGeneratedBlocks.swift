@@ -34,6 +34,13 @@ import SourceNoteKit
 ///   1.4 — L51: ``citedReferences(for:)``, ``citations(ofDocumentsOutside:)`` and ``shortVolumeCitation(volumeId:)``,
 ///          what *Documents Cited, Not Included* reads, each with a default, so the Archives Visit packet's source and its
 ///          stubs compile unchanged and list nothing
+///   1.5 — L52: ``linkedTerms(for:)`` and ``printedParts(for:)``, what *Abbreviations & Terms* reads, each with a default,
+///          so the packet's source and the stubs compile unchanged and list no term; a person mention carries the
+///          editors' id (`PersonMention.ref`), which the Persons Index's rows are found by on the web page (decision 202)
+///   1.6 — L54: what the three changed blocks read, each with a default, so the packet's source and every stub compile
+///          unchanged and print what they printed before but for the grouping (the third review's J35): the
+///          Bibliography's ``citationStyle``, ``volumeCitation(volumeId:)`` and ``printedPages(for:)``; Sources &
+///          Archives' ``archivalIndexes``, for a class in words and a scan; the Chronology's ``administrations``
 @MainActor
 public protocol CollectionGeneratedBlockDataSource {
 
@@ -112,8 +119,47 @@ public protocol CollectionGeneratedBlockDataSource {
     func citations(ofDocumentsOutside documents: [(volumeId: String, documentId: String)]) async -> [String: String]
 
     /// A volume's short form (L49's `FRUSShortCitation.volume(in:)`), "_FRUS_, 1943, vol. III", in the collection's
-    /// style: what *Documents Cited, Not Included* names a page by (L51). The default is the volume's id.
+    /// style: what *Documents Cited, Not Included* names a page by (L51), and *Abbreviations & Terms* a definition's
+    /// volume by where the collection spans volumes (L52). The default is the volume's id.
     func shortVolumeCitation(volumeId: String) -> String
+
+    /// The terms of their volumes' lists that the documents link (L52; decisions 172 and 189), each with the volume's
+    /// definition and the parts of its document that link it (decision 188): index version 76's `term_mentions`, read
+    /// as the Persons Index reads the people's, which *Abbreviations & Terms* lists. The default is none.
+    func linkedTerms(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.TermMention]
+
+    /// The parts of each document the collection prints (L52; decision 188), keyed `"volumeId/documentId"`: its text,
+    /// heading, footnotes and source note as its settings resolve them (`CollectionContentAssembly.printedParts`), which
+    /// *Abbreviations & Terms* keeps a term by. A document the answer leaves out prints every part but the `@ana` lists
+    /// (``TermMentionParts/printedInFull``), as *Full text with everything* does; the default answers none.
+    func printedParts(for documents: [(volumeId: String, documentId: String)]) -> [String: TermMentionParts]
+
+    /// The collection's citation style (L54), in whose words the Bibliography names a document under its volume's entry:
+    /// "Document 475" in History at State, "doc. 475" in Chicago and Turabian, as each style's citation names it. The
+    /// default is History at State, 1.0's.
+    var citationStyle: CitationStyle { get }
+
+    /// A volume cited once, in the collection's style (L54; `CitationFormatter.formatVolume(_:)`), its italics as the
+    /// exporters read them: the Bibliography's entry, which its documents are listed under. `nil` where the catalogue
+    /// does not know the volume, and then the entry is the volume's short form (``shortVolumeCitation(volumeId:)``). The
+    /// default is `nil`.
+    func volumeCitation(volumeId: String) -> String?
+
+    /// The pages each document is printed on (L54; `PageRangeStore.printedPages(forDocuments:inVolume:)`), keyed
+    /// `"volumeId/documentId"`, which the Bibliography prints after each document's number. A document the index cannot
+    /// place on a page is absent; the default places none.
+    func printedPages(for documents: [(volumeId: String, documentId: String)]) async -> [String: ClosedRange<Int>]
+
+    /// The bundled indexes the host loaded (L54): Sources & Archives reads a central file's class in words from its two
+    /// label tables and a document's scan from the Numerical File's rolls and the digitized ranges. The default holds
+    /// none, which reads no class and finds no scan.
+    var archivalIndexes: ArchivalIndexes { get }
+
+    /// The presidential administrations, each with its term (L54; `administration-profiles-index.json`), which the
+    /// Chronology heads its documents by where they fall under more than one. The default is none, which prints no
+    /// heading.
+    var administrations: [AdministrationProfile] { get }
 }
 
 extension CollectionGeneratedBlockDataSource {
@@ -137,6 +183,15 @@ extension CollectionGeneratedBlockDataSource {
     /// The volume's id (L51), for a data source that makes no short form.
     public func shortVolumeCitation(volumeId: String) -> String { volumeId }
 
+    /// No terms (L52), for a data source that resolves no block, the Archives Visit packet's, and a test's.
+    public func linkedTerms(for documents: [(volumeId: String, documentId: String)]) async
+        -> [CollectionGeneratedBlocks.TermMention] { [] }
+
+    /// No document's settings (L52): every document prints every part but the `@ana` lists.
+    public func printedParts(for documents: [(volumeId: String, documentId: String)]) -> [String: TermMentionParts] {
+        [:]
+    }
+
     /// The full citation (L49), for a data source that makes no short form: the Archives Visit packet's, which resolves
     /// no Chronology, and a test's.
     public func shortCitation(volumeId: String, documentId: String, printedNumber: String?) -> String {
@@ -146,6 +201,22 @@ extension CollectionGeneratedBlockDataSource {
     /// No annotations file (L50), for a data source that resolves no block, the Archives Visit packet's, and a test's:
     /// no block prints the line of coverage.
     public var volumeAnnotations: VolumeAnnotationsIndex? { nil }
+
+    /// History at State (L54), the style 1.0 printed every block in.
+    public var citationStyle: CitationStyle { .historyAtState }
+
+    /// No volume's entry (L54): the Bibliography names each volume by its short form.
+    public func volumeCitation(volumeId: String) -> String? { nil }
+
+    /// No pages (L54): the Bibliography names each document by its number alone.
+    public func printedPages(for documents: [(volumeId: String, documentId: String)]) async
+        -> [String: ClosedRange<Int>] { [:] }
+
+    /// No indexes (L54): no class is read in words and no scan is found.
+    public var archivalIndexes: ArchivalIndexes { ArchivalIndexes() }
+
+    /// No administrations (L54): the Chronology prints no heading.
+    public var administrations: [AdministrationProfile] { [] }
 }
 
 // MARK: - CollectionGeneratedBlocks
@@ -159,15 +230,16 @@ extension CollectionGeneratedBlockDataSource {
 /// generates content).
 ///
 /// ## Per-block data paths (all read-only, all already-indexed data)
-/// - **Bibliography** — the same citation path document items use, deduplicated by
-///   `(volumeId, documentId)` and sorted by volume then document number (series order —
-///   FRUS citations have no author-first form, so alphabetical-by-author doesn't apply).
+/// - **Bibliography** — each volume cited once in the collection's style (`volumeCitation`, L54), its documents
+///   beneath by number and the pages each is printed on, deduplicated by `(volumeId, documentId)` and sorted by
+///   volume then document number (series order — FRUS citations have no author-first form, so alphabetical-by-author
+///   doesn't apply).
 /// - **Chronology** — `document_dates` metadata, formatted at its true precision
 ///   (year/month/day); date order, membership order breaking ties; undated documents in
-///   a trailing "Undated" group.
+///   a trailing "Undated" group; a heading for each president where the documents fall under more than one (L54).
 /// - **Sources & Archives** — `document_sources` structured rows grouped by archival
-///   collection, enriched with the bundled NARA Catalog resolutions (lot file first,
-///   else record group); referencing documents listed beneath at indent 1.
+///   collection, a central file by its class (L54), enriched with the bundled NARA Catalog resolutions (lot file
+///   first, else record group); referencing documents listed beneath at indent 1, with a scan where there is one.
 /// - **Persons Index** — `person_mentions` joined through the materialised People-browser
 ///   rollup (`person_rollup`); clustering is NEVER reimplemented here. Threshold: a
 ///   person appears when mentioned in ≥ 2 of the collection's documents if the
@@ -178,6 +250,13 @@ extension CollectionGeneratedBlockDataSource {
 /// - **Documents Cited, Not Included** (L51) — the documents' references as the index resolved them
 ///   (`cross_references`, with index version 76's page and resolution), less what the collection holds; a page the
 ///   index could not settle to one document is named as the page the editors cited (decision 190).
+/// - **Abbreviations & Terms** (L52) — the terms the documents link (`term_mentions`, index version 76), each kept
+///   where a part of its document that links it prints (decision 188), one row for each volume's entry and spelling,
+///   with the volume's definition; its line says what it leaves out.
+/// - **Archival Files Cited** (L53) — the archival files the documents' footnotes name (`external_citations`, read
+///   through the Archives Visit packet's refinement of the data source, `TripPacketReferenceDataSource`), grouped by
+///   file, each note under its file with the editors' words; its line says which kinds of file the footnote grammar
+///   reads, for which years (decisions 191 and 196).
 ///
 /// Rows are **never serialized** (not into `.fruscollection` files, not into SwiftData):
 /// only the block TYPE persists, and every device re-resolves rows against its own data.
@@ -220,6 +299,16 @@ extension CollectionGeneratedBlockDataSource {
 ///          what the collection's volumes give them, and where none gives anything the line is the block's only line
 ///   1.10 — L51: *Documents Cited, Not Included* (the design's A4), with its line of coverage, the references to
 ///          documents the volumes give it
+///   1.11 — L52: *Abbreviations & Terms* (the design's A2), whose line says too what it leaves out of what the documents
+///          link (DATA-7); its rows and the Persons Index's carry what leads to them on the web page
+///          (`CollectionGeneratedRow.linkTargets`; decisions 174 and 202)
+///   1.12 — L53: *Archival Files Cited* (the design's A3), read from `external_citations` through the packet's refinement
+///          of the data source (`TripPacketReferenceDataSource`, J35), so no requirement is added here and every other
+///          source lists nothing; its line, which says what the footnote grammar reads, prints whatever it lists
+///   1.13 — L54: three of 1.0's blocks print differently, with no switch (decision 171): Sources & Archives groups a
+///          central file by its class and classification, with the class in words and a document's scan (A8); the
+///          Bibliography cites each volume once, its documents and their pages beneath (A10); the Chronology heads each
+///          president's documents where there is more than one, with a heading for a day of change and a line (A11)
 public enum CollectionGeneratedBlocks {
 
     /// Resolves one generated block from the collection's resolved document membership.
@@ -250,12 +339,19 @@ public enum CollectionGeneratedBlocks {
         let rows: [CollectionGeneratedRow]
         // The volumes the rows list something of (L50): each gives the block its layer, whatever the file says.
         var listedFrom: Set<String> = []
+        // What the block leaves out of what the documents give it (L52): *Abbreviations & Terms*' terms the collection
+        // does not print, which its line says after the line of coverage.
+        var leftOut: TermsLeftOut?
+        // Whether the Chronology heads its documents by administration (L54), which its line then says how.
+        var headsByAdministration = false
         switch type {
         case .bibliography:
-            rows = bibliographyRows(documents: documents, numbers: numbers, dataSource: dataSource)
+            rows = await bibliographyRows(documents: documents, numbers: numbers, dataSource: dataSource)
         case .chronology:
-            rows = await chronologyRows(documents: documents, numbers: numbers,
-                                        dataSource: dataSource, locale: locale)
+            let chronology = await chronologyRows(documents: documents, numbers: numbers,
+                                                  dataSource: dataSource, locale: locale)
+            rows = chronology.rows
+            headsByAdministration = chronology.headsByAdministration
         case .archivalSources:
             let listing = await archivalSourceRows(documents: documents, numbers: numbers,
                                                    dataSource: dataSource)
@@ -274,6 +370,13 @@ public enum CollectionGeneratedBlocks {
                                                    dataSource: dataSource)
             rows = listing.rows
             listedFrom = listing.volumes
+        case .abbreviations:
+            let listing = await abbreviationsRows(documents: documents, numbers: numbers, dataSource: dataSource)
+            rows = listing.rows
+            listedFrom = listing.volumes
+            leftOut = listing.leftOut
+        case .archivalFilesCited:
+            rows = await archivalFilesCitedRows(documents: documents, numbers: numbers, dataSource: dataSource)
         case .noteOnTheText:
             // Not a list of the documents (the third review's J18): the assembly writes the Note from the resolved
             // entries (`CollectionNoteOnTheText`) and never asks the seam for it. Asked here, with the membership
@@ -284,13 +387,21 @@ public enum CollectionGeneratedBlocks {
             CollectionBlockCoverage(layer: $0, volumeIds: documents.map(\.volumeId),
                                     index: dataSource.volumeAnnotations, listedFrom: listedFrom)
         }
-        // Where no volume gives the block anything, its line says so and why, in the place of "Nothing to list".
-        let standsForTheEmptyRow = rows.isEmpty && coverage?.givesNothing == true
+        // What the block leaves out, after what the volumes give it (L52): one paragraph, as the line has always printed.
+        let omission = leftOut?.line(locale: locale)
+        // What the block lists, said on every page that prints it (L53): *Archival Files Cited*'s kinds of file by years;
+        // and how the Chronology's headings fall, wherever it prints one (L54).
+        let statement = type == .archivalFilesCited ? archivalFilesCitedLine
+            : (headsByAdministration ? chronologyByAdministrationLine : nil)
+        let line = [coverage?.line(locale: locale), omission, statement].compactMap { $0 }.joined(separator: " ")
+        // Where no volume gives the block anything, or it leaves out all it was given, its line says so and why, in the
+        // place of "Nothing to list".
+        let standsForTheEmptyRow = rows.isEmpty && (coverage?.givesNothing == true || omission != nil)
         return CollectionGeneratedBlock(
             type: type,
             title: type.displayName,
             rows: rows.isEmpty && !standsForTheEmptyRow ? [CollectionGeneratedRow(text: emptyRowText)] : rows,
-            coverageLine: coverage?.line(locale: locale))
+            coverageLine: line.isEmpty ? nil : line)
     }
 
     /// The "nothing to list" row every block falls back to — a block never renders as
@@ -324,11 +435,15 @@ public enum CollectionGeneratedBlocks {
         /// `DocumentArchivalSource.citationEra`. Carried so the trip packet can reach
         /// `SourceProvenanceCategory` without a second classifier (#830 T-2).
         public let citationEra: String?
+        /// The central file's class the index stored for the note (`document_sources.decimal_class`, L54): `861.00`,
+        /// `POL 27 VIET S`. Sources & Archives groups a central file by it. `nil` where the index read none, or the
+        /// source does not say.
+        public let decimalClass: String?
 
         /// Creates a source record.
         public init(volumeId: String, documentId: String, repository: String?,
              recordGroup: String?, lotFile: String?, seriesName: String?, rawText: String,
-             citationEra: String? = nil) {
+             citationEra: String? = nil, decimalClass: String? = nil) {
             self.volumeId = volumeId
             self.documentId = documentId
             self.repository = repository
@@ -337,6 +452,35 @@ public enum CollectionGeneratedBlocks {
             self.seriesName = seriesName
             self.rawText = rawText
             self.citationEra = citationEra
+            self.decimalClass = decimalClass
+        }
+    }
+
+    /// A scan of what a document was printed from (L54): the link a document's row in Sources & Archives carries, and the
+    /// caveat Source Explorer gives its route (the third review's J47), since a scan is a file's and never a document's.
+    public struct ArchivalScan: Sendable, Equatable {
+        /// What was scanned.
+        public enum Route: Sendable, Equatable {
+            /// A roll of the Numerical File of 1906–1910, which holds the case.
+            case numericalFileRoll
+            /// A digitized range of the decimal file, which the document's serial falls in.
+            case decimalRange
+        }
+
+        /// What was scanned.
+        public let route: Route
+        /// The scan: the roll's or the range's PDF where it publishes one, else its catalog record, which holds the
+        /// viewer.
+        public let urlString: String
+        /// How many scans hold the file: a case split across rolls, or ranges laid over one another, of which the
+        /// link is the first roll, or the narrowest range.
+        public let count: Int
+
+        /// Creates a scan.
+        public init(route: Route, urlString: String, count: Int) {
+            self.route = route
+            self.urlString = urlString
+            self.count = count
         }
     }
 
@@ -355,7 +499,8 @@ public enum CollectionGeneratedBlocks {
         }
     }
 
-    /// One person identity × mentioning document pair from the People-browser rollup.
+    /// One person identity × mentioning document pair from the People-browser rollup, with the editors' id the document
+    /// names the person by, where the source reads it (L52), which the person's row is found by on the web page.
     public struct PersonMention: Sendable {
         /// Stable identity key (the rollup id, stringified) — mentions with the same
         /// key are the same person.
@@ -370,16 +515,49 @@ public enum CollectionGeneratedBlocks {
         public let volumeId: String
         /// The mentioning document's id.
         public let documentId: String
+        /// The editors' id of the person in the document's volume (`person_mentions.person_ref`), bare, or `nil` where
+        /// the source does not read it (L52): a link to that id in the document's text leads to the person's row.
+        public let ref: String?
 
         /// Creates a person-mention record.
         public init(identityKey: String, name: String, description: String?, role: String?,
-             volumeId: String, documentId: String) {
+             volumeId: String, documentId: String, ref: String? = nil) {
             self.identityKey = identityKey
             self.name = name
             self.description = description
             self.role = role
             self.volumeId = volumeId
             self.documentId = documentId
+            self.ref = ref
+        }
+    }
+
+    /// One term a document links (L52; decisions 172, 188 and 189): its volume's entry, by the editors' id, with the
+    /// volume's word and definition, and the parts of the document that link it, OR'd over the document. An entry that
+    /// lists two spellings is two entries, each its own id and word.
+    public struct TermMention: Sendable {
+        /// The document's volume, whose list the entry is in.
+        public let volumeId: String
+        /// The document's id.
+        public let documentId: String
+        /// The entry's id in the volume's list, bare: `t_Dept1`.
+        public let ref: String
+        /// The term as the list prints it: `Dept`.
+        public let term: String
+        /// The list's definition: "Department (usually the Department of State)"; `nil` where it gives none.
+        public let definition: String?
+        /// The parts of the document that link it.
+        public let parts: TermMentionParts
+
+        /// Creates a term-mention record.
+        public init(volumeId: String, documentId: String, ref: String, term: String, definition: String?,
+                    parts: TermMentionParts) {
+            self.volumeId = volumeId
+            self.documentId = documentId
+            self.ref = ref
+            self.term = term
+            self.definition = definition
+            self.parts = parts
         }
     }
 
@@ -409,12 +587,19 @@ public enum CollectionGeneratedBlocks {
     /// The number is the printed one (`CitableDocumentNumber`), compared the way Finder
     /// compares names, so `373a` sorts between `373` and `374` (#1406 — it used to sort after
     /// every numbered document, because only `d` + an integer had a number at all).
+    ///
+    /// **By volume** (L54; the Collections design's A10): each volume is cited once, its entry in the collection's style
+    /// (`volumeCitation(volumeId:)`, the bibliography's entry of decision 161's desk check), linked to its page on
+    /// history.state.gov, and its documents follow at indent 1, each by its number in the style's words and the pages
+    /// it is printed on: "doc. 475, pp. 696–709" (``bibliographyDocumentLine(_:numbers:pages:style:)``). Until L54 each
+    /// document was a full citation of its own, so the eight telegrams of Run 1 were eight entries of some 200
+    /// characters that differed in their last number.
     @MainActor
     private static func bibliographyRows(
         documents: [(volumeId: String, documentId: String)],
         numbers: [String: String],
         dataSource: some CollectionGeneratedBlockDataSource
-    ) -> [CollectionGeneratedRow] {
+    ) async -> [CollectionGeneratedRow] {
         // Defensive dedupe (membership arrives deduplicated, but the block's contract
         // is "each document cited once" regardless of caller).
         var seen = Set<String>()
@@ -434,11 +619,54 @@ public enum CollectionGeneratedBlocks {
                 return a.documentId.localizedStandardCompare(b.documentId) == .orderedAscending
             }
         }
-        return sorted.map {
-            CollectionGeneratedRow(text: dataSource.citation(
-                volumeId: $0.volumeId, documentId: $0.documentId,
-                printedNumber: numbers[documentKey($0)]))
+        let pages = await dataSource.printedPages(for: sorted)
+        let style = dataSource.citationStyle
+        var rows: [CollectionGeneratedRow] = []
+        var volume: String?
+        for document in sorted {
+            if document.volumeId != volume {
+                volume = document.volumeId
+                // A volume the catalogue knows is cited in full and linked; another by its short form, unlinked.
+                if let entry = dataSource.volumeCitation(volumeId: document.volumeId) {
+                    rows.append(CollectionGeneratedRow(
+                        text: entry, url: FRUSCanonicalURL.volumeURL(volumeId: document.volumeId)?.absoluteString))
+                } else {
+                    rows.append(CollectionGeneratedRow(text: dataSource.shortVolumeCitation(volumeId: document.volumeId)))
+                }
+            }
+            rows.append(CollectionGeneratedRow(
+                text: bibliographyDocumentLine(document, numbers: numbers, pages: pages[documentKey(document)],
+                                               style: style),
+                indentLevel: 1))
         }
+        return rows
+    }
+
+    /// A document under its volume's entry in the Bibliography (L54): its number in the words of the style's citation,
+    /// "Document 475" in History at State and "doc. 475" in Chicago and Turabian, and the pages it is printed on, "p.
+    /// 689" or "pp. 696–709", where the index places it. A document the volume prints without a number is "Unnumbered
+    /// (d710a-1)" (#1493), and one whose number this device has not read is named by its id in the number's place, as
+    /// every block's list names it ("Document eta_d1").
+    static func bibliographyDocumentLine(_ document: (volumeId: String, documentId: String), numbers: [String: String],
+                                         pages: ClosedRange<Int>?, style: CitationStyle) -> String {
+        let token = referenceToken(document, multiVolume: false, numbers: numbers)
+        let name: String
+        if !token.isNumber {
+            name = token.text
+        } else {
+            switch style {
+            case .historyAtState:
+                name = String(localized: "collection.generated.documentRef", defaultValue: "Document \(token.text)")
+            case .chicago, .turabian:
+                name = String(localized: "collection.generated.bibliography.doc", defaultValue: "doc. \(token.text)")
+            }
+        }
+        guard let pages else { return name }
+        let printedOn = pages.lowerBound == pages.upperBound
+            ? String(localized: "collection.generated.bibliography.page", defaultValue: "p. \(String(pages.lowerBound))")
+            : String(localized: "collection.generated.bibliography.pages",
+                     defaultValue: "pp. \(String(pages.lowerBound))–\(String(pages.upperBound))")
+        return "\(name), \(printedOn)"
     }
 
     // MARK: - Chronology
@@ -448,13 +676,18 @@ public enum CollectionGeneratedBlocks {
     /// `shortCitation(volumeId:documentId:printedNumber:)`), since the collection prints the document in full;
     /// undated documents follow in a trailing "Undated" group (a heading row with the
     /// documents indented beneath it).
+    ///
+    /// **By administration** (L54; the Collections design's A11): where the dated documents fall under more than one
+    /// president, a heading opens each president's documents, "Harry S. Truman, 1945–1953", and they follow at indent
+    /// 1, as the undated do; a collection under one president prints as it did (``AdministrationHeading``). With the
+    /// rows, whether it printed a heading, which the block's line then explains (``chronologyByAdministrationLine``).
     @MainActor
     private static func chronologyRows(
         documents: [(volumeId: String, documentId: String)],
         numbers: [String: String],
         dataSource: some CollectionGeneratedBlockDataSource,
         locale: Locale
-    ) async -> [CollectionGeneratedRow] {
+    ) async -> (rows: [CollectionGeneratedRow], headsByAdministration: Bool) {
         let metadata = await dataSource.dateMetadata(for: documents)
 
         var dated: [(index: Int, doc: (volumeId: String, documentId: String),
@@ -472,12 +705,24 @@ public enum CollectionGeneratedBlocks {
             ($0.meta.dateISO, $0.index) < ($1.meta.dateISO, $1.index)
         }
 
-        var rows: [CollectionGeneratedRow] = dated.map { item in
-            CollectionGeneratedRow(
+        // The heading each dated document falls under, by its first day; a heading opens each run of them only where
+        // there is more than one (L54).
+        let terms = dataSource.administrations.sorted { $0.start < $1.start }
+        let headings = dated.map { AdministrationHeading(day: String($0.meta.dateISO.prefix(10)), terms: terms) }
+        let headsByAdministration = Set(headings.compactMap { $0 }).count > 1
+        var rows: [CollectionGeneratedRow] = []
+        var current: AdministrationHeading?
+        for (item, heading) in zip(dated, headings) {
+            if headsByAdministration, let heading, heading != current {
+                rows.append(CollectionGeneratedRow(text: heading.text(terms: terms, locale: locale)))
+                current = heading
+            }
+            rows.append(CollectionGeneratedRow(
                 text: dateLabel(for: item.meta, locale: locale),
                 secondaryText: dataSource.shortCitation(volumeId: item.doc.volumeId,
                                                         documentId: item.doc.documentId,
-                                                        printedNumber: numbers[documentKey(item.doc)]))
+                                                        printedNumber: numbers[documentKey(item.doc)]),
+                indentLevel: headsByAdministration ? 1 : 0))
         }
         if !undated.isEmpty {
             rows.append(CollectionGeneratedRow(
@@ -490,7 +735,80 @@ public enum CollectionGeneratedBlocks {
                                        indentLevel: 1)
             })
         }
-        return rows
+        return (rows, headsByAdministration)
+    }
+
+    /// The heading a dated document falls under in the Chronology (L54; the Collections design's A11), by the first day
+    /// of its date: a president's term, the day the presidency changed, or the days before the first term the app holds.
+    ///
+    /// ## The rule at a change (the third review's J48)
+    /// A term runs from its first day to the day the next begins, and the app's administrations give that day to both:
+    /// `administration-profiles-index.json` ends each term on the day the next starts, and counts a range in every term it
+    /// touches. On such a day the presidency changed at an hour the dates do not hold, after a death (12 April 1945,
+    /// Roosevelt's, in the afternoon), a resignation (9 August 1974, at noon) or an inauguration (20 January, at noon):
+    /// `frus1945v05` d174, the Secretary of State's telegram of 2 p.m. on 12 April 1945, was sent under Roosevelt, and
+    /// Truman wrote that evening. So a document dated on that day is listed under a heading of the day's own, between the
+    /// two presidents', which names both and claims neither. Measured over a full index at version 76 (2026-11-28), 245
+    /// of its 319,676 dated documents begin on such a day: 123 on 15 April 1865, 26 on 12 April 1945, 19 on 14 September
+    /// 1901, 17 on 9 August 1974. `administrations.json`, from which that file is generated, reads its terms half-open
+    /// and gives a day of change to the successor, as the Administration Profiles dashboard counts a document dated
+    /// then; d174 shows why a list of documents cannot.
+    ///
+    /// **A range, or a date known only to its month or year, falls under its first day** (the padded start the index
+    /// stores), and the block's line says so: 3,774 ranges run across a change. **A day before the first term** the app
+    /// holds, Lincoln's of 4 March 1861, falls under a heading of those days: 507 documents are dated before it, from 1620
+    /// on.
+    enum AdministrationHeading: Hashable {
+        /// Before the first term.
+        case before
+        /// The term at this index of the sorted terms.
+        case term(Int)
+        /// The day the presidency passed from the term at the index before this one to the term at this one.
+        case change(day: String, to: Int)
+
+        /// The heading `day` (`yyyy-MM-dd`) falls under among `terms`, sorted by their first day; `nil` where there are
+        /// no terms.
+        init?(day: String, terms: [AdministrationProfile]) {
+            guard let first = terms.first else { return nil }
+            guard day >= first.start else { self = .before; return }
+            // The last term to begin on or before the day.
+            let index = terms.lastIndex { $0.start <= day } ?? 0
+            if index > 0, terms[index].start == day, terms[index - 1].end == day {
+                self = .change(day: day, to: index)
+            } else {
+                self = .term(index)
+            }
+        }
+
+        /// The heading's text: "Harry S. Truman, 1945–1953"; "April 12, 1945: from Franklin D. Roosevelt to Harry S.
+        /// Truman"; "Before March 4, 1861".
+        func text(terms: [AdministrationProfile], locale: Locale) -> String {
+            switch self {
+            case .before:
+                let day = CollectionGeneratedBlocks.dateLabel(iso: terms.first?.start ?? "", precision: .day, locale: locale)
+                return String(localized: "collection.generated.chronology.before",
+                              defaultValue: "Before \(day)")
+            case .term(let index):
+                // "1945–1953"; Garfield's "1881", a term of one year; the sitting president's "2025–".
+                let term = terms[index]
+                let start = String(term.start.prefix(4))
+                let end = term.end.map { String($0.prefix(4)) }
+                let years = end == start ? start : start + "–" + (end ?? "")
+                return String(localized: "collection.generated.chronology.administration",
+                              defaultValue: "\(term.president), \(years)")
+            case .change(let day, let index):
+                let date = CollectionGeneratedBlocks.dateLabel(iso: day, precision: .day, locale: locale)
+                return String(localized: "collection.generated.chronology.change",
+                              defaultValue: "\(date): from \(terms[index - 1].president) to \(terms[index].president)")
+            }
+        }
+    }
+
+    /// The Chronology's line where it heads its documents by administration (L54; the third review's J48): how the
+    /// headings fall, by date, and where a day of change goes. The owner reviews it in `Docs/EditableContent/`.
+    static var chronologyByAdministrationLine: String {
+        String(localized: "collection.generated.chronology.line",
+               defaultValue: "A heading opens each president’s documents. A document is listed by the first day of its date: under the president in office that day, or, where the presidency changed that day, under a heading of the day between the two.")
     }
 
     /// Formats a date at its true stored precision — "1969", "February 1969", or the
@@ -534,6 +852,30 @@ public enum CollectionGeneratedBlocks {
     /// sorted by label. Each group row carries the bundled NARA Catalog resolution
     /// (authority title + catalog link) when one exists; the referencing documents
     /// follow at indent 1, in collection order. With the rows, the volumes whose documents they list (L50).
+    ///
+    /// **A central file is grouped by its class** (L54; the Collections design's A8), where 1.0 made each file number a
+    /// group of its own, so Run 1's eight telegrams of `frus1946v06` were eight groups, four of them in 861.00
+    /// (``CentralFile``):
+    /// - **The class is the one the index stored** for the note (`document_sources.decimal_class`, a read that until L54
+    ///   did not select it), for a note the index read as a central file: `citation_era` decimal, subject_numeric or
+    ///   cfpf. The 170 other notes that store a class name it in a later sentence of a library's note (measured over a
+    ///   full index at version 76), and keep 1.0's grouping.
+    /// - **And by the classification it was filed under** (the third review's J47): the Department renumbered the
+    ///   decimal classes on 1 January 1950, and 761.00 is a file of Soviet relations before that day and of Soviet
+    ///   internal affairs after it; 141 classes are cited on both sides of it. The year is the file's own where its number
+    ///   carries one, else the document's (`DecimalFileSegment.filingYear`, Source Explorer's *Filing Period*).
+    /// - **The class in words** follows its label, from the label table of its system over the group's years
+    ///   (``classReading(_:coveringYears:indexes:)``), with the classification it was read in; where the table cannot say,
+    ///   the classification alone.
+    /// - **The Central Foreign Policy File is one file**, as *Archival Files Cited* lists it (L53).
+    /// - **Each document's row names its own file number** under a class or the Foreign Policy File, since the group no
+    ///   longer does.
+    /// - **A central file whose class the index did not read** is a group of its own, as 1.0 made every file, named by its
+    ///   number, "Central Files, 811.20200(D)/2–546, RG 59" (d470 of Run 1): 7,149 of the 190,813 decimal notes of a full
+    ///   index at version 76, the Numerical File's case numbers among them. Reading their classes is the index's, not this
+    ///   block's.
+    /// - **A scan** of what the document was printed from, where one is known, is its row's link, with the caveat Source
+    ///   Explorer gives its route (``scan(of:filingYear:indexes:)``, J47).
     @MainActor
     private static func archivalSourceRows(
         documents: [(volumeId: String, documentId: String)],
@@ -544,43 +886,249 @@ public enum CollectionGeneratedBlocks {
         guard !records.isEmpty else { return Listing() }
         let recordsByKey = Dictionary(records.map { (documentKey(($0.volumeId, $0.documentId)), $0) },
                                       uniquingKeysWith: { first, _ in first })
+        // The documents' dates, for the year each central file was filed in.
+        let dates = await dataSource.dateMetadata(for: documents)
+        let indexes = dataSource.archivalIndexes
 
         // Group in membership order so document lists come out in collection order.
         var groups: [String: SourceGroup] = [:]
         var order: [String] = []
         var volumes: Set<String> = []
         for doc in documents {
-            guard let record = recordsByKey[documentKey(doc)] else { continue }
-            let key = groupKey(for: record)
-            if groups[key] == nil {
-                groups[key] = SourceGroup(record: record)
-                order.append(key)
+            let key = documentKey(doc)
+            guard let record = recordsByKey[key] else { continue }
+            let year = filingYear(of: record, date: dates[key])
+            let file = CentralFile(record, filingYear: year)
+            let groupKey = file?.groupKey ?? groupKey(for: record)
+            if groups[groupKey] == nil {
+                groups[groupKey] = SourceGroup(record: record, centralFile: file)
+                order.append(groupKey)
             }
-            groups[key]?.docs.append(doc)
+            groups[groupKey]?.members.append(SourceGroup.Member(document: doc, record: record, filingYear: year))
             volumes.insert(doc.volumeId)
         }
 
         let multiVolume = spansMultipleVolumes(documents)
+        // By label; one class under its two classifications shares a label, and the earlier goes first (L54).
         let sortedGroups = order
-            .compactMap { groups[$0] }
-            .sorted { label(for: $0.record).localizedStandardCompare(label(for: $1.record))
-                == .orderedAscending }
+            .compactMap { key in groups[key].map { (key: key, group: $0, label: label(for: $0)) } }
+            .sorted { a, b in
+                let order = a.label.localizedStandardCompare(b.label)
+                return order == .orderedSame ? a.key < b.key : order == .orderedAscending
+            }
+            .map(\.group)
 
         var rows: [CollectionGeneratedRow] = []
         for group in sortedGroups {
-            let link = dataSource.archivalResolution(recordGroup: group.record.recordGroup,
-                                                     lotFile: group.record.lotFile)
-            rows.append(CollectionGeneratedRow(
-                text: label(for: group.record),
-                secondaryText: link?.title,
-                url: link?.urlString))
-            rows.append(contentsOf: group.docs.map {
-                CollectionGeneratedRow(text: referenceRowText($0, multiVolume: multiVolume,
-                                                              numbers: numbers),
-                                       indentLevel: 1)
+            if let file = group.centralFile {
+                let years = group.members.compactMap(\.filingYear)
+                let span = years.min().flatMap { low in years.max().map { low...$0 } }
+                rows.append(CollectionGeneratedRow(text: label(for: group),
+                                                   secondaryText: file.description(coveringYears: span, indexes: indexes)))
+            } else {
+                let link = dataSource.archivalResolution(recordGroup: group.record.recordGroup,
+                                                         lotFile: group.record.lotFile)
+                rows.append(CollectionGeneratedRow(
+                    text: label(for: group),
+                    secondaryText: link?.title,
+                    url: link?.urlString))
+            }
+            rows.append(contentsOf: group.members.map { member in
+                // Under a class or the Foreign Policy File the row names the file number; under any other group the
+                // group's label is the file, as in 1.0.
+                let number = group.centralFile?.rowsNameTheirFiles == true ? CitedFile.trimmed(member.record.seriesName) : nil
+                // A scan is a central file's: a lot's or a library's series is never read as a file number.
+                let scan = group.centralFile == nil ? nil
+                    : scan(of: member.record, filingYear: member.filingYear, indexes: indexes)
+                let secondary = [number, scan.map(scanCaveat)].compactMap { $0 }.joined(separator: ". ")
+                return CollectionGeneratedRow(text: referenceRowText(member.document, multiVolume: multiVolume,
+                                                                     numbers: numbers),
+                                              secondaryText: secondary.isEmpty ? nil : secondary,
+                                              url: scan?.urlString,
+                                              indentLevel: 1)
             })
         }
         return Listing(rows: rows, volumes: volumes)
+    }
+
+    /// The year a document's central file was filed in (L54): the file number's own year where it carries one, else the
+    /// document's, as Source Explorer's *Filing Period* reads it (`DecimalFileSegment.filingYear`); `nil` for neither.
+    private static func filingYear(of record: SourceRecord, date: DocumentDateMetadata?) -> Int? {
+        DecimalFileSegment.filingYear(for: record.seriesName,
+                                      documentDay: DecimalFileSegment.DocumentDay(iso: date?.dateISO,
+                                                                                  precision: date?.precision),
+                                      documentYear: date.flatMap { Int($0.dateISO.prefix(4)) })
+    }
+
+    /// A central file as Sources & Archives groups it (L54): by its class and the classification it was filed under,
+    /// or, for the Central Foreign Policy File, as one file. `nil` for every other source, which keeps 1.0's group.
+    private struct CentralFile {
+        /// What the group is.
+        enum Kind {
+            /// A class of the decimal or the subject-numeric file: `861.00`, `POL 27 VIET S`.
+            case classed(String)
+            /// The Central Foreign Policy File, from 1973.
+            case foreignPolicyFile
+            /// A central file of RG 59 whose class the index did not read, by its number, a group of its own as 1.0
+            /// made every file: `811.20200(D)/2–546`, a Numerical File case's `5727/165`.
+            case file(String)
+        }
+
+        /// The decimal file's two classifications (the third review's J47): the Department renumbered its classes on 1
+        /// January 1950.
+        enum Classification: String {
+            /// The classification of 1910, in force to the end of 1949.
+            case of1910 = "1910"
+            /// The classification of 1950, and its handbook of 1960, to the decimal file's close in 1963.
+            case of1950 = "1950"
+
+            /// "classification of 1910–1949", as the class's line names it.
+            var phrase: String {
+                switch self {
+                case .of1910:
+                    return String(localized: "collection.generated.sources.classification1910",
+                                  defaultValue: "classification of 1910–1949")
+                case .of1950:
+                    return String(localized: "collection.generated.sources.classification1950",
+                                  defaultValue: "classification of 1950–1963")
+                }
+            }
+        }
+
+        /// What the group is.
+        let kind: Kind
+        /// The decimal classification its documents were filed under; `nil` for a subject-numeric class, the Foreign
+        /// Policy File, and a decimal file whose year is not known.
+        let classification: Classification?
+
+        /// The file `record` names, filed in `filingYear`, or `nil` where the index did not read it as a central file
+        /// with a class, or as the Foreign Policy File.
+        init?(_ record: SourceRecord, filingYear: Int?) {
+            guard let era = record.citationEra, Self.centralFileEras.contains(era) else { return nil }
+            if let cls = CitedFile.trimmed(record.decimalClass) {
+                kind = .classed(cls)
+                if CollectionKeying.isSubjectNumericClass(cls) {
+                    classification = nil
+                } else {
+                    classification = filingYear.map { $0 < 1950 ? .of1910 : .of1950 }
+                }
+            } else if era == "cfpf" {
+                kind = .foreignPolicyFile
+                classification = nil
+            } else if CollectionKeying.bareRG(record.recordGroup) == "59", let number = CitedFile.trimmed(record.seriesName) {
+                kind = .file(number)
+                classification = nil
+            } else {
+                return nil
+            }
+        }
+
+        /// Whether each document's row names its own file number: under a class or the Foreign Policy File, which the
+        /// label does not; never under a file the label names.
+        var rowsNameTheirFiles: Bool {
+            if case .file = kind { return false }
+            return true
+        }
+
+        /// The `citation_era`s of the notes the index read as a central file (`IndexingPipeline.baseDocumentSourceRow`).
+        static let centralFileEras: Set<String> = ["decimal", "subject_numeric", "cfpf"]
+
+        /// What the documents of one group share.
+        var groupKey: String {
+            switch kind {
+            case .classed(let cls): return "c|\(cls)|\(classification?.rawValue ?? "")"
+            case .foreignPolicyFile: return "cfpf"
+            case .file(let number): return "f|\(number)"
+            }
+        }
+
+        /// The group's label: "Central Files, 861.00", "Central Foreign Policy File", "Central Files,
+        /// 811.20200(D)/2–546", before the record group.
+        var name: String {
+            switch kind {
+            case .classed(let designation), .file(let designation):
+                return String(localized: "collection.generated.sources.centralFiles",
+                              defaultValue: "Central Files, \(designation)")
+            case .foreignPolicyFile:
+                return ExternalCitation.centralForeignPolicyFileName
+            }
+        }
+
+        /// The class in words over `span`, the years the group's documents were filed in, with the classification it was
+        /// read in: "Union of Soviet Socialist Republics — Political affairs (classification of 1910–1949)"; the
+        /// classification alone where the table cannot say; `nil` for the Foreign Policy File, and a class neither names.
+        func description(coveringYears span: ClosedRange<Int>?, indexes: ArchivalIndexes) -> String? {
+            guard case .classed(let cls) = kind else { return nil }
+            let reading = span.flatMap { CollectionGeneratedBlocks.classReading(cls, coveringYears: $0, indexes: indexes) }
+            switch (reading, classification?.phrase) {
+            case (let reading?, let phrase?):
+                return String(localized: "collection.generated.sources.classReading",
+                              defaultValue: "\(reading) (\(phrase))")
+            case (let reading?, nil):
+                return reading
+            case (nil, let phrase?):
+                return phrase.prefix(1).uppercased() + phrase.dropFirst()
+            case (nil, nil):
+                return nil
+            }
+        }
+    }
+
+    /// A central file's class in words (L54), over `span`, the years its documents were filed in: the decimal table's
+    /// reading for a decimal class (`DecimalClassLabelTable.gloss`), the subject-numeric table's for a subject class
+    /// (`SubjectNumericLabelTable.leafGloss`), each by the schedule its own rules choose for the years, and silent where
+    /// they cannot say, as on every other surface that reads them (Archival Analytics, Browse's Archives axis).
+    static func classReading(_ key: String, coveringYears span: ClosedRange<Int>, indexes: ArchivalIndexes) -> String? {
+        if CollectionKeying.isSubjectNumericClass(key) {
+            return indexes.subjectNumericLabels?.leafGloss(for: key, coveringYears: span)
+        }
+        return indexes.decimalClassLabels?.gloss(for: key, coveringYears: span)
+    }
+
+    /// The scan of what `record`'s document was printed from (L54; the third review's J47), or `nil`. The two routes
+    /// Source Explorer opens:
+    /// - **The Numerical File**, for a document of 1906 to 1910: the rolls `central-files-index.json` names for its file
+    ///   number, each roll's PDF where the harvest has one, else its catalog record; 2,449 documents resolve to one.
+    /// - **A digitized range of the decimal file**, for a number with a serial after its slash and no date there: the
+    ///   ranges whose serials hold it, narrowest first, as Source Explorer lists them; 5,326 citations, nearly all in
+    ///   763.72, the file of the war of 1914–1918. A date-form number (`861.00/2–2246`, from 1945) has no serial, and its
+    ///   month is never read as one.
+    static func scan(of record: SourceRecord, filingYear: Int?, indexes: ArchivalIndexes) -> ArchivalScan? {
+        guard let file = CitedFile.trimmed(record.seriesName) else { return nil }
+        if let year = filingYear, (1906...1910).contains(year),
+           let rolls = indexes.centralFiles?.numericalFile.rolls(forFileNumber: file), let roll = rolls.first {
+            let url = indexes.rollScans?.scan(forNaId: roll.naId)?.rollPDFURL?.absoluteString ?? roll.catalogURL
+            return ArchivalScan(route: .numericalFileRoll, urlString: url, count: rolls.count)
+        }
+        guard let ranges = indexes.digitizedRanges, DecimalFileSegment.dateFormItem(from: file) == nil,
+              let (cls, serial) = DigitizedRangeIndex.classAndSerial(fromFileIdentifier: file) else { return nil }
+        let found: [DigitizedRange]
+        switch ranges.match(decimalClass: CitedFile.trimmed(record.decimalClass) ?? cls, serial: serial) {
+        case .resolved(let range): found = [range]
+        case .multipleRanges(let narrowestFirst): found = narrowestFirst
+        case .classDigitizedButSerialNotCovered, .none: found = []
+        }
+        guard let range = found.first, let url = range.rollPDFURL ?? range.catalogURL else { return nil }
+        return ArchivalScan(route: .decimalRange, urlString: url.absoluteString, count: found.count)
+    }
+
+    /// What a scan's row says of it (L54): the caveat Source Explorer gives its route, since a scan is a file's and never
+    /// a document's, and where several hold the file, which one the link is.
+    static func scanCaveat(_ scan: ArchivalScan) -> String {
+        switch scan.route {
+        case .decimalRange:
+            // Source Explorer's own sentence for a range (`SourceExplorerPanels.scanCaveat`).
+            let caveat = SourceExplorerPanels.scanCaveat
+            guard scan.count > 1 else { return caveat }
+            return caveat + " " + String(localized: "collection.generated.sources.scan.narrowest",
+                                         defaultValue: "The link is the narrowest of the \(scan.count) scanned ranges that contain it.")
+        case .numericalFileRoll:
+            let caveat = String(localized: "collection.generated.sources.scan.roll",
+                                defaultValue: "This is the scan of the microfilm roll that holds the case, not of this document. Its documents are filed in numeric order by case.")
+            guard scan.count > 1 else { return caveat }
+            return caveat + " " + String(localized: "collection.generated.sources.scan.firstRoll",
+                                         defaultValue: "The link is the first of the \(scan.count) rolls that hold it.")
+        }
     }
 
     /// The display label, shared with the trip packet (#830 T-2) so a packet target reads
@@ -589,6 +1137,15 @@ public enum CollectionGeneratedBlocks {
     /// because this block's key rides the per-document file identifier for central files —
     /// document grain, which is right for a per-volume outline and wrong for a research target.
     static func tripPacketLabel(for record: SourceRecord) -> String { label(for: record) }
+
+    /// A group's label (L54): a central file's, "Central Files, 861.00, RG 59", its class and record group, whatever
+    /// wording each note gives its repository; any other group's, 1.0's, its record's label.
+    private static func label(for group: SourceGroup) -> String {
+        guard let file = group.centralFile else { return label(for: group.record) }
+        guard let rg = CollectionKeying.bareRG(group.record.recordGroup), !rg.isEmpty else { return file.name }
+        return [file.name, String(localized: "collection.generated.sources.recordGroup", defaultValue: "RG \(rg)")]
+            .joined(separator: ", ")
+    }
 
     private static func groupKey(for record: SourceRecord) -> String {
         let structured = [record.repository, record.recordGroup,
@@ -638,7 +1195,8 @@ public enum CollectionGeneratedBlocks {
     /// 2-document collection would otherwise produce a near-empty index. Each row is the
     /// name plus description/role and a "Documents N, M, …" reference list (document
     /// numbers, falling back to ids; volume-qualified when the collection spans volumes).
-    /// With the rows, the volumes whose documents they list (L50).
+    /// With the rows, the volumes whose documents they list (L50). Each row carries the editors' ids its identity's
+    /// mentions name (L52), which its name's links on the web page lead to it by (decision 202).
     @MainActor
     private static func personsIndexRows(
         documents: [(volumeId: String, documentId: String)],
@@ -654,6 +1212,9 @@ public enum CollectionGeneratedBlocks {
                 ?? PersonIdentity(name: mention.name, description: mention.description,
                                   role: mention.role)
             identity.documentKeys.insert(documentKey((mention.volumeId, mention.documentId)))
+            if let ref = mention.ref, !ref.isEmpty {
+                identity.targets.insert(CollectionLinkTarget(kind: .person, volumeId: mention.volumeId, ref: ref))
+            }
             identities[mention.identityKey] = identity
         }
 
@@ -682,7 +1243,8 @@ public enum CollectionGeneratedBlocks {
             let refList = referenceListText(named.map { referenceToken($0, multiVolume: multiVolume, numbers: numbers) })
             let detail = identity.description ?? identity.role
             let secondary = [detail, refList].compactMap { $0 }.joined(separator: " — ")
-            return CollectionGeneratedRow(text: identity.name, secondaryText: secondary)
+            return CollectionGeneratedRow(text: identity.name, secondaryText: secondary,
+                                          linkTargets: identity.targets.sorted { ($0.volumeId, $0.ref) < ($1.volumeId, $1.ref) })
         }
         return Listing(rows: rows, volumes: volumes)
     }
@@ -898,6 +1460,380 @@ public enum CollectionGeneratedBlocks {
         }
     }
 
+    // MARK: - Abbreviations & Terms
+
+    /// *Abbreviations & Terms* rows (L52; the Collections design's A2): each term of its volume's list that the collection's
+    /// documents link (`linkedTerms(for:)`, index version 76), in the volume's own words.
+    ///
+    /// - **What prints, not what is linked** (decision 188): a term is listed for a document where a part of it that links
+    ///   the term prints (`printedParts(for:)`): a quarter of the document–term pairs are linked only in notes. A term the
+    ///   documents link only where the collection does not print, or name only on `@ana` (`frus1981-88v16`), which no
+    ///   export prints, is left out, and the block's line says how many and where (`TermsLeftOut`; J40, DATA-7).
+    /// - **A row for each of a volume's entries** (the third review's J5): rows are keyed by the volume and the editors' id,
+    ///   since one abbreviation means two things in one volume (`frus1946v11`'s *BA*) and across volumes (1,063 do), and an
+    ///   entry that lists two spellings is two entries (decision 189). Where the collection spans volumes, a row names its
+    ///   volume beside the definition, by its short form (`shortVolumeCitation(volumeId:)`).
+    ///
+    /// Each row is the term as the list prints it, then the definition and the documents linking it, "Document 475" or
+    /// "Documents 470, 475, 477, 486", in collection order: a term's documents are all of its volume, so their numbers
+    /// stand alone. Rows run by term, as the volumes order their lists, then by volume in series order, then by id. Each
+    /// carries its term (`linkTargets`), which the web page leads the term's links to (decision 174). With the rows, the
+    /// volumes whose documents they list (L50), and what was left out.
+    @MainActor
+    private static func abbreviationsRows(
+        documents: [(volumeId: String, documentId: String)],
+        numbers: [String: String],
+        dataSource: some CollectionGeneratedBlockDataSource
+    ) async -> TermsListing {
+        let mentions = await dataSource.linkedTerms(for: documents)
+        guard !mentions.isEmpty else { return TermsListing() }
+        let printed = dataSource.printedParts(for: documents)
+        let members = Set(documents.map(documentKey))
+
+        // Each of the volumes' entries the documents link, with the documents that print a link to it.
+        var terms: [String: LinkedEntry] = [:]
+        for mention in mentions {
+            let document = documentKey((mention.volumeId, mention.documentId))
+            guard members.contains(document) else { continue }
+            let key = "\(mention.volumeId)#\(mention.ref)"
+            var entry = terms[key] ?? LinkedEntry(volumeId: mention.volumeId, ref: mention.ref, term: mention.term,
+                                                  definition: mention.definition)
+            // A row that names no part is listed, as every row was before the parts were stored.
+            if !mention.parts.isEmpty, mention.parts.isDisjoint(with: printed[document] ?? .printedInFull) {
+                entry.unprintedParts.formUnion(mention.parts)
+            } else {
+                entry.documentKeys.insert(document)
+            }
+            terms[key] = entry
+        }
+
+        let multiVolume = spansMultipleVolumes(documents)
+        let listed = terms.values.filter { !$0.documentKeys.isEmpty }.sorted { a, b in
+            let order = a.term.localizedStandardCompare(b.term)
+            if order != .orderedSame { return order == .orderedAscending }
+            if a.volumeId != b.volumeId { return a.volumeId.localizedStandardCompare(b.volumeId) == .orderedAscending }
+            return a.ref < b.ref
+        }
+        var rows: [CollectionGeneratedRow] = []
+        var volumes: Set<String> = []
+        for entry in listed {
+            // The documents in collection order, each by its number: they are all of the entry's volume.
+            let named = documents.filter { entry.documentKeys.contains(documentKey($0)) }
+            volumes.insert(entry.volumeId)
+            let refList = referenceListText(named.map { referenceToken($0, multiVolume: false, numbers: numbers) })
+            let definition = entry.definition.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .flatMap { $0.isEmpty ? nil : $0 }
+            let defined: String?
+            if multiVolume {
+                let volume = dataSource.shortVolumeCitation(volumeId: entry.volumeId)
+                defined = definition.map {
+                    String(localized: "collection.generated.abbreviations.inVolume",
+                           defaultValue: "\($0) (\(volume))")
+                } ?? volume
+            } else {
+                defined = definition
+            }
+            rows.append(CollectionGeneratedRow(
+                text: entry.term,
+                secondaryText: [defined, refList].compactMap { $0 }.joined(separator: " — "),
+                linkTargets: [CollectionLinkTarget(kind: .term, volumeId: entry.volumeId, ref: entry.ref)]))
+        }
+
+        // What was left out: an entry no document prints a link to.
+        let unprinted = terms.values.filter { $0.documentKeys.isEmpty }
+        let leftOut = TermsLeftOut(
+            linked: unprinted.filter { !$0.unprintedParts.subtracting(.annotation).isEmpty }.count,
+            linkedIn: unprinted.reduce(TermMentionParts()) { $0.union($1.unprintedParts) }.subtracting(.annotation),
+            namedOnly: unprinted.filter { $0.unprintedParts.subtracting(.annotation).isEmpty }.count)
+        return TermsListing(rows: rows, volumes: volumes, leftOut: leftOut.isEmpty ? nil : leftOut)
+    }
+
+    /// One of a volume's entries that the collection's documents link (L52), while the mentions are read.
+    private struct LinkedEntry {
+        /// The volume whose list holds it.
+        let volumeId: String
+        /// The editors' id.
+        let ref: String
+        /// The term as the list prints it.
+        let term: String
+        /// The list's definition.
+        let definition: String?
+        /// The documents that print a link to it.
+        var documentKeys: Set<String> = []
+        /// The parts that link it in the documents that print none of them.
+        var unprintedParts: TermMentionParts = []
+    }
+
+    /// What *Abbreviations & Terms* lists (L52): its rows, the volumes they list something of (L50), and what it left out.
+    private struct TermsListing {
+        /// The block's rows.
+        var rows: [CollectionGeneratedRow] = []
+        /// The volumes the rows list something of.
+        var volumes: Set<String> = []
+        /// What it left out, or `nil` for nothing.
+        var leftOut: TermsLeftOut?
+    }
+
+    /// What *Abbreviations & Terms* leaves out of what the collection's documents give it (L52; decision 188, J40, DATA-7),
+    /// which its line says after the line of coverage: the entries the documents link only in parts the collection does
+    /// not print, and those the editors name only on a document's `@ana`, the list below each document of
+    /// `frus1981-88v16`, which no export prints.
+    struct TermsLeftOut: Sendable, Equatable {
+        /// How many entries are linked only where the collection does not print.
+        let linked: Int
+        /// The parts those entries are linked in.
+        let linkedIn: TermMentionParts
+        /// How many entries are named only on a document's `@ana`.
+        let namedOnly: Int
+
+        /// Whether nothing was left out.
+        var isEmpty: Bool { linked == 0 && namedOnly == 0 }
+
+        /// The line: "2 terms are not listed: the documents link them only in the footnotes and the source notes, which
+        /// this collection does not print.", with a sentence of its own for the entries named only on `@ana`. The counts
+        /// are formatted for `locale` (`CountCopy`).
+        func line(locale: Locale = .autoupdatingCurrent) -> String? {
+            var sentences: [String] = []
+            if linked > 0 {
+                let parts = CollectionNoteOnTheText.joined(Self.partNames(linkedIn))
+                sentences.append(CountCopy.phrase(
+                    linked,
+                    one: String(localized: "collection.generated.abbreviations.leftOut.one",
+                                defaultValue: "%1$@ term is not listed: the documents link it only in %2$@, which this collection does not print."),
+                    many: String(localized: "collection.generated.abbreviations.leftOut.many",
+                                 defaultValue: "%1$@ terms are not listed: the documents link them only in %2$@, which this collection does not print."),
+                    then: [parts], locale: locale))
+            }
+            if namedOnly > 0 {
+                sentences.append(CountCopy.phrase(
+                    namedOnly,
+                    one: String(localized: "collection.generated.abbreviations.namedOnly.one",
+                                defaultValue: "%@ term is not listed: the editors name it only in the list below its document, which no export prints."),
+                    many: String(localized: "collection.generated.abbreviations.namedOnly.many",
+                                 defaultValue: "%@ terms are not listed: the editors name them only in the list below each document, which no export prints."),
+                    locale: locale))
+            }
+            return sentences.isEmpty ? nil : sentences.joined(separator: " ")
+        }
+
+        /// The parts named, in the order a document prints them: "the headings", "the text", "the footnotes", "the source
+        /// notes".
+        private static func partNames(_ parts: TermMentionParts) -> [String] {
+            var names: [String] = []
+            if parts.contains(.heading) {
+                names.append(String(localized: "collection.generated.abbreviations.part.heading",
+                                    defaultValue: "the headings"))
+            }
+            if parts.contains(.text) {
+                names.append(String(localized: "collection.generated.abbreviations.part.text", defaultValue: "the text"))
+            }
+            if parts.contains(.footnote) {
+                names.append(String(localized: "collection.generated.abbreviations.part.footnote",
+                                    defaultValue: "the footnotes"))
+            }
+            if parts.contains(.sourceNote) {
+                names.append(String(localized: "collection.generated.abbreviations.part.sourceNote",
+                                    defaultValue: "the source notes"))
+            }
+            return names
+        }
+    }
+
+    // MARK: - Archival Files Cited
+
+    /// *Archival Files Cited* rows (L53; the Collections design's A3, titled by decision 196): the archival files the
+    /// collection's documents' footnotes name, the unprinted material the editors point to, read from the pointers the
+    /// index stores for the documents (`external_citations`), through the Archives Visit packet's refinement of this data
+    /// source (``TripPacketReferenceDataSource``; the third review's J35). A source that does not conform to it, a host's
+    /// that keeps no pointers or a test's, lists nothing.
+    ///
+    /// - **By file:** a lot by its number, as the index keys it (`lot_file_norm`); a presidential library's collection
+    ///   by the library and the collection; a central file by its class, a decimal number to 1963 and a subject-numeric
+    ///   designator from 1963 to 1973 (decision 191); and the Central Foreign Policy File, from 1973, as one file, whose
+    ///   rows carry its telegrams' film numbers. Files run in the order the block's line names their kinds, then by number
+    ///   or name. A kind this build does not know follows, by its label.
+    /// - **Under each file, each note that names it** (indent 1), in collection order and then in the order the notes
+    ///   read: the document by its short form (decision 238), and the note by the number its volume printed, only where it
+    ///   printed one (the design's third rule: `ExternalCitation.noteLabel`, which is no position); then the editors'
+    ///   words, the clause the pointer was read from. A clause that only says *Ibid.*, or repeats the file's label, is left
+    ///   out, and a box or film number the clause does not carry stands in its place. Two pointers that print alike are one
+    ///   row.
+    /// - **Whatever the collection prints of a document** (decision 256): each row carries the note's number in its volume
+    ///   and the editors' words, so it stands without the note printed, and a collection of citations lists its documents'
+    ///   files as one of their texts does.
+    ///
+    /// The block is never part of Sources & Archives, which lists where each document was printed from: the index keeps
+    /// the two claims in tables of their own, so that they are never added (the design's first rule). Its line says what
+    /// the footnote grammar reads (``archivalFilesCitedLine``).
+    @MainActor
+    private static func archivalFilesCitedRows(
+        documents: [(volumeId: String, documentId: String)],
+        numbers: [String: String],
+        dataSource: some CollectionGeneratedBlockDataSource
+    ) async -> [CollectionGeneratedRow] {
+        guard !documents.isEmpty, let source = dataSource as? any TripPacketReferenceDataSource else { return [] }
+        let pointers = await source.externalCitations(for: documents)
+        guard !pointers.isEmpty else { return [] }
+
+        // Each file, with its notes in collection order and reading order, as the index sorts each document's.
+        var files: [String: CitedFile] = [:]
+        var seenDocuments: Set<String> = []
+        for document in documents {
+            let key = documentKey(document)
+            guard seenDocuments.insert(key).inserted, let citations = pointers[key] else { continue }
+            let short = dataSource.shortCitation(volumeId: document.volumeId, documentId: document.documentId,
+                                                 printedNumber: numbers[key])
+            for citation in citations {
+                var file = files[CitedFile.id(of: citation)] ?? CitedFile(citation)
+                let text = noteCitation(short, label: citation.noteLabel)
+                let words = editorsWords(of: citation, fileLabel: file.label)
+                if !file.notes.contains(where: { $0.text == text && $0.words == words }) {
+                    file.notes.append((text, words))
+                }
+                files[file.id] = file
+            }
+        }
+
+        let ordered = files.values.sorted { a, b in
+            if a.kind != b.kind { return a.kind < b.kind }
+            let order = a.sortKey.localizedStandardCompare(b.sortKey)
+            if order != .orderedSame { return order == .orderedAscending }
+            return a.id < b.id
+        }
+        var rows: [CollectionGeneratedRow] = []
+        for file in ordered {
+            rows.append(CollectionGeneratedRow(text: file.label))
+            rows.append(contentsOf: file.notes.map {
+                CollectionGeneratedRow(text: $0.text, secondaryText: $0.words, indentLevel: 1)
+            })
+        }
+        return rows
+    }
+
+    /// The anchor the index writes for a central file's class (#834), decimal or, from index version 76, subject-numeric:
+    /// it is the index's, not the footnote grammar's (`FootnoteArchivalCitation.Anchor`).
+    private static let centralFileClassAnchor = "centralFileClass"
+
+    /// One file *Archival Files Cited* lists (L53), while the pointers are read.
+    private struct CitedFile {
+        /// The kinds of file, in the order the block's line names them.
+        enum Kind: Int, Comparable {
+            /// A lot file.
+            case lot
+            /// A presidential library's collection.
+            case library
+            /// A central file by decimal number, to 1963.
+            case decimal
+            /// A central file by subject, 1963 to 1973.
+            case subject
+            /// The Central Foreign Policy File, from 1973.
+            case foreignPolicyFile
+            /// A kind this build does not know.
+            case other
+
+            static func < (lhs: Kind, rhs: Kind) -> Bool { lhs.rawValue < rhs.rawValue }
+        }
+
+        /// What the file is.
+        let kind: Kind
+        /// What the pointers are grouped by.
+        let id: String
+        /// What files of one kind are ordered by: a lot's number, a class, a collection's name.
+        let sortKey: String
+        /// The file's row: "Lot 62 D 430", "Central Files, 861.00".
+        let label: String
+        /// The notes that name it: the document and the note, then the editors' words.
+        var notes: [(text: String, words: String?)] = []
+
+        /// The file `citation` names.
+        init(_ citation: ExternalCitation) {
+            id = Self.id(of: citation)
+            switch citation.anchor {
+            case FootnoteArchivalCitation.Anchor.lotFile.rawValue:
+                let lot = Self.trimmed(citation.lotFile) ?? citation.displayLabel
+                kind = .lot
+                sortKey = lot
+                label = String(localized: "collection.generated.archivalFilesCited.lot", defaultValue: "Lot \(lot)")
+            case FootnoteArchivalCitation.Anchor.presidentialLibrary.rawValue:
+                kind = .library
+                sortKey = citation.displayLabel
+                label = citation.displayLabel
+            case CollectionGeneratedBlocks.centralFileClassAnchor:
+                let designation = Self.trimmed(citation.decimalClass) ?? citation.displayLabel
+                kind = CollectionKeying.isSubjectNumericClass(designation) ? .subject : .decimal
+                sortKey = designation
+                label = String(localized: "collection.generated.archivalFilesCited.centralFiles",
+                               defaultValue: "Central Files, \(designation)")
+            case FootnoteArchivalCitation.Anchor.centralForeignPolicyFile.rawValue:
+                kind = .foreignPolicyFile
+                sortKey = ""
+                label = ExternalCitation.centralForeignPolicyFileName
+            default:
+                kind = .other
+                sortKey = citation.displayLabel
+                label = citation.displayLabel
+            }
+        }
+
+        /// What `citation`'s file is grouped by: a lot's key, a library's collection without regard to case, a class, or
+        /// the one Foreign Policy File.
+        static func id(of citation: ExternalCitation) -> String {
+            switch citation.anchor {
+            case FootnoteArchivalCitation.Anchor.lotFile.rawValue:
+                let lot = trimmed(citation.lotFileNorm) ?? trimmed(citation.lotFile)?.lowercased()
+                return "lot|" + (lot ?? citation.displayLabel)
+            case FootnoteArchivalCitation.Anchor.presidentialLibrary.rawValue:
+                return "library|" + citation.displayLabel.lowercased()
+            case CollectionGeneratedBlocks.centralFileClassAnchor:
+                return "class|" + (trimmed(citation.decimalClass) ?? citation.displayLabel)
+            case FootnoteArchivalCitation.Anchor.centralForeignPolicyFile.rawValue:
+                return "cfpf"
+            default:
+                return "other|\(citation.anchor)|" + citation.displayLabel.lowercased()
+            }
+        }
+
+        /// `value` trimmed, or `nil` where nothing is left.
+        static func trimmed(_ value: String?) -> String? {
+            guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
+            return value
+        }
+    }
+
+    /// A document's note, by the document's short form and the number its volume printed: "_FRUS_, 1946, vol. VI, doc.
+    /// 474, note 39."; the short form alone where the volume printed no number, or the index recorded none.
+    private static func noteCitation(_ short: String, label: String?) -> String {
+        guard let label = CitedFile.trimmed(label) else { return short }
+        return String(localized: "collection.generated.archivalFilesCited.note",
+                      defaultValue: "\(CitationPunctuation.withoutTerminalPeriod(short)), note \(label).")
+    }
+
+    /// The editors' words for a pointer: the clause the index read it from, "861.00/2–1246", "S/P Files: Lot 66 D 487";
+    /// `nil` where the clause only says *Ibid.* or repeats the file's label, and then the box or film number the index
+    /// read, where it read one.
+    private static func editorsWords(of citation: ExternalCitation, fileLabel: String) -> String? {
+        if let clause = CitedFile.trimmed(citation.rawText), clause != fileLabel,
+           clause.range(of: #"^ibid[.,]*$"#, options: [.regularExpression, .caseInsensitive]) == nil {
+            return clause
+        }
+        return CitedFile.trimmed(citation.fileId)
+    }
+
+    /// *Archival Files Cited*'s line (L53; decisions 191 and 196): which kinds of file the footnote grammar reads, for
+    /// which years, and what it does not read; then that a file is listed wherever a note names it, the file a document
+    /// was printed from included. The first two sentences are the owner's (Wave 6 prep, "Archival Files Cited + line"),
+    /// as drafted; the third is the row's, after Source Explorer's footer (decision 255). The owner reviews them in
+    /// `Docs/EditableContent/`.
+    static var archivalFilesCitedLine: String {
+        [String(localized: "collection.generated.archivalFilesCited.line.kinds",
+                defaultValue: "Lists the archival files the documents’ footnotes name: lot files and presidential library collections; the Department’s central files by decimal number (to 1963) and by subject (1963–1973); and the Central Foreign Policy File (from 1973)."),
+         String(localized: "collection.generated.archivalFilesCited.line.unread",
+                defaultValue: "A subject file named without a number, such as POL US–USSR, is not listed."),
+         String(localized: "collection.generated.archivalFilesCited.line.ownFile",
+                defaultValue: "A file is listed wherever a note names it, even the file a document was itself printed from.")]
+            .joined(separator: " ")
+    }
+
     // MARK: - The tag union
 
     /// Every document carrying `tagId`, from BOTH annotation types — research notes tagged with it
@@ -944,10 +1880,22 @@ public enum CollectionGeneratedBlocks {
     /// Accumulator for one archival-collection group: the representative source record
     /// plus the referencing documents in membership order.
     private struct SourceGroup {
+        /// One document of the group, with its own note and the year its file was filed in (L54).
+        struct Member {
+            /// The document.
+            let document: (volumeId: String, documentId: String)
+            /// Its parsed source row: under a class, its own file number.
+            let record: SourceRecord
+            /// The year its central file was filed in, or `nil`.
+            let filingYear: Int?
+        }
+
         /// The representative parsed source row (labels + resolution keys).
         let record: SourceRecord
+        /// The central file the group is (L54), or `nil` for a group keyed as 1.0 keyed it.
+        let centralFile: CentralFile?
         /// The referencing documents, in collection order.
-        var docs: [(volumeId: String, documentId: String)] = []
+        var members: [Member] = []
     }
 
     /// Accumulator for one person identity while grouping rollup mentions.
@@ -960,6 +1908,8 @@ public enum CollectionGeneratedBlocks {
         let role: String?
         /// The distinct mentioning-document keys.
         var documentKeys: Set<String> = []
+        /// The editors' ids the mentions name the person by, each in its document's volume (L52).
+        var targets: Set<CollectionLinkTarget> = []
     }
 
     /// The canonical `"volumeId/documentId"` key.
@@ -1380,6 +2330,7 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
 /// Version history:
 ///   1.0 — L50: initial implementation
 ///   1.1 — L51: *Documents Cited, Not Included* reads ``Layer/documentReferences``, worded since L50
+///   1.2 — L52: *Abbreviations & Terms* reads ``Layer/abbreviations``, worded since L50
 public struct CollectionBlockCoverage: Sendable, Equatable {
 
     /// What a block fills from, as the volumes' editors marked it.
@@ -1394,8 +2345,8 @@ public struct CollectionBlockCoverage: Sendable, Equatable {
         /// *Documents Cited, Not Included* (L51).
         case documentReferences
         /// A linked abbreviation, in any part of a document or on its `@ana` (`AnnotationCategory.abbreviations`; J40,
-        /// DATA-7). Worded here for *Abbreviations & Terms* (L52), whose own block says where it leaves out a term linked
-        /// only in a part the collection does not print; no block reads it until that row lands.
+        /// DATA-7): *Abbreviations & Terms* (L52), whose own line says where it leaves out a term linked only in a part
+        /// the collection does not print (`TermsLeftOut`).
         case abbreviations
 
         /// Whether `annotations` gives the layer: one of the volume's documents carries it.
@@ -1527,13 +2478,16 @@ extension CollectionGeneratedBlockType {
     /// What the block fills from as the volumes' editors marked it, which its line of coverage reads (L50), or `nil` for a
     /// block every volume can fill (the Bibliography and the Chronology list every document), one the author fills (the
     /// Thematic Index, from the author's tags), or one that lists nothing of the documents (the Note on the Text).
-    /// *Documents Cited, Not Included* fills from the references to documents the editors made (L51).
+    /// *Documents Cited, Not Included* fills from the references to documents the editors made (L51), and *Abbreviations &
+    /// Terms* from the abbreviations they linked (L52). *Archival Files Cited* (L53) has none: the annotations file counts
+    /// no layer of the footnotes' archival pointers, and its own line says what it lists, for which years, wherever it is.
     public var coverageLayer: CollectionBlockCoverage.Layer? {
         switch self {
         case .personsIndex: return .people
         case .archivalSources: return .sourceNotes
         case .documentsCited: return .documentReferences
-        case .bibliography, .chronology, .thematicIndex, .noteOnTheText: return nil
+        case .abbreviations: return .abbreviations
+        case .bibliography, .chronology, .thematicIndex, .archivalFilesCited, .noteOnTheText: return nil
         }
     }
 }

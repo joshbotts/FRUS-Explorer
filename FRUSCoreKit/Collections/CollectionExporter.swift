@@ -1243,8 +1243,8 @@ public struct CollectionExportOptions: Sendable {
 
 /// A collection's own words for the labels its exports print over the author's material and over the apparatus
 /// (L43; the Collections design's §5.2 and §7.3): *Contents*, *Headnote*, *Summary*, *Research Note*, *See also*, and
-/// the blocks' titles, the five of 1.0 and *Documents Cited, Not Included* (L51). A course reader's *Research Note*
-/// becomes *Commentary*, and a Bibliography *Works Cited*.
+/// the blocks' titles, the five of 1.0, *Documents Cited, Not Included* (L51), *Abbreviations & Terms* (L52) and *Archival
+/// Files Cited* (L53). A course reader's *Research Note* becomes *Commentary*, and a Bibliography *Works Cited*.
 ///
 /// - **Not among them:** *As published:*, which is the mark and fixed (decision 154); *Source:*, which the volumes
 ///   print themselves; and *Footnotes*, which heads the volume's notes.
@@ -1258,6 +1258,8 @@ public struct CollectionExportOptions: Sendable {
 /// Version history:
 ///   1.0 — L43: initial implementation
 ///   1.1 — L51: *Documents Cited, Not Included*'s title, a label of its own (the design's §5.5)
+///   1.2 — L52: *Abbreviations & Terms*'s title, a label of its own
+///   1.3 — L53: *Archival Files Cited*'s title, a label of its own
 public struct CollectionWording: Sendable, Equatable {
 
     /// A label the author may reword, named as the stored map names it. The blocks' names are their
@@ -1285,6 +1287,10 @@ public struct CollectionWording: Sendable, Equatable {
         case thematicIndex
         /// *Documents Cited, Not Included*'s title (L51).
         case documentsCited
+        /// *Abbreviations & Terms*'s title (L52).
+        case abbreviations
+        /// *Archival Files Cited*'s title (L53).
+        case archivalFilesCited
 
         /// The app's own word for the label, which prints where the collection has none of its own.
         public var appWord: String {
@@ -1295,7 +1301,8 @@ public struct CollectionWording: Sendable, Equatable {
             case .summary: return CollectionDocumentPlan.summaryLabel
             case .researchNote: return CollectionDocumentPlan.researchNoteLabel
             case .seeAlso: return CollectionDocumentPlan.seeAlsoLabel
-            case .bibliography, .chronology, .archivalSources, .personsIndex, .thematicIndex, .documentsCited:
+            case .bibliography, .chronology, .archivalSources, .personsIndex, .thematicIndex, .documentsCited,
+                 .abbreviations, .archivalFilesCited:
                 return blockType?.displayName ?? rawValue
             }
         }
@@ -2100,6 +2107,8 @@ public struct CollectionExportExcerpt: Sendable {
 /// Version history:
 ///   1.0 — Authoring Phase 6 (core): initial implementation
 ///   1.1 — 2026-10-25 (FRUS Explorer Light, S18a): moved to FRUSCoreKit, public
+///   1.2 — L52: ``linkTargets``, the terms and persons whose links in the documents' text lead to the row on the web page
+///          (decisions 174 and 202); empty, and so nothing new to print, for every row of every other block
 public struct CollectionGeneratedRow: Sendable {
     /// The row's primary text (e.g. a citation, a person's name, a tag).
     public let text: String
@@ -2114,13 +2123,56 @@ public struct CollectionGeneratedRow: Sendable {
     /// Nesting indent (0 = flush; each level steps the row inward). Used by outline-
     /// shaped blocks such as the archival-sources tree.
     public let indentLevel: Int
+    /// What leads to the row on the web page (L52; decisions 174 and 202): each term or person whose link in a document's
+    /// text goes to this row, by its volume and the editors' id. *Abbreviations & Terms* gives each row its one term, the
+    /// Persons Index each row the persons of its identity the collection's documents name. The web page gives such a row
+    /// an anchor and writes each of those links to it; Word and the PDF print the row as any other. Empty for every
+    /// other row.
+    public let linkTargets: [CollectionLinkTarget]
 
-    /// Creates a row; secondary text, URL, and indent default to "none".
-    public init(text: String, secondaryText: String? = nil, url: String? = nil, indentLevel: Int = 0) {
+    /// Creates a row; secondary text, URL, indent and link targets default to "none".
+    public init(text: String, secondaryText: String? = nil, url: String? = nil, indentLevel: Int = 0,
+                linkTargets: [CollectionLinkTarget] = []) {
         self.text = text
         self.secondaryText = secondaryText
         self.url = url
         self.indentLevel = indentLevel
+        self.linkTargets = linkTargets
+    }
+}
+
+// MARK: - CollectionLinkTarget
+
+/// A term or a person a link in a document's text names (L52): what the link's row on the web page is found by, the
+/// volume and the editors' id, which is how the index keys them (`terms`, `person_rollup_member`) and how one
+/// abbreviation that means two things is two rows (the third review's J5: `frus1946v11`'s *BA* is `t_BA1`, Buenos Aires,
+/// and `t_BA2`, the Division of Brazilian Affairs).
+///
+/// Version history:
+///   1.0 — L52: initial implementation
+public struct CollectionLinkTarget: Sendable, Hashable {
+    /// What a link names.
+    public enum Kind: String, Sendable, Hashable {
+        /// A term of its volume's list, a `<gloss target>`.
+        case term
+        /// A person of its volume's list, a `<persName corresp>`.
+        case person
+    }
+
+    /// What the link names.
+    public let kind: Kind
+    /// The volume of the document the link is in.
+    public let volumeId: String
+    /// The editors' id, bare, as the index stores it: `t_Dept1`, `p_BMG1`.
+    public let ref: String
+
+    /// A target, its id read as the index reads a link's (``IndexingPipeline/normalizeTermRef(_:)``): the part after a
+    /// `#`, so `#t_Dept1` and `t_Dept1` are one target, and a person's `frus1932v03#p_JNT1` is `p_JNT1` in the document's
+    /// own volume, where the index keys its mentions.
+    public init(kind: Kind, volumeId: String, ref: String) {
+        self.kind = kind
+        self.volumeId = volumeId
+        self.ref = IndexingPipeline.normalizeTermRef(ref) ?? ref
     }
 }
 
@@ -2149,7 +2201,8 @@ public struct CollectionGeneratedBlock: Sendable {
     public let rows: [CollectionGeneratedRow]
     /// The line of coverage (L50; `CollectionBlockCoverage`), printed under the title: what the collection's volumes
     /// give the block, where some or all of them give it nothing. `nil` for a block every volume fills, and for one that
-    /// fills from no layer of the editors'.
+    /// fills from no layer of the editors'. After it, what the block leaves out (L52), and for *Archival Files Cited*
+    /// (L53), which has no layer, what the footnote grammar reads, on every page that prints the block.
     public let coverageLine: String?
 
     /// Creates a resolved block.
@@ -2224,7 +2277,12 @@ extension Array where Element == CollectionExportItem {
     /// - a persons index is rolled up through the authority join, so
     ///   ``ProvenanceSource/ohPeopleRegister``;
     /// - the documents cited and not included are the editors' own references, read from the
-    ///   volumes' notes, so ``ProvenanceSource/frusText`` (L51).
+    ///   volumes' notes, so ``ProvenanceSource/frusText`` (L51);
+    /// - the abbreviations and terms are the volumes' own lists, by the editors' links to them, so
+    ///   ``ProvenanceSource/frusText`` (L52);
+    /// - the archival files cited are the editors' own words in the volumes' notes, so ``ProvenanceSource/frusText``
+    ///   (L53). The State Department's schedule decided at index time which decimal numbers the grammar reads as a
+    ///   class, and the block prints none of its words.
     ///
     /// A bibliography and a chronology add nothing: both are built from the documents' own
     /// metadata, which `frusText` already covers.
@@ -2254,6 +2312,8 @@ extension Array where Element == CollectionExportItem {
                 case .personsIndex:              out.formUnion([.frusText, .ohPeopleRegister])
                 case .thematicIndex:             out.insert(.yourReading)
                 case .documentsCited:            out.insert(.frusText)
+                case .abbreviations:             out.insert(.frusText)
+                case .archivalFilesCited:        out.insert(.frusText)
                 // The app's account of what the collection's documents print (L58): it reads the volumes and the
                 // compiler's settings, and every source it names is one the items already add.
                 case .noteOnTheText:             break

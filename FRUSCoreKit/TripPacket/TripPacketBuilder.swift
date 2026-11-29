@@ -733,10 +733,15 @@ public enum TripPacketBuilder {
 // MARK: - TripPacketReferenceDataSource
 
 /// The packet's refs-channel requirement — a REFINEMENT of `CollectionGeneratedBlockDataSource`
-/// rather than an addition to it, because the collection blocks never read `external_citations`
-/// and a requirement there would force every collections conformer to implement a query only
-/// the packet runs. `TripPacketBuilder.build` requires the refinement, so there is no silent
-/// "data source without references" path: a caller either supplies the query or does not compile.
+/// rather than an addition to it, because a requirement there would force every collections
+/// conformer to implement a query only the packet ran. `TripPacketBuilder.build` requires the
+/// refinement, so there is no silent "data source without references" path: a caller either
+/// supplies the query or does not compile.
+///
+/// Since L53 one collection block reads it too: *Archival Files Cited* lists the files the
+/// documents' footnotes name, and the collections' own source conforms to this refinement rather
+/// than lift the query into the blocks' protocol (the third review's J35), so a block source that
+/// does not conform lists no file.
 @MainActor
 public protocol TripPacketReferenceDataSource: CollectionGeneratedBlockDataSource {
     /// The documents' `external_citations` rows, keyed `volumeId/documentId`, in

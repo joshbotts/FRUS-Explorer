@@ -74,6 +74,9 @@ public enum CollectionResolveError: Error, LocalizedError {
 ///   1.4 — L51: `citedReferences(for:)`, the documents' references as the index resolved them, with the page a page pass
 ///          chose a document by and how (decision 190), which *Documents Cited, Not Included* reads; by default the
 ///          targets `crossReferenceTargets` gives, with no page
+///   1.5 — L54: `printedPages(for:)`, which the Bibliography prints under its volume's entry, and
+///          `administrationProfiles`, whose terms the Chronology heads its documents by, each with a default of none; the
+///          archival indexes carry the label tables and the scans Sources & Archives reads (`ArchivalIndexes` 1.1)
 @MainActor
 public protocol CollectionContentDataSource {
 
@@ -117,6 +120,15 @@ public protocol CollectionContentDataSource {
     /// the blocks' data source as the archival indexes are. `nil` where the host has none, and then no block prints the
     /// line; the default, so a host that passes none prints what it printed before L50.
     var volumeAnnotations: VolumeAnnotationsIndex? { get }
+
+    /// The pages each document is printed on (L54), keyed `"volumeId/documentId"`, which the Bibliography prints under
+    /// its volume's entry: the app's reads its `PageRangeStore` (`printedPages(forDocuments:inVolume:)`). The default
+    /// places none, so a host that passes nothing lists each document by its number alone.
+    func printedPages(for documents: [(volumeId: String, documentId: String)]) async -> [String: ClosedRange<Int>]
+
+    /// The bundled `administration-profiles-index.json` (L54), whose terms the Chronology heads its documents by where
+    /// they fall under more than one president. `nil` where the host has none, the default, and then no heading prints.
+    var administrationProfiles: AdministrationProfilesIndex? { get }
 
     // MARK: The researcher's store
 
@@ -181,6 +193,13 @@ extension CollectionContentDataSource {
 
     /// No annotations file (L50): a host that passes none prints no line of coverage, as before L50.
     public var volumeAnnotations: VolumeAnnotationsIndex? { nil }
+
+    /// No pages (L54): the Bibliography lists each document by its number alone.
+    public func printedPages(for documents: [(volumeId: String, documentId: String)]) async
+        -> [String: ClosedRange<Int>] { [:] }
+
+    /// No administrations (L54): the Chronology prints no heading.
+    public var administrationProfiles: AdministrationProfilesIndex? { nil }
 
     /// Each document's targets as ``crossReferenceTargets(volumeId:documentId:)`` gives them (L51), with no page and no
     /// resolution: a host that keeps no page passes lists what its rows name. `nil` where it gives none for any document.
@@ -294,6 +313,16 @@ extension CollectionEntryExport {
 ///          index where the batch has none, and names a volume by its short form, for *Documents Cited, Not Included*;
 ///          and the *See also* line reads the same references, naming by page too (`relatedDocuments`, candidate 10):
 ///          the collection's documents on a page a note cites that the index could not settle, the page after each
+///   1.7 — L52: the blocks' data source reads the documents' linked terms from the People browser's store
+///          (`PersonMentionStore.termsLinked(inDocuments:)`, index version 76) and what each document prints, through the
+///          cascade, for *Abbreviations & Terms* (`printedParts(over:collection:options:)`, decision 188); and the
+///          people's mentions with the editors' ids (`rollupMentionsWithRefs`), which their rows carry (decision 202)
+///   1.8 — L53: the blocks' data source conforms to the Archives Visit packet's refinement of it,
+///          `TripPacketReferenceDataSource`, and reads the documents' `external_citations` from the index, which *Archival
+///          Files Cited* lists; the host passes nothing new
+///   1.9 — L54: the blocks' data source cites a volume once in the collection's style (`formatVolume`) and passes the
+///          host's pages, archival indexes and administrations, for the Bibliography by volume, Sources & Archives by
+///          file class and the Chronology by administration; a source row carries the class the index stored
 @MainActor
 public struct CollectionContentAssembly {
 
@@ -808,6 +837,55 @@ public struct CollectionContentAssembly {
                                        wording: options.wording)
     }
 
+    // MARK: - What each document prints (L52)
+
+    /// Whether the collection has an *Abbreviations & Terms* row, so that a batch reads what each document prints.
+    private var hasAbbreviations: Bool {
+        collection.entries.contains {
+            $0.entryKind == .generated
+                && $0.generatedBlockType == CollectionGeneratedBlockType.abbreviations.rawValue
+        }
+    }
+
+    /// The parts of each document of `entries` its settings print (L52; decision 188), keyed `"volumeId/documentId"`:
+    /// its depth, its opening, its footnotes and its source note through the cascade the per-entry loop reads
+    /// (`sectionOverrides`), by the plan's rule (`CollectionDocumentPlan.printedParts`). A document entered twice prints
+    /// what either entry prints. *Abbreviations & Terms* lists a term for a document where a part that links it prints.
+    ///
+    /// - Parameters:
+    ///   - entries: Every entry of the collection, in any order: a static collection's own, a smart one's results.
+    ///   - collection: The collection's values, for its default body depth.
+    ///   - options: The collection's options.
+    /// - Returns: Each document's printed parts.
+    public static func printedParts(over entries: [Entry], collection: CollectionExport,
+                                    options: CollectionExportOptions) -> [String: TermMentionParts] {
+        let ordered = entries.sorted { $0.sortOrder < $1.sortOrder }
+        let structuralRefs = ordered.map {
+            CollectionOutline.StructuralRef(isHeading: $0.kind == .heading, level: $0.level,
+                                            bodyDepthOverride: $0.bodyDepthOverride)
+        }
+        let sections = sectionOverrides(ordered: ordered, structuralRefs: structuralRefs)
+        let defaultDepth = collection.defaultBodyDepth ?? CollectionBodyDepth.full.rawValue
+        var printed: [String: TermMentionParts] = [:]
+        for (i, ref) in ordered.enumerated() where ref.kind == .document {
+            guard !ref.volumeId.isEmpty, !ref.documentId.isEmpty else { continue }
+            let section = sections[i]
+            let titled = !(ref.titleOverride?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").isEmpty
+            let opening: CollectionDocumentPlan.Opening = titled ? .title
+                : (options.volumeHeadingLeads ? .volumeHeading : .citation)
+            let parts = CollectionDocumentPlan.printedParts(
+                bodyDepth: CollectionBodyDepth.resolve(entryOverride: ref.bodyDepthOverride,
+                                                       sectionOverride: section.bodyDepth,
+                                                       collectionDefault: defaultDepth),
+                opening: opening,
+                includesFootnotes: ref.includeFootnotesOverride ?? section.includeFootnotes ?? options.includeFootnotes,
+                includesSourceNote: ref.includeSourceNoteOverride ?? section.includeSourceNote
+                    ?? options.includeSourceNote)
+            printed["\(ref.volumeId)/\(ref.documentId)", default: []].formUnion(parts)
+        }
+        return printed
+    }
+
     /// Who wrote a headnote, by name (L58; decision 194): the name it was stamped with, else the collection's author
     /// line, which serves as the compiler's name (decision 234).
     private func headnoteWriter(_ authorship: SummaryAuthorship, storedName: String?) -> CollectionHeadnoteWriter {
@@ -1017,6 +1095,9 @@ public struct CollectionContentAssembly {
         /// The Note on the Text every row of that type prints (L58), read over the whole collection, never a capped
         /// preview's prefix; `nil` when the collection has no such row or the Note has nothing to say.
         let noteOnTheText: CollectionGeneratedBlock?
+        /// What each of the collection's documents prints (L52; `printedParts(over:collection:options:)`), read over the
+        /// whole collection as the Note is, keyed `"volumeId/documentId"`; empty when it has no *Abbreviations & Terms*.
+        let printedParts: [String: TermMentionParts]
     }
 
     /// The ordered, deduplicated `(volumeId, documentId)` list of a batch's document
@@ -1063,8 +1144,9 @@ public struct CollectionContentAssembly {
     /// prints images asks for the ones it lacks once its items are resolved
     /// (`fetchAbsentFigureImages(printedBy:)`).
     ///
-    /// - Parameter noteEntries: The entries the Note on the Text reads (L58): `nil`, a static collection's, reads every
-    ///   entry the collection has; a smart collection passes its whole result set.
+    /// - Parameter noteEntries: The entries the Note on the Text reads (L58), and what each document prints is read over
+    ///   (L52): `nil`, a static collection's, reads every entry the collection has; a smart collection passes its whole
+    ///   result set.
     private func loadBatchContext(
         for refs: [Entry],
         collectionDocuments: [(volumeId: String, documentId: String)],
@@ -1133,6 +1215,11 @@ public struct CollectionContentAssembly {
                             options: options)
                 .block(title: CollectionGeneratedBlockType.noteOnTheText.displayName)
             : nil
+        // L52: what each document prints, read over the same entries, where a row of *Abbreviations & Terms* reads it.
+        let printedParts = hasAbbreviations
+            ? Self.printedParts(over: noteEntries ?? collection.entries.map { Entry($0, proseParagraphs: nil) },
+                                collection: collection, options: options)
+            : [:]
 
         return BatchContext(
             options: options,
@@ -1146,7 +1233,8 @@ public struct CollectionContentAssembly {
             collectionDefaultBodyDepth: collection.defaultBodyDepth ?? CollectionBodyDepth.full.rawValue,
             collectionDocuments: collectionDocuments,
             documentNumbers: documentNumbers,
-            noteOnTheText: note
+            noteOnTheText: note,
+            printedParts: printedParts
         )
     }
 
@@ -1621,7 +1709,11 @@ public struct CollectionContentAssembly {
     /// for `.preview` and `.export`. Every accessor degrades to empty when its backing service is
     /// unavailable (e.g. tests without a pipeline), which the blocks render as their localized
     /// "nothing to list" row.
-    private struct AssembledBlockDataSource: CollectionGeneratedBlockDataSource {
+    ///
+    /// It conforms to the Archives Visit packet's refinement, ``TripPacketReferenceDataSource`` (L53; the third review's
+    /// J35), whose one read, the documents' `external_citations`, *Archival Files Cited* lists: the query stays out of the
+    /// blocks' own protocol, so every other source of it compiles as it did and lists no file.
+    private struct AssembledBlockDataSource: TripPacketReferenceDataSource {
         /// The owning assembly — supplies the citation path, the notes and the data source.
         let assembly: CollectionContentAssembly
         /// The batch whose manifest map / formatter / numbers serve citations.
@@ -1664,6 +1756,16 @@ public struct CollectionContentAssembly {
             await assembly.source.citedReferences(for: documents) ?? []
         }
 
+        /// The documents' archival pointers (L53), for *Archival Files Cited*: the index's `external_citations`, read as
+        /// the Archives Visit packet reads them (`TripPacketDataSource`), in reading order within each document; none
+        /// before an index is open.
+        func externalCitations(
+            for documents: [(volumeId: String, documentId: String)]
+        ) async -> [String: [ExternalCitation]] {
+            guard let pipeline = assembly.source.indexingPipeline else { return [:] }
+            return (try? await pipeline.externalCitationsByKey(documents)) ?? [:]
+        }
+
         /// Each document cited as the Bibliography cites the collection's own (L51): in the collection's style, its
         /// printed number from the index, and for a note its heading, read here since the batch read only the
         /// collection's; `"volumeId/documentId"` where the catalogue does not know the volume.
@@ -1696,6 +1798,26 @@ public struct CollectionContentAssembly {
                 ?? volumeId
         }
 
+        /// The collection's style (L54), in whose words the Bibliography names a document under its volume.
+        var citationStyle: CitationStyle { batch.options.citationStyle }
+
+        /// A volume cited once, in the collection's style (L54; `CitationFormatter.formatVolume(_:)`), its italics as the
+        /// exporters read them: the Bibliography's entry. `nil` where the catalogue does not know the volume.
+        func volumeCitation(volumeId: String) -> String? {
+            batch.manifestMap[volumeId].map { CitationItalics.underscored(batch.formatter.formatVolume(FRUSVolumeMetadata($0))) }
+        }
+
+        /// The pages each document is printed on (L54), as the host reads them.
+        func printedPages(for documents: [(volumeId: String, documentId: String)]) async -> [String: ClosedRange<Int>] {
+            await assembly.source.printedPages(for: documents)
+        }
+
+        /// The host's archival indexes (L54), whose label tables and scans Sources & Archives reads.
+        var archivalIndexes: ArchivalIndexes { assembly.source.archivalIndexes }
+
+        /// The host's administrations (L54), which the Chronology heads its documents by.
+        var administrations: [AdministrationProfile] { assembly.source.administrationProfiles?.administrations ?? [] }
+
         func dateMetadata(
             for documents: [(volumeId: String, documentId: String)]
         ) async -> [String: DocumentDateMetadata] {
@@ -1713,7 +1835,7 @@ public struct CollectionContentAssembly {
                     volumeId: $0.volumeId, documentId: $0.documentId,
                     repository: $0.repository, recordGroup: $0.recordGroup,
                     lotFile: $0.lotFile, seriesName: $0.seriesName, rawText: $0.rawText,
-                    citationEra: $0.citationEra)
+                    citationEra: $0.citationEra, decimalClass: $0.decimalClass)
             }
         }
 
@@ -1733,17 +1855,39 @@ public struct CollectionContentAssembly {
                                                               urlString: $0.catalogURL) }
         }
 
+        /// With the editors' id each document names the person by (L52), which a name's link on the web page leads to its
+        /// row by (decision 202); a person named by two ids is two mentions of one identity, which the block counts once.
         func personMentions(
             for documents: [(volumeId: String, documentId: String)]
         ) async -> [CollectionGeneratedBlocks.PersonMention] {
             guard let store = assembly.source.personMentionStore else { return [] }
-            let mentions = (try? await store.rollupMentions(forDocuments: documents)) ?? []
+            let mentions = (try? await store.rollupMentionsWithRefs(forDocuments: documents)) ?? []
             return mentions.map {
                 CollectionGeneratedBlocks.PersonMention(
                     identityKey: "r\($0.rollupId)", name: $0.canonicalName,
                     description: $0.description, role: $0.role,
-                    volumeId: $0.volumeId, documentId: $0.documentId)
+                    volumeId: $0.volumeId, documentId: $0.documentId, ref: $0.personRef)
             }
+        }
+
+        /// The documents' linked terms (L52), from the People browser's store, which reads the index's `terms` and
+        /// `term_mentions`; none where the host has no store, or the index is older than version 76.
+        func linkedTerms(for documents: [(volumeId: String, documentId: String)]) async
+            -> [CollectionGeneratedBlocks.TermMention] {
+            guard let store = assembly.source.personMentionStore,
+                  let linked = try? await store.termsLinked(inDocuments: documents) else { return [] }
+            return documents.flatMap { document in
+                (linked["\(document.volumeId)/\(document.documentId)"] ?? []).map {
+                    CollectionGeneratedBlocks.TermMention(
+                        volumeId: document.volumeId, documentId: document.documentId, ref: $0.entry.ref,
+                        term: $0.entry.term, definition: $0.entry.definition, parts: $0.parts)
+                }
+            }
+        }
+
+        /// What each document prints (L52), read once for the batch.
+        func printedParts(for documents: [(volumeId: String, documentId: String)]) -> [String: TermMentionParts] {
+            batch.printedParts
         }
 
         /// The host's annotations file (L50), for the blocks' line of coverage, read as the archival indexes are.
