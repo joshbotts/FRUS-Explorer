@@ -194,7 +194,8 @@ public final class BackgroundSummarizationProgress {
 ///
 /// ## Completion Notification
 /// On completion a `UNUserNotification` is delivered (if the app has notification
-/// permission). The caller is responsible for requesting permission before starting.
+/// permission), except in a unit test's host (``postsNotifications(_:)``). The caller is
+/// responsible for requesting permission before starting.
 ///
 /// ## Log prefix
 /// `[BackgroundSummarizer]`
@@ -212,6 +213,7 @@ public final class BackgroundSummarizationProgress {
 ///   1.0 — Session 21: initial implementation
 ///   1.1 — Session 32: `start` takes `promptSnapshot: SummarizationPromptSnapshot` instead of
 ///          a live `SummarizationPrompt` model, eliminating a cross-actor SwiftData reference
+///   1.2 — 2026-11-29 (CI fix): no completion notice from a unit test's host, ``postsNotifications(_:)``
 public actor BackgroundSummarizationService {
 
     // MARK: - Public progress model (nonisolated — observed by views on @MainActor)
@@ -738,7 +740,20 @@ public actor BackgroundSummarizationService {
 
     // MARK: - Notification
 
+    /// Whether this process posts the completion notice: everywhere but a unit test's host
+    /// (`FigureImageStore.isUnitTestHost(_:)`), as `SpotlightDonor.reachesSpotlight(_:)` keeps a
+    /// unit test's host off Spotlight. A UI test's app is not one, so it still posts. In a unit
+    /// test's host the batch awaited `add` on the simulator's notification daemon: on CI's runner a
+    /// batch over two documents waited 2 to 18 minutes after its last summary, and once past its
+    /// test's 20-minute allowance (2026-11-29).
+    ///
+    /// - Parameter environment: `ProcessInfo.processInfo.environment`.
+    static func postsNotifications(_ environment: [String: String]) -> Bool {
+        !FigureImageStore.isUnitTestHost(environment)
+    }
+
     private func deliverCompletionNotification(tally: BatchRunTally) async {
+        guard Self.postsNotifications(ProcessInfo.processInfo.environment) else { return }
         let content = UNMutableNotificationContent()
         // "Complete" is a claim about the outcome, so it is reserved for runs where nothing failed.
         content.title = tally.failed == 0
