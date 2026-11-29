@@ -1931,6 +1931,34 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 
+**`WorkingCorpusCloudUITests` (L65) runs on an iPhone and an iPad, and nothing skips.** It opens a working corpus's word
+cloud three ways and reads the cloud's header: from the corpus's row menu in Settings ▸ Working Corpora
+(`testACorpusRowInSettingsOpensItsWordCloud`), from its row menu in Browse ▸ Working Corpora
+(`testACorpusRowInBrowseOpensItsWordCloud`), and from the toolbar of the corpus's own screen
+(`testACorpusScreenOpensItsWordCloud`). The app seeds the corpus (`FRUS_UI_TEST_SEED_CORPUS=1`, `UITestCorpusSeeder`): the
+browse fixture's `d1`, `d2` and `d3` (`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`) and one document in a volume no manifest
+holds, `frus-uitest-absent/d1`, so once the fixture is indexed the corpus's sentence reads *3 of 4 documents indexed on
+this device*, whatever real volumes the simulator holds besides.
+- **Waiting for the index.** *Word Cloud* is disabled while none of a corpus's documents is indexed, and the fixture is
+  indexed as the app boots, so every test first opens Settings ▸ Working Corpora and waits for the row to read *3 of 4*.
+- **The cloud's own line.** The row under the sheet can carry the same sentence, so the header's title and coverage are
+  read by identifier (`wordcloud.header.title`, `wordcloud.header.coverage`).
+- **On the iPad the screen's Word Cloud is in More.** The corpus's screen shares its bar with Browse's own items, and on the
+  iPad Pro 13-inch (M5) the bar folds *Word Cloud* into its overflow, More (the first run's failure, *The corpus's screen
+  has no Word Cloud*, listed `More` among the bar's buttons). The test looks in the bar and then in More.
+
+Measured on 2026-11-29 under iOS 27.0 (the shared iPhone 17 `80CF0F18`; iPad Pro 13-inch (M5) `9AB3A0C9`, booted for the
+run and shut down after): **iPhone 17: 3 tests, 3 passed** (Settings 134 s, Browse 228 s, the screen 146 s, 03:12 to
+03:22 UTC). **iPad: the two rows passed** (Settings 158 s, Browse 259 s) and the screen's test failed at the bar, before
+the overflow was read (186 s); with it, IPAD_RESULT. There is no control run: the suite is the row's feature, which the
+code before it does not have.
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/WorkingCorpusCloudUITests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
 **`SearchWithinResultsTests` (#1577 lane 4) runs on an iPhone and an iPad, and nothing skips on either.** It drives Search Within These Results end to end through lane 3's Meaning seam (`FRUS_UI_TEST_SEED_MEANING`; the `MeaningResultsSeamTests` entry above says what the seam answers and why): the near question's Meaning list of the fixture's three documents with vectors, Two, One and Three at 100, 32 and 3 percent, and the fixture's phrase, `"Synthetic UI-test content"`, which lists all six of its documents, the three with no vectors among them. Six tests, each reading the screen and not the model:
 - *Words in a Meaning list.* More ▸ Find Words in These Matches holds the three. The row that names the base reads "Searching within 3 closest matches to “…”" to VoiceOver (it shows "Within …"), the Keywords | Meaning control has gone, the field's prompt is "Words to find in these matches…", and the three stay listed until words are typed. "Two OR Three" then lists Two and Three, in the list's order, at 100 and 3 percent, under "2 of your 3 closest matches contain these words".
 - *A keyword list ranked by a question.* Sort ▸ Closest to a Question… holds the six, and the near question lists Two, One and Three first at 100, 32 and 3 percent, under "6 results · 3 ranked · 3 not ranked", with the line "3 results not ranked by meaning" below the last of them and a row with no vector under the line (on a phone the list is dragged up a third to draw it).
