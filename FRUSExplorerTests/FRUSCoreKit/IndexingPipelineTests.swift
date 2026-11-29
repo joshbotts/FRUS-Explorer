@@ -11074,3 +11074,122 @@ struct IndexVersion76Tests {
         return rows.sorted()
     }
 }
+
+// MARK: - Index version 77 (plan of record row L72)
+
+/// What index version 77 stores more (#2079, #2075): the class of five forms of a decimal file
+/// number the citation scan refused, and the pages a link names that the page index could not name:
+/// a page whose break prints a misprinted number, a page printed inside a division no row holds, and
+/// a plate's break named by its id.
+@Suite("IndexingPipeline — index version 77")
+struct IndexVersion77Tests {
+
+    /// A volume holding `documents`, each a whole `<div>`, in one compilation.
+    private func volumeXML(volumeId: String, front: String = "", bodyLead: String = "",
+                           documents: [String], back: String = "") -> String {
+        """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0"
+             xml:id="\(volumeId)">
+          <teiHeader><fileDesc><titleStmt><title>\(volumeId)</title></titleStmt></fileDesc></teiHeader>
+          <text>
+            <front>\(front)</front>
+            <body>\(bodyLead)
+              <div type="compilation" xml:id="comp1"><head>Compilation</head>
+              \(documents.joined(separator: "\n"))
+              </div>
+            </body>
+            <back>\(back)</back>
+          </text>
+        </TEI>
+        """
+    }
+
+    @Test("A decimal note whose class is glued to a qualifier stores the class: frus1946v06 d470 (#2079)")
+    func gluedQualifierStoresItsClass() async throws {
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            let documents = [
+                """
+                <div type="document" xml:id="d470" n="470"><note rend="inline" type="source">811.20200(D)/2–546: Telegram</note>
+                  <head>The Chargé in the Soviet Union (Kennan) to the Secretary of State</head><p>Text.</p></div>
+                """,
+                """
+                <div type="document" xml:id="d471" n="471"><note rend="inline" type="source">711.91: Telegram</note>
+                  <head>The Secretary of State to the Legation in China</head><p>Text.</p></div>
+                """,
+            ]
+            try volumeXML(volumeId: "frus1946v06", documents: documents)
+                .write(to: dir.appendingPathComponent("volumes/frus1946v06.xml"), atomically: true, encoding: .utf8)
+            try await pipeline.indexVolume("frus1946v06")
+            let rows = try await pipeline.documentSourcesByKey([("frus1946v06", "d470"), ("frus1946v06", "d471")])
+            #expect(rows["frus1946v06/d470"]?.decimalClass == "811.20200")
+            #expect(rows["frus1946v06/d471"]?.decimalClass == "711.91")
+        }
+    }
+
+    @Test("Page links the page index could not name open what holds their page (#2075)")
+    func pageLinksOpenWhatHoldsTheirPage() async throws {
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            // `frus1951v04p2`'s Index, which begins on [1874] and whose next page a Contents line
+            // names; `frus1895p1`'s misprinted break; `frus1943CairoTehran`'s chart, a plate inside a
+            // document; and the Sources, whose second page is printed past the page it begins on.
+            let front = """
+                <pb n="XV" xml:id="pg_XV"/>
+                <div subtype="sources" type="section" xml:id="sources"><head>Sources</head>
+                  <p>Central files.</p><pb n="XVI" xml:id="pg_XVI"/><p>Lot files.</p></div>
+                """
+            let documents = [
+                "<div type=\"document\" xml:id=\"d1\" n=\"1\"><head>1. Letter</head><p>Text.</p></div>",
+                "<pb n=\"254 [524]\" xml:id=\"pg_524\"/>",
+                """
+                <div type="document" xml:id="d2" n="2"><head>2. Telegram</head><p>Text.</p>
+                  <pb n="[Chart 1]" xml:id="pg-seq-299-chart-1"/><p>The chart.</p></div>
+                """,
+            ]
+            let back = """
+                <pb n="[1874]" xml:id="pg_1874"/>
+                <div subtype="index" type="section" xml:id="index"><head>Index</head>
+                  <list type="index"><item>Acheson, Dean, <ref target="#pg_1">1</ref></item></list>
+                  <pb n="1875" xml:id="pg_1875"/>
+                  <list type="index"><item>Yalta, <ref target="#pg_524">524</ref></item></list></div>
+                """
+            let volume = "frus1951v04p2"
+            try volumeXML(volumeId: volume, front: front, bodyLead: "<pb n=\"1\" xml:id=\"pg_1\"/>",
+                          documents: documents, back: back)
+                .write(to: dir.appendingPathComponent("volumes/\(volume).xml"), atomically: true, encoding: .utf8)
+            try await pipeline.indexVolume(volume)
+            let store = try PageRangeStore(databaseURL: dir.appendingPathComponent("test.sqlite"))
+
+            /// Where a tap on `target` goes with the volume on the device, as both readers send it.
+            func tap(_ target: String) async -> PageLink? {
+                switch FRUSURLScheme.resolveCrossRefTarget(target, volumeId: volume) {
+                case .page(let pageVolume, let page):
+                    return await PageLink.destination(page: page, volumeId: pageVolume ?? volume, citing: nil,
+                                                      onDevice: true, store: store, map: { nil })
+                case .romanPage(let pageVolume, let page):
+                    return await PageLink.destination(romanPage: page, volumeId: pageVolume ?? volume,
+                                                      onDevice: true, store: store)
+                default:
+                    return nil
+                }
+            }
+
+            // The misprinted break: the volume prints 254 on page 524, which the break's id names.
+            #expect(await tap("#pg_524") == .document(volumeId: volume, documentId: "d2"),
+                    "the page whose break prints a misprint opened nothing")
+            // The Index's second page, which no row holds and on which nothing begins.
+            #expect(await tap("#pg_1875") == .document(volumeId: volume, documentId: "index"),
+                    "the Index's second page opened nothing")
+            // The Sources' second page.
+            #expect(await tap("#pg_XVI") == .document(volumeId: volume, documentId: "sources"),
+                    "the Sources' second page opened nothing")
+            // The chart's break, which names no page by its number but by its id.
+            #expect(FRUSURLScheme.resolveCrossRefTarget("#pg-seq-299-chart-1", volumeId: volume) != .unresolved,
+                    "the grammar reads the chart's anchor as nothing")
+            // A page the volume does not print opens the volume, not nothing.
+            #expect(await tap("#pg_9999") != nil, "a page the volume does not print opened nothing")
+        }
+    }
+}
