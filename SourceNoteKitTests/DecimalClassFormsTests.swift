@@ -223,14 +223,15 @@ struct DecimalClassFormsTests {
         #expect(scanned("500 A 4002/79a: Telegram") == "500.A4002")
         #expect(scanned("500 A.14/167a") == "500.A14")
         #expect(scanned("File No. 710 C2/103.") == "710.C2")
-        #expect(scanned("500. A 4e/23: Telegram") == "500.A4e")
+        // In capitals, the one spelling of the owner's answer "As proposed" (a lone class letter), as below.
+        #expect(scanned("500. A 4e/23: Telegram") == "500.A4E")
         // A country letter glued on with its subdivision undotted, and a subdivision letter glued to the class.
         #expect(scanned("762A00/7–1651: Telegram") == "762A.00")
         #expect(scanned("860C 00/4–2546: Telegram") == "860C.00")
         #expect(scanned("Source: Department of State, Central Files, 860H .01/2–1145") == "860H.01")
         #expect(scanned("500A14/462½") == "500.A14")
         #expect(scanned("560AL/12–2045: Telegram") == "560.AL")
-        #expect(scanned("File No. 344d62/16") == "344d.62")
+        #expect(scanned("File No. 344d62/16") == "344D.62")
         // A comma, colon, space or slash for the dot, a dot with no subdivision.
         #expect(scanned("File No. 822,032.") == "822.032")
         #expect(scanned("File No. 731:51/32.") == "731.51")
@@ -271,8 +272,9 @@ struct DecimalClassFormsTests {
         #expect(scanned("501.BC–Indonesia/10–2547: Telegram") == "501.BC")
         #expect(scanned("501 BB Palestine/9–2247") == "501.BB")
         #expect(scanned("501BB. Palestine/2–1148") == "501.BB")
-        // Capitals after a dash, kept as the spaced `740.00119 PW` is.
-        #expect(scanned("740.00111A.R.–N.C./5") == "740.00111A.R-NC")
+        // Capitals after a dash, kept as the spaced `740.00119 PW` is; the full stop inside the subdivision dropped, the
+        // one spelling of the owner's answer "As proposed".
+        #expect(scanned("740.00111A.R.–N.C./5") == "740.00111AR-NC")
         #expect(scanned("740.00119–P.W./1–847") == "740.00119-PW")
         // An agency after a dotless class, as the dotted `103. XMB` is read.
         #expect(scanned("Source: Department of State, Central Files, 103– XMB /3–1355. Confidential.") == "103.XMB")
@@ -280,8 +282,8 @@ struct DecimalClassFormsTests {
         #expect(scanned("357 AC/2–551: Telegram") == "357.AC")
         #expect(scanned("138 U.S.S.R./607: Telegram") == "138.USSR")
         #expect(scanned("138USSR/599: Telegram") == "138.USSR")
-        // Capitals joined by an ampersand.
-        #expect(scanned("767.68119T&M/7: Telegram") == "767.68119TM")
+        // Capitals joined by an ampersand, given the dash two or more letters keep in the one spelling.
+        #expect(scanned("767.68119T&M/7: Telegram") == "767.68119-TM")
     }
 
     @Test("The files of people: an officer's code glued to 123, and a private person's file by name")
@@ -336,9 +338,11 @@ struct DecimalClassFormsTests {
         #expect(scanned("740.0011 EW /1–2745: Telegram") == "740.0011-EW")
         #expect(scanned("740.0011EW/12–2443") == "740.0011-EW")
         #expect(stored("740.0011EW/12–2443") == "740.0011-EW")
-        // A full stop inside a subdivision dropped.
+        // A full stop inside a subdivision dropped; a country letter between the class's full stop and the
+        // subdivision's joins the class first.
         #expect(scanned("740.00.119/1234") == "740.00119")
         #expect(scanned("839.5.1/12") == "839.51")
+        #expect(scanned("856.E.00/12: Telegram") == "856E.00")
         // An officer's key and a Subject-Numeric file keep their spelling.
         #expect(scanned("123 Stuart, J. Leighton/123: Telegram") == "123 Stuart, J. Leighton")
         #expect(scanned("Source: Department of State, Central Files, POL 27 VIET S. Secret.") == "POL 27 VIET S")

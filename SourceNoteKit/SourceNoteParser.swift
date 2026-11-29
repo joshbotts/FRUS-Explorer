@@ -1470,13 +1470,19 @@ public struct SourceNoteParser {
     /// 2. **A one-letter qualifier joins the class with no dash**, as the Department's notation writes it: `462.00-R` is
     ///    `462.00R`, `893.102-S` is `893.102S`. The dash was the kit's own, joining a spaced letter (`462.00 R 29`). **Two
     ///    or more letters keep their dash**, as most notes print them: `740.0011EW` is `740.0011-EW`.
-    /// 3. **A full stop inside a subdivision is dropped**: `740.00.119` is `740.00119`, `839.5.1` is `839.51`.
+    /// 3. **A full stop inside a subdivision is dropped**: `740.00.119` is `740.00119`, `839.5.1` is `839.51`. A
+    ///    country letter printed between the class's full stop and the subdivision's joins the class first, as its usual
+    ///    spelling has it (`856.E.00` is `856E.00`, `756. D.00` is `756D.00`): five such classes, six notes, in a full
+    ///    index at 77.
     ///
     /// A key with a space (an officer's name, a Subject-Numeric file) or no dot is returned as it is, and so is a dash
     /// before a letter and a digit (`711.11-E1`), the four groups the rule leaves apart.
     public static func canonicalDecimalSpelling(_ key: String) -> String {
-        guard key.first?.isNumber == true, !key.contains(" "), let dot = key.firstIndex(of: ".") else { return key }
-        var characters = Array(String(key[...dot]) + key[key.index(after: dot)...].filter { $0 != "." })
+        guard key.first?.isNumber == true, !key.contains(" ") else { return key }
+        let joined = countryLetterBetweenDotsRegex?.stringByReplacingMatches(
+            in: key, range: NSRange(key.startIndex..., in: key), withTemplate: "$1$2.") ?? key
+        guard let dot = joined.firstIndex(of: ".") else { return joined }
+        var characters = Array(String(joined[...dot]) + joined[joined.index(after: dot)...].filter { $0 != "." })
         for index in characters.indices where characters[index].isLowercase {
             let before = index > 0 ? characters[index - 1] : " "
             let after = index + 1 < characters.count ? characters[index + 1] : " "
@@ -1491,6 +1497,10 @@ public struct SourceNoteParser {
     /// A class that ends on a digit and then capitals, with a dash between them or none.
     private static let qualifierRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"^(.*\d)-?([A-Z]+)$"#, options: [])
+
+    /// A country's class (6, 7 or 8), its full stop, a letter and a full stop before a digit: `856.E.00`.
+    private static let countryLetterBetweenDotsRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^([6-8]\d{2})\.([A-Za-z])\.(?=\d)"#, options: [])
 
     /// The year a volume's id opens with (`frus1917Supp02v01` → 1917), or `nil`: the era
     /// `decimalClassLocation(inCitation:volumeYear:)` and `CollectionKeying.numericalFileCase(ofFileNumber:volumeYear:)`
