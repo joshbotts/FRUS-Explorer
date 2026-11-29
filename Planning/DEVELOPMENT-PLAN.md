@@ -6466,3 +6466,34 @@ The orchestrator session ("Development session orchestration") started this one 
 - The landing set again on L69's merge (`d2299199`, L69's head `b1283e4a` taken in), 07:07 to 07:23 UTC: the unit target, 8,866 tests in 1,105 suites passed, 17 skipped, 6 known issues, none failed; the Mac build; hygiene 6/6. The kit's build and `swift test` stand: L69 changed no package code.
 - `Scripts/check_repo_hygiene.py`: six checks passed.
 
+## Session 2026-11-29 — L68, a cross-reference in an export: in the web page, Word and the PDF it leads to the cited document's place where the collection holds it, a note's where its document prints it, and to its page on history.state.gov where it does not, in place of 1.0's `frusexplorer://doc/` link; and the web page's word cloud after its contents list (#2089)
+
+Row L68 of the plan of record from 2026-11-25, which the owner added on 2026-11-29 by taking decision 248's candidate (decision 305: before R8b, beside Wave 7). Started by "Development session orchestration" and held until its "L68: go"; built on `claude/l68-web-crossrefs-c5e79a` from `v2` at `f528805a` (L60's #2093), the brief read from the records' branch before it landed as #2096. No issue of its own; #2089 taken. No CloudKit change, no index version, no version of the collection file.
+
+**Shown first** (decision 183)
+- `CrossReferenceLinkGapTests`, committed alone (`f2e3a4cc`), over four letters of `frus1961-63v06` and three telegrams of `frus1946v06`, their references resolved over a full v76 index's own rows: on the gap commit (05:45 to 05:49 UTC), 6 tests, 5 failed at their defects with 10 issues, the control passed. The page wrote every reference as the reader's link (`frusexplorer://doc/%23d7`, …), Word's notes held no hyperlink, and the PDF linked each document's own address alone. Its first commit, `e48534eb`, did not build: three of its own calls were refused by Swift 6.4's actor isolation, fixed before anything was pushed.
+
+**What it built**
+- **The rule** (`CollectionCrossReferences`, new in FRUSCoreKit): a document leads to its first entry, else its page on history.state.gov; a note to the note where its document's first entry prints it, else the document; a printed page to the document the index settled it to where every row agrees, else to the page itself on history.state.gov, `…/pg_{n}` (decision 319); a front-matter page, a whole volume and an outside address to their own; an index's *See* reference to its entry where the citing document prints it; nothing navigable and a dead reference nowhere. `CollectionExportDocument.settledPages`, read once per document with the *See also* line's references.
+- **The web page** (`FRUSRenderNodeHTMLSerializer` 1.19, `CollectionItemHTMLRenderer` 1.25): `ReferenceLinks.page(terms:persons:references:)`; a reference with no address is its words, and gives way to a link inside it; the reader's links unchanged. The cloud after the contents list (decision 321, #2089).
+- **Word and the PDF** (`DocxCollectionExporter` 1.32, `PDFCollectionExporter` 1.33; decision 320): a hyperlink and a link annotation, in the text's own look; a note's bookmark and destination; a Word note's links off the file through `word/_rels/footnotes.xml.rels`. Word's trim of a paragraph's first run reads through a reference's hyperlink (`0b5180a0`): the full unit run found L68's first build printing a note that opens on one two spaces after its number (`FootnoteBlockDocxTests`, `frus1969-76v41` d76 fn 4).
+- **The preview** opens a `mailto:` outside, as it opens `http(s)`.
+
+**Tests**
+- Kit (both runs): `CrossReferenceLinkTests` (9). App: `CrossReferenceLinkGapTests` (6), `CrossReferenceLinkPDFTests` (2). Moved, each with its reason: L52's `linksTheyHold` gives its reference an address; L55's two cloud-section helpers end at the first item after the cloud; `FootnoteBlockDocxTests`' note 4 holds its hyperlink; `everything.html`'s pin re-taken for #2089, the same 51,816 bytes, which with the cloud moved back before the list match the 1.10 pin byte for byte.
+
+**Checked on the branch** (each through `Scripts/heavy.sh` inside the side-row loop)
+- `swift build --target FRUSCoreKit`, no warning, at `1ed350f2` and at `0b5180a0`'s code. `swift test` at `1ed350f2`: 39 runs, 38 passed, `FRUSCoreKitTests` with the one pin; the kit's suite again at `0b5180a0`'s code, 3,503 tests passed, two of them a throwaway writer's.
+- The unit target, whole, on the iPhone 17 under iOS 27.0: "✘ Test run with 8816 tests in 1092 suites failed after 766.299 seconds with 7 issues (including 6 known issues).", the six `SyncDiagnosticsEntryTests`' and `FootnoteBlockDocxTests`' one, fixed; then the ten suites that reach the trim or the row, with the two gates and the kit's boundary, 148 tests, all passed.
+- The `FRUSExplorerMac` build, CI's form, unsigned: "** BUILD SUCCEEDED **", the two known residues.
+- EditableContent's ranges, read as the gate reads them: 1,627 ranged blocks, none outside.
+- The links, by machine: the fixtures' pages and Word files, written by a throwaway test; 22 references on three pages (9 distinct) and 19 hyperlinks in three Word files, each to a place the file holds once or an address history.state.gov answers with 200.
+- The symbol diff of the kit's prelinked object against `v2` at `f528805a` (a `git archive` built from empty): 75,700 names there and 76,012 here, 25 removed, each a signature the row replaced or a part of one, and 337 added, every one the row's own.
+- **At the head:** `v2` at `f2252e5e` merged (`a346cbe2`), then L66's head `6cd53936` (#2100; `8baf345e`), the records in the order of landing, the decisions 319 to 321. The landing set on `8baf345e`, one `Scripts/heavy.sh` call under the flag (08:23 to 08:44 UTC): the kit's build, no warning; `swift test`, 39 runs, 5,603 tests, all passed; the unit target, "Test run with 8883 tests in 1108 suites passed after 774.339 seconds with 6 known issues."; the `FRUSExplorerMac` build, the two known residues; hygiene, six checks passed.
+
+**The rest**
+- Manuals: both, a bullet *A reference to another document leads to it*, the PDF's links, and 1.0's sentence that only FRUS Explorer's reader follows a reference gone.
+- EditableContent: no block added or worded; fifty-five ranges re-pointed, with the Amendment Log's bullet.
+- The plan: decisions 319 to 321 (290 to 292 when drafted, renumbered at the head after L69's and L66's), L68's record, §4's line and §5's *Found by L68*; and, on the orchestrator's word, §4's line for L69's decisions 312 to 314, which L69's merge had left out.
+- FRUS Explorer Light: shared code changes; the hand-over note goes on the pull request (no issue of its own): the kit's new and changed public names, and the web's steps (its data source's `citedReferences(for:)`, its preview, its goldens).
+- Owed: the brief's by-hand pass, in Safari on a Mac without the app, then Word and a PDF.
