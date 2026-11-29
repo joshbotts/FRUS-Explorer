@@ -6,6 +6,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+import CryptoKit
 import Foundation
 import SwiftData
 
@@ -17,6 +18,9 @@ import SwiftData
 ///
 /// Version history:
 ///   1.0 — Word Cloud feature: Phase 4 (extracted for reuse by comparison view)
+///   1.1 — 2026-11-29: L65 — a working corpus is resolved against `AppState.indexedVolumeIds`, its coverage handed
+///          back with the result, and its count reports progress; the cache signature of a scope the reader builds
+///          names its documents (`cacheSignature(for:keys:)`), the owner's answer of 2026-11-29
 @MainActor
 enum WordCloudLoader {
 
@@ -52,9 +56,9 @@ enum WordCloudLoader {
     ///   - limit: Maximum number of terms to return.
     ///   - appState: Provides the services and manifest.
     ///   - modelContext: SwiftData context for collection/tag/saved-search resolution.
-    ///   - progress: Optional per-chunk progress callback (heavy scopes only).
-    /// - Returns: The computed result and a display title, or an empty result with
-    ///   an empty title when the word-frequency service is unavailable.
+    ///   - progress: Optional per-chunk progress callback (heavy scopes, and a working corpus, only).
+    /// - Returns: The computed result, a display title, and for a working corpus what it amounts to on this device (L65),
+    ///   or an empty result with an empty title when the word-frequency service is unavailable.
     static func load(
         scope: WordCloudScope,
         excludeBoilerplate: Bool,
@@ -64,14 +68,15 @@ enum WordCloudLoader {
         appState: AppState,
         modelContext: ModelContext,
         progress: WordCloudProgress? = nil
-    ) async throws -> (result: WordCloudResult, title: String) {
-        guard let service = appState.wordFrequencyService else { return (.empty, "") }
+    ) async throws -> (result: WordCloudResult, title: String, coverage: WorkingCorpusResolution?) {
+        guard let service = appState.wordFrequencyService else { return (.empty, "", nil) }
 
         let resolver = WordCloudScopeResolver(
             manifestStore: appState.manifestStore,
             pipeline: appState.indexingPipeline,
             searchService: appState.searchService,
-            modelContext: modelContext
+            modelContext: modelContext,
+            indexedVolumeIds: appState.indexedVolumeIds
         )
         let resolved = try await resolver.resolve(scope)
 
@@ -89,20 +94,15 @@ enum WordCloudLoader {
             if case .subjectCategory = scope { return true }
             return false
         }()
-        // The CACHE signature (never the scope's canonical signature — the precompute queue
-        // persists that one). A subject cloud's key set derives from the BUNDLED profiles, not
-        // just the index, so its cache entries must also rotate when an app update ships a
-        // regenerated volume-subject-profiles-index.json (the era-sanity regen did exactly
-        // that): decorate with the bundle's `generated` stamp. The disk cache's index-count
-        // fingerprint covers a volume added or removed, and each result's `indexVersion` stamp a
-        // re-index that rewrites the text without changing the count (#1421 review); this covers
-        // bundle changes.
-        let cacheSignature: String = {
-            if case .subjectCategory = scope {
-                return "\(scope.signature)|vsp=\(VolumeSubjectProfilesStore.shared?.generated ?? "none")"
-            }
-            return scope.signature
+        // A working corpus is held in memory and not on disk, as a collection is, and reports its progress as a
+        // subseries does (L65): the row's measurement of a corpus at the record's budget of 7,500 documents is in
+        // `WorkingCorpusCloudTests`' notes and the plan's L65 record.
+        let reportsProgress: Bool = {
+            if isPersistentScope { return true }
+            if case .workingCorpus = scope { return true }
+            return false
         }()
+        let cacheSignature = Self.cacheSignature(for: scope, keys: resolved.keys)
         let result: WordCloudResult
         if resolved.isCorpus {
             result = try await service.corpusTopTerms(
@@ -114,9 +114,47 @@ enum WordCloudLoader {
                 signature: cacheSignature, keys: resolved.keys,
                 limit: limit, includeDiplomaticStopwords: excludeBoilerplate,
                 extraStopwords: extras, lens: lens, tuning: tuning,
-                persistent: isPersistentScope, progress: isPersistentScope ? progress : nil
+                persistent: isPersistentScope, progress: reportsProgress ? progress : nil
             )
         }
-        return (result, resolved.title)
+        return (result, resolved.title, resolved.coverage)
+    }
+
+    /// The signature a count of `scope` over `keys` is kept under: in memory, and for a persistent scope on disk.
+    ///
+    /// Never the scope's canonical signature alone, which names hidden words and windows. A subject cloud's key set
+    /// derives from the BUNDLED profiles, not just the index, so its entries must also rotate when an app update ships
+    /// a regenerated volume-subject-profiles-index.json (the era-sanity regen did exactly that): decorate with the
+    /// bundle's `generated` stamp. The disk cache's index-count fingerprint covers a volume added or removed, and each
+    /// result's `indexVersion` stamp a re-index that rewrites the text without changing the count (#1421 review); this
+    /// covers bundle changes.
+    ///
+    /// A scope the reader builds names its documents too (L65, the owner's answer of 2026-11-29): a collection, a tag,
+    /// a saved search, a volume scope and a working corpus. Its set can change in a launch with nothing indexed: a
+    /// document added to a collection or tagged, a volume scope's volumes edited, a saved search that filters by a
+    /// tag, a volume removed from a corpus's reach. The memory is emptied only when a volume finishes indexing and at
+    /// a reset, so under its name alone a cloud opened again gave the count it gave first. The whole series and the
+    /// scopes the index alone decides keep their signatures, and so their disk entries.
+    ///
+    /// - Parameters:
+    ///   - scope: The scope counted.
+    ///   - keys: The documents it resolved to, which are counted.
+    /// - Returns: The signature to keep the count under.
+    static func cacheSignature(for scope: WordCloudScope, keys: [WordCloudDocumentKey]) -> String {
+        switch scope {
+        case .subjectCategory:
+            return "\(scope.signature)|vsp=\(VolumeSubjectProfilesStore.shared?.generated ?? "none")"
+        case .collection, .userTag, .savedSearch, .customScope, .workingCorpus:
+            return "\(scope.signature)|set=\(setDigest(keys))"
+        case .document, .volume, .subseries, .corpus, .dateRange:
+            return scope.signature
+        }
+    }
+
+    /// Which documents `keys` are, in 32 hexadecimal digits: the first half of a SHA-256 of their
+    /// `"volumeId/documentId"` keys, sorted and one to a line, so the same set in another order is the same digest.
+    static func setDigest(_ keys: [WordCloudDocumentKey]) -> String {
+        let lines = keys.map { "\($0.volumeId)/\($0.documentId)" }.sorted().joined(separator: "\n")
+        return SHA256.hash(data: Data(lines.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
     }
 }

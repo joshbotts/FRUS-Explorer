@@ -42,3 +42,51 @@ struct WorkingCorpusCloudScopeGapTests {
         #expect(scope.signature == signature)
     }
 }
+
+// MARK: - The scope
+
+/// `.workingCorpus(id:)` and its signature, in both directions.
+@Suite("L65 — a working corpus as a scope of the word cloud")
+struct WorkingCorpusCloudScopeTests {
+
+    @Test("The signature names the record's id, and reads back as the same scope")
+    func signatureNamesTheRecord() {
+        let id = UUID()
+        let scope = WordCloudScope.workingCorpus(id: id)
+        #expect(scope.signature == "workingcorpus:\(id.uuidString)")
+        #expect(WordCloudScope(signature: scope.signature) == scope)
+        #expect(scope.id == scope.signature, "a sheet and a window are keyed by the signature")
+    }
+
+    @Test("The whole series keeps `corpus`, and a working corpus never reads as it")
+    func wholeSeriesKeepsItsSignature() {
+        let scope = WordCloudScope.workingCorpus(id: UUID())
+        #expect(WordCloudScope.corpus.signature == "corpus")
+        #expect(scope.signature != WordCloudScope.corpus.signature)
+        #expect(!scope.signature.hasPrefix("corpus"), "a host that reads the prefix alone would take it for the series")
+        #expect(WordCloudScope(signature: "corpus") == .corpus)
+    }
+
+    @Test("A malformed working corpus's signature is no scope")
+    func malformedSignaturesAreRefused() {
+        #expect(WordCloudScope(signature: "workingcorpus:") == nil)
+        #expect(WordCloudScope(signature: "workingcorpus:not-a-uuid") == nil)
+        #expect(WordCloudScope(signature: "workingcorpus") == nil)
+        // The other record-named scopes keep their own prefixes: the same id under each is a different scope.
+        let id = UUID()
+        let named: [WordCloudScope] = [.collection(id: id), .userTag(id: id), .savedSearch(id: id),
+                                       .customScope(id: id), .workingCorpus(id: id)]
+        #expect(Set(named.map(\.signature)).count == named.count)
+    }
+
+    @Test("The scope is coded as itself, so an iPad's window of a corpus's cloud is restored as that cloud")
+    func codableRoundTrip() throws {
+        let scope = WordCloudScope.workingCorpus(id: UUID())
+        let data = try JSONEncoder().encode(scope)
+        #expect(try JSONDecoder().decode(WordCloudScope.self, from: data) == scope)
+        // A scope 1.0 wrote is read as 1.0 wrote it: the new case adds a key and changes none.
+        let collection = WordCloudScope.collection(id: UUID())
+        let old = try JSONEncoder().encode(collection)
+        #expect(try JSONDecoder().decode(WordCloudScope.self, from: old) == collection)
+    }
+}
