@@ -6411,6 +6411,7 @@ The same CI fix session, on the orchestrator's fifth case: `v2`'s C failed twice
 - **At the head of the queue,** `v2` at `f6383d9c` taken in normally (`5222f58e`), as `9af47de0` was (`219bafed`) before the fixture run. #2097 touches no workflow, app, kit or test file, so the fixture run stands.
 - `Scripts/check_repo_hygiene.py`, after that merge: its six checks passed.
 - `git diff origin/v2 --stat`: `ci.yml` and this log alone.
+- **Merged** as `8add48df` (#2098), a squash onto `f6383d9c` (Home and the tour, #2097) at 07:26:34 UTC on 2026-11-29, from its head `6861cbcd`, whose tree, `88e89d76`, it keeps, auto-merge off. It closed no issue. L66 records it here, at its own head.
 
 ## Session 2026-11-29 — L69, the headnote chip names whose headnote it is: a colleague's headnote from a collection file names the colleague, as every export does, where it read *Yours*
 
