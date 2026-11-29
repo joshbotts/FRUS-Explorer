@@ -6044,3 +6044,86 @@ Row L54 of the plan of record from 2026-11-25 (the Collections design's A8, A10 
 - The Agentic Analysis Guide: §15.1a's table (1.56). `Planning/FRUSCoreKit-Runbook.md`: L54's paragraph.
 - The plan: decisions 257 and 258, the owner's, and 259 to 262, the row's (provisional; numbered after L59's 249 to 252 and L53's 253 to 256, which land first), L54's record, §1c's row, §4, §5's *Found by L54*, and §5's two L43 items marked answered.
 - FRUS Explorer Light: `CitationFormatter` gains a requirement with no default, `formatVolume(_:)`; the blocks' and the host's data sources gain reads with defaults; `ArchivalIndexes`, `DocumentArchivalSource` and `SourceRecord` gain fields with defaults; `CollectionGeneratedBlocks.ArchivalScan` and `PageRangeStore.printedPages(forDocuments:inVolume:)` are new. A host that passes nothing new prints the Bibliography by volume, an unheaded Chronology and its central files by class without words.
+
+## Session 2026-11-28 — Wave 7 added to the plan of record: a working corpus as a scope of the word cloud and of a batch summarization run (L65), working corpora combined, divided and managed from Browse (L66), and a working corpus edited in place (L67), after the Collections rows and before the Office's release; the iCloud switch planned after 1.1
+
+**What was asked.** The owner's words: "I would like to add three things to the development plan of record between completion of the Collections revamp and the office of the historian release. 1. Include working corpora in scopes for word clouds 2. Include more options for managing working corpora. For example, combining multiple working corpora into a single working corpus. 3. User option to turn off iCloud sync." It is the plan's decision 263. The owner's answers the same day, to what the session asked and to what the owner then asked of it, are decisions 264 to 266. A cloud session, on `claude/plan-of-record-wave-7`; documents only. The branch is one commit on L54's head, `e9e3dc92` (#2066, open and at the head of the queue: `v2` at `4a370cf7`, #2065's merge, with L54), so that its decisions follow L54's.
+
+**What changed** (documents only; no source, test, resource or manual):
+- **`Planning/Plan-Of-Record-2026-11-25.md`, the live plan.**
+  - Decisions 263 to 266: the request, and how each part of it was read; the iCloud switch after 1.1, the owner's choice over the session's recommendation; all four of the options put for working corpora, the fourth as a row of its own; and a batch summarization run's scope, folded into L65.
+  - Three rows, L65 to L67, as a wave of their own, Wave 7, between L60 and R10: in the rows' table, in what each row touches, in where two rows meet, in the calendar, and a brief for each. The plan has forty-two rows in seven waves, where it had thirty-nine in six.
+  - The freeze and R11 wait for Wave 7 and R10, where three places had them wait for L55 and R10. L60 lands before the wave begins.
+  - The promotion gains a tenth field if the owner keeps L67's proposal: the date a working corpus's members last changed, with its place in the research export's version 8. L65 and L66 store nothing new.
+  - R11's notes and sitting and R12's pass name what the wave adds. §2 has the words that are the owner's; §3 has the iCloud switch, and what the wave offers and does not take; §4 has what waits on the owner; §5 has three findings, unfiled; §6 lists the assessment.
+- **`Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md`, new:** what was read for the switch, kept for the row that takes it. What sync is today, three ways to build the switch, what Apple's engineers have said of them, the run on two devices that comes before any code, and what a switch touches.
+- **`Planning/Completed/README.md`:** the assessment, in its list of what is live at `Planning/`'s root.
+- **This log:** this entry.
+
+**How it was read.**
+- **The code,** first at `d707682c` (#2064's merge) and again at `4a370cf7` (#2065's merge), which changed no source file the texts cite; nor does the head the branch is built on. Each line the briefs and the assessment cite was read back there for the words it is cited for:
+  - the word cloud's scope, its resolver and its loader, the count's cache, the scope bar and *Compare with…*; and every other scope selector, for the owner's question;
+  - the batch summarization run's scope, its request, its form and its readiness;
+  - the working corpus's record, the kit's resolver, its three-state truncation and its capture, the app's one save, Settings' list and Browse's; and what holds a corpus by its keys or reads its truncation: Search's applied corpus and its rule of partial evidence, Project Home's coverage and the method appendix;
+  - the store's configuration and its fallback, the app's one container, the iCloud status, the iCloud Sync section, Data & Recovery's repairs, the two keys and the Privacy Policy.
+- **Three threads of Apple's developer forums,** each read twice, for what a switch in an app does to a store that has synced: 118924, 764080 and 771870. The assessment's §4 paraphrases each.
+- **Nothing was built or run.** The session's container has no Xcode and no Swift toolchain.
+
+**What the reading found that was not asked.**
+- **Apple's engineer advises against a switch in an app** over a store that has synced, and would leave the choice to the system's switch. By that engineer's report, and a developer's, the system's switch may clear the device's copy while it is off. So the Privacy Policy's way to keep research on one device may take it off that device (`Docs/Privacy-Policy.md:36`). Not tried in this app. It is in the plan's §5, and its question in §4.
+- **No path in the app opens the mirrored store without mirroring today.** The tests' stores are in memory, and the fallback when CloudKit cannot start is another file, `FRUSExplorerLocal.store`, which does not hold the reader's research (`ModelContainer+FRUS.swift:240-244`, `:372`). So whether the store opens for writing that way is the first reading of the run the assessment sets out.
+- **An edited corpus would pass as whole in Search.** Search's rule of partial evidence asks only whether an applied corpus was cut short (`ResultSetScope.swift:306-311`). L67's brief proposes a fourth reading of the truncation, and says where it would go unanswered.
+- **Browse's note says Browse never creates a corpus** (`CorpusBrowseView.swift:20-22`), which L66 changes. Its brief has the two notes brought up to date.
+- **A cloud counted earlier in a launch answers again after its scope's documents change:** the count's memory is keyed by the scope's signature and not by its documents (`WordFrequencyService.swift:166-175`). Read from the code, not seen in the app. L65 carries a working corpus's set in its signature, since L67 lets the set change.
+
+The first and the last, with a third, a word's *Search* from a cloud of documents running across the series, are in the plan's §5, unfiled.
+
+**What the owner chose,** in the session:
+- **The iCloud switch:** "Plan it after 1.1", over "Same store, run first", which the session recommended, "Two stores, copied" and "Explain the system switch".
+- **Working corpora:** all four options ticked, "In common, and subtract", "Manage from Browse", "Save part of a corpus" and "Edit a corpus in place", where the session had said it would take the first two. The fourth ends the rule that a corpus is fixed once captured, so the plan gives it a row of its own, L67. The split is the plan's reading.
+- **"Fold batch summarization into L65"**, after asking which other scope selectors offer no working corpus.
+- **The hand-off:** "Push the branch (Recommended)". One commit on `claude/plan-of-record-wave-7` and no pull request, with a note the owner pastes into "Development session orchestration", which lands the branch in its queue. A session has no way to reach another session.
+
+**What is still the owner's** (the plan's §4): for L66, what a combination over 7,500 documents does, and the actions' names; for L67, whether the date of an edit is a stored field, what an edited corpus is to Search's rule of partial evidence, whether a corpus's last document can be removed, and the sentences that take the place of *a fixed set of documents, captured once*; and, apart from any row, whether to try what the Privacy Policy's sentence recommends, and when the iCloud switch gets a row. The rows, their order and their wave are the session's reading, and the owner's to change.
+
+**The decisions' numbers** are taken from the plan as the branch's base has it. If another row lands first, they are numbered again at the head, as each row's are: in the plan, in the assessment's first paragraph and its §1, in `Completed/README.md`'s line and in this entry.
+
+**Corrections of the session's own text,** each made before the push:
+- A first draft had *Compare with…* take a working corpus with no more work, since it compares two scopes. The menu lists the series, the collections and the tags, and no other scope (`WordCloudView.swift:1802-1844`), so the row adds the corpora to it.
+- The first draft had the iCloud switch as row L67, built from the same store after a run on two devices. The owner's choice moved it after 1.1, and its reading went to the assessment.
+- A draft of L67 had every reader of a corpus's truncation switch over it with no default. Search's rule does not, so the brief says where a new reading would pass unanswered.
+- A draft of L65 named *Distinctive and Collocates* as the cloud's rankings. The cloud's two are Frequency and Distinctive, and Collocates is Search's.
+- A draft of L67 gave both lists' notes as the record of the rule that a corpus is fixed. They record that a corpus is captured and never made empty, which L66 keeps; the rule is stated at the head of the record's own account and in the kit's (`WorkingCorpus.swift:20`, `WorkingCorpusResolver.swift:21`).
+
+**Checked:**
+- `planOfRecordMatchesTheVisualMarketingPlan`'s two conditions, recomputed in Python over the new tree: one live plan of record, and its *§7 struck* line equal to the Visual Marketing Plan's strikes.
+- The plan against itself, by a script of the session's that is not committed: the decisions from 145 on, each once and in order; every table's column count; a row in the rows' table, a row in what each touches and a brief for each of L65 to L67, in that order and before R10; no place left that waits for "L55 and R10"; every path the new texts name; and each line the new texts cite, read back in the branch's tree for the words it is cited for.
+- The counts the assessment states, recounted in the branch's tree: 118 `defaultValue` lines in 34 files that name iCloud or sync; 20 lines of the iOS manual and 18 of the Mac's that name iCloud; no history request under `FRUSExplorer/` or `FRUSCoreKit/`; and no caller of `replaceMembership(_:)`.
+- `Scripts/check_repo_hygiene.py`: six checks passed.
+
+## Session 2026-11-28 — Wave 7 amended before it landed: the owner retracted L67, so a working corpus stays fixed, and what L66 makes says how it was made
+
+**What was asked.** The owner's words, in "Development session orchestration", after the entry above was pushed and before its branch landed: "I retract L67, editing a working corpus. They should remain fixed and reproducible. I still want to be able to combine and divide them, with labels that sustain their reproducibility."
+
+**What changed** (documents only, on the same branch, before its pull request):
+- **`Planning/Plan-Of-Record-2026-11-25.md`:**
+  - **Decision 265** records the retraction in the owner's words, beside the four ticks. L66 keeps the first three options, and a corpus stays fixed once captured. The number L67 is not given to another row. What L66 makes says how it was made, and Wave 7 adds no CloudKit field. The decision keeps its number, so 263 to 266 stand, and L55's decisions follow from 267.
+  - **L67 is gone** from the rows' table, what each row touches, where two rows meet, the calendar, the briefs, R11's notes and sitting, R12's pass, §2's words and §4. §3 no longer offers adding a document to a corpus from the rail, Browse or the map. The plan has forty-one rows in seven waves, L26 to L66.
+  - **L65's brief** no longer asks the cloud's cache signature to carry a corpus's set, since no corpus's set changes once captured. Its run's note, its candidate and §5's matching finding are reworded to match.
+  - **L66's brief** gains the owner's "labels that sustain their reproducibility":
+    - each source is named by what stays true of it, so a new corpus's description still makes the set again after a source is renamed or deleted;
+    - a part saved from a corpus names the whole volumes chosen;
+    - the kit's tests read each action's description against its sources, and the by-hand run renames a source and reads the description again.
+
+    §4 gives the labels' form to the owner.
+- **This log:** this entry. The entry above is left as its session wrote it.
+
+**Checked:**
+- **The code lines decision 265 now cites,** read back at #2066's head (`e9e3dc92`), which is the branch's base: the record's account (`WorkingCorpus.swift:20`); the four sentences that call a corpus fixed (`WorkingCorporaView.swift:63`, `SearchFilterView.swift:805`, `CorpusBrowseView.swift:219`, `SaveWorkingCorpusSheet.swift:144`); and the count's memory emptied after indexing (`AppState.swift:2812`).
+- **Where L67 is still named:** seven lines, each saying the row was retracted. They are the status paragraph, the summary, decision 265 (twice), §1's note on numbers, the calendar's note and L66's brief.
+- **The plan against itself, by a script:**
+  - the decisions from 145 to 266 each once and in order;
+  - every table with one column count;
+  - rows in both tables and a brief for L65 and for L66, before R10;
+  - `planOfRecordMatchesTheVisualMarketingPlan`'s two conditions: one live plan of record, and its *§7 struck* line unchanged.
+- **`Scripts/check_repo_hygiene.py`:** six checks passed.
