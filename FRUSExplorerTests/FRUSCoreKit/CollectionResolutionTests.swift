@@ -4072,3 +4072,217 @@ struct ThreeBlocksBlockSource: CollectionGeneratedBlockDataSource {
         -> [CollectionGeneratedBlocks.PersonMention] { [] }
     func tagRecords() async -> [CollectionGeneratedBlocks.TagRecord] { [] }
 }
+
+// MARK: - L68: a cross-reference in an export, its fixtures
+
+/// L68's fixtures (decision 248's candidate, which the owner took on 2026-11-29): four of `frus1961-63v06`'s letters and
+/// three of `frus1946v06`'s telegrams, their TEI trimmed to the heading, the dateline and the paragraphs whose notes hold a
+/// reference (source notes left out), with the rows a full index at version 76 stores for those references (read
+/// 2026-11-29 from a v76 index of the 533 printed volumes).
+///
+/// - `frus1961-63v06` d15's note 1 cites Document 7 (`#d7`), and its note 2 volume V, a whole volume (`frus1961-63v05`).
+/// - d16's note 1 cites volume V too; its note 2 is the one d21's note 2 cites.
+/// - d21's note 1 cites volume V; its note 2 footnote 2 of Document 16 (`#d16fn2`); its note 7 vol. XIV, p. 387
+///   (`frus1961-63v14#pg_387`), which the index settled to d137, the one document that begins there (`one`).
+/// - `frus1946v06` d470's note 34 cites p. 676 (`#pg_676`), which the index settled to d463, the one document that
+///   begins there (`one`).
+/// - d669's note 65, "Ante, p. 931.", names neither of the two documents that begin on p. 931, d659 and d660: the index
+///   stored the first, d659 (`first`), its pick and not the editors' citation (decision 190).
+enum CrossReferenceLinkFixtures {
+
+    /// `frus1961-63v06` d7, trimmed to its heading, its dateline and one paragraph.
+    static let d7 = """
+    <div n="7" subtype="historical-document" type="document" xml:id="d7">
+      <head>7. Letter From President <persName corresp="#p_KJF2" type="from">Kennedy</persName> to Chairman <persName corresp="#p_KNS2" type="to">Khrushchev</persName></head>
+      <opener><dateline rendition="#right"><placeName>Washington</placeName>, <date calendar="gregorian" type="conversation-or-meeting-date" when="1961-02-22">February 22, 1961</date>.</dateline></opener>
+      <p>I hope it will be possible, before too long, for us to meet personally for an informal exchange of views in regard to some of these matters.</p>
+    </div>
+    """
+
+    /// `frus1961-63v06` d15, trimmed to its heading, its dateline and the paragraph that holds notes 1 and 2, one
+    /// sentence between them left out.
+    static let d15 = """
+    <div n="15" subtype="historical-document" type="document" xml:id="d15">
+      <head>15. Telegram From the <gloss type="from">Department of State</gloss> to Secretary of State <persName corresp="#p_RD3" type="to">Rusk</persName> at Geneva</head>
+      <opener><dateline rendition="#right"><placeName>Washington</placeName>, <date calendar="gregorian" when="1961-05-16T13:33:00-04:00">May 16, 1961, 1:33 p.m.</date></dateline></opener>
+      <p>I would like, although with a certain delay, to thank you for the message which was delivered to me by Ambassador <persName corresp="#p_TLET1">Thompson</persName> in Novosibirsk on March 9.<note n="1" xml:id="d15fn1">See <ref target="#d7">Document 7</ref>.</note> We share the considerations, which you expressed in the course of your recent conversation with the Minister of Foreign Affairs of the <gloss target="#t_USSR1">USSR</gloss>, <persName corresp="#p_GAA1">A.A. Gromyko</persName>,<note n="2" xml:id="d15fn2">See the March 27 memorandum of conversation in <ref target="frus1961-63v05">volume V</ref>.</note> concerning the necessity of avoiding dangerous complications, creating a threat to peace, and to assure peaceful co-existence and the peaceful development of our countries.</p>
+    </div>
+    """
+
+    /// `frus1961-63v06` d16, whole but for its source note.
+    static let d16 = """
+    <div n="16" subtype="historical-document" type="document" xml:id="d16">
+      <head>16. Letter From President <persName corresp="#p_KJF2" type="from">Kennedy</persName> to Chairman <persName corresp="#p_KNS2" type="to">Khrushchev</persName></head>
+      <opener><dateline rendition="#right"><placeName>Washington</placeName>, <date calendar="gregorian" when="1961-06-10">June 10, 1961</date>.</dateline></opener>
+      <p><hi rend="smallcaps">Dear Mr. Chairman</hi>: Many thanks for your kindness in presenting me with a case of beverages during our recent meeting in Vienna.<note n="1" xml:id="d16fn1">Regarding these meetings June 3-4, see <ref target="frus1961-63v05">volume V</ref>.</note> I would also like to express my appreciation to the Soviet Government for the gold cigar chest, caviar and records. For these courtesies I am very grateful.</p>
+      <p>Sincerely,</p>
+      <closer><signed><persName corresp="#p_KJF2"><hi rend="strong">John F. Kennedy</hi></persName></signed><note n="2" xml:id="d16fn2">Printed from a copy that indicates the original was signed by President <persName corresp="#p_KRF1">Kennedy</persName>.</note></closer>
+    </div>
+    """
+
+    /// `frus1961-63v06` d21, trimmed to its heading, its dateline and the three paragraphs that hold notes 1, 2 and 7.
+    static let d21 = """
+    <div n="21" subtype="historical-document" type="document" xml:id="d21">
+      <head>21. Letter From Chairman <persName corresp="#p_KNS2" type="from">Khrushchev</persName> to President <persName corresp="#p_KJF2" type="to">Kennedy</persName></head>
+      <opener><dateline rendition="#right"><placeName>Moscow</placeName>, <date calendar="gregorian" when="1961-09-29">September 29, 1961</date>.</dateline></opener>
+      <p>I listened with great interest to the account which our journalists Adjubei and Kharlamov gave of the meeting they had with you in Washington.<note n="1" xml:id="d21fn1">See <persName corresp="#p_SPEG1">Pierre Salinger</persName>’s June 26 memorandum of conversation in <ref target="frus1961-63v05">volume V</ref>.</note> They gave me many interesting details and I questioned them most thoroughly.</p>
+      <p>My thoughts have more than once returned to our meetings in Vienna.<note n="2" xml:id="d21fn2">See <ref target="#d16fn2">footnote 2, Document 16</ref>.</note> I remember you emphasized that you did not want to proceed towards war and favoured living in peace with our country while competing in the peaceful domain.</p>
+      <p>Your wish, Mr. President, that perhaps our Ambassadors in Belgrade should be entrusted with an informal exchange of views, was communicated to me.<note n="7" xml:id="d21fn7">Regarding the discussions in Belgrade between Ambassadors Kennan and Yepishev, see <ref target="frus1961-63v14#pg_387">vol. XIV, p. 387</ref>.</note> In fact such meetings have already started.</p>
+    </div>
+    """
+
+    /// `frus1946v06` d470, trimmed to its source line, heading, opener and the paragraph that holds note 34.
+    static let d470 = """
+    <div n="470" subtype="historical-document" type="document" xml:id="d470">
+      <note rend="inline" type="source">811.20200(D)/2–546: Telegram</note>
+      <head><hi rend="italic">The Chargé in the Soviet Union</hi> (<persName type="from"><hi rend="italic">Kennan</hi></persName>) <hi rend="italic">to the <gloss type="to">Secretary of State</gloss></hi></head>
+      <opener><seg rendition="#left"><hi rend="smallcaps">confidential</hi></seg><dateline rendition="#right"><placeName><hi rend="smallcaps">Moscow</hi></placeName>, <date calendar="gregorian" when="1946-02-05T19:00:00+03:00">February 5, 1946—7 p.m.</date><lb/>[Received February 5—4:56 p.m.]</dateline></opener>
+      <p>We are inclined to agree with this estimate and would add that for reasons of domestic prestige Govt would hesitate to admit concern over effects of moderate and reasonable American broadcasts. (See also paragraphs 8 and 10 of Embassy’s 120[<hi rend="italic">187</hi>], Jan 20),<note n="34" xml:id="d470fn4">See the seventh and ninth paragraph of this telegram as printed, <ref target="#pg_676">p. 676</ref>.</note></p>
+    </div>
+    """
+
+    /// `frus1946v06` d669, trimmed to its source line, heading, opener and the sentence that holds note 65.
+    static let d669 = """
+    <div n="669" subtype="historical-document" type="document" xml:id="d669">
+      <note rend="inline" type="source">740.00119 Council/9–446: Telegram</note>
+      <head><hi rend="italic">The <gloss type="from">Acting Secretary of State</gloss> to the <gloss type="to">Secretary of State</gloss>, at Paris</hi></head>
+      <opener><seg rendition="#left"><hi rend="smallcaps">top secret</hi><lb/><hi rend="smallcaps">us urgent</hi></seg><dateline rendition="#right"><placeName><hi rend="smallcaps">Washington</hi></placeName>, <date calendar="gregorian" when="1946-09-04T18:00:00-04:00">September 4, 1946—6 p.m.</date></dateline></opener>
+      <p>I then reviewed the reasons against such action (<gloss target="#t_Secdel1">Secdel</gloss> 783, Aug 29<note n="65" xml:id="d669fn65"><hi rend="italic">Ante</hi>, <ref target="#pg_931">p. 931</ref>.</note>) to which view I still adhere.</p>
+    </div>
+    """
+
+    /// The documents the fixture source parses, keyed `"volumeId/documentId"`. `frus1946v06` d463 has no TEI here: the
+    /// collection holds it without its text, as a document whose volume a preview has not downloaded.
+    static let documents: [String: String] = [
+        "frus1961-63v06/d7": d7, "frus1961-63v06/d15": d15, "frus1961-63v06/d16": d16, "frus1961-63v06/d21": d21,
+        "frus1946v06/d470": d470, "frus1946v06/d669": d669,
+    ]
+
+    /// The four letters, in the volume's order.
+    static let letters: [(volumeId: String, documentId: String)] = [
+        ("frus1961-63v06", "d7"), ("frus1961-63v06", "d15"), ("frus1961-63v06", "d16"), ("frus1961-63v06", "d21"),
+    ]
+
+    /// The rows the index stores for the fixtures' references, as SQL: `(source volume, source document, target volume
+    /// or NULL, target document, context, cited page or NULL, page resolution or NULL)`.
+    static let rows: [(String, String, String?, String, String, String?, String?)] = [
+        ("frus1961-63v06", "d15", nil, "d7", "See Document 7.", nil, nil),
+        ("frus1961-63v06", "d15", "frus1961-63v05", "", "See the March 27 memorandum of conversation in volume V.", nil, nil),
+        ("frus1961-63v06", "d16", "frus1961-63v05", "", "Regarding these meetings June 3-4, see volume V.", nil, nil),
+        ("frus1961-63v06", "d21", "frus1961-63v05", "",
+         "See Pierre Salinger’s June 26 memorandum of conversation in volume V.", nil, nil),
+        ("frus1961-63v06", "d21", nil, "d16", "See footnote 2, Document 16.", nil, nil),
+        ("frus1961-63v06", "d21", "frus1961-63v14", "d137",
+         "Regarding the discussions in Belgrade between Ambassadors Kennan and Yepishev, see vol. XIV, p. 387.",
+         "pg_387", "one"),
+        ("frus1946v06", "d470", nil, "d463", "See the seventh and ninth paragraph of this telegram as printed, p. 676.",
+         "pg_676", "one"),
+        ("frus1946v06", "d669", nil, "d659", "Ante, p. 931.", "pg_931", "first"),
+    ]
+
+    /// A store over a fresh index in `directory`, its tables made by the kit's pipeline, holding ``rows``.
+    @MainActor
+    static func store(in directory: URL) throws -> CrossReferenceStore {
+        let dbURL = directory.appendingPathComponent("links.sqlite")
+        let volumes = directory.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        let fts5 = try FTS5Store(databaseURL: dbURL)
+        _ = try IndexingPipeline(fts5Store: fts5, databaseURL: dbURL, volumesDirectory: volumes, concurrencyLimit: 1)
+        var db: OpaquePointer?
+        try #require(sqlite3_open_v2(dbURL.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK)
+        defer { sqlite3_close_v2(db) }
+        func quoted(_ value: String?) -> String {
+            value.map { "'\($0.replacingOccurrences(of: "'", with: "''"))'" } ?? "NULL"
+        }
+        for (sourceVolume, source, targetVolume, target, context, page, resolution) in rows {
+            let sql = """
+                INSERT INTO cross_references (source_volume_id, source_document_id, target_volume_id, target_document_id,
+                                              is_broken, reference_type, context, cited_page_id, page_resolution)
+                VALUES (\(quoted(sourceVolume)), \(quoted(source)), \(quoted(targetVolume)), \(quoted(target)), 0,
+                        'footnote', \(quoted(context)), \(quoted(page)), \(quoted(resolution)))
+                """
+            try #require(sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK, "fixture: \(String(cString: sqlite3_errmsg(db)))")
+        }
+        return try CrossReferenceStore(databaseURL: dbURL, volumes: try crossReferenceTestCatalogue())
+    }
+
+    /// Runs `body` with a source over the fixtures and their index in a fresh temporary directory, removed afterwards.
+    @MainActor
+    static func withSource<T>(_ body: @MainActor (CrossReferenceLinkFixtureSource) async throws -> T) async throws -> T {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSCrossReferenceLinks-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        return try await body(try CrossReferenceLinkFixtureSource(store: try store(in: dir)))
+    }
+
+    /// A static collection of `documents`, at full depth with every note, as an export prints it.
+    @MainActor
+    static func collection(_ documents: [(volumeId: String, documentId: String)]) -> CollectionExport {
+        DocumentsCitedGapTests.collection(documents)
+    }
+
+    /// `collection` resolved through `source` for an export, its documents' text drawn as the preview draws it.
+    @MainActor
+    static func items(_ collection: CollectionExport, source: CrossReferenceLinkFixtureSource) async throws
+        -> [CollectionExportItem] {
+        try await DocumentsCitedGapTests.items(collection, source: source)
+    }
+
+    /// Each cross-reference link of `html`, as its text with its tags left out and its address, in the page's order.
+    static func links(in html: String) -> [(text: String, href: String)] {
+        html.matches(of: /<a class="cross-ref" href="([^"]*)"[^>]*>(.*?)<\/a>/).map {
+            (String($0.output.2).replacing(/<[^>]+>/, with: ""), String($0.output.1).replacingOccurrences(of: "&amp;", with: "&"))
+        }
+    }
+}
+
+/// A data source for L68's suites: the catalogue's entries for the fixtures' volumes, each fixture document parsed as the
+/// reader parses it, and the fixtures' index as the cross-reference store, whose references the assembly reads as the
+/// app's data source does (`citedReferences(for:)`).
+@MainActor
+final class CrossReferenceLinkFixtureSource: CollectionContentDataSource {
+    let manifestEntries: [VolumeManifestEntry]
+    var indexingPipeline: IndexingPipeline? { nil }
+    var personMentionStore: PersonMentionStore? { nil }
+    var archivalIndexes: ArchivalIndexes { ArchivalIndexes() }
+    /// The store the references are read from.
+    let store: CrossReferenceStore
+    /// The documents parsed, keyed `"volumeId/documentId"`.
+    let documents: [String: String]
+
+    init(store: CrossReferenceStore, documents: [String: String] = CrossReferenceLinkFixtures.documents) throws {
+        manifestEntries = try testManifestEntries().filter {
+            ["frus1961-63v06", "frus1946v06", "frus1961-63v05", "frus1961-63v14"].contains($0.volumeId)
+        }
+        self.store = store
+        self.documents = documents
+    }
+
+    func documentAST(volumeId: String, documentId: String) async -> FRUSDocumentAST? {
+        guard let xml = documents["\(volumeId)/\(documentId)"] else { return nil }
+        return try? await ListShapeFixtures.ast(xml)
+    }
+
+    func crossReferenceTargets(volumeId: String, documentId: String) async -> [(volumeId: String, documentId: String)]? {
+        let edges = (try? await store.outboundEdges(forDocumentId: documentId, volumeId: volumeId)) ?? []
+        return edges.map { (volumeId: $0.targetVolumeId, documentId: $0.targetDocumentId) }
+    }
+
+    func citedReferences(for documents: [(volumeId: String, documentId: String)]) async -> [CitedReference]? {
+        (try? await store.citedReferences(forDocuments: documents)) ?? []
+    }
+
+    func highlights(volumeId: String, documentId: String) -> [DocumentHighlightExport] { [] }
+    func summary(id: UUID) -> GeneratedSummaryExport? { nil }
+    func headnoteSummaries(volumeId: String, documentId: String) -> [GeneratedSummaryExport] { [] }
+    func summary(volumeId: String, documentId: String, promptId: UUID) -> GeneratedSummaryExport? { nil }
+    func zoteroTags(volumeId: String, documentId: String) -> [String] { [] }
+    func userTags() -> [UserTagExport] { [] }
+    func tagAssignments() -> [DocumentTagAssignmentExport] { [] }
+    func smartDocumentRefs() async throws -> [SmartCollectionDocumentRef] { [] }
+    func prepareVolumesForExport(_ volumeIds: Set<String>) async {}
+    func fetchAbsentFigureImages(_ images: [FigureImageName]) async {}
+    func generateSummaries(for documents: [CollectionExportDocument], promptId: UUID,
+                           bodyTexts: [String: String]) async throws -> [String: GeneratedSummaryExport] { [:] }
+}
