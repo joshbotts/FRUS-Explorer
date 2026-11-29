@@ -469,6 +469,18 @@ on a dark-appearance device is a different-looking plate with a possibly invisib
 selectable and exportable in-app over an indexed corpus. Only the *bundled* artifact costs the
 ~50–60 minute generator run. A talk can have a people cloud today.
 
+### 4.4 The series maps
+
+**Made 2026-11-29, on the owner's word:** two pictures of the whole series in the map's palette and
+ground, drawn outside the app by `tools/series-maps/` for the tour, slides and other marketing. The
+**chronology** places the 303,030 documents dated to one day, one pixel per day in decade rows. The
+**cross-reference graph** draws the 146,699 links between documents, with the 192,071 that have none on
+a dated rim, and again without them. The copies of record are in `Planning/series-maps/` with
+`figures.json`, and the release runbook's step 12a draws them again after a release. Each carries
+§5's sentences in its pixels: the attribution, the independence line, the map's experimental caveat
+(its regions colour the documents, and none is named) and a stamp of the corpus and the map. The graph
+also says that its links chart the editors' annotation practice, not a relation between documents.
+
 ---
 
 ## 5. Disclosure — the sentences each asset must carry

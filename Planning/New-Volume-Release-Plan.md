@@ -667,6 +667,13 @@ L26's measured changes alone (§10a).
     changed the digest left new `semantic-vectors-*` files beside the old map. If it refuses,
     re-run in a new process. One case can still refuse after the vectors are written, a store
     whose heads misstate its documents; `CLAUDE.md`'s `SemanticVectorsGenerator` entry has it.
+12a. **The series maps** (added 2026-11-29): `CORPUS_COMMIT=<sha> .cache/series-maps-venv/bin/python
+    tools/series-maps/build_series_maps.py`, once step 11 has packed the map and step 7's
+    `ResolvedEdgeIndexGenerator` has run: it refuses to draw until both describe the corpus it reads.
+    Read each `REVIEW:` line it prints. A decade's new densest month may want a subject in its
+    `SUBJECTS`, and a newly most-cited document a name in its `HUBS` (`tools/series-maps/README.md`).
+    Commit the six images and `figures.json` in `Planning/series-maps/` together; a copy on the
+    website or in a deck is replaced when it is next pasted.
 13. **[owner]** Push the new `.vec` shard(s) to `joshbotts/frus-semantic-vectors`, `main`,
     `generations/89481b18/shards/` (since B4; `shards/` is the 300m's). **Before** the app build
     ships.

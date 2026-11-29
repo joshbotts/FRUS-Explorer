@@ -1,0 +1,14 @@
+# The series maps' pinned environment (tools/series-maps/README.md).
+#
+# Created with Python 3.9, the system python3 on the owner's machines, which is what constrains
+# these versions: numpy 2.1+, scipy 1.14+ and Pillow 12 all require 3.10 or newer. Recreate with:
+#
+#     python3 -m venv .cache/series-maps-venv
+#     .cache/series-maps-venv/bin/python -m pip install -r tools/series-maps/requirements.txt
+#
+# The exact resolved set, including transitive pins, is in requirements-lock.txt beside this.
+lxml==6.0.2
+numpy==2.0.2
+Pillow==11.3.0
+python-igraph==0.11.9
+scipy==1.13.1
