@@ -501,7 +501,7 @@ Source notes parsed for %lld of %lld matches; %lld name a record group.
 #### Subject facet — footer
 
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) before this sentence, where the old account stood (#1905). -->
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 969–970 | key: search.subject.facet.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 970–971 | key: search.subject.facet.footer -->
 
 Choose a sub-category: categories themselves are headings, because each one reaches most of the series. The volume count beside each row says how many it selects, and the volume picker then fills with the matches you have indexed.
 
@@ -512,7 +512,7 @@ Choose a sub-category: categories themselves are headings, because each one reac
 #### Subject facet — picker footer
 
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) before this sentence, where the old account stood (#1905). -->
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1497–1498 | key: search.subject.facet.picker.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1498–1499 | key: search.subject.facet.picker.footer -->
 
 A volume appears when any document in it carries the subject — mentioned is enough. Categories are headings, not filters — every one of them reaches most of the series — so open a category and choose a sub-category, and check the volume count beside each. For finer subjects, browse the Subject index.
 
@@ -956,13 +956,13 @@ Opening a result does not hide it while Log Research Sessions is off in Settings
 
 <!-- END SOURCE: search.checklist.hiddenBanner.v2 %@ -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 809–810 | key: search.corpus.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 810–811 | key: search.corpus.footer -->
 
 A working corpus is a fixed set of documents. Applying one searches only inside it. Manage them in Settings or in Browse, where corpora can be combined into new ones.
 
 <!-- END SOURCE: search.corpus.footer -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 879–880 | key: search.corpus.noneIndexed %@ -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 880–881 | key: search.corpus.noneIndexed %@ -->
 
 *Interpolated with the corpus name.*
 
@@ -3166,49 +3166,49 @@ Ranks the collections behind all %lld volumes these matches sit in — whole vol
 <!-- END SOURCE: search.empty.severalEmpty -->
 
 #### History limits results to the 1 document you’ve collected…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 377–378 | key: search.projectscope.footer.history.one -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 378–379 | key: search.projectscope.footer.history.one -->
 
 History limits results to the 1 document you’ve collected, annotated, or opened in this project.
 
 <!-- END SOURCE: search.projectscope.footer.history.one -->
 
 #### History limits results to the \(…) documents you’ve…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 379–380 | key: search.projectscope.footer.history.other -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 380–381 | key: search.projectscope.footer.history.other -->
 
 History limits results to the \(n) documents you’ve collected, annotated, or opened in this project.
 
 <!-- END SOURCE: search.projectscope.footer.history.other -->
 
 #### Choose History to search only what you’ve engaged, or Focus…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 403–404 | key: search.projectscope.footer.off -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 404–405 | key: search.projectscope.footer.off -->
 
 Choose History to search only what you’ve engaged, or Focus to discover across the volumes your project’s subjects define.
 
 <!-- END SOURCE: search.projectscope.footer.off -->
 
 #### Documents without a parseable date are excluded. Documents…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.dateRangeSection | lines: 432–433 | key: search.daterange.help -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.dateRangeSection | lines: 433–434 | key: search.daterange.help -->
 
 Documents without a parseable date are excluded. Documents with only a year or month in their dateline are treated as January 1 of that period and may appear as false positives near range boundaries.
 
 <!-- END SOURCE: search.daterange.help -->
 
 #### Counts are how many of your closest matches carry that tag.
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.countFooterText | lines: 639–640 | key: search.usertags.countFooter.meaning -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.countFooterText | lines: 640–641 | key: search.usertags.countFooter.meaning -->
 
 Counts are how many of your closest matches carry that tag.
 
 <!-- END SOURCE: search.usertags.countFooter.meaning -->
 
 #### Footer — Applying a scope fills the volume picker with its indexed…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 779–780 | key: search.scope.custom.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 780–781 | key: search.scope.custom.footer -->
 
 Applying a scope fills the volume picker with its indexed members. Manage scopes in Settings.
 
 <!-- END SOURCE: search.scope.custom.footer -->
 
 #### Subseries and volumes combine: results include every…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.volumeScopeFooter | lines: 1104–1105 | key: search.scope.volume.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.volumeScopeFooter | lines: 1105–1106 | key: search.scope.volume.footer -->
 
 Subseries and volumes combine: results include every document in the chosen subseries plus any individually chosen volumes. Only indexed volumes are listed.
 

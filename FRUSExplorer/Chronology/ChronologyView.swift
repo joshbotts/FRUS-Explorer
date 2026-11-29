@@ -55,8 +55,8 @@ import Charts
 ///          year and waiting for Show (`handOffRange(from:)`). The iPad's window, which Analysis Tools opens
 ///          with `ChronologyParameters()`, had loaded the placeholder year, 1969, at once
 ///   1.10 — L73: the seed and `apply(_:)` set the range through `ChronologyViewModel.setRange(start:end:)`, and the two
-///          date pickers are keyed by its count, so on the Mac the From field draws the day the range holds, where it
-///          drew *12/31/1969* on a fresh open
+///          date pickers are keyed by its count, each under a key of its own, so on the Mac the From field draws the
+///          day the range holds, where it drew *12/31/1969* on a fresh open
 struct ChronologyView: View {
 
     @Environment(AppState.self) private var appState
@@ -291,6 +291,8 @@ struct ChronologyView: View {
     /// The range's start field. Extracted so the wide and stacked arrangements share one
     /// definition — a duplicated pair would let the two drift in their bounds or their label. Keyed by
     /// `ChronologyViewModel.rangeRevision`, so code's sets of the range make it again with its day and its bound (L73).
+    /// The key names the field too: two siblings under one key collide in a container that tells its rows apart by
+    /// key, where the second draws as the first (Search's Filters, in L73's walk of its first fix).
     private var rangeStartPicker: some View {
         DatePicker(
             String(localized: "chronology.range.from", defaultValue: "From"),
@@ -299,7 +301,7 @@ struct ChronologyView: View {
             displayedComponents: .date
         )
         .datePickerStyle(.compact)
-        .id(vm.rangeRevision)
+        .id("from \(vm.rangeRevision)")
     }
 
     /// The range's end field, keyed as the start field is (L73).
@@ -311,7 +313,7 @@ struct ChronologyView: View {
             displayedComponents: .date
         )
         .datePickerStyle(.compact)
-        .id(vm.rangeRevision)
+        .id("to \(vm.rangeRevision)")
     }
 
     /// Applies the range.

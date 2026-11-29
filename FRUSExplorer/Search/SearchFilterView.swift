@@ -61,8 +61,9 @@ import SwiftData
 ///   1.4 — 2026-11-15: #1905 (L15) — *By Subject*, *Filter by subject…*; both subject footers lead with the caption
 ///   1.5 — 2026-11-15: #1918 (L18, IPS-1) — the header says what the iOS sheet's closing does; the view is unchanged
 ///   1.6 — 2026-11-29: L66 — the working corpora's footer names Browse beside Settings, where corpora are combined
-///   1.7 — 2026-11-29: L73 — the two date pickers are keyed by `SearchViewModel.dateRangeRevision`, so a hand-off with
-///          the Mac's popover open draws the days the filter holds, where From drew a day of the range before
+///   1.7 — 2026-11-29: L73 — the two date pickers are keyed by `SearchViewModel.dateRangeRevision`, each under a key of
+///          its own, since in the Mac's `Form` two rows under one key drew the second as the first; so a hand-off with the
+///          popover open draws the days the filter holds, where From drew a day of the range before
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
@@ -420,7 +421,7 @@ struct SearchFilterView: View {
                     in: ...vm.dateRangeEnd,
                     displayedComponents: .date
                 )
-                .id(vm.dateRangeRevision)
+                .id("from \(vm.dateRangeRevision)")
                 DatePicker(
                     String(localized: "search.daterange.end",
                            defaultValue: "To"),
@@ -428,7 +429,7 @@ struct SearchFilterView: View {
                     in: vm.dateRangeStart...,
                     displayedComponents: .date
                 )
-                .id(vm.dateRangeRevision)
+                .id("to \(vm.dateRangeRevision)")
                 Text(String(localized: "search.daterange.help",
                             defaultValue: "Documents without a parseable date are excluded. Documents with only a year or month in their dateline are treated as January 1 of that period and may appear as false positives near range boundaries."))
                     .font(.caption)

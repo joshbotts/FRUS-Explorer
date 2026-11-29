@@ -651,7 +651,7 @@ struct MacShortcutCopyTests {
 ///
 /// Version history:
 ///   1.0 — L73: every date picker bounded by its partner's day is keyed by `.id` on a count that code's sets of the
-///          range raise; with the scan's own fixture test
+///          range raise, and no two in a file under one key; with the scan's own fixture test
 @Suite("A date picker bounded by its partner's day is rebuilt when code sets the range (L73)")
 struct MacDatePickerScanTests {
 
@@ -663,12 +663,18 @@ struct MacDatePickerScanTests {
     /// One `DatePicker(` call as the scan reads it: where it starts, the text of its `in:` argument, and the names
     /// of the modifiers chained after it.
     struct DatePickerCall: Equatable {
-        /// `file:line` of the call's first character.
-        let location: String
+        /// The file the call is in, from the repository's root.
+        let file: String
+        /// The line of the call's first character.
+        let line: Int
         /// The text of the call's `in:` argument, or `nil` for a picker with no bound.
         let bound: String?
         /// The modifiers chained after the call, in order (`datePickerStyle`, `labelsHidden`, `id`, …).
         let modifiers: [String]
+        /// The text inside the call's `.id(…)`, or `nil` for a picker with none.
+        let key: String?
+        /// `file:line` of the call's first character.
+        var location: String { "\(file):\(line)" }
     }
 
     /// The index of the bracket that closes the one at `open`, counting `(`, `[` and `{` alike, and skipping string
@@ -732,6 +738,7 @@ struct MacDatePickerScanTests {
             let open = i + marker.count - 1
             guard let close = closingBracket(of: open, in: chars) else { break }
             var modifiers: [String] = []
+            var key: String?
             var j = close + 1
             while true {
                 while j < chars.count, chars[j].isWhitespace { j += 1 }
@@ -746,14 +753,15 @@ struct MacDatePickerScanTests {
                 modifiers.append(name)
                 if k < chars.count, chars[k] == "(" {
                     guard let end = closingBracket(of: k, in: chars) else { break }
+                    if name == "id" { key = String(chars[(k + 1)..<end]).trimmingCharacters(in: .whitespacesAndNewlines) }
                     k = end + 1
                 }
                 j = k
             }
             let line = chars[..<i].reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
-            calls.append(DatePickerCall(location: "\(file):\(line)",
+            calls.append(DatePickerCall(file: file, line: line,
                                         bound: boundArgument(in: String(chars[(open + 1)..<close])),
-                                        modifiers: modifiers))
+                                        modifiers: modifiers, key: key))
             i = close + 1
         }
         return calls
@@ -807,6 +815,11 @@ struct MacDatePickerScanTests {
             A date picker bounded by its partner's day draws a clamped day on the Mac when code moves both days at \
             once. Key it with `.id(…)` on a count that code's sets of the range raise: \(unkeyed)
             """)
+        // Two pickers of a pair under one key collide in a container that tells its rows apart by key: in the Mac's
+        // Form, Search's Filters drew To as a second From under L73's first fix, which keyed both by the count alone.
+        let shared = Dictionary(grouping: bounded.filter { $0.key != nil }, by: { "\($0.file) \($0.key ?? "")" })
+            .values.filter { $0.count > 1 }.flatMap { $0.map(\.location) }.sorted()
+        #expect(shared.isEmpty, "two date pickers of one file are under one key; give each field its own: \(shared)")
     }
 
     @Test("The date picker scan reads a call whole, its bound, and the modifiers chained after it")
@@ -825,6 +838,8 @@ struct MacDatePickerScanTests {
         #expect(calls.map(\.location) == ["f:1", "f:6"])
         #expect(calls.first?.bound == "...(day(fromISO: endISO) ?? .now)")
         #expect(calls.first?.modifiers == ["datePickerStyle", "id"])
+        #expect(calls.first?.key == "revision")
+        #expect(calls.last?.key == nil)
         #expect(calls.last?.bound == "corpusRange")
         #expect(calls.last?.modifiers == ["labelsHidden"])
         #expect(Self.boundNamesAStartOrAnEnd("...(day(fromISO: endISO) ?? .now)"))

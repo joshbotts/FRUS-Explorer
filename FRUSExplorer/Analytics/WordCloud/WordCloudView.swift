@@ -2479,8 +2479,8 @@ struct WordCloudWindowContent: View {
 ///   1.3 — 2026-11-15: #1905 (L15) — *By Subject*, *Subjects — experimental*, *Browse all subjects…*
 ///   1.4 — 2026-11-29: L65 — *Working Corpus*, after *Saved Search*: each corpus with how much of it is indexed here,
 ///          one with none listed and not chosen (`WorkingCorpusCloudChoice`); the label names the corpus in force
-///   1.5 — L73: the two date pickers are keyed by `scopeRevision`, which a hand-off and *Date Range* raise where the
-///          scope moves, so each draws the day the range holds
+///   1.5 — L73: the two date pickers are keyed by `scopeRevision`, each under a key of its own, which a hand-off and
+///          *Date Range* raise where the scope moves, so each draws the day the range holds
 private struct WordCloudScopeBar: View {
 
     /// The scene this bar renders in, so the hand-off addresses the presenting window (#338) —
@@ -2663,7 +2663,7 @@ private struct WordCloudScopeBar: View {
                 .datePickerStyle(.compact)
                 .labelsHidden()
                 .accessibilityLabel(String(localized: "wordcloud.scope.dateRange.from", defaultValue: "Range start"))
-                .id(scopeRevision)
+                .id("from \(scopeRevision)")
                 Text(verbatim: "–").foregroundStyle(.tertiary)
                 DatePicker("", selection: Binding(
                     get: { WordCloudScope.day(fromISO: endISO) ?? .now },
@@ -2672,7 +2672,7 @@ private struct WordCloudScopeBar: View {
                 .datePickerStyle(.compact)
                 .labelsHidden()
                 .accessibilityLabel(String(localized: "wordcloud.scope.dateRange.to", defaultValue: "Range end"))
-                .id(scopeRevision)
+                .id("to \(scopeRevision)")
             }
             Spacer()
         }
