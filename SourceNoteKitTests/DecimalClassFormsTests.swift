@@ -30,10 +30,16 @@ import Testing
 /// hyphenated word (`711.0012Anti-War/104`, the Kellogg–Briand files). Each is read as its dotted or
 /// spaced spelling is.
 ///
+/// And an officer's personnel file of class 123, on the owner's answer of 2026-11-29 ("Per officer"): one key per
+/// officer, as the 38 notes that print a dotted code store theirs (`123.G35`), by the officer's code (`123 P 14/48a` →
+/// `123.P14`) or by name (`123 Stuart, J. Leighton/…` → `123 Stuart, J. Leighton`).
+///
 /// Version history:
 ///   1.0 — 2026-11-29 (L72, #2079): initial implementation
 ///   1.1 — 2026-11-29 (L72): a named file's dotless class, a class spaced before a name, a class joined
 ///          to a hyphenated word
+///   1.2 — 2026-11-29 (L72, the owner's answer "Per officer"): an officer's personnel file, class 123, by
+///          code and by name
 @Suite("Decimal class forms (#2079)")
 struct DecimalClassFormsTests {
 
@@ -147,5 +153,51 @@ struct DecimalClassFormsTests {
         #expect(scanned("711.6212Anti-War/66: Telegram") == "711.6212")
         // Letters joined to a class with no hyphen are the class's own, as before.
         #expect(scanned("File No. No. 763.72112Aml/8") == "763.72112Aml")
+    }
+
+    @Test("An officer's personnel file by code is the officer's key, as the dotted code is: frus1914-20v01 d660")
+    func personnelFileByCode() {
+        // The dotted code, read before.
+        #expect(scanned("123.G35/12: Telegram") == "123.G35")
+        // The spaced code: Page's file in London, Francis's in Russia.
+        #expect(scanned("123 P 14/48a: Telegram") == "123.P14")
+        #expect(stored("123 P 14/48a: Telegram") == "123.P14")
+        #expect(scanned("123 G 31/65a") == "123.G31")
+        #expect(scanned("123 F 84/16: Telegram") == "123.F84")
+        #expect(scanned("File No. 123 F84/65a") == "123.F84")
+        #expect(scanned("File No. 123 Ei 6/101") == "123.Ei6")
+        #expect(scanned("123 Sm 61/184: Telegram") == "123.Sm61")
+        #expect(scanned("123 EN 3/710: Telegram") == "123.EN3")
+        #expect(scanned("123 G 861/178a: Telegram") == "123.G861")
+        // A dotted code spaced from its number, which stored the code cut short (`123.P`).
+        #expect(scanned("123.P 282/73") == "123.P282")
+    }
+
+    @Test("An officer's personnel file by name is the officer's key: frus1931v02 d82")
+    func personnelFileByName() {
+        #expect(scanned("123 Guggenheim, Harry F./58: Telegram") == "123 Guggenheim, Harry F.")
+        #expect(stored("123 Guggenheim, Harry F./58: Telegram") == "123 Guggenheim, Harry F.")
+        #expect(scanned("123 Stuart, J. Leighton/123: Telegram") == "123 Stuart, J. Leighton")
+        #expect(scanned("123 Hurley, Patrick J.: Telegram") == "123 Hurley, Patrick J.")
+        #expect(scanned("123 Lane, Arthur Bliss: Telegram") == "123 Lane, Arthur Bliss")
+        #expect(scanned("123 Earle, George H./31: Telegram") == "123 Earle, George H.")
+        #expect(scanned("123 Merrell, George R.") == "123 Merrell, George R.")
+        #expect(scanned("123 Bullitt, William C. /293") == "123 Bullitt, William C.")
+        // An initial printed without its full stop is the officer's, with it.
+        #expect(scanned("123 Bullitt, William C/31") == "123 Bullitt, William C.")
+        #expect(scanned("123 Ward, Angus I/45") == "123 Ward, Angus I.")
+        #expect(scanned("123 Ward, Angus I./45") == "123 Ward, Angus I.")
+        // The dash form of the later volumes, the classification after the name.
+        #expect(scanned("Source: Department of State, Central Files, 123– Wadsworth, George. Secret; Priority. "
+                        + "Drafted by Hart.") == "123 Wadsworth, George")
+        #expect(scanned("Source: Department of State, Central Files, 123– Byroade, Henry A. Secret. Received at "
+                        + "7:52 p.m.") == "123 Byroade, Henry A.")
+        #expect(scanned("Source: Department of State, Central Files, 123– Cumming, Hugh S., Jr. Top Secret; "
+                        + "Official-Informal.") == "123 Cumming, Hugh S., Jr.")
+        #expect(stored("Source: Department of State, Central Files, 123- Bowles, Chester. Secret; Niact; "
+                       + "Limit Distribution.") == "123 Bowles, Chester")
+        // Two officers of one surname stay apart.
+        #expect(scanned("123 Service, John S.: Telegram") == "123 Service, John S.")
+        #expect(scanned("123 Service, Richard M./4") == "123 Service, Richard M.")
     }
 }
