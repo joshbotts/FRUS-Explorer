@@ -6151,7 +6151,8 @@ Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; dec
 - The app's suites on the iPhone 17 under iOS 27.0 (23:00 to 23:08 UTC): 201 tests in 17 suites, all passed; after the shown line's correction, 17 tests in 3 suites, all passed.
 - The eight telegrams' page, Word file and PDF rendered once and looked at: two tables under the image in the page and in Word, the PDF's lines on pages 2 to 6 of 22.
 - The kit's public symbols beside L54's (`swift symbolgraph-extract`): 2 removed, the two signatures that gained defaulted parameters, and 57 added, the cloud's new members and types; nothing else moved. `swift test`: 39 runs, 5,521 tests in 647 suites, all passed. The hygiene script: six checks passed.
-- TODO: the landing set, at the orchestrator's word.
+- **At the head:** its decisions renumbered 267 to 270 (`593c4184`), since the owner's Wave 7 amendment takes 263 to 266; Wave 7's head merged in, `8b04b52c` (`dbf3a890`) and then `be7e38a2` (`04fa565e`, #2067 without L67, on `v2` at `dd2a02bb`, #2066's squash), the records' conflicts alone, each side kept.
+- **The landing runs** (`04fa565e`, tree `30dff156`), 23:57 to 00:19 UTC, one plain `Scripts/heavy.sh` call: build-for-testing, the two known residues; the unit target, 8,729 tests, 8,711 passed, 17 skipped, the one expected failure, none failed; `swift build --target FRUSCoreKit`; `swift test`, 39 runs and 5,521 tests in 647 suites, all passed; the Mac build, the two known residues; the hygiene script, six checks passed. The measurement's distinctive reading was refused there, with the sentence for settings that differ, because `KeynessCloudTests` held its fixture reference in the shared loader beside it; no expectation reads it. After it, records alone.
 
 **The rest**
 - Manuals: the *Word-cloud overview* setting in both, what it now prints.
