@@ -174,7 +174,11 @@ jobs:
       # On this workflow's first full run (2026-11-26) the formatting bar's Text Color presented no
       # colour picker in the 15 s the test allows, and UIKit logged no warning. The suite's version
       # history (1.5) records the test failing at random on that wait on the Mac as well.
+      # Its failure does not end the job by itself: the rerun step below decides, after the failure's
+      # record is kept.
       - name: FRUSExplorerTests on the iPhone 17 under iOS 27.0
+        id: unit
+        continue-on-error: true
         run: |
           log="$RUNNER_TEMP/logs/unit-tests.log"
           status=0
@@ -206,7 +210,7 @@ jobs:
       # the failures the bundle records, their attachments and any crash report the run left on the
       # runner. The bundle itself is not kept: on the Mac a run of one suite made one of 67 MB.
       - name: What a failure left
-        if: failure()
+        if: steps.unit.outcome == 'failure'
         run: |
           bundle="$RUNNER_TEMP/unit-tests.xcresult"
           out="$RUNNER_TEMP/logs/failure"
@@ -233,6 +237,76 @@ jobs:
           find "$HOME/Library/Logs/DiagnosticReports" -type f -name '*.ips' -newer "$RUNNER_TEMP/test-start" \
             -exec cp -p {} "$out/crash-reports/" \; 2>/dev/null || true
           find "$out" -type f | sort
+      # Three failures are the hosted runner's, not the code's, and a test host started again rides them
+      # out. Each came on v2 between 2026-11-27 and 2026-11-29, in tests that passed in later runs and
+      # in the Mac's landing runs:
+      # - "The test runner timed out while preparing to run tests", on whichever test was running when
+      #   XCTest replaced its runner mid-run, 9 to 13 minutes into the first host, with no crash report
+      #   for the app: runs 45966752299, 46054712743, 46113924451 and 46203617747, four tests in two
+      #   suites.
+      # - InAppBrowserCoordinatorTests timing out on WebKit: the run's first web view, whose GPU and web
+      #   content processes took 41 s to launch and then never answered (46207486977), or a later
+      #   question that never came (46011019732).
+      # - ArchivalLibraryProfileTests' composition bar drawn 0 points high: the GPU pipeline its mask
+      #   needs was still compiling (1.6 s) and ImageRenderer "timed out while waiting for phase 6"
+      #   (46203617747). A bar drawn but short, the fault that test is for, is not this.
+      # When every failure the bundle records is one of these, those tests run once more, and C passes
+      # only if each passes again. Any other failure, or a rerun that fails or runs another number of
+      # tests than it asked for, keeps C failed.
+      - name: Rerun the runner's own failures once
+        if: steps.unit.outcome == 'failure'
+        run: |
+          summary="$RUNNER_TEMP/logs/failure/summary.json"
+          if ! tests=$(python3 - "$summary" <<'PY'
+          import json, re, sys
+          RUNNER = [
+              (r".", r"^The test runner timed out while preparing to run tests\.$"),
+              (r"^InAppBrowserCoordinatorTests/webKitAsksTheCoordinator\(\)$",
+               r"^Issue recorded: Timed out after [0-9.]+ seconds waiting for (the opening page|WebKit's question about #\w+)$"),
+              (r"^ArchivalLibraryProfileTests/composition\w+\(\)$", r"\bthe bar is 0 points high\b"),
+          ]
+          try:
+              with open(sys.argv[1], encoding="utf-8") as f:
+                  failures = json.load(f).get("testFailures") or []
+          except (OSError, ValueError) as error:
+              sys.exit(f"the result bundle's failures could not be read: {error}")
+          if not failures:
+              sys.exit("the result bundle records no failing test")
+          tests = []
+          for failure in failures:
+              test = failure.get("testIdentifierString") or ""
+              text = (failure.get("failureText") or "").strip()
+              if not any(re.search(t, test) and re.search(x, text, re.MULTILINE) for t, x in RUNNER):
+                  sys.exit(f"not the runner's: {test}: {text.splitlines()[0] if text else 'no failure text'}")
+              tests.append(test)
+          print("\n".join(sorted(set(tests))))
+          PY
+          ); then
+            echo "::error::C failed on a test this step does not rerun, so it stays failed"
+            exit 1
+          fi
+          args=()
+          while IFS= read -r test; do args+=(-only-testing "FRUSExplorerTests/$test"); done <<< "$tests"
+          count=$(( ${#args[@]} / 2 ))
+          echo "::warning::C reruns the runner's failures once: $(echo $tests)"
+          log="$RUNNER_TEMP/logs/rerun.log"
+          status=0
+          xcodebuild test-without-building -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+            -destination "$SIMULATOR" -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/rerun.xcresult" "${args[@]}" \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 1200 \
+            -maximum-test-execution-time-allowance 1200 > "$log" 2>&1 || status=$?
+          counts=$(xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/rerun.xcresult" --compact \
+            | python3 -c 'import json, sys; d = json.load(sys.stdin); print(d.get("passedTests", 0), d.get("totalTestCount", 0))' \
+            || echo "0 0")
+          read -r passed total <<< "$counts"
+          { echo '```'; echo "rerun of $count test(s): exit $status, $passed of $total passed"; echo "$tests"; echo '```'; } \
+            >> "$GITHUB_STEP_SUMMARY"
+          grep -m 40 -E '^(✘|↳)' "$log" || true
+          if [ "$status" -ne 0 ] || [ "$total" -ne "$count" ] || [ "$passed" -ne "$count" ]; then
+            echo "::error::the rerun did not pass each of the $count test(s) it ran again"
+            exit 1
+          fi
       - name: Keep the log
         if: always()
         uses: actions/upload-artifact@v7

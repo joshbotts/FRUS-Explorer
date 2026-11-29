@@ -770,7 +770,7 @@ exists and has no force option, so a correction is invisible to it until its sto
     then paste Home and the tour again (`build_paste.py` there, and its `paste/`), as on release
     day, 2026-11-21. **R10's files move one with no new volume at all**: L26's note extractor takes
     the source notes paired with a document from 264,598 to 264,736 (the tour's figures row, in
-    `Tour-draft.md`, `paste/tour-block-1.txt` and `tour/tour.html`); the other seven figures the
+    `Tour-draft.md`, `paste/tour-block-1.txt` and `Docs/Website/tour/tour.html`); the other seven figures the
     site reads from the bundle stay where they are (§12 has the rehearsal's recount).
 20c. **The documents that state a bundle figure as a literal**, which no code re-derives as §7.1's
     strings now do: the two manuals' authority (`Docs/iOS-User-Manual.md`,

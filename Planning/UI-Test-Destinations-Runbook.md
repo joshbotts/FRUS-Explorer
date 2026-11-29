@@ -1171,6 +1171,53 @@ xcodebuild test \
 
 The same on `iPad Pro 13-inch (M5),OS=27.0`.
 
+**`CollectionTemplateActionsTests` (L47, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and
+nothing skips.** *Save as Template…* and *Same Settings for Others…* driven as a reader drives them, on the coverage
+collection (`FRUS_UI_TEST_SEED_PROJECT=coverage`, the eight telegrams of `frus1946v06`, every choice following), which
+needs neither the volume nor an index. The first test opens step 1, requires *Save as Template…* named and offered,
+types a name in the field it opens (whose label VoiceOver reads, since iOS 27 gives a form's field none), saves, and
+requires the saved card drawn chosen (value *Active*), the line *Saved Seminar reader. …* with *Undo*, the button no
+longer offered and the line saying why; then *Undo*, which takes the card away and offers the button again. The second
+long-presses d470's row, requires *Same Settings for Others…* in its menu, the sheet's *Research notes* among the settings it gives, d473 as
+the first document to give them to (the list draws only the rows on screen, two on the iPhone 17, so it is not
+counted: the seven are the kit's rule's test), *Give* counting the one chosen, dragged into view, the line *The 1 document chosen already had the same settings as
+frus1946v06 d470.* (every choice follows in the seed) with *Undo*, and Done closing the sheet. The iPhone pushes
+Collection settings and step 1 in the editor's stack, the iPad step 1 in the settings sheet's own stack. **On the code
+before L47** step 1 has no *Save as Template…* and the row no *Same Settings for Others…*: read from the code, with no
+control run. **On L47's code** (`c0ff6a4c`, 2026-11-29): 2 of 2 on the iPhone 17 (Save as Template 278 s, Same settings 204 s); on the iPad Pro 13-inch (M5) Save as Template passed (320 s) and Same settings found no line, which the form sheet had left below the fold, so the sheet scrolls to it since `08ef0631` and the test requires the line in view where *Give* was tapped. On `08ef0631` (01:52 to 02:04 UTC, one `Scripts/heavy.sh` call): Same settings passed on the iPad Pro 13-inch (M5) (213 s) and on the iPhone 17 (223 s). Two earlier runs failed on the test's own faults, a count of a list that draws the rows on screen alone and a date compared to the fraction, both fixed.
+
+```bash
+xcodebuild test \
+  -project FRUSExplorer.xcodeproj \
+  -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/CollectionTemplateActionsTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+The same on `iPad Pro 13-inch (M5),OS=27.0`.
+
+**`CollectionTemplateActionNamesTests` (L47, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, each
+test alone.** What VoiceOver offers for L47's two actions, the plan's "held by the VoiceOver suite, for both actions'
+names": a document's row's actions include *Same Settings for Others…* beside *Open Document*, and the seeded saved
+template's card (*UI Test Template*, which the coverage value writes) offers *Rename…* then *Delete Template*. It reads
+them as `CollectionListRowActionsTests` does, through iOS 27's VoiceOver service, every tap made before VoiceOver is on,
+and skips below iOS 27. Under Xcode 27.2 VoiceOver stays on once its speech has been read, so run each test alone, on a
+simulator shut down before it, as `SearchResultVoiceOverTests`' entry says. **On the code before L47** the row offers no
+such action and step 1 no saved card: read from the code. **On L47's code** (`c0ff6a4c`, 2026-11-29, the iPhone 17): 1 of 1 each, alone on a simulator shut down before it; VoiceOver read the row's actions as *Delete*, *Open Document*, *Same Settings for Others…*, *Move Up*, *Move Down*, *Delete*, and the card's as *Rename…*, *Delete Template* (their `[L47 VoiceOver]` lines). Not run on the iPad.
+
+```bash
+xcodebuild test \
+  -project FRUSExplorer.xcodeproj \
+  -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/CollectionTemplateActionNamesTests/testADocumentRowOffersSameSettingsForOthers \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+Then `testASavedCardOffersRenameAndDelete` the same way, on a simulator shut down before it, and both on
+`iPad Pro 13-inch (M5),OS=27.0`.
+
 **`CollectionInspectorOpenDocumentTests` (#1919, IPA-4, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an
 iPad, and nothing skips.** The iPhone's per-entry drill-in and the iPad's Configure sheet are different code. It taps
 the seeded document's row, requires **Open Document** (`collection.inspector.openDocument`) in the settings the tap
@@ -1197,6 +1244,30 @@ xcodebuild test \
   -only-testing FRUSExplorerUITests/CollectionInspectorOpenDocumentTests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
+
+**`CollectionHeadnoteWriterChipTests` (L69, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and
+nothing skips.** Whose headnote a document's settings name (decision 297). It launches with
+`FRUS_UI_TEST_SEED_COLLEAGUE_FILE=1`, whose seeder (`UITestColleagueCollectionSeeder`) writes a colleague's collection
+file with L58's keys and imports it through `NativeCollectionSerializer.importCollection(from:into:)` once the search
+pipeline is built: Jane Doe's headnote on d1, under a file whose author line is *Prepared for HIST 310*; an edited draft
+on d2; and on d3 a headnote whose file names nobody, all in the fixture volume (`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`).
+It opens d1's settings (the iPhone's drill-in, the iPad's Configure sheet), drags them inside their own list until the
+headnote card's title is on screen, and requires the chip as an element of its own (`collection.inspector.headnote.writer`)
+whose label, what VoiceOver reads, is the export's line, *Headnote by Jane Doe*. **On the code before L69** (`65b2c20a`,
+the iPhone 17, 2026-11-29): 1 test, 1 failed at that first check (115 s), the card's texts reading *Key takeaway ·
+headnote*, *Yours* and the colleague's headnote. **On L69's code** (`d281965a`, 2026-11-29): 1 passed on the iPhone 17
+(105 s) and on the iPad Pro 13-inch (M5) (134 s), whose sheet shows the card's title at its foot.
+
+```bash
+xcodebuild test \
+  -project FRUSExplorer.xcodeproj \
+  -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/CollectionHeadnoteWriterChipTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+The same on `iPad Pro 13-inch (M5),OS=27.0`.
 
 **`CollectionSettingsColumnTests` (L59, in `CollectionEditorTitleTests.swift`) runs on an iPad, and an iPhone skips
 it.** The iPad's settings column (the Collections design's §8.1, item 13; the third review's J13). In landscape, where
@@ -1928,6 +1999,101 @@ passed alone after); **under 27.0, 3 passed** (Tokyo 99 s, the pickers 133 s, AX
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -only-testing FRUSExplorerUITests/ChronologyRangeHandOffTests -only-testing FRUSExplorerUITests/ChronologyRangeSaveTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`ChronologyFirstRangeTests` (#2047, L71, in `ChronologyRangeTests.swift`) runs on an iPhone and an iPad, and nothing
+skips.** `testAnalysisToolsOpensChronologyOnTheLatestYearAndWaitsForShow` opens Chronology from Browse's Analysis Tools over
+the browse fixture with L56's seam unarmed (`ChronologyRangeFixture.launch(zone:contentSizeCategory:opensOnTheRange:)`), so
+the screen opens as it does for a reader: a sheet on an iPhone, and on an iPad a window, which Analysis Tools opens with
+`ChronologyParameters()`, a value that names no day. It reads the two compact pickers' days as they draw them (*Dec 31,
+1992*), and what the screen shows once settled: the prompt *Choose a Date Range* before a load, *No Documents* or the range
+bar's *Search in this range* after one. The screen can draw its prompt before its `.task` runs, so once the prompt shows
+the test gives it 8 s to start a load. It requires the prompt and no load, To on the last day of a year and From the same
+day a year before: the manifest's latest year, a year back from its last day. The year is not pinned; with the bundled
+manifest, whose latest volumes are `1989-92`, the pickers read 31 December 1991 to 31 December 1992.
+- **A window left open at a quit is not read.** A second test, in the shown-first commit, left the window open, terminated
+  and relaunched the app, and waited for the window's pickers. Under iOS 27.2 the next launch drew the app's launch screen
+  with a *2 Hidden Windows · Show All Windows* pill at its foot (the run's screen recording), then the main window alone:
+  the tree held Browse's texts and no picker (180 s). The window comes back only when the reader brings it from there, and
+  the value it carries then is the one it was opened with, which `AnalyticsWindowValueTests.emptyChronologyRequestHandsNoRange`
+  reads through a Codable round trip. The test was dropped with the fix.
+
+**The control** (the code before the fix, the shown-first commit `222ecbf3`, 2026-11-29, one `Scripts/heavy.sh` job;
+iPad Pro 13-inch (M5) `6F46E6FA` under iOS 27.2, on a fresh boot, and the shared iPhone 17 `80CF0F18` under iOS 27.0):
+**iPad: failed** at its first check, *Analysis Tools opened Chronology on 1969-01-01 to 1969-12-31, loaded (No
+Documents)* (118 s): #2047 seen in the app for the first time, the window loading the screen's placeholder year at once.
+**iPhone: passed**, *1991-12-31 to 1992-12-31, waiting for Show* (101 s): the sheet opened so before the fix too, so the
+iPad is the guard.
+
+Measured on 2026-11-29 with the fix (`77e00cfe`, one `Scripts/heavy.sh` job, 09:47 to 10:05 UTC, the same simulators): **iPad: 1 test, 1 passed**, *1991-12-31 to 1992-12-31, waiting for Show* (137 s), and L56's Tokyo hand-off test, which opens the window through the seam the fix reads again, passed alone after it on a fresh boot (104 s); **iPhone 17: 1 test, 1 passed**, the same two days (86 s), and L56's two suites 4 of 4.
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/ChronologyFirstRangeTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`WorkingCorpusCloudUITests` (L65) runs on an iPhone and an iPad, and nothing skips.** It opens a working corpus's word
+cloud three ways and reads the cloud's header: from the corpus's row menu in Settings ▸ Working Corpora
+(`testACorpusRowInSettingsOpensItsWordCloud`), from its row menu in Browse ▸ Working Corpora
+(`testACorpusRowInBrowseOpensItsWordCloud`), and from the toolbar of the corpus's own screen
+(`testACorpusScreenOpensItsWordCloud`). The app seeds the corpus (`FRUS_UI_TEST_SEED_CORPUS=1`, `UITestCorpusSeeder`): the
+browse fixture's `d1`, `d2` and `d3` (`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`) and one document in a volume no manifest
+holds, `frus-uitest-absent/d1`, so once the fixture is indexed the corpus's sentence reads *3 of 4 documents indexed on
+this device*, whatever real volumes the simulator holds besides.
+- **Waiting for the index.** *Word Cloud* is disabled while none of a corpus's documents is indexed, and the fixture is
+  indexed as the app boots, so every test first opens Settings ▸ Working Corpora and waits for the row to read *3 of 4*.
+- **The cloud's own line.** The row under the sheet can carry the same sentence, so the header's title and coverage are
+  read by identifier (`wordcloud.header.title`, `wordcloud.header.coverage`).
+- **On the iPad the screen's Word Cloud is in More.** The corpus's screen shares its bar with Browse's own items, and on the
+  iPad Pro 13-inch (M5) the bar folds *Word Cloud* into its overflow, More (the first run's failure, *The corpus's screen
+  has no Word Cloud*, listed `More` among the bar's buttons). The test looks in the bar and then in More.
+
+Measured on 2026-11-29 under iOS 27.0 (the shared iPhone 17 `80CF0F18`; iPad Pro 13-inch (M5) `9AB3A0C9`, booted for the
+run and shut down after): **iPhone 17: 3 tests, 3 passed** (Settings 134 s, Browse 228 s, the screen 146 s, 03:12 to
+03:22 UTC). **iPad: the two rows passed** (Settings 158 s, Browse 259 s) and the screen's test failed at the bar, before
+the overflow was read (186 s); with it, the screen's test passed alone on both, reaching *Word Cloud* through More on the iPad and in the bar on the iPhone (iPad 240 s, iPhone 157 s, 03:39 to 03:47 UTC). There is no control run: the suite is the row's feature, which the
+code before it does not have.
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/WorkingCorpusCloudUITests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+**`WorkingCorpusCombineUITests` (L66) runs on an iPhone and an iPad, and nothing skips.** It combines two working corpora
+in each list that lists them and reads the question before the save and the list after it: Browse ▸ Working Corpora
+(`testCombineTwoCorporaInBrowse`) and Settings ▸ Working Corpora (`testCombineTwoCorporaInSettings`). The app seeds two
+corpora (`FRUS_UI_TEST_SEED_CORPUS=2`, `UITestCorpusSeeder`): L65's, the browse fixture's `d1`, `d2` and `d3`
+(`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`) with `frus-uitest-absent/d1`, which no device holds, and a second over the
+fixture's `d2`, `d3` and `n1`. Combined they hold five documents, each once, four of them indexed here, so the new corpus's
+sentence reads *4 of 5 documents indexed on this device*, which neither source reads.
+- **Waiting for the index.** Each test first opens Settings ▸ Working Corpora and waits for the first corpus's row to read
+  *3 of 4*, as L65's suite does: the question's coverage line reads the index.
+- **Select may be in More.** *Select* is a toolbar button, and Browse's bar holds Browse's own three items beside it; the
+  test looks in the bar and then in More, as L65's suite looks for the corpus screen's *Word Cloud*. The actions are in the
+  bar *Select* pins over the list, which never folds.
+- **What it reads.** The bar's count (`corpora.selection.count`, *2 selected*), *Combine…* in the bar's Actions
+  (`corpora.selection.actions`), the question's *Combined from 2 working corpora* and coverage, its name field offering the
+  rule's name (*…, combined — <stamp>*), and after Save the list: in Browse a button named for a combined corpus and *5
+  documents*, with both sources still listed with their counts; in Settings the new corpus's coverage line, with the first
+  corpus's still there.
+
+**The control** (`87679075`, the suite and the second corpus on the code before L66, the iPhone 17 under iOS 27.0, 04:22 to
+04:31 UTC on 2026-11-29): 2 tests, 2 failed, each at *The bar has no Select and no overflow control*, with both corpora
+listed and the fixture indexed. Measured on 2026-11-29 under iOS 27.0 (the shared iPhone 17 `80CF0F18`; iPad Pro 13-inch
+(M5) `9AB3A0C9`, booted for the run and shut down after), with L65's suite beside it: **iPhone 17: 2 tests, 2 passed**
+(Browse 173 s, Settings 152 s; *Select* in the bar), and L65's three and Chronology's two saves passed with them (05:14 to
+05:30 UTC); **iPad: 2 tests, 2 passed** (Browse 207 s, Settings 158 s; Browse's *Select* in More), with L65's three
+(05:30 to 05:45 UTC). Its screenshots showed the iPad's Actions menu without the line under each action's name, which
+sat inside each `Label`'s title; moved beside it, as Search's selection bar has its line, the suite passed again on both
+(06:06 to 06:20 UTC: iPhone 193 s and 161 s, iPad 240 s and 164 s), and the menu matches *Combine…* by the start of its
+name, which its line may follow.
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/WorkingCorpusCombineUITests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 

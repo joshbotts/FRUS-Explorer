@@ -2945,7 +2945,7 @@ app does something with each of them (`NativeCollectionFormat.swift`, `ExcerptVe
 | `includeHeadnote` on a `document` entry, and `headnoteDefault` on a `heading` | Whether a document's headnote prints: `true` or `false`; absent, the section's `headnoteDefault`, then the collection's `composition.defaultIncludeHeadnote` | `true` where you supply a `headnote`, and nothing elsewhere |
 | `citationStyle`, `opening`, `labels`, `includeRelatedDocuments` at the top level | The collection's citation style (`historyAtState`, `chicago`, `turabian`), which line leads a document with no title (`citation`, `volumeHeading`), its own words for the labels its exports print, and its *See also* default | Nothing: they are the historian's to choose |
 | `documentBreak`, `pageNumbersInWord` at the top level | Where the exports break the page between documents (`newPage`, `runOn`; absent, each format as it always has), and whether the Word file numbers its pages. The paper, Letter or A4, is the reader's device's and has no key | Nothing: they are the historian's to choose |
-| `"selectedPassages"` as a depth (`composition.defaultBodyDepth`, or `bodyDepthOverride` on a `heading` or a `document`), and `passages` on a `document` entry: each `{ "text", "start", "end", "renderingVersion", "colorTag" }`, only `text` required | The document prints the passages alone, in its own order, under its heading and dateline, with *Left out of this collection.* in italics where its text is left out, and the footnotes the passages call. Each passage is found in the reader's own copy of the text, by its offsets where its `renderingVersion` is the reader's and otherwise by its words, and is checked as an excerpt is before it prints; one not found is left out, and the Note on the Text says so. The passages are kept on the entry, and print until the reader chooses highlights of their own for the document. A document at that depth with no passage prints its citation alone | The passages the reading turns on, verbatim, as retrieved; `text` alone is enough, since the app finds each by its words |
+| `"selectedPassages"` as a depth (`composition.defaultBodyDepth`, or `bodyDepthOverride` on a `heading` or a `document`), and `passages` on a `document` entry: each `{ "text", "start", "end", "renderingVersion", "colorTag" }`, only `text` required | The document prints the passages alone, in its own order, under its heading and dateline, with *Left out of this collection.* in italics where its text is left out, and under it, on a line of its own, an editors' mark of omission that text held (a row of asterisks, an ellipsis or a bracketed *[omission]*, by the year its volume was published), and the footnotes the passages call; a mark left out with no words prints where the volume prints it. Each passage is found in the reader's own copy of the text, by its offsets where its `renderingVersion` is the reader's and otherwise by its words, and is checked as an excerpt is before it prints; one not found is left out, and the Note on the Text says so. The passages are kept on the entry, and print until the reader chooses highlights of their own for the document. A document at that depth with no passage prints its citation alone | The passages the reading turns on, verbatim, as retrieved; `text` alone is enough, since the app finds each by its words |
 
 A note on a document the vectors found says so in the reader's words, after its attribution line:
 *Found by its similarity to* the edition citation of the document it was found from, *by no word
@@ -3500,10 +3500,14 @@ terms are here because they appear in the outputs.
 
 *Version history*
 
-- 1.58 — 2026-11-29: index version 77 (plan of record row L72, #2079 and #2075). §4.4: `decimal_class` holds the
+- 1.59 — 2026-11-29: index version 77 (plan of record row L72, #2079 and #2075). §4.4: `decimal_class` holds the
   class of 828 more decimal notes, five forms of a decimal number the index refused, and what the rows with no class
   print. §4.3: a misprinted page break is the page the editors' bracket names, and `page_break_holders` is new, what
   holds a break `page_ranges` cannot name by its number. No change of version or floor.
+- 1.58 — 2026-11-29: the editors' marks of omission kept with the sign (plan of record row L70, decision 303).
+  §15.1a's row for `"selectedPassages"` says that a mark of omission the text left out held prints under
+  *Left out of this collection.*, and a mark left out alone where the volume prints it. Nothing in the file
+  changes. No change of version or floor.
 - 1.57 — 2026-11-28: selected passages as a document's text (plan of record row L46; the Collections design's
   §8.1, candidate 1). §15.1a's table gains the depth `"selectedPassages"` and a document's `passages`, each a
   passage's words with where they were, which the app finds in the reader's own text and checks as an excerpt

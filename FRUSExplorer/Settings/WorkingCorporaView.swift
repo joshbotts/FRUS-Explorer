@@ -26,58 +26,125 @@ import SwiftUI
 ///
 /// There is **no "new" button**. A working corpus is captured from a result set — a name with no
 /// documents is not a corpus, and offering to create an empty one would invite exactly that. The
-/// empty state says where they come from instead.
+/// empty state says where they come from instead. Since L66 (decision 265) the list makes a corpus
+/// from corpora: those chosen combined, the documents they hold in common, or one without another,
+/// each a new corpus that leaves its sources as they were. It still never makes an empty one.
+///
+/// Corpora are chosen with *Select* and the bar it pins over the list on iPhone and iPad, and by click on
+/// the Mac, whose context menu holds the same actions for the corpora selected (L66).
 ///
 /// Version history:
 ///   1.0 — M-1: initial implementation
 ///   1.1 — #1761: the provenance line quotes a query that is one phrase once, without its own marks
+///   1.2 — 2026-11-29: L65 — a row's menu has *Word Cloud*, as a volume scope's row has (`WorkingCorpusWordCloudButton`)
+///   1.3 — 2026-11-29: L66 — corpora chosen several at a time, combined, in common, subtracted or deleted
+///          (`WorkingCorpusActions.swift`); rename and delete through the same questions as Browse's list
 struct WorkingCorporaView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \WorkingCorpus.name) private var corpora: [WorkingCorpus]
 
-    @State private var renaming: WorkingCorpus?
-    @State private var draftName = ""
+    /// The corpora chosen, by id (L66).
+    @State private var selection = Set<UUID>()
+    /// The action asked for, which `workingCorpusActions(_:onFinished:)` asks about and does (L66).
+    @State private var request: WorkingCorpusListRequest?
+    #if os(iOS)
+    /// Whether corpora are being chosen (L66): the List's own selection, as Edit is in Collections (#1823).
+    @State private var isSelecting = false
+    #endif
 
     var body: some View {
-        List {
-            if corpora.isEmpty {
-                Section {
-                    ContentUnavailableView(
-                        String(localized: "corpora.empty.title", defaultValue: "No Working Corpora"),
-                        systemImage: "tray.full",
-                        description: Text(String(
-                            localized: "corpora.empty.detail",
-                            defaultValue: "Run a search, then choose “Save as Working Corpus” to fix those results as a named set you can search inside later."))
-                    )
+        corpusList
+            .navigationTitle(String(localized: "corpora.title", defaultValue: "Working Corpora"))
+            #if os(iOS)
+            .toolbar {
+                // While choosing, the bar's Done ends it.
+                if !isSelecting && !corpora.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        WorkingCorpusSelectButton(isSelecting: $isSelecting) { selection = [] }
+                    }
                 }
-            } else {
-                Section {
-                    ForEach(corpora) { corpus in row(corpus) }
-                        .onDelete(perform: delete)
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if isSelecting {
+                    WorkingCorpusSelectionBar(count: chosen.count, done: endSelecting) {
+                        WorkingCorpusSelectionMenu(chosen: chosen, request: $request)
+                    }
                 }
+            }
+            #endif
+            .workingCorpusActions($request, onFinished: endSelecting)
+    }
 
-                Section {
-                    Text(String(localized: "corpora.footer",
-                                defaultValue: "A working corpus is a fixed set of documents, captured once. The whole set syncs to your other devices. A count taken inside it therefore means the same thing on every device, even where fewer of its volumes are indexed."))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+    /// The list: chosen in by *Select* on iPhone and iPad, and by click on the Mac, whose context menu acts on the
+    /// corpora selected.
+    @ViewBuilder
+    private var corpusList: some View {
+        #if os(iOS)
+        List(selection: isSelecting ? $selection : nil) { listContent }
+            // On the List, constant: a row's swipe must not turn choosing on (Collections' rule, #1823).
+            .environment(\.editMode, .constant(isSelecting ? .active : .inactive))
+        #else
+        List(selection: $selection) { listContent }
+            .contextMenu(forSelectionType: UUID.self) { ids in
+                selectionMenu(for: ids)
             }
+        #endif
+    }
+
+    /// The corpora chosen, in the list's order: only those the list still shows.
+    private var chosen: [WorkingCorpus] {
+        corpora.filter { selection.contains($0.id) }
+    }
+
+    /// Ends choosing and forgets what was chosen.
+    private func endSelecting() {
+        #if os(iOS)
+        withAnimation { isSelecting = false }
+        #endif
+        selection = []
+    }
+
+    #if os(macOS)
+    /// The Mac's context menu: a corpus's own actions where one is selected, the selection's where several are (L66).
+    @ViewBuilder
+    private func selectionMenu(for ids: Set<UUID>) -> some View {
+        let picked = corpora.filter { ids.contains($0.id) }
+        if picked.count == 1, let corpus = picked.first {
+            rowActions(corpus)
+        } else if picked.count > 1 {
+            WorkingCorpusSelectionMenu(chosen: picked, request: $request)
         }
-        .navigationTitle(String(localized: "corpora.title", defaultValue: "Working Corpora"))
-        .alert(String(localized: "corpora.rename.title", defaultValue: "Rename Corpus"),
-               isPresented: Binding(get: { renaming != nil },
-                                    set: { if !$0 { renaming = nil } })) {
-            TextField(String(localized: "corpora.rename.placeholder", defaultValue: "Name"),
-                      text: $draftName)
-            Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {
-                renaming = nil
+    }
+    #endif
+
+    @ViewBuilder
+    private var listContent: some View {
+        if corpora.isEmpty {
+            Section {
+                ContentUnavailableView(
+                    String(localized: "corpora.empty.title", defaultValue: "No Working Corpora"),
+                    systemImage: "tray.full",
+                    description: Text(String(
+                        localized: "corpora.empty.detail",
+                        defaultValue: "Run a search, then choose “Save as Working Corpus” to fix those results as a named set you can search inside later."))
+                )
             }
-            Button(String(localized: "common.save", defaultValue: "Save")) { commitRename() }
+        } else {
+            Section {
+                ForEach(corpora) { corpus in row(corpus).tag(corpus.id) }
+                    .onDelete(perform: delete)
+            }
+
+            Section {
+                Text(String(localized: "corpora.footer",
+                            defaultValue: "A working corpus is a fixed set of documents, captured once. The whole set syncs to your other devices. A count taken inside it therefore means the same thing on every device, even where fewer of its volumes are indexed. Combining corpora, or taking one from another, makes a new corpus and leaves each as it was."))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -100,20 +167,30 @@ struct WorkingCorporaView: View {
             }
         }
         .padding(.vertical, 2)
-        .contextMenu {
-            Button {
-                draftName = corpus.name
-                renaming = corpus
-            } label: {
-                Label(String(localized: "common.rename", defaultValue: "Rename"),
-                      systemImage: "pencil")
-            }
-            Button(role: .destructive) {
-                modelContext.delete(corpus)
-                try? modelContext.save()
-            } label: {
-                Label(String(localized: "common.delete", defaultValue: "Delete"), systemImage: "trash")
-            }
+        #if os(iOS)
+        // The Mac's menu is the list's, for the corpora selected (`selectionMenu(for:)`).
+        .contextMenu { rowActions(corpus) }
+        #endif
+    }
+
+    /// A corpus's own actions: its word cloud, of its documents indexed here (L65), disabled while none is; a new
+    /// name; and a delete, at once, as before L66.
+    @ViewBuilder
+    private func rowActions(_ corpus: WorkingCorpus) -> some View {
+        let resolution = WorkingCorpusResolver(
+            indexedVolumeIds: Set(appState.indexedVolumeIds)).resolve(corpus)
+        WorkingCorpusWordCloudButton(corpusId: corpus.id,
+                                     isEnabled: resolution.indexedCount > 0)
+        Button {
+            request = WorkingCorpusListRequest(action: .rename(corpus))
+        } label: {
+            Label(String(localized: "common.rename", defaultValue: "Rename"),
+                  systemImage: "pencil")
+        }
+        Button(role: .destructive) {
+            request = WorkingCorpusListRequest(action: .delete([corpus], asks: false))
+        } label: {
+            Label(String(localized: "common.delete", defaultValue: "Delete"), systemImage: "trash")
         }
     }
 
@@ -154,17 +231,9 @@ struct WorkingCorporaView: View {
     // MARK: - Actions
 
     private func delete(at offsets: IndexSet) {
-        for index in offsets { modelContext.delete(corpora[index]) }
+        let doomed = offsets.map { corpora[$0] }
+        selection.subtract(doomed.map(\.id))
+        for corpus in doomed { modelContext.delete(corpus) }
         try? modelContext.save()
-    }
-
-    private func commitRename() {
-        guard let corpus = renaming else { return }
-        let trimmed = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Through the model's method, which stamps `lastModified` — the field CloudKit's
-        // last-writer-wins resolves on. Assigning `name` directly would leave it where it was.
-        if !trimmed.isEmpty { corpus.rename(to: trimmed) }
-        try? modelContext.save()
-        renaming = nil
     }
 }

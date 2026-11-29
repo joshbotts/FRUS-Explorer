@@ -30,7 +30,7 @@ import WordCloudKit
 /// for `.corpus`, the entire index), which `WordFrequencyService` turns into a
 /// ranked list of the most frequent meaningful terms. Resolution of the
 /// SwiftData-backed cases (`.collection`, `.userTag`, `.savedSearch`,
-/// `.customScope`) happens on the main actor in `WordCloudScopeResolver`, which has
+/// `.customScope`, `.workingCorpus`) happens on the main actor in `WordCloudScopeResolver`, which has
 /// access to the model context; the FTS-backed cases are resolved inside the service.
 ///
 /// Version history:
@@ -51,6 +51,8 @@ import WordCloudKit
 ///          and `firstMoment(ofDay:in:)`, Search's pair, so a day whose midnight a change of clocks skips reads as that
 ///          day, where the strict formatter read no date; they and `dateRangeTitle(startISO:endISO:in:)` take a zone,
 ///          the device's by default
+///   1.6 — 2026-11-29: L65 (plan of record decisions 263 and 266) — `.workingCorpus(id:)`, a working corpus named by
+///          its record's id, as a collection is; signature `workingcorpus:<id>`, since `corpus` is the whole series'
 /// #752/M-31: `Codable` so the scope can key a value-based `WindowGroup` on iPad. The word cloud
 /// was the only Research-rail tool without a scene of its own, which is why it alone rode a
 /// cross-window hand-off and opened in the wrong window from a standalone document window.
@@ -74,6 +76,11 @@ public enum WordCloudScope: Hashable, Sendable, Identifiable, Codable {
     /// so a dangling reference (scope deleted on another device) resolves to an
     /// explicit not-found outcome, the resolver's established dangling-UUID pattern.
     case customScope(id: UUID)
+    /// Every document of a working corpus that this device has indexed (L65). Referenced by the record's id, as a
+    /// collection is, never by a copy of its keys: a corpus stays fixed once captured, so its id names one set of
+    /// documents on every device, and a record deleted here or on another device resolves to no documents, never to
+    /// the whole series. Its signature is `workingcorpus:<id>`, because `corpus` is the whole series'.
+    case workingCorpus(id: UUID)
     /// Every indexed document across the volumes whose bundled subject profile carries a
     /// detected-topic **category** (and optionally a **sub-category**) — the word-cloud arm of
     /// #308's two-level facets. Volume-grain by construction (the profiles are volume-grain);
@@ -119,6 +126,9 @@ public enum WordCloudScope: Hashable, Sendable, Identifiable, Codable {
         case "scope":
             guard let uuid = UUID(uuidString: value) else { return nil }
             self = .customScope(id: uuid)
+        case "workingcorpus":
+            guard let uuid = UUID(uuidString: value) else { return nil }
+            self = .workingCorpus(id: uuid)
         case "subject":
             // "<category>" or "<category>␟<subcategory>" (␟ = U+001F unit separator, absent
             // from taxonomy labels; the leading ":" already split off the prefix).
@@ -150,6 +160,7 @@ public enum WordCloudScope: Hashable, Sendable, Identifiable, Codable {
         case let .userTag(id):                    return "tag:\(id.uuidString)"
         case let .savedSearch(id):                return "search:\(id.uuidString)"
         case let .customScope(id):                return "scope:\(id.uuidString)"
+        case let .workingCorpus(id):              return "workingcorpus:\(id.uuidString)"
         case let .subjectCategory(category, subcategory):
             return subcategory.map { "subject:\(category)\u{1f}\($0)" } ?? "subject:\(category)"
         case let .dateRange(startISO, endISO):    return "daterange:\(startISO)..\(endISO)"

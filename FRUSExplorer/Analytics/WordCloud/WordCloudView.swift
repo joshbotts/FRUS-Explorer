@@ -352,6 +352,29 @@ enum WordCloudDisplayState: Equatable {
                CountCopy.documents(documentCount), totalTokens.formatted(), lensLabel)
     }
 
+    // MARK: A working corpus's coverage (L65)
+    //
+    // A corpus may name documents in volumes this device has not indexed, and the count reads the index, so a corpus's
+    // cloud is of the documents indexed here. It says so in the corpus's own sentence, both numbers always
+    // (`WorkingCorpusResolution.coverageDescription`): under the count on screen and in a comparison column, in the
+    // CSV's caveats (``coverageCaveat(_:)``) and in an exported image's caption, where the sentence is a segment.
+
+    /// The CSV's coverage caveat for a working corpus's cloud (L65), or `nil` for any other scope: the corpus's own
+    /// sentence, and, while some of its documents are not indexed here, that the counts leave those out.
+    ///
+    /// - Parameter coverage: What the corpus amounts to on this device, or `nil` for a scope that is not one.
+    /// - Returns: The caveat, or `nil`.
+    static func coverageCaveat(_ coverage: WorkingCorpusResolution?) -> String? {
+        guard let coverage else { return nil }
+        if coverage.isComplete {
+            return String(format: String(localized: "wordcloud.export.caveat.coverage %@",
+                                         defaultValue: "Coverage: %@."), coverage.coverageDescription)
+        }
+        return String(format: String(localized: "wordcloud.export.caveat.coverage.partial %@",
+                                     defaultValue: "Coverage: %@. These counts cover those documents alone. The working corpus’s other documents are in volumes this device has not indexed."),
+                      coverage.coverageDescription)
+    }
+
     /// The export's personal stop-lists caveat: how many words each of the reader's own lists took
     /// out before counting, naming only the lists that took something out (#1478).
     ///
@@ -617,6 +640,8 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///   1.12 — 2026-11-15: #1905 (L15) — a subject scope's fallback title is *Subject*; *Analyze within this subject*
 ///   1.13 — 2026-11-23 (FRUS Explorer Light, S29a): Distinctive names a reference counted by another tokenizer
 ///          (`Mismatch.tokenizer`), which the app's own counts, all NaturalLanguage's, never meet
+///   1.14 — 2026-11-29: L65 — a working corpus's cloud: its coverage under the count, in the CSV's caveats and on the
+///          exported image; *Compare with…* lists the corpora; *Analyze within…* is not offered, as for a collection
 
 struct WordCloudView: View {
 
@@ -672,6 +697,9 @@ struct WordCloudView: View {
     @State private var viewMode: WordCloudViewMode = .cloud
     @State private var result: WordCloudResult = .empty
     @State private var title: String = ""
+    /// What a working corpus amounts to on this device (L65): the sentence the cloud states beside its count and in
+    /// its exports. `nil` for every other scope.
+    @State private var coverage: WorkingCorpusResolution?
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var placements: [PlacedWord] = []
@@ -702,6 +730,8 @@ struct WordCloudView: View {
 
     @Query(sort: \Collection.name) private var collections: [Collection]
     @Query(sort: \UserTag.name) private var tags: [UserTag]
+    /// The reader's working corpora, which *Compare with…* lists (L65).
+    @Query(sort: \WorkingCorpus.name) private var corpora: [WorkingCorpus]
 
     /// Maximum terms requested from the service (the cloud places a subset).
     /// Shared with the background precompute so their cache keys match.
@@ -1211,6 +1241,13 @@ struct WordCloudView: View {
             WordCloudDisplayState.populationCaveat(documentCount: result.documentCount,
                                                    totalTokens: result.totalTokenCount,
                                                    lensLabel: lens.label),
+        ]
+        // A working corpus's coverage (L65), beside the Population caveat it qualifies: the counts are of the documents
+        // indexed here, which may be fewer than the corpus names.
+        if let coverageCaveat = WordCloudDisplayState.coverageCaveat(coverage) {
+            caveats.append(coverageCaveat)
+        }
+        caveats += [
             String(format: String(localized: "wordcloud.export.caveat.stopwords %@ %@",
                                   defaultValue: "Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is %@; classification markings, months, and weekdays (secret, confidential, january…) are %@."),
                    excludeBoilerplate
@@ -1359,6 +1396,9 @@ struct WordCloudView: View {
         [
             // Through `CountCopy` (#1374): the ungrouped number reached the exported PNG.
             CountCopy.documents(result.documentCount),
+            // A working corpus's own sentence (L65): how many of its documents this device had indexed when the
+            // plate was made. `nil`, and so absent, for every other scope.
+            coverage?.coverageDescription,
             WordCloudDisplayState.figureCaptionTerms(drawn: drawnTerms, of: layoutInputTerms.count),
             // Without this a keyness plate and a frequency plate are indistinguishable once they
             // leave the app, and they are answers to different questions.
@@ -1439,6 +1479,7 @@ struct WordCloudView: View {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
+                    .accessibilityIdentifier("wordcloud.header.title")
                 // Counts what is ACTUALLY shown: under keyness, the ranking's size. Absent for a lens
                 // the tagger cannot serve, which was never counted (#1373).
                 if let count = WordCloudDisplayState.headerCountLine(
@@ -1447,6 +1488,15 @@ struct WordCloudView: View {
                     Text(count)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+                // A working corpus's own sentence, where the cloud states its count (L65): both numbers always, in
+                // amber while some of its documents are not indexed here, as the corpus's rows draw it.
+                if let coverage {
+                    Text(coverage.coverageDescription)
+                        .font(.caption)
+                        .foregroundStyle(coverage.isComplete ? Color.secondary : Color.orange)
+                        // The cloud's own line, which a UI test tells from the row's same sentence under the sheet.
+                        .accessibilityIdentifier("wordcloud.header.coverage")
                 }
                 // A word lens counted without the lemmatiser counts printed forms, so
                 // "negotiate" and "negotiated" are two words here and one on a device whose
@@ -1598,7 +1648,9 @@ struct WordCloudView: View {
     ///
     /// Three tiers rather than two: the corpus is the one that takes minutes and is worth warning
     /// about explicitly; a subseries is heavy enough to deserve more than "building"; everything
-    /// else is quick and should not be made to sound slow.
+    /// else is quick and should not be made to sound slow. A working corpus can hold as many
+    /// documents as a large subseries (L65): measured at its budget of 7,500, its count took 19 s
+    /// on the Mac and 136 s in the iPhone 17 simulator, so it is told as a subseries is.
     private var loadingMessage: String {
         switch scope {
         case .corpus:
@@ -1607,6 +1659,9 @@ struct WordCloudView: View {
         case .subseries:
             return String(localized: "wordcloud.loading.subseries",
                           defaultValue: "Reading this subseries’ documents. This can take a minute or two.")
+        case .workingCorpus:
+            return String(localized: "wordcloud.loading.workingCorpus",
+                          defaultValue: "Reading this working corpus’s documents. A large corpus can take a few minutes.")
         default:
             return String(localized: "wordcloud.loading", defaultValue: "Building word cloud…")
         }
@@ -1705,7 +1760,7 @@ struct WordCloudView: View {
                     FeatureInfoItem(
                         title: String(localized: "wordcloud.info.shows.title", defaultValue: "What you’re seeing"),
                         detail: String(localized: "wordcloud.info.shows.detail.v2",
-                                       defaultValue: "The meaningful terms in the chosen scope — a document, volume, subseries, collection, tag, saved search, custom volume scope, or the whole corpus. “Size words by” chooses what the sizes mean.")),
+                                       defaultValue: "The meaningful terms in the chosen scope — a document, volume, subseries, collection, tag, saved search, custom volume scope, working corpus, or the whole corpus. “Size words by” chooses what the sizes mean.")),
                     FeatureInfoItem(
                         title: String(localized: "wordcloud.info.measure.title", defaultValue: "Frequency vs. Distinctive"),
                         detail: String(localized: "wordcloud.info.measure.detail",
@@ -1796,8 +1851,8 @@ struct WordCloudView: View {
         }
     }
 
-    /// "Compare with…" submenu: pick a second scope (corpus, a collection, or a
-    /// tag) to view side by side with the current one.
+    /// "Compare with…" submenu: pick a second scope (corpus, a collection, a
+    /// tag, or a working corpus, L65) to view side by side with the current one.
     @ViewBuilder
     private var compareMenu: some View {
         Menu {
@@ -1833,6 +1888,20 @@ struct WordCloudView: View {
                         let candidate = WordCloudScope.userTag(id: tag.id)
                         if candidate != scope {
                             Button(tag.name) { comparisonScope = candidate }
+                        }
+                    }
+                }
+            }
+            // L65: the corpora, so a corpus is compared with another, or with the series. Each says how much of it
+            // this device has indexed, and one with none cannot be chosen, as in the Mac's scope menu.
+            if corpora.contains(where: { WordCloudScope.workingCorpus(id: $0.id) != scope }) {
+                Menu(String(localized: "wordcloud.compare.workingCorpora", defaultValue: "Working Corpus")) {
+                    ForEach(corpora) { corpus in
+                        let candidate = WordCloudScope.workingCorpus(id: corpus.id)
+                        if candidate != scope {
+                            let choice = WorkingCorpusCloudChoice(corpus, indexedVolumeIds: appState.indexedVolumeIds)
+                            Button(choice.title) { comparisonScope = candidate }
+                                .disabled(!choice.isEnabled)
                         }
                     }
                 }
@@ -1921,13 +1990,14 @@ struct WordCloudView: View {
         }
 
         do {
-            let (computed, loadedTitle) = try await WordCloudLoader.load(
+            let (computed, loadedTitle, loadedCoverage) = try await WordCloudLoader.load(
                 scope: scope, excludeBoilerplate: excludeBoilerplate,
                 hiddenWords: hiddenWords, limit: Self.termLimit, lens: lens,
                 appState: appState, modelContext: modelContext, progress: handler
             )
             if Task.isCancelled { return }
             title = loadedTitle
+            coverage = loadedCoverage
             result = computed
         } catch is CancellationError {
             return
@@ -2089,7 +2159,8 @@ struct WordCloudView: View {
     /// cloud's scope only supports a corpus-wide handoff. Only the volume-aligned
     /// scopes — volume, subseries, and custom volume scopes — can meaningfully
     /// restrict Analytics to their own volumes; corpus, document, collection, tag,
-    /// and saved-search clouds offer just the corpus-wide handoff.
+    /// saved-search and working-corpus clouds offer just the corpus-wide handoff
+    /// (a working corpus is documents, not whole volumes, L65).
     private var scopedAnalyzeMenuLabel: String? {
         switch scope {
         case .volume:
@@ -2110,7 +2181,7 @@ struct WordCloudView: View {
             guard subjectCategoryAnalyticsIds() != nil else { return nil }
             return String(localized: "wordcloud.word.analyze.subject",
                           defaultValue: "Analyze within this subject")
-        case .corpus, .document, .collection, .userTag, .savedSearch, .dateRange:
+        case .corpus, .document, .collection, .userTag, .savedSearch, .workingCorpus, .dateRange:
             return nil
         }
     }
@@ -2158,7 +2229,7 @@ struct WordCloudView: View {
     /// through: `.volume` → that volume, `.subseries` → the subseries' volumes,
     /// `.customScope` → the scope's *indexed* members. The remaining scopes —
     /// `.corpus`, plus the sub-volume / document-set scopes `.document`,
-    /// `.collection`, `.userTag`, and `.savedSearch`, which Analytics cannot express
+    /// `.collection`, `.userTag`, `.savedSearch` and `.workingCorpus`, which Analytics cannot express
     /// at volume granularity — return `(nil, nil)` (corpus-wide); these scopes never
     /// reach this method because `scopedAnalyzeMenuLabel` hides the scoped action
     /// for them.
@@ -2187,7 +2258,7 @@ struct WordCloudView: View {
                     ? String(localized: "wordcloud.scope.subject",
                              defaultValue: "Subject")
                     : title)
-        case .corpus, .document, .collection, .userTag, .savedSearch, .dateRange:
+        case .corpus, .document, .collection, .userTag, .savedSearch, .workingCorpus, .dateRange:
             return (nil, nil)
         }
     }
@@ -2322,7 +2393,7 @@ struct WordCloudView: View {
 /// Seeds its scope from `appState.pendingWordCloud` (set by whichever surface opened
 /// the window) and tracks subsequent hand-offs, but also hosts a `WordCloudScopeBar`
 /// so the user can retarget the cloud to any available scope — corpus, subseries,
-/// volume, collection, tag, saved search, or custom volume scope — directly from
+/// volume, collection, tag, saved search, custom volume scope or working corpus — directly from
 /// this app-level window.
 ///
 /// `pendingWordCloud` is cleared here after each consumption (mirroring how
@@ -2355,7 +2426,7 @@ struct WordCloudWindowContent: View {
                     systemImage: WordCloudGlyph.symbol,
                     description: Text(String(
                         localized: "wordcloud.window.empty.detail",
-                        defaultValue: "Pick a scope above, or open a word cloud from a document, volume, collection, tag, saved search, volume scope, or the corpus."
+                        defaultValue: "Pick a scope above, or open a word cloud from a document, volume, collection, tag, saved search, volume scope, working corpus, or the corpus."
                     ))
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -2385,7 +2456,7 @@ struct WordCloudWindowContent: View {
 ///
 /// Presents a single menu listing every scope the cloud can target: the whole
 /// corpus, a subseries, a specific volume (grouped under its subseries), a user
-/// collection / tag / saved search, or a custom volume scope. The button shows a
+/// collection / tag / saved search, a custom volume scope, or a working corpus. The button shows a
 /// readable label for the current scope so the window always says what it's
 /// analysing.
 ///
@@ -2397,6 +2468,8 @@ struct WordCloudWindowContent: View {
 ///   1.2 — #1791: the saved-search section offers each saved search once, however many copies of
 ///          it are stored
 ///   1.3 — 2026-11-15: #1905 (L15) — *By Subject*, *Subjects — experimental*, *Browse all subjects…*
+///   1.4 — 2026-11-29: L65 — *Working Corpus*, after *Saved Search*: each corpus with how much of it is indexed here,
+///          one with none listed and not chosen (`WorkingCorpusCloudChoice`); the label names the corpus in force
 private struct WordCloudScopeBar: View {
 
     /// The scene this bar renders in, so the hand-off addresses the presenting window (#338) —
@@ -2413,6 +2486,8 @@ private struct WordCloudScopeBar: View {
     @Query(sort: \UserTag.name) private var tags: [UserTag]
     @Query(sort: \SavedSearch.createdAt, order: .reverse) private var savedSearchCopies: [SavedSearch]
     @Query(sort: \CustomVolumeScope.name) private var customScopes: [CustomVolumeScope]
+    /// The reader's working corpora, which the menu lists after the saved searches (L65).
+    @Query(sort: \WorkingCorpus.name) private var corpora: [WorkingCorpus]
 
     /// The known volume manifest entries (diffed if available, else bundled).
     private var entries: [VolumeManifestEntry] {
@@ -2534,6 +2609,14 @@ private struct WordCloudScopeBar: View {
                         }
                     }
                 }
+                // L65: the reader's working corpora, each with how much of it this device has indexed.
+                if !corpora.isEmpty {
+                    Menu(String(localized: "wordcloud.scope.workingCorpus", defaultValue: "Working Corpus")) {
+                        ForEach(corpora) { corpus in
+                            workingCorpusItem(corpus)
+                        }
+                    }
+                }
                 if !customScopes.isEmpty {
                     Menu(String(localized: "analytics.scope.customScopes",
                                 defaultValue: "My Volume Scopes")) {
@@ -2608,6 +2691,17 @@ private struct WordCloudScopeBar: View {
         }
     }
 
+    /// One working corpus's menu item (L65), as a volume scope's is drawn above: enabled with how many of its
+    /// documents are indexed here, and listed but disabled when none is, since the cloud reads indexed text.
+    @ViewBuilder
+    private func workingCorpusItem(_ corpus: WorkingCorpus) -> some View {
+        let choice = WorkingCorpusCloudChoice(corpus, indexedVolumeIds: appState.indexedVolumeIds)
+        Button(choice.title) {
+            scope = .workingCorpus(id: corpus.id)
+        }
+        .disabled(!choice.isEnabled)
+    }
+
     /// A sensible default date-range scope when the user first picks "Date Range":
     /// the corpus's most recent year, mirroring the Chronology browser's default.
     private func defaultDateRangeScope() -> WordCloudScope {
@@ -2647,6 +2741,11 @@ private struct WordCloudScopeBar: View {
         case let .customScope(id):
             return customScopes.first { $0.id == id }?.name
                 ?? String(localized: "wordcloud.scope.customScope", defaultValue: "Volume Scope")
+        case let .workingCorpus(id):
+            // The corpus's name as its rows read it (`CorporaAxis.displayName`), and the scope's own fallback for one
+            // that has gone (L65).
+            return corpora.first { $0.id == id }.map(CorporaAxis.displayName)
+                ?? String(localized: "wordcloud.scope.workingCorpus", defaultValue: "Working Corpus")
         case let .subjectCategory(category, subcategory):
             return subcategory.map { "\(category) · \($0)" } ?? category
         case let .dateRange(startISO, endISO):

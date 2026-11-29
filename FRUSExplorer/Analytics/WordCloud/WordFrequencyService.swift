@@ -22,10 +22,13 @@ import Foundation
 /// 3. Tokenise and lemmatise via `WordCloudTokenizer`, dropping stopwords.
 /// 4. Tally counts and return the top-N as descending `TermCount`s.
 ///
-/// Results are cached in memory keyed by `(scope signature, limit, stopword
+/// Results are cached in memory keyed by `(cache signature, limit, stopword
 /// policy)`, bounded by a small LRU, and flushed by `invalidateCache()` when the
 /// index changes — called by `AppState.connectIndexingProgress` on each volume's
-/// `.complete` event and by `ResetService` after the index is cleared. Corpus
+/// `.complete` event and by `ResetService` after the index is cleared. The caller's
+/// cache signature (`WordCloudLoader.cacheSignature(for:keys:)`) names the documents
+/// of a scope the reader builds since L65, whose set can change with nothing indexed,
+/// so a cloud opened again after its documents change is counted again. Corpus
 /// computation can be long-running; callers should invoke it from a cancellable
 /// background `Task` and show progress.
 ///
@@ -98,7 +101,8 @@ actor WordFrequencyService {
     /// Top terms for a bounded scope whose document keys are already resolved.
     ///
     /// - Parameters:
-    ///   - signature: The scope's stable cache signature (`WordCloudScope.signature`).
+    ///   - signature: The count's cache signature (`WordCloudLoader.cacheSignature(for:keys:)`): the scope's
+    ///     signature, which for a scope the reader builds also names its documents (L65).
     ///   - keys: The documents whose text feeds the cloud.
     ///   - limit: Maximum number of terms to return.
     ///   - includeDiplomaticStopwords: When `true`, FRUS-boilerplate words are

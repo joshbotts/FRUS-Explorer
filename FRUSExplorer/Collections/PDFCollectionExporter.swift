@@ -22,6 +22,15 @@ import ImageIO
 ///
 /// Uses PDF coordinate system (origin at lower-left, 72 DPI).
 ///
+/// ## Tags, title and links (L60)
+/// The PDF's title is the collection's, and its links are annotations: each contents row to its document's heading,
+/// and the addresses the export prints to their pages. On iOS and macOS 27 the PDF is also tagged, through Core
+/// Graphics' structure-tree API: the exporter makes an element (``PDFTag``) for each thing it composes, each range of
+/// drawn text carries the innermost one under ``tagKey``, and ``PDFStructureTagWriter`` writes each element the first
+/// time anything of it is drawn, so the tree's order is the order the pages are read in. What carries no element is
+/// drawn as an artifact. The API is new in 27 (`CGPDFContext.h`), and the push-and-pop API of iOS 13 writes no link
+/// into its tree, so a screen reader cannot follow one: before 27 the PDF is untagged, as it was before L60.
+///
 /// Version history:
 ///   1.0 — Session 22: initial implementation
 ///   1.1 — Session 32: replaced Collection parameter with CollectionExportMetadata
@@ -167,6 +176,22 @@ import ImageIO
 ///          print (`drawWordCloudTables`): the terms the image places and the same count's distinctive terms, a row's
 ///          cells between bars, with the sentences that say what was counted and ranked, on the cloud's page and the
 ///          pages after it. The rows are the web page's and Word's (`CollectionWordCloud.tables(locale:)`)
+///   1.32 — L60 (the Collections design's candidate 12; the third review's J19): the PDF is tagged, titled and linked.
+///          Its title is the collection's (`kCGPDFContextTitle`). On iOS and macOS 27 its structure tree holds what
+///          every row draws (`PDFStructureTagWriter`), each line under the role its plan gives it: the collection's
+///          title and the contents list's heading, each document a section under its heading at the plan's level, a
+///          list as a list, a table as a table of rows and cells, a figure with its caption, a footnote as a note, the
+///          word cloud as a figure followed by its tables; page numbers, rules and highlights' tints are artifacts, and
+///          the document is in English. A contents row links to its document's heading, and a document's citation and
+///          address, a prose link, a block row's address and a video's to their pages, each annotation inside its link
+///          element. Before 27 the PDF has its title and links and no tags. A line that holds one element is drawn as
+///          `CTFrameDraw` drew it, one that holds several a part at a time, at its place in the line
+///          (`PDFStructureTagWriter.draw(_:of:)`); `planRoleKey` is gone, the tags carrying each line's role
+///   1.33 — L68 (decision 248's candidate): a cross-reference is a link where the web page's is
+///          (`CollectionCrossReferences`): to the cited document's heading, the destination its contents row leads to;
+///          to a note a reference leads to, whose first line is a destination of its own (`noteDestination(_:_:)`,
+///          `destinationKey`); or to its page on history.state.gov. The text is drawn as before. A reference that leads
+///          nowhere, and an index's entry, which the PDF holds no place for, are their words, as before
 final class PDFCollectionExporter: CollectionExporter {
 
     /// Custom attribute key carrying a highlight `CGColor` for a span of body text.
@@ -242,6 +267,52 @@ final class PDFCollectionExporter: CollectionExporter {
     /// The plan's label for the text's first heading, until that heading is drawn (L34).
     private var pendingHeadingLabel: String?
 
+    /// Where the export's cross-references lead (L68), from its plan; set for the length of `buildPDF`.
+    private var crossReferences = CollectionCrossReferences()
+
+    /// The document whose text is being drawn, and its number in the export (L68): the one a reference in it is read
+    /// from, and the one whose notes may be a destination. `nil` outside a document's text.
+    private var citingDocument: (volumeId: String, documentId: String, number: Int)?
+
+    // MARK: - Tags (L60)
+
+    /// The attribute a range of drawn text carries the innermost element of the PDF's structure tree it belongs to
+    /// under (L60): a ``PDFTag``. A range that carries none is drawn as an artifact: a page number, the space between
+    /// paragraphs, a table's bars.
+    static let tagKey = NSAttributedString.Key("FRUSPDFTag")
+
+    /// The attribute a linked range of drawn text carries its target under (L60): a ``PDFLink``.
+    static let linkKey = NSAttributedString.Key("FRUSPDFLink")
+
+    /// Whether the export writes tags where the OS can (L60). A test turns it off to draw the PDF as it was drawn before
+    /// L60, with its title and links, and compare the two.
+    var writesTags = true
+
+    /// The writer of the export being drawn: its tags, where the OS writes them, and its links. Set for `buildPDF`.
+    private var tags: PDFTagWriter?
+
+    /// The structure tree's root, the document's element.
+    private var tagRoot = PDFTag(.document, in: nil, language: PDFTag.documentLanguage)
+
+    /// The element the text being composed is put under: the root, a document's section, or an element composed around
+    /// it.
+    private lazy var tagParent: PDFTag = tagRoot
+
+    /// The levels the text being composed draws its headings at (L60): the volume's heading's and an attachment's, the
+    /// plan's (`CollectionDocumentPlan.TextDrawing`). A document's under no section, outside a plan.
+    private var textHeadingLevels = (heading: 3, attachment: 4)
+
+    /// The destination a contents row links to for the collection's document numbered `number` (L60).
+    static func documentDestination(_ number: Int) -> String { "document-\(number)" }
+
+    /// The destination a reference to the note keyed `key` of the collection's document numbered `number` leads to
+    /// (L68): the note's first line, where the document's first entry prints it.
+    static func noteDestination(_ number: Int, _ key: String) -> String { "note-\(number)-\(key)" }
+
+    /// The attribute the first character of a note a reference leads to carries its destination's name under (L68),
+    /// which the writer names at the line that character is drawn on (`PDFTagWriter.addLinks(in:of:)`).
+    static let destinationKey = NSAttributedString.Key("FRUSPDFDestination")
+
     // MARK: - CollectionExporter
 
     @MainActor
@@ -279,10 +350,18 @@ final class PDFCollectionExporter: CollectionExporter {
         page = PageGeometry(paper: options.paperSize ?? .letter)
         let mutableData = NSMutableData()
         var mediaBox = page.rect
+        // L60: the PDF's title is the collection's, as a list row names it, where a reader's window showed the file's.
+        let info = [kCGPDFContextTitle: CollectionExportNaming.title(savedName: collection.name)] as CFDictionary
         guard let consumer = CGDataConsumer(data: mutableData as CFMutableData),
-              let ctx = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else {
+              let ctx = CGContext(consumer: consumer, mediaBox: &mediaBox, info) else {
             throw ExportError.renderingFailed
         }
+        // L60: the tags, under the document's element, and the links.
+        let root = PDFTag(.document, in: nil, language: PDFTag.documentLanguage)
+        tagRoot = root
+        tagParent = root
+        tags = writesTags ? PDFTagWriter.make(context: ctx, root: root) : PDFTagWriter(context: ctx)
+        defer { tags = nil }
 
         let H = page.height, M = page.margin, cw = page.contentWidth
         var pageNumber = 1
@@ -290,6 +369,9 @@ final class PDFCollectionExporter: CollectionExporter {
         // The export's plan (L34): the contents rows and each document's lines, decided once for the three
         // formats.
         let plan = CollectionExportPlan(items: items, options: options)
+        // L68: where each cross-reference leads.
+        crossReferences = CollectionCrossReferences(plan: plan)
+        defer { crossReferences = CollectionCrossReferences() }
 
         // Cover page — the table of contents reflects the composed structure (numbered documents plus
         // authored section headings), and runs on over as many pages as it needs (#1984).
@@ -303,9 +385,10 @@ final class PDFCollectionExporter: CollectionExporter {
         // Word-cloud overview page (optional), and under the image its terms as lines, onto the pages after it (L55)
         if let wordCloud {
             ctx.beginPDFPage(nil)
-            let imageFoot = drawWordCloudPage(ctx: ctx, image: wordCloud.image)
-            drawWordCloudTables(ctx: ctx,
-                                tables: wordCloud.cloud.tables(locale: collection.exportDate?.locale ?? .autoupdatingCurrent),
+            let locale = collection.exportDate?.locale ?? .autoupdatingCurrent
+            let imageFoot = drawWordCloudPage(ctx: ctx, image: wordCloud.image,
+                                              description: wordCloud.cloud.imageDescription(locale: locale))
+            drawWordCloudTables(ctx: ctx, tables: wordCloud.cloud.tables(locale: locale),
                                 below: imageFoot, pageNumber: &pageNumber)
             drawPageNumber(ctx: ctx, number: pageNumber)
             ctx.endPDFPage()
@@ -347,7 +430,8 @@ final class PDFCollectionExporter: CollectionExporter {
             let sizes: [CGFloat] = [17, 14, 12.5]
             let indentX = CGFloat(l - 1) * 18
             if !flowOpen { beginFlow() }
-            let attr = noteAttributedString(text, fontSize: sizes[l - 1], gray: 0.0, bold: true)
+            // L60: a section of level l is a heading of level l + 1, the collection's title being 1 (the plan's, J32).
+            let attr = element(.heading(l + 1)) { noteAttributedString(text, fontSize: sizes[l - 1], gray: 0.0, bold: true) }
             let h = measureHeight(attr, width: cw - indentX)
             // Need room for the heading, its rule, and a little following space.
             if flowY - h - 22 < M + 40 { flowNewPage() }
@@ -387,7 +471,7 @@ final class PDFCollectionExporter: CollectionExporter {
                 let rect = CGRect(x: M, y: M + 20, width: cw, height: availH)
                 let path = CGPath(rect: rect, transform: nil)
                 let frame = CTFramesetterCreateFrame(framesetter, CFRangeMake(charOffset, 0), path, nil)
-                CTFrameDraw(frame, ctx)
+                drawFrame(frame, of: attr, in: ctx)
                 let visible = CTFrameGetVisibleStringRange(frame)
                 if visible.length == 0 { break }
                 charOffset += visible.length
@@ -428,11 +512,14 @@ final class PDFCollectionExporter: CollectionExporter {
                     CGSize(width: width, height: availH), nil)
                 let chunkH = min(ceil(used.height) + 4, availH)
                 let rect = CGRect(x: M + indentX, y: flowY - chunkH, width: width, height: chunkH)
-                ctx.setFillColor(barColor)
-                ctx.fill(CGRect(x: M + indentX - 10, y: rect.minY, width: 3, height: rect.height))
+                // L60: the bar is the quotation's mark, no part of its text.
+                drawArtifact(in: ctx) {
+                    ctx.setFillColor(barColor)
+                    ctx.fill(CGRect(x: M + indentX - 10, y: rect.minY, width: 3, height: rect.height))
+                }
                 let path = CGPath(rect: rect, transform: nil)
                 let frame = CTFramesetterCreateFrame(framesetter, CFRangeMake(charOffset, 0), path, nil)
-                CTFrameDraw(frame, ctx)
+                drawFrame(frame, of: attr, in: ctx)
                 let visible = CTFrameGetVisibleStringRange(frame)
                 if visible.length == 0 { break }
                 charOffset += visible.length
@@ -452,7 +539,12 @@ final class PDFCollectionExporter: CollectionExporter {
         func drawGeneratedFlow(_ block: CollectionGeneratedBlock) {
             if !flowOpen { beginFlow() }
             if flowY < H - M - 1 { flowY -= 12 }   // top gap unless at the very top
-            let titleAttr = noteAttributedString(block.title, fontSize: 14, gray: 0.0, bold: true)
+            // L60: the block is a section of the tree, as the web page's, under its title, a heading of level 2; its rows
+            // are a list, and a row's text and its printed address each a link to the address, where the row has one.
+            let section = PDFTag(.section, in: tagParent)
+            let titleAttr = element(.heading(2), in: section) {
+                noteAttributedString(block.title, fontSize: 14, gray: 0.0, bold: true)
+            }
             let titleH = measureHeight(titleAttr, width: cw)
             if flowY - titleH - 22 < M + 40 { flowNewPage() }
             draw(titleAttr, in: ctx, rect: CGRect(x: M, y: flowY - titleH, width: cw, height: titleH))
@@ -460,29 +552,36 @@ final class PDFCollectionExporter: CollectionExporter {
             drawHRule(ctx: ctx, y: flowY, gray: 0.5, thickness: 0.5)
             flowY -= 12
             if let line = block.coverageLine {
-                let attr = noteAttributedString(line, fontSize: 9, gray: 0.45)
+                let attr = element(.paragraph, in: section) { noteAttributedString(line, fontSize: 9, gray: 0.45) }
                 let h = measureHeight(attr, width: cw)
                 if flowY - h < M + 20 { flowNewPage() }
                 draw(attr, in: ctx, rect: CGRect(x: M, y: flowY - h, width: cw, height: h))
                 flowY -= h + 8
             }
+            let list = PDFTag(.list, in: section)
             for row in block.rows {
                 let indentX = CGFloat(min(max(row.indentLevel, 0), 4)) * 16
                 let width = cw - indentX
-                let attr = NSMutableAttributedString(
-                    attributedString: noteAttributedString(row.text, fontSize: 10, gray: 0.1))
+                let link = row.url.flatMap { $0.isEmpty ? nil : URL(string: $0) }.map { PDFLink(.url($0)) }
+                let body = PDFTag(.listBody, in: PDFTag(.listItem, in: list))
+                let attr = NSMutableAttributedString(attributedString: within(body) {
+                    let text = noteAttributedString(row.text, fontSize: 10, gray: 0.1)
+                    return link.map { linked(text, to: $0) } ?? text
+                })
                 if let secondary = row.secondaryText, !secondary.isEmpty {
                     attr.append(NSAttributedString(string: "  ",
                                                    attributes: makeAttrs(fontSize: 10, bold: false)))
                     attr.append(noteAttributedString(secondary, fontSize: 9, gray: 0.45))
                 }
                 if let url = row.url, !url.isEmpty {
-                    // Visible URL text — see the v1.14 note for the no-annotation tradeoff.
+                    // Visible URL text, since paper carries no link; a link to it since L60, as the row's text is.
                     attr.append(NSAttributedString(string: "\n",
                                                    attributes: makeAttrs(fontSize: 3, bold: false)))
-                    attr.append(NSAttributedString(string: url,
-                                                   attributes: makeAttrs(fontSize: 8, bold: false, gray: 0.45)))
+                    let address = NSAttributedString(string: url,
+                                                     attributes: makeAttrs(fontSize: 8, bold: false, gray: 0.45))
+                    attr.append(within(body) { link.map { linked(address, to: $0) } ?? address })
                 }
+                attr.setAttributedString(tagged(attr, body))
                 let h = measureHeight(attr, width: width)
                 if flowY - h < M + 20 { flowNewPage() }
                 if h <= flowY - (M + 20) {
@@ -505,7 +604,7 @@ final class PDFCollectionExporter: CollectionExporter {
                         let path = CGPath(rect: rect, transform: nil)
                         let frame = CTFramesetterCreateFrame(
                             framesetter, CFRangeMake(charOffset, 0), path, nil)
-                        CTFrameDraw(frame, ctx)
+                        drawFrame(frame, of: attr, in: ctx)
                         let visible = CTFrameGetVisibleStringRange(frame)
                         if visible.length == 0 { break }
                         charOffset += visible.length
@@ -528,18 +627,28 @@ final class PDFCollectionExporter: CollectionExporter {
         // L48: run on, a document begins where the item before it ends, in the flow; otherwise on a page of its own,
         // and what follows it on another, as 1.0 drew every document.
         let runsOn = options.documentBreak == .runOn
+        // L60: the documents are numbered as the contents rows number them, each row linking to its document's place.
+        var documentNumber = 0
         for planned in plan.items {
             switch planned.item {
             case .document(let doc) where runsOn:
+                documentNumber += 1
                 if let documentPlan = planned.document {
                     if !flowOpen { beginFlow() }
+                    citingDocument = (doc.volumeId, doc.documentId, documentNumber)
                     flowY = drawDocumentSection(ctx: ctx, doc: doc, plan: documentPlan, pageNumber: &pageNumber,
+                                                destination: Self.documentDestination(documentNumber),
                                                 runningOnFrom: flowY)
+                    citingDocument = nil
                 }
             case .document(let doc):
+                documentNumber += 1
                 endFlow()   // documents always start on a fresh page
                 if let documentPlan = planned.document {
-                    drawDocumentSection(ctx: ctx, doc: doc, plan: documentPlan, pageNumber: &pageNumber)
+                    citingDocument = (doc.volumeId, doc.documentId, documentNumber)
+                    drawDocumentSection(ctx: ctx, doc: doc, plan: documentPlan, pageNumber: &pageNumber,
+                                        destination: Self.documentDestination(documentNumber))
+                    citingDocument = nil
                 }
             case .heading(let text, let level):
                 drawHeadingFlow(text, level: level)
@@ -558,8 +667,13 @@ final class PDFCollectionExporter: CollectionExporter {
         if !collection.methodAppendixLines.isEmpty {
             ctx.beginPDFPage(nil)
             var y = M
-            for line in collection.methodAppendixLines where !line.isEmpty {
-                let attr = noteAttributedString(line, fontSize: 9, gray: 0.35)
+            // L60: a section of the tree, its first line a heading of level 2 and the others paragraphs, as the web
+            // page's.
+            let appendix = PDFTag(.section, in: tagParent)
+            for (index, line) in collection.methodAppendixLines.enumerated() where !line.isEmpty {
+                let attr = element(index == 0 ? .heading(2) : .paragraph, in: appendix) {
+                    noteAttributedString(line, fontSize: 9, gray: 0.35)
+                }
                 let h = measureHeight(attr, width: cw)
                 // A long log runs past one page; start another rather than drawing off the edge.
                 if y + h > H - M {
@@ -584,10 +698,16 @@ final class PDFCollectionExporter: CollectionExporter {
             // PV-1: the sources block travels with the colophon, in all three rich formats. It
             // is set with the colophon line as one flow so a long block wraps rather than
             // overprinting the page number beneath it.
-            let colophonText = ([CollectionColophon.text(for: items, dated: collection.exportDate)]
-                                + CollectionColophon.sourceLines(for: items, embedsWordCloud: wordCloud != nil))
-                .joined(separator: "\n")
-            let attr = noteAttributedString(colophonText, fontSize: 9, gray: 0.45)
+            // L60: each line a paragraph of the tree, set as one flow as before.
+            let colophonLines = [CollectionColophon.text(for: items, dated: collection.exportDate)]
+                + CollectionColophon.sourceLines(for: items, embedsWordCloud: wordCloud != nil)
+            let attr = NSMutableAttributedString()
+            for (index, line) in colophonLines.enumerated() {
+                if index > 0 {
+                    attr.append(NSAttributedString(string: "\n", attributes: makeStyledAttrs(fontSize: 9, bold: false, gray: 0.45)))
+                }
+                attr.append(element(.paragraph) { noteAttributedString(line, fontSize: 9, gray: 0.45) })
+            }
             let h = measureHeight(attr, width: cw)
             draw(attr, in: ctx, rect: CGRect(x: M, y: H - M - h, width: cw, height: h))
             drawPageNumber(ctx: ctx, number: pageNumber)
@@ -605,9 +725,16 @@ final class PDFCollectionExporter: CollectionExporter {
     /// A raw Core Graphics PDF context has a bottom-left origin and draws images
     /// upright, so no flip transform is needed.
     ///
+    /// **Tagged** (L60), the image is a figure whose alternative text is `description`, the web page's and Word's. Core
+    /// Graphics 27 writes that text under `/AltText`, where the PDF standard's key is `/Alt`, so no reader names the
+    /// image by it; the description is also the figure's caption, drawn invisibly over the image, which PDFKit names the
+    /// image by (measured on macOS 27.2 in PDFKit's accessibility tree, the one VoiceOver reads). Nothing is drawn that
+    /// shows: the page prints as before.
+    ///
+    /// - Parameter description: The image's description (`CollectionWordCloud.imageDescription(locale:)`).
     /// - Returns: The image's lower edge, under which its tables begin (L55).
     @discardableResult
-    private func drawWordCloudPage(ctx: CGContext, image: CGImage) -> CGFloat {
+    private func drawWordCloudPage(ctx: CGContext, image: CGImage, description: String) -> CGFloat {
         let page = self.page.rect
         let available = page.insetBy(dx: self.page.margin, dy: self.page.margin)
         let imageAspect = CGFloat(image.width) / CGFloat(image.height)
@@ -627,7 +754,17 @@ final class PDFCollectionExporter: CollectionExporter {
             width: width,
             height: height
         )
-        ctx.draw(image, in: rect)
+        let figure = PDFTag(.figure, in: tagParent, alternativeText: description)
+        drawContent(of: figure, in: ctx) { ctx.draw(image, in: rect) }
+        if tags?.writesTags == true {
+            let caption = element(.caption, in: figure) {
+                NSAttributedString(string: description, attributes: makeAttrs(fontSize: 8, bold: false))
+            }
+            ctx.saveGState()
+            ctx.setTextDrawingMode(.invisible)
+            draw(caption, in: ctx, rect: rect)
+            ctx.restoreGState()
+        }
         return rect.minY
     }
 
@@ -646,18 +783,34 @@ final class PDFCollectionExporter: CollectionExporter {
                                      pageNumber: inout Int) {
         guard !tables.isEmpty else { return }
         let lines = NSMutableAttributedString()
-        func line(_ text: String, fontSize: CGFloat, bold: Bool = false, gray: CGFloat) {
-            lines.append(NSAttributedString(string: text + "\n",
-                                            attributes: makeStyledAttrs(fontSize: fontSize, bold: bold, gray: gray)))
-        }
-        for (index, table) in tables.enumerated() {
-            if index > 0 { line("", fontSize: 6, gray: 0) }
-            line(table.caption, fontSize: 11, bold: true, gray: 0)
-            if !table.columns.isEmpty {
-                line(table.columns.joined(separator: " | "), fontSize: 9, bold: true, gray: 0)
-                for row in table.rows { line(row.joined(separator: " | "), fontSize: 9, gray: 0.1) }
+        /// Appends a line of `cells`, each its own element, the bars between them none (L60): a table's header or row,
+        /// or one cell, a caption's or a sentence's. Each piece is drawn as 1.0 drew the line.
+        func line(_ cells: [(text: String, tag: PDFTag?)], fontSize: CGFloat, bold: Bool = false, gray: CGFloat) {
+            let attributes = makeStyledAttrs(fontSize: fontSize, bold: bold, gray: gray)
+            for (index, cell) in cells.enumerated() {
+                if index > 0 { lines.append(NSAttributedString(string: " | ", attributes: attributes)) }
+                lines.append(tagged(NSAttributedString(string: cell.text, attributes: attributes), cell.tag))
             }
-            for note in table.notes { line(note, fontSize: 8.5, gray: 0.45) }
+            lines.append(NSAttributedString(string: "\n", attributes: attributes))
+        }
+        // L60: a table with columns is a table of the tree, its caption its caption, its header's cells header cells and
+        // each row's data cells; a table with none, its caption and sentences, paragraphs, as the web page prints them.
+        for (index, table) in tables.enumerated() {
+            if index > 0 { line([("", nil)], fontSize: 6, gray: 0) }
+            if table.columns.isEmpty {
+                line([(table.caption, PDFTag(.paragraph, in: tagParent))], fontSize: 11, bold: true, gray: 0)
+            } else {
+                let grid = PDFTag(.table, in: tagParent)
+                line([(table.caption, PDFTag(.caption, in: grid))], fontSize: 11, bold: true, gray: 0)
+                let header = PDFTag(.tableRow, in: grid)
+                line(table.columns.map { (text: $0, tag: PDFTag(.tableHeaderCell, in: header) as PDFTag?) },
+                     fontSize: 9, bold: true, gray: 0)
+                for row in table.rows {
+                    let tableRow = PDFTag(.tableRow, in: grid)
+                    line(row.map { (text: $0, tag: PDFTag(.tableDataCell, in: tableRow) as PDFTag?) }, fontSize: 9, gray: 0.1)
+                }
+            }
+            for note in table.notes { line([(note, PDFTag(.paragraph, in: tagParent))], fontSize: 8.5, gray: 0.45) }
         }
         let M = page.margin
         let framesetter = CTFramesetterCreateWithAttributedString(lines)
@@ -669,7 +822,7 @@ final class PDFCollectionExporter: CollectionExporter {
                 let rect = CGRect(x: M, y: M + 20, width: page.contentWidth, height: height)
                 let frame = CTFramesetterCreateFrame(framesetter, CFRangeMake(offset, 0),
                                                      CGPath(rect: rect, transform: nil), nil)
-                CTFrameDraw(frame, ctx)
+                drawFrame(frame, of: lines, in: ctx)
                 let drawn = CTFrameGetVisibleStringRange(frame).length
                 // Nothing fits a whole page: stop, rather than begin pages with nothing on them.
                 if drawn == 0, top >= page.height - M { break }
@@ -698,23 +851,24 @@ final class PDFCollectionExporter: CollectionExporter {
 
         var y = H - M - 40
 
-        // Title
-        let titleHeight = measureHeight(collection.name, width: cw, fontSize: 22, bold: true)
-        draw(collection.name, in: ctx,
-             rect: CGRect(x: M, y: y - titleHeight, width: cw, height: titleHeight),
-             fontSize: 22, bold: true)
+        // Title: the tree's heading of level 1 (L60), as the web page's.
+        let titleAttr = element(.heading(1)) {
+            NSAttributedString(string: collection.name, attributes: makeAttrs(fontSize: 22, bold: true))
+        }
+        let titleHeight = measureHeight(titleAttr, width: cw)
+        draw(titleAttr, in: ctx, rect: CGRect(x: M, y: y - titleHeight, width: cw, height: titleHeight))
         y -= titleHeight + 16
 
         // Title-page subtitle and author lines (Authoring Phase 4) — drawn only when set,
-        // so an unset collection's cover is unchanged.
+        // so an unset collection's cover is unchanged. Each line of the front matter is a paragraph of the tree (L60).
         if let subtitle = collection.subtitle, !subtitle.isEmpty {
-            let subAttr = noteAttributedString(subtitle, fontSize: 14, gray: 0.2)
+            let subAttr = element(.paragraph) { noteAttributedString(subtitle, fontSize: 14, gray: 0.2) }
             let subH = measureHeight(subAttr, width: cw)
             draw(subAttr, in: ctx, rect: CGRect(x: M, y: y - subH, width: cw, height: subH))
             y -= subH + 10
         }
         if let author = collection.authorLine, !author.isEmpty {
-            let authorAttr = noteAttributedString(author, fontSize: 11, gray: 0.3)
+            let authorAttr = element(.paragraph) { noteAttributedString(author, fontSize: 11, gray: 0.3) }
             let authorH = measureHeight(authorAttr, width: cw)
             draw(authorAttr, in: ctx, rect: CGRect(x: M, y: y - authorH, width: cw, height: authorH))
             y -= authorH + 12
@@ -724,12 +878,14 @@ final class PDFCollectionExporter: CollectionExporter {
         // project was active at export time, so an unset collection's cover is unchanged.
         if let projectName = collection.projectName, !projectName.isEmpty {
             let label = String(localized: "export.frontmatter.project", defaultValue: "Project")
-            let projAttr = noteAttributedString("\(label): \(projectName)", fontSize: 11, gray: 0.35)
+            let projAttr = element(.paragraph) {
+                noteAttributedString("\(label): \(projectName)", fontSize: 11, gray: 0.35)
+            }
             let projH = measureHeight(projAttr, width: cw)
             draw(projAttr, in: ctx, rect: CGRect(x: M, y: y - projH, width: cw, height: projH))
             y -= projH + 4
             if let question = collection.projectResearchQuestion, !question.isEmpty {
-                let qAttr = noteAttributedString(question, fontSize: 11, gray: 0.4)
+                let qAttr = element(.paragraph) { noteAttributedString(question, fontSize: 11, gray: 0.4) }
                 let qH = measureHeight(qAttr, width: cw)
                 draw(qAttr, in: ctx, rect: CGRect(x: M, y: y - qH, width: cw, height: qH))
                 y -= qH
@@ -739,7 +895,7 @@ final class PDFCollectionExporter: CollectionExporter {
 
         // Collection note — _text_ spans rendered as italic
         if let note = collection.note, !note.isEmpty {
-            let noteAttr = noteAttributedString(note, fontSize: 12, gray: 0.3)
+            let noteAttr = element(.paragraph) { noteAttributedString(note, fontSize: 12, gray: 0.3) }
             let noteH = measureHeight(noteAttr, width: cw)
             draw(noteAttr, in: ctx,
                  rect: CGRect(x: M, y: y - noteH, width: cw, height: noteH))
@@ -750,18 +906,28 @@ final class PDFCollectionExporter: CollectionExporter {
         drawHRule(ctx: ctx, y: y, gray: 0.4, thickness: 0.5)
         y -= 20
 
-        // Contents header, in the collection's own word for it (L43)
-        draw(contentsHeading, in: ctx,
-             rect: CGRect(x: M, y: y - 16, width: cw, height: 16),
-             fontSize: 13, bold: true)
+        // Contents header, in the collection's own word for it (L43): a heading of level 2 (L60), as the web page's.
+        let contentsAttr = element(.heading(2)) {
+            NSAttributedString(string: contentsHeading, attributes: makeAttrs(fontSize: 13, bold: true))
+        }
+        draw(contentsAttr, in: ctx, rect: CGRect(x: M, y: y - 16, width: cw, height: 16))
         y -= 30
+
+        // L60: the rows are the tree's contents list, its items nested by the rows' levels as the web page's lists are
+        // (a deeper level opens a list inside an item of its own); a document's row is a link to its document's heading.
+        var lists = [PDFTag(.contents, in: tagParent)]
 
         // The contents rows are the export plan's (L34): the documents alone numbered (#1993), a title of the
         // author's with *As published:* and the volume's heading under it (#1998), authored section headings
         // and block titles as bold, un-numbered labels. A row that does not fit opens a new page, where 1.0
         // stopped at the first page's foot and left the rest of the list out (#1984). Each row is drawn whole.
         for row in rows {
-            let attr = contentsRowAttributedString(row)
+            let depth = min(max(row.level, 1), CollectionOutline.maxLevel)
+            while lists.count > depth { lists.removeLast() }
+            while lists.count < depth, let list = lists.last {
+                lists.append(PDFTag(.contents, in: PDFTag(.contentsItem, in: list)))
+            }
+            let attr = contentsRowAttributedString(row, in: PDFTag(.contentsItem, in: lists[lists.count - 1]))
             let indentX = row.number == nil ? CGFloat(row.level - 1) * 16 : 16 + CGFloat(row.level - 1) * 16
             let width = cw - indentX
             let gap: CGFloat = row.number == nil ? 6 : 0
@@ -780,9 +946,11 @@ final class PDFCollectionExporter: CollectionExporter {
     }
 
     /// One contents row as the PDF prints it (L34): its number and words, `_…_` as italics, and the lines
-    /// under it in small type; a section's heading or a block's title bold. The range carries the row's
-    /// role, as each line of a document's flow does (J19).
-    private func contentsRowAttributedString(_ row: CollectionContentsRow) -> NSAttributedString {
+    /// under it in small type; a section's heading or a block's title bold.
+    ///
+    /// Tagged (L60), the row is the contents item `item`: a document's row a link to its document's heading, the row's
+    /// lines inside the link as the web page's are, and a section's heading or a block's title the item's own text.
+    private func contentsRowAttributedString(_ row: CollectionContentsRow, in item: PDFTag) -> NSAttributedString {
         let result = NSMutableAttributedString()
         if row.number == nil {
             result.append(noteAttributedString(row.text, fontSize: 11, gray: 0.0, bold: true))
@@ -793,16 +961,11 @@ final class PDFCollectionExporter: CollectionExporter {
                 result.append(noteAttributedString(line, fontSize: 8.5, gray: 0.35))
             }
         }
-        result.addAttribute(Self.planRoleKey, value: "contentsRow", range: NSRange(location: 0, length: result.length))
-        return result
+        guard let number = row.number else { return tagged(result, item) }
+        return within(item) { linked(result, to: PDFLink(.destination(Self.documentDestination(number)))) }
     }
 
     // MARK: - Document Section (multi-page)
-
-    /// The attribute each line of a document's drawing carries its plan role under (L34, J19): the
-    /// `CollectionDocumentPlan.Role`'s raw value, or `contentsRow` for a contents row. Nothing reads it in
-    /// this build; it is there so that L60's tagged PDF can mark each line by its role.
-    static let planRoleKey = NSAttributedString.Key("FRUSCollectionPlanRole")
 
     /// The room run on keeps under a document's heading and rule for the first lines of its text (L48): three lines of
     /// the body's 10-point type. A document whose heading and those lines do not fit where the item before it ended
@@ -824,8 +987,17 @@ final class PDFCollectionExporter: CollectionExporter {
     /// its last page is left open for what follows. Otherwise it begins a page of its own and ends its last, as 1.0
     /// drew every document.
     ///
-    /// - Parameter startY: Run on, the y on the open page where the item before the document ended; `nil` for a page
-    ///   of its own.
+    /// **Tagged** (L60), the document is a section of the structure tree, named by the citation's number where the
+    /// volume's heading leads (`CollectionDocumentPlan.regionName`, J16), and each line is the element its role makes it:
+    /// a heading at the plan's level where the line is one, else a paragraph; a headnote, a summary or a research note a
+    /// division of paragraphs; the text its own elements (``blockNodeToAttributedString(_:fontSize:)``). A line the plan
+    /// links (the citation, the address) is a link to its address. The document's place is the destination its contents
+    /// row links to.
+    ///
+    /// - Parameters:
+    ///   - destination: The name its contents row links to (``documentDestination(_:)``).
+    ///   - startY: Run on, the y on the open page where the item before the document ended; `nil` for a page
+    ///     of its own.
     /// - Returns: Run on, the y the document's last line ends at, where the next item may begin; otherwise the y the
     ///   drawing stopped at, its page closed.
     @discardableResult
@@ -834,9 +1006,14 @@ final class PDFCollectionExporter: CollectionExporter {
         doc: CollectionExportDocument,
         plan: CollectionDocumentPlan,
         pageNumber: inout Int,
+        destination: String,
         runningOnFrom startY: CGFloat? = nil
     ) -> CGFloat {
         let H = page.height, M = page.margin, cw = page.contentWidth
+        let section = PDFTag(.section, in: tagParent, title: plan.regionName)
+        let outside = tagParent
+        tagParent = section
+        defer { tagParent = outside }
 
         /// Ends the page, with its folio, and begins the next.
         func newPage() {
@@ -846,26 +1023,37 @@ final class PDFCollectionExporter: CollectionExporter {
             ctx.beginPDFPage(nil)
         }
 
+        /// A line's element: a heading at its level where the plan makes it one, else a paragraph (L60).
+        func kind(_ line: CollectionDocumentPlan.Line) -> PDFTag.Kind {
+            line.headingLevel.map { .heading($0) } ?? .paragraph
+        }
+        /// `text` as a link to the address the plan links `line` to, where it links one (L60).
+        func linkedIfLinked(_ text: NSAttributedString, _ line: CollectionDocumentPlan.Line) -> NSAttributedString {
+            guard let address = line.link, let url = URL(string: address) else { return text }
+            return linked(text, to: PDFLink(.url(url)))
+        }
+
         // The lines above the text: a title of the author's or the citation at the heading's size, the
         // citation as a smaller line under a title or above the volume's heading, and the address.
         let headRoles: Set<CollectionDocumentPlan.Role> = [.title, .titleDateLine, .citation, .address]
         let head: [(attr: NSAttributedString, height: CGFloat, spaceAfter: CGFloat)] = plan.lines
             .filter { headRoles.contains($0.role) }
             .map { line in
-                let attr: NSMutableAttributedString
-                switch line.role {
-                case .address:
-                    attr = NSMutableAttributedString(string: line.text, attributes: makeAttrs(fontSize: 8, bold: false, gray: 0.45))
-                case .titleDateLine:
-                    // The author's date line under their title (L43), as the volume's dateline is drawn.
-                    attr = NSMutableAttributedString(string: line.text,
-                                                     attributes: makeStyledAttrs(fontSize: 10, bold: false, italic: true, gray: 0))
-                default:
-                    attr = NSMutableAttributedString(attributedString: line.headingLevel != nil
-                        ? noteAttributedString(line.text, fontSize: 13, gray: 0.0, bold: true)
-                        : noteAttributedString(line.text, fontSize: 9.5, gray: 0.2))
+                let attr = element(kind(line)) {
+                    switch line.role {
+                    case .address:
+                        return linkedIfLinked(NSAttributedString(string: line.text,
+                                                                 attributes: makeAttrs(fontSize: 8, bold: false, gray: 0.45)), line)
+                    case .titleDateLine:
+                        // The author's date line under their title (L43), as the volume's dateline is drawn.
+                        return NSAttributedString(string: line.text,
+                                                  attributes: makeStyledAttrs(fontSize: 10, bold: false, italic: true, gray: 0))
+                    default:
+                        return linkedIfLinked(line.headingLevel != nil
+                            ? noteAttributedString(line.text, fontSize: 13, gray: 0.0, bold: true)
+                            : noteAttributedString(line.text, fontSize: 9.5, gray: 0.2), line)
+                    }
                 }
-                attr.addAttribute(Self.planRoleKey, value: line.role.rawValue, range: NSRange(location: 0, length: attr.length))
                 return (attr, measureHeight(attr, width: cw), line.role == .address ? 6 : 4)
             }
 
@@ -887,6 +1075,8 @@ final class PDFCollectionExporter: CollectionExporter {
             y = H - M
         }
 
+        // L60: the place the document's contents row links to, at its first line's top.
+        tags?.addDestination(destination, at: CGPoint(x: M, y: y))
         for line in head {
             draw(line.attr, in: ctx, rect: CGRect(x: M, y: y - line.height, width: cw, height: line.height))
             y -= line.height + line.spaceAfter
@@ -895,23 +1085,20 @@ final class PDFCollectionExporter: CollectionExporter {
         drawHRule(ctx: ctx, y: y, gray: 0.6, thickness: 0.3)
         y -= 12
 
-        // The flow: every other line, in the plan's order, each range carrying its role.
+        // The flow: every other line, in the plan's order, each part the element its role makes it (L60).
         let composedBody = NSMutableAttributedString()
-        func append(_ part: NSAttributedString, role: CollectionDocumentPlan.Role) {
+        func append(_ part: NSAttributedString) {
             guard part.length > 0 else { return }
             if composedBody.length > 0, !composedBody.string.hasSuffix("\n") {
                 composedBody.append(NSAttributedString(string: "\n", attributes: makeAttrs(fontSize: 10, bold: false)))
             }
-            let start = composedBody.length
             composedBody.append(part)
-            composedBody.addAttribute(Self.planRoleKey, value: role.rawValue,
-                                      range: NSRange(location: start, length: composedBody.length - start))
         }
         let gap = { NSAttributedString(string: "\n", attributes: self.makeAttrs(fontSize: 4, bold: false)) }
         for line in plan.lines where !headRoles.contains(line.role) {
             switch line.role {
             case .headnote:
-                append(headnoteAttributedString(line), role: .headnote)
+                append(container(.division) { headnoteAttributedString(line) })
             case .text:
                 if let drawing = line.drawing, let model = doc.renderModel {
                     // Highlight offsets are flat-text positions over the render model's body nodes (see
@@ -919,56 +1106,74 @@ final class PDFCollectionExporter: CollectionExporter {
                     // path, so painting is only valid when a render model is present.
                     append(bodyAttributedString(for: model,
                                                 highlights: drawing.appliesHighlights ? doc.highlights : [],
-                                                drawing: drawing), role: .text)
+                                                drawing: drawing))
                 } else if !line.text.isEmpty {
-                    append(NSAttributedString(string: line.text, attributes: makeAttrs(fontSize: 10, bold: false)),
-                           role: .text)
+                    append(paragraphs(NSAttributedString(string: line.text, attributes: makeAttrs(fontSize: 10, bold: false)),
+                                      between: "\n\n"))
                 }
             case .volumeHeading:
-                let heading = NSMutableAttributedString()
-                if let label = line.label {
-                    heading.append(NSAttributedString(string: label + " ", attributes: makeAttrs(fontSize: 13, bold: false)))
-                }
-                heading.append(NSAttributedString(string: line.text, attributes: makeAttrs(fontSize: 13, bold: true)))
-                append(heading, role: .volumeHeading)
+                append(element(kind(line)) {
+                    let heading = NSMutableAttributedString()
+                    if let label = line.label {
+                        heading.append(NSAttributedString(string: label + " ", attributes: makeAttrs(fontSize: 13, bold: false)))
+                    }
+                    heading.append(NSAttributedString(string: line.text, attributes: makeAttrs(fontSize: 13, bold: true)))
+                    return heading
+                })
             case .dateline:
-                append(NSAttributedString(string: line.text,
-                                          attributes: makeStyledAttrs(fontSize: 10, bold: false, italic: true, gray: 0)),
-                       role: .dateline)
+                append(element(.paragraph) {
+                    NSAttributedString(string: line.text,
+                                       attributes: makeStyledAttrs(fontSize: 10, bold: false, italic: true, gray: 0))
+                })
             case .summary:
                 // The plan's label over the summary, drawn as a headnote's is (L34: 1.0's PDF alone left it
                 // out). AI attribution (v1.17): generated text is always labeled in exports — a small gray
-                // caption line after the summary, mirroring the in-app "AI summary" badge.
-                let labeled = NSMutableAttributedString()
-                if let label = line.label {
-                    labeled.append(NSAttributedString(string: label + "\n",
-                                                      attributes: makeAttrs(fontSize: 8, bold: true, gray: 0.35)))
-                }
-                labeled.append(summaryAttributedString(line.text, format: line.format,
-                                                       fontSize: 10, italic: false, gray: 0))
-                if let attribution = line.attribution {
-                    labeled.append(NSAttributedString(string: "\n\n", attributes: makeAttrs(fontSize: 4, bold: false)))
-                    labeled.append(NSAttributedString(string: attribution,
-                                                      attributes: makeAttrs(fontSize: 7.5, bold: false, gray: 0.45)))
-                }
-                append(labeled, role: .summary)
+                // caption line after the summary, mirroring the in-app "AI summary" badge. A division of paragraphs
+                // (L60): the label, the summary's paragraphs or fields, the attribution.
+                append(container(.division) {
+                    let labeled = NSMutableAttributedString()
+                    if let label = line.label {
+                        labeled.append(element(.paragraph) {
+                            NSAttributedString(string: label, attributes: makeAttrs(fontSize: 8, bold: true, gray: 0.35))
+                        })
+                        labeled.append(NSAttributedString(string: "\n", attributes: makeAttrs(fontSize: 8, bold: true, gray: 0.35)))
+                    }
+                    labeled.append(summaryParagraphs(line.text, format: line.format, fontSize: 10, italic: false, gray: 0))
+                    if let attribution = line.attribution {
+                        labeled.append(NSAttributedString(string: "\n\n", attributes: makeAttrs(fontSize: 4, bold: false)))
+                        labeled.append(element(.paragraph) {
+                            NSAttributedString(string: attribution, attributes: makeAttrs(fontSize: 7.5, bold: false, gray: 0.45))
+                        })
+                    }
+                    return labeled
+                })
             case .sourceNote:
                 let source = NSMutableAttributedString(attributedString: gap())
-                source.append(NSAttributedString(string: "\(line.label ?? "") \(line.text)",
-                                                 attributes: makeAttrs(fontSize: 9, bold: false, gray: 0.45)))
-                append(source, role: .sourceNote)
+                source.append(element(.paragraph) {
+                    NSAttributedString(string: "\(line.label ?? "") \(line.text)",
+                                       attributes: makeAttrs(fontSize: 9, bold: false, gray: 0.45))
+                })
+                append(source)
             case .seeAlso:
                 let seeAlso = NSMutableAttributedString(attributedString: gap())
                 // noteAttributedString renders _text_ citation spans as italics.
-                seeAlso.append(noteAttributedString("\(line.label ?? "") \(line.text)", fontSize: 9, gray: 0.45))
-                append(seeAlso, role: .seeAlso)
+                seeAlso.append(element(.paragraph) {
+                    noteAttributedString("\(line.label ?? "") \(line.text)", fontSize: 9, gray: 0.45)
+                })
+                append(seeAlso)
             case .researchNote:
+                // A division of paragraphs (L60): the label, then the note's paragraphs.
                 let note = NSMutableAttributedString(attributedString: gap())
-                note.append(NSAttributedString(string: (line.label ?? "") + "\n",
-                                               attributes: makeAttrs(fontSize: 9.5, bold: true, gray: 0.2)))
-                // noteAttributedString renders _text_ as italic.
-                note.append(noteAttributedString(line.text, fontSize: 10.5, gray: 0.1))
-                append(note, role: .researchNote)
+                note.append(container(.division) {
+                    let parts = NSMutableAttributedString(attributedString: element(.paragraph) {
+                        NSAttributedString(string: line.label ?? "", attributes: makeAttrs(fontSize: 9.5, bold: true, gray: 0.2))
+                    })
+                    parts.append(NSAttributedString(string: "\n", attributes: makeAttrs(fontSize: 9.5, bold: true, gray: 0.2)))
+                    // noteAttributedString renders _text_ as italic.
+                    parts.append(paragraphs(noteAttributedString(line.text, fontSize: 10.5, gray: 0.1), between: "\n\n"))
+                    return parts
+                })
+                append(note)
             case .title, .titleDateLine, .citation, .address:
                 break
             }
@@ -1044,25 +1249,37 @@ final class PDFCollectionExporter: CollectionExporter {
     /// L34 a requested headnote with nothing stored prints nothing (J10), where 1.0 printed the author an
     /// instruction in a file made for a reader.
     ///
+    /// Tagged (L60), its label, each of its paragraphs or fields and its caption are paragraphs of the division the
+    /// caller composes it in.
+    ///
     /// - Parameter line: The plan's headnote line.
     /// - Returns: The headnote's attributed string.
     private func headnoteAttributedString(_ line: CollectionDocumentPlan.Line) -> NSAttributedString {
         let combined = NSMutableAttributedString()
-        combined.append(NSAttributedString(
-            string: (line.label ?? "") + "\n",
-            attributes: makeAttrs(fontSize: 8, bold: true, gray: 0.35)))
+        let labelAttrs = makeAttrs(fontSize: 8, bold: true, gray: 0.35)
+        combined.append(element(.paragraph) { NSAttributedString(string: line.label ?? "", attributes: labelAttrs) })
+        combined.append(NSAttributedString(string: "\n", attributes: labelAttrs))
         let attrs = makeStyledAttrs(fontSize: 10, bold: false, italic: true, gray: 0.15)
-        combined.append(summaryAttributedString(line.text, format: line.format, fontSize: 10, italic: true, gray: 0.15))
+        combined.append(summaryParagraphs(line.text, format: line.format, fontSize: 10, italic: true, gray: 0.15))
         combined.append(NSAttributedString(string: "\n", attributes: attrs))
         // Attribution honors the headnote's authorship (Composer redesign): AI keeps the caption, an
         // AI-edited headnote discloses the edit, a user-written one shows none.
         if let attribution = line.attribution {
-            combined.append(NSAttributedString(
-                string: attribution + "\n",
-                attributes: makeAttrs(fontSize: 7.5, bold: false, gray: 0.45)))
+            let captionAttrs = makeAttrs(fontSize: 7.5, bold: false, gray: 0.45)
+            combined.append(element(.paragraph) { NSAttributedString(string: attribution, attributes: captionAttrs) })
+            combined.append(NSAttributedString(string: "\n", attributes: captionAttrs))
         }
         combined.append(NSAttributedString(string: "\n", attributes: makeAttrs(fontSize: 4, bold: false)))
         return combined
+    }
+
+    /// A stored summary's text as ``summaryAttributedString(_:format:fontSize:italic:gray:)`` draws it, each field of a
+    /// structured summary a paragraph of the tree and each paragraph of a general one (L60).
+    private func summaryParagraphs(_ text: String, format: ResponseFormat,
+                                   fontSize: CGFloat, italic: Bool, gray: CGFloat) -> NSAttributedString {
+        let drawn = summaryAttributedString(text, format: format, fontSize: fontSize, italic: italic, gray: gray)
+        let structured = StructuredSummaryDisplay.fields(responseText: text, format: format) != nil
+        return paragraphs(drawn, between: structured ? "\n" : "\n\n")
     }
 
     /// A stored summary's text in `fontSize` and `gray`, italic when `italic` (a headnote's): a structured
@@ -1100,22 +1317,28 @@ final class PDFCollectionExporter: CollectionExporter {
     /// `noteAttributedString` so `_…_` spans render as italics, matching document
     /// citations). An empty citation omits the source line.
     ///
+    /// Tagged (L60), a block quote of the tree: each of the passage's paragraphs a paragraph, and the source line one.
+    ///
     /// - Parameter excerpt: The resolved excerpt payload.
     /// - Returns: The combined attributed string for the flow block.
     private func excerptAttributedString(_ excerpt: CollectionExportExcerpt) -> NSAttributedString {
-        let combined = NSMutableAttributedString()
-        combined.append(NSAttributedString(
-            string: excerpt.text,
-            attributes: makeStyledAttrs(fontSize: 10, bold: false, italic: true, gray: 0.15)))
-        if !excerpt.citation.isEmpty {
-            combined.append(NSAttributedString(string: "\n",
-                                               attributes: makeAttrs(fontSize: 5, bold: false)))
-            combined.append(NSAttributedString(
-                string: "\u{2014} ",
-                attributes: makeAttrs(fontSize: 8, bold: false, gray: 0.45)))
-            combined.append(noteAttributedString(excerpt.citation, fontSize: 8, gray: 0.45))
+        container(.blockQuote) {
+            let combined = NSMutableAttributedString()
+            combined.append(paragraphs(NSAttributedString(
+                string: excerpt.text,
+                attributes: makeStyledAttrs(fontSize: 10, bold: false, italic: true, gray: 0.15)), between: "\n\n"))
+            if !excerpt.citation.isEmpty {
+                combined.append(NSAttributedString(string: "\n",
+                                                   attributes: makeAttrs(fontSize: 5, bold: false)))
+                combined.append(element(.paragraph) {
+                    let source = NSMutableAttributedString(string: "\u{2014} ",
+                                                           attributes: makeAttrs(fontSize: 8, bold: false, gray: 0.45))
+                    source.append(noteAttributedString(excerpt.citation, fontSize: 8, gray: 0.45))
+                    return source
+                })
+            }
+            return combined
         }
-        return combined
     }
 
     // MARK: - Rich Rendering (Session 81)
@@ -1130,24 +1353,29 @@ final class PDFCollectionExporter: CollectionExporter {
                               highlights: [ExportHighlight],
                               includeFootnotes: Bool) -> NSAttributedString {
         bodyAttributedString(for: model, highlights: highlights,
-                             notes: includeFootnotes ? .all : .none, headingLabel: nil)
+                             notes: includeFootnotes ? .all : .none, headingLabel: nil, headingLevels: (3, 4))
     }
 
     /// One document's text as its plan draws it (L34): the notes the plan prints, each call by the plan's
-    /// printing, and the plan's label inside the first heading.
+    /// printing, and the plan's label inside the first heading; tagged (L60), its headings at the plan's levels.
     func bodyAttributedString(for model: FRUSDocumentRenderModel, highlights: [ExportHighlight],
                               drawing: CollectionDocumentPlan.TextDrawing) -> NSAttributedString {
         bodyAttributedString(for: model, highlights: highlights, notes: drawing.footnotes,
-                             headingLabel: drawing.headingLabel)
+                             headingLabel: drawing.headingLabel,
+                             headingLevels: (drawing.headingLevel, drawing.attachmentHeadingLevel))
     }
 
-    /// The text with `notes` printed and `headingLabel` inside its first heading.
+    /// The text with `notes` printed, `headingLabel` inside its first heading, and its headings tagged at
+    /// `headingLevels`: the volume's heading's and an attachment's.
     private func bodyAttributedString(for model: FRUSDocumentRenderModel, highlights: [ExportHighlight],
-                                      notes: FootnotePrinting, headingLabel: String?) -> NSAttributedString {
+                                      notes: FootnotePrinting, headingLabel: String?,
+                                      headingLevels: (heading: Int, attachment: Int)) -> NSAttributedString {
         highlightPaint = highlights.isEmpty ? nil : HighlightPaintTracker(highlights)
         notePrinting = notes
         pendingHeadingLabel = headingLabel
-        defer { highlightPaint = nil; notePrinting = .all; pendingHeadingLabel = nil }
+        let levels = textHeadingLevels
+        textHeadingLevels = headingLevels
+        defer { highlightPaint = nil; notePrinting = .all; pendingHeadingLabel = nil; textHeadingLevels = levels }
         return renderModelToAttributedString(model, notes: notes)
     }
 
@@ -1190,15 +1418,31 @@ final class PDFCollectionExporter: CollectionExporter {
                                                                       gray: 0.7)
             result.append(NSAttributedString(string: "\n\u{00A0}\n", attributes: ruleAttrs))
             for note in printed {
-                if case .footnoteBody(_, _, _, _, let label, let children) = note {
-                    // #985: the printed number, or a bullet when the volume printed none.
-                    let fnMark = NSMutableAttributedString(
-                        string: label.map { "\($0). " } ?? "\u{2022} ",
-                        attributes: makeAttrs(fontSize: 8, bold: false, gray: 0.3))
-                    result.append(fnMark)
-                    for child in children {
-                        result.append(blockNodeToAttributedString(child, fontSize: 8))
+                if case .footnoteBody(let id, _, _, let seq, let label, let children) = note {
+                    // L68: a note a reference leads to is a destination, named at its first character's line.
+                    let key = FRUSRenderNode.footnoteDOMKey(id: id, sequentialNumber: seq)
+                    let start = result.length
+                    defer {
+                        if let citing = citingDocument, result.length > start,
+                           crossReferences.notesLinked.contains(CollectionCrossReferences.Note(number: citing.number,
+                                                                                               key: key)) {
+                            result.addAttribute(Self.destinationKey, value: Self.noteDestination(citing.number, key),
+                                                range: NSRange(location: start, length: 1))
+                        }
                     }
+                    // L60: a note of the tree, its number a label and its body its paragraphs.
+                    result.append(container(.note) {
+                        let body = NSMutableAttributedString()
+                        // #985: the printed number, or a bullet when the volume printed none.
+                        body.append(element(.label) {
+                            NSAttributedString(string: label.map { "\($0). " } ?? "\u{2022} ",
+                                               attributes: makeAttrs(fontSize: 8, bold: false, gray: 0.3))
+                        })
+                        for child in children {
+                            body.append(blockNodeToAttributedString(child, fontSize: 8))
+                        }
+                        return body
+                    })
                     if !result.string.hasSuffix("\n") {
                         result.append(NSAttributedString(string: "\n",
                                                          attributes: makeAttrs(fontSize: 8, bold: false)))
@@ -1209,6 +1453,10 @@ final class PDFCollectionExporter: CollectionExporter {
         return result
     }
 
+    /// One block of a document's text, drawn as 1.0 drew it and, tagged (L60), as the element its kind makes it under the
+    /// one being composed: a heading at the plan's level, a paragraph, a list of items each a label and a body, a table
+    /// of rows of cells, a figure, an editorial note a division and an attachment a section. The breaks between blocks
+    /// and a table's bars are no element's, so they are drawn as artifacts.
     private func blockNodeToAttributedString(_ node: FRUSRenderNode,
                                               fontSize: CGFloat = 10) -> NSAttributedString {
         let result = NSMutableAttributedString()
@@ -1216,37 +1464,46 @@ final class PDFCollectionExporter: CollectionExporter {
         case .heading(let c):
             // The document's first heading carries the plan's label (L34: *As published:* under a title of
             // the author's), drawn outside the highlight walk, as no part of the volume's text.
-            if let label = pendingHeadingLabel, !label.isEmpty {
-                result.append(unpainted { NSAttributedString(string: label + " ", attributes: makeAttrs(fontSize: 13, bold: false)) })
-            }
-            pendingHeadingLabel = nil
-            result.append(inlineAttributedString(c, fontSize: 13, bold: true))
+            result.append(element(.heading(textHeadingLevels.heading)) {
+                let heading = NSMutableAttributedString()
+                if let label = pendingHeadingLabel, !label.isEmpty {
+                    heading.append(unpainted { NSAttributedString(string: label + " ", attributes: makeAttrs(fontSize: 13, bold: false)) })
+                }
+                pendingHeadingLabel = nil
+                heading.append(inlineAttributedString(c, fontSize: 13, bold: true))
+                return heading
+            })
             result.append(NSAttributedString(string: "\n", attributes: makeAttrs(fontSize: 4, bold: false)))
         case .dateline(let c):
-            result.append(inlineAttributedString(c, fontSize: fontSize, bold: false, italic: true))
+            result.append(element(.paragraph) { inlineAttributedString(c, fontSize: fontSize, bold: false, italic: true) })
             result.append(NSAttributedString(string: "\n", attributes: makeAttrs(fontSize: 4, bold: false)))
         case .salutation(let c):
-            result.append(inlineAttributedString(c, fontSize: fontSize, bold: false, italic: true))
+            result.append(element(.paragraph) { inlineAttributedString(c, fontSize: fontSize, bold: false, italic: true) })
             result.append(NSAttributedString(string: "\n", attributes: makeAttrs(fontSize: 4, bold: false)))
         case .paragraph(let c):
-            result.append(inlineAttributedString(c, fontSize: fontSize))
+            result.append(element(.paragraph) { inlineAttributedString(c, fontSize: fontSize) })
             // Double newline after each paragraph provides natural visual separation
             result.append(NSAttributedString(string: "\n\n",
                                              attributes: makeAttrs(fontSize: fontSize, bold: false)))
         case .letterOpener(let c), .letterCloser(let c):
             for child in c { result.append(blockNodeToAttributedString(child, fontSize: fontSize)) }
         case .editorialNoteBlock(let c):
-            for child in c {
-                let inner = blockNodeToAttributedString(child, fontSize: fontSize - 1)
-                result.append(inner)
-            }
+            result.append(container(.division) {
+                let inner = NSMutableAttributedString()
+                for child in c { inner.append(blockNodeToAttributedString(child, fontSize: fontSize - 1)) }
+                return inner
+            })
         case .attachmentBlock(_, let c):
             // Extra leading space to suggest visual break
             result.append(NSAttributedString(string: "\n",
                                              attributes: makeAttrs(fontSize: fontSize, bold: false)))
-            for child in c { result.append(blockNodeToAttributedString(child, fontSize: fontSize)) }
+            result.append(container(.section) {
+                let inner = NSMutableAttributedString()
+                for child in c { inner.append(blockNodeToAttributedString(child, fontSize: fontSize)) }
+                return inner
+            })
         case .attachmentHeading(let c):
-            result.append(inlineAttributedString(c, fontSize: 11, bold: true))
+            result.append(element(.heading(textHeadingLevels.attachment)) { inlineAttributedString(c, fontSize: 11, bold: true) })
             result.append(NSAttributedString(string: "\n", attributes: makeAttrs(fontSize: 4, bold: false)))
         case .titlePageBlock(let c):
             for child in c { result.append(blockNodeToAttributedString(child, fontSize: fontSize)) }
@@ -1254,54 +1511,79 @@ final class PDFCollectionExporter: CollectionExporter {
             // #1371: the heading, each printed label and the list's other children print, but
             // none of it is flat text, so all of it is drawn with the highlight tracker parked —
             // counting "(1)" would shade every later highlight three characters early.
-            if let heading {
-                result.append(unpainted { inlineAttributedString(heading, fontSize: fontSize, bold: true) })
-                result.append(NSAttributedString(string: "\n",
-                                                 attributes: makeAttrs(fontSize: fontSize, bold: false)))
-            }
-            for item in items {
-                result.append(unpainted { listLeadAttributedString(item.lead, fontSize: fontSize) })
-                // The label takes the bullet's place; an unlabelled item keeps the bullet.
-                if !item.isLabelled {
-                    result.append(NSAttributedString(string: "• ",
-                                                     attributes: makeAttrs(fontSize: fontSize, bold: false)))
+            // L60: a list of the tree, its heading its caption and each item a label and a body; what trails the items
+            // a paragraph after it.
+            result.append(container(.list) {
+                let list = NSMutableAttributedString()
+                if let heading {
+                    list.append(element(.caption) { unpainted { inlineAttributedString(heading, fontSize: fontSize, bold: true) } })
+                    list.append(NSAttributedString(string: "\n",
+                                                   attributes: makeAttrs(fontSize: fontSize, bold: false)))
                 }
-                result.append(inlineAttributedString(item.children, fontSize: fontSize))
-                result.append(NSAttributedString(string: "\n",
-                                                 attributes: makeAttrs(fontSize: fontSize, bold: false)))
-            }
+                for item in items {
+                    list.append(container(.listItem) {
+                        let entry = NSMutableAttributedString()
+                        entry.append(element(.label) {
+                            let label = NSMutableAttributedString(attributedString: unpainted {
+                                listLeadAttributedString(item.lead, fontSize: fontSize)
+                            })
+                            // The label takes the bullet's place; an unlabelled item keeps the bullet.
+                            if !item.isLabelled {
+                                label.append(NSAttributedString(string: "• ",
+                                                                attributes: makeAttrs(fontSize: fontSize, bold: false)))
+                            }
+                            return label
+                        })
+                        entry.append(element(.listBody) { inlineAttributedString(item.children, fontSize: fontSize) })
+                        return entry
+                    })
+                    list.append(NSAttributedString(string: "\n",
+                                                   attributes: makeAttrs(fontSize: fontSize, bold: false)))
+                }
+                return list
+            })
             if !trailing.isEmpty {
-                result.append(unpainted { listLeadAttributedString(trailing, fontSize: fontSize) })
+                result.append(element(.paragraph) { unpainted { listLeadAttributedString(trailing, fontSize: fontSize) } })
                 result.append(NSAttributedString(string: "\n",
                                                  attributes: makeAttrs(fontSize: fontSize, bold: false)))
             }
         case .tableBlock(let caption, let rows):
-            // #1495: the caption the volume printed, on a line of its own above the rows, in
-            // italics as history.state.gov prints a table's head. It is not flat text, so it is
-            // drawn with the highlight tracker parked — a footnote in it prints its marker.
-            if let caption {
-                result.append(unpainted {
-                    inlineAttributedString(caption, fontSize: fontSize - 1, bold: false, italic: true)
-                })
-                result.append(NSAttributedString(string: "\n",
-                                                 attributes: makeAttrs(fontSize: fontSize - 1, bold: false)))
-            }
-            // Preserve each cell's rich attributed string (rather than flattening
-            // to plain joined text) so highlight shading and inline formatting
-            // (bold/italic/etc.) inside cells survive export. " | " separators and
-            // the trailing "\n" are appended directly — `appendFlatText` does not
-            // count them, so they must bypass `paintedString`/`highlightPaint`.
-            for row in rows {
-                for (i, cell) in row.enumerated() {
-                    if i > 0 {
-                        result.append(NSAttributedString(string: " | ",
-                                                         attributes: makeAttrs(fontSize: fontSize - 1, bold: false)))
-                    }
-                    result.append(inlineAttributedString(cell.children, fontSize: fontSize - 1))
+            // L60: a table of the tree, its caption its caption and each row's cells data cells: the volumes mark no
+            // header cell. The bars between cells are no cell's.
+            result.append(container(.table) {
+                let table = NSMutableAttributedString()
+                // #1495: the caption the volume printed, on a line of its own above the rows, in
+                // italics as history.state.gov prints a table's head. It is not flat text, so it is
+                // drawn with the highlight tracker parked — a footnote in it prints its marker.
+                if let caption {
+                    table.append(element(.caption) {
+                        unpainted { inlineAttributedString(caption, fontSize: fontSize - 1, bold: false, italic: true) }
+                    })
+                    table.append(NSAttributedString(string: "\n",
+                                                    attributes: makeAttrs(fontSize: fontSize - 1, bold: false)))
                 }
-                result.append(NSAttributedString(string: "\n",
-                                                 attributes: makeAttrs(fontSize: fontSize - 1, bold: false)))
-            }
+                // Preserve each cell's rich attributed string (rather than flattening
+                // to plain joined text) so highlight shading and inline formatting
+                // (bold/italic/etc.) inside cells survive export. " | " separators and
+                // the trailing "\n" are appended directly — `appendFlatText` does not
+                // count them, so they must bypass `paintedString`/`highlightPaint`.
+                for row in rows {
+                    table.append(container(.tableRow) {
+                        let cells = NSMutableAttributedString()
+                        for (i, cell) in row.enumerated() {
+                            if i > 0 {
+                                cells.append(NSAttributedString(string: " | ",
+                                                                attributes: makeAttrs(fontSize: fontSize - 1, bold: false)))
+                            }
+                            cells.append(element(.tableDataCell) { inlineAttributedString(cell.children, fontSize: fontSize - 1) })
+                        }
+                        return cells
+                    })
+                    table.append(NSAttributedString(string: "\n",
+                                                    attributes: makeAttrs(fontSize: fontSize - 1, bold: false)))
+                }
+                return table
+            })
         case .figureBlock(let figure):
             // #1516: the figure's head, image and captions, each on a line of its own. None of it
             // is flat text, so it is drawn with the highlight tracker parked.
@@ -1313,7 +1595,7 @@ final class PDFCollectionExporter: CollectionExporter {
             for child in c { result.append(blockNodeToAttributedString(child, fontSize: fontSize)) }
         default:
             // Inline node at block level — treat as a paragraph
-            result.append(inlineAttributedString([node], fontSize: fontSize))
+            result.append(element(.paragraph) { inlineAttributedString([node], fontSize: fontSize) })
             result.append(NSAttributedString(string: "\n",
                                              attributes: makeAttrs(fontSize: fontSize, bold: false)))
         }
@@ -1345,30 +1627,65 @@ final class PDFCollectionExporter: CollectionExporter {
 
     /// A figure as lines of its own: its head in italics, as history.state.gov prints one; its
     /// image, or the placeholder when the image is not on the device; each caption; and for an
-    /// embedded video its link's words and its page's address (a PDF frame carries no link, so the
-    /// address prints, as a generated block's does). The caller parks the highlight tracker.
+    /// embedded video its link's words and its page's address (the address prints, as a generated
+    /// block's does, since paper carries no link). The caller parks the highlight tracker.
+    ///
+    /// Tagged (L60), a figure whose image is drawn is a figure of the tree, its alternative text the web page's
+    /// (``alternativeText(of:head:)``): its head and captions its caption, which PDFKit names the image by, its image
+    /// its own content, and the video's words and address a link to the address. A figure whose image is not on the
+    /// device draws none, so it is no figure: its head, its placeholder and its captions are paragraphs, as they print.
+    /// PDFKit's text leaves out what a figure holds of its own, and would leave out the placeholder.
     private func figureAttributedString(_ figure: FigureBlock, fontSize: CGFloat) -> NSAttributedString {
         let result = NSMutableAttributedString()
         let newline = NSAttributedString(string: "\n", attributes: makeAttrs(fontSize: fontSize - 1, bold: false))
-        if let head = figure.head {
-            result.append(inlineAttributedString(head, fontSize: fontSize - 1, bold: false, italic: true))
+        // The image first, to know whether the figure draws one.
+        let image = figure.image.map { figureImageAttributedString($0, fontSize: fontSize) }
+        let tag = image.map(Self.drawsImage) == true ? PDFTag(.figure, in: tagParent) : nil
+        let caption = tag.map { PDFTag(.caption, in: $0) }
+        /// A line of words: the figure's caption's, or a paragraph of its own where there is no figure.
+        func words(_ build: () -> NSAttributedString) -> NSAttributedString {
+            guard let caption else { return element(.paragraph, build) }
+            return tagged(within(caption, build), caption)
+        }
+        var head = ""
+        if let nodes = figure.head {
+            let line = words { inlineAttributedString(nodes, fontSize: fontSize - 1, bold: false, italic: true) }
+            head = line.string
+            result.append(line)
             result.append(newline)
         }
-        if let image = figure.image {
-            result.append(figureImageAttributedString(image, fontSize: fontSize))
+        tag?.alternativeText = Self.alternativeText(of: figure, head: head)
+        if let image {
+            result.append(tag == nil ? element(.paragraph) { image } : image)
             result.append(newline)
         }
-        for caption in figure.captions {
-            result.append(inlineAttributedString(caption, fontSize: fontSize - 1))
+        for line in figure.captions {
+            result.append(words { inlineAttributedString(line, fontSize: fontSize - 1) })
             result.append(newline)
         }
         if let url = figure.videoURL {
-            result.append(NSAttributedString(
-                string: "\(FigureBlock.videoLinkLabel) \(url.absoluteString)",
-                attributes: makeAttrs(fontSize: fontSize - 1, bold: false, gray: 0.4)))
+            let link = NSAttributedString(string: "\(FigureBlock.videoLinkLabel) \(url.absoluteString)",
+                                          attributes: makeAttrs(fontSize: fontSize - 1, bold: false, gray: 0.4))
+            if let tag {
+                result.append(within(tag) { linked(link, to: PDFLink(.url(url))) })
+            } else {
+                result.append(element(.paragraph) { linked(link, to: PDFLink(.url(url))) })
+            }
             result.append(newline)
         }
-        return result
+        return tagged(result, tag)
+    }
+
+    /// Whether `string`, a figure's image as ``figureImageAttributedString(_:fontSize:)`` makes it, draws the image: its
+    /// one character carries ``figureImageAttrKey``, where the placeholder is words.
+    private static func drawsImage(_ string: NSAttributedString) -> Bool {
+        string.length > 0 && string.attribute(figureImageAttrKey, at: 0, effectiveRange: nil) != nil
+    }
+
+    /// A figure's alternative text, the web page's (`FRUSRenderNodeHTMLSerializer`): its description, else its head's
+    /// words, else the word for a figure (L60).
+    static func alternativeText(of figure: FigureBlock, head: String) -> String {
+        figure.imageDescription ?? (head.isEmpty ? FigureBlock.genericImageDescription : head)
     }
 
     /// A figure's image as one character whose run delegate reserves the image's size in its
@@ -1541,7 +1858,15 @@ final class PDFCollectionExporter: CollectionExporter {
             // The reading view shows an archival glyph for `.source` here; a PDF cannot carry the
             // inline SVG, and a bullet keeps the marker paired with its endnote entry either way.
             return NSAttributedString(string: label ?? "\u{2022}", attributes: attrs)
-        case .persNameLink(_, let c, _), .glossLink(_, let c, _), .crossRefLink(_, _, _, _, let c):
+        case .persNameLink(_, let c, _), .glossLink(_, let c, _):
+            return inlineAttributedString(c, fontSize: fontSize, bold: bold, italic: italic)
+        case .crossRefLink(let target, _, let broken, _, let c):
+            // L68: a link where the web page's reference is a link, around its words, a link inside it drawn as its
+            // words; its words alone where it leads nowhere, the links inside them each by this rule.
+            if broken == nil, let link = crossReferenceLink(target) {
+                return linked(inlineAttributedString(FRUSRenderNodeHTMLSerializer.withoutLinks(c), fontSize: fontSize,
+                                                     bold: bold, italic: italic), to: link)
+            }
             return inlineAttributedString(c, fontSize: fontSize, bold: bold, italic: italic)
         case .pageBreak:
             return NSAttributedString()
@@ -1554,8 +1879,11 @@ final class PDFCollectionExporter: CollectionExporter {
             // #1516: inside a line. A figure that is an image alone — a shipper's mark in a table
             // cell — is a run of that line; one with a head or captions (a chart inside a
             // sentence, `frus1969-76ve16` d77) takes lines of its own, opening on a new one.
+            // L60: either way, where its image is drawn, a figure of the tree inside the element whose line it is in.
             if figure.isBare, let image = figure.image {
-                return unpainted { figureImageAttributedString(image, fontSize: fontSize) }
+                let drawn = unpainted { figureImageAttributedString(image, fontSize: fontSize) }
+                guard Self.drawsImage(drawn) else { return drawn }
+                return element(.figure, alternativeText: Self.alternativeText(of: figure, head: "")) { drawn }
             }
             let lines = NSMutableAttributedString(string: "\n",
                                                   attributes: makeAttrs(fontSize: fontSize, bold: false))
@@ -1627,39 +1955,46 @@ final class PDFCollectionExporter: CollectionExporter {
     ///   - ctx: The destination graphics context (PDF page context).
     private func drawFrameWithHighlights(_ frame: CTFrame, attrStr: NSAttributedString, in ctx: CGContext) {
         guard let lines = CTFrameGetLines(frame) as? [CTLine], !lines.isEmpty else {
-            CTFrameDraw(frame, ctx)
+            drawFrame(frame, of: attrStr, in: ctx)
             return
         }
 
         var origins = [CGPoint](repeating: .zero, count: lines.count)
         CTFrameGetLineOrigins(frame, CFRangeMake(0, 0), &origins)
 
-        ctx.saveGState()
-        for (i, line) in lines.enumerated() {
-            let lineRange = CTLineGetStringRange(line)
-            guard lineRange.length > 0 else { continue }
-            let nsLineRange = NSRange(location: lineRange.location, length: lineRange.length)
-            guard nsLineRange.location + nsLineRange.length <= attrStr.length else { continue }
-
-            var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
-            _ = CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
-            let origin = origins[i]
-
-            attrStr.enumerateAttribute(Self.highlightAttrKey, in: nsLineRange, options: []) { value, subRange, _ in
-                guard let box = value as? HighlightColorBox else { return }
-                let startX = CTLineGetOffsetForStringIndex(line, subRange.location, nil)
-                let endX   = CTLineGetOffsetForStringIndex(line, subRange.location + subRange.length, nil)
-                let rect = CGRect(x: origin.x + min(startX, endX),
-                                  y: origin.y - descent,
-                                  width: abs(endX - startX),
-                                  height: ascent + descent)
-                ctx.setFillColor(box.cgColor)
-                ctx.fill(rect)
-            }
+        // L60: a highlight's tint is the reader's mark, no part of the text: an artifact.
+        var tinted = false
+        attrStr.enumerateAttribute(Self.highlightAttrKey, in: NSRange(location: 0, length: attrStr.length)) { value, _, stop in
+            if value != nil { tinted = true; stop.pointee = true }
         }
-        ctx.restoreGState()
+        if tinted { drawArtifact(in: ctx) {
+            ctx.saveGState()
+            for (i, line) in lines.enumerated() {
+                let lineRange = CTLineGetStringRange(line)
+                guard lineRange.length > 0 else { continue }
+                let nsLineRange = NSRange(location: lineRange.location, length: lineRange.length)
+                guard nsLineRange.location + nsLineRange.length <= attrStr.length else { continue }
 
-        CTFrameDraw(frame, ctx)
+                var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
+                _ = CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
+                let origin = origins[i]
+
+                attrStr.enumerateAttribute(Self.highlightAttrKey, in: nsLineRange, options: []) { value, subRange, _ in
+                    guard let box = value as? HighlightColorBox else { return }
+                    let startX = CTLineGetOffsetForStringIndex(line, subRange.location, nil)
+                    let endX   = CTLineGetOffsetForStringIndex(line, subRange.location + subRange.length, nil)
+                    let rect = CGRect(x: origin.x + min(startX, endX),
+                                      y: origin.y - descent,
+                                      width: abs(endX - startX),
+                                      height: ascent + descent)
+                    ctx.setFillColor(box.cgColor)
+                    ctx.fill(rect)
+                }
+            }
+            ctx.restoreGState()
+        } }
+
+        drawFrame(frame, of: attrStr, in: ctx)
         drawFigureImages(in: frame, lines: lines, origins: origins, attrStr: attrStr, ctx: ctx)
     }
 
@@ -1669,6 +2004,8 @@ final class PDFCollectionExporter: CollectionExporter {
     ///
     /// A line's origin is relative to the origin of the frame path's bounding box, which is added
     /// here; a PDF context's origin is bottom-left and draws an image upright, so no flip.
+    ///
+    /// Tagged (L60), each image is the content of the figure its character belongs to.
     private func drawFigureImages(in frame: CTFrame, lines: [CTLine], origins: [CGPoint],
                                   attrStr: NSAttributedString, ctx: CGContext) {
         let frameOrigin = CTFrameGetPath(frame).boundingBoxOfPath.origin
@@ -1679,37 +2016,120 @@ final class PDFCollectionExporter: CollectionExporter {
             attrStr.enumerateAttribute(Self.figureImageAttrKey, in: nsLineRange, options: []) { value, subRange, _ in
                 guard let box = value as? FigureImageBox else { return }
                 let x = CTLineGetOffsetForStringIndex(line, subRange.location, nil)
-                ctx.draw(box.image, in: CGRect(x: frameOrigin.x + origins[i].x + x,
-                                               y: frameOrigin.y + origins[i].y,
-                                               width: box.size.width, height: box.size.height))
+                let figure = attrStr.attribute(Self.tagKey, at: subRange.location, effectiveRange: nil) as? PDFTag
+                drawContent(of: figure, in: ctx) {
+                    ctx.draw(box.image, in: CGRect(x: frameOrigin.x + origins[i].x + x,
+                                                   y: frameOrigin.y + origins[i].y,
+                                                   width: box.size.width, height: box.size.height))
+                }
             }
         }
     }
 
     // MARK: - Text Drawing
 
-    private func draw(
-        _ text: String,
-        in ctx: CGContext,
-        rect: CGRect,
-        fontSize: CGFloat,
-        bold: Bool,
-        gray: CGFloat = 0
-    ) {
-        guard !text.isEmpty, rect.height > 0, rect.width > 0 else { return }
-        let attrs = makeAttrs(fontSize: fontSize, bold: bold, gray: gray)
-        let attrStr = NSAttributedString(string: text, attributes: attrs)
-        let framesetter = CTFramesetterCreateWithAttributedString(attrStr)
-        let path = CGPath(rect: rect, transform: nil)
-        let frame = CTFramesetterCreateFrame(framesetter, CFRangeMake(0, 0), path, nil)
-        CTFrameDraw(frame, ctx)
-    }
-
     private func draw(_ attrStr: NSAttributedString, in ctx: CGContext, rect: CGRect) {
         guard attrStr.length > 0, rect.height > 0, rect.width > 0 else { return }
         let framesetter = CTFramesetterCreateWithAttributedString(attrStr)
         let path = CGPath(rect: rect, transform: nil)
-        CTFrameDraw(CTFramesetterCreateFrame(framesetter, CFRangeMake(0, 0), path, nil), ctx)
+        drawFrame(CTFramesetterCreateFrame(framesetter, CFRangeMake(0, 0), path, nil), of: attrStr, in: ctx)
+    }
+
+    /// Draws `frame`, laid out from `string`, through the export's tags and links (L60), or as `CTFrameDraw` draws it
+    /// outside an export.
+    private func drawFrame(_ frame: CTFrame, of string: NSAttributedString, in ctx: CGContext) {
+        if let tags { tags.draw(frame, of: string) } else { CTFrameDraw(frame, ctx) }
+    }
+
+    /// Draws `draw`'s image as the content of the element `tag` (L60).
+    private func drawContent(of tag: PDFTag?, in ctx: CGContext, _ draw: () -> Void) {
+        if let tags { tags.drawContent(of: tag, draw) } else { draw() }
+    }
+
+    /// Draws what `draw` draws as an artifact (L60): a rule, a tint, a bar, no part of the content.
+    private func drawArtifact(in ctx: CGContext, _ draw: () -> Void) {
+        if let tags { tags.drawArtifact(draw) } else { draw() }
+    }
+
+    // MARK: - Composing the tags (L60)
+
+    /// `string`, each range of which that carries no element given `tag`: the element's own text, beside the elements
+    /// composed inside it. `nil` leaves the string as it is.
+    private func tagged(_ string: NSAttributedString, _ tag: PDFTag?) -> NSAttributedString {
+        guard let tag, string.length > 0 else { return string }
+        let result = NSMutableAttributedString(attributedString: string)
+        result.enumerateAttribute(Self.tagKey, in: NSRange(location: 0, length: result.length)) { value, range, _ in
+            if value == nil { result.addAttribute(Self.tagKey, value: tag, range: range) }
+        }
+        return result
+    }
+
+    /// What `build` composes with `tag` as the element the elements it makes are put under.
+    private func within(_ tag: PDFTag, _ build: () -> NSAttributedString) -> NSAttributedString {
+        let outside = tagParent
+        tagParent = tag
+        defer { tagParent = outside }
+        return build()
+    }
+
+    /// What `build` composes, as an element of `kind` under `parent` (the element being composed in, by default): the
+    /// ranges that carry no element are the new one's.
+    private func element(_ kind: PDFTag.Kind, in parent: PDFTag? = nil, alternativeText: String? = nil,
+                         _ build: () -> NSAttributedString) -> NSAttributedString {
+        let tag = PDFTag(kind, in: parent ?? tagParent, alternativeText: alternativeText)
+        return tagged(within(tag, build), tag)
+    }
+
+    /// What `build` composes inside a new element of `kind` that holds elements and no text of its own: a section, a
+    /// list, a table, a row. The ranges that carry no element stay artifacts, as the bars between a row's cells are.
+    private func container(_ kind: PDFTag.Kind, _ build: () -> NSAttributedString) -> NSAttributedString {
+        within(PDFTag(kind, in: tagParent), build)
+    }
+
+    /// Where a cross-reference to `target` in the document being drawn leads in the PDF (L68): the cited document's
+    /// heading, a note's first line, or an address off the file; `nil` where it leads nowhere the PDF holds.
+    private func crossReferenceLink(_ target: String) -> PDFLink? {
+        guard let citing = citingDocument,
+              let destination = crossReferences.destination(of: target, inDocumentOf: citing.volumeId,
+                                                            citing.documentId) else { return nil }
+        switch destination {
+        case .document(let number): return PDFLink(.destination(Self.documentDestination(number)))
+        case .note(let number, let key): return PDFLink(.destination(Self.noteDestination(number, key)))
+        case .indexEntry: return nil
+        case .web(let url): return PDFLink(.url(url))
+        }
+    }
+
+    /// `string` as a link to `link`'s target: a link element under the element being composed in, every range of it
+    /// carrying the target.
+    private func linked(_ string: NSAttributedString, to link: PDFLink) -> NSAttributedString {
+        let result = NSMutableAttributedString(attributedString: tagged(string, PDFTag(.link, in: tagParent)))
+        result.addAttribute(Self.linkKey, value: link, range: NSRange(location: 0, length: result.length))
+        return result
+    }
+
+    /// `string` with each stretch of it between `separator`s a paragraph of the tree under the element being composed
+    /// in; the separators are no paragraph's. A range that already carries an element keeps it.
+    private func paragraphs(_ string: NSAttributedString, between separator: String) -> NSAttributedString {
+        let result = NSMutableAttributedString(attributedString: string)
+        let text = string.string as NSString
+        var start = 0
+        while start < text.length {
+            let found = text.range(of: separator, options: [], range: NSRange(location: start, length: text.length - start))
+            let end = found.location == NSNotFound ? text.length : found.location
+            if end > start {
+                let piece = NSRange(location: start, length: end - start)
+                if !text.substring(with: piece).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    let tag = PDFTag(.paragraph, in: tagParent)
+                    result.enumerateAttribute(Self.tagKey, in: piece) { value, range, _ in
+                        if value == nil { result.addAttribute(Self.tagKey, value: tag, range: range) }
+                    }
+                }
+            }
+            guard found.location != NSNotFound else { break }
+            start = NSMaxRange(found)
+        }
+        return result
     }
 
     private func measureHeight(_ attrStr: NSAttributedString, width: CGFloat) -> CGFloat {
@@ -1776,6 +2196,9 @@ final class PDFCollectionExporter: CollectionExporter {
     /// so the parenthetical is emitted once per *run* of consecutive spans sharing the
     /// same `linkURL` — after the run's last span — never once per span (v1.18); the
     /// self-describing-link suppression compares the URL against the whole run's text.
+    ///
+    /// Tagged (L60), each paragraph is a paragraph of the tree and each run of spans sharing a link, its parenthetical
+    /// with it, a link to the address inside it: the words a reader follows, the address paper shows.
     private func proseAttributedString(_ paragraphs: [[ProseFormattedSpan]],
                                        fontSize: CGFloat = 11) -> NSAttributedString {
         let result = NSMutableAttributedString()
@@ -1784,6 +2207,9 @@ final class PDFCollectionExporter: CollectionExporter {
                 result.append(NSAttributedString(string: "\n\n",
                                                  attributes: makeAttrs(fontSize: fontSize, bold: false)))
             }
+            let tag = PDFTag(.paragraph, in: tagParent)
+            /// The link of the current run of spans, made at its first span (L60).
+            var link: (tag: PDFTag, target: PDFLink?)?
             /// Text accumulated across the current run of consecutive spans sharing one
             /// `linkURL` — the unit the visible-URL parenthetical is emitted for.
             var linkRunText = ""
@@ -1797,6 +2223,19 @@ final class PDFCollectionExporter: CollectionExporter {
                 if let hex = span.colorHex, let color = Self.cgColor(fromHex: hex) {
                     attrs[NSAttributedString.Key(kCTForegroundColorAttributeName as String)] = color
                 }
+                if let url = span.linkURL, !url.isEmpty {
+                    let run: (tag: PDFTag, target: PDFLink?)
+                    if let open = link {
+                        run = open
+                    } else {
+                        run = (tag: PDFTag(.link, in: tag), target: URL(string: url).map { PDFLink(.url($0)) })
+                    }
+                    link = run
+                    attrs[Self.tagKey] = run.tag
+                    attrs[Self.linkKey] = run.target
+                } else {
+                    attrs[Self.tagKey] = tag
+                }
                 result.append(NSAttributedString(string: span.text, attributes: attrs))
                 if let url = span.linkURL, !url.isEmpty {
                     linkRunText += span.text
@@ -1806,11 +2245,13 @@ final class PDFCollectionExporter: CollectionExporter {
                         // Last span of this link run — emit the parenthetical once,
                         // unless the linked text IS the URL (self-describing link).
                         if url != linkRunText.trimmingCharacters(in: .whitespacesAndNewlines) {
-                            result.append(NSAttributedString(
-                                string: " (\(url))",
-                                attributes: makeAttrs(fontSize: 8, bold: false, gray: 0.45)))
+                            var parenthetical = makeAttrs(fontSize: 8, bold: false, gray: 0.45)
+                            parenthetical[Self.tagKey] = link?.tag
+                            parenthetical[Self.linkKey] = link?.target
+                            result.append(NSAttributedString(string: " (\(url))", attributes: parenthetical))
                         }
                         linkRunText = ""
+                        link = nil
                     }
                 } else {
                     linkRunText = ""
@@ -1827,17 +2268,6 @@ final class PDFCollectionExporter: CollectionExporter {
         let g = CGFloat((value >> 8) & 0xFF) / 255
         let b = CGFloat(value & 0xFF) / 255
         return CGColor(red: r, green: g, blue: b, alpha: 1)
-    }
-
-    private func measureHeight(_ text: String, width: CGFloat, fontSize: CGFloat, bold: Bool) -> CGFloat {
-        guard !text.isEmpty else { return 0 }
-        let attrs = makeAttrs(fontSize: fontSize, bold: bold)
-        let attrStr = NSAttributedString(string: text, attributes: attrs)
-        let framesetter = CTFramesetterCreateWithAttributedString(attrStr)
-        let constraint = CGSize(width: width, height: CGFloat.greatestFiniteMagnitude)
-        let size = CTFramesetterSuggestFrameSizeWithConstraints(
-            framesetter, CFRangeMake(0, 0), nil, constraint, nil)
-        return ceil(size.height) + 4
     }
 
     /// Font + color attributes with optional italic style.
@@ -1877,19 +2307,435 @@ final class PDFCollectionExporter: CollectionExporter {
         ]
     }
 
+    /// A rule across the text column: an artifact (L60).
     private func drawHRule(ctx: CGContext, y: CGFloat, gray: CGFloat, thickness: CGFloat) {
         let M = page.margin, W = page.width
-        ctx.setStrokeColor(CGColor(gray: gray, alpha: 1))
-        ctx.setLineWidth(thickness)
-        ctx.move(to: CGPoint(x: M, y: y))
-        ctx.addLine(to: CGPoint(x: W - M, y: y))
-        ctx.strokePath()
+        drawArtifact(in: ctx) {
+            ctx.setStrokeColor(CGColor(gray: gray, alpha: 1))
+            ctx.setLineWidth(thickness)
+            ctx.move(to: CGPoint(x: M, y: y))
+            ctx.addLine(to: CGPoint(x: W - M, y: y))
+            ctx.strokePath()
+        }
     }
 
+    /// The page's number at its foot. It carries no element, so it is drawn as an artifact (L60).
     private func drawPageNumber(ctx: CGContext, number: Int) {
         let W = page.width, M = page.margin
-        draw("\(number)", in: ctx,
-             rect: CGRect(x: W / 2 - 20, y: M / 2 - 8, width: 40, height: 14),
-             fontSize: 10, bold: false, gray: 0.5)
+        draw(NSAttributedString(string: "\(number)", attributes: makeAttrs(fontSize: 10, bold: false, gray: 0.5)),
+             in: ctx, rect: CGRect(x: W / 2 - 20, y: M / 2 - 8, width: 40, height: 14))
+    }
+}
+
+// MARK: - PDFTag (L60)
+
+/// One element of the collection PDF's structure tree (L60; the Collections design's candidate 12): what it is, the
+/// element it is in, and what a reader is told of it beyond its text.
+///
+/// `PDFCollectionExporter` makes the elements as it composes what it draws: each range of drawn text carries the
+/// innermost one under ``PDFCollectionExporter/tagKey``, and an image is drawn as its figure's content.
+/// ``PDFStructureTagWriter`` writes an element the first time anything of it is drawn, after its parent, so the
+/// tree's order is the order the pages are read in.
+///
+/// Version history:
+///   1.0 — L60: initial implementation
+final class PDFTag {
+
+    /// The language the document's element names: English, as the web page's `lang`. The volumes are in English, and
+    /// so are the export's own words.
+    static let documentLanguage = "en"
+
+    /// The structure types the export uses, the PDF standard's.
+    enum Kind: Equatable {
+        /// The document's element, the tree's root.
+        case document
+        /// A document of the collection, a block, an attachment, the method appendix.
+        case section
+        /// A headnote, a summary, a research note, an editorial note: paragraphs that go together.
+        case division
+        /// A heading at its level, the collection's title being 1.
+        case heading(Int)
+        /// A paragraph: a line of the front matter, of a document, of its text.
+        case paragraph
+        /// The contents list, or a list inside it.
+        case contents
+        /// One of its rows.
+        case contentsItem
+        /// A link: its text, and its annotation.
+        case link
+        /// A list: a volume's, or a block's rows.
+        case list
+        /// One item of a list.
+        case listItem
+        /// An item's label, or a footnote's number.
+        case label
+        /// An item's text.
+        case listBody
+        /// A table.
+        case table
+        /// One row of a table.
+        case tableRow
+        /// A cell of a table's header.
+        case tableHeaderCell
+        /// A cell of a table's rows.
+        case tableDataCell
+        /// A table's, a list's or a figure's caption.
+        case caption
+        /// A figure: an image, the word cloud.
+        case figure
+        /// A footnote.
+        case note
+        /// An excerpt.
+        case blockQuote
+
+        /// The structure type Core Graphics writes for it. A heading past level 6, which the plan's rule reaches under a
+        /// title in a section of the third level, is written at 6, the deepest the standard names.
+        var tagType: CGPDFTagType {
+            switch self {
+            case .document: return .document
+            case .section: return .section
+            case .division: return .div
+            case .heading(let level):
+                switch min(max(level, 1), 6) {
+                case 1: return .header1
+                case 2: return .header2
+                case 3: return .header3
+                case 4: return .header4
+                case 5: return .header5
+                default: return .header6
+                }
+            case .paragraph: return .paragraph
+            case .contents: return .TOC
+            case .contentsItem: return .TOCI
+            case .link: return .link
+            case .list: return .list
+            case .listItem: return .listItem
+            case .label: return .label
+            case .listBody: return .listBody
+            case .table: return .table
+            case .tableRow: return .tableRow
+            case .tableHeaderCell: return .tableHeaderCell
+            case .tableDataCell: return .tableDataCell
+            case .caption: return .caption
+            case .figure: return .figure
+            case .note: return .note
+            case .blockQuote: return .blockQuote
+            }
+        }
+    }
+
+    /// What the element is.
+    let kind: Kind
+    /// The element it is in; `nil` for the root.
+    let parent: PDFTag?
+    /// Its title (`/T`): a document's region, named by its citation's number where the volume's heading leads (J16).
+    let title: String?
+    /// Its alternative text: a figure's. Set once the figure's head is composed.
+    var alternativeText: String?
+    /// Its language: the root's.
+    let language: String?
+
+    /// Creates an element of `kind` in `parent`.
+    init(_ kind: Kind, in parent: PDFTag?, title: String? = nil, alternativeText: String? = nil, language: String? = nil) {
+        self.kind = kind
+        self.parent = parent
+        self.title = title
+        self.alternativeText = alternativeText
+        self.language = language
+    }
+}
+
+// MARK: - PDFLink (L60)
+
+/// Where a linked range of the collection PDF's text leads (L60): the value of ``PDFCollectionExporter/linkKey``. A
+/// class, so that the ranges of one link carry one value.
+///
+/// Version history:
+///   1.0 — L60: initial implementation
+final class PDFLink {
+
+    /// A link's target.
+    enum Target {
+        /// A page on the web: history.state.gov, an archive's catalogue, a prose link's address.
+        case url(URL)
+        /// A place in the PDF by name: a document's heading (``PDFCollectionExporter/documentDestination(_:)``).
+        case destination(String)
+    }
+
+    /// Where it leads.
+    let target: Target
+
+    /// Creates a link to `target`.
+    init(_ target: Target) { self.target = target }
+}
+
+// MARK: - PDFTagWriter (L60)
+
+/// Draws the collection PDF's text, images and artifacts, and writes its links (L60). This one, for iOS and macOS
+/// before 27, draws as the PDF was drawn before L60 and writes each link's annotation; ``PDFStructureTagWriter``, on
+/// 27, also writes the structure tree.
+///
+/// Version history:
+///   1.0 — L60: initial implementation
+class PDFTagWriter {
+
+    /// The PDF context drawn into.
+    let context: CGContext
+
+    /// Creates a writer for `context` that writes no tags.
+    init(context: CGContext) { self.context = context }
+
+    /// The writer for `context`: on iOS and macOS 27 the structure tree's, its root `root`'s element, else this one.
+    static func make(context: CGContext, root: PDFTag) -> PDFTagWriter {
+        if #available(iOS 27.0, macOS 27.0, *) { return PDFStructureTagWriter(context: context, root: root) }
+        return PDFTagWriter(context: context)
+    }
+
+    /// Whether the writer writes the structure tree.
+    var writesTags: Bool { false }
+
+    /// Draws `frame`, laid out from `string`, as `CTFrameDraw` draws it, then its linked ranges' annotations.
+    func draw(_ frame: CTFrame, of string: NSAttributedString) {
+        CTFrameDraw(frame, context)
+        addLinks(in: frame, of: string)
+    }
+
+    /// Draws `draw`'s image as the content of the element `tag`.
+    func drawContent(of tag: PDFTag?, _ draw: () -> Void) { draw() }
+
+    /// Draws what `draw` draws as an artifact.
+    func drawArtifact(_ draw: () -> Void) { draw() }
+
+    /// Writes the annotation `make` writes, inside the link element `tag` where the tree is written.
+    func annotate(_ tag: PDFTag?, _ make: () -> Void) { make() }
+
+    /// Names `point` on the page being drawn as the place `name` leads to.
+    func addDestination(_ name: String, at point: CGPoint) {
+        context.addDestination(name as CFString, at: point)
+    }
+
+    /// An annotation for each line of each linked range of `frame` (``PDFCollectionExporter/linkKey``), over the line's
+    /// words: a URL's, or a destination's. And, since L68, a destination at the top of the line each character that
+    /// names one is drawn on (``PDFCollectionExporter/destinationKey``): a note a reference leads to.
+    final func addLinks(in frame: CTFrame, of string: NSAttributedString) {
+        guard let lines = CTFrameGetLines(frame) as? [CTLine], !lines.isEmpty else { return }
+        var origins = [CGPoint](repeating: .zero, count: lines.count)
+        CTFrameGetLineOrigins(frame, CFRangeMake(0, 0), &origins)
+        let base = CTFrameGetPath(frame).boundingBoxOfPath.origin
+        for (line, origin) in zip(lines, origins) {
+            let range = CTLineGetStringRange(line)
+            let lineRange = NSRange(location: range.location, length: range.length)
+            guard lineRange.length > 0, NSMaxRange(lineRange) <= string.length else { continue }
+            var ascent: CGFloat = 0, descent: CGFloat = 0, leading: CGFloat = 0
+            _ = CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
+            string.enumerateAttribute(PDFCollectionExporter.destinationKey, in: lineRange) { value, _, _ in
+                guard let name = value as? String else { return }
+                addDestination(name, at: CGPoint(x: base.x + origin.x, y: base.y + origin.y + ascent))
+            }
+            string.enumerateAttribute(PDFCollectionExporter.linkKey, in: lineRange) { value, linked, _ in
+                guard let link = value as? PDFLink else { return }
+                // The words alone: a line's break, or the space a wrapped line ends in, is no part of the link's box.
+                let text = (string.string as NSString).substring(with: linked)
+                let trimmed = text.replacingOccurrences(of: "\\s+$", with: "", options: .regularExpression)
+                guard !trimmed.isEmpty else { return }
+                let start = CTLineGetOffsetForStringIndex(line, linked.location, nil)
+                let end = CTLineGetOffsetForStringIndex(line, linked.location + (trimmed as NSString).length, nil)
+                guard end > start else { return }
+                let box = CGRect(x: base.x + origin.x + start, y: base.y + origin.y - descent,
+                                 width: end - start, height: ascent + descent)
+                let tag = string.attribute(PDFCollectionExporter.tagKey, at: linked.location, effectiveRange: nil) as? PDFTag
+                annotate(tag) {
+                    switch link.target {
+                    case .url(let url): context.setURL(url as CFURL, for: box)
+                    case .destination(let name): context.setDestination(name as CFString, for: box)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - PDFStructureTagWriter (L60)
+
+/// The collection PDF's tags, written through Core Graphics' structure-tree API of iOS and macOS 27 (L60).
+///
+/// - **An element is written the first time anything of it is drawn**, after its parent, so the tree's order is the
+///   order the pages are read in, and one element holds what it draws on every page it crosses: a paragraph that runs
+///   over a page break is one paragraph.
+/// - **Text is drawn a line at a time** (`CTLineDraw` at the line's origin, as `CTFrameDraw` draws it), each line inside
+///   the marked-content sequence of the element its words belong to, one sequence for the lines of one element. A line
+///   that holds several elements — a table's row of cells, a list item's label and body, a link inside a paragraph — is
+///   drawn a part at a time, each part a line of its own (`CTLineCreateWithAttributedString`) set where the whole line
+///   draws its first glyph (``glyphX(in:at:)``), so its glyphs stand where the whole line's would, a kern across the
+///   part's edge included, and an underline is drawn as the line draws it. A line
+///   whose runs do not follow the string's order, right to left, is drawn whole, as its first element's.
+/// - **What carries no element is an artifact**, written as no part of the tree: page numbers, the space between
+///   paragraphs, a table's bars, rules and highlights' tints.
+/// - **A link's annotation is inside its link element**, by object reference, so a screen reader follows it: in PDFKit
+///   on macOS 27.2 a press of a contents row's link through the accessibility tree opened its document's page, where a
+///   link written with the push-and-pop API of iOS 13 (`CGPDFContextBeginTag`) did nothing, its annotation outside the
+///   tree.
+///
+/// Version history:
+///   1.0 — L60: initial implementation
+@available(iOS 27.0, macOS 27.0, *)
+final class PDFStructureTagWriter: PDFTagWriter {
+
+    /// Each element written, by its tag, with the tag, which the entry keeps alive while its identifier is the key.
+    private var elements: [ObjectIdentifier: (tag: PDFTag, element: CGPDFStructureElement)] = [:]
+    /// Whether a marked-content sequence is open.
+    private var isOpen = false
+    /// The open sequence's element, or `nil` for an artifact.
+    private var openTag: PDFTag?
+
+    /// Creates the writer for `context`, the tree's root `root`'s element.
+    init(context: CGContext, root: PDFTag) {
+        super.init(context: context)
+        _ = element(for: root)
+    }
+
+    override var writesTags: Bool { true }
+
+    /// The element written for `tag`, written now under its parent's, or at the tree's root, if it is not yet.
+    private func element(for tag: PDFTag) -> CGPDFStructureElement {
+        if let written = elements[ObjectIdentifier(tag)] { return written.element }
+        let element = CGPDFStructureElement(tagType: tag.kind.tagType, attributes: .init(
+            title: tag.title, language: tag.language.map { Locale.Language(identifier: $0) },
+            alternativeText: tag.alternativeText))
+        elements[ObjectIdentifier(tag)] = (tag, element)
+        if let parent = tag.parent {
+            _ = self.element(for: parent).addChild(element)
+        } else {
+            _ = context.addStructureTreeRootChild(element)
+        }
+        return element
+    }
+
+    /// Opens the marked-content sequence of `tag`, an artifact's for `nil`, unless it is the one open; another open
+    /// one is closed first, since sequences of the tree do not nest.
+    private func open(_ tag: PDFTag?) {
+        if isOpen, openTag === tag { return }
+        close()
+        if let tag {
+            let element = self.element(for: tag)
+            guard let item = context.beginMarkedContentSequence(tag.kind.tagType) else { return }
+            _ = element.addMarkedContentItem(item)
+        } else {
+            context.beginNonStructuralMarkedContentSequence(.artifact)
+        }
+        isOpen = true
+        openTag = tag
+    }
+
+    /// Closes the open marked-content sequence, if one is.
+    private func close() {
+        guard isOpen else { return }
+        context.endMarkedContentSequence()
+        isOpen = false
+        openTag = nil
+    }
+
+    override func draw(_ frame: CTFrame, of string: NSAttributedString) {
+        guard let lines = CTFrameGetLines(frame) as? [CTLine], !lines.isEmpty else { return }
+        var origins = [CGPoint](repeating: .zero, count: lines.count)
+        CTFrameGetLineOrigins(frame, CFRangeMake(0, 0), &origins)
+        let base = CTFrameGetPath(frame).boundingBoxOfPath.origin
+        for (line, origin) in zip(lines, origins) {
+            let position = CGPoint(x: base.x + origin.x, y: base.y + origin.y)
+            let parts = Self.parts(of: line, in: string)
+            guard !parts.isEmpty else { continue }
+            if parts.count == 1 {
+                open(parts[0].tag)
+                context.textMatrix = .identity
+                context.textPosition = position
+                CTLineDraw(line, context)
+            } else {
+                for part in parts {
+                    open(part.tag)
+                    let piece = CTLineCreateWithAttributedString(string.attributedSubstring(from: part.range))
+                    context.textMatrix = .identity
+                    // At the whole line's own place for the part's first glyph, kerning and all: a caret's offset for
+                    // the index leaves out a kern across the part's edge ("1. " then "The", a space before a "T").
+                    context.textPosition = CGPoint(
+                        x: position.x + Self.glyphX(in: line, at: part.range.location) - Self.glyphX(in: piece, at: 0),
+                        y: position.y)
+                    CTLineDraw(piece, context)
+                }
+            }
+        }
+        close()
+        addLinks(in: frame, of: string)
+    }
+
+    override func drawContent(of tag: PDFTag?, _ draw: () -> Void) {
+        open(tag)
+        draw()
+        close()
+    }
+
+    override func drawArtifact(_ draw: () -> Void) {
+        open(nil)
+        draw()
+        close()
+    }
+
+    override func annotate(_ tag: PDFTag?, _ make: () -> Void) {
+        close()
+        guard let tag, let item = context.beginObjectReference() else {
+            make()
+            return
+        }
+        make()
+        context.endObjectReference()
+        _ = element(for: tag).addMarkedContentItem(item)
+    }
+
+    /// Where `line` draws the first glyph of the run that holds the character at `index`, from the line's origin:
+    /// kerning and all, which a caret's offset for the index is not. A part of a line begins at a run's first character.
+    static func glyphX(in line: CTLine, at index: Int) -> CGFloat {
+        for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
+            let range = CTRunGetStringRange(run)
+            guard index >= range.location, index < range.location + range.length, CTRunGetGlyphCount(run) > 0 else { continue }
+            var position = CGPoint.zero
+            CTRunGetPositions(run, CFRangeMake(0, 1), &position)
+            return position.x
+        }
+        return CTLineGetOffsetForStringIndex(line, index, nil)
+    }
+
+    /// The parts of `line` by the element each belongs to, in order: each part's element and its range in `string`.
+    /// A run of spaces or a line's break goes with the part before it, or after it where it opens the line, so a line
+    /// of one element's words is one part; a line of spaces alone is an artifact. Empty for a line with no text. A line
+    /// whose runs do not follow the string's order (a right-to-left run) is one part, its first element's.
+    static func parts(of line: CTLine, in string: NSAttributedString) -> [(tag: PDFTag?, range: NSRange)] {
+        guard let runs = CTLineGetGlyphRuns(line) as? [CTRun] else { return [] }
+        let text = string.string as NSString
+        var parts: [(tag: PDFTag?, range: NSRange)] = []
+        var leading: NSRange?
+        var inOrder = true
+        for run in runs {
+            let found = CTRunGetStringRange(run)
+            let range = NSRange(location: found.location, length: found.length)
+            guard range.length > 0, NSMaxRange(range) <= text.length else { continue }
+            if CTRunGetStatus(run).contains(.rightToLeft) { inOrder = false }
+            let tag = string.attribute(PDFCollectionExporter.tagKey, at: range.location, effectiveRange: nil) as? PDFTag
+            let blank = text.substring(with: range).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            if let last = parts.last {
+                if NSMaxRange(last.range) != range.location { inOrder = false }
+                if blank || last.tag === tag {
+                    parts[parts.count - 1].range = NSUnionRange(last.range, range)
+                    continue
+                }
+                parts.append((tag, range))
+            } else if blank {
+                leading = leading.map { NSUnionRange($0, range) } ?? range
+            } else {
+                parts.append((tag, leading.map { NSUnionRange($0, range) } ?? range))
+                leading = nil
+            }
+        }
+        if parts.isEmpty, let leading { return [(nil, leading)] }
+        guard !inOrder, let first = parts.first else { return parts }
+        return [(first.tag, parts.dropFirst().reduce(first.range) { NSUnionRange($0, $1.range) })]
     }
 }

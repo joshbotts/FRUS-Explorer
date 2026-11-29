@@ -206,7 +206,9 @@ enum UITestScopeSeeder {
 /// With the value ``coverageValue`` the seed also writes ``coverageCollectionName`` (L50): Run 1's collection of Wave 6
 /// prep, the eight telegrams of `frus1946v06` (documents 470, 473 to 477, 480 and 486) with a Persons Index and a Sources
 /// & Archives block, for `CollectionCoverageLineTests`. The volume's editors tagged no one, so the Persons Index's tick
-/// and its row in the outline carry the line of coverage, which reads the bundled annotations file and no index.
+/// and its row in the outline carry the line of coverage, which reads the bundled annotations file and no index. Since
+/// L47 it also writes one saved template, ``savedTemplateName``, whose seven no other template has, for
+/// `CollectionTemplateActionNamesTests`, which reads a saved card's actions.
 ///
 /// ## Contract — the other seeders' own
 /// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_PROJECT` is `1`, ``exportValue`` or ``coverageValue``. Runs at the top
@@ -216,6 +218,7 @@ enum UITestScopeSeeder {
 ///   1.0 — #1457: initial implementation
 ///   1.1 — L35: ``exportValue`` and the export collection
 ///   1.2 — L50: ``coverageValue`` and the coverage collection
+///   1.3 — L47: a saved template with the coverage collection (``savedTemplateName``)
 enum UITestProjectSeeder {
 
     /// The launch-environment key a UI test sets to request the seed.
@@ -242,6 +245,9 @@ enum UITestProjectSeeder {
 
     /// The coverage collection's name.
     static let coverageCollectionName = "UI Test Coverage Collection"
+
+    /// The saved template the coverage value also writes (L47).
+    static let savedTemplateName = "UI Test Template"
 
     /// Seeds the project and the collection if requested, once per store, and the export collection when asked.
     @MainActor
@@ -289,6 +295,10 @@ enum UITestProjectSeeder {
             block.collection = collection
             context.insert(block)
         }
+        // L47: a saved template whose seven are no other's: the citation alone, with footnotes.
+        context.insert(CollectionTemplate(name: savedTemplateName, documents: CollectionDocumentSettings(
+            opening: .citation, bodyDepth: .index, footnotes: true, sourceNote: false, notes: false,
+            highlights: false, headnotes: false)))
     }
 
     /// Writes the export collection (the type's doc says what it holds and why).
@@ -405,6 +415,161 @@ enum UITestSavedSearchSeeder {
             context.insert(entry)
         }
         collection.savedSearchId = searchId
+    }
+}
+
+/// Seeds one working corpus over the fixture volume's first three documents and one no device holds, for
+/// `WorkingCorpusCloudUITests` (L65), and with `FRUS_UI_TEST_SEED_CORPUS=2` a second over three of the fixture's
+/// documents, two of them the first's, for `WorkingCorpusCombineUITests` (L66).
+///
+/// ## Why the second overlaps the first
+/// Combined, the two hold five documents, each once, where their counts add to seven, and the new corpus's sentence
+/// reads *4 of 5 documents indexed on this device*, which neither corpus reads alone.
+///
+/// ## Why a document no device holds
+/// A corpus's cloud says how much of the corpus this device has indexed, in the corpus's own sentence. With one key in a
+/// volume that is in no manifest, the sentence reads *3 of 4 documents indexed on this device* once the fixture is
+/// indexed, which no whole corpus reads, whatever real volumes the simulator holds besides.
+///
+/// ## Contract — the other seeders' own
+/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_CORPUS` is `1`. Runs at the top of the boot path, beside
+/// ``UITestScopeSeeder``, for the reason given at that call site. Launch with `FRUS_UI_TEST_MODE`, so the corpus lives in
+/// the in-memory store and goes with the process, and with `FRUS_UI_TEST_SEED_VOLUME`, so its documents are indexed.
+///
+/// Version history:
+///   1.0 — 2026-11-29 (L65): initial implementation
+///   1.1 — 2026-11-29 (L66): the second corpus, with `2`
+enum UITestCorpusSeeder {
+
+    /// The launch-environment key a UI test sets to request the seed.
+    static let environmentKey = "FRUS_UI_TEST_SEED_CORPUS"
+
+    /// The seeded corpus's name, which its rows and its cloud's title show. `WorkingCorpusCloudUITests` repeats it,
+    /// because a UI-test target cannot import the app.
+    static let corpusName = "UI Test Working Corpus"
+
+    /// The second corpus's name (L66), which `WorkingCorpusCombineUITests` repeats.
+    static let secondCorpusName = "UI Test Second Corpus"
+
+    /// The key of the document no device holds: its volume is in no manifest.
+    static let absentKey = "frus-uitest-absent/d1"
+
+    /// Seeds the corpus, and with `2` the second, once per store: the first is captured before the second.
+    @MainActor
+    static func seedIfRequested(context: ModelContext) {
+        let environment = ProcessInfo.processInfo.environment
+        let request = environment[environmentKey]
+        guard request == "1" || request == "2" else { return }
+        let volumeId = environment[UITestVolumeSeeder.environmentKey] ?? "frus1961-63v06"
+        seed(corpusName, keys: ["d1", "d2", "d3"].map { "\(volumeId)/\($0)" } + [absentKey], in: context)
+        if request == "2" {
+            seed(secondCorpusName, keys: ["d2", "d3", "n1"].map { "\(volumeId)/\($0)" }, in: context)
+        }
+    }
+
+    /// Seeds one corpus, unless the store holds one of its name.
+    @MainActor
+    private static func seed(_ name: String, keys: [String], in context: ModelContext) {
+        let existing = (try? context.fetchCount(FetchDescriptor<WorkingCorpus>(
+            predicate: #Predicate { $0.name == name }))) ?? 0
+        guard existing == 0 else { return }
+        let corpus = WorkingCorpus(name: name,
+                                   documentKeys: keys,
+                                   sourceDescription: "UI test seed",
+                                   indexedVolumeCountAtCapture: 1,
+                                   wasTruncatedAtCapture: false)
+        context.insert(corpus)
+        try? context.save()
+        print("[UITestCorpusSeeder] Seeded working corpus \"\(name)\"")
+    }
+}
+
+/// Imports a colleague's collection file for UI tests (L69), through Import Collection…'s own path, so a suite can read
+/// what a document's settings say of a headnote the reader did not write.
+///
+/// ## The file
+/// ``collectionName``, as a colleague's device writes it: an author line of its own, ``fileAuthorLine``, and three
+/// documents of the fixture volume, each with its headnote on and the headnote in the file as its text (L58). `d1`'s is
+/// ``colleagueName``'s, `d2`'s is Apple Intelligence's draft edited by them, and `d3`'s names nobody (an empty name, as
+/// a file whose sender had no author line writes it). The import stamps each draft with the file's name for it, so the
+/// three are the shapes an import leaves, made by the import itself and not written into the store by hand.
+///
+/// ## Contract — the other seeders' own
+/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_COLLEAGUE_FILE` is `1`. It runs once the search pipeline is built,
+/// beside ``UITestResearchSeeder``, because an import indexes the notes it brings, through the pipeline, after it saves
+/// (`ImportedNoteIndexTests.everyImportPathIndexes` holds every import path to that). The file brings none. Under
+/// `FRUS_UI_TEST_MODE` the store is in memory, so every launch imports it once; the lookup by name only stops a second
+/// import within one process.
+///
+/// Version history:
+///   1.0 — L69: initial implementation
+enum UITestColleagueCollectionSeeder {
+
+    /// The launch-environment key a UI test sets to request the import.
+    static let environmentKey = "FRUS_UI_TEST_SEED_COLLEAGUE_FILE"
+
+    /// The imported collection's name, which its row in the Collections list shows.
+    static let collectionName = "UI Test Colleague Collection"
+
+    /// The colleague's name, which the file gives `d1`'s and `d2`'s headnotes.
+    static let colleagueName = "Jane Doe"
+
+    /// The file's author line, which the imported collection takes. It names someone other than the headnotes' writer,
+    /// as a file does whose sender wrote their headnotes under one author line and later changed it.
+    static let fileAuthorLine = "Prepared for HIST 310"
+
+    /// The fixture volume the three documents are in (`UITestVolumeSeeder`'s).
+    static let volumeId = "frus1961-63v06"
+
+    /// The colleague's file, as their device writes it (L58's keys, format version 2, read by version 1).
+    static func colleagueFile() -> FRUSCollectionFile {
+        func document(_ documentId: String, _ text: String, authorship: SummaryAuthorship,
+                      writerName: String?) -> FRUSCollectionFile.Entry {
+            FRUSCollectionFile.Entry(
+                kind: CollectionEntryKind.document.rawValue, documentId: documentId, volumeId: volumeId,
+                includeHeadnote: true,
+                headnote: FRUSCollectionFile.Headnote(text: text, format: FRUSCollectionFile.Headnote.generalFormat,
+                                                      authorship: authorship.rawValue, writerName: writerName))
+        }
+        return FRUSCollectionFile(
+            format: NativeCollectionSerializer.formatIdentifier, formatVersion: 2, minimumReaderVersion: 1,
+            name: collectionName, authorLine: fileAuthorLine,
+            composition: FRUSCollectionFile.Composition(
+                defaultBodyDepth: CollectionBodyDepth.full.rawValue, footnoteStyle: "all", tocStyle: "citation",
+                applyHighlights: false, includeNotes: false, includeWordCloud: false),
+            entries: [
+                document("d1", "The colleague's own headnote on the first document.", authorship: .userWritten,
+                         writerName: colleagueName),
+                document("d2", "Apple Intelligence's draft, as the colleague edited it.", authorship: .aiEdited,
+                         writerName: colleagueName),
+                document("d3", "A headnote whose file names no writer.", authorship: .userWritten,
+                         writerName: CollectionHeadnoteWriter.unnamed),
+            ])
+    }
+
+    /// Imports the colleague's file if requested, once per store: written to a temporary file and read back by
+    /// `NativeCollectionSerializer.importCollection(from:into:)`, then saved and its notes indexed, as every import
+    /// path does.
+    @MainActor
+    static func importIfRequested(context: ModelContext, pipeline: IndexingPipeline) async {
+        guard ProcessInfo.processInfo.environment[environmentKey] == "1" else { return }
+        let name = collectionName
+        let existing = (try? context.fetchCount(FetchDescriptor<Collection>(
+            predicate: #Predicate { $0.name == name }))) ?? 0
+        guard existing == 0 else { return }
+        do {
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("UI Test Colleague.\(NativeCollectionSerializer.fileExtension)")
+            try NativeCollectionSerializer.encode(colleagueFile()).write(to: url, options: .atomic)
+            let imported = try NativeCollectionSerializer.importCollection(from: url, into: context)
+            try context.save()
+            await NativeCollectionSerializer.indexImportedNotes(of: imported, in: context, pipeline: pipeline)
+            try? FileManager.default.removeItem(at: url)
+            print("[UITestColleagueCollectionSeeder] Imported \"\(collectionName)\", "
+                  + "\(imported.documentEntries?.count ?? 0) documents")
+        } catch {
+            print("[UITestColleagueCollectionSeeder] The import failed: \(error)")
+        }
     }
 }
 #endif

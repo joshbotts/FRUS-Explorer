@@ -34,6 +34,7 @@ import Foundation
 ///   1.2 — #1915 (L23): `webEditionVersion7`, version 7 as FRUS Explorer Light writes it, with its key
 ///   1.3 — L43: version 8, and version 7 among the earlier versions
 ///   1.4 — L48: version 8's collection with its page's two choices, which L48 adds to version 8
+///   1.5 — L47: version 8's saved template (`collectionTemplates`), which L47 adds to version 8
 enum ResearchDataFixtures {
 
     /// The fixtures' ids: `id(1)` is the project, 2 the tag, 3 the note, 4 the highlight, 5 the
@@ -1712,6 +1713,21 @@ enum ResearchDataFixtures {
       "isEditorialNote" : true,
       "parsedIsEditorialNote" : false,
       "volumeId" : "frus1969-76v01"
+    }
+  ],
+  "collectionTemplates" : [
+    {
+      "applyHighlights" : false,
+      "bodyDepth" : "full",
+      "createdAt" : "2026-11-28T09:00:00Z",
+      "id" : "10000000-0000-4000-8000-00000000001d",
+      "includeFootnotes" : true,
+      "includeHeadnotes" : false,
+      "includeNotes" : true,
+      "includeSourceNote" : true,
+      "lastModified" : "2026-11-28T09:30:00Z",
+      "name" : "Course reader",
+      "opening" : "volumeHeading"
     }
   ],
   "collections" : [

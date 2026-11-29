@@ -334,8 +334,14 @@ public enum WorkingCorpusProvenance {
 /// `CrossReferenceGraphCapture`) and writes it through the app's one helper, which says what the save
 /// holds before it and what it did after it. Chronology's save of a range (L56) is the second screen.
 ///
+/// A corpus made from others (L66, `WorkingCorpusDerivation`) records what its sources say of their own truncation
+/// (``truncationAtCapture``), where a screen's capture records whether the budget cut it.
+///
 /// Version history:
 ///   1.0 — 2026-11-27 (#1990, L42): initial implementation, for the cross-reference graph's save
+///   1.1 — 2026-11-29 (L66): ``truncationAtCapture``, which a corpus made from others takes from its sources
+///          (``init(name:keys:sourceDescription:truncation:)``), and the two fields the record is written with
+///          (``recordedWasTruncated``, ``recordedTotalMatchCount``); a screen's capture records what it recorded before
 public struct WorkingCorpusCapture: Equatable, Sendable {
 
     /// The name the corpus is saved under (``name(subject:stamp:)``).
@@ -347,8 +353,12 @@ public struct WorkingCorpusCapture: Equatable, Sendable {
     public let total: Int
     /// Where the set came from, for the corpus lists and the exports.
     public let sourceDescription: String
+    /// What the record's two truncation fields say of the set: cut short where the budget cut it, and otherwise
+    /// whole for a screen's capture, or what the sources say of themselves for a corpus made from others (L66).
+    public let truncationAtCapture: CorpusCaptureTruncation
 
-    /// A capture of `keys`, each once and in their order, cut at the record's budget.
+    /// A capture of `keys`, each once and in their order, cut at the record's budget: recorded as cut short, with
+    /// its whole count, where the budget cut it, and as whole where it did not.
     ///
     /// - Parameters:
     ///   - name: The name it is saved under.
@@ -356,16 +366,51 @@ public struct WorkingCorpusCapture: Equatable, Sendable {
     ///     them; a key given twice counts once.
     ///   - sourceDescription: Where the set came from.
     public init(name: String, keys: [String], sourceDescription: String) {
+        self.init(name: name, keys: keys, sourceDescription: sourceDescription, truncation: .complete)
+    }
+
+    /// A capture of `keys` whose truncation its sources decide (L66): a corpus made from others records what they say
+    /// of themselves (`WorkingCorpusDerivation.truncation(of:)`). A cut at the record's budget is recorded over it, as
+    /// cut short with the whole count.
+    ///
+    /// - Parameters:
+    ///   - name: The name it is saved under.
+    ///   - keys: Every document it holds, each once and in the order the budget keeps them.
+    ///   - sourceDescription: Where the set came from.
+    ///   - truncation: What the record says of the set where the budget keeps all of it.
+    public init(name: String, keys: [String], sourceDescription: String, truncation: CorpusCaptureTruncation) {
         var seen = Set<String>()
         let unique = keys.filter { seen.insert($0).inserted }
         self.name = name
         self.documentKeys = Array(unique.prefix(SemanticMapPicking.corpusCaptureLimit))
         self.total = unique.count
         self.sourceDescription = sourceDescription
+        self.truncationAtCapture = unique.count > SemanticMapPicking.corpusCaptureLimit
+            ? .truncated(total: unique.count) : truncation
     }
 
     /// Whether the record keeps fewer documents than the capture held.
     public var isTruncated: Bool { total > documentKeys.count }
+
+    /// The record's `wasTruncatedAtCapture`: `nil` where the set's completeness is not recorded, the inverse of
+    /// `CorpusCaptureTruncation.init(wasTruncated:totalMatchCount:)`.
+    public var recordedWasTruncated: Bool? {
+        switch truncationAtCapture {
+        case .truncated: return true
+        case .complete: return false
+        case .unrecorded: return nil
+        }
+    }
+
+    /// The record's `totalMatchCountAtCapture`: the whole count where it is known, which for a set recorded as whole
+    /// is ``total``.
+    public var recordedTotalMatchCount: Int? {
+        switch truncationAtCapture {
+        case .truncated(let total): return total
+        case .complete: return total
+        case .unrecorded: return nil
+        }
+    }
 
     /// The name a capture is saved under: what it is, and when, in the semantic map's form
     /// (`SemanticMapCapture.corpusName(regionNames:stamp:)`). The app looks a corpus up by its name, and

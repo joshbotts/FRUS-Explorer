@@ -3075,11 +3075,15 @@ struct AbbreviationsTermsTests {
                 == .page(terms: [:], persons: ["p_BMG1": "person-frus1961-63v11-p-BMG1"]))
     }
 
+    // L68: since a page's reference leads where the page gives it an address (decision 248's candidate), the reference
+    // here has one, `#doc-v-d2`; until L68 every live reference was the reader's link, and this test passed the page none.
+    // A reference the page gives no address is its words, and a card holding it gives way to nothing.
     @Test("The page's rules for a link it writes as text: a reference inside still links, and an item of it holds no link alone")
     func linksTheyHold() async throws {
         let reference = FRUSRenderNode.crossRefLink(target: "d2", volumeId: nil, broken: nil, citing: nil,
                                                     children: [.plainText("Document 2")])
-        let page = FRUSRenderNodeHTMLSerializer.ReferenceLinks.page(terms: ["t_A1": "term-v-t-A1"], persons: [:])
+        let page = FRUSRenderNodeHTMLSerializer.ReferenceLinks.page(terms: ["t_A1": "term-v-t-A1"], persons: [:],
+                                                                    references: ["d2": "#doc-v-d2"])
         // A name the page has no row for is its text, the reference inside it a link; the reader's card is a link.
         let bare = FRUSRenderNode.persNameLink(ref: "p_X1", children: [.plainText("Kennan")], person: nil)
         #expect(FRUSRenderNodeHTMLSerializer.givesWayToInnerLink(bare, links: page))
@@ -3091,6 +3095,10 @@ struct AbbreviationsTermsTests {
         #expect(FRUSRenderNodeHTMLSerializer.givesWayToInnerLink(term, links: page))
         let plain = FRUSRenderNode.glossLink(ref: "t_A1", children: [.plainText("A")], entry: nil)
         #expect(!FRUSRenderNodeHTMLSerializer.givesWayToInnerLink(plain, links: page))
+        // L68: with no address, the reference is its words, and the term a card around them.
+        let noAddress = FRUSRenderNodeHTMLSerializer.ReferenceLinks.page(terms: ["t_A1": "term-v-t-A1"], persons: [:])
+        #expect(FRUSRenderNodeHTMLSerializer.givesWayToInnerLink(reference, links: noAddress))
+        #expect(!FRUSRenderNodeHTMLSerializer.givesWayToInnerLink(term, links: noAddress))
         // A list item of an untagged name alone holds a link in the reader and none on the page.
         let item = ListItemEntry(lead: [], children: [.persNameLink(ref: nil, children: [.plainText("Kennan")], person: nil)])
         #expect(FRUSRenderNodeHTMLSerializer.holdsLinksAlone(item))
@@ -4076,4 +4084,489 @@ struct ThreeBlocksBlockSource: CollectionGeneratedBlockDataSource {
     func personMentions(for documents: [(volumeId: String, documentId: String)]) async
         -> [CollectionGeneratedBlocks.PersonMention] { [] }
     func tagRecords() async -> [CollectionGeneratedBlocks.TagRecord] { [] }
+}
+
+// MARK: - L68: a cross-reference in an export, its fixtures
+
+/// L68's fixtures (decision 248's candidate, which the owner took on 2026-11-29): four of `frus1961-63v06`'s letters and
+/// three of `frus1946v06`'s telegrams, their TEI trimmed to the heading, the dateline and the paragraphs whose notes hold a
+/// reference (source notes left out), with the rows a full index at version 76 stores for those references (read
+/// 2026-11-29 from a v76 index of the 533 printed volumes).
+///
+/// - `frus1961-63v06` d15's note 1 cites Document 7 (`#d7`), and its note 2 volume V, a whole volume (`frus1961-63v05`).
+/// - d16's note 1 cites volume V too; its note 2 is the one d21's note 2 cites.
+/// - d21's note 1 cites volume V; its note 2 footnote 2 of Document 16 (`#d16fn2`); its note 7 vol. XIV, p. 387
+///   (`frus1961-63v14#pg_387`), which the index settled to d137, the one document that begins there (`one`).
+/// - `frus1946v06` d470's note 34 cites p. 676 (`#pg_676`), which the index settled to d463, the one document that
+///   begins there (`one`).
+/// - d669's note 65, "Ante, p. 931.", names neither of the two documents that begin on p. 931, d659 and d660: the index
+///   stored the first, d659 (`first`), its pick and not the editors' citation (decision 190).
+enum CrossReferenceLinkFixtures {
+
+    /// `frus1961-63v06` d7, trimmed to its heading, its dateline and one paragraph.
+    static let d7 = """
+    <div n="7" subtype="historical-document" type="document" xml:id="d7">
+      <head>7. Letter From President <persName corresp="#p_KJF2" type="from">Kennedy</persName> to Chairman <persName corresp="#p_KNS2" type="to">Khrushchev</persName></head>
+      <opener><dateline rendition="#right"><placeName>Washington</placeName>, <date calendar="gregorian" type="conversation-or-meeting-date" when="1961-02-22">February 22, 1961</date>.</dateline></opener>
+      <p>I hope it will be possible, before too long, for us to meet personally for an informal exchange of views in regard to some of these matters.</p>
+    </div>
+    """
+
+    /// `frus1961-63v06` d15, trimmed to its heading, its dateline and the paragraph that holds notes 1 and 2, one
+    /// sentence between them left out.
+    static let d15 = """
+    <div n="15" subtype="historical-document" type="document" xml:id="d15">
+      <head>15. Telegram From the <gloss type="from">Department of State</gloss> to Secretary of State <persName corresp="#p_RD3" type="to">Rusk</persName> at Geneva</head>
+      <opener><dateline rendition="#right"><placeName>Washington</placeName>, <date calendar="gregorian" when="1961-05-16T13:33:00-04:00">May 16, 1961, 1:33 p.m.</date></dateline></opener>
+      <p>I would like, although with a certain delay, to thank you for the message which was delivered to me by Ambassador <persName corresp="#p_TLET1">Thompson</persName> in Novosibirsk on March 9.<note n="1" xml:id="d15fn1">See <ref target="#d7">Document 7</ref>.</note> We share the considerations, which you expressed in the course of your recent conversation with the Minister of Foreign Affairs of the <gloss target="#t_USSR1">USSR</gloss>, <persName corresp="#p_GAA1">A.A. Gromyko</persName>,<note n="2" xml:id="d15fn2">See the March 27 memorandum of conversation in <ref target="frus1961-63v05">volume V</ref>.</note> concerning the necessity of avoiding dangerous complications, creating a threat to peace, and to assure peaceful co-existence and the peaceful development of our countries.</p>
+    </div>
+    """
+
+    /// `frus1961-63v06` d16, whole but for its source note.
+    static let d16 = """
+    <div n="16" subtype="historical-document" type="document" xml:id="d16">
+      <head>16. Letter From President <persName corresp="#p_KJF2" type="from">Kennedy</persName> to Chairman <persName corresp="#p_KNS2" type="to">Khrushchev</persName></head>
+      <opener><dateline rendition="#right"><placeName>Washington</placeName>, <date calendar="gregorian" when="1961-06-10">June 10, 1961</date>.</dateline></opener>
+      <p><hi rend="smallcaps">Dear Mr. Chairman</hi>: Many thanks for your kindness in presenting me with a case of beverages during our recent meeting in Vienna.<note n="1" xml:id="d16fn1">Regarding these meetings June 3-4, see <ref target="frus1961-63v05">volume V</ref>.</note> I would also like to express my appreciation to the Soviet Government for the gold cigar chest, caviar and records. For these courtesies I am very grateful.</p>
+      <p>Sincerely,</p>
+      <closer><signed><persName corresp="#p_KJF2"><hi rend="strong">John F. Kennedy</hi></persName></signed><note n="2" xml:id="d16fn2">Printed from a copy that indicates the original was signed by President <persName corresp="#p_KRF1">Kennedy</persName>.</note></closer>
+    </div>
+    """
+
+    /// `frus1961-63v06` d21, trimmed to its heading, its dateline and the three paragraphs that hold notes 1, 2 and 7.
+    static let d21 = """
+    <div n="21" subtype="historical-document" type="document" xml:id="d21">
+      <head>21. Letter From Chairman <persName corresp="#p_KNS2" type="from">Khrushchev</persName> to President <persName corresp="#p_KJF2" type="to">Kennedy</persName></head>
+      <opener><dateline rendition="#right"><placeName>Moscow</placeName>, <date calendar="gregorian" when="1961-09-29">September 29, 1961</date>.</dateline></opener>
+      <p>I listened with great interest to the account which our journalists Adjubei and Kharlamov gave of the meeting they had with you in Washington.<note n="1" xml:id="d21fn1">See <persName corresp="#p_SPEG1">Pierre Salinger</persName>’s June 26 memorandum of conversation in <ref target="frus1961-63v05">volume V</ref>.</note> They gave me many interesting details and I questioned them most thoroughly.</p>
+      <p>My thoughts have more than once returned to our meetings in Vienna.<note n="2" xml:id="d21fn2">See <ref target="#d16fn2">footnote 2, Document 16</ref>.</note> I remember you emphasized that you did not want to proceed towards war and favoured living in peace with our country while competing in the peaceful domain.</p>
+      <p>Your wish, Mr. President, that perhaps our Ambassadors in Belgrade should be entrusted with an informal exchange of views, was communicated to me.<note n="7" xml:id="d21fn7">Regarding the discussions in Belgrade between Ambassadors Kennan and Yepishev, see <ref target="frus1961-63v14#pg_387">vol. XIV, p. 387</ref>.</note> In fact such meetings have already started.</p>
+    </div>
+    """
+
+    /// `frus1946v06` d470, trimmed to its source line, heading, opener and the paragraph that holds note 34.
+    static let d470 = """
+    <div n="470" subtype="historical-document" type="document" xml:id="d470">
+      <note rend="inline" type="source">811.20200(D)/2–546: Telegram</note>
+      <head><hi rend="italic">The Chargé in the Soviet Union</hi> (<persName type="from"><hi rend="italic">Kennan</hi></persName>) <hi rend="italic">to the <gloss type="to">Secretary of State</gloss></hi></head>
+      <opener><seg rendition="#left"><hi rend="smallcaps">confidential</hi></seg><dateline rendition="#right"><placeName><hi rend="smallcaps">Moscow</hi></placeName>, <date calendar="gregorian" when="1946-02-05T19:00:00+03:00">February 5, 1946—7 p.m.</date><lb/>[Received February 5—4:56 p.m.]</dateline></opener>
+      <p>We are inclined to agree with this estimate and would add that for reasons of domestic prestige Govt would hesitate to admit concern over effects of moderate and reasonable American broadcasts. (See also paragraphs 8 and 10 of Embassy’s 120[<hi rend="italic">187</hi>], Jan 20),<note n="34" xml:id="d470fn4">See the seventh and ninth paragraph of this telegram as printed, <ref target="#pg_676">p. 676</ref>.</note></p>
+    </div>
+    """
+
+    /// `frus1946v06` d669, trimmed to its source line, heading, opener and the sentence that holds note 65.
+    static let d669 = """
+    <div n="669" subtype="historical-document" type="document" xml:id="d669">
+      <note rend="inline" type="source">740.00119 Council/9–446: Telegram</note>
+      <head><hi rend="italic">The <gloss type="from">Acting Secretary of State</gloss> to the <gloss type="to">Secretary of State</gloss>, at Paris</hi></head>
+      <opener><seg rendition="#left"><hi rend="smallcaps">top secret</hi><lb/><hi rend="smallcaps">us urgent</hi></seg><dateline rendition="#right"><placeName><hi rend="smallcaps">Washington</hi></placeName>, <date calendar="gregorian" when="1946-09-04T18:00:00-04:00">September 4, 1946—6 p.m.</date></dateline></opener>
+      <p>I then reviewed the reasons against such action (<gloss target="#t_Secdel1">Secdel</gloss> 783, Aug 29<note n="65" xml:id="d669fn65"><hi rend="italic">Ante</hi>, <ref target="#pg_931">p. 931</ref>.</note>) to which view I still adhere.</p>
+    </div>
+    """
+
+    /// The documents the fixture source parses, keyed `"volumeId/documentId"`. `frus1946v06` d463 has no TEI here: the
+    /// collection holds it without its text, as a document whose volume a preview has not downloaded.
+    static let documents: [String: String] = [
+        "frus1961-63v06/d7": d7, "frus1961-63v06/d15": d15, "frus1961-63v06/d16": d16, "frus1961-63v06/d21": d21,
+        "frus1946v06/d470": d470, "frus1946v06/d669": d669,
+    ]
+
+    /// The four letters, in the volume's order.
+    static let letters: [(volumeId: String, documentId: String)] = [
+        ("frus1961-63v06", "d7"), ("frus1961-63v06", "d15"), ("frus1961-63v06", "d16"), ("frus1961-63v06", "d21"),
+    ]
+
+    /// The rows the index stores for the fixtures' references, as SQL: `(source volume, source document, target volume
+    /// or NULL, target document, context, cited page or NULL, page resolution or NULL)`.
+    static let rows: [(String, String, String?, String, String, String?, String?)] = [
+        ("frus1961-63v06", "d15", nil, "d7", "See Document 7.", nil, nil),
+        ("frus1961-63v06", "d15", "frus1961-63v05", "", "See the March 27 memorandum of conversation in volume V.", nil, nil),
+        ("frus1961-63v06", "d16", "frus1961-63v05", "", "Regarding these meetings June 3-4, see volume V.", nil, nil),
+        ("frus1961-63v06", "d21", "frus1961-63v05", "",
+         "See Pierre Salinger’s June 26 memorandum of conversation in volume V.", nil, nil),
+        ("frus1961-63v06", "d21", nil, "d16", "See footnote 2, Document 16.", nil, nil),
+        ("frus1961-63v06", "d21", "frus1961-63v14", "d137",
+         "Regarding the discussions in Belgrade between Ambassadors Kennan and Yepishev, see vol. XIV, p. 387.",
+         "pg_387", "one"),
+        ("frus1946v06", "d470", nil, "d463", "See the seventh and ninth paragraph of this telegram as printed, p. 676.",
+         "pg_676", "one"),
+        ("frus1946v06", "d669", nil, "d659", "Ante, p. 931.", "pg_931", "first"),
+    ]
+
+    /// A store over a fresh index in `directory`, its tables made by the kit's pipeline, holding ``rows``.
+    @MainActor
+    static func store(in directory: URL) throws -> CrossReferenceStore {
+        let dbURL = directory.appendingPathComponent("links.sqlite")
+        let volumes = directory.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        let fts5 = try FTS5Store(databaseURL: dbURL)
+        _ = try IndexingPipeline(fts5Store: fts5, databaseURL: dbURL, volumesDirectory: volumes, concurrencyLimit: 1)
+        var db: OpaquePointer?
+        try #require(sqlite3_open_v2(dbURL.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK)
+        defer { sqlite3_close_v2(db) }
+        func quoted(_ value: String?) -> String {
+            value.map { "'\($0.replacingOccurrences(of: "'", with: "''"))'" } ?? "NULL"
+        }
+        for (sourceVolume, source, targetVolume, target, context, page, resolution) in rows {
+            let sql = """
+                INSERT INTO cross_references (source_volume_id, source_document_id, target_volume_id, target_document_id,
+                                              is_broken, reference_type, context, cited_page_id, page_resolution)
+                VALUES (\(quoted(sourceVolume)), \(quoted(source)), \(quoted(targetVolume)), \(quoted(target)), 0,
+                        'footnote', \(quoted(context)), \(quoted(page)), \(quoted(resolution)))
+                """
+            try #require(sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK, "fixture: \(String(cString: sqlite3_errmsg(db)))")
+        }
+        return try CrossReferenceStore(databaseURL: dbURL, volumes: try crossReferenceTestCatalogue())
+    }
+
+    /// Runs `body` with a source over the fixtures and their index in a fresh temporary directory, removed afterwards.
+    @MainActor
+    static func withSource<T>(_ body: @MainActor (CrossReferenceLinkFixtureSource) async throws -> T) async throws -> T {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSCrossReferenceLinks-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        return try await body(try CrossReferenceLinkFixtureSource(store: try store(in: dir)))
+    }
+
+    /// A static collection of `documents`, at full depth with every note, as an export prints it.
+    @MainActor
+    static func collection(_ documents: [(volumeId: String, documentId: String)]) -> CollectionExport {
+        DocumentsCitedGapTests.collection(documents)
+    }
+
+    /// `collection` resolved through `source` for an export, its documents' text drawn as the preview draws it.
+    @MainActor
+    static func items(_ collection: CollectionExport, source: CrossReferenceLinkFixtureSource) async throws
+        -> [CollectionExportItem] {
+        try await DocumentsCitedGapTests.items(collection, source: source)
+    }
+
+    /// Each cross-reference link of `html`, as its text with its tags left out and its address, in the page's order.
+    static func links(in html: String) -> [(text: String, href: String)] {
+        html.matches(of: /<a class="cross-ref" href="([^"]*)"[^>]*>(.*?)<\/a>/).map {
+            (String($0.output.2).replacing(/<[^>]+>/, with: ""), String($0.output.1).replacingOccurrences(of: "&amp;", with: "&"))
+        }
+    }
+
+    /// The XML of the Word package's part named `name`, from its `<?xml` to the close of `root`, or `nil` where the
+    /// package holds no such part. The package is written stored, so each part's bytes follow its name in the archive.
+    static func part(_ name: String, root: String, in package: String) -> String? {
+        guard let entry = package.range(of: name + "<?xml"),
+              let end = package.range(of: "</\(root)>", range: entry.upperBound..<package.endIndex) else { return nil }
+        return String(package[package.index(entry.lowerBound, offsetBy: name.count)..<end.upperBound])
+    }
+
+    /// Each `<w:hyperlink>` of `xml`: its attributes, and the words of the runs inside it.
+    static func hyperlinks(in xml: String) -> [(attributes: String, text: String)] {
+        xml.matches(of: /<w:hyperlink ([^>]*)>(.*?)<\/w:hyperlink>/).map { match in
+            let words = String(match.output.2).matches(of: /<w:t(?: [^>]*)?>([^<]*)<\/w:t>/).map { String($0.output.1) }
+            return (String(match.output.1), words.joined())
+        }
+    }
+
+    /// The `Target` of the relationship `id` in the relationships part `rels`.
+    static func target(of id: String, in rels: String) -> String? {
+        rels.matches(of: /<Relationship Id="([^"]*)"[^>]* Target="([^"]*)"/)
+            .first { String($0.output.1) == id }.map { String($0.output.2).replacingOccurrences(of: "&amp;", with: "&") }
+    }
+}
+
+/// A data source for L68's suites: the catalogue's entries for the fixtures' volumes, each fixture document parsed as the
+/// reader parses it, and the fixtures' index as the cross-reference store, whose references the assembly reads as the
+/// app's data source does (`citedReferences(for:)`).
+@MainActor
+final class CrossReferenceLinkFixtureSource: CollectionContentDataSource {
+    let manifestEntries: [VolumeManifestEntry]
+    var indexingPipeline: IndexingPipeline? { nil }
+    var personMentionStore: PersonMentionStore? { nil }
+    var archivalIndexes: ArchivalIndexes { ArchivalIndexes() }
+    /// The store the references are read from.
+    let store: CrossReferenceStore
+    /// The documents parsed, keyed `"volumeId/documentId"`.
+    let documents: [String: String]
+
+    init(store: CrossReferenceStore, documents: [String: String] = CrossReferenceLinkFixtures.documents) throws {
+        manifestEntries = try testManifestEntries().filter {
+            ["frus1961-63v06", "frus1946v06", "frus1961-63v05", "frus1961-63v14"].contains($0.volumeId)
+        }
+        self.store = store
+        self.documents = documents
+    }
+
+    func documentAST(volumeId: String, documentId: String) async -> FRUSDocumentAST? {
+        guard let xml = documents["\(volumeId)/\(documentId)"] else { return nil }
+        return try? await ListShapeFixtures.ast(xml)
+    }
+
+    func crossReferenceTargets(volumeId: String, documentId: String) async -> [(volumeId: String, documentId: String)]? {
+        let edges = (try? await store.outboundEdges(forDocumentId: documentId, volumeId: volumeId)) ?? []
+        return edges.map { (volumeId: $0.targetVolumeId, documentId: $0.targetDocumentId) }
+    }
+
+    func citedReferences(for documents: [(volumeId: String, documentId: String)]) async -> [CitedReference]? {
+        (try? await store.citedReferences(forDocuments: documents)) ?? []
+    }
+
+    func highlights(volumeId: String, documentId: String) -> [DocumentHighlightExport] { [] }
+    func summary(id: UUID) -> GeneratedSummaryExport? { nil }
+    func headnoteSummaries(volumeId: String, documentId: String) -> [GeneratedSummaryExport] { [] }
+    func summary(volumeId: String, documentId: String, promptId: UUID) -> GeneratedSummaryExport? { nil }
+    func zoteroTags(volumeId: String, documentId: String) -> [String] { [] }
+    func userTags() -> [UserTagExport] { [] }
+    func tagAssignments() -> [DocumentTagAssignmentExport] { [] }
+    func smartDocumentRefs() async throws -> [SmartCollectionDocumentRef] { [] }
+    func prepareVolumesForExport(_ volumeIds: Set<String>) async {}
+    func fetchAbsentFigureImages(_ images: [FigureImageName]) async {}
+    func generateSummaries(for documents: [CollectionExportDocument], promptId: UUID,
+                           bodyTexts: [String: String]) async throws -> [String: GeneratedSummaryExport] { [:] }
+}
+
+// MARK: - L68: a cross-reference in an export
+
+/// L68 (decision 248's candidate, which the owner took on 2026-11-29): where a cross-reference in a collection's export
+/// leads (`CollectionCrossReferences`): each kind of target the grammar reads, a document entered twice, one the
+/// collection does not hold, a note it prints or does not, a page the index settled or left open, and a reference that
+/// names nothing; the web page's links as the serializer writes them, with the rules for a reference the page writes as
+/// its words; and Word's hyperlinks, its notes' bookmarks and the notes' relationships. The PDF, which the app draws, is
+/// `CrossReferenceLinkPDFTests` (`CollectionTests.swift`); the three formats over the index's own rows are
+/// `CrossReferenceLinkGapTests`.
+///
+/// Version history:
+///   1.0 — L68: initial implementation
+@Suite("L68: a cross-reference in an export leads to its document's place, or to history.state.gov")
+@MainActor
+struct CrossReferenceLinkTests {
+
+    typealias F = CrossReferenceLinkFixtures
+    typealias Page = CollectionCrossReferences.Page
+
+    /// The start of every address on history.state.gov.
+    static let hsg = "https://history.state.gov/historicaldocuments/"
+
+    /// The destination of a page on history.state.gov at `path`.
+    static func web(_ path: String) -> CollectionCrossReferences.Destination {
+        .web(URL(string: hsg + path)!)
+    }
+
+    /// A document of `volumeId` for a plan, its text `xml` parsed as the reader parses it where given.
+    static func document(_ documentId: String, _ xml: String? = nil, volumeId: String = "frus1961-63v06",
+                         settledPages: [Page: String] = [:]) async throws -> CollectionExportDocument {
+        var model: FRUSDocumentRenderModel?
+        if let xml { model = try await ListShapeFixtures.renderModel(xml, converter: ASTToRenderNodeConverter(volumeId: volumeId)) }
+        return CollectionExportDocument(documentId: documentId, volumeId: volumeId, sortOrder: 0,
+                                        title: "\(volumeId) — \(documentId)", bodyText: "", renderModel: model,
+                                        settledPages: settledPages)
+    }
+
+    /// `xml` parsed as the reader parses it, its reference to `deadTarget` marked broken as the corpus validation marks
+    /// one. Off the main actor, so the converter's lookup belongs to no actor when it is handed to the parse.
+    nonisolated static func model(_ xml: String, deadTarget: String) async throws -> FRUSDocumentRenderModel {
+        let dead = BrokenRefInfo(target: deadTarget, reason: "no such document", resolvedVolume: nil, resolvedAnchor: nil)
+        return try await ListShapeFixtures.renderModel(xml, converter: ASTToRenderNodeConverter(
+            volumeId: "v", brokenRefLookup: { $0 == deadTarget ? dead : nil }))
+    }
+
+    /// The plan of `documents`, in order, with every note printed or none.
+    static func plan(_ documents: [CollectionExportDocument], footnotes: Bool = true) -> CollectionExportPlan {
+        var options = CollectionExportOptions()
+        options.includeFootnotes = footnotes
+        return CollectionExportPlan(items: documents.map { .document($0) }, options: options)
+    }
+
+    @Test("Each kind of target leads where the owner's rule says")
+    func eachKind() async throws {
+        let d21 = try await Self.document("d21", F.d21,
+                                          settledPages: [Page(volumeId: "frus1961-63v14", pageId: "pg_387"): "d137"])
+        let references = CollectionCrossReferences(plan: Self.plan([
+            try await Self.document("d7", F.d7), try await Self.document("d16", F.d16), d21, try await Self.document("d7", F.d7),
+        ]))
+        func at(_ target: String) -> CollectionCrossReferences.Destination? {
+            references.destination(of: target, inDocumentOf: "frus1961-63v06", "d21")
+        }
+        // A document the collection holds: its first entry, never the second.
+        #expect(at("#d7") == .document(number: 1))
+        // A note it prints, at its document's place; a note it does not hold leads to the document.
+        #expect(at("#d16fn2") == .note(number: 2, key: "x-d16fn2"))
+        #expect(at("#d16fn9") == .document(number: 2))
+        // A document it does not hold, and a note of one: the document's page on history.state.gov.
+        #expect(at("#d99") == Self.web("frus1961-63v06/d99"))
+        #expect(at("#d99fn1") == Self.web("frus1961-63v06/d99"))
+        #expect(at("frus1961-63v05#d28") == Self.web("frus1961-63v05/d28"))
+        #expect(at("#ch1") == Self.web("frus1961-63v06/ch1"))
+        // A page the index settled to one document leads to it; a page it did not, to the page.
+        #expect(at("frus1961-63v14#pg_387") == Self.web("frus1961-63v14/d137"))
+        #expect(at("frus1961-63v14#pg_388") == Self.web("frus1961-63v14/pg_388"))
+        #expect(at("#pg_19") == Self.web("frus1961-63v06/pg_19"))
+        #expect(at("#pg_III") == Self.web("frus1961-63v06/pg_III"))
+        // A whole volume, and an outside address.
+        #expect(at("frus1961-63v05") == Self.web("frus1961-63v05"))
+        #expect(at("https://www.jfklibrary.org/") == .web(URL(string: "https://www.jfklibrary.org/")!))
+        #expect(at("mailto:history@state.gov") == .web(URL(string: "mailto:history@state.gov")!))
+        // Nothing navigable: a note of the same document by its bare id, a page anchor the grammar does not read,
+        // nothing, and an index entry the document does not print.
+        #expect(at("#fn1") == nil && at("#pg_313a") == nil && at("") == nil && at("#in2") == nil)
+        // The one note a reference on the page leads to.
+        #expect(references.notesLinked == [CollectionCrossReferences.Note(number: 2, key: "x-d16fn2")])
+    }
+
+    @Test("A note the export does not print leads to its document")
+    func notesOff() async throws {
+        let references = CollectionCrossReferences(plan: Self.plan([
+            try await Self.document("d16", F.d16), try await Self.document("d21", F.d21),
+        ], footnotes: false))
+        #expect(references.destination(of: "#d16fn2", inDocumentOf: "frus1961-63v06", "d21") == .document(number: 1))
+        #expect(references.notesLinked.isEmpty)
+    }
+
+    @Test("An index's See reference leads to its entry where the citing document prints it")
+    func indexEntry() async throws {
+        let index = """
+            <div type="document" xml:id="index"><list><item xml:id="in1">Berlin, 12. <ref target="#in2">See Germany</ref>.</item><item xml:id="in2">Germany, 4.</item></list></div>
+            """
+        let references = CollectionCrossReferences(plan: Self.plan([try await Self.document("index", index),
+                                                                    try await Self.document("d7", F.d7)]))
+        #expect(references.destination(of: "#in2", inDocumentOf: "frus1961-63v06", "index") == .indexEntry(id: "in2"))
+        #expect(references.destination(of: "#in2", inDocumentOf: "frus1961-63v06", "d7") == nil)
+    }
+
+    @Test("A page settles to a document only where every row the index stores for it settled the same one")
+    func settledPages() {
+        func row(_ target: String, page: String?, _ resolution: PageSpanResolver.PageResolution?) -> CitedReference {
+            CitedReference(sourceVolumeId: "v", sourceDocumentId: "d0", targetVolumeId: "v", targetDocumentId: target,
+                           citedPageId: page, pageResolution: resolution)
+        }
+        let pages = CollectionCrossReferences.settledPages([
+            row("d1", page: "pg_1", .one), row("d2", page: "pg_2", .range), row("d3", page: "pg_3", .number),
+            row("d4", page: "pg_4", .day),
+            row("d5", page: "pg_5", .first),                                    // the index's pick
+            row("pg_6", page: nil, nil),                                        // left on its page
+            row("d7", page: "pg_7", .one), row("d7", page: "pg_7", .day),       // two rows, one document
+            row("d8", page: "pg_8", .day), row("d9", page: "pg_8", .number),    // two documents
+            row("d10", page: "pg_10", .day), row("d10", page: "pg_10", .first), // a pick beside a settled row
+            row("d11", page: nil, nil),                                         // a document's reference: no page
+        ])
+        #expect(pages == [Page(volumeId: "v", pageId: "pg_1"): "d1", Page(volumeId: "v", pageId: "pg_2"): "d2",
+                          Page(volumeId: "v", pageId: "pg_3"): "d3", Page(volumeId: "v", pageId: "pg_4"): "d4",
+                          Page(volumeId: "v", pageId: "pg_7"): "d7"], "\(pages)")
+    }
+
+    @Test("The web page: a document entered twice is led to at its first entry, and a note by its scoped id")
+    func pageAddresses() async throws {
+        let d15 = try await Self.document("d15", F.d15)
+        let d7 = try await Self.document("d7", F.d7)
+        let d16 = try await Self.document("d16", F.d16)
+        let d21 = try await Self.document("d21", F.d21)
+        let items: [CollectionExportItem] = [.document(d15), .document(d7), .document(d16), .document(d21), .document(d7)]
+        let html = CollectionItemHTMLRenderer().pageHTML(metadata: CollectionExportMetadata(name: "L68", note: nil),
+                                                         items: items)
+        let links = Set(F.links(in: html).map { "\($0.text) → \($0.href)" })
+        #expect(links == ["Document 7 → #doc-frus1961-63v06-d7",
+                          "footnote 2, Document 16 → #fnote-doc-frus1961-63v06-d16-x-d16fn2",
+                          "volume V → \(Self.hsg)frus1961-63v05",
+                          "vol. XIV, p. 387 → \(Self.hsg)frus1961-63v14/pg_387"], "\(links.sorted())")
+        // The places the links name are on the page: d7's first entry, and d16's note in its list of notes.
+        #expect(html.contains("<section id=\"doc-frus1961-63v06-d7\"") && html.contains("<section id=\"doc-frus1961-63v06-d7_2\""))
+        #expect(html.contains("<li class=\"fn-list-item\" id=\"fnote-doc-frus1961-63v06-d16-x-d16fn2\">"))
+        #expect(!html.contains("frusexplorer://"))
+    }
+
+    @Test("The serializer: a page's reference with an address is a link; one without, or a dead one, its words")
+    func serializer() async throws {
+        let xml = """
+            <div type="document" xml:id="d1"><p>See <ref target="#d7">Document 7</ref>, <ref target="#d8">Document 8</ref>, <ref target="#d9"><persName corresp="#p_BMG1">Bundy</persName>’s memorandum</ref>, <persName corresp="#p_BMG1">Bundy <ref target="#d7">again</ref></persName> and <ref target="#d6">the dead one</ref>.</p><list><item><ref target="#d7">Document 7</ref></item><item><ref target="#d8">Document 8</ref></item></list></div>
+            """
+        let model = try await Self.model(xml, deadTarget: "#d6")
+        let links = FRUSRenderNodeHTMLSerializer.ReferenceLinks.page(
+            terms: [:], persons: ["p_BMG1": "person-v-p-BMG1"],
+            references: ["#d7": "#doc-v-d7", "#d9": "\(Self.hsg)v/d9", "#d6": "#doc-v-d6"])
+        let html = FRUSRenderNodeHTMLSerializer(links: links).serialize(model)
+        #expect(html.contains("See <a class=\"cross-ref\" href=\"#doc-v-d7\">Document 7</a>, Document 8, "), "\(html)")
+        // A reference holds a person's name as its words; a person's card gives way to a reference inside it.
+        #expect(html.contains("<a class=\"cross-ref\" href=\"\(Self.hsg)v/d9\">Bundy’s memorandum</a>"), "\(html)")
+        #expect(html.contains("Bundy <a class=\"cross-ref\" href=\"#doc-v-d7\">again</a>"), "\(html)")
+        // A dead reference is its words, whatever address it is given, and draws no dagger.
+        #expect(html.contains(" and the dead one.") && !html.contains("cross-ref-broken"), "\(html)")
+        // An item of a link alone is links-only; an item whose reference is its words is not.
+        #expect(html.contains("<li class=\"links-only\"><a class=\"cross-ref\" href=\"#doc-v-d7\">Document 7</a></li>"))
+        #expect(html.contains("<li>Document 8</li>"), "\(html)")
+        #expect(!html.contains("frusexplorer://"))
+        // The reader writes what it wrote.
+        let reader = FRUSRenderNodeHTMLSerializer().serialize(model)
+        #expect(reader.contains("<a class=\"cross-ref\" href=\"frusexplorer://doc/") && reader.contains("cross-ref-broken"))
+    }
+
+    @Test("Word: a reference is a hyperlink, to a bookmark at its place or, in the body or a note, to an address")
+    func word() async throws {
+        let body = """
+            <div type="document" xml:id="d30"><p>As the President wrote (<ref target="#d7">Document 7</ref>; see <ref target="frus1961-63v05#d28">vol. V, Document 28</ref>), the exchange goes on.<note n="1" xml:id="d30fn1">See <ref target="#d16fn2">footnote 2, Document 16</ref> and <ref target="frus1961-63v05">volume V</ref>.</note></p></div>
+            """
+        let documents = [try await Self.document("d7", F.d7), try await Self.document("d16", F.d16),
+                         try await Self.document("d30", body)]
+        let data = DocxCollectionExporter().documentData(metadata: CollectionExportMetadata(name: "L68", note: nil),
+                                                         items: documents.map { .document($0) },
+                                                         options: CollectionExportOptions())
+        let package = String(decoding: data, as: UTF8.self)
+        let document = try #require(F.part("word/document.xml", root: "w:document", in: package))
+        let footnotes = try #require(F.part("word/footnotes.xml", root: "w:footnotes", in: package))
+        let documentRels = try #require(F.part("word/_rels/document.xml.rels", root: "Relationships", in: package))
+        let footnoteRels = try #require(F.part("word/_rels/footnotes.xml.rels", root: "Relationships", in: package))
+        let inBody = F.hyperlinks(in: document), inNotes = F.hyperlinks(in: footnotes)
+        // In the body: d7's bookmark, the contents list's first row's; and d28's page through the document's relationships.
+        #expect(inBody.first { $0.text == "Document 7" }?.attributes == "w:anchor=\"frus_row_1\" w:history=\"1\"",
+                "\(inBody)")
+        let d28 = try #require(inBody.first { $0.text == "vol. V, Document 28" }?.attributes
+            .firstMatch(of: /r:id="([^"]*)"/).map { String($0.output.1) })
+        #expect(F.target(of: d28, in: documentRels) == "\(Self.hsg)frus1961-63v05/d28")
+        // In the note: a bookmark at d16's note 2, which that note's call opens on, and volume V through the notes' own.
+        #expect(inNotes.first { $0.text == "footnote 2, Document 16" }?.attributes == "w:anchor=\"frus_note_1\" w:history=\"1\"",
+                "\(inNotes)")
+        let mark = try #require(footnotes.range(of: "<w:bookmarkStart w:id=\"4\" w:name=\"frus_note_1\"/>"))
+        let rest = footnotes[mark.upperBound...]
+        let noteText = try #require(rest.range(of: "Printed from a copy that indicates"))
+        #expect(!rest[..<noteText.lowerBound].contains("<w:footnote "), "the bookmark is not in d16's note 2")
+        #expect(rest.contains("<w:bookmarkEnd w:id=\"4\"/>"))
+        let volume = try #require(inNotes.first { $0.text == "volume V" }?.attributes
+            .firstMatch(of: /r:id="([^"]*)"/).map { String($0.output.1) })
+        #expect(volume == "rIdNote1" && F.target(of: volume, in: footnoteRels) == "\(Self.hsg)frus1961-63v05")
+        #expect(footnotes.contains("xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""))
+        #expect(!documentRels.contains("frus1961-63v05\""), "a note's link is not the document part's")
+    }
+
+    @Test("Word: a package whose references lead nowhere it holds keeps its parts as before")
+    func wordWithoutLinks() async throws {
+        let data = DocxCollectionExporter().documentData(
+            metadata: CollectionExportMetadata(name: "L68", note: nil), items: [.document(try await Self.document("d7", F.d7))],
+            options: CollectionExportOptions())
+        let package = String(decoding: data, as: UTF8.self)
+        #expect(!package.contains("word/_rels/footnotes.xml.rels") && !package.contains("<w:hyperlink w:anchor=\"frus_note_"))
+        let footnotes = try #require(F.part("word/footnotes.xml", root: "w:footnotes", in: package))
+        #expect(!footnotes.contains("xmlns:r="))
+    }
+
+    /// Whitespace normalisation keeps one space where the TEI had whitespace before a text node, so a note can open on a
+    /// reference whose words open on a space (`frus1969-76v41` d76 fn 4, ` Document 71`), as can the words a list's end
+    /// leaves in a paragraph. Word's trim of a paragraph's first run (#1371) reads through the reference's hyperlink to
+    /// the run inside it, as it reads through a run's formatting: L68's first build did not, and printed the note two
+    /// spaces after its number (`FootnoteBlockDocxTests`).
+    @Test("Word: a note, or the words after a list, that open on a reference open on its first word")
+    func wordOpensOnTheReferencesFirstWord() async throws {
+        let body = """
+            <div type="document" xml:id="d31"><p>Body text.<note n="1" xml:id="d31fn1"><ref target="#d71"> Document 71</ref>.</note> Before a list:<list><item>An item.</item></list><ref target="#d7"> Document 7</ref> follows it.</p></div>
+            """
+        let documents = [try await Self.document("d7", F.d7), try await Self.document("d31", body)]
+        let data = DocxCollectionExporter().documentData(metadata: CollectionExportMetadata(name: "L68", note: nil),
+                                                         items: documents.map { .document($0) },
+                                                         options: CollectionExportOptions())
+        let package = String(decoding: data, as: UTF8.self)
+        let document = try #require(F.part("word/document.xml", root: "w:document", in: package))
+        let footnotes = try #require(F.part("word/footnotes.xml", root: "w:footnotes", in: package))
+        let footnoteRels = try #require(F.part("word/_rels/footnotes.xml.rels", root: "Relationships", in: package))
+        #expect(footnotes.contains("<w:hyperlink r:id=\"rIdNote1\" w:history=\"1\">"
+                                   + "<w:r><w:t xml:space=\"preserve\">Document 71</w:t></w:r></w:hyperlink>"), "\(footnotes)")
+        #expect(F.target(of: "rIdNote1", in: footnoteRels) == "\(Self.hsg)frus1961-63v06/d71")
+        #expect(document.contains("<w:hyperlink w:anchor=\"frus_row_1\" w:history=\"1\">"
+                                  + "<w:r><w:t xml:space=\"preserve\">Document 7</w:t></w:r></w:hyperlink>"), "\(document)")
+        #expect(!package.contains("> Document 71<") && !package.contains("> Document 7<"))
+    }
 }

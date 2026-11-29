@@ -69,6 +69,7 @@ import SwiftData
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-08: extracted from `performReset` (#746)
+///   1.1 — L47: `CollectionTemplate`, the templates the reader saved, erased with the rest
 @MainActor
 enum ResetInventory {
 
@@ -113,6 +114,8 @@ enum ResetInventory {
         ArchiveVisitDocument.self,
         ArchiveVisitTarget.self,
         ArchiveVisitPlan.self,
+        // L47 — the templates the reader saved with Save as Template…: authored content, named by no other record.
+        CollectionTemplate.self,
         // Parent last.
         Project.self,
     ]

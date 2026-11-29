@@ -724,9 +724,9 @@ public enum CollectionBodyDepth: String, CaseIterable, Identifiable, Sendable {
     /// reference list or briefing outline.
     case index
     /// The passages chosen from the document, under its heading and dateline, with *Left out of this collection.* where
-    /// its text is left out (L46; the Collections design's §8.1, candidate 1): `CollectionSelectedPassages`. A document
-    /// with no passage prints its heading only, as at `.index`. 1.0 (1861) reads the value as `.full`, as it reads any it
-    /// does not know (`resolve`), so a collection set to it prints every word there.
+    /// its text is left out, with an editors' mark the text held under it (L46 and L70; the Collections design's §8.1,
+    /// candidate 1): `CollectionSelectedPassages`. A document with no passage prints its heading only, as at `.index`.
+    /// 1.0 (1861) reads the value as `.full`, as it reads any it does not know (`resolve`), and prints every word.
     case selectedPassages
 
     public var id: String { rawValue }
@@ -1448,6 +1448,8 @@ public struct CollectionWording: Sendable, Equatable {
 ///          the row printed the full citation
 ///   1.14 — L46: `passages`, what a document at the selected passages depth prints and leaves out, which the Note on
 ///          the Text says; its `renderModel` is then the cut (`CollectionSelectedPassages.cut(_:passages:)`)
+///   1.15 — L68: `settledPages`, the document each printed page its references cite settled to, which a cross-reference
+///          to the page leads to in the web page, Word and the PDF (`CollectionCrossReferences`)
 public struct CollectionExportDocument: Sendable {
     /// The FRUS document identifier (e.g. `"d1"`).
     public let documentId: String
@@ -1559,6 +1561,11 @@ public struct CollectionExportDocument: Sendable {
     /// other depth. Where it prints a passage, `renderModel` is the cut and `highlights` are placed in the cut's text;
     /// where it prints none, `renderModel` is `nil` and the document prints its heading only (the owner's answer 3).
     public let passages: CollectionSelectedPassages.Resolution?
+    /// The document each printed page the document's references cite settled to, by the page (L68;
+    /// `CollectionCrossReferences.settledPages(_:)`): where every row the index stores for its references to the page
+    /// settled one document. A cross-reference to such a page leads to that document, and to any other page to the page
+    /// itself on history.state.gov. Empty by default, and where the host keeps no cross-references.
+    public let settledPages: [CollectionCrossReferences.Page: String]
 
     /// Backward-compatible single-note accessor.
     public var noteText: String? { noteTexts.first }
@@ -1630,7 +1637,8 @@ public struct CollectionExportDocument: Sendable {
         summaryPromptIdOverride: UUID? = nil,
         relatedDocumentCitations: [String] = [],
         zoteroItem: ZoteroJSONExporter.Item? = nil,
-        passages: CollectionSelectedPassages.Resolution? = nil
+        passages: CollectionSelectedPassages.Resolution? = nil,
+        settledPages: [CollectionCrossReferences.Page: String] = [:]
     ) {
         self.documentId = documentId
         self.volumeId = volumeId
@@ -1671,6 +1679,7 @@ public struct CollectionExportDocument: Sendable {
         self.relatedDocumentCitations = relatedDocumentCitations
         self.zoteroItem = zoteroItem
         self.passages = passages
+        self.settledPages = settledPages
     }
 
     /// Returns a copy of this document with `summaryText` set, written in `format` — used after
@@ -1694,7 +1703,8 @@ public struct CollectionExportDocument: Sendable {
             summaryPromptIdOverride: summaryPromptIdOverride,
             relatedDocumentCitations: relatedDocumentCitations,
             zoteroItem: zoteroItem,
-            passages: passages)
+            passages: passages,
+            settledPages: settledPages)
     }
 }
 

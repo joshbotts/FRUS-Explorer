@@ -34,6 +34,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — #1915 (L23): initial implementation
+///   1.1 — L47: version 8's saved template, planned as any record
 @Suite("Research import plan")
 struct ResearchImportPlanTests {
 
@@ -79,7 +80,7 @@ struct ResearchImportPlanTests {
 
     /// The records a fixture of `version` holds, by type: one of each type its version carried, with
     /// version 6's second entry (the one with no document) and version 7's five entries and second
-    /// summary (the headnote draft).
+    /// summary (the headnote draft), and version 8's saved template (L47).
     private static func fixtureCounts(version: Int) -> [Plan.ModelType: Int] {
         var counts: [Plan.ModelType: Int] = [
             .researchNote: 1, .userTag: 1, .documentTagAssignment: 1, .documentHighlight: 1,
@@ -105,6 +106,9 @@ struct ResearchImportPlanTests {
                                           .annotationReview, .projectLeadEntry, .syncedPreferences] {
                 counts[model] = 1
             }
+        }
+        if version >= 8 {
+            counts[.collectionTemplate] = 1
         }
         return counts
     }
@@ -823,7 +827,14 @@ struct ResearchImportPlanTests {
         #expect(envelope.classificationOverrides[0].importStamp
                     == envelope.classificationOverrides[0].createdAt)
         #expect(envelope.personClusterOverrides[0].importStamp == envelope.personClusterOverrides[0].createdAt)
-        #expect(Plan.ModelType.allCases.count == 23)
+        // L47: a saved template, a new type of version 8, is stamped by its last save or rename, else when it was made.
+        let template = try #require(try Self.envelope(version: 8).collectionTemplates.first)
+        #expect(template.importStamp == template.lastModified)
+        var unsaved = template
+        unsaved.lastModified = nil
+        #expect(unsaved.importStamp == unsaved.createdAt)
+        #expect(Plan.ModelType.collectionTemplate.since == 8)
+        #expect(Plan.ModelType.allCases.count == 24)
         let fieldModels = Plan.Fields.allCases.map(\.model)
         #expect(fieldModels == [.researchNote, .collection, .collectionEntry, .project,
                                 .searchHistoryEntry, .generatedSummary,
@@ -872,6 +883,7 @@ extension ResearchImportPlan {
         if let preferences = syncedPreferences {
             all.append(PlannedRecord(model: .syncedPreferences, id: nil, action: preferences.action))
         }
+        all += rows(collectionTemplates, \.id)
         return all
     }
 }
@@ -916,6 +928,7 @@ private struct ImportTestLibrary: Equatable {
     var annotationReviews = ImportTestStore<AnnotationReviewExport>(id: \.id)
     var projectLeads = ImportTestStore<ProjectLeadEntryExport>(id: \.id)
     var syncedPreferences: SyncedPreferencesExport?
+    var collectionTemplates = ImportTestStore<CollectionTemplateExport>(id: \.id)
 
     /// Writes `plan`'s items.
     mutating func apply(_ plan: ResearchImportPlan) {
@@ -941,6 +954,7 @@ private struct ImportTestLibrary: Equatable {
         personClusterOverrides.apply(plan.personClusterOverrides)
         annotationReviews.apply(plan.annotationReviews)
         projectLeads.apply(plan.projectLeads)
+        collectionTemplates.apply(plan.collectionTemplates)
         if let item = plan.syncedPreferences {
             switch item.action {
             case .add:
@@ -982,6 +996,7 @@ private struct ImportTestLibrary: Equatable {
         personClusterOverrides.insert(into: &snapshot)
         annotationReviews.insert(into: &snapshot)
         projectLeads.insert(into: &snapshot)
+        collectionTemplates.insert(into: &snapshot)
         if let preferences = syncedPreferences {
             snapshot.insertSyncedPreferences(createdAt: preferences.createdAt,
                                              updatedAt: preferences.updatedAt)

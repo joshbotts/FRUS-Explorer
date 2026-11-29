@@ -27,6 +27,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — CW-9b
+///   1.1 — #2047 (L71): the empty Chronology request hands the screen no range
 @Suite("Analytics window values")
 struct AnalyticsWindowValueTests {
 
@@ -98,6 +99,27 @@ struct AnalyticsWindowValueTests {
         let a = ChronologyParameters(rangeStart: cal.date(from: DateComponents(year: 1961, month: 1, day: 1)))
         let b = ChronologyParameters(rangeStart: cal.date(from: DateComponents(year: 1962, month: 1, day: 1)))
         #expect(a != b)
+    }
+
+    @Test("the empty request hands no range, so its window opens as the iPhone's sheet does (#2047)")
+    func emptyChronologyRequestHandsNoRange() throws {
+        // Analysis Tools opens the iPad's window with `ChronologyParameters()`, and a window rebuilt from its stored
+        // value, as one left open at a quit is, decodes the same value. Taken as a hand-off's range, it loaded the
+        // placeholder year, 1969, at once, where the sheet, given no value, opens on the corpus's latest year and waits
+        // for Show (#2047, L71).
+        let restored = try roundTrip(ChronologyParameters())
+        #expect(ChronologyView.handOffRange(from: ChronologyParameters()) == nil)
+        #expect(ChronologyView.handOffRange(from: restored) == nil)
+        #expect(ChronologyView.handOffRange(from: nil) == nil)
+        // A value that names either day is a hand-off's, as the word cloud's View in Chronology passes one.
+        let cal = Calendar(identifier: .gregorian)
+        let first = cal.date(from: DateComponents(year: 1962, month: 10, day: 1))
+        let last = cal.date(from: DateComponents(year: 1962, month: 10, day: 31))
+        for params in [ChronologyParameters(rangeStart: first, rangeEnd: last),
+                       ChronologyParameters(rangeStart: first),
+                       ChronologyParameters(rangeEnd: last)] {
+            #expect(ChronologyView.handOffRange(from: params) == params)
+        }
     }
 
     @Test("the empty request is stable, so the menu always reaches one window")
