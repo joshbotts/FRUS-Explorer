@@ -6193,3 +6193,38 @@ Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; dec
 - EditableContent: a section in `08-…` with 26 blocks; the export sentence's block grown to three parts; 96 ranges re-pointed, and L55's 30 again on its merge; the README's row 526, after L53's, L54's and L55's; the Amendment Log.
 - The plan: decisions 271 to 283, L46's record, §4's two lines and §5's *Found by L46*.
 - FRUS Explorer Light: `FRUSCoreKit/Collections/CollectionSelectedPassages.swift` is new, Foundation alone; `swift build --target FRUSCoreKit` and `swift test` above.
+
+## Session 2026-11-29 — The owner's answers of 2026-11-29 in the plan of record: twenty-six row choices kept, decisions 290 to 305, five rows beside Wave 7 and before R8b (L68 to L72), and §5's twenty-two filed findings numbered
+
+**What was asked.** "Development session orchestration" asked for the owner's answers of 2026-11-29 to be written into the plan of record as one documents-only pull request, in the queue after L60: the row choices the owner kept, the new decisions, rows L68 to L71 with their briefs, §5's twenty-two filed findings given their numbers, and §4 brought to what is still the owner's. The owner gave the answers that day, one at a time, in the orchestrator's session; its notes give each in the owner's words, with where it lands (`Owner-answers-2026-11-29.md` and `Section5-triage-2026-11-29.md`, in the group's notes folder). A later answer the same day, index version 77 in 1.1, which the notes land here too, added row L72; the orchestrator's follow-up asked for 77 wherever the plan names the version for R8b, R10 and R11, and for L72's brief to be a pointer. On `claude/records-owner-answers-1129-d53ebc`, from `v2` at `8fd6faf5` (#2069, L46's merge). Documents only.
+
+**What changed** (documents only; no source, test, resource or manual):
+- **`Planning/Plan-Of-Record-2026-11-25.md`, the live plan.**
+  - **§0.** Twenty-six row choices marked as the owner's, each "kept on 2026-11-29" in the form L47's pull request (#2092) gives a kept choice, with each section's line saying so: L45's 240 to 242, L52's 246 to 248, L59's 249 to 252, L53's 254 to 256, L54's 259 to 262, L55's 267 to 270 and L46's 279 to 283. 248 is kept but for a cross-reference, whose candidate the owner took as row L68. L47's 284 and 285 and L60's four are left to those rows, which record them at their heads.
+  - **Decisions 290 to 305:** L44's six choices; L49's "Russia" and "Supplement N"; L58's words accepted, J7's first form kept and the chip a short row, L69; L50's other forms accepted and the sheet's sentence left; L48's own choices; the words of L51's to L55's blocks; L65's two answers; L66's refusal over 7,500 documents; the editors' marks of omission, L70; #2047, L71; the four rows' place, before R8b and beside Wave 7; the iCloud-off check, tried in a session, with its result and the owner's sentence for the Policy (answers 60 and 61, folded in at the orchestrator's word); #1767's reports, not now; Home and the tour folded into `Docs/`; §5's twenty-two filed; and index version 77, L72, which amends the rule that 1.1 carries version 76 alone.
+  - **§1.** L68 to L72 in the rows' table, as two groups beside Wave 7; in what each row touches; in where two rows meet (`CollectionItemHTMLRenderer.swift`, `PDFCollectionExporter.swift` after L60, the page grammar between L68 and L72, `IndexingPipeline.swift` for L72, and the records); in the calendar and its arithmetic; and a brief for each of L68 to L71, read at `8fd6faf5`, with a pointer for L72, whose session writes its brief and record at its head (the orchestrator's word). §1a places #2047 (L71), #2079 and #2075 (L72), and names the twenty-two. The freeze, R11's notes and sitting and R12's pass wait for and name the five; *In brief*'s early build, R10's generators and R11's notes say 77, and decision 305 lists what it changes in R8b's notes and pass. The plan has forty-six rows, L26 to L72, where it had forty-one; no row is L67.
+  - **The head, §2, §4 and §5.** The status paragraph, the sources and *In brief* say what 2026-11-29 added. §2's words are marked chosen or accepted. §4 holds only what is still the owner's: L44's walk of the ⚙ popover, L47's template on a Development build, L48's Word file opened in Word, L66's names and labels, the five rows' own choices to come, the release's, the Privacy Policy's sentence if the check finds it wrong, when the iCloud switch gets a row, and the carried items. In §5 each filed finding has its number, the six left say why they stay, the settled ones say how, and a heading keeps *unfiled* only where something is.
+  - **Records** that waited on the owner say what the owner chose: L44's, L45's, L48's, L49's, L50's, L51's, L58's and L59's, and L65's and L66's briefs.
+- **This log:** this entry.
+
+**How it was read.**
+- **The plan whole,** at `8fd6faf5`. L47's open pull request (#2092), for its decisions' numbers and its form for a choice kept; R8b's plan change, which has not landed (`claude/r8b-second-early-build-8e0059`, two commits), for what R8b is and where it waits; L60's branch, for what it gives the PDF; and L72's brief, in its session.
+- **The code at `8fd6faf5`,** each line the briefs cite read back there for the words it is cited for:
+  - L68: the serializer's cross-reference case and its links (`FRUSRenderNodeHTMLSerializer.swift`), the page's anchors and places (`CollectionItemHTMLRenderer.swift`), the cross-reference grammar (`FRUSURLScheme.swift`), history.state.gov's addresses (`FRUSCanonicalURL.swift`), Word's runs, bookmarks and relationships, the PDF's string, and the preview's link policy;
+  - L69: the chip, the stored writer's name, the kit's writer rule and caption, the provenance chip's note, and both manuals' sentence on the chip;
+  - L70: L46's cut and its sign, and the record of the asterisk rows with Lane 1's rule;
+  - L71: #2047 on GitHub, the window's value, its scene, the view's seeding, the Mac's window and the UI rules' row for Chronology;
+  - L72: the index's version and the decimal class reader.
+- **The twenty-two issues on GitHub,** #2070 to #2091, by title and state: all open, in the triage's order.
+- **Nothing was built or run.** No heavy job.
+
+**What is left to others.**
+- **R8b's plan change** places R8b "when L60 has merged" and says a device on 1.1 (1862) does not re-index. At its head it takes in decisions 300 and 305: R8b waits for L65, L66 and L68 to L72, and a TestFlight device re-indexes once more, at 77.
+- **The decisions' numbers** are taken after L47's 284 and 285 and L60's 286 to 289, which land first. If either lands with another count, they are numbered again at the head, here and in the plan.
+- **The second documents-only pull request,** after this one, folds Home and the tour into `Docs/` as copies of record (decision 303).
+
+**Checked:**
+- **The plan against itself,** by a script that is not committed: one live plan of record; its *§7 struck:* line as `v2` has it; the decisions from 145 on, each once and in order (before the head, 284 to 289 are the gap L47's and L60's pull requests fill); every table with one column count, six tables; for each of L68 to L72 a row in the rows' table, a row in what each touches and a brief, before R10; no line left that says a choice is not yet the owner's; and each of #2070 to #2091 in §5.
+- **Every path the new texts name,** found in the tree.
+- **`Scripts/check_repo_hygiene.py`:** six checks passed.
+- **`git diff origin/v2 --stat`:** the plan and this log alone.
