@@ -23,7 +23,8 @@ import Charts
 /// volumes, subseries, editorial notes) with an inline density bar.
 ///
 /// ## Platform placement
-/// - **iOS**: sheet from the Browse tab toolbar (mirrors Corpus Analytics).
+/// - **iOS**: from the Browse tab's Analysis Tools (mirrors Corpus Analytics): a sheet on an iPhone, and a window of
+///   its own (`chronologyScene`) on an iPad that opens windows.
 /// - **macOS**: standalone `frus.chronology` Window.
 ///
 /// Version history:
@@ -50,6 +51,9 @@ import Charts
 ///          shows, after a question that says what it holds, and a toast says what it did. It and the two
 ///          hand-offs are the toolbar's This Range menu, which takes Word Cloud for this range's place, so
 ///          the bar keeps its five items and Done
+///   1.9 — #2047 (L71): a value that names no day opens the screen as no value does, on the corpus's latest
+///          year and waiting for Show (`handOffRange(from:)`). The iPad's window, which Analysis Tools opens
+///          with `ChronologyParameters()`, had loaded the placeholder year, 1969, at once
 struct ChronologyView: View {
 
     @Environment(AppState.self) private var appState
@@ -104,7 +108,8 @@ struct ChronologyView: View {
     /// this session via the chart-colors menu.
     @State private var seriesCount = ChartSeriesPalette.defaultCount
 
-    /// Parameters this view was opened with (a `pendingChronology` handoff). Applied once.
+    /// Parameters this view was opened with: a `pendingChronology` handoff, or the value that keys the iPad's
+    /// window, which names no day when Analysis Tools opens it (`handOffRange(from:)`, #2047).
     private let initialParameters: ChronologyParameters?
 
     /// Rows shown in a dense section before the "Show all" expander.
@@ -195,20 +200,22 @@ struct ChronologyView: View {
         vm.pipeline = appState.indexingPipeline
         seriesCount = defaultSeriesCount
         vm.seriesCount = defaultSeriesCount
+        // A value that names no day hands no range (#2047, L71): the iPad's window always passes one,
+        // with no dates from Analysis Tools, and opens as the iPhone's sheet, given none, does.
+        let handOff = Self.handOffRange(from: params)
         #if DEBUG
-        // A UI test's range (#2012, L56), which the date pickers cannot be driven to. Ahead of the
-        // parameters, which the iPad's window always passes, with no dates from Analysis Tools.
-        if !didSeedDefaults, params?.rangeStart == nil, params?.rangeEnd == nil,
-           let seeded = UITestBrowseSeams.chronologyRange {
+        // A UI test's range (#2012, L56), which the date pickers cannot be driven to, where no
+        // hand-off names one.
+        if !didSeedDefaults, handOff == nil, let seeded = UITestBrowseSeams.chronologyRange {
             apply(seeded)
             return
         }
         #endif
-        // Explicit parameters (the iOS sheet) take priority; otherwise pick up a pending
+        // A hand-off's range (the iOS sheet's or window's) takes priority; otherwise pick up a pending
         // macOS-window handoff set just before `openWindow` (which won't fire `.onChange`
         // because the value is already in place when this fresh window appears).
-        if let params {
-            apply(params)
+        if let handOff {
+            apply(handOff)
             return
         }
         if let pending = appState.consumeHandoff(\.pendingChronology, for: .macChronology) {
@@ -221,6 +228,22 @@ struct ChronologyView: View {
         let cal = Calendar(identifier: .gregorian)
         vm.rangeEnd = corpus.upperBound
         vm.rangeStart = cal.date(byAdding: .year, value: -1, to: corpus.upperBound) ?? corpus.lowerBound
+    }
+
+    /// The range the value the screen is opened with hands it, or `nil` where the value hands none.
+    ///
+    /// A value that names neither day is no hand-off (#2047, L71). Analysis Tools opens the iPad's
+    /// window with one, `ChronologyParameters()`, since a value keys the window, and a window rebuilt
+    /// from its stored value, as one left open at a quit is, decodes it again. Taken as a hand-off's
+    /// range, it set neither day and loaded the placeholder year, 1969, at once, where the iPhone's
+    /// sheet, given `nil`, opens on the corpus's latest year and waits for Show. A value that names
+    /// either day is a hand-off's, as the word cloud's View in Chronology passes one.
+    ///
+    /// - Parameter params: The value the screen was opened with, or `nil`.
+    /// - Returns: `params` where it names a day, else `nil`.
+    nonisolated static func handOffRange(from params: ChronologyParameters?) -> ChronologyParameters? {
+        guard let params, params.rangeStart != nil || params.rangeEnd != nil else { return nil }
+        return params
     }
 
     /// Applies a seeded date range and loads immediately.
