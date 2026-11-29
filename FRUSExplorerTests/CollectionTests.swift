@@ -5756,6 +5756,37 @@ struct CollectionExportParityTests {
         #expect(ExportFormat.allCases.allSatisfy { !$0.exportOptions(for: collection).includeWordCloud })
     }
 
+    // ── 2c. The cloud's terms (L55): the same rows in every format that draws the cloud. ──
+
+    /// L55 (the Collections design's A12; the third review's J22): the web page and Word print the terms the image
+    /// places as a table under it, and the PDF the same rows as lines, as it prints a volume's tables. Each format's
+    /// exporter draws the cloud itself, the web page's and Word's through the drawing the sheet hands them and the
+    /// PDF's through its own call, so this holds the three to one count.
+    @Test("The cloud's terms print in every format that draws it, the same rows in each (L55)")
+    func wordCloudTermsInEveryFormat() async throws {
+        let docs = Self.fixtureDocuments()
+        let htmlExporter = try #require(ExportFormat.html.makeExporter())
+        let html = try String(contentsOf: try await htmlExporter.export(
+            metadata: Self.metadata, documents: docs, options: Self.options), encoding: .utf8)
+        let docxExporter = try #require(ExportFormat.docx.makeExporter())
+        let docx = String(decoding: try Data(contentsOf: try await docxExporter.export(
+            metadata: Self.metadata, documents: docs, options: Self.options)), as: UTF8.self)
+        let pdf = try Self.pdfFullText(try await PDFCollectionExporter().export(
+            metadata: Self.metadata, documents: docs, options: Self.options))
+        // The rows of the page's first table, the terms the image places: a term and its count.
+        let rows = html.matches(of: /<tr><td>([^<]+)<\/td><td class="num">([^<]+)<\/td><\/tr>/)
+            .map { (term: String($0.output.1), count: String($0.output.2)) }
+        #expect(rows.count >= 3, "the page prints too few of the cloud's terms to compare: \(rows)")
+        let cell = "</w:t></w:r></w:p></w:tc><w:tc><w:p><w:pPr><w:spacing w:after=\"0\"/><w:jc w:val=\"right\"/></w:pPr>"
+            + "<w:r><w:t xml:space=\"preserve\">"
+        for row in rows {
+            #expect(docx.contains(">\(row.term)\(cell)\(row.count)</w:t>"), "Word does not print \(row.term), \(row.count)")
+            #expect(pdf.contains("\(row.term) | \(row.count)"), "the PDF does not print \(row.term) | \(row.count)")
+        }
+        #expect(pdf.contains("Term | Occurrences") && pdf.contains("Distinctive terms"),
+                "the PDF prints no header for the terms, or no distinctive terms")
+    }
+
     /// The sheet builds no options of its own: it asks the format, at both of its export calls. Since L48 the rendered
     /// formats' call passes the device's paper, which the format hands only to the PDF and Word.
     @Test("The export sheet takes its options from the format")
@@ -6089,6 +6120,158 @@ struct CollectionExportParityTests {
             let summary = try #require(text.range(of: "Kennan reports the Soviet view."), "the \(format) prints no summary")
             #expect(label.upperBound <= summary.lowerBound, "the \(format)'s label is not above its summary")
         }
+    }
+}
+
+// MARK: - WordCloudTableGapTests (L55)
+
+/// L55, shown first (decision 183): a collection's word cloud is counted, drawn and handed to the exporters as a
+/// picture, and its terms are dropped (the Collections design's A12; the third review's J22).
+///
+/// Written against the code before L55 and run on it: each test exports two collections whose documents use
+/// different words, through the drawing the app's export sheet hands the exporters (`ExportFormat.makeExporter()`)
+/// and the PDF's own, and reads what each format prints beside the image. Before L55 the web page and the Word file
+/// give the image one sentence of alternative text, the same for every collection, and no format prints a term of
+/// the cloud as text.
+///
+/// Version history:
+///   1.0 — L55: initial implementation
+@Suite("L55, shown first: a collection's word cloud prints its terms as text")
+@MainActor
+struct WordCloudTableGapTests {
+
+    /// A document whose text repeats each word its count of times, one sentence a time.
+    private static func document(_ id: String, _ words: [(String, Int)]) -> CollectionExportDocument {
+        let body = words.flatMap { word, count in Array(repeating: "The \(word) was raised.", count: count) }
+            .joined(separator: " ")
+        return CollectionExportDocument(
+            documentId: id, volumeId: "frus1961-63v11", sortOrder: 0, title: "Telegram \(id)", bodyText: body,
+            citation: "Foreign Relations of the United States, 1961–1963, Volume XI, Document \(id.dropFirst()).")
+    }
+
+    /// The crisis's words: *quarantine* nine times, *blockade* six, *missile* four.
+    private static let crisis = [document("d1", [("quarantine", 9), ("blockade", 6), ("missile", 4)])]
+    /// Another collection's words: *salmon* nine times, *fishery* six, *treaty* four.
+    private static let fisheries = [document("d2", [("salmon", 9), ("fishery", 6), ("treaty", 4)])]
+
+    private static var options: CollectionExportOptions {
+        var options = CollectionExportOptions()
+        options.includeWordCloud = true
+        return options
+    }
+
+    /// What one format wrote for `documents`, as text.
+    private static func export(_ format: ExportFormat, _ documents: [CollectionExportDocument]) async throws -> String {
+        let exporter = try #require(format.makeExporter(), "\(format.rawValue) has no exporter")
+        let url = try await exporter.export(metadata: CollectionExportMetadata(name: "Gap \(UUID().uuidString)", note: nil),
+                                            documents: documents, options: options)
+        defer { try? FileManager.default.removeItem(at: url) }
+        return String(decoding: try Data(contentsOf: url), as: UTF8.self)
+    }
+
+    /// The web page from its word cloud's figure to its contents list.
+    private static func cloudSection(ofPage page: String) throws -> String {
+        let start = try #require(page.range(of: "<figure class=\"word-cloud\">"), "the page has no word cloud")
+        let end = try #require(page.range(of: "<nav>", range: start.upperBound..<page.endIndex))
+        return String(page[start.lowerBound..<end.lowerBound])
+    }
+
+    /// The text of an attribute's first value after `marker`.
+    private static func attribute(_ name: String, after marker: String, in text: String) throws -> String {
+        let from = try #require(text.range(of: marker), "no \(marker)")
+        let open = try #require(text.range(of: "\(name)=\"", range: from.lowerBound..<text.endIndex))
+        let close = try #require(text.range(of: "\"", range: open.upperBound..<text.endIndex))
+        return String(text[open.upperBound..<close.lowerBound])
+    }
+
+    @Test("The web page lists the cloud's terms in a table under the image, and its alternative text is the collection's own")
+    func webPage() async throws {
+        let crisis = try await Self.export(.html, Self.crisis)
+        let fisheries = try await Self.export(.html, Self.fisheries)
+        let section = try Self.cloudSection(ofPage: crisis)
+        #expect(section.contains("<table"), "nothing under the image is a table")
+        #expect(section.contains("<th scope=\"col\">"), "the table has no header for its columns")
+        #expect(section.contains(">quarantine</td>") && section.contains(">blockade</td>"),
+                "the cloud's terms are not in the table's cells")
+        let crisisText = try Self.attribute("alt", after: "<figure class=\"word-cloud\">", in: crisis)
+        let fisheriesText = try Self.attribute("alt", after: "<figure class=\"word-cloud\">", in: fisheries)
+        #expect(crisisText != fisheriesText, "the image's alternative text is the same for both collections: \(crisisText)")
+    }
+
+    @Test("The Word file lists the cloud's terms in a table with a header row, and describes the image as the collection's own")
+    func wordFile() async throws {
+        let crisis = try await Self.export(.docx, Self.crisis)
+        let fisheries = try await Self.export(.docx, Self.fisheries)
+        let drawing = try #require(crisis.range(of: "name=\"Word cloud\""), "the Word file has no word cloud")
+        let pageBreak = try #require(crisis.range(of: "<w:br w:type=\"page\"/>", range: drawing.upperBound..<crisis.endIndex))
+        let after = String(crisis[drawing.upperBound..<pageBreak.lowerBound])
+        #expect(after.contains("<w:tbl>"), "nothing under the image is a table")
+        #expect(after.contains("<w:tblHeader/>"), "the table has no header row")
+        #expect(after.contains(">quarantine</w:t>") && after.contains(">blockade</w:t>"),
+                "the cloud's terms are not in the table's cells")
+        let crisisText = try Self.attribute("descr", after: "<wp:docPr id=\"1001\"", in: crisis)
+        let fisheriesText = try Self.attribute("descr", after: "<wp:docPr id=\"1001\"", in: fisheries)
+        #expect(crisisText != fisheriesText, "the image's description is the same for both collections: \(crisisText)")
+    }
+
+    @Test("The PDF prints the cloud's terms with their counts, as it prints a volume's tables")
+    func pdf() async throws {
+        let url = try await PDFCollectionExporter().export(
+            metadata: CollectionExportMetadata(name: "Gap \(UUID().uuidString)", note: nil),
+            documents: Self.crisis, options: Self.options)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let pdf = try #require(PDFDocument(url: url))
+        let text = (0..<pdf.pageCount).compactMap { pdf.page(at: $0)?.string }.joined(separator: "\n")
+        #expect(text.contains("Term | Occurrences"), "the PDF prints no header for the terms")
+        #expect(text.contains("quarantine | 9") && text.contains("blockade | 6"), "the PDF prints no term with its count")
+    }
+}
+
+// MARK: - WordCloudEightTelegramsTests (L55)
+
+/// The third review's measurement for L55 (J22): the app's own count of the eight telegrams' terms, after stopwords and
+/// lemmas, and what the export's tables print of it. The eight are `frus1946v06` d470, d473 to d477, d480 and d486,
+/// Wave 6 prep's collection, read from the corpus mirror (`FRUS_TEI_MIRROR`, as `RealTEICoverageTests` reads it) and
+/// counted from each document's body text as an export reads it; skipped where the mirror is not set.
+///
+/// It prints its figures, for the plan's record, and holds what does not depend on the device's settings: the table
+/// lists the terms the image places, at most 140 of the many more the count kept.
+///
+/// Version history:
+///   1.0 — L55: initial implementation
+@Suite("L55: the eight telegrams' word cloud, counted by the app")
+@MainActor
+struct WordCloudEightTelegramsTests {
+
+    static let documents = ["d470", "d473", "d474", "d475", "d476", "d477", "d480", "d486"]
+
+    @Test("The eight telegrams' table lists the terms the image places, at most 140 of those counted",
+          .enabled(if: RealTEICorpus.hasVolumes(["frus1946v06"])))
+    func eightTelegrams() async throws {
+        let url = try #require(RealTEICorpus.volumesDirectory).appendingPathComponent("frus1946v06.xml")
+        var texts: [String] = []
+        for id in Self.documents {
+            let ast = try #require(try await FRUSDocumentParser().parseDocument(documentId: id, volumeURL: url), "no \(id)")
+            texts.append(IndexingPipeline.extractBodyText(from: ast.nodes))
+        }
+        let drawn = try #require(await WordCloudExporter.collectionCloudImage(texts: texts, title: "Eight telegrams"))
+        let cloud = drawn.cloud
+        let counting = try #require(cloud.counting)
+        let tables = cloud.tables(locale: Locale(identifier: "en_US"))
+        print("[L55] eight telegrams: \(texts.map(\.count).reduce(0, +)) characters; \(counting.termCount) terms counted, "
+              + "\(cloud.terms.count) placed; dictionary forms \(counting.dictionaryForms)")
+        print("[L55] most frequent: " + cloud.terms.prefix(15).map { "\($0.term) \($0.count)" }.joined(separator: ", "))
+        if case .ranked(let ranking)? = cloud.distinctive {
+            print("[L55] distinctive: \(ranking.overRepresentedCount) over-represented of \(ranking.candidateCount) ranked "
+                  + "(at least \(ranking.minimumCount)); first: "
+                  + ranking.rows.prefix(15).map { "\($0.term) \(String(format: "%.1f", $0.keyness))" }.joined(separator: ", "))
+        } else {
+            print("[L55] distinctive: \(String(describing: cloud.distinctive))")
+        }
+        for line in tables.flatMap(\.notes) { print("[L55] note: \(line)") }
+        #expect(!cloud.terms.isEmpty && cloud.terms.count <= 140 && cloud.terms.count <= counting.termCount)
+        #expect(tables.first?.rows.compactMap(\.first) == cloud.terms.map(\.term))
+        #expect(counting.documentCount == 8)
     }
 }
 

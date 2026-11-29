@@ -30,6 +30,9 @@ import UniformTypeIdentifiers
 ///          and a cloud it counted as printed says so on the plate
 ///   1.3 — #1798: `collectionCloudImage` tags each document in an autorelease pool of its own, as
 ///          `WordFrequencyService` does
+///   1.4 — L55: `collectionCloudImage` returns the cloud an export prints (`CollectionWordCloud`): its PNG, the terms
+///          the image places, what was counted and the same count's distinctive terms, where it returned the PNG
+///          alone and dropped the terms it had counted
 enum WordCloudExporter {
 
     /// Fixed export canvas size (4:3, comfortable for slides and print).
@@ -129,13 +132,14 @@ enum WordCloudExporter {
 
     /// Builds a word-cloud image from raw document texts, for embedding in
     /// collection exports. Tokenises the texts directly (no index needed) and
-    /// renders to a `CGImage` plus a base64 PNG string.
+    /// renders to a `CGImage` plus the cloud an export prints: its PNG, and since L55 the terms the image places, what
+    /// was counted, and the same count's distinctive terms, ranked as the Word Cloud's *Distinctive* ranks a scope.
     ///
     /// - Parameters:
     ///   - texts: Document body texts to analyse.
     ///   - title: Caption drawn under the cloud.
     ///   - excludeBoilerplate: Whether to drop diplomatic-boilerplate words.
-    /// - Returns: The rendered `CGImage` and its base64-encoded PNG, or `nil` when
+    /// - Returns: The rendered `CGImage` and the cloud an export prints, or `nil` when
     ///   there is no usable text.
     ///
     /// `async` for one reason (#1373): the tokenizing below runs on the main actor, and a tagger
@@ -154,7 +158,7 @@ enum WordCloudExporter {
         texts: [String],
         title: String,
         excludeBoilerplate: Bool = true
-    ) async -> (cgImage: CGImage, pngBase64: String)? {
+    ) async -> (cgImage: CGImage, cloud: CollectionWordCloud)? {
         let languageAnalysis = await NaturalLanguageReadiness.verdictWhenReady().health
         let tuning = WordCloudSettings.tuning
         let tokenizer = WordCloudTokenizer.configured(
@@ -165,9 +169,11 @@ enum WordCloudExporter {
             wordForm: languageAnalysis.wordForm
         )
         var counts: [String: Int] = [:]
+        // The words the tokenizer kept, as `WordCloudCount` totals a scope's: what keyness divides by (L55).
+        var tokenTotal = 0
         // A pool for each document, as `WordFrequencyService.topTerms` has (#1798): this loop runs
         // in one turn of the main run loop, which drains nothing until it ends.
-        for text in texts { _ = autoreleasepool { tokenizer.accumulate(from: text, into: &counts) } }
+        for text in texts { tokenTotal += autoreleasepool { tokenizer.accumulate(from: text, into: &counts) } }
         let terms = counts
             .filter { $0.value >= tuning.minimumCount }
             .map { TermCount(term: $0.key, count: $0.value) }
@@ -184,8 +190,8 @@ enum WordCloudExporter {
         let layoutSize = CGSize(width: canvas.width, height: canvas.height - captionBand)
         let design = WordCloudSettings.fontDesign
         let placements = WordCloudLayout.place(
-            terms: Array(terms.prefix(140)), in: layoutSize,
-            maxWords: 140, minFontSize: 16, maxFontSize: 96,
+            terms: Array(terms.prefix(maxDrawnWords)), in: layoutSize,
+            maxWords: maxDrawnWords, minFontSize: 16, maxFontSize: 96,
             spacingScale: WordCloudSettings.density.spacingScale, widthFactor: design.widthFactor
         )
         let content = WordCloudImageContent(
@@ -203,7 +209,25 @@ enum WordCloudExporter {
         ) else { return nil }
         CGImageDestinationAddImage(destination, cgImage, nil)
         guard CGImageDestinationFinalize(destination) else { return nil }
-        return (cgImage, (mutable as Data).base64EncodedString())
+
+        // L55: what an export prints under the image (the Collections design's A12). The terms the image places, in
+        // its order, which are fewer than the 140 where a term did not fit; what was counted; and the same count's
+        // distinctive terms, ranked as the Word Cloud's Distinctive ranks a scope, against the bundled reference for
+        // the form the words were counted in, over every term kept that occurs often enough (the floor, or the
+        // reader's minimum count where that is higher, so the caveat's number is the one that held).
+        await BundledKeynessBaseline.prepare()
+        let reading = KeynessCloud.rank(
+            terms: terms, scopeTotal: tokenTotal, fetchedTermCount: terms.count, termLimit: .max,
+            lens: .allTerms, tuning: tuning, includeDiplomatic: excludeBoilerplate,
+            languageAnalysis: languageAnalysis,
+            minimumScopeCount: max(Keyness.defaultMinimumScopeCount, tuning.minimumCount))
+        let cloud = CollectionWordCloud(
+            png: mutable as Data, pixelWidth: cgImage.width, pixelHeight: cgImage.height,
+            terms: placements.map { CollectionWordCloud.Term(term: $0.term, count: $0.count) },
+            counting: CollectionWordCloud.Counting(documentCount: texts.count, termCount: terms.count,
+                                                   dictionaryForms: languageAnalysis.wordForm == .dictionary),
+            distinctive: CollectionWordCloud.Distinctive(reading))
+        return (cgImage, cloud)
     }
 
 }

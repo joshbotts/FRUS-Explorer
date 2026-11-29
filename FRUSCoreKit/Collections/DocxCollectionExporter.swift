@@ -212,6 +212,10 @@ import Foundation
 ///          numbers in Word (`word/footer1.xml`, a `PAGE` field, which Pages 14.5 numbered on every page of four
 ///          test files); and with a new page for each document, each document, and the item after one, begins a
 ///          page (`withPageBreakBefore`). With none of the three, the package is 1.0's to the byte
+///   1.31 — L55 (the Collections design's A12): under the word cloud's drawing, its tables (`cloudTablesXML(_:)`), the
+///          terms the image places and the same count's distinctive terms, each a `<w:tbl>` with a header row and the
+///          notes that say what was counted and ranked; the drawing's description names the terms it is led by. A
+///          cloud with no terms draws the image alone, described as before
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -302,9 +306,15 @@ public final class DocxCollectionExporter: CollectionExporter {
         defer { renderContext = nil }
         let decl = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
 
+        // L55: the cloud's drawing, described as the collection's own, and its tables under it.
+        let cloudLocale = collection.exportDate?.locale ?? .autoupdatingCurrent
         let bodyXML = documentBodyXML(collection: collection, items: items,
                                        ctx: ctx, options: options,
-                                       wordCloudXML: cloud.map { Self.cloudDrawingXML(widthPx: $0.pixelWidth, heightPx: $0.pixelHeight) })
+                                       wordCloudXML: cloud.map { cloud in
+                                           Self.cloudDrawingXML(widthPx: cloud.pixelWidth, heightPx: cloud.pixelHeight,
+                                                                description: escaped(cloud.imageDescription(locale: cloudLocale)))
+                                               + cloudTablesXML(cloud.tables(locale: cloudLocale))
+                                       })
         let wNS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
         // L48: the footer that numbers the pages, where the collection asks for it.
         let numbersPages = options.pageNumbersInWord
@@ -2123,7 +2133,14 @@ public final class DocxCollectionExporter: CollectionExporter {
     /// EMUs: 914,400 per inch; the renderer draws at scale 2 over a 96-dpi logical size, so
     /// one pixel is 9,525/2 EMU. Width is capped at 6.5" (5,943,600 EMU) preserving aspect —
     /// the letter-page content width the styles assume.
-    static func cloudDrawingXML(widthPx: Int, heightPx: Int) -> String {
+    ///
+    /// - Parameters:
+    ///   - widthPx: The image's width in pixels.
+    ///   - heightPx: Its height in pixels.
+    ///   - description: Its description, Word's alternative text, escaped for an attribute: the collection's own since
+    ///     L55 (`CollectionWordCloud.imageDescription(locale:)`), and by default the sentence every collection had.
+    static func cloudDrawingXML(widthPx: Int, heightPx: Int,
+                                description: String = CollectionWordCloud.descriptionWithoutTerms) -> String {
         var cx = widthPx * 9525 / 2
         var cy = heightPx * 9525 / 2
         let maxCX = 5_943_600
@@ -2137,7 +2154,7 @@ public final class DocxCollectionExporter: CollectionExporter {
         return "    <w:p><w:r><w:drawing>\n"
         + "      <wp:inline xmlns:wp=\"\(wp)\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">\n"
         + "        <wp:extent cx=\"\(cx)\" cy=\"\(cy)\"/>\n"
-        + "        <wp:docPr id=\"1001\" name=\"Word cloud\" descr=\"Word cloud of the most frequent terms in this collection\"/>\n"
+        + "        <wp:docPr id=\"1001\" name=\"Word cloud\" descr=\"\(description)\"/>\n"
         + "        <a:graphic xmlns:a=\"\(a)\">\n"
         + "          <a:graphicData uri=\"\(pic)\">\n"
         + "            <pic:pic xmlns:pic=\"\(pic)\">\n"
@@ -2150,6 +2167,55 @@ public final class DocxCollectionExporter: CollectionExporter {
         + "        </a:graphic>\n"
         + "      </wp:inline>\n"
         + "    </w:drawing></w:r></w:p>\n"
+    }
+
+    /// The word cloud's tables, under its drawing (L55; the Collections design's A12): each a caption in italics kept
+    /// with its table; a `<w:tbl>` ruled as a volume's tables are, titled for Word's accessibility (`w:tblCaption`),
+    /// whose first row is a header row Word repeats at the top of each page it runs onto (`w:tblHeader`), its cells in
+    /// bold, and a number to the right; then the sentences that go with it, as notes. A table with no columns is its
+    /// caption and its sentences alone. The rows and sentences are `CollectionWordCloud.tables(locale:)`'s, which the
+    /// web page and the PDF print too.
+    ///
+    /// - Parameter tables: The cloud's tables.
+    /// - Returns: Their paragraphs and tables, in order.
+    private func cloudTablesXML(_ tables: [CollectionWordCloud.Table]) -> String {
+        var xml = ""
+        for table in tables {
+            xml += wParaXML(pPr: "<w:pPr><w:pStyle w:val=\"Normal\"/><w:keepNext/><w:spacing w:before=\"240\"/></w:pPr>",
+                            runs: "<w:r><w:rPr><w:i/></w:rPr><w:t xml:space=\"preserve\">\(escaped(table.caption))</w:t></w:r>")
+            if !table.columns.isEmpty {
+                xml += "    <w:tbl>\n"
+                xml += "      <w:tblPr><w:tblBorders>"
+                for side in ["top", "left", "bottom", "right", "insideH", "insideV"] {
+                    xml += "<w:\(side) w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/>"
+                }
+                xml += "</w:tblBorders><w:tblCaption w:val=\"\(escaped(table.caption))\"/></w:tblPr>\n"
+                xml += "      <w:tr><w:trPr><w:tblHeader/></w:trPr>"
+                for (index, column) in table.columns.enumerated() {
+                    xml += cloudCellXML(column, numeric: table.numericColumns.contains(index), header: true)
+                }
+                xml += "</w:tr>\n"
+                for row in table.rows {
+                    xml += "      <w:tr>"
+                    for (index, cell) in row.enumerated() {
+                        xml += cloudCellXML(cell, numeric: table.numericColumns.contains(index), header: false)
+                    }
+                    xml += "</w:tr>\n"
+                }
+                xml += "    </w:tbl>\n"
+            }
+            for note in table.notes {
+                xml += styledPara(escaped(note), styleId: "CollectionNote")
+            }
+        }
+        return xml
+    }
+
+    /// One cell of a word cloud's table: its text as one paragraph with no space after it, to the right in a column of
+    /// numbers, and bold in the header row.
+    private func cloudCellXML(_ text: String, numeric: Bool, header: Bool) -> String {
+        "<w:tc><w:p><w:pPr><w:spacing w:after=\"0\"/>\(numeric ? "<w:jc w:val=\"right\"/>" : "")</w:pPr>"
+            + "<w:r>\(header ? "<w:rPr><w:b/></w:rPr>" : "")<w:t xml:space=\"preserve\">\(escaped(text))</w:t></w:r></w:p></w:tc>"
     }
 
     // MARK: - XML Element Helpers

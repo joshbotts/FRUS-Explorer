@@ -347,8 +347,10 @@ directory):
   `CLAUDE.md` on 2026-10-09 and 2026-11-26; the first two's indexes are `.claude/rules/generators.md`
   and `ui-tests.md`);
 - **the designs of work not yet run** — `App-Intents-Siri-Assessment-2026-10-18` (A7, #1723),
-  `Keyword-Snippet-Assessment-2026-10-20` (until #1760 lands; source cites it) and
-  `C-3-Reader-Test-Design` (C-3, after submission). The two person-authority memos of 2026-10-17
+  `Keyword-Snippet-Assessment-2026-10-20` (until #1760 lands; source cites it),
+  `C-3-Reader-Test-Design` (C-3, after submission) and `iCloud-Sync-Switch-Assessment-2026-11-28`
+  (a switch that turns iCloud sync off on a device, which the live plan's decision 264 plans
+  after 1.1; here since 2026-11-28). The two person-authority memos of 2026-10-17
   were listed here until #1767 closed on 2026-11-01; one is in this directory now, and the other
   is a finished record that source cites, below;
 - **the report filed with the Office of the Historian** — `OH-Report-2026-10-01` and its folder
