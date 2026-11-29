@@ -11,12 +11,14 @@ import Foundation
 /// A persisted background-summarization run that the iOS `BGProcessingTask` can
 /// resume after the app is suspended.
 ///
-/// The pre-computed scope (including resolved `documentKeys` for tag/saved-search
-/// runs) plus the prompt id is all that's needed; volume URLs, the manifest, and
+/// The pre-computed scope (including resolved `documentKeys` for tag, saved-search and
+/// working-corpus runs) plus the prompt id is all that's needed; volume URLs, the manifest, and
 /// the active project are rebuilt from `AppState` at wake time.
 ///
 /// Version history:
 ///   1.0 — Background summarization (BGProcessingTask integration)
+///   1.1 — 2026-11-29: L65 — a request's scope may be a working corpus's keys (`SummarizationScope.workingCorpus`). The
+///          request is kept in this device's own settings and meets no other device and no older build
 public struct BackgroundSummarizationRequest: Codable, Sendable, Equatable {
     /// The documents to summarize.
     public let scope: SummarizationScope

@@ -2,9 +2,9 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §18.13–§18.15, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave) and your 2026-11-20 review was written back for 1.0 (1861); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 227 blocks · no ⚑ wording issues
+**In this file:** 229 blocks · no ⚑ wording issues
 
-✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part)
+✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part) · ✓ the Privacy Policy's sentences on turning iCloud off for the app, answered and written into the policy 2026-11-29 (iCloud Sync, Settings Sync & Privacy)
 
 ---
 
@@ -38,6 +38,17 @@ Settings sync needs iCloud. Sign in to iCloud and enable it for FRUS Explorer to
 When this is on, the device shares the settings above with your other devices that also have it on. Turning it on adopts the settings already in iCloud. Leave it off to keep this device’s settings separate.
 
 <!-- END SOURCE: settings.sync.footer -->
+
+#### The Privacy Policy's iCloud paragraph — what turning iCloud off for the app does (a document's, not app copy)
+<!-- Added 2026-11-29 by the iCloud-off check, and written into the policy the same day on the owner's word. The app does not ship these sentences: they are the Privacy Policy's, a document of record. Their copies are Docs/Privacy-Policy.md (the source), Docs/Website/privacy.html, Planning/website-drafts/paste/privacy.txt and Planning/website-drafts/page-drafts.html; Scripts/build_website_pages.py and Planning/website-drafts/build_paste.py write the last three from the first. -->
+
+<!-- SOURCE: Docs/Privacy-Policy.md | ## iCloud, its first paragraph | lines: 36 | key: privacy-policy.icloud.turned-off (a document's sentences, not a localization key) -->
+
+If you turn off iCloud for FRUS Explorer in your device's iCloud settings, your research is removed from that device. What has reached iCloud stays there and on your other devices, and returns when you turn iCloud on for the app again. What you add while iCloud is off stays on the device, and syncs when you turn it on.
+
+<!-- END SOURCE: privacy-policy.icloud.turned-off -->
+
+*Answered 2026-11-29: "Say what it does", the session's draft word for word, "Now, before 1.1" (the owner's answers 60 and 61 of the day). These sentences replaced "To keep your research on one device, turn off iCloud for FRUS Explorer in your device's iCloud settings.", which the iCloud-off check found said the opposite of what the switch does: turning it off removed the research from the device (`Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md` §7). Not tried: a change made offline that had not reached iCloud when the switch went off, which by the log would be lost. The live page changes when the owner publishes it.*
 
 ### After an Update — the storage hubs' post-update summary (R-5 P2)
 
@@ -1390,7 +1401,7 @@ Copies what the language check has found since the app opened, with the app’s 
 ### Background Summarization
 
 #### Continue-in-background footer
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.backgroundContinuationSection footer | lines: 103–104 | key: bg.summarizer.continue.hint.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.backgroundContinuationSection footer | lines: 108–109 | key: bg.summarizer.continue.hint.v2 | shared: iOS+macOS (single edit point) -->
 
 When on, the app keeps summarizing a few documents at a time while you are not using the device, even after you close the app. Uses the on-device model and some battery.
 
@@ -2328,18 +2339,39 @@ Every downloaded volume has attached notes, collections, or summaries. Remove th
 <!-- END SOURCE: settings.hub.freeUp.none.detail.iOS -->
 
 #### No volumes are downloaded yet. Summarization reads the…
-<!-- SOURCE: FRUSExplorer/Summarization/BatchRunReadiness.swift | BatchRunBlocker.reason | lines: 91–92 | key: bg.summarizer.blocked.nothingDownloaded -->
+<!-- SOURCE: FRUSExplorer/Summarization/BatchRunReadiness.swift | BatchRunBlocker.reason | lines: 96–97 | key: bg.summarizer.blocked.nothingDownloaded -->
 
 No volumes are downloaded yet. Summarization reads the volume text, so there is nothing to run against.
 
 <!-- END SOURCE: bg.summarizer.blocked.nothingDownloaded -->
 
 #### None of this scope’s volumes are downloaded. Summarization…
-<!-- SOURCE: FRUSExplorer/Summarization/BatchRunReadiness.swift | BatchRunBlocker.reason | lines: 115–116 | key: bg.summarizer.blocked.customScopeNotDownloaded -->
+<!-- SOURCE: FRUSExplorer/Summarization/BatchRunReadiness.swift | BatchRunBlocker.reason | lines: 123–124 | key: bg.summarizer.blocked.customScopeNotDownloaded -->
 
 None of this scope’s volumes are downloaded. Summarization reads the volume text, so download at least one first.
 
 <!-- END SOURCE: bg.summarizer.blocked.customScopeNotDownloaded -->
+
+#### None of this corpus’s documents are in a downloaded volume.…
+<!-- SOURCE: FRUSExplorer/Summarization/BatchRunReadiness.swift | BatchRunBlocker.reason | lines: 126–127 | key: bg.summarizer.blocked.workingCorpusNotDownloaded -->
+
+None of this corpus’s documents are in a downloaded volume. Summarization reads the volume text, so download at least one of its volumes first.
+
+<!-- END SOURCE: bg.summarizer.blocked.workingCorpusNotDownloaded -->
+
+#### The run's form, a working corpus — none saved yet (L65)
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 336–337 | key: bg.summarizer.scope.workingCorpus.empty -->
+
+No working corpora yet. Save one from Search’s results with “Save as Working Corpus” first.
+
+<!-- END SOURCE: bg.summarizer.scope.workingCorpus.empty -->
+
+#### The run's form, a working corpus with no document in a downloaded volume (L65)
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 363–364 | key: bg.summarizer.scope.workingCorpus.noneDownloaded -->
+
+None of this corpus’s documents are in a downloaded volume yet — download its volumes first.
+
+<!-- END SOURCE: bg.summarizer.scope.workingCorpus.noneDownloaded -->
 
 #### Footer — Closing this doesn’t stop a run. Progress and the result…
 <!-- SOURCE: FRUSExplorer/Summarization/BatchRunSheet.swift | BatchRunSheet.footer | lines: 43–44 | key: settings.summarization.runSheet.footer -->
@@ -2727,13 +2759,13 @@ OK
 
 #### `menu.find.search` and `menu.find.search.mac`
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 4955–4955 | key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 4958–4958 | key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
 
 Search
 
 <!-- END SOURCE: menu.find.search -->
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4398–4398 | key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4401–4401 | key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
 
 Search…
 

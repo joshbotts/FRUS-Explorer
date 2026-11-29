@@ -27,11 +27,29 @@ struct SummarizationScopeCodableTests {
             .userTag(documentKeys: ["frus1969-76v01/d1", "frus1969-76v01/d2"]),
             .savedSearch(documentKeys: ["frus1952-54v02/d9"]),
             .dateRange(earliest: "1961-01-01", latest: "1963-12-31"),
-            .customScope(volumeIds: ["frus1969-76v01", "frus1952-54v02"])
+            .customScope(volumeIds: ["frus1969-76v01", "frus1952-54v02"]),
+            .workingCorpus(documentKeys: ["frus1961-63v14/d1", "frus1961-63v15/d9"])
         ]
         for scope in cases {
             #expect(try roundTrip(scope) == scope)
         }
+    }
+
+    /// L65: a working corpus's run carries its keys as a tag's does, so the background task reads them back with no
+    /// record, and the keys name the documents the run is held to (`memberKeys`), which a volume-grain scope has none of.
+    @Test("A working corpus's scope is written and read back with its keys, and holds a run to them")
+    func workingCorpusScope() throws {
+        let keys: Set<String> = ["frus1961-63v14/d1", "frus1961-63v14/d7", "frus1961-63v15/d9"]
+        let scope = SummarizationScope.workingCorpus(documentKeys: keys)
+        let data = try JSONEncoder().encode(scope)
+        #expect(try JSONDecoder().decode(SummarizationScope.self, from: data) == scope)
+        #expect(scope.memberKeys == keys)
+        #expect(SummarizationScope.userTag(documentKeys: keys).memberKeys == keys)
+        #expect(SummarizationScope.savedSearch(documentKeys: keys).memberKeys == keys)
+        #expect(SummarizationScope.volume(volumeId: "frus1961-63v14").memberKeys == nil)
+        #expect(SummarizationScope.subseries(subseries: "1961-63").memberKeys == nil)
+        #expect(SummarizationScope.dateRange(earliest: "1961", latest: "1963").memberKeys == nil)
+        #expect(SummarizationScope.customScope(volumeIds: ["frus1961-63v14"]).memberKeys == nil)
     }
 }
 
@@ -62,6 +80,22 @@ struct BackgroundSummarizationRequestStoreTests {
         BackgroundSummarizationRequestStore.clear()
         #expect(BackgroundSummarizationRequestStore.load() == nil)
         #expect(!BackgroundSummarizationRequestStore.hasPending)
+    }
+
+    /// L65: a run over a working corpus is saved for the background task with the corpus's keys, and read back whole.
+    @Test("Store: a run over a working corpus is saved with its keys and read back")
+    func saveLoadWorkingCorpus() {
+        cleanUp()
+        BackgroundSummarizationRequestStore.setEnabled(true)
+        defer { cleanUp() }
+
+        let keys = Set((1...7_500).map { "frus1961-63v\($0 % 25)/d\($0)" })
+        let request = BackgroundSummarizationRequest(scope: .workingCorpus(documentKeys: keys), promptId: promptId)
+        BackgroundSummarizationRequestStore.save(request)
+        #expect(BackgroundSummarizationRequestStore.hasPending)
+        let loaded = BackgroundSummarizationRequestStore.load()
+        #expect(loaded == request)
+        #expect(loaded?.scope.memberKeys?.count == 7_500, "the record's budget of keys, kept whole")
     }
 
     @Test("Store: save is a no-op while background continuation is disabled")
