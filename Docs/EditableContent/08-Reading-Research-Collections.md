@@ -1694,6 +1694,15 @@ Central Files, %@
 
 <!-- END SOURCE: collection.generated.sources.centralFiles -->
 
+#### Sources & Archives — an entry of the Paris Peace Conference's own file (L72)
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.name | lines: 1084–1085 | key: collection.generated.sources.parisPeaceConference | shared: iOS+macOS (single edit point) -->
+
+*L72 (2026-11-29; the owner's answer "By class"): the American Commission to Negotiate Peace kept a decimal file of its own, Record Group 256, and its documents are grouped by the class of the Commission's scheme, keyed with the record group, since many of its numbers are the Department's too. The `%@` is the class (*184.01102*); the record group follows: "Paris Peace Conference Records, 184.01102, RG 256". The row's proposal, not yet the owner's wording.*
+
+Paris Peace Conference Records, %@
+
+<!-- END SOURCE: collection.generated.sources.parisPeaceConference -->
+
 #### Sources & Archives — the class in words, with its classification
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.description(coveringYears:indexes:) | lines: 1065–1066 | key: collection.generated.sources.classReading | shared: iOS+macOS (single edit point) -->
 

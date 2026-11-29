@@ -103,6 +103,9 @@ import SourceNoteKit
 ///   1.17 — 2026-11-28 (L63, decision 235): the pointed-at channel takes a footnote's central-file class,
 ///          keyed `class|` as a source note's is (`referenceKey(for:)`), so a class cited both ways is one
 ///          target; both channels label a class by `TripPacketModel.Target.classLabel(_:)`
+///   1.18 — 2026-11-29 (L72, the owner's answer "By class"): a note of the Paris Peace Conference's own file,
+///          Record Group 256, keys on the class of the Commission's scheme, `rg256|184.01102`, where it keyed on
+///          its text, and its target is answered by RG 256's General Records
 @MainActor
 public enum TripPacketBuilder {
 
@@ -253,6 +256,8 @@ public enum TripPacketBuilder {
             // 2, 3, 5 and 6 of the fields the app already knows.
             var resolution = ArchivalResolver.documentResolution(lotFile: record.lotFile,
                                                                  indexes: indexes.archival)
+            // The Commission's file is RG 256's General Records, which no lot resolves (L72).
+            if key.hasPrefix("rg256|") { resolution = ParisPeaceRecords.generalRecordsResolution }
             // #1692: a collection's key is its repository and series, so its documents can differ
             // in everything else the label names. It names what they all share, and a lot cited
             // through the National Archives speaks for the target only when every document cites
@@ -491,6 +496,14 @@ public enum TripPacketBuilder {
         case .centralDecimalFile where keysAsCentralFile,
              .subjectNumericFile where keysAsCentralFile,
              .centralForeignPolicyFile where keysAsCentralFile:
+            // The Paris Peace Conference's own file (L72, the owner's answer "By class"): the class of the
+            // Commission's scheme, keyed with its record group, since its numbers are often the Department's and the
+            // index stores none of them as a class. A note whose number names no class keys on its text, as before.
+            if ParisPeaceRecords.applies(recordGroup: record.recordGroup ?? ""),
+               let number = record.seriesName,
+               let cls = ParisPeaceRecords.commissionClass(ofFileNumber: number) {
+                return ("rg256|\(cls)", TripPacketModel.Target.parisPeaceConferenceLabel(cls), nil)
+            }
             // The class `document_sources.decimal_class` stores, so this grain matches the
             // archival-analytics vocabulary: the scan, then the rest of the one definition
             // (decision 62).

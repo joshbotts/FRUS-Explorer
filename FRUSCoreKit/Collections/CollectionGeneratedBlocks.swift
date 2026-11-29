@@ -309,6 +309,9 @@ extension CollectionGeneratedBlockDataSource {
 ///          central file by its class and classification, with the class in words and a document's scan (A8); the
 ///          Bibliography cites each volume once, its documents and their pages beneath (A10); the Chronology heads each
 ///          president's documents where there is more than one, with a heading for a day of change and a line (A11)
+///   1.14 — L72 (the owner's answer of 2026-11-29, "By class"): Sources & Archives groups the Paris Peace Conference's
+///          own file, Record Group 256, by the class of the Commission's scheme, "Paris Peace Conference Records,
+///          184.01102, RG 256", with no class in words and no scan
 public enum CollectionGeneratedBlocks {
 
     /// Resolves one generated block from the collection's resolved document membership.
@@ -870,9 +873,14 @@ public enum CollectionGeneratedBlocks {
     /// - **The Central Foreign Policy File is one file**, as *Archival Files Cited* lists it (L53).
     /// - **Each document's row names its own file number** under a class or the Foreign Policy File, since the group no
     ///   longer does.
+    /// - **The Paris Peace Conference's own file**, Record Group 256, is grouped by the class of the Commission's scheme
+    ///   (L72, the owner's answer of 2026-11-29, "By class"), "Paris Peace Conference Records, 184.01102, RG 256", read
+    ///   from its number (`ParisPeaceRecords.commissionClass(ofFileNumber:)`) and keyed with its record group, since 46 of
+    ///   the 145 classes its notes print are the Department's numbers too. No class in words, since the Department's
+    ///   table does not describe the Commission's file, and no scan, since a scan's two routes are the Department's.
     /// - **A central file whose class the index did not read** is a group of its own, as 1.0 made every file, named by its
     ///   number, "Central Files, 5727/165, RG 59", a Numerical File case: 7,149 of the 190,813 decimal notes of a full
-    ///   index at version 76, and 6,326 at 77, which reads five forms of a decimal number 76 refused (#2079), d470's
+    ///   index at version 76, and fewer at 77, which reads more forms of a decimal number 76 refused (#2079), d470's
     ///   `811.20200(D)/2–546` of Run 1 among them. Reading their classes is the index's, not this block's.
     /// - **A scan** of what the document was printed from, where one is known, is its row's link, with the caveat Source
     ///   Explorer gives its route (``scan(of:filingYear:indexes:)``, J47).
@@ -937,9 +945,10 @@ public enum CollectionGeneratedBlocks {
                 // Under a class or the Foreign Policy File the row names the file number; under any other group the
                 // group's label is the file, as in 1.0.
                 let number = group.centralFile?.rowsNameTheirFiles == true ? CitedFile.trimmed(member.record.seriesName) : nil
-                // A scan is a central file's: a lot's or a library's series is never read as a file number.
-                let scan = group.centralFile == nil ? nil
-                    : scan(of: member.record, filingYear: member.filingYear, indexes: indexes)
+                // A scan is a central file's of the Department's: a lot's or a library's series is never read as a file
+                // number, and the Commission's file is not on either route (L72).
+                let scan = group.centralFile?.hasDepartmentScans == true
+                    ? scan(of: member.record, filingYear: member.filingYear, indexes: indexes) : nil
                 let secondary = [number, scan.map(scanCaveat)].compactMap { $0 }.joined(separator: ". ")
                 return CollectionGeneratedRow(text: referenceRowText(member.document, multiVolume: multiVolume,
                                                                      numbers: numbers),
@@ -961,7 +970,8 @@ public enum CollectionGeneratedBlocks {
     }
 
     /// A central file as Sources & Archives groups it (L54): by its class and the classification it was filed under,
-    /// or, for the Central Foreign Policy File, as one file. `nil` for every other source, which keeps 1.0's group.
+    /// or, for the Central Foreign Policy File, as one file; the Paris Peace Conference's own file by the class of the
+    /// Commission's scheme (L72). `nil` for every other source, which keeps 1.0's group.
     private struct CentralFile {
         /// What the group is.
         enum Kind {
@@ -970,8 +980,12 @@ public enum CollectionGeneratedBlocks {
             /// The Central Foreign Policy File, from 1973.
             case foreignPolicyFile
             /// A central file of RG 59 whose class the index did not read, by its number, a group of its own as 1.0
-            /// made every file: a Numerical File case's `5727/165`, a personnel file's `123 G 31/65a`.
+            /// made every file: a Numerical File case's `5727/165`.
             case file(String)
+            /// A class of the decimal file the American Commission to Negotiate Peace kept, Record Group 256 (L72, the
+            /// owner's answer of 2026-11-29, "By class"): `184.01102`, read from the note's number
+            /// (`ParisPeaceRecords.commissionClass(ofFileNumber:)`) and never stored as the Department's class.
+            case parisPeaceConference(String)
         }
 
         /// The decimal file's two classifications (the third review's J47): the Department renumbered its classes on 1
@@ -1005,7 +1019,12 @@ public enum CollectionGeneratedBlocks {
         /// with a class, or as the Foreign Policy File.
         init?(_ record: SourceRecord, filingYear: Int?) {
             guard let era = record.citationEra, Self.centralFileEras.contains(era) else { return nil }
-            if let cls = CitedFile.trimmed(record.decimalClass) {
+            if ParisPeaceRecords.applies(recordGroup: record.recordGroup ?? ""),
+               let number = CitedFile.trimmed(record.seriesName),
+               let cls = ParisPeaceRecords.commissionClass(ofFileNumber: number) {
+                kind = .parisPeaceConference(cls)
+                classification = nil
+            } else if let cls = CitedFile.trimmed(record.decimalClass) {
                 kind = .classed(cls)
                 if CollectionKeying.isSubjectNumericClass(cls) {
                     classification = nil
@@ -1030,6 +1049,14 @@ public enum CollectionGeneratedBlocks {
             return true
         }
 
+        /// Whether a document's row may link a scan: a file of the Department's, on the Numerical File's rolls or a
+        /// digitized range of its decimal file (``CollectionGeneratedBlocks/scan(of:filingYear:indexes:)``); never the
+        /// Commission's, whose numbers are often the Department's and would match its ranges (L72).
+        var hasDepartmentScans: Bool {
+            if case .parisPeaceConference = kind { return false }
+            return true
+        }
+
         /// The `citation_era`s of the notes the index read as a central file (`IndexingPipeline.baseDocumentSourceRow`).
         static let centralFileEras: Set<String> = ["decimal", "subject_numeric", "cfpf"]
 
@@ -1039,11 +1066,13 @@ public enum CollectionGeneratedBlocks {
             case .classed(let cls): return "c|\(cls)|\(classification?.rawValue ?? "")"
             case .foreignPolicyFile: return "cfpf"
             case .file(let number): return "f|\(number)"
+            // Keyed with the record group (L72): the Commission's 861.00 is not the Department's.
+            case .parisPeaceConference(let cls): return "rg256|\(cls)"
             }
         }
 
         /// The group's label: "Central Files, 861.00", "Central Foreign Policy File", "Central Files, 5727/165",
-        /// before the record group.
+        /// "Paris Peace Conference Records, 184.01102", before the record group.
         var name: String {
             switch kind {
             case .classed(let designation), .file(let designation):
@@ -1051,6 +1080,9 @@ public enum CollectionGeneratedBlocks {
                               defaultValue: "Central Files, \(designation)")
             case .foreignPolicyFile:
                 return ExternalCitation.centralForeignPolicyFileName
+            case .parisPeaceConference(let cls):
+                return String(localized: "collection.generated.sources.parisPeaceConference",
+                              defaultValue: "Paris Peace Conference Records, \(cls)")
             }
         }
 

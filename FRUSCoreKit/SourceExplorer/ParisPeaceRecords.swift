@@ -68,6 +68,10 @@ import Foundation
 ///   1.1 — 2026-11-08 (FRUS Explorer Light, S22a): moved into FRUSCoreKit
 ///   1.2 — 2026-11-11 (FRUS Explorer Light, S22c): public, with `CatalogRecord` and the ten members both Source
 ///          Explorer views read while they draw, for a host that draws what they draw
+///   1.3 — 2026-11-29 (plan of record row L72, the owner's answer "By class"): ``commissionClass(ofFileNumber:)``,
+///          the class of the Commission's file a citation names, by which Sources & Archives and an Archives Visit
+///          group its documents; ``generalRecordsResolution`` and ``packetFindingAidsLine``, what a visit's target
+///          of the file names
 public enum ParisPeaceRecords {
 
     // MARK: - Record
@@ -198,5 +202,50 @@ public enum ParisPeaceRecords {
     public static var findingAidsTitle: String {
         String(localized: "source.explorer.parisPeace.findingAids",
                defaultValue: "Finding Aids")
+    }
+
+    // MARK: - The Commission's classes (L72)
+
+    /// The class of the Commission's decimal file that a `Paris Peace Conf.` number names, or `nil` (plan of record row
+    /// L72, the owner's answer of 2026-11-29, "By class"): `Paris Peace Conf. 184.01102/146` → `184.01102`, `Paris Peace
+    /// Conf. 184/17` → `184`, and a named file's, `Paris Peace Conf. 183.9 Brazil/2` → `183.9`, as the Department's
+    /// spaced names read (`711.0012 Anti-War` is `711.0012`).
+    ///
+    /// The Commission filed under a decimal scheme of its own whose numbers are often the Department's: 46 of the 145
+    /// classes the corpus's notes print are classes of the Department's file too (`861.00`, `840.48`). So the class is
+    /// never stored as `document_sources.decimal_class`, which every reader takes for the Department's file (Archival
+    /// Analytics, NARA's digitized ranges), and Sources & Archives and an Archives Visit key it with its record group.
+    /// Over a full index at version 77, 1,522 of the 1,548 notes read a class; the rest are named files and prints no
+    /// class has (`861 K.00/15`, `8611.0146/1`), which stay listed by their numbers.
+    ///
+    /// - Parameter fileNumber: The note's file number, as `document_sources.series_name` stores it.
+    /// - Returns: The class, its spaces taken out, or `nil` for a number that names none.
+    public static func commissionClass(ofFileNumber fileNumber: String) -> String? {
+        let number = fileNumber.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard let match = commissionClassRegex?.firstMatch(in: number, range: NSRange(number.startIndex..., in: number)),
+              let range = Range(match.range(at: 1), in: number) else { return nil }
+        return String(number[range].filter { !$0.isWhitespace })
+    }
+
+    /// `Paris Peace Conf.`, a class (three digits, a letter or two, and its dotted subdivisions, a space allowed either
+    /// side of a dot), then the item's slash, after a parenthesis or none, or a named file's name before it.
+    private static let commissionClassRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^Paris\s+Peace\s+Conf(?:erence|\.)?\s+(\d{3}[A-Za-z]{0,2}(?:\s?\.\s?[0-9A-Za-z]+)*)(?=\s*(?:\([^)]*\)\s*)?/|\s+[A-Z][a-z]+\b[^/]*/)"#,
+        options: [])
+
+    /// The series that answers an Archives Visit's target of the Commission's file (L72): ``series``, the General
+    /// Records, as the packet names a resolved series, so the target's records line reads "RG 256 · General Records ·
+    /// NAID 638859".
+    public static let generalRecordsResolution = ArchivalResolution(
+        naId: series.naId, catalogURL: "https://catalog.archives.gov/id/\(series.naId)", title: series.title,
+        recordGroup: "256", matchType: "manual", hmsMlrEntryNumbers: nil, levelOfDescription: "series",
+        seriesNaId: nil, seriesTitle: nil, seriesHmsMlrEntryNumbers: nil)
+
+    /// What a visit's target of the Commission's file says beside its series (L72): the microfilm that reproduces the
+    /// series and the index that finds a decimal number's file unit, since the class names no roll. In English, as the
+    /// packet's other lines are.
+    public static var packetFindingAidsLine: String {
+        "Microfilm publication M820 reproduces the series; its \(indexSeries.title) (NAID \(indexSeries.naId)) "
+            + "finds the file unit that holds a decimal number."
     }
 }
