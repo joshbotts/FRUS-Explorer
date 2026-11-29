@@ -49,6 +49,8 @@ import Testing
 ///   1.3 — 2026-11-29 (L72, the owner's answer "Take L72's picks"): the same class printed another way, a class
 ///          with a qualifier, the files of people, and the notes the parser took for no central file
 ///   1.4 — 2026-11-29 (L72, the owner's answer "As proposed"): a class stored under two or three spellings has one
+///   1.5 — 2026-11-29 (L72, found by its measure at the head): a space inside a dotted class's subdivision, and a
+///          country's letter printed with no full stop after it left
 @Suite("Decimal class forms (#2079)")
 struct DecimalClassFormsTests {
 
@@ -346,5 +348,33 @@ struct DecimalClassFormsTests {
         // An officer's key and a Subject-Numeric file keep their spelling.
         #expect(scanned("123 Stuart, J. Leighton/123: Telegram") == "123 Stuart, J. Leighton")
         #expect(scanned("Source: Department of State, Central Files, POL 27 VIET S. Secret.") == "POL 27 VIET S")
+    }
+
+    /// Found by L72's measure of the index at its head: the volumes of 1913 to 1948 print a space inside a dotted class's
+    /// subdivision, where the scan stopped and stored the class above it (`500.A15 a 1/–`, the 1927 Geneva Naval
+    /// Conference's file, stored as the Preparatory Commission's `500.A15`); and the subdivision letter a spaced class
+    /// dot joins is a country's letter in classes 6 to 8, so a country's letter printed with no full stop after it is a
+    /// misprint, not a subdivision.
+    @Test("A space inside a dotted class's subdivision is read joined, as the subdivision unspaced is")
+    func aSpaceInsideTheSubdivision() {
+        #expect(scanned("500.A15 a 1/–: Telegram") == "500.A15A1")
+        #expect(stored("500.A15 a 1/–: Telegram") == "500.A15A1")
+        #expect(scanned("500.A 4e/11: Telegram") == "500.A4E")
+        #expect(scanned("500.A 4 e/434") == "500.A4E")
+        #expect(scanned("500.A 4e 1/51: Telegram") == "500.A4E1")
+        #expect(scanned("710.G 1A/127") == "710.G1A")
+        #expect(scanned("500.A 15A4/1846: Telegram (part air)") == "500.A15A4")
+        #expect(scanned("574.D 1/512") == "574.D1")
+        #expect(scanned("500.C 1197/223") == "500.C1197")
+        #expect(scanned("File No. 500.A 1 B/64.") == "500.A1B")
+        // With the class's own full stop spaced too (frus1931-41v01 d203), as `500. A 4e/23` is read.
+        #expect(scanned("500. A15A 5/549") == "500.A15A5")
+        // A word after the subdivision is a named file's, read as before.
+        #expect(scanned("500.C Covenant/62") == "500.C")
+        #expect(scanned("710.Consultation 3/130: Telegram") == "710.Consultation")
+        #expect(scanned("550. S1 Washington/467") == "550.S1")
+        // A country's class, its full stop, a space and a letter with no full stop after it, left as a misprint (the
+        // owner's answer "Take L72's picks", F): frus1958-60v15 d273 prints Nepal's `790C.11` as `790. C11`.
+        #expect(scanned("Source: Department of State, Central Files, 790. C11/6–558. Confidential.") == nil)
     }
 }
