@@ -6494,6 +6494,6 @@ Row L68 of the plan of record from 2026-11-25, which the owner added on 2026-11-
 **The rest**
 - Manuals: both, a bullet *A reference to another document leads to it*, the PDF's links, and 1.0's sentence that only FRUS Explorer's reader follows a reference gone.
 - EditableContent: no block added or worded; fifty-five ranges re-pointed, with the Amendment Log's bullet.
-- The plan: decisions 319 to 321 (290 to 292 when drafted, renumbered at the head after L69's and L66's), L68's record, §4's line and §5's *Found by L68*.
+- The plan: decisions 319 to 321 (290 to 292 when drafted, renumbered at the head after L69's and L66's), L68's record, §4's line and §5's *Found by L68*; and, on the orchestrator's word, §4's line for L69's decisions 312 to 314, which L69's merge had left out.
 - FRUS Explorer Light: shared code changes; the hand-over note goes on the pull request (no issue of its own): the kit's new and changed public names, and the web's steps (its data source's `citedReferences(for:)`, its preview, its goldens).
 - Owed: the brief's by-hand pass, in Safari on a Mac without the app, then Word and a PDF.
