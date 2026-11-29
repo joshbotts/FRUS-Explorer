@@ -6221,7 +6221,9 @@ Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; dec
 
 **Checked** (each a `Scripts/heavy.sh` job, the iPhone 17 under iOS 27.0)
 - Dev run 1 on `b5ece548`, 02:51 to 03:01 UTC: the kit's build, no warning; the kit's suites, 5 tests, all passed; build-for-testing, the two known residues alone; 17 suites, 163 tests, all passed but the range gate (the ranges then re-pointed); the Mac build, the residues alone.
-- Dev run 2 on `38115f43`, from 03:04 UTC: the symbol graphs and the measurement above; the UI suite on the iPhone 17, 3 tests, 3 passed (03:12 to 03:22 UTC).
+- Dev run 2 on `38115f43`, 03:04 to 03:33 UTC: the symbol graphs and the measurement above; the UI suite on the iPhone 17, 3 tests, 3 passed; on the iPad Pro 13-inch (M5) the two rows passed and the screen's test failed at the bar, where the iPad folds *Word Cloud* into More.
+- Dev run 3 on `df3b5b03`, 03:37 to 03:47 UTC: build-for-testing, the residues alone; 125 tests in 11 suites, all passed, the range gate among them; the screen's UI test with the overflow, passed on both devices.
+- `Scripts/check_repo_hygiene.py`: six checks passed.
 
 **The rest**
 - Both manuals: the iOS manual's 6.1f, 7.9, 13.4 and 15.2; the Mac manual's Corpus Browser, 7.9, 13.4 and 15.2.
