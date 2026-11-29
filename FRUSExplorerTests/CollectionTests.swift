@@ -6315,7 +6315,10 @@ struct TaggedPDFReading {
         /// This element and every element under it, in the tree's order.
         var all: [Element] { [self] + elements.flatMap(\.all) }
         /// The annotations it holds by object reference, by subtype.
-        var annotations: [String] { kids.compactMap { if case .annotation(_, let subtype) = $0 { subtype } else { nil } } }
+        var annotations: [String] { kids.compactMap { if case .annotation(_, let subtype, _) = $0 { subtype } else { nil } } }
+        /// Where the annotations it holds lead: a URI, `#` and a destination's name, or `#page` and the zero-based index of
+        /// the page an explicit destination names.
+        var targets: [String] { kids.compactMap { if case .annotation(_, _, let target) = $0 { target } else { nil } } }
         /// The marked content it holds, as page and number.
         var content: [(page: Int?, mcid: Int)] {
             kids.compactMap { if case .content(let page, let mcid) = $0 { (page, mcid) } else { nil } }
@@ -6328,8 +6331,22 @@ struct TaggedPDFReading {
         case element(Element)
         /// A marked-content sequence it holds: an MCID on a page.
         case content(page: Int?, mcid: Int)
-        /// An annotation it holds by object reference, with the annotation's subtype.
-        case annotation(page: Int?, subtype: String)
+        /// An annotation it holds by object reference, with the annotation's subtype and where it leads: a URI, `#` and a
+        /// destination's name, or `#page` and the index of the page an explicit destination names.
+        case annotation(page: Int?, subtype: String, target: String?)
+    }
+
+    /// What one page's content stream draws, by where it is drawn: inside a marked-content sequence of the tree (by its
+    /// number), inside an artifact, or outside both.
+    struct PageText {
+        /// The text of each marked-content sequence of the tree, by its MCID.
+        var marked: [Int: String] = [:]
+        /// Every marked-content sequence of the tree the page opens, by its MCID, with text or not: an image's has none.
+        var sequences: Set<Int> = []
+        /// The text drawn inside artifacts, in order.
+        var artifacts = ""
+        /// The text drawn outside any marked-content sequence.
+        var unmarked = ""
     }
 
     /// Whether the catalog's `/MarkInfo` marks the file as tagged.
@@ -6338,17 +6355,34 @@ struct TaggedPDFReading {
     let title: String?
     /// The structure tree's top elements, the kids of `/StructTreeRoot`; empty when the file has no tree.
     let roots: [Element]
+    /// What each page draws, by page index.
+    let pages: [PageText]
 
     /// The tree's first top element, the document's: `nil` when the file has no tree.
     var structureTree: Element? { roots.first }
+
+    /// The words of `element` and the elements under it, in the tree's order: its marked content's text, read from the
+    /// pages it names.
+    func text(of element: Element) -> String {
+        element.kids.map { kid -> String in
+            switch kid {
+            case .element(let child): text(of: child)
+            case .content(let page, let mcid): page.flatMap { pages.indices.contains($0) ? pages[$0].marked[mcid] : nil } ?? ""
+            case .annotation: ""
+            }
+        }.joined()
+    }
 
     /// Reads the PDF whose file is `data`, or `nil` when it does not open.
     init?(data: Data) {
         guard let provider = CGDataProvider(data: data as CFData), let document = CGPDFDocument(provider),
               let catalog = document.catalog else { return nil }
-        var pages: [Int: Int] = [:]
+        pages = (0..<document.numberOfPages).map { index in
+            document.page(at: index + 1).map(ContentScan.text(of:)) ?? PageText()
+        }
+        var pageNumbers: [Int: Int] = [:]
         for number in 0..<document.numberOfPages {
-            if let dictionary = document.page(at: number + 1)?.dictionary { pages[unsafeBitCast(dictionary, to: Int.self)] = number }
+            if let dictionary = document.page(at: number + 1)?.dictionary { pageNumbers[unsafeBitCast(dictionary, to: Int.self)] = number }
         }
         var marked = false
         if let markInfo = Self.dictionary(catalog, "MarkInfo") {
@@ -6359,7 +6393,7 @@ struct TaggedPDFReading {
         title = document.info.flatMap { Self.string($0, "Title") }
 
         func page(of dictionary: CGPDFDictionaryRef) -> Int? {
-            Self.dictionary(dictionary, "Pg").flatMap { pages[unsafeBitCast($0, to: Int.self)] }
+            Self.dictionary(dictionary, "Pg").flatMap { pageNumbers[unsafeBitCast($0, to: Int.self)] }
         }
         func kids(_ object: CGPDFObjectRef, page inherited: Int?, into element: Element) {
             switch CGPDFObjectGetType(object) {
@@ -6384,8 +6418,18 @@ struct TaggedPDFReading {
                         element.kids.append(.content(page: kidPage, mcid: Int(mcid)))
                     }
                 case "OBJR":
-                    let subtype = Self.dictionary(dictionary, "Obj").flatMap { Self.name($0, "Subtype") } ?? "?"
-                    element.kids.append(.annotation(page: kidPage, subtype: subtype))
+                    let annotation = Self.dictionary(dictionary, "Obj")
+                    let subtype = annotation.flatMap { Self.name($0, "Subtype") } ?? "?"
+                    let uri = annotation.flatMap { Self.dictionary($0, "A") }.flatMap { Self.string($0, "URI") }
+                    // A destination by name, or, as Core Graphics writes a named one, an array whose first element is the page.
+                    var destination = annotation.flatMap { Self.string($0, "Dest") ?? Self.name($0, "Dest") }.map { "#" + $0 }
+                    var array: CGPDFArrayRef?
+                    var target: CGPDFDictionaryRef?
+                    if destination == nil, let annotation, CGPDFDictionaryGetArray(annotation, "Dest", &array), let array,
+                       CGPDFArrayGetDictionary(array, 0, &target), let target {
+                        destination = pageNumbers[unsafeBitCast(target, to: Int.self)].map { "#page \($0)" }
+                    }
+                    element.kids.append(.annotation(page: kidPage, subtype: subtype, target: uri ?? destination))
                 default:
                     if let child = read(dictionary, page: kidPage) { element.kids.append(.element(child)) }
                 }
@@ -6410,6 +6454,178 @@ struct TaggedPDFReading {
             top = holder.elements
         }
         roots = top
+    }
+
+    /// Reads a page's content stream with Core Graphics' scanner: each text operator's string, decoded by its font's
+    /// `/ToUnicode` map where it has one and as Mac Roman otherwise, put with the marked-content sequence it is drawn in.
+    final class ContentScan {
+        /// What the page draws, so far.
+        var text = PageText()
+        /// The sequences open, innermost last: each one's MCID, `artifact`, or `nil` for one whose text is the enclosing
+        /// one's; and whether it replaces what it draws with its `/ActualText`, as Core Graphics writes a ligature.
+        private var open: [(target: Int?, replaced: Bool)] = []
+        private static let artifact = -1
+        private let stream: CGPDFContentStreamRef
+        private var decode: (Data) -> String = { String(data: $0, encoding: .macOSRoman) ?? "" }
+        private var fonts: [String: (Data) -> String] = [:]
+
+        private init(stream: CGPDFContentStreamRef) { self.stream = stream }
+
+        /// What `page` draws.
+        static func text(of page: CGPDFPage) -> PageText {
+            let stream = CGPDFContentStreamCreateWithPage(page)
+            defer { CGPDFContentStreamRelease(stream) }
+            guard let table = CGPDFOperatorTableCreate() else { return PageText() }
+            defer { CGPDFOperatorTableRelease(table) }
+            CGPDFOperatorTableSetCallback(table, "BDC") { scanner, info in
+                let scan = Unmanaged<ContentScan>.fromOpaque(info!).takeUnretainedValue()
+                var properties: CGPDFDictionaryRef?
+                var mcid: CGPDFInteger = 0
+                var hasMCID = false
+                var actualText: String?
+                if CGPDFScannerPopDictionary(scanner, &properties), let properties {
+                    hasMCID = CGPDFDictionaryGetInteger(properties, "MCID", &mcid)
+                    var string: CGPDFStringRef?
+                    if CGPDFDictionaryGetString(properties, "ActualText", &string), let string, let text = CGPDFStringCopyTextString(string) {
+                        actualText = text as String
+                    }
+                } else {
+                    var name: UnsafePointer<CChar>?
+                    _ = CGPDFScannerPopName(scanner, &name)
+                }
+                var tag: UnsafePointer<CChar>?
+                let artifact = CGPDFScannerPopName(scanner, &tag) && tag.map { String(cString: $0) } == "Artifact"
+                if let actualText { scan.append(actualText) }
+            if hasMCID, !artifact { scan.text.sequences.insert(Int(mcid)) }
+                scan.open.append((artifact ? ContentScan.artifact : hasMCID ? Int(mcid) : nil, actualText != nil))
+            }
+            CGPDFOperatorTableSetCallback(table, "BMC") { scanner, info in
+                var tag: UnsafePointer<CChar>?
+                let artifact = CGPDFScannerPopName(scanner, &tag) && tag.map { String(cString: $0) } == "Artifact"
+                Unmanaged<ContentScan>.fromOpaque(info!).takeUnretainedValue().open.append((artifact ? ContentScan.artifact : nil, false))
+            }
+            CGPDFOperatorTableSetCallback(table, "EMC") { _, info in
+                let scan = Unmanaged<ContentScan>.fromOpaque(info!).takeUnretainedValue()
+                if !scan.open.isEmpty { scan.open.removeLast() }
+            }
+            CGPDFOperatorTableSetCallback(table, "Tf") { scanner, info in
+                var size: CGPDFReal = 0
+                _ = CGPDFScannerPopNumber(scanner, &size)
+                var name: UnsafePointer<CChar>?
+                if CGPDFScannerPopName(scanner, &name), let name {
+                    Unmanaged<ContentScan>.fromOpaque(info!).takeUnretainedValue().selectFont(String(cString: name))
+                }
+            }
+            let show: CGPDFOperatorCallback = { scanner, info in
+                var string: CGPDFStringRef?
+                if CGPDFScannerPopString(scanner, &string), let string {
+                    Unmanaged<ContentScan>.fromOpaque(info!).takeUnretainedValue().add(string)
+                }
+            }
+            CGPDFOperatorTableSetCallback(table, "Tj", show)
+            CGPDFOperatorTableSetCallback(table, "'", show)
+            CGPDFOperatorTableSetCallback(table, "\"", show)
+            CGPDFOperatorTableSetCallback(table, "TJ") { scanner, info in
+                var array: CGPDFArrayRef?
+                guard CGPDFScannerPopArray(scanner, &array), let array else { return }
+                let scan = Unmanaged<ContentScan>.fromOpaque(info!).takeUnretainedValue()
+                for index in 0..<CGPDFArrayGetCount(array) {
+                    var string: CGPDFStringRef?
+                    if CGPDFArrayGetString(array, index, &string), let string { scan.add(string) }
+                }
+            }
+            let scan = ContentScan(stream: stream)
+            let scanner = CGPDFScannerCreate(stream, table, Unmanaged.passUnretained(scan).toOpaque())
+            defer { CGPDFScannerRelease(scanner) }
+            _ = CGPDFScannerScan(scanner)
+            return scan.text
+        }
+
+        /// The decoder of the font the page names `name`.
+        private func selectFont(_ name: String) {
+            if let known = fonts[name] { decode = known; return }
+            var decoder: (Data) -> String = { String(data: $0, encoding: .macOSRoman) ?? "" }
+            if let object = CGPDFContentStreamGetResource(stream, "Font", name) {
+                var font: CGPDFDictionaryRef?
+                var map: CGPDFStreamRef?
+                if CGPDFObjectGetValue(object, .dictionary, &font), let font, CGPDFDictionaryGetStream(font, "ToUnicode", &map), let map {
+                    var format = CGPDFDataFormat.raw
+                    if let data = CGPDFStreamCopyData(map, &format) as Data? { decoder = Self.decoder(cmap: String(decoding: data, as: UTF8.self)) }
+                }
+            }
+            fonts[name] = decoder
+            decode = decoder
+        }
+
+        /// Adds `string`'s text to the sequence open, unless an `/ActualText` stands for it.
+        private func add(_ string: CGPDFStringRef) {
+            guard let bytes = CGPDFStringGetBytePtr(string), !open.contains(where: \.replaced) else { return }
+            append(decode(Data(bytes: bytes, count: CGPDFStringGetLength(string))))
+        }
+
+        /// Adds `decoded` to the innermost sequence that has a target: an MCID's, the artifacts', or, outside any, the
+        /// page's unmarked text.
+        private func append(_ decoded: String) {
+            switch open.last(where: { $0.target != nil })?.target {
+            case nil: text.unmarked += decoded
+            case Self.artifact?: text.artifacts += decoded
+            case let mcid?: text.marked[mcid, default: ""] += decoded
+            }
+        }
+
+        /// A `/ToUnicode` map's decoder: its `bfchar` and `bfrange` entries, read as codes of the width its entries are
+        /// written in.
+        static func decoder(cmap: String) -> (Data) -> String {
+            var map: [UInt32: String] = [:]
+            var width = 1
+            func hex(_ s: Substring) -> UInt32 { UInt32(s, radix: 16) ?? 0 }
+            func unicode(_ s: Substring) -> String {
+                var units: [UInt16] = []
+                var index = s.startIndex
+                while index < s.endIndex, let end = s.index(index, offsetBy: 4, limitedBy: s.endIndex) {
+                    units.append(UInt16(s[index..<end], radix: 16) ?? 0)
+                    index = end
+                }
+                return String(decoding: units, as: UTF16.self)
+            }
+            let tokens = try! NSRegularExpression(pattern: "<([0-9A-Fa-f]+)>")
+            for section in ["bfchar", "bfrange"] {
+                var rest = cmap[...]
+                while let begin = rest.range(of: "begin" + section), let end = rest.range(of: "end" + section, range: begin.upperBound..<rest.endIndex) {
+                    let body = String(rest[begin.upperBound..<end.lowerBound])
+                    for line in body.split(whereSeparator: \.isNewline) {
+                        let found = tokens.matches(in: String(line), range: NSRange(location: 0, length: (String(line) as NSString).length))
+                            .map { Substring((String(line) as NSString).substring(with: $0.range(at: 1))) }
+                        if section == "bfchar", found.count >= 2 {
+                            width = max(1, found[0].count / 2)
+                            map[hex(found[0])] = unicode(found[1])
+                        } else if section == "bfrange", found.count >= 3 {
+                            width = max(1, found[0].count / 2)
+                            let first = hex(found[0]), last = hex(found[1])
+                            let start = Array(unicode(found[2]).unicodeScalars)
+                            guard let base = start.last?.value else { continue }
+                            for code in first...max(first, last) {
+                                let scalar = Unicode.Scalar(base + code - first).map(String.init) ?? ""
+                                map[code] = String(String.UnicodeScalarView(start.dropLast())) + scalar
+                            }
+                        }
+                    }
+                    rest = rest[end.upperBound...]
+                }
+            }
+            return { data in
+                let bytes = [UInt8](data)
+                var result = ""
+                var index = 0
+                while index + width <= bytes.count {
+                    var code: UInt32 = 0
+                    for offset in 0..<width { code = code << 8 | UInt32(bytes[index + offset]) }
+                    result += map[code] ?? ""
+                    index += width
+                }
+                return result
+            }
+        }
     }
 
     private static func dictionary(_ dictionary: CGPDFDictionaryRef, _ key: String) -> CGPDFDictionaryRef? {
@@ -6499,11 +6715,13 @@ struct TaggedPDFGapTests {
     func links() async throws {
         let (pdf, _) = try await Self.export()
         let contents = try #require(pdf.page(at: 0))
+        // A row that wraps holds an annotation for each of its lines, so the pages are read once each, in order.
         let targets = contents.annotations.compactMap { $0.destination?.page.map { pdf.index(for: $0) } }
+            .reduce(into: [Int]()) { if $0.last != $1 { $0.append($1) } }
         #expect(targets == [1, 2], "the contents rows lead to pages \(targets), where the documents begin on pages 1 and 2")
         let address = "https://history.state.gov/historicaldocuments/frus1961-63v11/d7"
-        let urls = (pdf.page(at: 1)?.annotations ?? []).compactMap { $0.url?.absoluteString }
-        #expect(urls == [address], "the first document's page links to \(urls)")
+        let urls = Set((pdf.page(at: 1)?.annotations ?? []).compactMap { $0.url?.absoluteString })
+        #expect(urls == [address], "the first document's page links to \(urls.sorted())")
     }
 
     @Test("Control: the PDF prints each contents row and each document's text, as before")
@@ -6511,9 +6729,320 @@ struct TaggedPDFGapTests {
         let (pdf, _) = try await Self.export()
         #expect(pdf.pageCount == 3, "cover, then a page for each of the two telegrams")
         let cover = pdf.page(at: 0)?.string ?? ""
+        let telegram = pdf.page(at: 1)?.string ?? "", memorandum = pdf.page(at: 2)?.string ?? ""
         #expect(cover.contains(Self.name) && cover.contains("1. Telegram From the Embassy in France"), "\(cover)")
-        #expect((pdf.page(at: 1)?.string ?? "").contains("The Ambassador saw the Foreign Minister"))
-        #expect((pdf.page(at: 2)?.string ?? "").contains("The Executive Committee met"))
+        #expect(telegram.contains("The Ambassador saw the Foreign Minister"))
+        #expect(memorandum.contains("The Executive Committee met"))
+    }
+}
+
+// MARK: - TaggedPDFTests (L60)
+
+/// L60: the collection's PDF tagged as each row draws it, with its title and links (the Collections design's
+/// candidate 12; the third review's J19).
+///
+/// Each test exports a collection through the PDF exporter and reads the file back: its structure tree, each page's
+/// marked content and artifacts through Core Graphics' own parser (`TaggedPDFReading`), its annotations through PDFKit.
+/// The everything collection holds every item kind the exporter draws: prose with a link, sections at three levels,
+/// excerpts, a telegram with a list, a table, a figure and footnotes, a summary, a headnote of each writer, research
+/// notes, two blocks, the method appendix and the colophon. The tags are written on iOS and macOS 27 alone; each test
+/// that reads them returns before 27.
+///
+/// Version history:
+///   1.0 — L60: initial implementation
+@Suite("L60: the collection's PDF is tagged as each row draws it, with its title and links")
+@MainActor
+struct TaggedPDFTests {
+
+    typealias F = CollectionRenderingFixtures
+
+    /// The PDF of `items` under `options`, read back by PDFKit and by Core Graphics' parser, with its file's bytes.
+    static func export(_ metadata: CollectionExportMetadata, _ items: [CollectionExportItem],
+                       _ options: CollectionExportOptions, writesTags: Bool = true,
+                       figures: FigureImageStore = FigureImageStore()) async throws
+        -> (pdf: PDFDocument, tags: TaggedPDFReading, data: Data) {
+        let exporter = PDFCollectionExporter()
+        exporter.figureImages = figures
+        exporter.writesTags = writesTags
+        let url = try await exporter.export(metadata: metadata, items: items, options: options)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let data = try Data(contentsOf: url)
+        return (try #require(PDFDocument(data: data)), try #require(TaggedPDFReading(data: data)), data)
+    }
+
+    /// The everything collection's PDF, without its word cloud unless `wordCloud`, under its options as `change` leaves
+    /// them.
+    static func everything(wordCloud: Bool = false, writesTags: Bool = true,
+                           _ change: (inout CollectionExportOptions) -> Void = { _ in }) async throws
+        -> (pdf: PDFDocument, tags: TaggedPDFReading, data: Data) {
+        let (metadata, items, base) = try await F.everything()
+        var options = base
+        options.includeWordCloud = wordCloud
+        change(&options)
+        return try await export(metadata, items, options, writesTags: writesTags)
+    }
+
+    /// `text` with its runs of white space one space each, and none at its ends: what a reader hears, wherever its
+    /// lines broke.
+    static func words(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// `text` without its white space, to compare words a line may break between: a page draws no space at a line's end.
+    static func squashed(_ text: String) -> String { text.filter { !$0.isWhitespace } }
+
+    /// The tree under `element` as indented lines, each element's type and the start of its words: a failure's
+    /// message, and the log's record of what was read.
+    static func outline(_ tags: TaggedPDFReading, _ element: TaggedPDFReading.Element, depth: Int = 0) -> [String] {
+        let words = Self.words(tags.text(of: element))
+        let annotations = element.annotations.isEmpty ? "" : " +\(element.annotations.count) annotation(s)"
+        return ["\(String(repeating: "  ", count: depth))\(element.type) \"\(words.prefix(70))\"\(annotations)"]
+            + element.elements.flatMap { outline(tags, $0, depth: depth + 1) }
+    }
+
+    /// The elements of `type` under `element`, in the tree's order.
+    static func all(_ type: String, in element: TaggedPDFReading.Element) -> [TaggedPDFReading.Element] {
+        element.all.filter { $0.type == type }
+    }
+
+    @Test("Every word each page prints is in the tree or an artifact; the artifacts' words are the folio, a table's bars and the notes' rule", arguments: [
+        CollectionDocumentBreak?.none, .runOn,
+    ])
+    func everyWordIsTagged(documentBreak: CollectionDocumentBreak?) async throws {
+        guard #available(iOS 27.0, macOS 27.0, *) else { return }
+        let (pdf, tags, data) = try await Self.everything(wordCloud: true) { $0.documentBreak = documentBreak }
+        // The file, for a session to read in PDFKit's accessibility tree on a Mac: the host's temporary folder.
+        let saved = FileManager.default.temporaryDirectory
+            .appendingPathComponent("L60-everything-\(documentBreak?.rawValue ?? "default").pdf")
+        try data.write(to: saved)
+        print("[L60] saved: \(saved.path)")
+        let root = try #require(tags.structureTree)
+        #expect(tags.pages.count == pdf.pageCount)
+        var drawn = Set<String>()
+        for (index, page) in tags.pages.enumerated() {
+            #expect(Self.words(page.unmarked).isEmpty, "page \(index + 1) draws \(page.unmarked.debugDescription) outside the tree and its artifacts")
+            let artifacts = page.artifacts.filter { !$0.isWhitespace && $0 != "|" }
+            #expect(artifacts == "\(index + 1)", "page \(index + 1)'s artifacts are \(page.artifacts.debugDescription)")
+            drawn.formUnion(page.sequences.map { "\(index):\($0)" })
+        }
+        // What the tree holds is what the pages draw, each sequence once: none drawn and left out, none named and not drawn.
+        let named = root.all.flatMap(\.content).map { "\($0.page.map(String.init) ?? "?"):\($0.mcid)" }
+        #expect(Set(named) == drawn, "the tree names \(Set(named).subtracting(drawn).sorted()) not drawn, and leaves out \(drawn.subtracting(named).sorted())")
+        #expect(named.count == Set(named).count, "a sequence is named twice")
+    }
+
+    @Test("The tree's outline: the cover's title and front matter, its contents, then each item in order, each document and block a section")
+    func outline() async throws {
+        guard #available(iOS 27.0, macOS 27.0, *) else { return }
+        let (metadata, items, _) = try await F.everything()
+        let (_, tags, _) = try await Self.everything()
+        let root = try #require(tags.structureTree)
+        for line in Self.outline(tags, root) { print("[L60] \(line)") }
+        #expect(root.type == "Document" && root.language == "en")
+        let colophon = 1 + CollectionColophon.sourceLines(for: items, embedsWordCloud: false).count
+        #expect(metadata.includeColophon)
+        let expected = ["H1", "P", "P", "P", "P", "P", "H2", "TOC",
+                        "P", "P", "H2", "Sect", "H3", "BlockQuote", "H4", "Sect", "Sect", "Sect", "Sect", "Sect",
+                        "BlockQuote", "Sect", "Sect", "Sect"] + Array(repeating: "P", count: colophon)
+        #expect(root.elements.map(\.type) == expected, "\(root.elements.map(\.type))")
+        // The cover's words.
+        let top = root.elements.map { Self.words(tags.text(of: $0)) }
+        #expect(top.prefix(7).map(Self.squashed) == ["The Crisis: A Reader", "A documentary record", "Compiled by A. Researcher",
+                                                     "Project: Crisis Diplomacy", "How did quarantine become the word?",
+                                                     "Cables and memoranda of October 1962.", "Contents"].map(Self.squashed),
+                "\(top.prefix(7))")
+        // Each document's section opens with its heading at the plan's level: Part I's document at 3, Subsection i's at 5.
+        let sections = root.elements.filter { $0.type == "Sect" }
+        #expect(sections.map { $0.elements.first?.type ?? "" } == ["H3", "H5", "H5", "H5", "H5", "H5", "H2", "H2", "H2"],
+                "\(sections.map { $0.elements.first?.type ?? "" })")
+    }
+
+    @Test("Headings: the title, the contents, the sections at their levels, each document's citation and the volume's heading under it, the blocks and the appendix")
+    func headings() async throws {
+        guard #available(iOS 27.0, macOS 27.0, *) else { return }
+        let (_, tags, _) = try await Self.everything()
+        let root = try #require(tags.structureTree)
+        let headings = root.all.filter { $0.type.count == 2 && $0.type.hasPrefix("H") }
+            .map { "\($0.type) \(Self.words(tags.text(of: $0)))" }
+        for heading in headings { print("[L60] heading: \(heading)") }
+        let expected = [
+            "H1 The Crisis: A Reader", "H2 Contents", "H2 Part I: The Discovery",
+            "H3 Foreign Relations of the United States, 1961–1963, Volume XI, Document 7.",
+            "H4 7. Telegram From the Embassy in France to the Department of State",
+            "H3 Section A", "H4 Subsection i",
+            "H5 Foreign Relations of the United States, 1961–1963, Volume XI, Document 8.",
+            "H5 Cuban Missile Crisis — d9",
+            "H5 The Havana despatch",
+            "H5 Foreign Relations of the United States, 1961–1963, Volume XI, Document 7, again.",
+            "H6 7. Telegram From the Embassy in France to the Department of State",
+            "H5 Foreign Relations of the United States, 1961–1963, Volume XI, Document 11.",
+            "H2 Sources & Archives", "H2 Bibliography", "H2 Method",
+        ]
+        // The volume's heading carries its source note's call: its words are the heading's, a mark after them.
+        #expect(headings.count == expected.count, "\(headings)")
+        for (heading, words) in zip(headings, expected) {
+            #expect(Self.squashed(heading).hasPrefix(Self.squashed(words)), "\(heading) is not \(words)")
+        }
+    }
+
+    @Test("Links: each contents row to its document's heading, each document's citation and address, the prose link and a block row's address, each annotation in its link element")
+    func links() async throws {
+        guard #available(iOS 27.0, macOS 27.0, *) else { return }
+        let (pdf, tags, _) = try await Self.everything()
+        let root = try #require(tags.structureTree)
+        let links = Self.all("Link", in: root)
+        let annotations = (0..<pdf.pageCount).flatMap { pdf.page(at: $0)?.annotations ?? [] }
+        #expect(links.allSatisfy { !$0.annotations.isEmpty && !Self.words(tags.text(of: $0)).isEmpty },
+                "a link element holds no annotation or no words: \(links.map { Self.words(tags.text(of: $0)) })")
+        #expect(links.flatMap(\.annotations).count == annotations.count,
+                "\(annotations.count) annotations, \(links.flatMap(\.annotations).count) of them in the tree")
+        // The contents rows: one link each, inside its item, to its document's first line, on the page its document begins,
+        // found by its address, a line no wrap breaks (d9, at index depth, prints none: by its title).
+        let pages = ["frus1961-63v11/d7", "frus1961-63v11/d8", "Cuban Missile Crisis — d9", "frus1958-60v06/d10",
+                     "frus1961-63v11b/d7", "frus1961-63v11/d11"].map { words in
+            (1..<pdf.pageCount).first { (pdf.page(at: $0)?.string ?? "").contains(words) } ?? -1
+        }
+        let rows = Self.all("TOCI", in: root).filter { $0.elements.contains { $0.type == "Link" } }
+        #expect(rows.map { Set($0.elements.flatMap(\.targets)) } == pages.map { ["#page \($0)"] },
+                "the rows lead to \(rows.map { $0.elements.flatMap(\.targets) }), the documents begin on \(pages)")
+        let targets = annotations.compactMap { $0.destination?.page.map { pdf.index(for: $0) } }
+        #expect(targets.reduce(into: [Int]()) { if $0.last != $1 { $0.append($1) } } == pages,
+                "PDFKit reads the rows as leading to \(targets)")
+        // The addresses, by link element: each document's twice (its citation and its address), the prose link's and the
+        // archive row's twice (its text and its printed address). A link whose words wrap holds an annotation per line.
+        let linked = links.compactMap { Set($0.targets).count == 1 ? $0.targets.first : nil }.filter { !$0.hasPrefix("#") }
+        #expect(links.allSatisfy { Set($0.targets).count == 1 }, "a link leads to two places: \(links.map(\.targets))")
+        let documents = ["frus1961-63v11/d7", "frus1961-63v11/d8", "frus1958-60v06/d10", "frus1961-63v11b/d7", "frus1961-63v11/d11"]
+            .map { "https://history.state.gov/historicaldocuments/\($0)" }
+        for address in documents {
+            #expect(linked.filter { $0 == address }.count == 2, "\(address) is linked \(linked.filter { $0 == address }.count) times")
+        }
+        #expect(linked.filter { $0 == "https://history.state.gov/" }.count == 1, "the prose link")
+        #expect(linked.filter { $0 == "https://catalog.archives.gov/id/302021" }.count == 2, "the archive row's text and address")
+        #expect(linked.count == documents.count * 2 + 3, "\(linked)")
+        #expect(Set(annotations.compactMap { $0.url?.absoluteString }) == Set(linked))
+    }
+
+    @Test("A table is a table of rows of cells; a list a list of items, each a label and a body; a footnote a note")
+    func tablesListsAndNotes() async throws {
+        guard #available(iOS 27.0, macOS 27.0, *) else { return }
+        let (_, tags, _) = try await Self.everything()
+        let root = try #require(tags.structureTree)
+        let tables = Self.all("Table", in: root)
+        let telegram = try #require(tables.first, "no table in the tree")
+        #expect(telegram.elements.map(\.type) == ["TR", "TR"], "\(Self.outline(tags, telegram))")
+        #expect(telegram.elements.map { $0.elements.map { Self.words(tags.text(of: $0)) } } == [["Ship", "Position"], ["Alpha", "North of the line"]])
+        #expect(telegram.elements.allSatisfy { $0.elements.allSatisfy { $0.type == "TD" } })
+        let list = try #require(Self.all("L", in: root).first, "no list in the tree")
+        #expect(list.elements.map(\.type) == ["Caption", "LI", "LI"], "\(Self.outline(tags, list))")
+        #expect(list.elements.dropFirst().map { $0.elements.map { Self.words(tags.text(of: $0)) } }
+                == [["1.", "The line would hold."], ["2.", "The allies had been told."]])
+        #expect(Self.words(tags.text(of: list.elements[0])) == "Points made:")
+        // The telegram's footnote: a note, its number a label.
+        let notes = Self.all("Note", in: root)
+        #expect(notes.contains { $0.elements.first?.type == "Lbl" && Self.words(tags.text(of: $0)).contains("See Document 6.") },
+                "\(notes.map { Self.outline(tags, $0) })")
+        // The block's rows: a list of items, each a body; the archive row's text a link.
+        let sources = try #require(root.elements.first { $0.type == "Sect" && Self.words(tags.text(of: $0)).hasPrefix("Sources & Archives") })
+        let rows = try #require(sources.elements.first { $0.type == "L" }, "\(Self.outline(tags, sources))")
+        #expect(rows.elements.count == 3 && rows.elements.allSatisfy { $0.type == "LI" && $0.elements.map(\.type) == ["LBody"] })
+    }
+
+    @Test("A figure: the word cloud's description is its caption; a figure whose image is not on the device is its paragraphs")
+    func figures() async throws {
+        guard #available(iOS 27.0, macOS 27.0, *) else { return }
+        let (_, tags, _) = try await Self.everything(wordCloud: true)
+        let root = try #require(tags.structureTree)
+        let figures = Self.all("Figure", in: root)
+        // The cloud's figure first, on its page; the telegram's under its text.
+        let cloud = try #require(figures.first)
+        let caption = try #require(cloud.elements.first { $0.type == "Caption" }, "\(Self.outline(tags, cloud))")
+        #expect(Self.words(tags.text(of: caption)).hasPrefix("Word cloud of this collection’s most frequent terms, led by"),
+                "\(tags.text(of: caption))")
+        #expect(!cloud.content.isEmpty, "the image is not the figure's content")
+        // The telegram's image is not on the device, so nothing of its figure is a figure: its head and its placeholder
+        // are paragraphs, as they print, and PDFKit's text, which leaves out a figure's own, keeps them.
+        #expect(figures.count == 1, "\(figures.map { Self.outline(tags, $0) })")
+        let paragraphs = Self.all("P", in: root).map { Self.words(tags.text(of: $0)) }
+        #expect(paragraphs.contains("The quarantine line") && paragraphs.contains("[Figure]"), "\(paragraphs)")
+        // The cloud's tables follow its figure: a table with a caption, a header row of header cells, rows of data cells.
+        let table = try #require(Self.all("Table", in: root).first)
+        #expect(table.elements.first?.type == "Caption" && table.elements.dropFirst().first?.elements.allSatisfy { $0.type == "TH" } == true)
+        #expect(table.elements.dropFirst().first?.elements.map { Self.words(tags.text(of: $0)) } == ["Term", "Occurrences"],
+                "\(Self.outline(tags, table))")
+        #expect(table.elements.dropFirst(2).allSatisfy { $0.type == "TR" && $0.elements.allSatisfy { $0.type == "TD" } })
+    }
+
+    @Test("A figure's image is its figure's content, under its head")
+    func figureImage() async throws {
+        guard #available(iOS 27.0, macOS 27.0, *) else { return }
+        try await FigureTestImages.withLibrary { library in
+            #expect(library.store(try FigureTestImages.png(width: 300, height: 200), volumeId: "frus1961-63v11", fileName: "fig1.png"))
+            let model = try await ListShapeFixtures.renderModel(F.telegramXML,
+                                                                converter: ASTToRenderNodeConverter(volumeId: "frus1961-63v11"))
+            let items: [CollectionExportItem] = [.document(CollectionExportDocument(
+                documentId: "d7", volumeId: "frus1961-63v11", sortOrder: 0, title: "d7", bodyText: buildFlatText(from: model),
+                citation: "Foreign Relations of the United States, 1961–1963, Volume XI, Document 7.", renderModel: model))]
+            let (_, tags, data) = try await Self.export(CollectionExportMetadata(name: "Figure", note: nil), items,
+                                                         CollectionExportOptions(), figures: FigureImageStore(library: library))
+            let root = try #require(tags.structureTree)
+            let figure = try #require(Self.all("Figure", in: root).first)
+            #expect(figure.elements.map(\.type) == ["Caption"], "\(Self.outline(tags, figure))")
+            // Its own content: the line its image stands in, and the image, drawn after the text, in a sequence of its own.
+            #expect(figure.content.count >= 2, "the figure holds \(figure.content.count) sequences of its own")
+            #expect(!data.isEmpty)
+        }
+    }
+
+    @Test("A paragraph that runs over a page break is one paragraph, its words on both pages")
+    func paragraphAcrossAPage() async throws {
+        guard #available(iOS 27.0, macOS 27.0, *) else { return }
+        let body = String(repeating: "The negotiations continued through the afternoon and into the evening. ", count: 100)
+        let items: [CollectionExportItem] = [.document(CollectionExportDocument(
+            documentId: "d1", volumeId: "frus1961-63v11", sortOrder: 0, title: "d1", bodyText: body,
+            citation: "Foreign Relations of the United States, 1961–1963, Volume XI, Document 1."))]
+        let (pdf, tags, _) = try await Self.export(CollectionExportMetadata(name: "Long", note: nil), items, CollectionExportOptions())
+        #expect(pdf.pageCount == 3, "cover and two pages of text: \(pdf.pageCount)")
+        let root = try #require(tags.structureTree)
+        let paragraph = try #require(Self.all("P", in: root).first { Self.squashed(tags.text(of: $0)).hasPrefix("Thenegotiations") })
+        #expect(Set(paragraph.content.compactMap(\.page)) == [1, 2], "the paragraph's content is on pages \(paragraph.content.map(\.page))")
+        #expect(Self.squashed(tags.text(of: paragraph)) == Self.squashed(body))
+    }
+
+    @Test("Without tags — before iOS and macOS 27, or with the writer turned off — the PDF has its title and links and no tree")
+    func untagged() async throws {
+        let (pdf, tags, _) = try await Self.everything(writesTags: false)
+        #expect(!tags.isMarked && tags.structureTree == nil)
+        #expect(tags.title == "The Crisis: A Reader")
+        let annotations = (0..<pdf.pageCount).flatMap { pdf.page(at: $0)?.annotations ?? [] }
+        let pages = Set(annotations.compactMap { $0.destination?.page.map { pdf.index(for: $0) } })
+        #expect(pages.count == 6, "the contents rows lead to pages \(pages.sorted())")
+        #expect(Set(annotations.compactMap { $0.url?.absoluteString }).count == 7, "\(annotations.compactMap(\.url))")
+    }
+
+    @Test("The tags change no pixel: each page of the tagged PDF draws what the untagged one draws")
+    func noPixelChanges() async throws {
+        guard #available(iOS 27.0, macOS 27.0, *) else { return }
+        let tagged = try await Self.everything(wordCloud: true).pdf
+        let untagged = try await Self.everything(wordCloud: true, writesTags: false).pdf
+        #expect(tagged.pageCount == untagged.pageCount)
+        func pixels(_ page: PDFPage) throws -> [UInt8] {
+            let box = page.bounds(for: .mediaBox)
+            let width = Int(box.width * 2), height = Int(box.height * 2)
+            let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                                                 space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+            context.setFillColor(gray: 1, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            context.scaleBy(x: 2, y: 2)
+            context.drawPDFPage(try #require(page.pageRef))
+            let image = try #require(context.makeImage())
+            return [UInt8](try #require(image.dataProvider?.data) as Data)
+        }
+        for index in 0..<min(tagged.pageCount, untagged.pageCount) {
+            let a = try pixels(try #require(tagged.page(at: index))), b = try pixels(try #require(untagged.page(at: index)))
+            let differing = zip(a, b).filter { $0 != $1 }.count
+            #expect(differing == 0, "page \(index + 1): \(differing) of \(a.count) pixels differ")
+        }
     }
 }
 
