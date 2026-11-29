@@ -2002,6 +2002,38 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 
+**`ChronologyFirstRangeTests` (#2047, L71, in `ChronologyRangeTests.swift`) runs on an iPhone and an iPad, and nothing
+skips.** `testAnalysisToolsOpensChronologyOnTheLatestYearAndWaitsForShow` opens Chronology from Browse's Analysis Tools over
+the browse fixture with L56's seam unarmed (`ChronologyRangeFixture.launch(zone:contentSizeCategory:opensOnTheRange:)`), so
+the screen opens as it does for a reader: a sheet on an iPhone, and on an iPad a window, which Analysis Tools opens with
+`ChronologyParameters()`, a value that names no day. It reads the two compact pickers' days as they draw them (*Dec 31,
+1992*), and what the screen shows once settled: the prompt *Choose a Date Range* before a load, *No Documents* or the range
+bar's *Search in this range* after one. The screen can draw its prompt before its `.task` runs, so once the prompt shows
+the test gives it 8 s to start a load. It requires the prompt and no load, To on the last day of a year and From the same
+day a year before: the manifest's latest year, a year back from its last day. The year is not pinned; with the bundled
+manifest, whose latest volumes are `1989-92`, the pickers read 31 December 1991 to 31 December 1992.
+- **A window left open at a quit is not read.** A second test, in the shown-first commit, left the window open, terminated
+  and relaunched the app, and waited for the window's pickers. Under iOS 27.2 the next launch drew the app's launch screen
+  with a *2 Hidden Windows · Show All Windows* pill at its foot (the run's screen recording), then the main window alone:
+  the tree held Browse's texts and no picker (180 s). The window comes back only when the reader brings it from there, and
+  the value it carries then is the one it was opened with, which `AnalyticsWindowValueTests.emptyChronologyRequestHandsNoRange`
+  reads through a Codable round trip. The test was dropped with the fix.
+
+**The control** (the code before the fix, the shown-first commit `222ecbf3`, 2026-11-29, one `Scripts/heavy.sh` job;
+iPad Pro 13-inch (M5) `6F46E6FA` under iOS 27.2, on a fresh boot, and the shared iPhone 17 `80CF0F18` under iOS 27.0):
+**iPad: failed** at its first check, *Analysis Tools opened Chronology on 1969-01-01 to 1969-12-31, loaded (No
+Documents)* (118 s): #2047 seen in the app for the first time, the window loading the screen's placeholder year at once.
+**iPhone: passed**, *1991-12-31 to 1992-12-31, waiting for Show* (101 s): the sheet opened so before the fix too, so the
+iPad is the guard.
+
+Measured on 2026-11-29 with the fix (`77e00cfe`, one `Scripts/heavy.sh` job, 09:47 to 10:05 UTC, the same simulators): **iPad: 1 test, 1 passed**, *1991-12-31 to 1992-12-31, waiting for Show* (137 s), and L56's Tokyo hand-off test, which opens the window through the seam the fix reads again, passed alone after it on a fresh boot (104 s); **iPhone 17: 1 test, 1 passed**, the same two days (86 s), and L56's two suites 4 of 4.
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/ChronologyFirstRangeTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
 **`WorkingCorpusCloudUITests` (L65) runs on an iPhone and an iPad, and nothing skips.** It opens a working corpus's word
 cloud three ways and reads the cloud's header: from the corpus's row menu in Settings ▸ Working Corpora
 (`testACorpusRowInSettingsOpensItsWordCloud`), from its row menu in Browse ▸ Working Corpora
