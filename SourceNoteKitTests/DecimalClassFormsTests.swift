@@ -48,6 +48,7 @@ import Testing
 ///          code and by name
 ///   1.3 — 2026-11-29 (L72, the owner's answer "Take L72's picks"): the same class printed another way, a class
 ///          with a qualifier, the files of people, and the notes the parser took for no central file
+///   1.4 — 2026-11-29 (L72, the owner's answer "As proposed"): a class stored under two or three spellings has one
 @Suite("Decimal class forms (#2079)")
 struct DecimalClassFormsTests {
 
@@ -315,5 +316,31 @@ struct DecimalClassFormsTests {
         #expect(stored("123 [Ward, Angus I.]: Telegram") == "123 Ward, Angus I.")
         #expect(file("123 Ward, Angus I.: Circular telegram").0 == "RG-59")
         #expect(stored("123 Ward, Angus I.: Circular telegram") == "123 Ward, Angus I.")
+    }
+
+    /// The owner's answer of 2026-11-29 to the rule L72 proposed for the 264 classes stored under two or three spellings
+    /// ("As proposed"): a class letter in capitals, a one-letter qualifier joined with no dash, two or more letters with
+    /// their dash, and a full stop inside a subdivision dropped.
+    @Test("A class stored under two or three spellings has one")
+    func oneSpelling() {
+        // A lone class letter in capitals; a word keeps its letters.
+        #expect(scanned("760d.61/123: Telegram") == "760D.61")
+        #expect(stored("760d.61/123: Telegram") == "760D.61")
+        #expect(scanned("867n.01/5–2147") == "867N.01")
+        #expect(scanned("500.A15a3/139: Telegram") == "500.A15A3")
+        #expect(scanned("710.Consultation (2)/204b: Telegram") == "710.Consultation")
+        // A one-letter qualifier joined with no dash; two or more letters with their dash.
+        #expect(scanned("462.00 R 29/254: Telegram") == "462.00R")
+        #expect(scanned("462.00R/12") == "462.00R")
+        #expect(scanned("893.102-S/1234") == "893.102S")
+        #expect(scanned("740.0011 EW /1–2745: Telegram") == "740.0011-EW")
+        #expect(scanned("740.0011EW/12–2443") == "740.0011-EW")
+        #expect(stored("740.0011EW/12–2443") == "740.0011-EW")
+        // A full stop inside a subdivision dropped.
+        #expect(scanned("740.00.119/1234") == "740.00119")
+        #expect(scanned("839.5.1/12") == "839.51")
+        // An officer's key and a Subject-Numeric file keep their spelling.
+        #expect(scanned("123 Stuart, J. Leighton/123: Telegram") == "123 Stuart, J. Leighton")
+        #expect(scanned("Source: Department of State, Central Files, POL 27 VIET S. Secret.") == "POL 27 VIET S")
     }
 }

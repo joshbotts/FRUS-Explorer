@@ -1257,4 +1257,18 @@ struct TripPacketBuilderTests {
         #expect(target.drawnFrom.count == 2)
         #expect(target.resolution?.naId == "654171")
     }
+
+    /// A plan row stored on a class's old spelling answers for the class's one spelling (L72, the owner's answer of
+    /// 2026-11-29, "As proposed", for the 264 classes stored two or three ways): the row's tier, note and exclusion
+    /// follow the class, as a row on a class that got its dash back does (index version 69).
+    @Test("A stored row on a class's old spelling answers for its one spelling (L72)")
+    func storedSpellingFollowsTheClass() {
+        typealias K = ArchiveVisitTargetKeys
+        #expect(K.sameTarget(stored: "class|760d.61", derived: "class|760D.61"))
+        #expect(K.sameTarget(stored: "class|462.00-R", derived: "class|462.00R"))
+        #expect(K.sameTarget(stored: "class|740.0011EW", derived: "class|740.0011-EW"))
+        #expect(K.sameTarget(stored: "class|740.00.119", derived: "class|740.00119"))
+        #expect(!K.sameTarget(stored: "class|760d.61", derived: "class|760D.62"))
+        #expect(!K.sameTarget(stored: "class|710.Consultation", derived: "class|710.CONSULTATION"))
+    }
 }
