@@ -2006,6 +2006,41 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 
+**`WorkingCorpusCombineUITests` (L66) runs on an iPhone and an iPad, and nothing skips.** It combines two working corpora
+in each list that lists them and reads the question before the save and the list after it: Browse ▸ Working Corpora
+(`testCombineTwoCorporaInBrowse`) and Settings ▸ Working Corpora (`testCombineTwoCorporaInSettings`). The app seeds two
+corpora (`FRUS_UI_TEST_SEED_CORPUS=2`, `UITestCorpusSeeder`): L65's, the browse fixture's `d1`, `d2` and `d3`
+(`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`) with `frus-uitest-absent/d1`, which no device holds, and a second over the
+fixture's `d2`, `d3` and `n1`. Combined they hold five documents, each once, four of them indexed here, so the new corpus's
+sentence reads *4 of 5 documents indexed on this device*, which neither source reads.
+- **Waiting for the index.** Each test first opens Settings ▸ Working Corpora and waits for the first corpus's row to read
+  *3 of 4*, as L65's suite does: the question's coverage line reads the index.
+- **Select may be in More.** *Select* is a toolbar button, and Browse's bar holds Browse's own three items beside it; the
+  test looks in the bar and then in More, as L65's suite looks for the corpus screen's *Word Cloud*. The actions are in the
+  bar *Select* pins over the list, which never folds.
+- **What it reads.** The bar's count (`corpora.selection.count`, *2 selected*), *Combine…* in the bar's Actions
+  (`corpora.selection.actions`), the question's *Combined from 2 working corpora* and coverage, its name field offering the
+  rule's name (*…, combined — <stamp>*), and after Save the list: in Browse a button named for a combined corpus and *5
+  documents*, with both sources still listed with their counts; in Settings the new corpus's coverage line, with the first
+  corpus's still there.
+
+**The control** (`87679075`, the suite and the second corpus on the code before L66, the iPhone 17 under iOS 27.0, 04:22 to
+04:31 UTC on 2026-11-29): 2 tests, 2 failed, each at *The bar has no Select and no overflow control*, with both corpora
+listed and the fixture indexed. Measured on 2026-11-29 under iOS 27.0 (the shared iPhone 17 `80CF0F18`; iPad Pro 13-inch
+(M5) `9AB3A0C9`, booted for the run and shut down after), with L65's suite beside it: **iPhone 17: 2 tests, 2 passed**
+(Browse 173 s, Settings 152 s; *Select* in the bar), and L65's three and Chronology's two saves passed with them (05:14 to
+05:30 UTC); **iPad: 2 tests, 2 passed** (Browse 207 s, Settings 158 s; Browse's *Select* in More), with L65's three
+(05:30 to 05:45 UTC). Its screenshots showed the iPad's Actions menu without the line under each action's name, which
+sat inside each `Label`'s title; moved beside it, as Search's selection bar has its line, the suite passed again on both
+(06:06 to 06:20 UTC: iPhone 193 s and 161 s, iPad 240 s and 164 s), and the menu matches *Combine…* by the start of its
+name, which its line may follow.
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/WorkingCorpusCombineUITests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
 **`SearchWithinResultsTests` (#1577 lane 4) runs on an iPhone and an iPad, and nothing skips on either.** It drives Search Within These Results end to end through lane 3's Meaning seam (`FRUS_UI_TEST_SEED_MEANING`; the `MeaningResultsSeamTests` entry above says what the seam answers and why): the near question's Meaning list of the fixture's three documents with vectors, Two, One and Three at 100, 32 and 3 percent, and the fixture's phrase, `"Synthetic UI-test content"`, which lists all six of its documents, the three with no vectors among them. Six tests, each reading the screen and not the model:
 - *Words in a Meaning list.* More ▸ Find Words in These Matches holds the three. The row that names the base reads "Searching within 3 closest matches to “…”" to VoiceOver (it shows "Within …"), the Keywords | Meaning control has gone, the field's prompt is "Words to find in these matches…", and the three stay listed until words are typed. "Two OR Three" then lists Two and Three, in the list's order, at 100 and 3 percent, under "2 of your 3 closest matches contain these words".
 - *A keyword list ranked by a question.* Sort ▸ Closest to a Question… holds the six, and the near question lists Two, One and Three first at 100, 32 and 3 percent, under "6 results · 3 ranked · 3 not ranked", with the line "3 results not ranked by meaning" below the last of them and a row with no vector under the line (on a phone the list is dragged up a third to draw it).
