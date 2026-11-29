@@ -89,7 +89,7 @@ struct CollectionSavedTemplateRulesTests {
         #expect(CollectionSavedTemplates.validName("") == nil)
     }
 
-    @Test("A saved card's line says what each document prints and which line leads, highlights at full text alone")
+    @Test("A saved card's line says what each document prints and which line leads, highlights where the text prints")
     func cardsLine() {
         #expect(CollectionSavedTemplates.documentsLine(Self.edited)
                 == "Full text · footnotes · source notes · notes · the volume’s heading leads")
@@ -99,7 +99,12 @@ struct CollectionSavedTemplateRulesTests {
         summaries.highlights = true
         #expect(CollectionSavedTemplates.documentsLine(summaries)
                 == "A summary of each · notes · the volume’s heading leads",
-                "highlights print at full text alone, so the line does not name them at another depth")
+                "highlights are drawn only where the text prints, so the line does not name them at a summary")
+        // L46's fourth depth prints the text in passages, and draws the highlights in them.
+        var passages = summaries
+        passages.bodyDepth = .selectedPassages
+        #expect(CollectionSavedTemplates.documentsLine(passages)
+                == "Selected passages · notes · highlights · the volume’s heading leads")
         #expect(CollectionSavedTemplates.documentsLine(CollectionPreset.fullTextWithEverything.documents)
                 == "Full text · footnotes · source notes · notes · highlights · headnotes · the volume’s heading leads")
     }

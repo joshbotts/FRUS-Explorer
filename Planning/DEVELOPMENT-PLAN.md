@@ -6209,7 +6209,10 @@ Row L47 of the plan of record from 2026-11-25 (the Collections design's candidat
 - App: `CollectionTemplateGapTests` (4, through the row's write now), `CollectionTemplateTests` (5), `CollectionSameSettingsTests` (3); the importer's and the exporter's suites.
 - UI: `CollectionTemplateActionsTests` (2) and `CollectionTemplateActionNamesTests` (2, VoiceOver's service).
 
-**Checked** ⟨runs⟩
+**Checked** (each a `Scripts/heavy.sh` job, this worktree's build folders, the iPhone 17 and the iPad Pro 13-inch (M5) under iOS 27.0)
+- Through the side-row loop, on `13618568`: `swift build --target FRUSCoreKit`, no warning; the kit's touched suites, 157 tests, all passed; build-for-testing from an empty build folder, the two known residues; 30 unit suites and the gates, 435 tests, 434 passed, the failure the round trip's own comparison of dates the file writes to the second, fixed in the test; `CollectionTemplateActionsTests` on both devices, Save as Template passing and the Same settings test failing on its own count of a list that draws the rows on screen alone, fixed in the test.
+- Merged: L48's squash (`a3ecc491`, the tree kept), `v2` at `dd2a02bb` (`94d4eefc`) and L46's head `4c9b7e0a` (`a5188f3c`), the conflicts the records', the editor's history line and, from a virtual merge base, files L47 never touched, each taken from L46's head. `git diff 4c9b7e0a HEAD` names L47's 45 files alone.
+- The landing set, a pre-run on L46's head in one `Scripts/heavy.sh` call: ⟨landing⟩
 
 **The rest**
 - Manuals: iPhone and iPad 12.6 and 12.7, the Mac's 12.5 and 12.6, and both manuals' Data & Recovery; the *AI Generated* notice kept (decision 94).

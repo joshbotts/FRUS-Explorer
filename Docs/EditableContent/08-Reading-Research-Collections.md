@@ -2857,11 +2857,11 @@ Keeps the seven settings below under a name you type.
 <!-- END SOURCE: collection.savedTemplate.name.new -->
 
 #### A saved card's line
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionSavedTemplates.swift | CollectionSavedTemplates.documentsLine(_:) | lines: 139–162 | keys: collection.savedTemplate.line.full, collection.savedTemplate.line.summary, collection.savedTemplate.line.index, collection.savedTemplate.line.footnotes, collection.savedTemplate.line.sourceNotes, collection.savedTemplate.line.notes, collection.savedTemplate.line.highlights, collection.savedTemplate.line.headnotes, collection.savedTemplate.line.headingLeads, collection.savedTemplate.line.citationLeads | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionSavedTemplates.swift | CollectionSavedTemplates.documentsLine(_:) | lines: 140–165 | keys: collection.savedTemplate.line.full, collection.savedTemplate.line.summary, collection.savedTemplate.line.index, collection.savedTemplate.line.passages, collection.savedTemplate.line.footnotes, collection.savedTemplate.line.sourceNotes, collection.savedTemplate.line.notes, collection.savedTemplate.line.highlights, collection.savedTemplate.line.headnotes, collection.savedTemplate.line.headingLeads, collection.savedTemplate.line.citationLeads | shared: iOS+macOS (single edit point) -->
 
-*Under a saved template's name, in the six's words (*Full text · footnotes · source notes · notes · the volume’s heading leads*), written from its seven: one of the three depths, then each switch that is on, then which line leads. Highlights are named at full text alone, the one depth that draws them.*
+*Under a saved template's name, in the six's words (*Full text · footnotes · source notes · notes · the volume’s heading leads*), written from its seven: one of the four depths, then each switch that is on, then which line leads. Highlights are named where the text prints, at full text or in selected passages (L46), the two depths that draw them.*
 
-**The depth:** Full text / A summary of each / The citation alone
+**The depth:** Full text / A summary of each / The citation alone / Selected passages
 
 **What prints with it:** footnotes / source notes / notes / highlights / headnotes
 
@@ -2870,7 +2870,7 @@ Keeps the seven settings below under a name you type.
 <!-- END SOURCE: collection.savedTemplate.line.full -->
 
 #### Saved \(name)… and Deleted \(name)…
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionSavedTemplates.swift | CollectionSavedTemplates.savedSentence(name:), deletedSentence(name:) | lines: 169–176 | keys: collection.savedTemplate.saved, collection.savedTemplate.deleted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionSavedTemplates.swift | CollectionSavedTemplates.savedSentence(name:), deletedSentence(name:) | lines: 172–179 | keys: collection.savedTemplate.saved, collection.savedTemplate.deleted | shared: iOS+macOS (single edit point) -->
 
 *The line a save or a delete writes at the foot of Your Templates, with **Undo**; VoiceOver says it when it appears.*
 

@@ -128,8 +128,9 @@ public enum CollectionSavedTemplates {
     }
 
     /// A saved template's card's line, in the six's words (``CollectionPreset/subtitle``): what each document prints,
-    /// then which line leads. *Full text · footnotes · notes · the citation leads*. Highlights are named only at full
-    /// text, the one depth that draws them.
+    /// then which line leads. *Full text · footnotes · notes · the citation leads*. Highlights are named only where the
+    /// depth prints the text (``CollectionBodyDepth/printsText``: the full text, or L46's selected passages), the two
+    /// depths that draw them.
     ///
     /// - Parameter settings: The template's seven.
     public static func documentsLine(_ settings: CollectionDocumentSettings) -> String {
@@ -141,6 +142,8 @@ public enum CollectionSavedTemplates {
             items.append(String(localized: "collection.savedTemplate.line.summary", defaultValue: "A summary of each"))
         case .index:
             items.append(String(localized: "collection.savedTemplate.line.index", defaultValue: "The citation alone"))
+        case .selectedPassages:
+            items.append(String(localized: "collection.savedTemplate.line.passages", defaultValue: "Selected passages"))
         }
         if settings.footnotes {
             items.append(String(localized: "collection.savedTemplate.line.footnotes", defaultValue: "footnotes"))
@@ -151,7 +154,7 @@ public enum CollectionSavedTemplates {
         if settings.notes {
             items.append(String(localized: "collection.savedTemplate.line.notes", defaultValue: "notes"))
         }
-        if settings.highlights && settings.bodyDepth == .full {
+        if settings.highlights && settings.bodyDepth.printsText {
             items.append(String(localized: "collection.savedTemplate.line.highlights", defaultValue: "highlights"))
         }
         if settings.headnotes {
