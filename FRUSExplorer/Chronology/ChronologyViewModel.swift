@@ -54,6 +54,8 @@ import Observation
 ///   1.12 — 2026-11-27 (#2012, L56): `loadedRange`, the two days the screen loaded, which both hand-offs pass on
 ///   1.13 — 2026-11-27 (L56): `rangeSavePlan()`, what a save of the loaded range as a working corpus does, and
 ///          `loadedRangeHoldsDocuments`, when it is offered
+///   1.14 — L73: `setRange(start:end:)` and `rangeRevision`: code's sets of the range raise a count that the screen's
+///          two date pickers are keyed by, so each is made again with its day and its bound together
 @Observable
 @MainActor
 final class ChronologyViewModel {
@@ -64,6 +66,12 @@ final class ChronologyViewModel {
     var rangeStart: Date
     /// Inclusive upper bound of the displayed range.
     var rangeEnd: Date
+    /// How many times code, not the reader, has moved the range (``setRange(start:end:)``): the seed, a hand-off, a UI
+    /// test's range. The screen's two date pickers are keyed by it (`.id`), so each is made again with its day and its
+    /// bound together. On the Mac a compact picker bounded by its partner's day drew the day clamped to the partner's
+    /// old day when code moved both at once, *12/31/1969* on every fresh open while the range held the latest year
+    /// (L73). A reader's edit moves one day through its own picker and leaves the count as it is.
+    private(set) var rangeRevision = 0
     /// Sort oldest-first when `true`.
     var ascending: Bool = true
 
@@ -176,6 +184,22 @@ final class ChronologyViewModel {
         self.rangeEnd = rangeEnd
         self.chartDomainStart = rangeStart
         self.chartDomainEnd = rangeEnd
+    }
+
+    /// Moves the range from code: a day given replaces the one held and a `nil` keeps it, and ``rangeRevision`` rises
+    /// where either day moved, so the date pickers are made again with the new days (L73). The seed, a hand-off and a
+    /// UI test's range come through here; a reader's edit goes straight to ``rangeStart`` or ``rangeEnd``.
+    ///
+    /// - Parameters:
+    ///   - start: The range's new first day, or `nil` to keep it.
+    ///   - end: The range's new last day, or `nil` to keep it.
+    func setRange(start: Date?, end: Date?) {
+        let newStart = start ?? rangeStart
+        let newEnd = end ?? rangeEnd
+        guard newStart != rangeStart || newEnd != rangeEnd else { return }
+        rangeStart = newStart
+        rangeEnd = newEnd
+        rangeRevision += 1
     }
 
     // MARK: - Loading
