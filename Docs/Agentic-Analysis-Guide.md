@@ -647,20 +647,30 @@ One file, cited through the Department and through the National Archives, has on
 are cited both ways. `volume_sources.decimal_class` gains 172 rows by the same reading (a
 designation printed in capitals in a volume's own list of sources).
 
-**From index version 77, `decimal_class` holds the class of 828 more decimal notes** (#2079), each
-read as the spelling beside it already was: a qualifier glued to the class (`811.20200(D)/2–546` is
-`811.20200`, as `811.20200 (D)` always was; `300.115(39)`, `710.Consultation(2)`), a colon after the
-class (`711.91: Telegram`), a bare *File* or a doubled *No.* before the number (`File No. No.
-763.72112/9430`, the 146 notes of `frus1918Supp02`), and a class spaced after its dot (`795B. 5`
-is `795B.5`). Four of them, worded through the National Archives (`Central Files 1950–1954,
-888. 10/7–1852`), move from `structured` to `decimal`. One row loses a class it should never have
-had: `frus1908` d724, *File No, 352/8.*, a Numerical File case number that was `352`. So a
-`citation_era = 'decimal'` row with no class is rarer at 77 (6,326 of 190,817; 7,149 of 190,813 at
-76), and what is left prints no decimal class the way the file does: the Numerical File's case
-numbers of 1906–1910 (`File No. 4002/110`), which have none by design; the Paris Peace Conference's
-own file (`Paris Peace Conf. 184.01102/146`, 1,546 rows); the personnel files (`123 G 31/65a`, `123
-Clark, Lewis`, 647); and conference names (`710 Consultation 3/16a`, `710. Consultation (2)`).
-`raw_text` has what they print.
+**From index version 77, `decimal_class` holds the class of about 3,000 more decimal notes, in one
+spelling** (#2079, the plan of record's decisions 331 to 343), each read as the spelling beside it
+already was: a qualifier glued to the class (`811.20200(D)/2–546` is `811.20200`, as `811.20200 (D)`
+always was), a colon after the class (`711.91: Telegram`), a bare *File* or a doubled *No.* before the
+number (`File No. No. 763.72112/9430`), a class spaced after its dot (`795B. 5` is `795B.5`), a dotless
+class before a file's name (`710 Consultation 3/16a` is `710.Consultation`, `026 China/8–1747`), a
+class joined to a hyphenated word (`711.0012Anti-War/104`), a letter spaced or glued on (`851 G.00` is
+`851G.00`), a space inside the subdivision (`500.A15 a 1/–` is `500.A15A1`, where 76 stored `500.A15`),
+a comma, colon, space or slash for the dot, and a dash for the item's slash. A labelled three-digit
+number is a class from the volumes of 1912 (`File No. 195/82`). **Class 123 is one key per officer**,
+by code or name (`123 P 14/48a` is `123.P14`; `123 Stuart, J. Leighton`), and a private person's file
+is keyed by name (`130 Petrides, Basil`), so `decimal_class LIKE '123 %' OR decimal_class LIKE
+'123.%'` is every officer's file.
+**Every dotted class has one spelling**: a lone class letter in capitals (`760D.61`, never `760d.61`),
+a one-letter qualifier joined (`462.00R`, never `462.00-R`), two or more letters after a dash
+(`740.0011-EW`), no stray full stop (`740.00119`). At 76 one file could sit under two or three keys;
+group on the column as it stands. `external_citations.decimal_class` is spelled the same way. **Two
+readings are never stored**, since the column is the Department's decimal file and neither is: the
+Paris Peace Conference's own file (`record_group = '256'`, `Paris Peace Conf. 184.01102/146`, the
+American Commission's scheme, whose numbers are often the Department's) and the Numerical File's case
+numbers of 1906–1910 (`File No. 4478/1.`); read both from `series_name`. So a `citation_era =
+'decimal'` row with no class is rare at 77: 4,210 of 190,901 (7,149 of 190,813 at 76), the 2,429 case
+numbers, the Commission's 1,585 and 196 misprints and notes with nothing to read. `raw_text` has what
+they print.
 
 **`external_citations`** — **many rows per document**, keyed
 `(volume_id, document_id, note_ordinal, citation_index)`: archival material the editors *cited in a
@@ -3501,9 +3511,10 @@ terms are here because they appear in the outputs.
 *Version history*
 
 - 1.59 — 2026-11-29: index version 77 (plan of record row L72, #2079 and #2075). §4.4: `decimal_class` holds the
-  class of 828 more decimal notes, five forms of a decimal number the index refused, and what the rows with no class
-  print. §4.3: a misprinted page break is the page the editors' bracket names, and `page_break_holders` is new, what
-  holds a break `page_ranges` cannot name by its number. No change of version or floor.
+  class of about 3,000 more decimal notes, every dotted class in one spelling, class 123 per officer, and two readings
+  it never stores (the Commission's file, RG 256, and the Numerical File's cases). §4.3: a misprinted page break is the
+  page the editors' bracket names, and `page_break_holders` is new, what holds a break `page_ranges` cannot name by
+  its number. No change of version or floor.
 - 1.58 — 2026-11-29: the editors' marks of omission kept with the sign (plan of record row L70, decision 303).
   §15.1a's row for `"selectedPassages"` says that a mark of omission the text left out held prints under
   *Left out of this collection.*, and a mark left out alone where the volume prints it. Nothing in the file

@@ -213,12 +213,14 @@ public enum ParisPeaceRecords {
     /// after the class with no item (`Paris Peace Conf. 184.1 Polk, Frank L.`, `184.1–Helms, Birch`) → `184.1`, which
     /// the parser takes since the owner's answer to L72's list of the residue's other shapes.
     ///
-    /// The Commission filed under a decimal scheme of its own whose numbers are often the Department's: 46 of the 145
-    /// classes the corpus's notes print are classes of the Department's file too (`861.00`, `840.48`). So the class is
+    /// The Commission filed under a decimal scheme of its own whose numbers are often the Department's: 49 of the 147
+    /// classes the corpus's notes print are classes of the Department's file too, letter case aside (`861.00`,
+    /// `840.48`). So the class is
     /// never stored as `document_sources.decimal_class`, which every reader takes for the Department's file (Archival
     /// Analytics, NARA's digitized ranges), and Sources & Archives and an Archives Visit key it with its record group.
-    /// Over a full index at version 77, 1,522 of the 1,548 notes read a class; the rest are named files and prints no
-    /// class has (`861 K.00/15`, `8611.0146/1`), which stay listed by their numbers.
+    /// Over a full index at version 77, 1,570 of the 1,585 notes read a class, in 147 classes; the other 15 print no
+    /// item's slash after the class, a full stop for a name's comma, a country's letter spaced from its class or a
+    /// misprint (`184.001017133`, `861 K.00/15`, `8611.0146/1`), and stay listed by their numbers.
     ///
     /// - Parameter fileNumber: The note's file number, as `document_sources.series_name` stores it.
     /// - Returns: The class, its spaces taken out, or `nil` for a number that names none.

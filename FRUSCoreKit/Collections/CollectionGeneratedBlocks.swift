@@ -876,16 +876,19 @@ public enum CollectionGeneratedBlocks {
     ///   longer does.
     /// - **The Paris Peace Conference's own file**, Record Group 256, is grouped by the class of the Commission's scheme
     ///   (L72, the owner's answer of 2026-11-29, "By class"), "Paris Peace Conference Records, 184.01102, RG 256", read
-    ///   from its number (`ParisPeaceRecords.commissionClass(ofFileNumber:)`) and keyed with its record group, since 46 of
-    ///   the 145 classes its notes print are the Department's numbers too. No class in words, since the Department's
-    ///   table does not describe the Commission's file, and no scan, since a scan's two routes are the Department's.
+    ///   from its number (`ParisPeaceRecords.commissionClass(ofFileNumber:)`) and keyed with its record group, since 49 of
+    ///   the 147 classes its notes print are the Department's numbers too, letter case aside. No class in words, since the
+    ///   Department's table does not describe the Commission's file, and no scan, since a scan's two routes are the
+    ///   Department's.
     /// - **The Numerical File's case numbers** (L72, the owner's answer "Take L72's picks", D), in the volumes of 1907 to
     ///   1911, are grouped by case, "Numerical File, case 4478, RG 59" (`CollectionKeying.numericalFileCase(ofFileNumber:
     ///   volumeYear:)`), each row naming its number and the roll's scan where one is known.
     /// - **A central file whose class the index did not read** is a group of its own, as 1.0 made every file, named by its
     ///   number, "Central Files, 5727/165, RG 59", a Numerical File case until L72: 7,149 of the 190,813 decimal notes of a full
-    ///   index at version 76, and fewer at 77, which reads more forms of a decimal number 76 refused (#2079), d470's
-    ///   `811.20200(D)/2–546` of Run 1 among them. Reading their classes is the index's, not this block's.
+    ///   index at version 76, and 196 of 190,901 at 77, which reads more forms of a decimal number 76 refused (#2079), d470's
+    ///   `811.20200(D)/2–546` of Run 1 among them, and whose Commission's notes and Numerical File cases group by their
+    ///   readings (above); the 196 print a misprint or no class (`7601.61/17`). Reading their classes is the index's, not
+    ///   this block's.
     /// - **A scan** of what the document was printed from, where one is known, is its row's link, with the caveat Source
     ///   Explorer gives its route (``scan(of:filingYear:indexes:)``, J47).
     @MainActor
