@@ -51,6 +51,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — L68: initial implementation
+///   1.1 — L72 (#2075), on merging v2: a page break named by its id (`CrossRefDestination.pageAnchor`) leads
+///          nowhere, as it did while the grammar read it as `.unresolved`
 public struct CollectionCrossReferences: Sendable, Equatable {
 
     /// Where a reference leads.
@@ -183,6 +185,11 @@ public struct CollectionCrossReferences: Sendable, Equatable {
             return indexEntries[citing]?.contains(anchor) == true ? .indexEntry(id: anchor) : nil
         case .external(let url):
             return .web(url)
+        case .pageAnchor:
+            // A page break a reference names by its id (L72, #2075: the two charts of `frus1943CairoTehran`, 8
+            // references) leads nowhere in an export, as while the grammar read it as `.unresolved`; the reader opens
+            // the division or document that holds it (`PageLink.destination(pageAnchor:volumeId:onDevice:store:)`).
+            return nil
         case .unresolved:
             return nil
         }
