@@ -326,6 +326,8 @@ extension CollectionEntryExport {
 ///   1.10 — L68: a document whose text prints reads its references once, for the *See also* line where it is on and for
 ///          the pages its cross-references cite (`CollectionExportDocument.settledPages`), which lead in the web page, Word
 ///          and the PDF to the document the index settled each to (`CollectionCrossReferences`)
+///   1.11 — L70: a document at the selected passages depth is cut with the editors' marks of omission its volume prints
+///          (`CollectionSelectedPassages.OmissionMarks(volumePublishedIn:)`), by its manifest entry's publication date
 @MainActor
 public struct CollectionContentAssembly {
 
@@ -1479,7 +1481,11 @@ public struct CollectionContentAssembly {
                 model: renderModel, bodyText: batch.bodyTexts[key])
             passages = resolution
             if let model = renderModel, !printed.isEmpty {
-                let cut = CollectionSelectedPassages.cut(model, passages: printed.map { $0.range })
+                // The editors' marks of omission its volume prints, by the year it was published (L70), kept beside the
+                // sign where the text left out held one.
+                let marks = CollectionSelectedPassages.OmissionMarks(
+                    volumePublishedIn: FRUSVolumeMetadata.firstYear(in: manifestEntry?.publicationDate))
+                let cut = CollectionSelectedPassages.cut(model, passages: printed.map { $0.range }, marks: marks)
                 renderModel = cut.model
                 resolvedHighlights = (highlightsOverride ?? batch.options.applyHighlights)
                     ? cut.highlights(printed.map {
