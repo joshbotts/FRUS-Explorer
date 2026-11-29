@@ -139,6 +139,9 @@ import WebKit
 ///          chosen by pointing is not brought into view again (`CollectionPreviewPlace.point(at:)`)
 ///   1.11 — L59: the iPad's editor points too, its settings beside the page where there is room, and VoiceOver is told
 ///          what opened (`CollectionPreviewPointing.openedAnnouncement(row:part:)`)
+///   1.12 — L68: a cross-reference leads to its document's place on the page, which the web view follows as it follows a
+///          contents row, or to an outside address, which it opens outside as it opens a page on the web, a `mailto:`
+///          address now among them
 struct CollectionPreviewView: View {
 
     // MARK: - Inputs
@@ -1587,7 +1590,9 @@ struct CollectionPreviewWebView {
         }
 
         /// Allows the `loadHTMLString` load and in-page anchor navigation; cancels
-        /// activated http(s) link taps and opens them externally instead.
+        /// activated http(s) and `mailto:` link taps and opens them externally instead. Since L68 a
+        /// cross-reference to an outside address is that address, a `mailto:` among them, which the web
+        /// view cannot load.
         func webView(
             _ webView: WKWebView,
             decidePolicyFor navigationAction: WKNavigationAction
@@ -1595,7 +1600,7 @@ struct CollectionPreviewWebView {
             guard let url = navigationAction.request.url else { return .allow }
             if navigationAction.navigationType == .linkActivated,
                let scheme = url.scheme?.lowercased(),
-               scheme == "http" || scheme == "https" {
+               scheme == "http" || scheme == "https" || scheme == "mailto" {
                 Self.openExternally(url)
                 return .cancel
             }

@@ -3075,11 +3075,15 @@ struct AbbreviationsTermsTests {
                 == .page(terms: [:], persons: ["p_BMG1": "person-frus1961-63v11-p-BMG1"]))
     }
 
+    // L68: since a page's reference leads where the page gives it an address (decision 248's candidate), the reference
+    // here has one, `#doc-v-d2`; until L68 every live reference was the reader's link, and this test passed the page none.
+    // A reference the page gives no address is its words, and a card holding it gives way to nothing.
     @Test("The page's rules for a link it writes as text: a reference inside still links, and an item of it holds no link alone")
     func linksTheyHold() async throws {
         let reference = FRUSRenderNode.crossRefLink(target: "d2", volumeId: nil, broken: nil, citing: nil,
                                                     children: [.plainText("Document 2")])
-        let page = FRUSRenderNodeHTMLSerializer.ReferenceLinks.page(terms: ["t_A1": "term-v-t-A1"], persons: [:])
+        let page = FRUSRenderNodeHTMLSerializer.ReferenceLinks.page(terms: ["t_A1": "term-v-t-A1"], persons: [:],
+                                                                    references: ["d2": "#doc-v-d2"])
         // A name the page has no row for is its text, the reference inside it a link; the reader's card is a link.
         let bare = FRUSRenderNode.persNameLink(ref: "p_X1", children: [.plainText("Kennan")], person: nil)
         #expect(FRUSRenderNodeHTMLSerializer.givesWayToInnerLink(bare, links: page))
@@ -3091,6 +3095,10 @@ struct AbbreviationsTermsTests {
         #expect(FRUSRenderNodeHTMLSerializer.givesWayToInnerLink(term, links: page))
         let plain = FRUSRenderNode.glossLink(ref: "t_A1", children: [.plainText("A")], entry: nil)
         #expect(!FRUSRenderNodeHTMLSerializer.givesWayToInnerLink(plain, links: page))
+        // L68: with no address, the reference is its words, and the term a card around them.
+        let noAddress = FRUSRenderNodeHTMLSerializer.ReferenceLinks.page(terms: ["t_A1": "term-v-t-A1"], persons: [:])
+        #expect(FRUSRenderNodeHTMLSerializer.givesWayToInnerLink(reference, links: noAddress))
+        #expect(!FRUSRenderNodeHTMLSerializer.givesWayToInnerLink(term, links: noAddress))
         // A list item of an untagged name alone holds a link in the reader and none on the page.
         let item = ListItemEntry(lead: [], children: [.persNameLink(ref: nil, children: [.plainText("Kennan")], person: nil)])
         #expect(FRUSRenderNodeHTMLSerializer.holdsLinksAlone(item))
@@ -4285,4 +4293,173 @@ final class CrossReferenceLinkFixtureSource: CollectionContentDataSource {
     func fetchAbsentFigureImages(_ images: [FigureImageName]) async {}
     func generateSummaries(for documents: [CollectionExportDocument], promptId: UUID,
                            bodyTexts: [String: String]) async throws -> [String: GeneratedSummaryExport] { [:] }
+}
+
+// MARK: - L68: a cross-reference in an export
+
+/// L68 (decision 248's candidate, which the owner took on 2026-11-29): where a cross-reference in a collection's export
+/// leads (`CollectionCrossReferences`): each kind of target the grammar reads, a document entered twice, one the
+/// collection does not hold, a note it prints or does not, a page the index settled or left open, and a reference that
+/// names nothing; the web page's links as the serializer writes them, with the rules for a reference the page writes as
+/// its words; and Word's hyperlinks, its notes' bookmarks and the notes' relationships. The PDF, which the app draws, is
+/// `CrossReferenceLinkPDFTests` (`CollectionTests.swift`); the three formats over the index's own rows are
+/// `CrossReferenceLinkGapTests`.
+///
+/// Version history:
+///   1.0 — L68: initial implementation
+@Suite("L68: a cross-reference in an export leads to its document's place, or to history.state.gov")
+@MainActor
+struct CrossReferenceLinkTests {
+
+    typealias F = CrossReferenceLinkFixtures
+    typealias Page = CollectionCrossReferences.Page
+
+    /// The start of every address on history.state.gov.
+    static let hsg = "https://history.state.gov/historicaldocuments/"
+
+    /// The destination of a page on history.state.gov at `path`.
+    static func web(_ path: String) -> CollectionCrossReferences.Destination {
+        .web(URL(string: hsg + path)!)
+    }
+
+    /// A document of `volumeId` for a plan, its text `xml` parsed as the reader parses it where given.
+    static func document(_ documentId: String, _ xml: String? = nil, volumeId: String = "frus1961-63v06",
+                         settledPages: [Page: String] = [:]) async throws -> CollectionExportDocument {
+        var model: FRUSDocumentRenderModel?
+        if let xml { model = try await ListShapeFixtures.renderModel(xml, converter: ASTToRenderNodeConverter(volumeId: volumeId)) }
+        return CollectionExportDocument(documentId: documentId, volumeId: volumeId, sortOrder: 0,
+                                        title: "\(volumeId) — \(documentId)", bodyText: "", renderModel: model,
+                                        settledPages: settledPages)
+    }
+
+    /// The plan of `documents`, in order, with every note printed or none.
+    static func plan(_ documents: [CollectionExportDocument], footnotes: Bool = true) -> CollectionExportPlan {
+        var options = CollectionExportOptions()
+        options.includeFootnotes = footnotes
+        return CollectionExportPlan(items: documents.map { .document($0) }, options: options)
+    }
+
+    @Test("Each kind of target leads where the owner's rule says")
+    func eachKind() async throws {
+        let d21 = try await Self.document("d21", F.d21,
+                                          settledPages: [Page(volumeId: "frus1961-63v14", pageId: "pg_387"): "d137"])
+        let references = CollectionCrossReferences(plan: Self.plan([
+            try await Self.document("d7", F.d7), try await Self.document("d16", F.d16), d21, try await Self.document("d7", F.d7),
+        ]))
+        func at(_ target: String) -> CollectionCrossReferences.Destination? {
+            references.destination(of: target, inDocumentOf: "frus1961-63v06", "d21")
+        }
+        // A document the collection holds: its first entry, never the second.
+        #expect(at("#d7") == .document(number: 1))
+        // A note it prints, at its document's place; a note it does not hold leads to the document.
+        #expect(at("#d16fn2") == .note(number: 2, key: "x-d16fn2"))
+        #expect(at("#d16fn9") == .document(number: 2))
+        // A document it does not hold, and a note of one: the document's page on history.state.gov.
+        #expect(at("#d99") == Self.web("frus1961-63v06/d99"))
+        #expect(at("#d99fn1") == Self.web("frus1961-63v06/d99"))
+        #expect(at("frus1961-63v05#d28") == Self.web("frus1961-63v05/d28"))
+        #expect(at("#ch1") == Self.web("frus1961-63v06/ch1"))
+        // A page the index settled to one document leads to it; a page it did not, to the page.
+        #expect(at("frus1961-63v14#pg_387") == Self.web("frus1961-63v14/d137"))
+        #expect(at("frus1961-63v14#pg_388") == Self.web("frus1961-63v14/pg_388"))
+        #expect(at("#pg_19") == Self.web("frus1961-63v06/pg_19"))
+        #expect(at("#pg_III") == Self.web("frus1961-63v06/pg_III"))
+        // A whole volume, and an outside address.
+        #expect(at("frus1961-63v05") == Self.web("frus1961-63v05"))
+        #expect(at("https://www.jfklibrary.org/") == .web(URL(string: "https://www.jfklibrary.org/")!))
+        #expect(at("mailto:history@state.gov") == .web(URL(string: "mailto:history@state.gov")!))
+        // Nothing navigable: a note of the same document by its bare id, a page anchor the grammar does not read,
+        // nothing, and an index entry the document does not print.
+        #expect(at("#fn1") == nil && at("#pg_313a") == nil && at("") == nil && at("#in2") == nil)
+        // The one note a reference on the page leads to.
+        #expect(references.notesLinked == [CollectionCrossReferences.Note(number: 2, key: "x-d16fn2")])
+    }
+
+    @Test("A note the export does not print leads to its document")
+    func notesOff() async throws {
+        let references = CollectionCrossReferences(plan: Self.plan([
+            try await Self.document("d16", F.d16), try await Self.document("d21", F.d21),
+        ], footnotes: false))
+        #expect(references.destination(of: "#d16fn2", inDocumentOf: "frus1961-63v06", "d21") == .document(number: 1))
+        #expect(references.notesLinked.isEmpty)
+    }
+
+    @Test("An index's See reference leads to its entry where the citing document prints it")
+    func indexEntry() async throws {
+        let index = """
+            <div type="document" xml:id="index"><list><item xml:id="in1">Berlin, 12. <ref target="#in2">See Germany</ref>.</item><item xml:id="in2">Germany, 4.</item></list></div>
+            """
+        let references = CollectionCrossReferences(plan: Self.plan([try await Self.document("index", index),
+                                                                    try await Self.document("d7", F.d7)]))
+        #expect(references.destination(of: "#in2", inDocumentOf: "frus1961-63v06", "index") == .indexEntry(id: "in2"))
+        #expect(references.destination(of: "#in2", inDocumentOf: "frus1961-63v06", "d7") == nil)
+    }
+
+    @Test("A page settles to a document only where every row the index stores for it settled the same one")
+    func settledPages() {
+        func row(_ target: String, page: String?, _ resolution: PageSpanResolver.PageResolution?) -> CitedReference {
+            CitedReference(sourceVolumeId: "v", sourceDocumentId: "d0", targetVolumeId: "v", targetDocumentId: target,
+                           citedPageId: page, pageResolution: resolution)
+        }
+        let pages = CollectionCrossReferences.settledPages([
+            row("d1", page: "pg_1", .one), row("d2", page: "pg_2", .range), row("d3", page: "pg_3", .number),
+            row("d4", page: "pg_4", .day),
+            row("d5", page: "pg_5", .first),                                    // the index's pick
+            row("pg_6", page: nil, nil),                                        // left on its page
+            row("d7", page: "pg_7", .one), row("d7", page: "pg_7", .day),       // two rows, one document
+            row("d8", page: "pg_8", .day), row("d9", page: "pg_8", .number),    // two documents
+            row("d10", page: "pg_10", .day), row("d10", page: "pg_10", .first), // a pick beside a settled row
+            row("d11", page: nil, nil),                                         // a document's reference: no page
+        ])
+        #expect(pages == [Page(volumeId: "v", pageId: "pg_1"): "d1", Page(volumeId: "v", pageId: "pg_2"): "d2",
+                          Page(volumeId: "v", pageId: "pg_3"): "d3", Page(volumeId: "v", pageId: "pg_4"): "d4",
+                          Page(volumeId: "v", pageId: "pg_7"): "d7"], "\(pages)")
+    }
+
+    @Test("The web page: a document entered twice is led to at its first entry, and a note by its scoped id")
+    func pageAddresses() async throws {
+        let d15 = try await Self.document("d15", F.d15)
+        let d7 = try await Self.document("d7", F.d7)
+        let d16 = try await Self.document("d16", F.d16)
+        let d21 = try await Self.document("d21", F.d21)
+        let items: [CollectionExportItem] = [.document(d15), .document(d7), .document(d16), .document(d21), .document(d7)]
+        let html = CollectionItemHTMLRenderer().pageHTML(metadata: CollectionExportMetadata(name: "L68", note: nil),
+                                                         items: items)
+        let links = Set(F.links(in: html).map { "\($0.text) → \($0.href)" })
+        #expect(links == ["Document 7 → #doc-frus1961-63v06-d7",
+                          "footnote 2, Document 16 → #fnote-doc-frus1961-63v06-d16-x-d16fn2",
+                          "volume V → \(Self.hsg)frus1961-63v05",
+                          "vol. XIV, p. 387 → \(Self.hsg)frus1961-63v14/pg_387"], "\(links.sorted())")
+        // The places the links name are on the page: d7's first entry, and d16's note in its list of notes.
+        #expect(html.contains("<section id=\"doc-frus1961-63v06-d7\"") && html.contains("<section id=\"doc-frus1961-63v06-d7_2\""))
+        #expect(html.contains("<li class=\"fn-list-item\" id=\"fnote-doc-frus1961-63v06-d16-x-d16fn2\">"))
+        #expect(!html.contains("frusexplorer://"))
+    }
+
+    @Test("The serializer: a page's reference with an address is a link; one without, or a dead one, its words")
+    func serializer() async throws {
+        let xml = """
+            <div type="document" xml:id="d1"><p>See <ref target="#d7">Document 7</ref>, <ref target="#d8">Document 8</ref>, <ref target="#d9"><persName corresp="#p_BMG1">Bundy</persName>’s memorandum</ref>, <persName corresp="#p_BMG1">Bundy <ref target="#d7">again</ref></persName> and <ref target="#d6">the dead one</ref>.</p><list><item><ref target="#d7">Document 7</ref></item><item><ref target="#d8">Document 8</ref></item></list></div>
+            """
+        let dead = BrokenRefInfo(target: "#d6", reason: "no such document", resolvedVolume: nil, resolvedAnchor: nil)
+        let model = try await ListShapeFixtures.renderModel(xml, converter: ASTToRenderNodeConverter(
+            volumeId: "v", brokenRefLookup: { $0 == "#d6" ? dead : nil }))
+        let links = FRUSRenderNodeHTMLSerializer.ReferenceLinks.page(
+            terms: [:], persons: ["p_BMG1": "person-v-p-BMG1"],
+            references: ["#d7": "#doc-v-d7", "#d9": "\(Self.hsg)v/d9", "#d6": "#doc-v-d6"])
+        let html = FRUSRenderNodeHTMLSerializer(links: links).serialize(model)
+        #expect(html.contains("See <a class=\"cross-ref\" href=\"#doc-v-d7\">Document 7</a>, Document 8, "), "\(html)")
+        // A reference holds a person's name as its words; a person's card gives way to a reference inside it.
+        #expect(html.contains("<a class=\"cross-ref\" href=\"\(Self.hsg)v/d9\">Bundy’s memorandum</a>"), "\(html)")
+        #expect(html.contains("Bundy <a class=\"cross-ref\" href=\"#doc-v-d7\">again</a>"), "\(html)")
+        // A dead reference is its words, whatever address it is given, and draws no dagger.
+        #expect(html.contains(" and the dead one.") && !html.contains("cross-ref-broken"), "\(html)")
+        // An item of a link alone is links-only; an item whose reference is its words is not.
+        #expect(html.contains("<li class=\"links-only\"><a class=\"cross-ref\" href=\"#doc-v-d7\">Document 7</a></li>"))
+        #expect(html.contains("<li>Document 8</li>"), "\(html)")
+        #expect(!html.contains("frusexplorer://"))
+        // The reader writes what it wrote.
+        let reader = FRUSRenderNodeHTMLSerializer().serialize(model)
+        #expect(reader.contains("<a class=\"cross-ref\" href=\"frusexplorer://doc/") && reader.contains("cross-ref-broken"))
+    }
 }

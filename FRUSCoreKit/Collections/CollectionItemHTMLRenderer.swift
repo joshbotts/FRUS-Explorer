@@ -142,6 +142,11 @@ import Foundation
 ///          terms the image places and the same count's distinctive terms, with the lines that say what was counted
 ///          and ranked (`wordCloudHTML(base64:description:tables:)`, a stylesheet layer appended only with them); the
 ///          image's description names the terms it is led by. A cloud with no terms prints 1.0's figure to the byte
+///   1.25 — L68 (decision 248's candidate): a cross-reference leads to the cited document's place on the page where the
+///          collection holds it, a note's where its document prints it, and to its page on history.state.gov where the
+///          collection does not hold it (`CollectionCrossReferences`, `crossReferenceAddresses(of:references:anchors:)`),
+///          where it was the reader's `frusexplorer://doc/` link; one that leads nowhere is its words. And the word
+///          cloud prints after the contents list, where Word and the PDF print it (#2089), not before
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -218,21 +223,29 @@ public struct CollectionItemHTMLRenderer {
     /// - Parameter item: The resolved item to render; a document takes the anchor of its first entry.
     /// - Returns: An HTML fragment string (may be empty for an empty prose payload).
     public func itemHTML(_ item: CollectionExportItem) -> String {
-        itemHTML(CollectionExportPlan(items: [item], options: options, forPreview: isPreviewConfigured).items[0])
+        let plan = CollectionExportPlan(items: [item], options: options, forPreview: isPreviewConfigured)
+        // L68: a fragment is a page of one item, so a document's references lead to its own notes, or off the page.
+        return itemHTML(plan.items[0], references: CollectionCrossReferences(plan: plan),
+                        anchors: Self.anchorIds(forDocuments: [item].documents))
     }
 
     /// Renders one item of an export's plan: a document as its plan's lines, at the level its section
     /// gives it (L34), under `anchor`, its entry's place on the page (L36, #2004), with the page's rows that its
-    /// terms and persons link to (L52).
+    /// terms and persons link to (L52), and the places and addresses its cross-references lead to (L68).
     ///
     /// - Parameters:
     ///   - planned: The item and its plan.
     ///   - anchor: A document's anchor on the page (`anchorIds(forDocuments:)`); `nil` for its first entry's.
     ///   - places: The page's rows that links lead to (`placesOnPage(in:)`); none by default, so a term and a person
     ///     are plain text, as on a page with no block that lists them.
+    ///   - references: Where the page's cross-references lead (`CollectionCrossReferences(plan:)`); by default none
+    ///     leads onto the page, and each leads to history.state.gov or its own address.
+    ///   - anchors: The page's documents' anchors, in their order (`anchorIds(forDocuments:)`), which a reference to
+    ///     the page's document numbered *n* leads to the *n*th of; none by default.
     ///   - rowAnchors: For a block, each of its rows' anchors by the row's index; none by default.
     /// - Returns: An HTML fragment string.
     func itemHTML(_ planned: CollectionExportPlan.Item, anchor: String? = nil, places: PlacesOnPage = PlacesOnPage(),
+                  references: CollectionCrossReferences = CollectionCrossReferences(), anchors: [String] = [],
                   rowAnchors: [Int: String] = [:]) -> String {
         switch planned.item {
         case .heading(let heading, let level):
@@ -248,7 +261,9 @@ public struct CollectionItemHTMLRenderer {
         case .document(let doc):
             guard let plan = planned.document else { return "" }
             return documentSectionHTML(doc, plan: plan, anchor: anchor ?? Self.anchorId(doc: doc),
-                                       links: places.links(inVolume: doc.volumeId))
+                                       links: places.links(inVolume: doc.volumeId,
+                                                           references: Self.crossReferenceAddresses(
+                                                               of: doc, references: references, anchors: anchors)))
         }
     }
 
@@ -370,7 +385,8 @@ public struct CollectionItemHTMLRenderer {
     ///   - doc: The pre-resolved document payload.
     ///   - plan: The document's plan.
     ///   - anchor: The section's id, its entry's own (#2004), which also scopes the ids of its notes.
-    ///   - links: Where its text's term and person links lead: its volume's rows on the page (L52).
+    ///   - links: Where its text's term and person links lead, its volume's rows on the page (L52), and its
+    ///     cross-references, their addresses (L68).
     /// - Returns: The document's `<section id="doc-…">…</section>` HTML fragment.
     private func documentSectionHTML(_ doc: CollectionExportDocument, plan: CollectionDocumentPlan,
                                      anchor: String, links: FRUSRenderNodeHTMLSerializer.ReferenceLinks) -> String {
@@ -727,7 +743,9 @@ public struct CollectionItemHTMLRenderer {
     }
 
     /// Assembles a complete standalone HTML page: shared `<head>` (title + embedded CSS),
-    /// header block, optional word-cloud figure, ToC, and every item fragment in order.
+    /// header block, ToC, optional word-cloud figure, and every item fragment in order. The cloud follows the contents
+    /// list, where Word and the PDF print it (#2089, L68); until L68 the page printed it before the list, so a reader
+    /// scrolled past its two tables, up to 280 rows, to reach the contents.
     ///
     /// The HTML export writes this string to a file; the live preview loads the identical
     /// string into a `WKWebView` — one assembly path for both consumers.
@@ -752,7 +770,21 @@ public struct CollectionItemHTMLRenderer {
         // Header
         body += headerHTML(metadata: metadata)
 
-        // Word-cloud overview (optional), embedded as a base64 PNG, and under it its terms as tables (L55)
+        // The export's plan (L34): the contents rows and each document's lines, decided once for the
+        // three formats.
+        let plan = CollectionExportPlan(items: items, options: options, forPreview: isPreviewConfigured)
+        // Each document's entry is a place of its own (#2004): one numbering for its row and its section.
+        let anchors = Self.anchorIds(forDocuments: items.documents)
+        // L52: the rows a term's or a person's link leads to, read before anything is drawn.
+        let places = Self.placesOnPage(in: items)
+        // L68: where each cross-reference leads, the page's documents and the notes they print read once.
+        let references = CollectionCrossReferences(plan: plan)
+
+        // Table of contents — label style controlled by options.tocStyle.
+        body += tableOfContentsHTML(rows: plan.contents, anchors: anchors)
+
+        // Word-cloud overview (optional), embedded as a base64 PNG, and under it its terms as tables (L55); after the
+        // contents list, where Word and the PDF print it (#2089).
         let wordCloudPNGBase64 = wordCloud.map { $0.png.base64EncodedString() } ?? wordCloudPNGBase64
         let cloudLocale = metadata.exportDate?.locale ?? .autoupdatingCurrent
         let cloudTables: [CollectionWordCloud.Table] =
@@ -762,17 +794,6 @@ public struct CollectionItemHTMLRenderer {
             body += wordCloudHTML(base64: base64, description: description, tables: cloudTables)
         }
 
-        // The export's plan (L34): the contents rows and each document's lines, decided once for the
-        // three formats.
-        let plan = CollectionExportPlan(items: items, options: options, forPreview: isPreviewConfigured)
-        // Each document's entry is a place of its own (#2004): one numbering for its row and its section.
-        let anchors = Self.anchorIds(forDocuments: items.documents)
-        // L52: the rows a term's or a person's link leads to, read before anything is drawn.
-        let places = Self.placesOnPage(in: items)
-
-        // Table of contents — label style controlled by options.tocStyle.
-        body += tableOfContentsHTML(rows: plan.contents, anchors: anchors)
-
         // Body items — documents render as sections; headings and prose interleave in order.
         var documents = 0
         for (index, planned) in plan.items.enumerated() {
@@ -781,7 +802,8 @@ public struct CollectionItemHTMLRenderer {
                 anchor = anchors[documents]
                 documents += 1
             }
-            body += itemHTML(planned, anchor: anchor, places: places, rowAnchors: places.rowAnchors[index] ?? [:])
+            body += itemHTML(planned, anchor: anchor, places: places, references: references, anchors: anchors,
+                             rowAnchors: places.rowAnchors[index] ?? [:])
         }
 
         // Method appendix (M-2) — the project's query log, opt-in only. Placed before the
@@ -989,10 +1011,46 @@ public struct CollectionItemHTMLRenderer {
         /// No row: a term and a person are plain text.
         public init() {}
 
-        /// The links of a document of `volumeId`, which lead to its volume's rows.
-        public func links(inVolume volumeId: String) -> FRUSRenderNodeHTMLSerializer.ReferenceLinks {
-            .page(terms: terms[volumeId] ?? [:], persons: persons[volumeId] ?? [:])
+        /// The links of a document of `volumeId`, which lead to its volume's rows, and its cross-references to the
+        /// addresses `references` gives their targets (L68; ``CollectionItemHTMLRenderer/crossReferenceAddresses(of:references:anchors:)``),
+        /// none by default.
+        public func links(inVolume volumeId: String,
+                          references: [String: String] = [:]) -> FRUSRenderNodeHTMLSerializer.ReferenceLinks {
+            .page(terms: terms[volumeId] ?? [:], persons: persons[volumeId] ?? [:], references: references)
         }
+    }
+
+    /// The address each of `doc`'s cross-references leads to on the page (L68), by its target as the document writes
+    /// it, from `references`' destinations (`CollectionCrossReferences`): the anchor of the cited document's first entry
+    /// among `anchors` (`#doc-frus1961-63v06-d7`), of a note its document prints (`#fnote-` and the entry's anchor and
+    /// the note's key, the id the notes' list gives it, its entry's anchor scoping it), or of an index entry the document
+    /// prints (`#ix-in2`); or an address off the page, on history.state.gov or the reference's own. A reference that
+    /// leads nowhere is not listed, and the page writes its words.
+    ///
+    /// - Parameters:
+    ///   - doc: The document whose references are read.
+    ///   - references: The page's destinations.
+    ///   - anchors: The page's documents' anchors, in their order.
+    /// - Returns: Each reference's address, by its target.
+    public static func crossReferenceAddresses(of doc: CollectionExportDocument, references: CollectionCrossReferences,
+                                               anchors: [String]) -> [String: String] {
+        guard let model = doc.renderModel else { return [:] }
+        var addresses: [String: String] = [:]
+        for target in CollectionCrossReferences.targets(in: model) {
+            switch references.destination(of: target, inDocumentOf: doc.volumeId, doc.documentId) {
+            case .document(let number)?:
+                if anchors.indices.contains(number - 1) { addresses[target] = "#" + anchors[number - 1] }
+            case .note(let number, let key)?:
+                if anchors.indices.contains(number - 1) { addresses[target] = "#fnote-\(anchors[number - 1])-\(key)" }
+            case .indexEntry(let id)?:
+                addresses[target] = "#ix-\(id)"
+            case .web(let url)?:
+                addresses[target] = url.absoluteString
+            case nil:
+                break
+            }
+        }
+        return addresses
     }
 
     /// The rows of `items` that a term's or a person's link leads to (L52), each with an anchor, and the anchor each term

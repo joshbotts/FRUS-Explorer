@@ -323,6 +323,9 @@ extension CollectionEntryExport {
 ///   1.9 — L54: the blocks' data source cites a volume once in the collection's style (`formatVolume`) and passes the
 ///          host's pages, archival indexes and administrations, for the Bibliography by volume, Sources & Archives by
 ///          file class and the Chronology by administration; a source row carries the class the index stored
+///   1.10 — L68: a document whose text prints reads its references once, for the *See also* line where it is on and for
+///          the pages its cross-references cite (`CollectionExportDocument.settledPages`), which lead in the web page, Word
+///          and the PDF to the document the index settled each to (`CollectionCrossReferences`)
 @MainActor
 public struct CollectionContentAssembly {
 
@@ -1537,10 +1540,17 @@ public struct CollectionContentAssembly {
         // which is off unless set; empty when the host keeps no cross-references. By page (L51, candidate 10): where a
         // note cites a page and the index could not say which of its documents is meant, every document of the
         // collection on that page, the page after it (`relatedDocuments(references:selfVolumeId:selfDocumentId:collectionDocuments:)`).
+        //
+        // L68: the references are read once, for the line where it is on and for a document whose text prints, whose
+        // cross-references to a printed page lead to the document the index settled each to (`settledPages`).
+        let includesSeeAlso = ref.includeRelatedDocuments ?? section.includeRelatedDocuments
+            ?? batch.options.includeRelatedDocumentsDefault
+        var documentReferences: [CitedReference]?
+        if includesSeeAlso || renderModel != nil {
+            documentReferences = await source.citedReferences(for: [(volumeId: ref.volumeId, documentId: ref.documentId)])
+        }
         let relatedCitations: [String]
-        if ref.includeRelatedDocuments ?? section.includeRelatedDocuments
-            ?? batch.options.includeRelatedDocumentsDefault,
-           let references = await source.citedReferences(for: [(volumeId: ref.volumeId, documentId: ref.documentId)]) {
+        if includesSeeAlso, let references = documentReferences {
             let related = Self.relatedDocuments(
                 references: references,
                 selfVolumeId: ref.volumeId, selfDocumentId: ref.documentId,
@@ -1554,6 +1564,7 @@ public struct CollectionContentAssembly {
         } else {
             relatedCitations = []
         }
+        let settledPages = renderModel == nil ? [:] : CollectionCrossReferences.settledPages(documentReferences ?? [])
 
         // Zotero JSON item (for ExportFormat.zoteroJSON)
         let zoteroItem: ZoteroJSONExporter.Item?
@@ -1603,7 +1614,8 @@ public struct CollectionContentAssembly {
             summaryPromptIdOverride: promptOverride,
             relatedDocumentCitations: relatedCitations,
             zoteroItem: zoteroItem,
-            passages: passages
+            passages: passages,
+            settledPages: settledPages
         ))
     }
 
