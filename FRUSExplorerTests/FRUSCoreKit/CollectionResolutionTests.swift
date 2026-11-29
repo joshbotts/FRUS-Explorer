@@ -4164,11 +4164,45 @@ enum CrossReferenceLinkFixtures {
     </div>
     """
 
+    /// `frus1943CairoTehran` d225 (L75), trimmed to its heading, its first enclosure's line with note 1, which cites the
+    /// chart by its page break's id, and the chart's break before the subenclosure it prints: a plate inside the document,
+    /// which the index's `page_break_holders` holds (``holders``).
+    static let d225 = """
+    <div n="225" subtype="historical-document" type="document" xml:id="d225">
+      <head><hi rend="italic">The <gloss type="from">Joint Chiefs of Staff</gloss> to the <gloss type="to">President</gloss></hi></head>
+      <p>[Enclosure “A”]<note n="1" xml:id="d225fn1">For subenclosure, entitled “Organization Chart”, see <ref target="#pg-seq-299-chart-1">p. 207</ref>.</note></p>
+      <p>The organization the enclosure proposes.</p>
+      <pb facs="0299" n="[Chart 1]" xml:id="pg-seq-299-chart-1"/>
+      <p><hi rend="italic">Organization Chart</hi> (Subenclosure to Enclosure “A”)</p>
+    </div>
+    """
+
+    /// `frus1943CairoTehran` d310 (L75), trimmed to its heading and the sentence that holds note 2, which cites d225's
+    /// chart by its page break's id.
+    static let d310 = """
+    <div n="310" subtype="historical-document" type="document" xml:id="d310">
+      <head><hi rend="italic">Memorandum by the United States Chiefs of Staff</hi></head>
+      <p>The paper proposes a unified command.<note n="2" xml:id="d310fn2">A chart attached to this paper is the same as the one printed <hi rend="italic">ante</hi>, <ref target="#pg-seq-299-chart-1">p. 207</ref>.</note></p>
+    </div>
+    """
+
     /// The documents the fixture source parses, keyed `"volumeId/documentId"`. `frus1946v06` d463 has no TEI here: the
     /// collection holds it without its text, as a document whose volume a preview has not downloaded.
     static let documents: [String: String] = [
         "frus1961-63v06/d7": d7, "frus1961-63v06/d15": d15, "frus1961-63v06/d16": d16, "frus1961-63v06/d21": d21,
         "frus1946v06/d470": d470, "frus1946v06/d669": d669,
+        "frus1943CairoTehran/d225": d225, "frus1943CairoTehran/d310": d310,
+    ]
+
+    /// The two documents that cite `frus1943CairoTehran`'s first chart (L75), in the volume's order.
+    static let charts: [(volumeId: String, documentId: String)] = [
+        ("frus1943CairoTehran", "d225"), ("frus1943CairoTehran", "d310"),
+    ]
+
+    /// The rows the index's `page_break_holders` stores for the fixtures (L75), as a full index at version 77 stores
+    /// them: `(volume, break order, page break id, holder, page number type, page number as printed)`.
+    static let holders: [(String, Int, String, String, String, String)] = [
+        ("frus1943CairoTehran", 123, "pg-seq-299-chart-1", "d225", "unparseable", "[Chart 1]"),
     ]
 
     /// The four letters, in the volume's order.
@@ -4191,16 +4225,28 @@ enum CrossReferenceLinkFixtures {
         ("frus1946v06", "d470", nil, "d463", "See the seventh and ninth paragraph of this telegram as printed, p. 676.",
          "pg_676", "one"),
         ("frus1946v06", "d669", nil, "d659", "Ante, p. 931.", "pg_931", "first"),
+        ("frus1943CairoTehran", "d225", nil, "pg-seq-299-chart-1",
+         "For subenclosure, entitled “Organization Chart”, see p. 207.", nil, nil),
+        ("frus1943CairoTehran", "d310", nil, "pg-seq-299-chart-1",
+         "A chart attached to this paper is the same as the one printed ante, p. 207.", nil, nil),
     ]
 
     /// A store over a fresh index in `directory`, its tables made by the kit's pipeline, holding ``rows``.
     @MainActor
     static func store(in directory: URL) throws -> CrossReferenceStore {
+        try index(in: directory).store
+    }
+
+    /// A store and the kit's pipeline over a fresh index in `directory`, its tables made by the pipeline, holding ``rows``
+    /// and ``holders``.
+    @MainActor
+    static func index(in directory: URL) throws -> (store: CrossReferenceStore, pipeline: IndexingPipeline) {
         let dbURL = directory.appendingPathComponent("links.sqlite")
         let volumes = directory.appendingPathComponent("volumes")
         try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
         let fts5 = try FTS5Store(databaseURL: dbURL)
-        _ = try IndexingPipeline(fts5Store: fts5, databaseURL: dbURL, volumesDirectory: volumes, concurrencyLimit: 1)
+        let pipeline = try IndexingPipeline(fts5Store: fts5, databaseURL: dbURL, volumesDirectory: volumes,
+                                            concurrencyLimit: 1)
         var db: OpaquePointer?
         try #require(sqlite3_open_v2(dbURL.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK)
         defer { sqlite3_close_v2(db) }
@@ -4216,17 +4262,31 @@ enum CrossReferenceLinkFixtures {
                 """
             try #require(sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK, "fixture: \(String(cString: sqlite3_errmsg(db)))")
         }
-        return try CrossReferenceStore(databaseURL: dbURL, volumes: try crossReferenceTestCatalogue())
+        for (volume, order, pageId, holder, type, raw) in holders {
+            let sql = """
+                INSERT INTO page_break_holders (volume_id, break_order, page_id, holder_id, page_number_type,
+                                                page_number_int, page_number_raw)
+                VALUES (\(quoted(volume)), \(order), \(quoted(pageId)), \(quoted(holder)), \(quoted(type)), NULL,
+                        \(quoted(raw)))
+                """
+            try #require(sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK, "fixture: \(String(cString: sqlite3_errmsg(db)))")
+        }
+        return (try CrossReferenceStore(databaseURL: dbURL, volumes: try crossReferenceTestCatalogue()), pipeline)
     }
 
-    /// Runs `body` with a source over the fixtures and their index in a fresh temporary directory, removed afterwards.
+    /// Runs `body` with a source over the fixtures and their index in a fresh temporary directory, removed afterwards;
+    /// with `pipeline`, the source answers the index's own reads through the kit's pipeline over that index, as the
+    /// app's does (L75: the document that holds a page break), and otherwise through none.
     @MainActor
-    static func withSource<T>(_ body: @MainActor (CrossReferenceLinkFixtureSource) async throws -> T) async throws -> T {
+    static func withSource<T>(pipeline: Bool = false,
+                              _ body: @MainActor (CrossReferenceLinkFixtureSource) async throws -> T) async throws -> T {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("FRUSCrossReferenceLinks-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
-        return try await body(try CrossReferenceLinkFixtureSource(store: try store(in: dir)))
+        let index = try index(in: dir)
+        return try await body(try CrossReferenceLinkFixtureSource(store: index.store,
+                                                                  pipeline: pipeline ? index.pipeline : nil))
     }
 
     /// A static collection of `documents`, at full depth with every note, as an export prints it.
@@ -4278,20 +4338,25 @@ enum CrossReferenceLinkFixtures {
 @MainActor
 final class CrossReferenceLinkFixtureSource: CollectionContentDataSource {
     let manifestEntries: [VolumeManifestEntry]
-    var indexingPipeline: IndexingPipeline? { nil }
+    var indexingPipeline: IndexingPipeline? { pipeline }
     var personMentionStore: PersonMentionStore? { nil }
     var archivalIndexes: ArchivalIndexes { ArchivalIndexes() }
     /// The store the references are read from.
     let store: CrossReferenceStore
     /// The documents parsed, keyed `"volumeId/documentId"`.
     let documents: [String: String]
+    /// The kit's pipeline over the fixtures' index, or `nil` for a source that reads no index through one.
+    let pipeline: IndexingPipeline?
 
-    init(store: CrossReferenceStore, documents: [String: String] = CrossReferenceLinkFixtures.documents) throws {
+    init(store: CrossReferenceStore, documents: [String: String] = CrossReferenceLinkFixtures.documents,
+         pipeline: IndexingPipeline? = nil) throws {
         manifestEntries = try testManifestEntries().filter {
-            ["frus1961-63v06", "frus1946v06", "frus1961-63v05", "frus1961-63v14"].contains($0.volumeId)
+            ["frus1961-63v06", "frus1946v06", "frus1961-63v05", "frus1961-63v14", "frus1943CairoTehran"]
+                .contains($0.volumeId)
         }
         self.store = store
         self.documents = documents
+        self.pipeline = pipeline
     }
 
     func documentAST(volumeId: String, documentId: String) async -> FRUSDocumentAST? {
@@ -4334,6 +4399,7 @@ final class CrossReferenceLinkFixtureSource: CollectionContentDataSource {
 ///
 /// Version history:
 ///   1.0 — L68: initial implementation
+///   1.1 — L75: a page break a reference names by its id (`frus1943CairoTehran`'s charts)
 @Suite("L68: a cross-reference in an export leads to its document's place, or to history.state.gov")
 @MainActor
 struct CrossReferenceLinkTests {
@@ -4403,9 +4469,11 @@ struct CrossReferenceLinkTests {
         #expect(at("frus1961-63v05") == Self.web("frus1961-63v05"))
         #expect(at("https://www.jfklibrary.org/") == .web(URL(string: "https://www.jfklibrary.org/")!))
         #expect(at("mailto:history@state.gov") == .web(URL(string: "mailto:history@state.gov")!))
-        // Nothing navigable: a note of the same document by its bare id, a page anchor the grammar does not read,
-        // nothing, and an index entry the document does not print.
-        #expect(at("#fn1") == nil && at("#pg_313a") == nil && at("") == nil && at("#in2") == nil)
+        // A page break named by its id (L75): with no document holding it, its page, as a page the index left open.
+        #expect(at("#pg_313a") == Self.web("frus1961-63v06/pg_313a"))
+        // Nothing navigable: a note of the same document by its bare id, nothing, and an index entry the document does
+        // not print.
+        #expect(at("#fn1") == nil && at("") == nil && at("#in2") == nil)
         // The one note a reference on the page leads to.
         #expect(references.notesLinked == [CollectionCrossReferences.Note(number: 2, key: "x-d16fn2")])
     }
@@ -4449,6 +4517,38 @@ struct CrossReferenceLinkTests {
         #expect(pages == [Page(volumeId: "v", pageId: "pg_1"): "d1", Page(volumeId: "v", pageId: "pg_2"): "d2",
                           Page(volumeId: "v", pageId: "pg_3"): "d3", Page(volumeId: "v", pageId: "pg_4"): "d4",
                           Page(volumeId: "v", pageId: "pg_7"): "d7"], "\(pages)")
+    }
+
+    /// L75 (the owner's answer of 2026-11-29 refusing decision 344, "Link them in exports"): a reference that names a
+    /// page break by its id, `frus1943CairoTehran`'s charts, leads where a reference to a printed page leads. That is the
+    /// place of the document that holds the break where the collection holds it, and otherwise the break's own page on
+    /// history.state.gov, which shows the chart's scan and names its document (200 for `pg-seq-299-chart-1` on
+    /// 2026-11-29). Until L75 it led nowhere, and each format wrote its words.
+    @Test("A page break a reference names by its id leads to the document that holds it, else to its page on history.state.gov")
+    func pageAnchor() async throws {
+        let chart = Page(volumeId: "frus1943CairoTehran", pageId: "pg-seq-299-chart-1")
+        let d225 = try await Self.document("d225", F.d225, volumeId: "frus1943CairoTehran", settledPages: [chart: "d225"])
+        let d310 = try await Self.document("d310", F.d310, volumeId: "frus1943CairoTehran", settledPages: [chart: "d225"])
+        // The collection holds the chart's document: its place, from the document itself and from another.
+        let both = CollectionCrossReferences(plan: Self.plan([d225, d310]))
+        #expect(both.destination(of: "#pg-seq-299-chart-1", inDocumentOf: "frus1943CairoTehran", "d225")
+                == .document(number: 1))
+        #expect(both.destination(of: "#pg-seq-299-chart-1", inDocumentOf: "frus1943CairoTehran", "d310")
+                == .document(number: 1))
+        // It does not: the break's own page on history.state.gov, never the document's.
+        let alone = CollectionCrossReferences(plan: Self.plan([d310]))
+        #expect(alone.destination(of: "#pg-seq-299-chart-1", inDocumentOf: "frus1943CairoTehran", "d310")
+                == Self.web("frus1943CairoTehran/pg-seq-299-chart-1"))
+        // A host that knows no holder (an export with no index): the page, as for a page the index left open.
+        let unknown = CollectionCrossReferences(plan: Self.plan([
+            try await Self.document("d225", F.d225, volumeId: "frus1943CairoTehran"),
+            try await Self.document("d310", F.d310, volumeId: "frus1943CairoTehran"),
+        ]))
+        #expect(unknown.destination(of: "#pg-seq-299-chart-1", inDocumentOf: "frus1943CairoTehran", "d310")
+                == Self.web("frus1943CairoTehran/pg-seq-299-chart-1"))
+        // Another volume's break, named with its volume.
+        #expect(alone.destination(of: "frus1943CairoTehran#pg-seq-300-chart-2", inDocumentOf: "frus1961-63v06", "d7")
+                == Self.web("frus1943CairoTehran/pg-seq-300-chart-2"))
     }
 
     @Test("The web page: a document entered twice is led to at its first entry, and a note by its scoped id")

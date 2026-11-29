@@ -7124,6 +7124,7 @@ struct TaggedPDFTests {
 ///
 /// Version history:
 ///   1.0 — L68: initial implementation
+///   1.1 — L75: `frus1943CairoTehran`'s chart, a page break a reference names by its id
 @Suite("L68, shown first: a cross-reference in an export leads to its document's place, or to history.state.gov")
 @MainActor
 struct CrossReferenceLinkGapTests {
@@ -7217,6 +7218,61 @@ struct CrossReferenceLinkGapTests {
             ], "\(Self.links(held).sorted())")
             let alone = try await Self.page(F.collection([("frus1946v06", "d470")]), source: source)
             #expect(Self.links(alone) == ["p. 676 → \(Self.hsg)frus1946v06/d463"], "\(Self.links(alone).sorted())")
+        }
+    }
+
+    /// L75, shown first (decision 183; the owner's answer of 2026-11-29 refusing decision 344, "Link them in exports"):
+    /// `frus1943CairoTehran`'s charts are page breaks inside d225 that references name by their ids, and until L75 each
+    /// format wrote such a reference as its words. Here the export reads the chart's holder from the index through the
+    /// source's pipeline, as the app's source does: where the collection holds d225 the reference leads to d225's place,
+    /// from d225's own note 1 and from d310's note 2; where it does not, to the chart's page on history.state.gov.
+    @Test("L75: a page break a reference names by its id leads to its document's place, or to its page on history.state.gov")
+    func chart() async throws {
+        try await F.withSource(pipeline: true) { source in
+            let chartPage = "\(Self.hsg)frus1943CairoTehran/pg-seq-299-chart-1"
+            // The web page.
+            let held = try await Self.page(F.collection(F.charts), source: source)
+            let heldLinks = F.links(in: held).filter { $0.text == "p. 207" }.map(\.href)
+            #expect(heldLinks == ["#doc-frus1943CairoTehran-d225", "#doc-frus1943CairoTehran-d225"], "\(heldLinks)")
+            #expect(held.contains("<section id=\"doc-frus1943CairoTehran-d225\""))
+            let alone = try await Self.page(F.collection([("frus1943CairoTehran", "d310")]), source: source)
+            #expect(Self.links(alone) == ["p. 207 → \(chartPage)"], "\(Self.links(alone).sorted())")
+            // Word: in the notes, a hyperlink to d225's bookmark, or to the chart's page.
+            func noteLinks(_ package: String) -> (links: [(attributes: String, text: String)], rels: String?) {
+                (Self.hyperlinks(in: Self.part("word/footnotes.xml", root: "w:footnotes", in: package) ?? ""),
+                 Self.part("word/_rels/footnotes.xml.rels", root: "Relationships", in: package))
+            }
+            let heldWord = try await Self.word(F.collection(F.charts), source: source)
+            let heldNotes = noteLinks(heldWord)
+            let bookmarks = heldNotes.links.filter { $0.text == "p. 207" }
+                .compactMap { $0.attributes.firstMatch(of: /w:anchor="([^"]*)"/).map { String($0.output.1) } }
+            #expect(bookmarks.count == 2 && Set(bookmarks).count == 1, "\(heldNotes.links.map(\.text))")
+            let document = try #require(Self.part("word/document.xml", root: "w:document", in: heldWord))
+            #expect(bookmarks.first.map { document.contains("w:name=\"\($0)\"") } == true, "\(bookmarks)")
+            let aloneNotes = noteLinks(try await Self.word(F.collection([("frus1943CairoTehran", "d310")]), source: source))
+            let id = aloneNotes.links.first { $0.text == "p. 207" }?.attributes.firstMatch(of: /r:id="([^"]*)"/)
+                .map { String($0.output.1) }
+            #expect(id.flatMap { id in aloneNotes.rels.flatMap { Self.target(of: id, in: $0) } } == chartPage,
+                    "\(aloneNotes.links.map(\.text))")
+            // The PDF: d310's note leads to d225's page; alone, to the chart's page.
+            func pdf(_ documents: [(volumeId: String, documentId: String)]) async throws -> PDFDocument {
+                let collection = F.collection(documents)
+                let url = try await PDFCollectionExporter().export(
+                    metadata: CollectionExportMetadata(name: "L75", note: nil), items: try await F.items(collection, source: source),
+                    options: CollectionExportOptions(composing: collection))
+                defer { try? FileManager.default.removeItem(at: url) }
+                return try #require(PDFDocument(data: try Data(contentsOf: url)))
+            }
+            let heldPDF = try await pdf(F.charts)
+            try #require(heldPDF.pageCount == 3, "cover, then a page for each of the two documents")
+            let fromD310 = Set((heldPDF.page(at: 2)?.annotations ?? []).compactMap {
+                $0.destination?.page.map { heldPDF.index(for: $0) }
+            })
+            #expect(fromD310 == [1], "d310's links lead to pages \(fromD310.sorted())")
+            let alonePDF = try await pdf([("frus1943CairoTehran", "d310")])
+            let urls = Set((0..<alonePDF.pageCount).flatMap { alonePDF.page(at: $0)?.annotations ?? [] }
+                .compactMap { $0.url?.absoluteString })
+            #expect(urls.contains(chartPage), "\(urls.sorted())")
         }
     }
 
