@@ -82,7 +82,7 @@ enum WorkingCorpusActionCopy {
     /// What *Subtract…* makes, and that it takes two.
     static var subtractHelp: String {
         String(localized: "corpora.action.subtract.help",
-               defaultValue: "A new corpus of one chosen corpus’s documents that the other does not hold. Choose two.")
+               defaultValue: "Choose two: a new corpus of one’s documents that the other does not hold.")
     }
 
     /// The delete question's title, with how many.
@@ -180,7 +180,9 @@ struct WorkingCorpusListRequest: Identifiable {
 
 /// The actions on the corpora chosen in a list (L66): *Combine…*, *Documents in Common…* and *Subtract…*, which make a
 /// new corpus from them, and *Delete…*, which asks first. Each is dimmed until enough are chosen: two for the first two,
-/// exactly two for *Subtract…*, and one to delete.
+/// exactly two for *Subtract…*, and one to delete. What each makes is said under its name: a second text in a menu
+/// item's label is its subtitle, beside the `Label`, as Search's selection bar has it (`ResultSelectionBar`); inside the
+/// `Label`'s title it is dropped (seen on an iPad under iOS 27.0).
 ///
 /// Version history:
 ///   1.0 — 2026-11-29 (L66): initial implementation
@@ -196,23 +198,23 @@ struct WorkingCorpusSelectionMenu: View {
             Button {
                 request = WorkingCorpusListRequest(action: .combine(chosen))
             } label: {
-                Label { Text(WorkingCorpusActionCopy.combine); Text(WorkingCorpusActionCopy.combineHelp) }
-                    icon: { Image(systemName: "square.on.square") }
+                Label(WorkingCorpusActionCopy.combine, systemImage: "square.on.square")
+                Text(WorkingCorpusActionCopy.combineHelp)
             }
             .disabled(chosen.count < 2)
             Button {
                 request = WorkingCorpusListRequest(action: .inCommon(chosen))
             } label: {
-                Label { Text(WorkingCorpusActionCopy.inCommon); Text(WorkingCorpusActionCopy.inCommonHelp) }
-                    icon: { Image(systemName: "square.on.square.intersection.dashed") }
+                Label(WorkingCorpusActionCopy.inCommon, systemImage: "square.on.square.intersection.dashed")
+                Text(WorkingCorpusActionCopy.inCommonHelp)
             }
             .disabled(chosen.count < 2)
             Button {
                 guard chosen.count == 2 else { return }
                 request = WorkingCorpusListRequest(action: .subtract(chosen[0], chosen[1]))
             } label: {
-                Label { Text(WorkingCorpusActionCopy.subtract); Text(WorkingCorpusActionCopy.subtractHelp) }
-                    icon: { Image(systemName: "minus.square") }
+                Label(WorkingCorpusActionCopy.subtract, systemImage: "minus.square")
+                Text(WorkingCorpusActionCopy.subtractHelp)
             }
             .disabled(chosen.count != 2)
         }

@@ -167,7 +167,8 @@ final class WorkingCorpusCombineUITests: XCTestCase {
             The selection bar has no Actions menu. Buttons on screen: \(ChronologyRangeFixture.buttonLabels(in: app))
             """, file: file, line: line)
         actions.tap()
-        let combine = app.buttons["Combine…"].firstMatch
+        // The item's name, which its subtitle may follow in what VoiceOver reads.
+        let combine = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Combine…'")).firstMatch
         XCTAssertTrue(combine.waitForExistence(timeout: Self.patience), """
             Actions has no Combine…. Buttons on screen: \(ChronologyRangeFixture.buttonLabels(in: app))
             """, file: file, line: line)

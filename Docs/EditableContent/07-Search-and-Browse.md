@@ -980,7 +980,7 @@ None of “%@” is indexed on this device yet — download and index its volume
 
 #### The lists' actions
 
-*In the bar *Select* pins over Settings ▸ Working Corpora, Browse ▸ Working Corpora and, on the Mac, the corpora list's context menu for the corpora selected. Each item's second line is drawn under its name.*
+*In the bar *Select* pins over Settings ▸ Working Corpora, Browse ▸ Working Corpora and, on the Mac, the corpora list's context menu for the corpora selected. Each item's second line is drawn under its name, and a menu cuts it after three lines on an iPhone, so *Subtract…*'s leads with what it needs.*
 
 <!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.combine | lines: 52–52 | key: corpora.action.combine | shared: iOS+macOS (single edit point) -->
 
@@ -1014,7 +1014,7 @@ Subtract…
 
 <!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractHelp | lines: 84–85 | key: corpora.action.subtract.help | shared: iOS+macOS (single edit point) -->
 
-A new corpus of one chosen corpus’s documents that the other does not hold. Choose two.
+Choose two: a new corpus of one’s documents that the other does not hold.
 
 <!-- END SOURCE: corpora.action.subtract.help -->
 
