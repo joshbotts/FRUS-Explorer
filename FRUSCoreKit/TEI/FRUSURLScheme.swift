@@ -429,6 +429,9 @@ public enum WholeVolumeLink: Equatable, Sendable {
 ///          ``destination(pageAnchor:volumeId:onDevice:store:)`` for a break a link names by its id;
 ///          and for a page of a volume on the device that nothing opens, ``unopenedPage(volumeId:page:)``
 ///          where the destination was `nil`, so every page link now goes somewhere
+///   1.4 — 2026-11-29 (L72, #2074, the owner's answer "Into L72"): a Contents line's link (`fromContents:`)
+///          opens a document that begins on its page, else the outermost division that begins there, before
+///          a document the page is printed in
 public enum PageLink: Equatable, Sendable {
     /// The document the page names, or, on a page no document holds, the division that begins on it
     /// (L39), else the division the page is printed in (#2075, L72), which the reader opens by its id
@@ -489,14 +492,34 @@ public enum PageLink: Equatable, Sendable {
     /// wherever those name nothing. All are read off the main actor: the map's first read decodes the
     /// bundled file.
     ///
+    /// A **Contents line** names what begins on its page (#2074, L72): a document that begins there, else
+    /// the outermost division that begins there, before a document the page is printed in. 405 Contents
+    /// lines of the 553 catalogue volumes name a division that begins part-way down a page another
+    /// document runs onto (`frus1907p1`'s line for the trade-marks agreement links `#pg_305`, where
+    /// chapter `ch69` begins below the end of d261), and opened that document. A citation's link opens
+    /// the page index's answer first, as the edge the index stored for it did (#1509); the index stores
+    /// no edge for a Contents line, so no count moves.
+    ///
     /// - Parameters:
     ///   - store: The device's page index, or `nil` when it is not open; a volume on the device then
     ///     answers from the map alone.
     ///   - map: Reads the bundled page map (`CitedPageMapStore.shared` in the readers); not read when
     ///     the page index names a document or a division.
+    ///   - fromContents: Whether the link is a line of the volume's own Contents
+    ///     (`VolumeStructure.isContents(sectionId:)` of the section the reader shows).
     public static func destination(page: Int, volumeId: String, citing: PageCitationHint?, onDevice: Bool,
                                    store: PageRangeStore?,
-                                   map: @Sendable () -> CitedPageMap?) async -> PageLink {
+                                   map: @Sendable () -> CitedPageMap?,
+                                   fromContents: Bool = false) async -> PageLink {
+        if onDevice, let store, fromContents {
+            if let claimants = (try? await store.documents(forPage: page, inVolume: volumeId)) ?? nil,
+               claimants.claim == .begins, let first = claimants.documents.first {
+                return .document(volumeId: volumeId, documentId: first.documentId)
+            }
+            if let division = await store.divisions(startingOn: .arabic(page), inVolume: volumeId).first {
+                return .document(volumeId: volumeId, documentId: division)
+            }
+        }
         if onDevice, let store {
             if let document = (try? await store.document(forPage: page, inVolume: volumeId, citing: citing)) ?? nil {
                 return .document(volumeId: volumeId, documentId: document)

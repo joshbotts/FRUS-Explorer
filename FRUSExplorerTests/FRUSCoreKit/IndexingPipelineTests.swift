@@ -11340,3 +11340,67 @@ struct LabelledBareClassTests {
         }
     }
 }
+
+// MARK: - L72: a Contents line for a division that begins part-way down a page (#2074)
+
+/// A Contents line names what begins on its page (#2074, L72, the owner's answer "Into L72"): `frus1907p1`'s line for the
+/// trade-marks agreement links `#pg_305`, where chapter `ch69` begins below the end of d261, and opened d261. 405 Contents
+/// lines of the 553 catalogue volumes did so. A citation's link to the page still opens the page index's answer, the
+/// document the index stored its edge against (#1509). Not shown first: the readers tell a Contents line by the section
+/// they show (`VolumeStructure.isContents(sectionId:)`), a seam the fix adds; the measure over the corpus shows the defect.
+///
+/// Version history:
+///   1.0 — 2026-11-29 (L72): initial implementation
+@Suite("L72: a Contents line opens the division that begins on its page (#2074)")
+struct ContentsLineDivisionTests {
+
+    @Test("A Contents line opens the chapter that begins below the end of the document above it")
+    func contentsLineOpensTheChapter() async throws {
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            let volume = "frus1907p1"
+            let xml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0" xml:id="\(volume)">
+                  <teiHeader><fileDesc><titleStmt><title>\(volume)</title></titleStmt></fileDesc></teiHeader>
+                  <text>
+                    <front><pb n="III" xml:id="pg_III"/>
+                      <div subtype="table-of-contents" type="section" xml:id="toc"><head>Table of Contents</head>
+                        <list type="toc"><item><ref target="#pg_304">Denmark</ref></item>
+                        <item><ref target="#pg_305">Agreement for the protection of trade-marks in China</ref></item></list></div>
+                    </front>
+                    <body><pb n="304" xml:id="pg_304"/>
+                      <div type="compilation" xml:id="comp1"><head>Denmark</head>
+                        <div type="chapter" xml:id="ch68"><head>Commercial relations</head>
+                          <div type="document" xml:id="d261" n="261"><head>261. Note</head><p>Text.</p>
+                            <pb n="305" xml:id="pg_305"/><p>Its last lines.</p></div>
+                        </div>
+                        <div type="chapter" xml:id="ch69"><head>Agreement for the protection of trade-marks in China</head>
+                          <pb n="306" xml:id="pg_306"/>
+                          <div type="document" xml:id="d262" n="262"><head>262. Note</head><p>Text.</p></div>
+                        </div>
+                      </div>
+                    </body>
+                  </text>
+                </TEI>
+                """
+            try xml.write(to: dir.appendingPathComponent("volumes/\(volume).xml"), atomically: true, encoding: .utf8)
+            try await pipeline.indexVolume(volume)
+            let store = try PageRangeStore(databaseURL: dir.appendingPathComponent("test.sqlite"))
+            let structure = try #require(try await pipeline.cachedVolumeStructure(forVolumeId: volume))
+            #expect(structure.isContents(sectionId: "toc"))
+            #expect(!structure.isContents(sectionId: "ch69") && !structure.isContents(sectionId: "comp1"))
+            // The Contents line opens the chapter; a citation of the same page opens the document printed on it.
+            #expect(await PageLink.destination(page: 305, volumeId: volume, citing: nil, onDevice: true, store: store,
+                                               map: { nil }, fromContents: true)
+                    == .document(volumeId: volume, documentId: "ch69"))
+            #expect(await PageLink.destination(page: 305, volumeId: volume, citing: nil, onDevice: true, store: store,
+                                               map: { nil })
+                    == .document(volumeId: volume, documentId: "d261"))
+            // A page a document begins on opens that document from the Contents, as from a citation.
+            #expect(await PageLink.destination(page: 304, volumeId: volume, citing: nil, onDevice: true, store: store,
+                                               map: { nil }, fromContents: true)
+                    == .document(volumeId: volume, documentId: "d261"))
+        }
+    }
+}

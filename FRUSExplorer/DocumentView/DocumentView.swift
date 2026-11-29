@@ -260,6 +260,8 @@ enum DocumentSheet: Identifiable {
 ///   3.19 — L39 (F7): a page link whose page names no document opens the division that begins on it
 ///          (the Index a Contents line links to), and a page numbered in Roman numerals
 ///          (`.romanPage`, the Preface's) opens what `PageLink` finds on it; both did nothing
+///   3.20 — L72 (#2074): a page link on a line of the volume's own Contents opens what begins on its page,
+///          a division before a document the page is printed in (`PageLink`'s `fromContents:`)
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -1556,10 +1558,16 @@ struct DocumentView: View {
         // When the app cannot yet tell what is on the device, the page index answers, as before #1766.
         let onDevice = appState.downloadManager?.isVolumeDownloaded(volumeId) ?? true
         let store = appState.pageRangeStore
+        let pipeline = appState.indexingPipeline
+        let shown = (volumeId: entry.volumeId, sectionId: entry.documentId)
         Task {
+            // A line of the volume's own Contents opens what begins on its page (#2074).
+            let structure = volumeId == shown.volumeId
+                ? ((try? await pipeline?.cachedVolumeStructure(forVolumeId: volumeId)) ?? nil) : nil
             let destination = await PageLink.destination(page: page, volumeId: volumeId, citing: citing,
                                                          onDevice: onDevice, store: store,
-                                                         map: { CitedPageMapStore.shared })
+                                                         map: { CitedPageMapStore.shared },
+                                                         fromContents: structure?.isContents(sectionId: shown.sectionId) ?? false)
             await MainActor.run { follow(destination) }
         }
     }
