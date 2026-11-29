@@ -418,6 +418,54 @@ enum UITestSavedSearchSeeder {
     }
 }
 
+/// Seeds one working corpus over the fixture volume's first three documents and one no device holds, for
+/// `WorkingCorpusCloudUITests` (L65).
+///
+/// ## Why a document no device holds
+/// A corpus's cloud says how much of the corpus this device has indexed, in the corpus's own sentence. With one key in a
+/// volume that is in no manifest, the sentence reads *3 of 4 documents indexed on this device* once the fixture is
+/// indexed, which no whole corpus reads, whatever real volumes the simulator holds besides.
+///
+/// ## Contract — the other seeders' own
+/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_CORPUS` is `1`. Runs at the top of the boot path, beside
+/// ``UITestScopeSeeder``, for the reason given at that call site. Launch with `FRUS_UI_TEST_MODE`, so the corpus lives in
+/// the in-memory store and goes with the process, and with `FRUS_UI_TEST_SEED_VOLUME`, so its documents are indexed.
+///
+/// Version history:
+///   1.0 — 2026-11-29 (L65): initial implementation
+enum UITestCorpusSeeder {
+
+    /// The launch-environment key a UI test sets to request the seed.
+    static let environmentKey = "FRUS_UI_TEST_SEED_CORPUS"
+
+    /// The seeded corpus's name, which its rows and its cloud's title show. `WorkingCorpusCloudUITests` repeats it,
+    /// because a UI-test target cannot import the app.
+    static let corpusName = "UI Test Working Corpus"
+
+    /// The key of the document no device holds: its volume is in no manifest.
+    static let absentKey = "frus-uitest-absent/d1"
+
+    /// Seeds the corpus, once per store.
+    @MainActor
+    static func seedIfRequested(context: ModelContext) {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment[environmentKey] == "1" else { return }
+        let name = corpusName
+        let existing = (try? context.fetchCount(FetchDescriptor<WorkingCorpus>(
+            predicate: #Predicate { $0.name == name }))) ?? 0
+        guard existing == 0 else { return }
+        let volumeId = environment[UITestVolumeSeeder.environmentKey] ?? "frus1961-63v06"
+        let corpus = WorkingCorpus(name: corpusName,
+                                   documentKeys: ["d1", "d2", "d3"].map { "\(volumeId)/\($0)" } + [absentKey],
+                                   sourceDescription: "UI test seed",
+                                   indexedVolumeCountAtCapture: 1,
+                                   wasTruncatedAtCapture: false)
+        context.insert(corpus)
+        try? context.save()
+        print("[UITestCorpusSeeder] Seeded working corpus \"\(corpusName)\"")
+    }
+}
+
 /// Imports a colleague's collection file for UI tests (L69), through Import Collection…'s own path, so a suite can read
 /// what a document's settings say of a headnote the reader did not write.
 ///

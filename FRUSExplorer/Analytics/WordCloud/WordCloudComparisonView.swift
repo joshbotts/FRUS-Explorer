@@ -63,6 +63,8 @@ struct WordCloudComparisonView: View {
 ///          process whose lemmatiser worked, and side by side the two would otherwise look alike.
 ///   1.2 — #1539 review round 1: the column loads again when a re-check adopts a better
 ///          language-analysis verdict (`TaskKey.language`), so that note does not outlive its cause.
+///   1.3 — 2026-11-29: L65 — a working corpus's column says how many of its documents are indexed on this device,
+///          under its count, as the Word Cloud's header does
 struct ComparativeCloudColumn: View {
 
     /// The scope this column visualises.
@@ -79,6 +81,8 @@ struct ComparativeCloudColumn: View {
 
     @State private var result: WordCloudResult = .empty
     @State private var title: String = ""
+    /// What a working corpus amounts to on this device (L65); `nil` for every other scope.
+    @State private var coverage: WorkingCorpusResolution?
     @State private var isLoading = false
     @State private var placements: [PlacedWord] = []
 
@@ -126,6 +130,12 @@ struct ComparativeCloudColumn: View {
                                                  documents: result.documentCount))
             .font(.caption2)
             .foregroundStyle(.secondary)
+            // A working corpus's own sentence, both numbers always (L65), in the colour its rows give it.
+            if let coverage {
+                Text(coverage.coverageDescription)
+                    .font(.caption2)
+                    .foregroundStyle(coverage.isComplete ? Color.secondary : Color.orange)
+            }
             // The column is always All terms (`WordCloudLoader.load`'s default lens).
             if let printed = WordCloudDisplayState.countedAsPrintedNote(result, lens: .allTerms) {
                 PrintedFormsNote(text: printed)
@@ -170,13 +180,14 @@ struct ComparativeCloudColumn: View {
         isLoading = true
         let hidden = WordCloudOverrides.hidden(for: scope.signature)
         do {
-            let (computed, loadedTitle) = try await WordCloudLoader.load(
+            let (computed, loadedTitle, loadedCoverage) = try await WordCloudLoader.load(
                 scope: scope, excludeBoilerplate: excludeBoilerplate,
                 hiddenWords: hidden, limit: Self.termLimit,
                 appState: appState, modelContext: modelContext
             )
             if Task.isCancelled { return }
             title = loadedTitle
+            coverage = loadedCoverage
             result = computed
         } catch {
             result = .empty

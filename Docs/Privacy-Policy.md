@@ -8,7 +8,7 @@
 
 # FRUS Explorer Privacy Policy
 
-*Last updated November 20, 2026. This policy covers FRUS Explorer for iPhone, iPad and Mac, from version 1.0.*
+*Last updated November 28, 2026. This policy covers FRUS Explorer for iPhone, iPad and Mac, from version 1.0.*
 
 FRUS Explorer is made by Joshua Botts ("the developer").
 
@@ -33,7 +33,7 @@ The rest of this page explains what the app keeps, where it keeps it, and every 
 
 ## iCloud
 
-If your device is signed in to iCloud, and iCloud is on for FRUS Explorer, the app syncs your research and your research trail through your own private iCloud database. That is how they appear on your other devices. Apple stores them under its own terms and privacy policy, and the developer cannot see them. To keep your research on one device, turn off iCloud for FRUS Explorer in your device's iCloud settings.
+If your device is signed in to iCloud, and iCloud is on for FRUS Explorer, the app syncs your research and your research trail through your own private iCloud database. That is how they appear on your other devices. Apple stores them under its own terms and privacy policy, and the developer cannot see them. If you turn off iCloud for FRUS Explorer in your device's iCloud settings, your research is removed from that device. What has reached iCloud stays there and on your other devices, and returns when you turn iCloud on for the app again. What you add while iCloud is off stays on the device, and syncs when you turn it on.
 
 Downloaded volumes and the search index are not synced. Each device downloads and indexes its own.
 

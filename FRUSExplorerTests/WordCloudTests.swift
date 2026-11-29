@@ -309,6 +309,7 @@ struct WordCloudScopeTests {
             .userTag(id: id),
             .savedSearch(id: id),
             .customScope(id: id),
+            .workingCorpus(id: id),
             .dateRange(startISO: "1969-01-01", endISO: "1969-12-31"),
             .subjectCategory(category: "Warfare", subcategory: nil),
             .subjectCategory(category: "Warfare", subcategory: "Vietnam Conflict"),
@@ -326,6 +327,7 @@ struct WordCloudScopeTests {
         #expect(WordCloudScope(signature: "bogus") == nil)
         #expect(WordCloudScope(signature: "col:not-a-uuid") == nil)
         #expect(WordCloudScope(signature: "scope:not-a-uuid") == nil)
+        #expect(WordCloudScope(signature: "workingcorpus:not-a-uuid") == nil)
         #expect(WordCloudScope(signature: "") == nil)
         #expect(WordCloudScope(signature: "daterange:1969-01-01") == nil)
         #expect(WordCloudScope(signature: "daterange:") == nil)
