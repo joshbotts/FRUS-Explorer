@@ -238,11 +238,12 @@ jobs:
             -exec cp -p {} "$out/crash-reports/" \; 2>/dev/null || true
           find "$out" -type f | sort
       # Three failures are the hosted runner's, not the code's, and a test host started again rides them
-      # out. Each came on v2 between 2026-11-27 and 2026-11-29, on code that passed on the next run and
+      # out. Each came on v2 between 2026-11-27 and 2026-11-29, in tests that passed in later runs and
       # in the Mac's landing runs:
       # - "The test runner timed out while preparing to run tests", on whichever test was running when
-      #   XCTest replaced its runner mid-run, with no crash report for the app: runs 46054712743,
-      #   46113924451 and 46203617747, three suites.
+      #   XCTest replaced its runner mid-run, 9 to 13 minutes into the first host, with no crash report
+      #   for the app: runs 45966752299, 46054712743, 46113924451 and 46203617747, four tests in two
+      #   suites.
       # - InAppBrowserCoordinatorTests timing out on WebKit: the run's first web view, whose GPU and web
       #   content processes took 41 s to launch and then never answered (46207486977), or a later
       #   question that never came (46011019732).
