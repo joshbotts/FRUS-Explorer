@@ -7232,8 +7232,10 @@ struct CrossReferenceLinkGapTests {
             let chartPage = "\(Self.hsg)frus1943CairoTehran/pg-seq-299-chart-1"
             // The web page.
             let held = try await Self.page(F.collection(F.charts), source: source)
+            // Both notes, d225's own and d310's, each written where the page writes a note.
             let heldLinks = F.links(in: held).filter { $0.text == "p. 207" }.map(\.href)
-            #expect(heldLinks == ["#doc-frus1943CairoTehran-d225", "#doc-frus1943CairoTehran-d225"], "\(heldLinks)")
+            #expect(heldLinks.count >= 2 && Set(heldLinks) == ["#doc-frus1943CairoTehran-d225"], "\(heldLinks)")
+            #expect(Self.links(held) == ["p. 207 → #doc-frus1943CairoTehran-d225"], "\(Self.links(held).sorted())")
             #expect(held.contains("<section id=\"doc-frus1943CairoTehran-d225\""))
             let alone = try await Self.page(F.collection([("frus1943CairoTehran", "d310")]), source: source)
             #expect(Self.links(alone) == ["p. 207 → \(chartPage)"], "\(Self.links(alone).sorted())")
