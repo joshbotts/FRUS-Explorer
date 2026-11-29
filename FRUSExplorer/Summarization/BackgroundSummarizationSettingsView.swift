@@ -14,7 +14,7 @@ import SwiftData
 /// Settings section for configuring and running background summarization.
 ///
 /// ## Layout
-/// - Scope type picker (Volume / Subseries / User Tag / Saved Search / Date Range / My Volume Scopes)
+/// - Scope type picker (Volume / Subseries / User Tag / Saved Search / Date Range / My Volume Scopes / Working Corpus)
 /// - Scope detail control (volume selector, subseries selector, etc.)
 /// - Prompt picker
 /// - Start / Stop button
@@ -33,6 +33,8 @@ import SwiftData
 ///          `ScopeType` moves to `BatchRunReadiness.swift` so the pure model can name it.
 ///   1.3 — #1791: the saved-search picker offers each saved search once, however many copies of
 ///          it are stored
+///   1.4 — 2026-11-29: L65 (decision 266) — *Working Corpus*: a corpus chosen by name, the line that says how many of
+///          its documents are in downloaded volumes, and a run over its keys as they stand when it starts
 struct BackgroundSummarizationSettingsView: View {
 
     @Environment(AppState.self) private var appState
@@ -43,6 +45,8 @@ struct BackgroundSummarizationSettingsView: View {
     @Query private var allTagAssignments: [DocumentTagAssignment]
     @Query(sort: \SavedSearch.createdAt, order: .reverse) private var allSavedSearchCopies: [SavedSearch]
     @Query(sort: \CustomVolumeScope.name) private var allCustomScopes: [CustomVolumeScope]
+    /// The reader's working corpora, the seventh kind of scope (L65).
+    @Query(sort: \WorkingCorpus.name) private var allCorpora: [WorkingCorpus]
 
     // MARK: - Scope State
 
@@ -52,6 +56,7 @@ struct BackgroundSummarizationSettingsView: View {
     @State private var selectedUserTagId: UUID? = nil
     @State private var selectedSavedSearchId: UUID? = nil
     @State private var selectedCustomScopeId: UUID? = nil
+    @State private var selectedCorpusId: UUID? = nil
     @State private var dateRangeEarliest: String = ""
     @State private var dateRangeLatest: String = ""
 
@@ -133,6 +138,8 @@ struct BackgroundSummarizationSettingsView: View {
                 dateRangePickers
             case .customScope:
                 customScopePicker
+            case .workingCorpus:
+                corpusPicker
             }
         }
     }
@@ -321,6 +328,80 @@ struct BackgroundSummarizationSettingsView: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private var corpusPicker: some View {
+        if allCorpora.isEmpty {
+            Text(String(localized: "bg.summarizer.scope.workingCorpus.empty",
+                        defaultValue: "No working corpora yet. Save one from Search’s results with “Save as Working Corpus” first."))
+                .foregroundStyle(.secondary)
+                .font(.callout)
+        } else {
+            Picker(
+                String(localized: "bg.summarizer.scope.workingCorpus.picker",
+                       defaultValue: "Corpus"),
+                selection: $selectedCorpusId
+            ) {
+                Text(String(localized: "bg.summarizer.scope.workingCorpus.none",
+                            defaultValue: "Select a working corpus…"))
+                    .tag(UUID?.none)
+                ForEach(allCorpora) { corpus in
+                    Text(CorporaAxis.displayName(corpus)).tag(UUID?.some(corpus.id))
+                }
+            }
+            .onAppear {
+                if selectedCorpusId == nil, let first = allCorpora.first {
+                    selectedCorpusId = first.id
+                }
+            }
+            // How much of the corpus a run can reach: the documents in downloaded volumes, since a run reads each
+            // volume's file and never the index (L65). Worded for what is downloaded, where the corpus's own sentence
+            // counts what is indexed.
+            if let corpus = selectedCorpus {
+                if selectedCorpusDownloadedCount == 0 {
+                    Text(String(localized: "bg.summarizer.scope.workingCorpus.noneDownloaded",
+                                defaultValue: "None of this corpus’s documents are in a downloaded volume yet — download its volumes first."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(Self.downloadedLine(downloaded: selectedCorpusDownloadedCount,
+                                             of: corpus.documentCount))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    /// How many of a corpus's documents a run can reach, both counts grouped: *142 of 267 documents in downloaded
+    /// volumes*, the noun after the corpus's size, as the corpus's own coverage sentence has it (L65).
+    ///
+    /// - Parameters:
+    ///   - downloaded: The corpus's documents in downloaded volumes.
+    ///   - total: The documents the corpus names.
+    /// - Returns: The line.
+    static func downloadedLine(downloaded: Int, of total: Int) -> String {
+        CountCopy.phrase(
+            total,
+            one: String(localized: "bg.summarizer.scope.workingCorpus.downloaded.one %@ %@",
+                        defaultValue: "%2$@ of %1$@ document in a downloaded volume"),
+            many: String(localized: "bg.summarizer.scope.workingCorpus.downloaded.many %@ %@",
+                         defaultValue: "%2$@ of %1$@ documents in downloaded volumes"),
+            then: [downloaded.formatted()])
+    }
+
+    /// The currently-selected working corpus, if any (L65).
+    private var selectedCorpus: WorkingCorpus? {
+        guard let id = selectedCorpusId else { return nil }
+        return allCorpora.first(where: { $0.id == id })
+    }
+
+    /// How many of the selected corpus's documents are in downloaded volumes: what a run over it can summarize.
+    private var selectedCorpusDownloadedCount: Int {
+        guard let corpus = selectedCorpus else { return 0 }
+        return BatchRunReadiness.documentsInDownloadedVolumes(corpus.documentKeys,
+                                                              downloadedVolumeIds: downloadedVolumeIdSet)
     }
 
     /// The currently-selected custom scope record, if any.
@@ -564,7 +645,8 @@ struct BackgroundSummarizationSettingsView: View {
             downloadedVolumeCount: downloadedVolumes.count,
             scopeType: scopeType,
             scopeSelectionComplete: scopeSelectionComplete,
-            customScopeDownloadedCount: selectedCustomScopeDownloadedIds.count
+            customScopeDownloadedCount: selectedCustomScopeDownloadedIds.count,
+            workingCorpusDownloadedCount: selectedCorpusDownloadedCount
         )
     }
 
@@ -577,6 +659,7 @@ struct BackgroundSummarizationSettingsView: View {
         case .savedSearch:  return selectedSavedSearchId != nil && !allSavedSearches.isEmpty
         case .dateRange:    return !dateRangeEarliest.isEmpty && !dateRangeLatest.isEmpty
         case .customScope:  return selectedCustomScopeId != nil
+        case .workingCorpus: return selectedCorpus != nil
         }
     }
 
@@ -695,6 +778,11 @@ struct BackgroundSummarizationSettingsView: View {
             // downloaded at run time as well, so a member deleted before a BGTask wake drops
             // out safely.
             return .customScope(volumeIds: selectedCustomScopeDownloadedIds)
+        case .workingCorpus:
+            // The corpus's keys as they stand now, as a tag's are taken (L65): a persisted background run then needs
+            // no record when it wakes, and is the set it started with if the corpus is deleted meanwhile. The service
+            // keeps the documents in downloaded volumes, at the start and at each wake.
+            return .workingCorpus(documentKeys: Set(selectedCorpus?.documentKeys ?? []))
         }
     }
 

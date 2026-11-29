@@ -19,8 +19,9 @@ import Foundation
 ///   1.0 — Session 21: initial implementation, private to the run form
 ///   1.1 — #367: `customScope`
 ///   1.2 — S-3c: promoted to a top-level type
+///   1.3 — 2026-11-29: L65 (decision 266) — `workingCorpus`, the seventh kind, last in the form's picker
 enum ScopeType: String, CaseIterable, Identifiable, Sendable {
-    case volume, subseries, userTag, savedSearch, dateRange, customScope
+    case volume, subseries, userTag, savedSearch, dateRange, customScope, workingCorpus
     var id: String { rawValue }
     var displayName: String {
         switch self {
@@ -30,6 +31,7 @@ enum ScopeType: String, CaseIterable, Identifiable, Sendable {
         case .savedSearch:  return String(localized: "bg.summarizer.scope.type.savedSearch", defaultValue: "Saved Search")
         case .dateRange:    return String(localized: "bg.summarizer.scope.type.dateRange",   defaultValue: "Date Range")
         case .customScope:  return String(localized: "bg.summarizer.scope.type.customScope", defaultValue: "My Volume Scopes")
+        case .workingCorpus: return String(localized: "bg.summarizer.scope.type.workingCorpus", defaultValue: "Working Corpus")
         }
     }
 }
@@ -53,6 +55,7 @@ enum ScopeType: String, CaseIterable, Identifiable, Sendable {
 /// Version history:
 ///   1.0 — S-3c: initial implementation, replacing `BackgroundSummarizationSettingsView.canStart`
 ///   1.1 — L20 (#1920, HCD-5): `.modelUnavailable` carries why, and its reason says what would help
+///   1.2 — 2026-11-29: L65 — `.workingCorpusNotDownloaded`, and the working corpus's `.scopeIncomplete` reason
 enum BatchRunBlocker: Equatable, Sendable {
 
     /// Apple Intelligence is not usable on this device, and why (L20, #1920, HCD-5).
@@ -69,6 +72,8 @@ enum BatchRunBlocker: Equatable, Sendable {
     case scopeIncomplete(ScopeType)
     /// The chosen volume scope names no volume that is downloaded.
     case customScopeNotDownloaded
+    /// The chosen working corpus names no document in a volume that is downloaded (L65).
+    case workingCorpusNotDownloaded
 
     /// The footer sentence: what is wrong, and what to do about it.
     var reason: String {
@@ -110,10 +115,16 @@ enum BatchRunBlocker: Equatable, Sendable {
             case .customScope:
                 return String(localized: "bg.summarizer.blocked.scope.customScope",
                               defaultValue: "Choose a volume scope to summarize.")
+            case .workingCorpus:
+                return String(localized: "bg.summarizer.blocked.scope.workingCorpus",
+                              defaultValue: "Choose a working corpus to summarize.")
             }
         case .customScopeNotDownloaded:
             return String(localized: "bg.summarizer.blocked.customScopeNotDownloaded",
                           defaultValue: "None of this scope’s volumes are downloaded. Summarization reads the volume text, so download at least one first.")
+        case .workingCorpusNotDownloaded:
+            return String(localized: "bg.summarizer.blocked.workingCorpusNotDownloaded",
+                          defaultValue: "None of this corpus’s documents are in a downloaded volume. Summarization reads the volume text, so download at least one of its volumes first.")
         }
     }
 }
@@ -128,6 +139,8 @@ enum BatchRunBlocker: Equatable, Sendable {
 /// Version history:
 ///   1.0 — S-3c: initial implementation
 ///   1.1 — L20 (#1920, HCD-5): `model`, the availability with its reason, where `modelAvailable` was a Bool
+///   1.2 — 2026-11-29: L65 (decision 266) — `workingCorpusDownloadedCount`, and a corpus with no document in a
+///          downloaded volume refused as a volume scope with none downloaded is
 struct BatchRunReadiness: Equatable, Sendable {
 
     /// Whether Apple Intelligence is usable here, and why not (L20, #1920, HCD-5).
@@ -148,6 +161,10 @@ struct BatchRunReadiness: Equatable, Sendable {
     var scopeSelectionComplete: Bool
     /// For `.customScope`: how many of its member volumes are downloaded.
     var customScopeDownloadedCount: Int
+    /// For `.workingCorpus`: how many of its documents are in volumes that are downloaded
+    /// (``documentsInDownloadedVolumes(_:downloadedVolumeIds:)``). A run parses each volume's file and never reads
+    /// the index, so this, not the corpus's indexed count, is what a run can reach.
+    var workingCorpusDownloadedCount: Int = 0
 
     /// The first thing standing in the way, or `nil` when the run can start.
     ///
@@ -165,10 +182,29 @@ struct BatchRunReadiness: Equatable, Sendable {
             if customScopeDownloadedCount == 0 { return .customScopeNotDownloaded }
             return nil
         }
+        if scopeType == .workingCorpus {
+            if !scopeSelectionComplete { return .scopeIncomplete(.workingCorpus) }
+            if workingCorpusDownloadedCount == 0 { return .workingCorpusNotDownloaded }
+            return nil
+        }
         if !scopeSelectionComplete { return .scopeIncomplete(scopeType) }
         return nil
     }
 
     /// Whether Start should be enabled.
     var canStart: Bool { blocker == nil }
+
+    /// How many of a working corpus's `"volumeId/documentId"` keys name a document in a downloaded volume (L65): what a
+    /// run over the corpus can summarize, since a run parses each volume's file and never reads the index.
+    ///
+    /// - Parameters:
+    ///   - documentKeys: The corpus's keys.
+    ///   - downloadedVolumeIds: The volumes whose files are on this device.
+    /// - Returns: The count; a key with no `/` names no volume and is not counted.
+    static func documentsInDownloadedVolumes(_ documentKeys: [String], downloadedVolumeIds: Set<String>) -> Int {
+        documentKeys.reduce(0) { count, key in
+            guard let slash = key.firstIndex(of: "/") else { return count }
+            return downloadedVolumeIds.contains(String(key[..<slash])) ? count + 1 : count
+        }
+    }
 }

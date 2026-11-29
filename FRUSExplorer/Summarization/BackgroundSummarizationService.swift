@@ -16,6 +16,12 @@ import UserNotifications
 ///
 /// `Codable` so a run can be persisted (`BackgroundSummarizationRequest`) and
 /// resumed by the iOS `BGProcessingTask` after the app is suspended.
+///
+/// Version history:
+///   1.0 — Session 21: initial implementation
+///   1.1 — #367: `customScope`
+///   1.2 — 2026-11-29: L65 (decision 266) — `workingCorpus`, and ``memberKeys``, the one reading of which documents a
+///          run is held to, which the run's two filters ask where each had a `default:` a new case would fall through
 public enum SummarizationScope: Sendable, Equatable, Codable {
     /// All documents in one specific volume.
     case volume(volumeId: String)
@@ -40,6 +46,28 @@ public enum SummarizationScope: Sendable, Equatable, Codable {
     /// directly and never reads the FTS index. Volume-grain: every document in each member
     /// volume is summarized (it takes the same path as `.volume`/`.subseries`).
     case customScope(volumeIds: Set<String>)
+    /// Every document of a working corpus that is in a downloaded volume (L65, decision 266).
+    /// `documentKeys` is the corpus's `"volumeId/documentId"` keys as they stand when the run
+    /// starts, taken by the settings view as a tag's are, so a persisted run needs no record at
+    /// `BGProcessingTask` wake and is the set it started with if the corpus is deleted meanwhile.
+    /// The gate is *downloaded*, as for every run: summarization parses each volume's TEI and never
+    /// reads the FTS index, so a document whose volume is not on the device is left out.
+    case workingCorpus(documentKeys: Set<String>)
+
+    /// The documents a run of this scope is held to, as `"volumeId/documentId"` keys, or `nil` for a scope that is
+    /// whole volumes, every document of which is summarized.
+    ///
+    /// Exhaustive on purpose (L65): the run's two filters read this, where each switched over the scope with a
+    /// `default:`, which a new kind of scope that carries keys would have fallen through, summarizing every document of
+    /// each volume it touches.
+    var memberKeys: Set<String>? {
+        switch self {
+        case .userTag(let keys), .savedSearch(let keys), .workingCorpus(let keys):
+            return keys
+        case .volume, .subseries, .dateRange, .customScope:
+            return nil
+        }
+    }
 }
 
 // MARK: - BatchRunTally
@@ -272,11 +300,12 @@ public actor BackgroundSummarizationService {
             candidates = manifestEntries
                 .filter { $0.subseries == sub }
                 .map(\.volumeId)
-        case let .userTag(keys), let .savedSearch(keys):
+        case let .userTag(keys), let .savedSearch(keys), let .workingCorpus(keys):
             // Only the volumes referenced by the matched documents. Returning every
             // downloaded volume meant `run()` parsed the entire downloaded corpus
             // just to filter by `keys`, so a tag/saved-search run appeared to stall
-            // at 0/0 (and never finished). The keys already name their volumes.
+            // at 0/0 (and never finished). The keys already name their volumes, and
+            // a working corpus's do too (L65).
             candidates = Array(Set(keys.compactMap {
                 $0.split(separator: "/", maxSplits: 1).first.map(String.init)
             }))
@@ -285,9 +314,9 @@ public actor BackgroundSummarizationService {
                 .filter { overlaps(range: $0.dateRange, earliest: earliest, latest: latest) }
                 .map(\.volumeId)
         case .customScope(let volumeIds):
-            // Pre-resolved indexed member ids (snapshot). Volume-grain like `.volume` /
-            // `.subseries`, so the per-document key switches in `run` / `processBackgroundBatch`
-            // intentionally let it fall through their `default:` (no per-doc filter).
+            // Pre-resolved downloaded member ids (snapshot). Volume-grain like `.volume` /
+            // `.subseries`, so its `memberKeys` is nil and `run` / `processBackgroundBatch`
+            // apply no per-document filter.
             candidates = Array(volumeIds)
         }
         return candidates.filter { downloadedVolumeIds.contains($0) }
@@ -345,12 +374,7 @@ public actor BackgroundSummarizationService {
             let docs = (try? await parser.parse(volumeURL: url)) ?? []
             for doc in docs {
                 if Task.isCancelled { break enumerate }
-                switch scope {
-                case .userTag(let keys), .savedSearch(let keys):
-                    guard keys.contains("\(volumeId)/\(doc.documentId)") else { continue }
-                default:
-                    break
-                }
+                if let keys = scope.memberKeys, !keys.contains("\(volumeId)/\(doc.documentId)") { continue }
                 if shouldSkip(volumeId: volumeId, documentId: doc.documentId,
                               promptId: promptId, context: context) { continue }
                 let text = SummarizationService.documentText(from: doc.nodes)
@@ -469,14 +493,9 @@ public actor BackgroundSummarizationService {
                 let docs = try await parser.parse(volumeURL: url)
                 for doc in docs {
                     guard !Task.isCancelled else { break }
-                    // For userTag / savedSearch scope, only include documents in the
-                    // pre-computed key set
-                    switch scope {
-                    case .userTag(let keys), .savedSearch(let keys):
-                        guard keys.contains("\(volumeId)/\(doc.documentId)") else { continue }
-                    default:
-                        break
-                    }
+                    // For a scope of documents (a tag, a saved search, a working corpus),
+                    // only include documents in the pre-computed key set
+                    if let keys = scope.memberKeys, !keys.contains("\(volumeId)/\(doc.documentId)") { continue }
                     // Skip before the text is materialised, not after the denominator is fixed.
                     guard !skipSet.contains("\(volumeId)/\(doc.documentId)") else {
                         skippedCount += 1
