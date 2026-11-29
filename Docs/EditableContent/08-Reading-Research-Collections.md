@@ -2881,7 +2881,7 @@ Keeps the seven settings below under a name you type.
 <!-- END SOURCE: collection.savedTemplate.saved -->
 
 #### Same Settings for Others…, the action and the sheet's title
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.title, actionTitle | lines: 160–165 | keys: collection.sameSettings.title, collection.sameSettings.action | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.title, actionTitle | lines: 179–184 | keys: collection.sameSettings.title, collection.sameSettings.action | shared: iOS+macOS (single edit point) -->
 
 *On a document's row in the outline, in its menu (a long-press on iPhone and iPad, a right-click on the Mac) and as a VoiceOver action, on every platform, where the collection holds another document and is not a smart collection. The sheet's title is the action's name without its ellipsis.*
 
@@ -2892,7 +2892,7 @@ Keeps the seven settings below under a name you type.
 <!-- END SOURCE: collection.sameSettings.title -->
 
 #### The settings of %@, and what is never given
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 180–183 | keys: collection.sameSettings.source.header %@, collection.sameSettings.source.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 199–202 | keys: collection.sameSettings.source.header %@, collection.sameSettings.source.footer | shared: iOS+macOS (single edit point) -->
 
 *The sheet's first section lists the eight settings the document gives, each as its settings show it (*Follow the collection: Full document*, *On*, a prompt's name), under the document's name.*
 
@@ -2903,7 +2903,7 @@ Keeps the seven settings below under a name you type.
 <!-- END SOURCE: collection.sameSettings.source.header %@ -->
 
 #### Give them to
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 189–205 | keys: collection.sameSettings.none, collection.sameSettings.targets.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 208–224 | keys: collection.sameSettings.none, collection.sameSettings.targets.header | shared: iOS+macOS (single edit point) -->
 
 *The second section: the collection's other documents, each chosen with a tap, and Choose All. A collection with no other document says so in its place.*
 
@@ -2914,7 +2914,7 @@ Keeps the seven settings below under a name you type.
 <!-- END SOURCE: collection.sameSettings.none -->
 
 #### Give These Settings
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 213–218 | keys: collection.sameSettings.give.none, collection.sameSettings.give.one, collection.sameSettings.give.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 232–237 | keys: collection.sameSettings.give.none, collection.sameSettings.give.one, collection.sameSettings.give.many | shared: iOS+macOS (single edit point) -->
 
 *The button, which counts the documents chosen; with none chosen it is not offered. `%@` is the count.*
 
@@ -2936,7 +2936,7 @@ Keeps the seven settings below under a name you type.
 <!-- END SOURCE: collection.sameSettings.done.unchanged.one -->
 
 #### This document is no longer in the collection.
-<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 233–233 | key: collection.sameSettings.gone | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Collections/CollectionSameSettingsSheet.swift | CollectionSameSettingsSheet.content | lines: 253–253 | key: collection.sameSettings.gone | shared: iOS+macOS (single edit point) -->
 
 *In the sheet's place where the document was deleted, on another device or in another window, while the sheet was open.*
 

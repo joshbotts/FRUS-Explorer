@@ -105,8 +105,9 @@ struct CollectionSameSettingsRequest: Identifiable {
 ///
 /// It says what is given, each of the eight with the source's choice as its settings show it, and what never is; lists
 /// the collection's other documents, each chosen with a tap, with *Choose All*; and gives the chosen ones the settings,
-/// saying where it did so how many changed, with *Undo*, while the sheet is open. The direction is the source's: the
-/// sheet opens from the document whose settings are given, and the documents chosen take them.
+/// saying where it did so how many changed, with *Undo*, while the sheet is open, the line brought into view. The
+/// direction is the source's: the sheet opens from the document whose settings are given, and the documents chosen take
+/// them.
 ///
 /// Version history:
 ///   1.0 — L47: initial implementation
@@ -123,12 +124,18 @@ struct CollectionSameSettingsSheet: View {
     @State private var chosen: Set<UUID> = []
     /// The last copy made while the sheet is open, for its line and *Undo*.
     @State private var lastCopy: (sentence: String, undo: CollectionSameSettingsWrite.Undo)?
+    /// How many copies the sheet has made, which brings each one's line into view.
+    @State private var copies = 0
+
+    /// The id of the line a copy writes, which the sheet scrolls to: under *Give*, it can fall below the fold of the
+    /// iPad's form sheet, and the line and its *Undo* stand in view where the choice was made (the third review's J17,
+    /// as step 1's line does).
+    static let changeLineID = "collection.sameSettings.change"
 
     var body: some View {
         #if os(macOS)
         VStack(spacing: 0) {
-            Form { content }
-                .formStyle(.grouped)
+            scrollingForm
             Divider()
             HStack {
                 Spacer()
@@ -142,7 +149,7 @@ struct CollectionSameSettingsSheet: View {
         .frame(minWidth: 460, minHeight: 520)
         #else
         NavigationStack {
-            Form { content }
+            scrollingForm
                 .navigationTitle(Self.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -153,6 +160,18 @@ struct CollectionSameSettingsSheet: View {
                 }
         }
         #endif
+    }
+
+    /// The sheet's form, which brings the line a copy writes into view.
+    private var scrollingForm: some View {
+        ScrollViewReader { proxy in
+            Form { content }
+                .formStyle(.grouped)
+                .onChange(of: copies) { _, _ in
+                    // A turn later, so the line the copy adds is in the list to scroll to.
+                    Task { @MainActor in withAnimation { proxy.scrollTo(Self.changeLineID, anchor: .bottom) } }
+                }
+        }
     }
 
     /// The sheet's title, its action's name without the ellipsis.
@@ -221,11 +240,12 @@ struct CollectionSameSettingsSheet: View {
                 .disabled(chosen.isEmpty)
                 .accessibilityIdentifier("collection.sameSettings.give")
                 if let lastCopy {
-                    CollectionChangeLine(sentence: lastCopy.sentence, identifier: "collection.sameSettings.change") {
+                    CollectionChangeLine(sentence: lastCopy.sentence, identifier: Self.changeLineID) {
                         CollectionSameSettingsWrite.undo(lastCopy.undo, in: documentEntries)
                         try? collection.modelContext?.save()
                         self.lastCopy = nil
                     }
+                    .id(Self.changeLineID)
                 }
             }
         } else {
@@ -310,5 +330,6 @@ struct CollectionSameSettingsSheet: View {
         lastCopy = (CollectionSameSettings.doneSentence(count: targets.count, changed: result.changed,
                                                         source: name(of: source)),
                     result.undo)
+        copies += 1
     }
 }

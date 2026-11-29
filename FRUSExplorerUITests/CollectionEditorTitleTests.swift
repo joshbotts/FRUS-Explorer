@@ -3039,6 +3039,9 @@ final class CollectionTemplateActionsTests: XCTestCase {
 
         let line = driver.element("collection.sameSettings.change")
         XCTAssertTrue(line.waitForExistence(timeout: CollectionSettingsDriver.patience), "The copy wrote no line")
+        // The line and its Undo stand in view where Give was tapped (J17): the sheet scrolls to it, which under Give
+        // falls below the fold of the iPad's form sheet (on L47's first code there, the line was never drawn).
+        XCTAssertTrue(driver.waitUntil { line.isHittable }, "The copy's line is not in view where Give was tapped")
         XCTAssertEqual(line.label, "The 1 document chosen already had the same settings as frus1946v06 d470.",
                        "Every choice follows in the seed, so the document chosen already had them")
         attachScreenshot("Same Settings for Others, after the copy")
