@@ -127,6 +127,8 @@ public struct FootnoteArchivalCitation: Sendable, Equatable {
 ///   1.0 — Session 2026-08-10: #784
 ///   1.1 — 2026-11-26 (decision 191, index version 76): the Central Foreign Policy File anchor,
 ///          an `Ibid.` that names a film number, and ``beginDocument(sourceNote:)``
+///   1.2 — 2026-11-29 (L72, index version 77): a class candidate's serial is read in any spelling the one
+///          spelling folds (`SourceNoteParser.printsClassBeforeSerial(_:key:)`)
 public struct FootnoteCitationScanner: Sendable {
 
     /// How many body footnotes back an `Ibid.` may reach for the unit it inherits.
@@ -718,10 +720,9 @@ extension FootnoteCitationScanner {
             // The class immediately followed by its serial. Matched on the punctuation-collapsed
             // clause with the SAME helper `decimalClassLocation` applies before it reads a key,
             // so `501. BC Indonesia/1-2045` is tested in the spelling the key was derived from
-            // rather than the printed one. The key is regex-escaped: it contains dots.
-            carriesSerial: SourceNoteParser.collapsingClassPunctuation(clause).range(
-                of: NSRegularExpression.escapedPattern(for: key) + #"\s*/"#,
-                options: [.regularExpression]) != nil)
+            // rather than the printed one; and since index version 77 in any spelling the one
+            // spelling folds, since the key is that spelling (`860c.01/198` for `860C.01`).
+            carriesSerial: SourceNoteParser.printsClassBeforeSerial(clause, key: key))
         let refusal: String?
         if isAbsenceClaim(clause) {
             refusal = "absenceClaim"

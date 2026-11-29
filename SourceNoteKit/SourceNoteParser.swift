@@ -1498,6 +1498,29 @@ public struct SourceNoteParser {
     private static let qualifierRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"^(.*\d)-?([A-Z]+)$"#, options: [])
 
+    /// Whether `clause` prints the class `key` names immediately before an item's slash, in any spelling the one
+    /// spelling folds (`860c.01/198` for `860C.01`, `462.00-R/12` for `462.00R`): the footnote grammar's serial
+    /// evidence (#834), which read `key` as literal text until index version 77 gave every class one spelling, and
+    /// then refused 283 footnote citations whose class has a lowercase letter.
+    ///
+    /// - Parameters:
+    ///   - clause: A footnote's clause, as `FootnoteCitationScanner` splits it.
+    ///   - key: The class the clause yields (`decimalClassLocation(inCitation:volumeYear:)`).
+    /// - Returns: Whether the class stands before its serial's slash.
+    public static func printsClassBeforeSerial(_ clause: String, key: String) -> Bool {
+        let collapsed = collapsingClassPunctuation(clause)
+        if collapsed.range(of: NSRegularExpression.escapedPattern(for: key) + #"\s*/"#,
+                           options: [.regularExpression, .caseInsensitive]) != nil { return true }
+        guard let regex = classBeforeSlashRegex else { return false }
+        return regex.matches(in: collapsed, range: NSRange(collapsed.startIndex..., in: collapsed)).contains { match in
+            Range(match.range(at: 1), in: collapsed).map { canonicalDecimalSpelling(String(collapsed[$0])) == key } ?? false
+        }
+    }
+
+    /// A dotted class as a clause may print it, and the slash after it.
+    private static let classBeforeSlashRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"(?<![0-9A-Za-z.])(\d{2,3}[A-Za-z]{0,2}(?:[.\-–][0-9A-Za-z]+)+)\s*/"#, options: [])
+
     /// A country's class (6, 7 or 8), its full stop, a letter and a full stop before a digit: `856.E.00`.
     private static let countryLetterBetweenDotsRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"^([6-8]\d{2})\.([A-Za-z])\.(?=\d)"#, options: [])
