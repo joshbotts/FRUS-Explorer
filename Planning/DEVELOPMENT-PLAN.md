@@ -6194,6 +6194,66 @@ Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; dec
 - The plan: decisions 271 to 283, L46's record, §4's two lines and §5's *Found by L46*.
 - FRUS Explorer Light: `FRUSCoreKit/Collections/CollectionSelectedPassages.swift` is new, Foundation alone; `swift build --target FRUSCoreKit` and `swift test` above.
 
+## Session 2026-11-28 — L47, *Save as Template* and *Same settings as…*: step 1's seven settings kept under a name, a record type of its own, listed under the six for every collection; and a document's row gives its eight choices to the documents chosen, never its title, date line, notes, highlights or headnote
+
+Row L47 of the plan of record from 2026-11-25 (the Collections design's candidates 2 and 9, decision 164; C2-4's answer, decision 195; the third review's J1 and J15), started by "Development session orchestration" on `claude/l47-save-as-template-ebe55a` and held until its "L47: go", built on L48's PR head `f9c42a3f` (#2062, on `v2` `27d07903`), the orchestrator's word, so that it adds its record type after L48's two fields: the gap (`d32ab4d0`), *Save as Template* (`4c2a576a`), *Same settings as…* (`13618568`), then the docs and the records. Its two choices are the row's, decisions 284 and 285, numbered after L46's 283; the owner kept both on 2026-11-29 ("Keep as built", asked by the orchestrator).
+
+**Shown first** (decision 183)
+- `CollectionTemplateGapTests`, written against the code before L47: the model set holds no record type for a saved template; and a copy of one document's settings to another by the one copy 1.0 makes of an entry's settings, Duplicate's field list, gives the target the source's title, date line, chosen note and highlight and headnote draft, prints the source's note and headnote under it, and an edit of its headnote deletes the source's (J1, measured through the content resolver). On the gap commit in a detached worktree (20:13 to 20:19 UTC): 4 tests, all failed with 10 issues, each at what it asks for.
+
+**What it built**
+- **Save as Template** (`CollectionTemplate`, the app; `CollectionSavedTemplates`, the kit): step 1's seven under a name, in `frusModelTypes`, each field written with a value by every save. *Your Templates* under the six in step 1 on every platform, and in the Mac's New Collection menu; a card's line written from its seven; chosen as one of the six; *Save as Template…* names it in place, refused, with the reason, where a template already has the seven; *Rename…* and *Delete Template* in the card's menu and as VoiceOver actions; a save and a delete said with *Undo*. Copies under one id are left by the cleanup and read one of each (#1791, the design's §7.6). Erase Everything deletes them.
+- **Same settings as…** (`CollectionEntryChoices`, `CollectionSameSettings`, the kit; `CollectionSameSettingsWrite`, `CollectionSameSettingsSheet`, the app): *Same Settings for Others…* on a document's row, its menu and a VoiceOver action, on every platform; the sheet gives the source's eight choices, a following one as following, to the documents chosen, with *Undo*; never a title, a date line, the note and highlight selections or a headnote's text. The row's two `.contextMenu`s are one menu now.
+- **What travels:** the research export's version 8 (`collectionTemplates`, `ModelType.collectionTemplate`), its fixture re-taken; Contents' count; two keys minted anew where their words name what a file or a reset holds. CloudKit: `CD_CollectionTemplate` and eleven fields awaiting R11's deploy, after L43's seven and L48's two.
+
+**Tests**
+- Kit (compiled twice): `CollectionSavedTemplateRulesTests` (8), `CollectionSameSettingsRuleTests` (5); the envelope's and the import plan's suites brought to the new type.
+- App: `CollectionTemplateGapTests` (4, through the row's write now), `CollectionTemplateTests` (5), `CollectionSameSettingsTests` (3); the importer's and the exporter's suites.
+- UI: `CollectionTemplateActionsTests` (2) and `CollectionTemplateActionNamesTests` (2, VoiceOver's service).
+
+**Checked** (each a `Scripts/heavy.sh` job, this worktree's build folders, the iPhone 17 and the iPad Pro 13-inch (M5) under iOS 27.0)
+- Through the side-row loop, on `13618568`: `swift build --target FRUSCoreKit`, no warning; the kit's touched suites, 157 tests, all passed; build-for-testing from an empty build folder, the two known residues; 30 unit suites and the gates, 435 tests, 434 passed, the failure the round trip's own comparison of dates the file writes to the second, fixed in the test; `CollectionTemplateActionsTests` on both devices, Save as Template passing and the Same settings test failing on its own count of a list that draws the rows on screen alone, fixed in the test.
+- Merged: L48's squash (`a3ecc491`, the tree kept), `v2` at `dd2a02bb` (`94d4eefc`) and L46's head `4c9b7e0a` (`a5188f3c`), the conflicts the records', the editor's history line and, from a virtual merge base, files L47 never touched, each taken from L46's head. `git diff 4c9b7e0a HEAD` names L47's 45 files alone.
+- The landing set, a pre-run on L46's head in one `Scripts/heavy.sh` call, on `c0ff6a4c`, 01:02 to 01:51 UTC: build-for-testing, the two known residues; the unit target (the app removed first, the TEI mirror set), 8,785 tests, 8,767 passed, 17 skipped, the one expected failure, none failed, in 827 s; the UI flows 2 of 2 on the iPhone 17 and 1 of 2 on the iPad, whose form sheet left the copy's line below the fold, so the sheet now scrolls to it (J17, `08ef0631`); both VoiceOver tests passed; `swift build --target FRUSCoreKit`, no warning; `swift test`, 39 runs and 5,560 tests in 655 suites, none failed; the Mac build, the two known residues; hygiene, six checks passed. Then on `08ef0631`, in one `Scripts/heavy.sh` call, 01:52 to 02:04 UTC: build-for-testing, the two known residues; the Same settings test 1 of 1 on the iPad (213 s) and on the iPhone (223 s); the EditableContent gate, 21 of 21; the Mac build, the two known residues.
+- **At the head:** `v2` at `8fd6faf5` (#2069, L46) taken in (`dcf7b7bb`), every file but two Planning records keeping the branch's tree, those two by a three-way merge against L46's head `4c9b7e0a`; #2069's merge recorded in L46's record (02:02:19 UTC); decisions 284 and 285 recorded as the owner's; one live plan, *§7 struck:* as `v2` has it, the decisions 145 to 285 each once and in order, the diff against `v2` L47's 45 files alone; hygiene, six checks passed.
+
+**The rest**
+- Manuals: iPhone and iPad 12.6 and 12.7, the Mac's 12.5 and 12.6, and both manuals' Data & Recovery; the *AI Generated* notice kept (decision 94).
+- EditableContent: thirteen blocks added, one added and two re-keyed in Settings, 92 ranges re-pointed, in the Amendment Log; the README's counts 539 (with the blocks of the rows landed before it) and 239.
+- `Planning/FRUSCoreKit-Runbook.md`: L47's paragraph. `.claude/rules/ui-tests.md` and the UI-test runbook: the two suites.
+- FRUS Explorer Light: two new public kit files, the envelope's new array and record type, and a new case of `ResearchImportPlan.ModelType`, which a host's exhaustive switch needs; no hand-over note is owed (no issue).
+- Owed: R11's save of one template on a Development build.
+
+## Session 2026-11-28 — L60, a tagged PDF: the collection's PDF tagged as each row draws it, on iOS and macOS 27, with its title and its links
+
+Row L60 of the plan of record from 2026-11-25 (the Collections design's candidate 12, decision 164; split from L48 at C2, decision 199; the third review's J19), the last of the Collections rows, started by "Development session orchestration" on `claude/l60-tagged-pdf-5b793e`, held until its "L60: go", and built on L55's ready commit `94bf3f2c` (on L54's `c44b7268`), L54 and L55 not yet merged.
+
+**The small proof** (the brief's first step)
+- Two-page PDFs drawn as the exporter draws, tagged with each of Core Graphics' two APIs, read through `CGPDFDocument` and in PDFKit's accessibility tree on macOS 27.2, the one VoiceOver reads. The heading is `AXHeading`, level 1, in both. A press of a link through accessibility followed it in the iOS and macOS 27 API's file and did nothing in iOS 13's, whose annotations are outside its tree, so the row tags on 27 alone (decision 286). Core Graphics 27 writes alternative text under `/AltText`, which PDFKit does not read; it names a figure by its caption (decision 288).
+
+**Shown first** (decision 183)
+- `TaggedPDFGapTests`, committed alone (`593cf645`), run on the gap commit in a detached worktree (23:53 to 23:58 UTC): 5 tests, 4 failed at what each asks with 7 issues, the control passed. No tags, no title, no annotation.
+
+**What it built** (`69606326`)
+- **The title and the links** (decision 289), on every OS: the collection's name in the information dictionary; a contents row to its document; a document's citation and address, a prose link, a block row's text and address and a film's to their pages.
+- **The tags** on iOS and macOS 27 (decision 287): each line of a document's plan as its role makes it, sections, divisions, block quotes, notes, a table of contents of links, tables of cells, lists of labels and bodies, a figure whose image is drawn with its caption, the word cloud named by its description as an invisible caption (decision 288); a figure whose image is not on the device is its paragraphs; page numbers, rules, tints and bars artifacts; English.
+- **The drawing** (`PDFCollectionExporter` 1.32; `PDFTag`, `PDFLink`, `PDFTagWriter`, `PDFStructureTagWriter`): each range of drawn text carries its element; an element is written the first time anything of it is drawn; a line of one element is drawn as `CTFrameDraw` drew it, a line of several a part at a time, each at its first glyph's place in the whole line, so the pages draw the same pixels as the untagged PDF.
+
+**Tests**
+- App: `TaggedPDFGapTests` (5), `TaggedPDFTests` (10, 11 cases), read back through Core Graphics' parser (`TaggedPDFReading`: the structure tree, and each page's marked content, artifacts and text through `CGPDFScanner`) and PDFKit.
+
+**Checked on the branch**
+- The gap, above.
+- Two runs of the 55 suites that name the PDF exporter or PDFKit, with the coding standards and EditableContent, on the iPhone 17 under iOS 27.0: 596 of 600, then 598 of 599, each failure read and fixed (the reader's two, a kerned space between a list's label and body, a missing image's placeholder; then the links test's own page search). The `FRUSExplorerMac` build, the two known residues. The hygiene script, six checks.
+- PDFKit's accessibility tree on macOS 27.2, the everything collection's PDF by default and run on: 16 headings at levels 1 to 6, the 6 contents rows each moving to its document's page, 9 addresses each opening its URL, 4 tables, 4 lists, the word cloud named by its description.
+- The two suites again on `69606326`: 15 tests, all passed.
+- **At the landing:** L47's ready head `f7fa595a` (#2092; `v2` at `8fd6faf5` with Wave 7, L55 and L46, and L47) merged as `57062690`, the Planning records' conflicts kept on both sides, the decisions renumbered 286 to 289. One `Scripts/heavy.sh` call (02:19 to 02:37 UTC): build-for-testing, the two known residues; the unit target, 8,800 tests, 8,782 passed, 17 skipped, 1 expected failure, none failed; the `FRUSExplorerMac` build; the hygiene script, six checks.
+
+**The rest**
+- Manuals: both, the PDF's format card, a bullet *A PDF reads as it prints*, prose links and a film's address in a PDF.
+- The plan: decisions 286 to 289, the row's four choices, which the owner kept on 2026-11-29 ("Keep: tags on 27 only" and "Keep as built" three times, each asked alone by the orchestrator), L60's record, §1c's row, §4 and §5's *Found by L60*.
+- FRUS Explorer Light: nothing; the PDF exporter is the app's alone.
+
 ## Session 2026-11-29 — L65, a working corpus as a scope of the word cloud and of a batch summarization run: counted, and summarized, over what this device holds of the corpus, with that said; and a cloud of a set the reader builds counted again after its documents change
 
 **Branch:** `claude/l65-corpus-scope-9f0e85`, from `v2` at `8fd6faf5` (L46's merge, #2069), which holds Wave 7's amendment and L55, on the orchestrator's "L65: go". The plan of record's row L65, Wave 7's first (decisions 263 and 266); the row's own choices are decisions 290 to 294.

@@ -30,6 +30,7 @@ import SwiftData
 ///
 /// Version history:
 ///   1.0 — #1915 (L24): initial implementation
+///   1.1 — L47: version 8's saved template, written as a `CollectionTemplate`
 @MainActor
 @Suite("Import from JSON: the plan written into the app's store")
 struct ResearchDataImporterTests {
@@ -114,6 +115,7 @@ struct ResearchDataImporterTests {
         envelope.annotationReviews = byId(envelope.annotationReviews)
         envelope.projectLeads = byId(envelope.projectLeads)
         envelope.syncedPreferences.sort { $0.createdAt < $1.createdAt }
+        envelope.collectionTemplates = byId(envelope.collectionTemplates)
         return envelope
     }
 
@@ -165,7 +167,8 @@ struct ResearchDataImporterTests {
             personClusterOverrides: added(plan.personClusterOverrides),
             annotationReviews: added(plan.annotationReviews),
             projectLeads: added(plan.projectLeads),
-            syncedPreferences: plan.syncedPreferences.map { [$0.record] } ?? [])
+            syncedPreferences: plan.syncedPreferences.map { [$0.record] } ?? [],
+            collectionTemplates: added(plan.collectionTemplates))
     }
 
     // MARK: - A round trip
@@ -220,7 +223,7 @@ struct ResearchDataImporterTests {
             records.workingCorpora.count, records.customVolumeScopes.count,
             records.classificationOverrides.count, records.personClusterOverrides.count,
             records.annotationReviews.count, records.projectLeads.count,
-            records.syncedPreferences.count,
+            records.syncedPreferences.count, records.collectionTemplates.count,
         ]
         #expect(outcome.added == counts.reduce(0, +), "every record is added, once")
     }

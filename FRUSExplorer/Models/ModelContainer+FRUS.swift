@@ -73,6 +73,10 @@ extension ModelContainer {
     ///          `makeFRUSContainer()` installs ``SyncEventMonitor`` before the CloudKit container
     ///          starts; a requested reset goes through `performRequestedReset`. The model list is
     ///          unchanged.
+    ///   2.2 — L47: `CollectionTemplate` — one new CloudKit record type (a template the reader saves
+    ///          with Save as Template…: step 1's seven settings under a name, decision 195). Boards
+    ///          R11's one promotion with L43's and L48's fields; held in `identifiersAwaitingDeploy`
+    ///          until then.
     ///
     /// ## A note on schema migrations
     /// Every new `PersistentModel` type added to this list — most recently
@@ -143,6 +147,10 @@ extension ModelContainer {
             // together with `CD_GeneratedSummary.CD_sourceContentHash`: deploy the schema to
             // Production before shipping, per the note above.
             AnnotationReview.self,
+            // L47 (decisions 164 and 195) — NEW CloudKit record type (a saved template: step 1's seven settings
+            // under a name). Boards R11's one promotion with L43's and L48's fields: deploy the schema to
+            // Production before shipping, per the note above.
+            CollectionTemplate.self,
         ]
     }
 

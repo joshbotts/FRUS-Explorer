@@ -68,7 +68,9 @@ extension AnnotationReview: DeduplicableRecord {}
 /// ## What it leaves alone
 /// `ResearchNote`, `SavedSearch` and the three research-trail types keep copies under one
 /// `id` too, and this pass does not collapse them: for those, every reader takes one copy
-/// of each id instead (``DuplicateCopies``, which says why).
+/// of each id instead (``DuplicateCopies``, which says why). Nor does it touch
+/// `CollectionTemplate` (L47), a template the reader saved: it is authored content, as a note
+/// is, and the Collections design's §7.6 asks of any new type of it what #1791 ruled for notes.
 ///
 /// Version history:
 ///   1.0 — iOS testing fixes: CloudKit duplicate collapse
@@ -83,6 +85,8 @@ extension AnnotationReview: DeduplicableRecord {}
 ///   1.4 — 2026-11-24 (FRUS Explorer Light, S30b): `isKept(_:over:)` is FRUSCoreKit's rule
 ///          (`DuplicateRecordOrder`), which it forwards to, since the Archives Visit derivation that shares
 ///          it is the kit's; unchanged
+///   1.5 — L47: `CollectionTemplate`, the new record type of saved templates, is left alone with the five, and
+///          read one copy of each id (`CollectionTemplate.oneCopyEach`)
 @MainActor
 enum DuplicateRecordCleanup {
 
@@ -257,12 +261,18 @@ enum DuplicateRecordCleanup {
 /// The History pane already shows each copy of a trail row with an identity of its own and deletes
 /// every copy (`HistoryRowID`, `HistoryTrailAdmin`), and is unchanged.
 ///
+/// **A sixth type since L47: `CollectionTemplate`,** a template the reader saved. It is authored content, as a note
+/// is, and the Collections design's §7.6 asks of any new type of it what #1791 ruled for notes, so the cleanup leaves
+/// its copies too: step 1 and the JSON export list one copy of each, a rename writes every copy and a delete removes
+/// every copy (`CollectionTemplate.copies(of:in:)`). No copy of one has been seen; the type is new.
+///
 /// ## Which copy
 /// The one last modified, for a type that records it; among copies modified at the same moment,
 /// which exact copies are, the first in the caller's order. It stands where its id first appears.
 ///
 /// Version history:
 ///   1.0 — #1791: initial implementation
+///   1.1 — L47: a sixth type, `CollectionTemplate`
 enum DuplicateCopies {
 
     /// `records` with one copy of each id, in the order their ids first appear.

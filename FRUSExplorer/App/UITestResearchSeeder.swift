@@ -206,7 +206,9 @@ enum UITestScopeSeeder {
 /// With the value ``coverageValue`` the seed also writes ``coverageCollectionName`` (L50): Run 1's collection of Wave 6
 /// prep, the eight telegrams of `frus1946v06` (documents 470, 473 to 477, 480 and 486) with a Persons Index and a Sources
 /// & Archives block, for `CollectionCoverageLineTests`. The volume's editors tagged no one, so the Persons Index's tick
-/// and its row in the outline carry the line of coverage, which reads the bundled annotations file and no index.
+/// and its row in the outline carry the line of coverage, which reads the bundled annotations file and no index. Since
+/// L47 it also writes one saved template, ``savedTemplateName``, whose seven no other template has, for
+/// `CollectionTemplateActionNamesTests`, which reads a saved card's actions.
 ///
 /// ## Contract — the other seeders' own
 /// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_PROJECT` is `1`, ``exportValue`` or ``coverageValue``. Runs at the top
@@ -216,6 +218,7 @@ enum UITestScopeSeeder {
 ///   1.0 — #1457: initial implementation
 ///   1.1 — L35: ``exportValue`` and the export collection
 ///   1.2 — L50: ``coverageValue`` and the coverage collection
+///   1.3 — L47: a saved template with the coverage collection (``savedTemplateName``)
 enum UITestProjectSeeder {
 
     /// The launch-environment key a UI test sets to request the seed.
@@ -242,6 +245,9 @@ enum UITestProjectSeeder {
 
     /// The coverage collection's name.
     static let coverageCollectionName = "UI Test Coverage Collection"
+
+    /// The saved template the coverage value also writes (L47).
+    static let savedTemplateName = "UI Test Template"
 
     /// Seeds the project and the collection if requested, once per store, and the export collection when asked.
     @MainActor
@@ -289,6 +295,10 @@ enum UITestProjectSeeder {
             block.collection = collection
             context.insert(block)
         }
+        // L47: a saved template whose seven are no other's: the citation alone, with footnotes.
+        context.insert(CollectionTemplate(name: savedTemplateName, documents: CollectionDocumentSettings(
+            opening: .citation, bodyDepth: .index, footnotes: true, sourceNote: false, notes: false,
+            highlights: false, headnotes: false)))
     }
 
     /// Writes the export collection (the type's doc says what it holds and why).
