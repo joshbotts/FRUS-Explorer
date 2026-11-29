@@ -1201,4 +1201,38 @@ struct TripPacketBuilderTests {
         #expect(M.lotFact(heldUnder: nil, answers: []))
         #expect(!M.lotFact(heldUnder: nil, answers: ["59"]), "a fact of no stated record group")
     }
+
+    /// The Commission to Negotiate Peace's own file, Record Group 256, by class (L72, the owner's answer of 2026-11-29,
+    /// "By class"): one target per class, keyed with its record group, `rg256|184.01102`, named "Paris Peace Conference
+    /// Records, 184.01102 (RG 256)", answered by RG 256's General Records (NAID 638859), with their Index (NAID 638858)
+    /// and microfilm M820 named in its row. Until 77 each note was a target of its own, keyed on its text; and the
+    /// Commission's `861.00` is a target apart from the Department's.
+    @MainActor
+    @Test("The Paris Peace Conference's own file is a target per class, keyed with RG 256 (L72)")
+    func parisPeaceConferenceTargetsByClass() async throws {
+        func paris(_ document: String, _ number: String) -> CollectionGeneratedBlocks.SourceRecord {
+            record("frus1919Parisv01", document, era: "decimal", repository: "Department of State",
+                   series: "Paris Peace Conf. \(number)", rg: "256", rawText: "Paris Peace Conf. \(number): Telegram")
+        }
+        let stub = Stub(sources: [
+            paris("d200", "184.01102/146"), paris("d201", "184.01102/147"), paris("d107", "184/17"),
+            paris("d300", "861.00/52"),
+            record("frus1919Russia", "d10", era: "decimal", repository: "Department of State", series: "861.00/4567",
+                   rawText: "Department of State, Central Files, 861.00/4567"),
+        ])
+        let model = await TripPacketBuilder.build(
+            documents: stub.sources.map { ($0.volumeId, $0.documentId) }, researchQuestion: nil, dataSource: stub)
+        let byKey = Dictionary(model.targets.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
+        #expect(Set(byKey.keys) == ["rg256|184.01102", "rg256|184", "rg256|861.00", "class|861.00"],
+                "\(byKey.keys.sorted())")
+        let target = try #require(byKey["rg256|184.01102"])
+        #expect(target.label == "Paris Peace Conference Records, 184.01102 (RG 256)")
+        #expect(target.form.rawValue == "parisPeaceConference")
+        #expect(target.drawnFrom.count == 2)
+        #expect(target.resolution?.naId == "638859" && target.resolution?.recordGroup == "256")
+        #expect(target.recordsLine?.contains("General Records") == true, "\(target.recordsLine ?? "no records line")")
+        #expect(byKey["class|861.00"]?.label == "Central Decimal File 861.00")
+        let rows = TripPacketExporter(model: model, projectName: "Paris").targetRows(target).joined(separator: "\n")
+        #expect(rows.contains("638858") && rows.contains("M820"), "\(rows)")
+    }
 }
