@@ -6224,6 +6224,36 @@ Row L47 of the plan of record from 2026-11-25 (the Collections design's candidat
 - FRUS Explorer Light: two new public kit files, the envelope's new array and record type, and a new case of `ResearchImportPlan.ModelType`, which a host's exhaustive switch needs; no hand-over note is owed (no issue).
 - Owed: R11's save of one template on a Development build.
 
+## Session 2026-11-28 — L60, a tagged PDF: the collection's PDF tagged as each row draws it, on iOS and macOS 27, with its title and its links
+
+Row L60 of the plan of record from 2026-11-25 (the Collections design's candidate 12, decision 164; split from L48 at C2, decision 199; the third review's J19), the last of the Collections rows, started by "Development session orchestration" on `claude/l60-tagged-pdf-5b793e`, held until its "L60: go", and built on L55's ready commit `94bf3f2c` (on L54's `c44b7268`), L54 and L55 not yet merged.
+
+**The small proof** (the brief's first step)
+- Two-page PDFs drawn as the exporter draws, tagged with each of Core Graphics' two APIs, read through `CGPDFDocument` and in PDFKit's accessibility tree on macOS 27.2, the one VoiceOver reads. The heading is `AXHeading`, level 1, in both. A press of a link through accessibility followed it in the iOS and macOS 27 API's file and did nothing in iOS 13's, whose annotations are outside its tree, so the row tags on 27 alone (decision 286). Core Graphics 27 writes alternative text under `/AltText`, which PDFKit does not read; it names a figure by its caption (decision 288).
+
+**Shown first** (decision 183)
+- `TaggedPDFGapTests`, committed alone (`593cf645`), run on the gap commit in a detached worktree (23:53 to 23:58 UTC): 5 tests, 4 failed at what each asks with 7 issues, the control passed. No tags, no title, no annotation.
+
+**What it built** (`69606326`)
+- **The title and the links** (decision 289), on every OS: the collection's name in the information dictionary; a contents row to its document; a document's citation and address, a prose link, a block row's text and address and a film's to their pages.
+- **The tags** on iOS and macOS 27 (decision 287): each line of a document's plan as its role makes it, sections, divisions, block quotes, notes, a table of contents of links, tables of cells, lists of labels and bodies, a figure whose image is drawn with its caption, the word cloud named by its description as an invisible caption (decision 288); a figure whose image is not on the device is its paragraphs; page numbers, rules, tints and bars artifacts; English.
+- **The drawing** (`PDFCollectionExporter` 1.32; `PDFTag`, `PDFLink`, `PDFTagWriter`, `PDFStructureTagWriter`): each range of drawn text carries its element; an element is written the first time anything of it is drawn; a line of one element is drawn as `CTFrameDraw` drew it, a line of several a part at a time, each at its first glyph's place in the whole line, so the pages draw the same pixels as the untagged PDF.
+
+**Tests**
+- App: `TaggedPDFGapTests` (5), `TaggedPDFTests` (10, 11 cases), read back through Core Graphics' parser (`TaggedPDFReading`: the structure tree, and each page's marked content, artifacts and text through `CGPDFScanner`) and PDFKit.
+
+**Checked on the branch**
+- The gap, above.
+- Two runs of the 55 suites that name the PDF exporter or PDFKit, with the coding standards and EditableContent, on the iPhone 17 under iOS 27.0: 596 of 600, then 598 of 599, each failure read and fixed (the reader's two, a kerned space between a list's label and body, a missing image's placeholder; then the links test's own page search). The `FRUSExplorerMac` build, the two known residues. The hygiene script, six checks.
+- PDFKit's accessibility tree on macOS 27.2, the everything collection's PDF by default and run on: 16 headings at levels 1 to 6, the 6 contents rows each moving to its document's page, 9 addresses each opening its URL, 4 tables, 4 lists, the word cloud named by its description.
+- The two suites again on `69606326`: 15 tests, all passed.
+- **At the landing:** L47's ready head `f7fa595a` (#2092; `v2` at `8fd6faf5` with Wave 7, L55 and L46, and L47) merged as `57062690`, the Planning records' conflicts kept on both sides, the decisions renumbered 286 to 289. One `Scripts/heavy.sh` call (02:19 to 02:37 UTC): build-for-testing, the two known residues; the unit target, 8,800 tests, 8,782 passed, 17 skipped, 1 expected failure, none failed; the `FRUSExplorerMac` build; the hygiene script, six checks.
+
+**The rest**
+- Manuals: both, the PDF's format card, a bullet *A PDF reads as it prints*, prose links and a film's address in a PDF.
+- The plan: decisions 286 to 289, the row's four choices, which the owner kept on 2026-11-29 ("Keep: tags on 27 only" and "Keep as built" three times, each asked alone by the orchestrator), L60's record, §1c's row, §4 and §5's *Found by L60*.
+- FRUS Explorer Light: nothing; the PDF exporter is the app's alone.
+
 ## Session 2026-11-29 — The owner's answers of 2026-11-29 in the plan of record: twenty-six row choices kept, decisions 290 to 306, five rows beside Wave 7 and before R8b (L68 to L72), and §5's twenty-two filed findings numbered
 
 **What was asked.** "Development session orchestration" asked for the owner's answers of 2026-11-29 to be written into the plan of record as one documents-only pull request, in the queue after L60: the row choices the owner kept, the new decisions, rows L68 to L71 with their briefs, §5's twenty-two filed findings given their numbers, and §4 brought to what is still the owner's. The owner gave the answers that day, one at a time, in the orchestrator's session; its notes give each in the owner's words, with where it lands (`Owner-answers-2026-11-29.md` and `Section5-triage-2026-11-29.md`, in the group's notes folder). A later answer the same day, index version 77 in 1.1, which the notes land here too, added row L72; the orchestrator's follow-up asked for 77 wherever the plan names the version for R8b, R10 and R11, and for L72's brief to be a pointer. On `claude/records-owner-answers-1129-d53ebc`, from `v2` at `8fd6faf5` (#2069, L46's merge). Documents only.
