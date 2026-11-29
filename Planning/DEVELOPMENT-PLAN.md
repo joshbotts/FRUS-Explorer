@@ -6028,3 +6028,33 @@ Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; dec
 - `Planning/FRUSCoreKit-Runbook.md`: L55's paragraph.
 - The plan: decisions 263 to 266, the row's (provisional; numbered after L54's 259 to 262), L55's record, §1c's row, §4 and §5's *Found by L55*.
 - FRUS Explorer Light: `CollectionWordCloud` gains `terms`, `counting` and `distinctive`, with their types, `tables(locale:)`, `imageDescription(locale:)` and two constants, all public and each defaulted in the initializer; `CollectionWordCloud.Distinctive.init(_:limit:)` is public, in `KeynessCloud.swift`; `CollectionItemHTMLRenderer.pageHTML` gains `wordCloud:`. A host that passes the image alone compiles and prints as before.
+
+## Session 2026-11-28 — L60, a tagged PDF: the collection's PDF tagged as each row draws it, on iOS and macOS 27, with its title and its links
+
+Row L60 of the plan of record from 2026-11-25 (the Collections design's candidate 12, decision 164; split from L48 at C2, decision 199; the third review's J19), the last of the Collections rows, started by "Development session orchestration" on `claude/l60-tagged-pdf-5b793e`, held until its "L60: go", and built on L55's ready commit `94bf3f2c` (on L54's `c44b7268`), L54 and L55 not yet merged.
+
+**The small proof** (the brief's first step)
+- Two-page PDFs drawn as the exporter draws, tagged with each of Core Graphics' two APIs, read through `CGPDFDocument` and in PDFKit's accessibility tree on macOS 27.2, the one VoiceOver reads. The heading is `AXHeading`, level 1, in both. A press of a link through accessibility followed it in the iOS and macOS 27 API's file and did nothing in iOS 13's, whose annotations are outside its tree, so the row tags on 27 alone (decision 271). Core Graphics 27 writes alternative text under `/AltText`, which PDFKit does not read; it names a figure by its caption (decision 273).
+
+**Shown first** (decision 183)
+- `TaggedPDFGapTests`, committed alone (`593cf645`), run on the gap commit in a detached worktree (23:53 to 23:58 UTC): 5 tests, 4 failed at what each asks with 7 issues, the control passed. No tags, no title, no annotation.
+
+**What it built** (`69606326`)
+- **The title and the links** (decision 274), on every OS: the collection's name in the information dictionary; a contents row to its document; a document's citation and address, a prose link, a block row's text and address and a film's to their pages.
+- **The tags** on iOS and macOS 27 (decision 272): each line of a document's plan as its role makes it, sections, divisions, block quotes, notes, a table of contents of links, tables of cells, lists of labels and bodies, a figure whose image is drawn with its caption, the word cloud named by its description as an invisible caption (decision 273); a figure whose image is not on the device is its paragraphs; page numbers, rules, tints and bars artifacts; English.
+- **The drawing** (`PDFCollectionExporter` 1.32; `PDFTag`, `PDFLink`, `PDFTagWriter`, `PDFStructureTagWriter`): each range of drawn text carries its element; an element is written the first time anything of it is drawn; a line of one element is drawn as `CTFrameDraw` drew it, a line of several a part at a time, each at its first glyph's place in the whole line, so the pages draw the same pixels as the untagged PDF.
+
+**Tests**
+- App: `TaggedPDFGapTests` (5), `TaggedPDFTests` (10, 11 cases), read back through Core Graphics' parser (`TaggedPDFReading`: the structure tree, and each page's marked content, artifacts and text through `CGPDFScanner`) and PDFKit.
+
+**Checked on the branch**
+- The gap, above.
+- Two runs of the 55 suites that name the PDF exporter or PDFKit, with the coding standards and EditableContent, on the iPhone 17 under iOS 27.0: 596 of 600, then 598 of 599, each failure read and fixed (the reader's two, a kerned space between a list's label and body, a missing image's placeholder; then the links test's own page search). The `FRUSExplorerMac` build, the two known residues. The hygiene script, six checks.
+- PDFKit's accessibility tree on macOS 27.2, the everything collection's PDF by default and run on: 16 headings at levels 1 to 6, the 6 contents rows each moving to its document's page, 9 addresses each opening its URL, 4 tables, 4 lists, the word cloud named by its description.
+- The two suites again on `69606326`: 15 tests, all passed.
+- TODO: the landing set, at the orchestrator's word.
+
+**The rest**
+- Manuals: both, the PDF's format card, a bullet *A PDF reads as it prints*, prose links and a film's address in a PDF.
+- The plan: decisions 271 to 274, the row's (provisional), L60's record, §1c's row, §4 and §5's *Found by L60*.
+- FRUS Explorer Light: nothing; the PDF exporter is the app's alone.
