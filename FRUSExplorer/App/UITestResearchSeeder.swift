@@ -419,7 +419,12 @@ enum UITestSavedSearchSeeder {
 }
 
 /// Seeds one working corpus over the fixture volume's first three documents and one no device holds, for
-/// `WorkingCorpusCloudUITests` (L65).
+/// `WorkingCorpusCloudUITests` (L65), and with `FRUS_UI_TEST_SEED_CORPUS=2` a second over three of the fixture's
+/// documents, two of them the first's, for `WorkingCorpusCombineUITests` (L66).
+///
+/// ## Why the second overlaps the first
+/// Combined, the two hold five documents, each once, where their counts add to seven, and the new corpus's sentence
+/// reads *4 of 5 documents indexed on this device*, which neither corpus reads alone.
 ///
 /// ## Why a document no device holds
 /// A corpus's cloud says how much of the corpus this device has indexed, in the corpus's own sentence. With one key in a
@@ -433,6 +438,7 @@ enum UITestSavedSearchSeeder {
 ///
 /// Version history:
 ///   1.0 — 2026-11-29 (L65): initial implementation
+///   1.1 — 2026-11-29 (L66): the second corpus, with `2`
 enum UITestCorpusSeeder {
 
     /// The launch-environment key a UI test sets to request the seed.
@@ -442,27 +448,39 @@ enum UITestCorpusSeeder {
     /// because a UI-test target cannot import the app.
     static let corpusName = "UI Test Working Corpus"
 
+    /// The second corpus's name (L66), which `WorkingCorpusCombineUITests` repeats.
+    static let secondCorpusName = "UI Test Second Corpus"
+
     /// The key of the document no device holds: its volume is in no manifest.
     static let absentKey = "frus-uitest-absent/d1"
 
-    /// Seeds the corpus, once per store.
+    /// Seeds the corpus, and with `2` the second, once per store: the first is captured before the second.
     @MainActor
     static func seedIfRequested(context: ModelContext) {
         let environment = ProcessInfo.processInfo.environment
-        guard environment[environmentKey] == "1" else { return }
-        let name = corpusName
+        let request = environment[environmentKey]
+        guard request == "1" || request == "2" else { return }
+        let volumeId = environment[UITestVolumeSeeder.environmentKey] ?? "frus1961-63v06"
+        seed(corpusName, keys: ["d1", "d2", "d3"].map { "\(volumeId)/\($0)" } + [absentKey], in: context)
+        if request == "2" {
+            seed(secondCorpusName, keys: ["d2", "d3", "n1"].map { "\(volumeId)/\($0)" }, in: context)
+        }
+    }
+
+    /// Seeds one corpus, unless the store holds one of its name.
+    @MainActor
+    private static func seed(_ name: String, keys: [String], in context: ModelContext) {
         let existing = (try? context.fetchCount(FetchDescriptor<WorkingCorpus>(
             predicate: #Predicate { $0.name == name }))) ?? 0
         guard existing == 0 else { return }
-        let volumeId = environment[UITestVolumeSeeder.environmentKey] ?? "frus1961-63v06"
-        let corpus = WorkingCorpus(name: corpusName,
-                                   documentKeys: ["d1", "d2", "d3"].map { "\(volumeId)/\($0)" } + [absentKey],
+        let corpus = WorkingCorpus(name: name,
+                                   documentKeys: keys,
                                    sourceDescription: "UI test seed",
                                    indexedVolumeCountAtCapture: 1,
                                    wasTruncatedAtCapture: false)
         context.insert(corpus)
         try? context.save()
-        print("[UITestCorpusSeeder] Seeded working corpus \"\(corpusName)\"")
+        print("[UITestCorpusSeeder] Seeded working corpus \"\(name)\"")
     }
 }
 

@@ -6411,6 +6411,7 @@ The same CI fix session, on the orchestrator's fifth case: `v2`'s C failed twice
 - **At the head of the queue,** `v2` at `f6383d9c` taken in normally (`5222f58e`), as `9af47de0` was (`219bafed`) before the fixture run. #2097 touches no workflow, app, kit or test file, so the fixture run stands.
 - `Scripts/check_repo_hygiene.py`, after that merge: its six checks passed.
 - `git diff origin/v2 --stat`: `ci.yml` and this log alone.
+- **Merged** as `8add48df` (#2098), a squash onto `f6383d9c` (Home and the tour, #2097) at 07:26:34 UTC on 2026-11-29, from its head `6861cbcd`, whose tree, `88e89d76`, it keeps, auto-merge off. It closed no issue. L66 records it here, at its own head.
 
 ## Session 2026-11-29 — L69, the headnote chip names whose headnote it is: a colleague's headnote from a collection file names the colleague, as every export does, where it read *Yours*
 
@@ -6427,3 +6428,41 @@ The orchestrator session ("Development session orchestration") started this one 
 **Checked**, before landing: a dev run at `d281965a`, one `Scripts/heavy.sh` job through the side-row loop: build-for-testing with the two known residues alone; 15 suites by `-only-testing`, 170 tests, all passed; `CollectionHeadnoteWriterChipTests` 1 of 1 on the iPhone 17 (105 s) and on the iPad Pro 13-inch (M5) (134 s), iOS 27.0; the `FRUSExplorerMac` build, the residues alone; `Scripts/check_repo_hygiene.py`, its six checks. The landing set is in the plan's record.
 
 **The rest**: both manuals' sentence on the chip and their *Importing* paragraphs; EditableContent's six blocks for the chip, after the four *Under a headnote in an export* blocks, 21 ranges re-pointed (and the four citing `FRUSExplorerApp.swift` again after `v2` was taken in), the README's row and the Amendment Log; the UI suite's row in `.claude/rules/ui-tests.md` and its entry in `Planning/UI-Test-Destinations-Runbook.md`; the plan's L69 record and decisions 312 to 314, provisional until the owner keeps or refuses each. FRUS Explorer Light: nothing; the shared code is untouched. Not taken: #2084 and #2090 (decision 309).
+
+## Session 2026-11-29 — L66, working corpora combined and divided: Combine…, Documents in Common… and Subtract… over corpora chosen in a list, and a part of a corpus saved as a new one, each a new corpus whose name and description say how it was made, leaving its sources as they were
+
+**Branch:** `claude/l66-corpus-combine-e27750`, from L65's branch at `15f08345` (L65 at its head, with `v2` at `f528805a` taken in), on the orchestrator's "L66: go", since L65 was landing and both rows edit the two lists of corpora. The plan of record's row L66, Wave 7's second (decisions 263 and 265); the row's own choices are decisions 315 to 318, numbered after L69's 312 to 314, and the owner's answer is decision 302.
+
+**The owner's rule and answer:** "I retract L67, editing a working corpus. They should remain fixed and reproducible. I still want to be able to combine and divide them, with labels that sustain their reproducibility" (decision 265); and of 2026-11-29, a combination over 7,500 documents is refused, saying both numbers ("Refuse, say both numbers", decision 302).
+
+**Shown first** (decision 183): `WorkingCorpusCombineUITests` and a second seeded corpus (`87679075`), run at that commit on the iPhone 17 under iOS 27.0, 04:22 to 04:31 UTC: 2 tests, 2 failed, each at its first control: neither Browse's nor Settings' list of corpora had a way to choose several.
+
+**What it builds**
+- The kit (`FRUSCoreKit/Models/WorkingCorpusDerivation.swift`, new): `WorkingCorpusSource` and `WorkingCorpusDerivation`, *Combine…*, *Documents in Common…*, *Subtract…* and a part or its rest, each a capture to save or a reason nothing is saved; the labels, each source named by its name then, its count, its capture's day, its own description and its query; the truncation from the sources'; the budget refused. `WorkingCorpusCapture` records a truncation of its own (`truncationAtCapture`), a screen's capture as before.
+- The app: *Select* and a bar pinned over Settings' list (iPhone, iPad), Browse's list (every device) and a corpus's screen, *Done*, *N selected* and *Actions*; the Mac's Settings list by click with its context menu; Browse's row menu with *Rename* and *Delete*; the save's one question with a name field; the delete of several behind one question; *Subtract Which?*; a volume's *Choose All* on a corpus's screen, and *Save the Chosen as a Corpus…* or *Save the Rest as a Corpus…*. Settings', Browse's and Search's footers say a corpus can be made from corpora.
+- Nothing stored is new: a new corpus is a `WorkingCorpus` as 1.0 knows it. No CloudKit change, no index version, no research-export version.
+
+**What did not hold:** the brief's four facts that name a source (name then, date, count, query) do not make a set captured without words again, so each source's own description is named too; a new corpus cut short records no whole count, so the lists draw the amber *The capture stopped short of every match* under it.
+
+**Tests**
+- Kit (`FRUSExplorerTests/FRUSCoreKit/WorkingCorpusDerivationTests.swift`, both compilations): combine (10), in common (4), subtract (5), a part (6), the labels (2, one over five actions), the capture's record (2).
+- App (`FRUSExplorerTests/WorkingCorpusDerivationAppTests.swift`): a record read as a source, a combination saved as 1.0 reads it with its sources untouched, the name by rule when the field is left empty, and a screen's capture saved as before (4).
+- UI: `WorkingCorpusCombineUITests`, 2, and the seeder's second corpus (`FRUS_UI_TEST_SEED_CORPUS=2`).
+
+**The rest**
+- Both manuals: the iOS manual's 6.1f and 7.9; the Mac manual's Corpus Browser and 7.9.
+- EditableContent: 45 blocks added in `07-…` §7.7a, three blocks' texts changed (the three footers), 18 ranges re-pointed; the README's row; the Amendment Log.
+- `Planning/FRUSCoreKit-Runbook.md`: L66's paragraph, after L65's. The UI runbook's entry and the rules' row for the new suite.
+- The plan: L66's record, decisions 315 to 318, §4's line.
+- FRUS Explorer Light: a kit rule over values, `WorkingCorpusDerivation.swift`, and `WorkingCorpusCapture`'s recorded truncation; `swift build --target FRUSCoreKit` and `swift test` below.
+
+**Checked** (each a `Scripts/heavy.sh` job under the critical row's flag)
+- The gap run on `87679075`, the iPhone 17 under iOS 27.0, 04:22 to 04:31 UTC: 2 tests, 2 failed, each at *Select*.
+- Dev run 1, 04:56 to 05:04 UTC: the kit's build, no warning; the kit's suites with the graph's and Chronology's, 89 tests in 15 suites, all passed; build-for-testing, the two known residues alone; 158 tests in 14 suites, all passed, the range gate, the coding-standards audit, both boundary audits and the unconstructed-view audit among them.
+- Dev run 2 on `3414c69b` (`v2` at `1e946627` taken in), 05:11 to 05:45 UTC: on the iPhone 17, the combine suite, L65's cloud suite and Chronology's saves, 7 tests, 7 passed; on the iPad Pro 13-inch (M5), the combine suite and L65's, 5 tests, 5 passed. Its screenshots showed the iPad's Actions menu without the line under each name, moved beside each `Label` (dev run 3).
+- Dev run 3, 06:04 to 06:20 UTC: the symbol diff (8,031 → 8,071, 40 added, none removed); the Mac build, the residues alone; the range gate and the row's app suite, 25 tests; the combine suite with each action's line under its name, 2 passed on the iPhone 17 and 2 on the iPad.
+- The Mac's half was not walked in the check copy (the screen locked from 05:11 UTC): it is in the pull request's visual review.
+- The landing set on `5cb83fcf` (`v2` at `9af47de0` taken in), 06:45 to 07:02 UTC: the kit's build, no warning; `swift test`, 5,594 tests in 663 suites, all passed; the unit target, 8,860 tests in 1,104 suites passed, 17 skipped, 6 known issues, none failed; the Mac build; hygiene 6/6.
+- The landing set again on L69's merge (`d2299199`, L69's head `b1283e4a` taken in), 07:07 to 07:23 UTC: the unit target, 8,866 tests in 1,105 suites passed, 17 skipped, 6 known issues, none failed; the Mac build; hygiene 6/6. The kit's build and `swift test` stand: L69 changed no package code.
+- `Scripts/check_repo_hygiene.py`: six checks passed.
+
