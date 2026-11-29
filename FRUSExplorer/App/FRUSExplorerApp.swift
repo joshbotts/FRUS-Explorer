@@ -322,6 +322,8 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///          signal (DEBUG only)
 ///   4.41 — L24 (#1915): the launch replay's summary pass is `GeneratedSummary.reconcileSummaryText`,
 ///          the rule Import from JSON runs too; what it writes is unchanged
+///   4.42 — L69: a colleague's collection file imported for a UI test (`UITestColleagueCollectionSeeder`), once the
+///          pipeline is built; DEBUG only
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -2772,6 +2774,10 @@ struct FRUSExplorerApp: App {
             // R6a (F4): notes changed from outside All Notes on the test's signals. Inert without
             // FRUS_UI_TEST_NOTES_ON_SIGNAL.
             UITestResearchSeeder.changeNotesOnSignalIfRequested(container: modelContainer)
+            // L69: a colleague's collection file, imported as Import Collection… imports it, for the suite that reads
+            // whose headnote a document's settings name. Inert without FRUS_UI_TEST_SEED_COLLEAGUE_FILE.
+            await UITestColleagueCollectionSeeder.importIfRequested(context: modelContainer.mainContext,
+                                                                    pipeline: pipeline)
             // Visual-marketing §7 step 6: State C, a library that has been worked in. Inert unless
             // FRUS_CAPTURE_SEED=1, and idempotent by project name.
             CaptureStateSeeder.seedIfRequested(context: modelContainer.mainContext)
