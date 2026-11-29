@@ -50,7 +50,7 @@ import Testing
 ///          with a qualifier, the files of people, and the notes the parser took for no central file
 ///   1.4 — 2026-11-29 (L72, the owner's answer "As proposed"): a class stored under two or three spellings has one
 ///   1.5 — 2026-11-29 (L72, found by its measure at the head): a space inside a dotted class's subdivision, and a
-///          country's letter printed with no full stop after it left
+///          country's letter printed with no full stop after it left; the Commission's own file stores no class
 @Suite("Decimal class forms (#2079)")
 struct DecimalClassFormsTests {
 
@@ -320,6 +320,18 @@ struct DecimalClassFormsTests {
         #expect(stored("123 [Ward, Angus I.]: Telegram") == "123 Ward, Angus I.")
         #expect(file("123 Ward, Angus I.: Circular telegram").0 == "RG-59")
         #expect(stored("123 Ward, Angus I.: Circular telegram") == "123 Ward, Angus I.")
+    }
+
+    /// Found by L72's measure of the index at its head: a note of the Commission's printed with a comma after
+    /// *Conf* (`frus1919Parisv02` d436), which the parser takes as RG 256 since index version 77, stored the class the
+    /// comma scan read after the comma, `861.77`, as the Department's.
+    @Test("The Commission's own file stores no class of the Department's, its comma form included")
+    func theCommissionsFileStoresNoClass() {
+        #expect(stored("Paris Peace Conf, 861.77/4: Telegram") == nil)
+        #expect(stored("Paris Peace Conf. 184.01102/146") == nil)
+        #expect(stored("Paris Peace Conf.184.01102/146") == nil)
+        // The Department's own file of the same class stores it.
+        #expect(stored("861.77/4: Telegram") == "861.77")
     }
 
     /// The owner's answer of 2026-11-29 to the rule L72 proposed for the 264 classes stored under two or three spellings
