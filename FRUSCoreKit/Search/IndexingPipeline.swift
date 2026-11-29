@@ -1852,9 +1852,10 @@ public actor IndexingPipeline {
     ///   - **The pages a link names that the page index could not** (#2075): a break whose `@n` is a
     ///     misprint and the editors' bracketed reading (`254 [524]`) is the page the bracket and its id
     ///     name (`PageNumber.misnumbered`), so its `page_ranges` rows are arabic; and `page_break_holders`
-    ///     records what holds each break no document holds — the innermost division with an `xml:id` —
-    ///     and each plate's break inside a document, which `PageLink` reads after the page index and the
-    ///     divisions that begin on a page (`divisions(printing:inVolume:)`, `holder(ofPageBreak:inVolume:)`).
+    ///     records what holds each break no document holds on a page no `page_ranges` row names — the
+    ///     innermost division with an `xml:id` — and each plate's break inside a document, which
+    ///     `PageLink` reads after the page index and the divisions that begin on a page
+    ///     (`divisions(printing:inVolume:)`, `holder(ofPageBreak:inVolume:)`).
     public static let currentDateIndexVersion: Int = 77
 
     /// UserDefaults key under which the installed date-index version is persisted.
@@ -3765,10 +3766,10 @@ public actor IndexingPipeline {
         return ids
     }
 
-    /// The divisions of a volume that print `page` and hold no document there, innermost first for
-    /// each break: the `xml:id` of the innermost division with one around each break the volume
-    /// prints with that number outside every document and editorial note, in the order the volume
-    /// prints them (#2075, index version 77).
+    /// The divisions of a volume that print `page` where no document does: the `xml:id` of the
+    /// innermost division with one around each break the volume prints with that number outside
+    /// every document and editorial note, on a page no `page_ranges` row names, in the order the
+    /// volume prints them (#2075, index version 77).
     ///
     /// The answer a page link needs when no document holds its page and no division begins on it:
     /// `frus1951v04p1`'s Contents links the Index of part 2 as `#pg_1875`, the Index's second page,
@@ -7244,11 +7245,21 @@ public actor IndexingPipeline {
         }
         // #2075 (index version 77): what holds each page break the page index cannot name by its
         // number, in the order the volume prints the breaks, numbered as `page_ranges` numbers a page.
-        let pageBreakHolderRows = fullResult.pageBreakHolders.enumerated().map { order, holder in
-            PageBreakHolderRow(volumeId: volumeId, pageId: holder.pageId, holderId: holder.holderId,
-                               order: order,
-                               page: Self.pageRangeRow(volumeId: volumeId, documentId: holder.holderId,
-                                                       pageNumber: holder.page))
+        // A volume's page that a `page_ranges` row names is the page index's, which a link asks first,
+        // so no row is kept for it: on a full index at 77 that is 91,524 of 115,599 breaks, most of
+        // them between two documents of a chapter, and none of the 332 links a division answers
+        // names one. A break whose number names no page of the volume is always kept.
+        let pagesTheIndexNames = Set(pageRangeRows.compactMap { row in
+            row.pageNumberInt.map { "\(row.pageNumberType) \($0)" }
+        })
+        let pageBreakHolderRows = fullResult.pageBreakHolders.enumerated().compactMap { order, holder -> PageBreakHolderRow? in
+            let page = Self.pageRangeRow(volumeId: volumeId, documentId: holder.holderId, pageNumber: holder.page)
+            if let number = page.pageNumberInt, page.pageNumberType == "arabic" || page.pageNumberType == "roman",
+               pagesTheIndexNames.contains("\(page.pageNumberType) \(number)") {
+                return nil
+            }
+            return PageBreakHolderRow(volumeId: volumeId, pageId: holder.pageId, holderId: holder.holderId,
+                                      order: order, page: page)
         }
         // A volume that parsed NO persons list, but whose refs name another volume's, borrows the
         // entries it mentions once both are stored (`resolveBorrowedPersonLists`). Two refusals:
@@ -9522,7 +9533,8 @@ public actor IndexingPipeline {
         // editorial note whose page prints something (the Index's second page, a list of sources past
         // its first), held by the innermost such division; and a plate's break inside a document
         // (`[Chart 1]`), held by the document. A full index at version 76 named neither, so 332 page
-        // links into such a division and 8 to `frus1943CairoTehran`'s two charts opened nothing. A table of its own,
+        // links into such a division and 8 to `frus1943CairoTehran`'s two charts opened nothing. A
+        // page a `page_ranges` row names is the page index's, and has no row here. A table of its own,
         // as `division_start_pages` is, so no page citation, page map or document's page list reads
         // a division as a document; numbered as `page_ranges` numbers a page, with the break's id
         // for a link that names it so, and `break_order` the order the volume prints the breaks.

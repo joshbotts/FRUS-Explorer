@@ -11239,8 +11239,10 @@ struct IndexVersion77Tests {
             }
             #expect(try await pipeline.divisions(printing: .arabic(1875), inVolume: volume) == ["index"])
             #expect(try await pipeline.divisions(printing: .roman(16), inVolume: volume) == ["sources"])
-            #expect(try await pipeline.divisions(printing: .arabic(524), inVolume: volume) == ["comp1"],
-                    "a break between two documents is printed in the compilation that holds them")
+            // A page a document begins on is the page index's, which a link asks first: no division is
+            // kept as printing it, though the break sits between two documents of the compilation.
+            #expect(try await pipeline.divisions(printing: .arabic(524), inVolume: volume).isEmpty,
+                    "a page page_ranges names is kept as a division's too")
             #expect(try await pipeline.holder(ofPageBreak: "pg-seq-299-chart-1", inVolume: volume) == "d2")
             #expect(await store.holder(ofPageBreak: "pg-seq-299-chart-1", inVolume: volume) == "d2")
             #expect(try await pipeline.holder(ofPageBreak: "pg_1875", inVolume: volume) == "index")
