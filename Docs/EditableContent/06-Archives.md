@@ -1649,7 +1649,7 @@ From the Department of State to %1$@, U.S. %2$@ to %3$@ (%4$@): an instruction.
 
 #### Why these are not RG 59
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/ParisPeaceRecords.swift | lines: 173–178 | key: source.explorer.parisPeace.provenance -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/ParisPeaceRecords.swift | lines: 177–182 | key: source.explorer.parisPeace.provenance -->
 
 The American Commission to Negotiate Peace kept its own decimal file, separate from the State Department’s. These records are Record Group 256, so the RG 59 central-file finding aids and filing manual do not describe them.
 
@@ -1659,7 +1659,7 @@ The American Commission to Negotiate Peace kept its own decimal file, separate f
 
 #### Why the panel will not name a roll
 
-<!-- SOURCE: FRUSCoreKit/SourceExplorer/ParisPeaceRecords.swift | lines: 188–194 | key: source.explorer.parisPeace.rolls -->
+<!-- SOURCE: FRUSCoreKit/SourceExplorer/ParisPeaceRecords.swift | lines: 192–198 | key: source.explorer.parisPeace.rolls -->
 
 Microfilm publication M820 reproduces the series. Most of its 538 file units are digitized, each covering a range of decimal numbers. This panel does not say which one holds this document. The ranges overlap and are not always continuous, so use the index below to find it.
 
