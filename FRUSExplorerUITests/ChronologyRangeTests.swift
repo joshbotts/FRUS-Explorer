@@ -16,13 +16,15 @@ import XCTest
 
 // MARK: - ChronologyRangeFixture
 
-/// What both of this file's suites stand on: the browse fixture's volume, whose six documents are dated from 1 January
-/// to 1 March 1962 (`UITestVolumeSeeder`), and Chronology opened on its first three months by the seam that names a
-/// range (`UITestBrowseSeams.chronologyRange`), since the screen's date pickers are set a month at a time through their
-/// calendars and the manifest's latest year is 64 years on.
+/// What this file's suites stand on: the browse fixture's volume, whose six documents are dated from 1 January to
+/// 1 March 1962 (`UITestVolumeSeeder`), and, for the first two, Chronology opened on its first three months by the seam
+/// that names a range (`UITestBrowseSeams.chronologyRange`), since the screen's date pickers are set a month at a time
+/// through their calendars and the manifest's latest year is 64 years on. `ChronologyFirstRangeTests` arms no seam, so
+/// the screen opens as it does for a reader (#2047, L71).
 ///
 /// Version history:
 ///   1.0 — #2012 (L56): initial implementation
+///   1.1 — #2047 (L71): `launch(zone:contentSizeCategory:opensOnTheRange:)` can leave the seam unarmed
 @MainActor
 enum ChronologyRangeFixture {
 
@@ -35,18 +37,22 @@ enum ChronologyRangeFixture {
     /// Long, because a wait that is met returns at once and this Mac is not always quiet.
     static let patience: TimeInterval = 30
 
-    /// Launches the app on Browse with the fixture seeded and Chronology armed to open on the range.
+    /// Launches the app on Browse with the fixture seeded and, unless told not to, Chronology armed to open on the range.
     ///
     /// - Parameters:
     ///   - zone: The zone the app runs in (`TZ`), whatever the Mac's; `nil` leaves the Mac's.
     ///   - contentSizeCategory: A `UICTContentSizeCategory…` name to force, or `nil`.
+    ///   - opensOnTheRange: Whether the seam opens Chronology on the fixture's three months; `false` leaves it unarmed.
     /// - Returns: The launched app.
-    static func launch(zone: String?, contentSizeCategory: String? = nil) -> XCUIApplication {
+    static func launch(zone: String?, contentSizeCategory: String? = nil,
+                       opensOnTheRange: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = seededVolumeId
-        app.launchEnvironment["FRUS_UI_TEST_CHRONOLOGY_RANGE"] = "\(firstDay)/\(lastDay)"
+        if opensOnTheRange {
+            app.launchEnvironment["FRUS_UI_TEST_CHRONOLOGY_RANGE"] = "\(firstDay)/\(lastDay)"
+        }
         if let zone { app.launchEnvironment["TZ"] = zone }
         app.launchArguments = UITestLaunch.arguments(contentSizeCategory: contentSizeCategory)
         app.launch()
@@ -420,5 +426,230 @@ final class ChronologyRangeSaveTests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+}
+
+// MARK: - ChronologyFirstRangeTests (#2047, L71)
+
+/// Chronology opened from Browse's Analysis Tools, with no range handed to it, opens on the corpus's latest year and loads
+/// nothing until Show: as a sheet on an iPhone, and as a window on an iPad that opens windows (#2047, L71).
+///
+/// ## The defect
+/// Analysis Tools opens the iPad's window with a value that names no day, `ChronologyParameters()`, since a value keys
+/// the window, and the screen took any value as a hand-off's range: it set neither day and loaded its placeholder year,
+/// 1 January to 31 December 1969, at once. The iPhone's sheet is given no value, opens on the manifest's latest year and
+/// waits for Show. Read from the code when the issue was filed (L56, whose suites above open the screen on a range of
+/// their own); this suite arms no seam, so the screen opens as it does for a reader.
+///
+/// ## What it reads
+/// The two date pickers' days, as they draw them (*Dec 31, 1992*), and what the screen shows once it has settled: its
+/// prompt, *Choose a Date Range*, before a load, and after one *No Documents* or the range bar's *Search in this range*.
+/// The latest year is a year back from the manifest's last day, so To must show the last day of a year and From the same
+/// day a year before. The year itself is not pinned: the manifest gives it (1992 when this was written, from its
+/// `1989-92` volumes), and the live listing can move it.
+///
+/// ## Devices
+/// iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2`. The iPhone's sheet opened this way before the fix too, so
+/// the iPad is the guard. The restoration test reads the window the next launch restores, which a sheet never is, and
+/// skips on an iPhone. The runbook's entry has the measurements.
+///
+/// Version history:
+///   1.0 — #2047 (L71): initial implementation
+@MainActor
+final class ChronologyFirstRangeTests: XCTestCase {
+
+    private var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    /// The screen's prompt before a load (`chronology.prompt.title`).
+    private static let promptTitle = "Choose a Date Range"
+    /// What the screen shows after a load that found no document (`chronology.empty.title`).
+    private static let emptyTitle = "No Documents"
+    /// The range bar's link, drawn after a load that found a document dated inside the range.
+    private static let loadedMark = "Search in this range"
+    /// How long the screen is given to start a load once its prompt shows: the code before the fix started one at once.
+    private static let settle: TimeInterval = 8
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+    }
+
+    // MARK: Tests
+
+    /// Analysis Tools opens Chronology on the corpus's latest year, and the screen waits for Show.
+    func testAnalysisToolsOpensChronologyOnTheLatestYearAndWaitsForShow() throws {
+        app = ChronologyRangeFixture.launch(zone: nil, opensOnTheRange: false)
+        try AnalysisToolsMenu.open("Chronology", in: app, through: navigator)
+        let screen = try read()
+        print("[ChronologyFirstRangeTests] Analysis Tools opened Chronology on \(screen)")
+        assertItWaitsOnTheLatestYear(screen, opened: "Analysis Tools opened Chronology")
+    }
+
+    /// The window left open at one launch comes back at the next with the value Analysis Tools opened it with, and opens
+    /// on the corpus's latest year too, waiting for Show.
+    func testAWindowRestoredAtTheNextLaunchOpensTheSameWay() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad,
+                          "On an iPhone Chronology is a sheet, which no launch restores")
+        app = ChronologyRangeFixture.launch(zone: nil, opensOnTheRange: false)
+        try AnalysisToolsMenu.open("Chronology", in: app, through: navigator)
+        let opened = try read()
+        print("[ChronologyFirstRangeTests] Analysis Tools opened Chronology's window on \(opened)")
+
+        // Left open, the window is restored by the next launch.
+        app.terminate()
+        app.launch()
+        ChronologyRangeFixture.closeTheIndexingGuideIfItOpens(in: app)
+        let restored = try read(what: "The window restored at the next launch")
+        print("[ChronologyFirstRangeTests] The next launch restored Chronology's window on \(restored)")
+        assertItWaitsOnTheLatestYear(restored, opened: "The next launch restored Chronology's window")
+    }
+
+    // MARK: Reading the screen
+
+    /// What Chronology shows once it has settled: its two days, and whether it waits for Show or has loaded.
+    private struct Screen: CustomStringConvertible {
+        /// From's day, `yyyy-MM-dd`, or `nil` when it draws none that reads as a date.
+        let from: String?
+        /// To's day, `yyyy-MM-dd`, or `nil`.
+        let to: String?
+        /// Whether the prompt that waits for Show is on screen.
+        let waitsForShow: Bool
+        /// The mark of a load on screen, *No Documents* or *Search in this range*, or `nil` when neither is.
+        let loadMark: String?
+
+        var description: String {
+            let days = "\(from ?? "no day") to \(to ?? "no day")"
+            if let loadMark { return "\(days), loaded (\(loadMark))" }
+            return waitsForShow ? "\(days), waiting for Show" : "\(days), neither loaded nor waiting for Show"
+        }
+    }
+
+    /// Waits for Chronology's two date pickers and for the screen to settle, and reads it.
+    ///
+    /// The screen can draw its prompt before its `.task` runs, so a prompt is not yet a screen that waits: once it shows,
+    /// the screen is given `settle` seconds to start a load.
+    ///
+    /// - Parameter what: What is read, for a failure's message.
+    /// - Returns: What the screen shows.
+    private func read(what: String = "Chronology", file: StaticString = #filePath, line: UInt = #line) throws -> Screen {
+        XCTAssertTrue(waitUntil(timeout: ChronologyRangeFixture.patience) { self.rangePickers().count >= 2 }, """
+            \(what) shows no From and To date pickers. Texts on screen: \(texts()). Buttons on screen: \
+            \(ChronologyRangeFixture.buttonLabels(in: app))
+            """, file: file, line: line)
+        let prompt = staticText(beginningWith: Self.promptTitle)
+        _ = waitUntil(timeout: ChronologyRangeFixture.patience) { prompt.exists || self.loadMark() != nil }
+        if prompt.exists {
+            _ = waitUntil(timeout: Self.settle) { self.loadMark() != nil }
+        }
+        let pickers = rangePickers()
+        return Screen(from: pickers.first.flatMap { Self.shownDay(of: $0) },
+                      to: pickers.dropFirst().first.flatMap { Self.shownDay(of: $0) },
+                      waitsForShow: prompt.exists,
+                      loadMark: loadMark())
+    }
+
+    /// Requires the screen to wait for Show over the corpus's latest year: To the last day of a year, From the same day a
+    /// year before.
+    private func assertItWaitsOnTheLatestYear(_ screen: Screen, opened: String,
+                                              file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertNil(screen.loadMark, """
+            \(opened) on \(screen): it loaded before Show was pressed, where the iPhone's sheet waits for Show (#2047: \
+            the window's value names no day, and the screen took it as a hand-off's range and loaded its placeholder \
+            year, 1969)
+            """, file: file, line: line)
+        XCTAssertTrue(screen.waitsForShow, "\(opened) on \(screen): its prompt, \(Self.promptTitle), is not on screen",
+                      file: file, line: line)
+        guard let from = screen.from, let to = screen.to else {
+            XCTFail("\(opened) on \(screen): a date picker draws no day", file: file, line: line)
+            return
+        }
+        XCTAssertTrue(to.hasSuffix("-12-31"), """
+            \(opened) on \(screen): To is not the last day of a year, where the screen opens on the corpus's latest \
+            year, which ends on 31 December
+            """, file: file, line: line)
+        XCTAssertEqual(from, Self.dayAYearBefore(to), """
+            \(opened) on \(screen): From is not a year before To, where the screen opens on the corpus's latest year, \
+            a year back from its last day (1 January to 31 December 1969 is the screen's placeholder, #2047)
+            """, file: file, line: line)
+    }
+
+    /// The two compact date pickers, From before To: by row, then along it. A picker's calendar, while it is open, is a
+    /// date picker too, and the tallest, so only the compact ones count.
+    private func rangePickers() -> [XCUIElement] {
+        let compact: [XCUIElement] = app.datePickers.allElementsBoundByIndex.filter { picker in
+            picker.exists && !picker.frame.isEmpty && picker.frame.height < 80
+        }
+        let placed: [(picker: XCUIElement, frame: CGRect)] = compact.map { ($0, $0.frame) }
+        let ordered = placed.sorted { a, b in
+            if abs(a.frame.minY - b.frame.minY) < 8 { return a.frame.minX < b.frame.minX }
+            return a.frame.minY < b.frame.minY
+        }
+        return ordered.map(\.picker)
+    }
+
+    /// The mark of a load on screen: *No Documents*, or the range bar's *Search in this range*; `nil` when neither is.
+    private func loadMark() -> String? {
+        if staticText(beginningWith: Self.emptyTitle).exists { return Self.emptyTitle }
+        if app.buttons[Self.loadedMark].firstMatch.exists { return Self.loadedMark }
+        return nil
+    }
+
+    /// The first text on screen whose label begins with `text`: a `ContentUnavailableView` can read its title and its
+    /// description as one.
+    private func staticText(beginningWith text: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
+    }
+
+    /// The day a compact picker shows, as `yyyy-MM-dd`, from what it draws (*Dec 31, 1992*), as
+    /// `FilterDateRangeHandOffTests` reads Filters' pickers; `nil` when nothing it draws reads as a date.
+    private static func shownDay(of picker: XCUIElement) -> String? {
+        let parts: [XCUIElement] = [picker] + picker.descendants(matching: .any).allElementsBoundByIndex
+        for part in parts {
+            let drawn: [String] = [part.label, (part.value as? String) ?? ""]
+            for text in drawn where !text.isEmpty {
+                if let day = day(fromShown: text) { return day }
+            }
+        }
+        return nil
+    }
+
+    /// The `yyyy-MM-dd` day a date names as a compact picker draws it (*Dec 31, 1992*), or `nil`.
+    private static func day(fromShown text: String) -> String? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "MMM d, yyyy"
+        guard let date = formatter.date(from: text.trimmingCharacters(in: .whitespacesAndNewlines)) else { return nil }
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+
+    /// The day a year before `day`, both `yyyy-MM-dd`: the year less one, its month and day kept.
+    private static func dayAYearBefore(_ day: String) -> String? {
+        let parts = day.split(separator: "-")
+        guard parts.count == 3, let year = Int(parts[0]) else { return nil }
+        return "\(year - 1)-\(parts[1])-\(parts[2])"
+    }
+
+    /// The labels of the first texts on screen, for a failure's message.
+    private func texts() -> String {
+        app.staticTexts.allElementsBoundByIndex.prefix(40).map(\.label).filter { !$0.isEmpty }.joined(separator: " | ")
+    }
+
+    /// Polls `condition` every quarter second for up to `timeout` seconds, as `AuxWindowCloseTests` waits.
+    private func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if condition() { return true }
+            Thread.sleep(forTimeInterval: 0.25)
+        } while Date() < deadline
+        return condition()
     }
 }
