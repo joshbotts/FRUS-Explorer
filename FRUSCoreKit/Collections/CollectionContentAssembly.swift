@@ -328,6 +328,9 @@ extension CollectionEntryExport {
 ///          and the PDF to the document the index settled each to (`CollectionCrossReferences`)
 ///   1.11 — L70: a document at the selected passages depth is cut with the editors' marks of omission its volume prints
 ///          (`CollectionSelectedPassages.OmissionMarks(volumePublishedIn:)`), by its manifest entry's publication date
+///   1.12 — L75: a page break a document's references name by its id settles to the document that holds it
+///          (`IndexingPipeline.holder(ofPageBreak:inVolume:)`, through the host's pipeline), in the document's
+///          `settledPages`; a host with no pipeline settles none, and the references lead to the break's page
 @MainActor
 public struct CollectionContentAssembly {
 
@@ -1570,7 +1573,20 @@ public struct CollectionContentAssembly {
         } else {
             relatedCitations = []
         }
-        let settledPages = renderModel == nil ? [:] : CollectionCrossReferences.settledPages(documentReferences ?? [])
+        var settledPages = renderModel == nil ? [:] : CollectionCrossReferences.settledPages(documentReferences ?? [])
+        // L75: a page break a reference names by its id (`frus1943CairoTehran`'s charts) settles to the document the
+        // index's `page_break_holders` says holds it, so the reference leads to that document's place where the collection
+        // holds it; a break the host cannot read, or holds nothing, is left to its page on history.state.gov.
+        if let renderModel, let pipeline = source.indexingPipeline {
+            for target in CollectionCrossReferences.targets(in: renderModel) {
+                guard case .pageAnchor(let volume, let anchor) = FRUSURLScheme.resolveCrossRefTarget(
+                    target, volumeId: ref.volumeId) else { continue }
+                let page = CollectionCrossReferences.Page(volumeId: volume ?? ref.volumeId, pageId: anchor)
+                guard settledPages[page] == nil,
+                      let holder = try? await pipeline.holder(ofPageBreak: anchor, inVolume: page.volumeId) else { continue }
+                settledPages[page] = holder
+            }
+        }
 
         // Zotero JSON item (for ExportFormat.zoteroJSON)
         let zoteroItem: ZoteroJSONExporter.Item?
