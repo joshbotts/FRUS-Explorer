@@ -391,6 +391,7 @@ final class ResearchImportWriter {
         add(plan.personClusterOverrides, as: PersonClusterOverride.self)
         add(plan.annotationReviews, as: AnnotationReview.self)
         add(plan.projectLeads, as: ProjectLeadEntry.self)
+        add(plan.collectionTemplates, as: CollectionTemplate.self)
         return steps
     }
 
@@ -514,6 +515,7 @@ extension DocumentClassificationOverrideExport: IdentifiedImportRecord {}
 extension PersonClusterOverrideExport: IdentifiedImportRecord {}
 extension AnnotationReviewExport: IdentifiedImportRecord {}
 extension ProjectLeadEntryExport: IdentifiedImportRecord {}
+extension CollectionTemplateExport: IdentifiedImportRecord {}
 
 /// A model Import from JSON writes (#1915, L24): how its record becomes a model, and the model its
 /// record again, as the export maps it (`ResearchDataExporter.swift`, "The records the models map
@@ -1091,6 +1093,30 @@ extension ProjectLeadEntry: ResearchImportable {
         lastComputedAt = record.lastComputedAt
     }
     var importRecord: ProjectLeadEntryExport { ProjectLeadEntryExport(self) }
+}
+
+extension CollectionTemplate: ResearchImportable {
+    var importId: UUID { id }
+    var importCopyDate: Date? { lastModified }
+    static func newForImport(_ record: CollectionTemplateExport) -> CollectionTemplate {
+        let template = CollectionTemplate(name: record.name, documents: record.savedTemplate.documents)
+        template.writeImport(record)
+        return template
+    }
+    func writeImport(_ record: CollectionTemplateExport) {
+        id = record.id
+        name = record.name
+        opening = record.opening
+        bodyDepth = record.bodyDepth
+        includeFootnotes = record.includeFootnotes
+        includeSourceNote = record.includeSourceNote
+        includeNotes = record.includeNotes
+        applyHighlights = record.applyHighlights
+        includeHeadnotes = record.includeHeadnotes
+        createdAt = record.createdAt
+        lastModified = record.lastModified
+    }
+    var importRecord: CollectionTemplateExport { CollectionTemplateExport(self) }
 }
 
 extension SyncedPreferences {

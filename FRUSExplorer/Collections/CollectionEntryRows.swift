@@ -965,6 +965,9 @@ struct CollectionGeneratedEntryRow: View {
 ///          whole, where two lines cut them
 ///   1.6 — L34 (J38): a title of the author's is the row's first line, with the volume's heading under
 ///          it, as the exports print a titled document; the row showed the heading alone and no title
+///   1.7 — L47: **Same Settings for Others…** (`onSameSettings`) in the row's menu and as a VoiceOver action;
+///          the row's menu is one menu, with Open Document and the move items, where the move items were a
+///          second `.contextMenu` over the first
 struct EntryRow: View {
     @Binding var entry: CollectionEntry
     let availableNotes: [ResearchNote]
@@ -1002,6 +1005,10 @@ struct EntryRow: View {
     var onMoveUp: (() -> Void)? = nil
     /// Moves the row one visible position down (UI audit A4); `nil` omits the action.
     var onMoveDown: (() -> Void)? = nil
+    /// Opens *Same settings as…* with this document as the source (L47): its settings given to other documents of the
+    /// collection. `nil` omits the item and the action, where the collection has no other document or takes no
+    /// hand-added entries.
+    var onSameSettings: (() -> Void)? = nil
 
     /// The reader's text size: at an accessibility size the title and its volume line wrap whole.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -1087,7 +1094,8 @@ struct EntryRow: View {
         .contentShape(Rectangle())
         .onTapGesture { onInspect() }
         // #755: the reader route. Long-press rather than tap, so the established configure gesture
-        // is untouched; also exposed as a VoiceOver action, since a context menu alone is not.
+        // is untouched; also exposed as a VoiceOver action, since a context menu alone is not. Since L47 the one
+        // menu holds Same Settings for Others… and the move items too, so no second `.contextMenu` stands over it.
         .contextMenu {
             if let onOpenDocument {
                 Button {
@@ -1098,17 +1106,39 @@ struct EntryRow: View {
                           systemImage: "book.pages")
                 }
             }
+            if let onSameSettings {
+                Button(action: onSameSettings) {
+                    Label(CollectionSameSettingsSheet.actionTitle, systemImage: "square.on.square")
+                }
+            }
+            entryMoveContextMenuItems(onMoveUp: onMoveUp, onMoveDown: onMoveDown)
         }
         .accessibilityAction(named: Text(String(localized: "collection.entry.openDocument",
                                                 defaultValue: "Open Document"))) {
             onOpenDocument?()
         }
+        .modifier(SameSettingsAccessibilityAction(action: onSameSettings))
         // Without the pill (iPhone) the row itself is the configure control: merge its children into
         // one focusable button and bridge VoiceOver activation to `onInspect` — a bare
         // `.onTapGesture` is not exposed to VoiceOver. With the pill (iPad) the `ConfigurePill` is
         // already the labeled a11y button, so the row's children stay individually navigable.
         .modifier(EntryRowConfigureAccessibility(enabled: !showsConfigurePill, action: onInspect))
-        .entryMoveControls(onMoveUp: onMoveUp, onMoveDown: onMoveDown)
+        .entryMoveControls(onMoveUp: onMoveUp, onMoveDown: onMoveDown, includesContextMenu: false)
+    }
+}
+
+/// *Same Settings for Others…* as a document row's VoiceOver action (L47), where the row offers it: a context menu
+/// alone is not offered to VoiceOver (#755).
+struct SameSettingsAccessibilityAction: ViewModifier {
+    /// Opens the sheet; `nil` offers no action.
+    let action: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let action {
+            content.accessibilityAction(named: Text(CollectionSameSettingsSheet.actionTitle), action)
+        } else {
+            content
+        }
     }
 }
 
