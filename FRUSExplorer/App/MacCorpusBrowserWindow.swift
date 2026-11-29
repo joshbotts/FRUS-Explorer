@@ -1779,6 +1779,8 @@ private struct CorpusVolumeDetailView: View {
 ///
 /// Version history:
 ///   1.0 — Session 113: initial implementation
+///   1.1 — 2026-11-29 (L72, #2046): the date range's two days printed through the kit's
+///          `DateRange.monthLabel(ofDay:in:locale:)`.
 private struct DiscoveredMetadataRow: View {
     let metadata: VolumeMetadataDiscovered
 
@@ -1843,14 +1845,9 @@ private struct DiscoveredMetadataRow: View {
         return "\(minFormatted) – \(maxFormatted)"
     }
 
+    /// The range's day as its month and year in the device's zone and words, through the kit's helper (#2046).
     private func formatISODate(_ iso: String) -> String? {
-        let fmt = DateFormatter()
-        fmt.locale = Locale(identifier: "en_US_POSIX")
-        fmt.dateFormat = "yyyy-MM-dd"
-        guard let date = fmt.date(from: iso) else { return nil }
-        let out = DateFormatter()
-        out.dateFormat = "MMM yyyy"
-        return out.string(from: date)
+        DateRange.monthLabel(ofDay: iso, in: .current, locale: .current)
     }
 }
 
