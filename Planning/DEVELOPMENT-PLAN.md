@@ -6277,3 +6277,43 @@ Row L60 of the plan of record from 2026-11-25 (the Collections design's candidat
 - The plan: §5's finding with the result; §4's line, now the rewording.
 - **The Privacy Policy, on the owner's word of 2026-11-29** ("Say what it does", the drafted rewording word for word; "Now, before 1.1"). `Docs/Privacy-Policy.md` says what the switch does, in place of *To keep your research on one device, turn off iCloud for FRUS Explorer in your device's iCloud settings.*, and its *Last updated* line moves to November 28, 2026. `Scripts/build_website_pages.py` and `Planning/website-drafts/build_paste.py` wrote its three copies and the paste kit's table, and `Docs/Website/README.md` traces the sentences to the run. The owner publishes the live page.
 - EditableContent: the policy's sentences as a block of `09-…`. Its ⚑ and ✎ were answered and closed the same day. The README's row and the Amendment Log follow.
+
+## Session 2026-11-29 — L65, a working corpus as a scope of the word cloud and of a batch summarization run: counted, and summarized, over what this device holds of the corpus, with that said; and a cloud of a set the reader builds counted again after its documents change
+
+**Branch:** `claude/l65-corpus-scope-9f0e85`, from `v2` at `8fd6faf5` (L46's merge, #2069), which holds Wave 7's amendment and L55, on the orchestrator's "L65: go". The plan of record's row L65, Wave 7's first (decisions 263 and 266); the row's own choices are decisions 290 to 294.
+
+**The owner's answers of 2026-11-29:** a word's *Search* from a corpus's cloud runs across the series, as planned; a collection's or a tag's cloud counted earlier in a launch, answering again after its documents change, is fixed here, which closes §5's finding.
+
+**Shown first** (decision 183): the gap tests (`1eabf358`), run on `v2`'s code. The kit, 02:37 to 02:39 UTC: 1 test, 1 failed, no signature naming a working corpus. The app, on the iPhone 17 under iOS 27.0, 02:39 to 02:43 UTC: 5 tests in 2 suites, 5 failed: a collection's and a tag's clouds gave their first counts again after a document was added, the run's form had no working corpus, and no request scoped to one read back.
+
+**What it builds**
+- The kit: `WordCloudScope.workingCorpus(id:)`, signature `workingcorpus:<id>`; the public symbol graph gains that case and loses nothing (7,973 → 7,974).
+- The app: the corpus resolved to its documents indexed here, with its coverage; the corpus's sentence under the count, in a comparison column, the CSV's *Coverage* caveat and the image's caption; the Mac's scope menu, *Compare with…*, and *Word Cloud* on a corpus's rows in Settings and Browse and on its own screen, a corpus with none indexed listed and not chosen; the count's progress readout and its loading message; the cloud's memory keyed by the documents of every scope the reader builds (`WordCloudLoader.cacheSignature(for:keys:)`).
+- The batch run's seventh kind of scope: the corpus picker, *142 of 267 documents in downloaded volumes*, the refusal of a corpus with none, the keys taken when the run starts, and `SummarizationScope.memberKeys` for the run's two filters.
+- Nothing stored in the reader's research: no CloudKit change, no index version.
+
+**What did not hold:** a volume's removal changes a corpus's reach and empties no memory, so a corpus's key carries its documents too; the scope menu is the Mac's alone; `WordCloudExport.swift` needed no change.
+
+**Measured:** a 7,500-document corpus (1945's first 7,500 by date, 24 volumes, a full index at version 76) counted in 19.0 s on the Mac (the kit, in the package) and in 136.2 s in the iPhone 17 simulator's test host, 165.5 s through the app's own service there.
+
+**Found, offered and not taken:** a volume removed from the index empties none of the cloud's memory (§5, *Found by L65*).
+
+**Tests**
+- Kit (`FRUSExplorerTests/FRUSCoreKit/WorkingCorpusCloudScopeTests.swift`, both compilations): the gap (1) and the scope's signature both ways, coded (4).
+- App: `WorkingCorpusCloudTests.swift` (the gap, 4; the resolution, 4; the menus' row, 2; the memory's signature, 4 with their arguments; the coverage caveat, 1; a corpus's cloud loaded over an index, its progress and a volume removed, 1); `WordCloudScopeTests`' round trip; `BatchRunReadinessTests` (2 new, 2 widened); `SummarizationScopeCodableTests` and `BackgroundSummarizationRequestStoreTests` (a request of 7,500 keys); `BackgroundSummarizationTests` (the volumes a run opens; a run over a fixture volume summarizing the corpus's two documents and not the third).
+- UI: `WorkingCorpusCloudUITests`, 3, and its seeder (`FRUS_UI_TEST_SEED_CORPUS`).
+
+**Checked** (each a `Scripts/heavy.sh` job, the iPhone 17 under iOS 27.0)
+- Dev run 1 on `b5ece548`, 02:51 to 03:01 UTC: the kit's build, no warning; the kit's suites, 5 tests, all passed; build-for-testing, the two known residues alone; 17 suites, 163 tests, all passed but the range gate (the ranges then re-pointed); the Mac build, the residues alone.
+- Dev run 2 on `38115f43`, 03:04 to 03:33 UTC: the symbol graphs and the measurement above; the UI suite on the iPhone 17, 3 tests, 3 passed; on the iPad Pro 13-inch (M5) the two rows passed and the screen's test failed at the bar, where the iPad folds *Word Cloud* into More.
+- Dev run 3 on `df3b5b03`, 03:37 to 03:47 UTC: build-for-testing, the residues alone; 125 tests in 11 suites, all passed, the range gate among them; the screen's UI test with the overflow, passed on both devices.
+- `Scripts/check_repo_hygiene.py`: six checks passed.
+- **At the head:** `v2` at `f528805a` (L47, #2092; L60, #2093) taken in normally (`9a27268c`): the code clean, the project file equal to `xcodegen`'s, the records' five conflicts kept with `v2`'s side first; the decisions 290 to 294, after L60's; L47's and L60's *Merged* lines written in their records.
+- **The landing set** on `15f08345` (tree `3060a4f7`), one `Scripts/heavy.sh` call, 03:58 to 04:19 UTC: the unit target, 8,827 tests in 1,097 suites, 8,809 passed, 17 skipped, 1 expected failure, none failed; the kit's build, no warning; `swift test`, 39 runs, 5,565 tests in 657 suites, none failed; the Mac build, the residues alone; the hygiene script, six checks passed.
+
+**The rest**
+- Both manuals: the iOS manual's 6.1f, 7.9, 13.4 and 15.2; the Mac manual's Corpus Browser, 7.9, 13.4 and 15.2.
+- EditableContent: five blocks added, two blocks' texts changed (the cloud's ⓘ in both its copies, the Mac window's empty state), 56 ranges re-pointed; the README's two rows; the Amendment Log.
+- `Planning/FRUSCoreKit-Runbook.md`: L65's paragraph, after L46's. The UI runbook's entry and the rules' row for the new suite.
+- The plan: L65's record, decisions 290 to 294, §5's finding taken and *Found by L65*.
+- FRUS Explorer Light: the kit's one change is the new case; `swift build --target FRUSCoreKit` and `swift test` below.

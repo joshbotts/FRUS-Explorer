@@ -1401,7 +1401,7 @@ Copies what the language check has found since the app opened, with the app’s 
 ### Background Summarization
 
 #### Continue-in-background footer
-<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.backgroundContinuationSection footer | lines: 103–104 | key: bg.summarizer.continue.hint.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | BackgroundSummarizationSettingsView.backgroundContinuationSection footer | lines: 108–109 | key: bg.summarizer.continue.hint.v2 | shared: iOS+macOS (single edit point) -->
 
 When on, the app keeps summarizing a few documents at a time while you are not using the device, even after you close the app. Uses the on-device model and some battery.
 
@@ -2339,18 +2339,39 @@ Every downloaded volume has attached notes, collections, or summaries. Remove th
 <!-- END SOURCE: settings.hub.freeUp.none.detail.iOS -->
 
 #### No volumes are downloaded yet. Summarization reads the…
-<!-- SOURCE: FRUSExplorer/Summarization/BatchRunReadiness.swift | BatchRunBlocker.reason | lines: 91–92 | key: bg.summarizer.blocked.nothingDownloaded -->
+<!-- SOURCE: FRUSExplorer/Summarization/BatchRunReadiness.swift | BatchRunBlocker.reason | lines: 96–97 | key: bg.summarizer.blocked.nothingDownloaded -->
 
 No volumes are downloaded yet. Summarization reads the volume text, so there is nothing to run against.
 
 <!-- END SOURCE: bg.summarizer.blocked.nothingDownloaded -->
 
 #### None of this scope’s volumes are downloaded. Summarization…
-<!-- SOURCE: FRUSExplorer/Summarization/BatchRunReadiness.swift | BatchRunBlocker.reason | lines: 115–116 | key: bg.summarizer.blocked.customScopeNotDownloaded -->
+<!-- SOURCE: FRUSExplorer/Summarization/BatchRunReadiness.swift | BatchRunBlocker.reason | lines: 123–124 | key: bg.summarizer.blocked.customScopeNotDownloaded -->
 
 None of this scope’s volumes are downloaded. Summarization reads the volume text, so download at least one first.
 
 <!-- END SOURCE: bg.summarizer.blocked.customScopeNotDownloaded -->
+
+#### None of this corpus’s documents are in a downloaded volume.…
+<!-- SOURCE: FRUSExplorer/Summarization/BatchRunReadiness.swift | BatchRunBlocker.reason | lines: 126–127 | key: bg.summarizer.blocked.workingCorpusNotDownloaded -->
+
+None of this corpus’s documents are in a downloaded volume. Summarization reads the volume text, so download at least one of its volumes first.
+
+<!-- END SOURCE: bg.summarizer.blocked.workingCorpusNotDownloaded -->
+
+#### The run's form, a working corpus — none saved yet (L65)
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 336–337 | key: bg.summarizer.scope.workingCorpus.empty -->
+
+No working corpora yet. Save one from Search’s results with “Save as Working Corpus” first.
+
+<!-- END SOURCE: bg.summarizer.scope.workingCorpus.empty -->
+
+#### The run's form, a working corpus with no document in a downloaded volume (L65)
+<!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 363–364 | key: bg.summarizer.scope.workingCorpus.noneDownloaded -->
+
+None of this corpus’s documents are in a downloaded volume yet — download its volumes first.
+
+<!-- END SOURCE: bg.summarizer.scope.workingCorpus.noneDownloaded -->
 
 #### Footer — Closing this doesn’t stop a run. Progress and the result…
 <!-- SOURCE: FRUSExplorer/Summarization/BatchRunSheet.swift | BatchRunSheet.footer | lines: 43–44 | key: settings.summarization.runSheet.footer -->
@@ -2738,13 +2759,13 @@ OK
 
 #### `menu.find.search` and `menu.find.search.mac`
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 4955–4955 | key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent.body | lines: 4958–4958 | key: menu.find.search | shared: iOS (the Mac’s is menu.find.search.mac, the next block) | ships at: FRUSExplorerApp.swift:4393 -->
 
 Search
 
 <!-- END SOURCE: menu.find.search -->
 
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4398–4398 | key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | FindMenuContent.body | lines: 4401–4401 | key: menu.find.search.mac | shared: macOS (a key of its own since #1483) | ships at: FRUSExplorerApp.swift:3895 -->
 
 Search…
 

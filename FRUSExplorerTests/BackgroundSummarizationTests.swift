@@ -151,6 +151,48 @@ struct BackgroundSummarizationTests {
         #expect(resolved.isEmpty)
     }
 
+    // MARK: - A working corpus (L65)
+
+    @Test("ScopeResolutionTest: a working corpus resolves to the downloaded volumes its keys name")
+    func scopeResolutionWorkingCorpus() async throws {
+        let container = try ModelContainer.makeTestContainer()
+        let service = await makeService(container: container)
+        let scope = SummarizationScope.workingCorpus(documentKeys: ["vol1/d1", "vol1/d2", "vol3/d4", "vol9/d1"])
+        let resolved = await service.resolvedVolumeIds(
+            for: scope,
+            in: [makeManifestEntry(volumeId: "vol1"), makeManifestEntry(volumeId: "vol2")],
+            downloadedVolumeIds: ["vol1", "vol2", "vol3"]
+        )
+        // vol2 is downloaded and named by no key; vol9 is named and not downloaded. Neither is read.
+        #expect(Set(resolved) == ["vol1", "vol3"])
+    }
+
+    /// L65 (decision 266): the run's filter holds it to the corpus's documents. Before `SummarizationScope.memberKeys`
+    /// the two filters switched over the scope with a `default:`, which a new kind of scope carrying keys would have
+    /// fallen through: every document of each volume it named would have been summarized.
+    @Test("A run over a working corpus summarizes its documents in downloaded volumes, and no other")
+    func runIsHeldToTheCorpus() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSBatchCorpusL65-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("vol1.xml")
+        try Data(PrintedFormFixture.volumeXML.utf8).write(to: url)
+
+        let container = try ModelContainer.makeTestContainer()
+        let service = await makeService(container: container)
+        let provider = RecordingSummarizationProvider()
+        let prompt = SummarizationPrompt(name: "L65", promptText: "Summarize: {{DOCUMENT}}", isStandard: false)
+        let outcome = await service.processBackgroundBatch(
+            scope: .workingCorpus(documentKeys: ["vol1/d1", "vol1/d3", "vol9/d2"]),
+            snapshot: SummarizationPromptSnapshot(from: prompt), promptId: prompt.id, provider: provider,
+            downloadedVolumeURLs: ["vol1": url], manifestEntries: [], activeProjectId: nil,
+            maxDocuments: 10, perDocumentDelay: .zero)
+        #expect(outcome.processed == 2, "d2 of vol1 is not in the corpus, and vol9 is not on the device")
+        #expect(outcome.scopeComplete)
+        #expect(Set(await provider.documents) == ["vol1/d1", "vol1/d3"])
+    }
+
     // MARK: - SkipExistingTest
 
     @Test("SkipExistingTest: shouldSkip returns true when summary exists for document + prompt")
@@ -326,6 +368,24 @@ private actor RetryTestProvider: SummarizationProvider {
 
 private enum RetryTestError: Error {
     case simulatedFailure
+}
+
+// MARK: - RecordingSummarizationProvider
+
+/// A provider that summarizes every document it is sent, and records which (L65).
+private actor RecordingSummarizationProvider: SummarizationProvider {
+    var isAvailable: Bool = true
+    var contextWindowTokenLimit: Int = 3_072
+    /// The `"volumeId/documentId"` key of each document sent, in order.
+    private(set) var documents: [String] = []
+
+    func summarize(
+        request: SummarizationRequest,
+        prompt: SummarizationPromptSnapshot
+    ) async throws -> SummarizationResult {
+        documents.append("\(request.volumeId)/\(request.documentId)")
+        return SummarizationResult(text: "A summary.", responseFormat: .general, wasChunked: false)
+    }
 }
 
 // MARK: - MockSummarizationProvider (re-exported for this test file)
