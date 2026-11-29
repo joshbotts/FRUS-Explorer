@@ -123,6 +123,8 @@ import Observation
 ///   2.18 — 2026-11-27: #2033 (L62) — `applyDateRange(_:)` and `dateRangeDays`, the filter's read of a hand-off's days
 ///          and its write of the pickers' days, which the Mac's Search window shares; the two conversions forward to
 ///          the kit's `DateRange.day(of:in:)` and `firstMoment(ofDay:in:)`, which the word cloud converts through too
+///   2.19 — 2026-11-29: L73 — `dateRangeRevision`, which the three that set the filter's days from code raise where a
+///          day moves, and Filters' two date pickers are keyed by, so the Mac's popover draws the days the filter holds
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -183,6 +185,13 @@ final class SearchViewModel {
     var facetYearKeys: [String]? = nil
     var dateRangeStart: Date = Calendar.current.date(byAdding: .year, value: -80, to: .now) ?? .distantPast
     var dateRangeEnd: Date = .now
+    /// How many times code, not the reader, has moved the date filter's days: a hand-off's or a recalled search's
+    /// (``applyDateRange(_:)``), a facet's year (``applyFacetNarrowing(_:)``) and a project's defaults
+    /// (``applyProjectDefaults(_:)``). Filters' two date pickers are keyed by it (`SearchFilterView`), so each is made
+    /// again with its day and its bound together: on the Mac a picker bounded by its partner's day drew the day
+    /// clamped to the partner's old one when code moved both at once, with the popover open (L73). A reader's edit
+    /// leaves it as it is.
+    private(set) var dateRangeRevision = 0
 
     /// The zone the date filter's two days are read and written in: the device's, which is the zone Filters' two date
     /// pickers show and set ``dateRangeStart`` and ``dateRangeEnd`` in (`SearchFilterView.dateRangeSection`).
@@ -1036,8 +1045,7 @@ final class SearchViewModel {
         if let start = project.defaultDateRangeStart,
            let end = project.defaultDateRangeEnd {
             dateRangeEnabled = true
-            dateRangeStart = start
-            dateRangeEnd = end
+            setDateRangeFromCode(start: start, end: end)
         }
         // Project.defaultSubjectTagIds is deliberately NOT applied: subject-tag
         // filtering is inert since Session 09 (see SearchParameters.subjectTagIds).
@@ -2464,8 +2472,7 @@ final class SearchViewModel {
             guard let start = Self.filterDate(ofDay: "\(year)-01-01", in: dateRangeTimeZone),
                   let end = Self.filterDate(ofDay: "\(year)-12-31", in: dateRangeTimeZone) else { return }
             dateRangeEnabled = true
-            dateRangeStart = start
-            dateRangeEnd = end
+            setDateRangeFromCode(start: start, end: end)
         case .volume(let volumeId):
             // Replace rather than add: the facet's count is for that volume alone, so
             // unioning would return more documents than the row promised.
@@ -2884,12 +2891,20 @@ final class SearchViewModel {
             return
         }
         dateRangeEnabled = true
-        if let earliest = range.earliest, let start = Self.filterDate(ofDay: earliest, in: dateRangeTimeZone) {
-            dateRangeStart = start
-        }
-        if let latest = range.latest, let end = Self.filterDate(ofDay: latest, in: dateRangeTimeZone) {
-            dateRangeEnd = end
-        }
+        let zone = dateRangeTimeZone
+        setDateRangeFromCode(start: range.earliest.flatMap { Self.filterDate(ofDay: $0, in: zone) },
+                             end: range.latest.flatMap { Self.filterDate(ofDay: $0, in: zone) })
+    }
+
+    /// Sets the date filter's days from code, a `nil` keeping a day, and raises ``dateRangeRevision`` where either
+    /// moved, so Filters' pickers are made again with the new days (L73).
+    private func setDateRangeFromCode(start: Date?, end: Date?) {
+        let newStart = start ?? dateRangeStart
+        let newEnd = end ?? dateRangeEnd
+        guard newStart != dateRangeStart || newEnd != dateRangeEnd else { return }
+        dateRangeStart = newStart
+        dateRangeEnd = newEnd
+        dateRangeRevision += 1
     }
 
     /// The date filter's two days, as its pickers show them, or `nil` while it is off: the days a search runs on

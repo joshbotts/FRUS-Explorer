@@ -626,6 +626,8 @@ struct FilterSheetDismissalTests {
 ///   1.0 — #2013 (L57): initial implementation
 ///   1.1 — #2033 (L62): three tests over the days whose midnight a change of clocks skips (`SkippedMidnightDay`): the
 ///          Mac's Filters' read, which failed in all 25 of its cases until L62, and iPhone and iPad's two, which held
+///   1.2 — L73: code's sets of the filter's days raise `dateRangeRevision`, which keys Filters' two date pickers, and a
+///          reader's edit does not
 @Suite("Search's date filter, in the zone its pickers are in (#2013)")
 @MainActor
 struct SearchDateFilterZoneTests {
@@ -808,6 +810,49 @@ struct SearchDateFilterZoneTests {
         }
         #expect(vm.searchParameters.dateRange == DateRange(earliest: "1861-01-01", latest: "1992-12-31"))
         #expect(dateChip(vm) == "1861-01-01 to 1992-12-31")
+    }
+
+    // MARK: Code's sets of the days make the pickers again (L73)
+
+    /// Filters' two pickers are keyed by `dateRangeRevision` (`SearchFilterView`): on the Mac a picker bounded by its
+    /// partner's day drew the day clamped to the partner's old one when code moved both at once with the popover open,
+    /// *10/31/1962* for a hand-off of November 1963 after one of October 1962.
+    @Test("Code's sets of the filter's days raise its revision where a day moves, and a reader's edit does not (L73)")
+    func codesSetsOfTheDaysRaiseTheRevision() throws {
+        let zone = try #require(TimeZone(identifier: "America/New_York"))
+        let (dir, vm) = try makeViewModel(in: zone)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let first = vm.dateRangeRevision
+        // A reader's edit, through the picker's binding.
+        vm.dateRangeStart = try Self.date(1962, 10, 5, in: zone)
+        #expect(vm.dateRangeRevision == first, "a reader's edit raised the revision")
+        // A hand-off's or a recalled search's days, which the Mac's Search window mirrors through this.
+        vm.applyDateRange(DateRange(earliest: "1963-11-01", latest: "1963-11-30"))
+        #expect(vm.dateRangeRevision == first + 1)
+        // The same days again move nothing, so the pickers are left as they are.
+        vm.applyDateRange(DateRange(earliest: "1963-11-01", latest: "1963-11-30"))
+        #expect(vm.dateRangeRevision == first + 1, "the same days raised the revision")
+        // The filter turned off sets no day.
+        vm.applyDateRange(nil)
+        #expect(vm.dateRangeRevision == first + 1)
+        // A facet's year.
+        vm.applyFacetNarrowing(.year("1948"))
+        #expect(vm.dateRangeRevision == first + 2)
+        // iPhone and iPad's read of a hand-off's parameters.
+        vm.applyParameters(SearchParameters(dateRange: DateRange(earliest: "1962-10-01", latest: "1962-10-31")))
+        #expect(vm.dateRangeRevision == first + 3)
+        #expect(Self.shownDay(vm.dateRangeStart, in: zone) == "1962-10-01")
+        #expect(Self.shownDay(vm.dateRangeEnd, in: zone) == "1962-10-31")
+        // A project's defaults. The container outlives the project: a test container dropped early is a silent crash.
+        let container = try ModelContainer.makeTestContainer()
+        try withExtendedLifetime(container) {
+            let project = Project(name: "Corpus",
+                                  defaultDateRangeStart: try Self.date(1861, 1, 1, in: zone),
+                                  defaultDateRangeEnd: try Self.date(1992, 12, 31, in: zone))
+            container.mainContext.insert(project)
+            vm.applyProjectDefaults(project)
+        }
+        #expect(vm.dateRangeRevision == first + 4)
     }
 
     // MARK: A day whose midnight a change of clocks skips (#2033, L62)
