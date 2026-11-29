@@ -209,7 +209,9 @@ public enum ParisPeaceRecords {
     /// The class of the Commission's decimal file that a `Paris Peace Conf.` number names, or `nil` (plan of record row
     /// L72, the owner's answer of 2026-11-29, "By class"): `Paris Peace Conf. 184.01102/146` → `184.01102`, `Paris Peace
     /// Conf. 184/17` → `184`, and a named file's, `Paris Peace Conf. 183.9 Brazil/2` → `183.9`, as the Department's
-    /// spaced names read (`711.0012 Anti-War` is `711.0012`).
+    /// spaced names read (`711.0012 Anti-War` is `711.0012`); and the Commission's personnel files, which name a person
+    /// after the class with no item (`Paris Peace Conf. 184.1 Polk, Frank L.`, `184.1–Helms, Birch`) → `184.1`, which
+    /// the parser takes since the owner's answer to L72's list of the residue's other shapes.
     ///
     /// The Commission filed under a decimal scheme of its own whose numbers are often the Department's: 46 of the 145
     /// classes the corpus's notes print are classes of the Department's file too (`861.00`, `840.48`). So the class is
@@ -228,9 +230,10 @@ public enum ParisPeaceRecords {
     }
 
     /// `Paris Peace Conf.`, a class (three digits, a letter or two, and its dotted subdivisions, a space allowed either
-    /// side of a dot), then the item's slash, after a parenthesis or none, or a named file's name before it.
+    /// side of a dot), then the item's slash, after a parenthesis or none, a named file's name before it, or a person's
+    /// surname and its comma after a space or a dash.
     private static let commissionClassRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"^Paris\s+Peace\s+Conf(?:erence|\.)?\s+(\d{3}[A-Za-z]{0,2}(?:\s?\.\s?[0-9A-Za-z]+)*)(?=\s*(?:\([^)]*\)\s*)?/|\s+[A-Z][a-z]+\b[^/]*/)"#,
+        pattern: #"^Paris\s+Peace\s+Conf(?:erence|\.)?,?\s*(\d{3}[A-Za-z]{0,2}(?:\s?\.\s?[0-9A-Za-z]+)*)(?=\s*(?:\([^)]*\)\s*)?/|\s+[A-Z][a-z]+\b[^/]*/|\s*[–—-]?\s*[A-Z][a-z'’]+,)"#,
         options: [])
 
     /// The series that answers an Archives Visit's target of the Commission's file (L72): ``series``, the General

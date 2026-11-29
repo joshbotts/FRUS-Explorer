@@ -617,6 +617,14 @@ public struct ArchiveCitation: Sendable {
 ///   1.25 — 2026-11-29 (L72, index version 77, the owner's answer "Per officer"): an officer's personnel
 ///          file of class 123 is the officer's key (`personnelFileKey(inCitation:)`), by code (`123 P 14` is
 ///          `123.P14`, `123.P 282` is `123.P282`) or by name (`123 Stuart, J. Leighton`)
+///   1.26 — 2026-11-29 (L72, index version 77, the owner's answer "Take L72's picks"): the residue's
+///          other shapes, each read as its usual spelling is (`respellingCitationNumber(_:volumeYear:)`,
+///          `respellingItemSeparator(_:)` and `respellingDecimalNumber(_:)`'s new respellings: a
+///          letter spaced or glued on, a comma, colon, space or slash for the dot, a dash for the
+///          item's slash, the dot dropped, a qualifier after a dash, an agency after a dotless
+///          class); a code glued to 123 and a private person's file by name; a labelled
+///          three-digit class from the volumes of 1912 (`decimalClassLocation(inCitation:volumeYear:)`);
+///          and the parser takes the Commission's personnel files and an officer's name in brackets
 public struct SourceNoteParser {
 
     public init() {}
@@ -1340,9 +1348,13 @@ public struct SourceNoteParser {
     /// central files) should be scanned, so box numbers or council-document ids in
     /// other repositories' citations can never masquerade as a class.
     ///
-    /// - Parameter text: The raw citation text (wrapper already stripped).
+    /// - Parameters:
+    ///   - text: The raw citation text (wrapper already stripped).
+    ///   - volumeYear: The year of the volume the note is printed in (`volumeYear(ofVolumeId:)`), by which a labelled
+    ///     three-digit class is read from the volumes of 1912 and a number's respellings are left alone before 1910
+    ///     (index version 77), or `nil`, which reads no labelled three-digit class and makes every respelling.
     /// - Returns: The canonical class location, or `nil` when no segment is a class leaf.
-    public static func decimalClassLocation(inCitation text: String) -> String? {
+    public static func decimalClassLocation(inCitation text: String, volumeYear: Int? = nil) -> String? {
         // An officer's personnel file, read before the sentence split cuts `J. Leighton` after its initial and the comma
         // split cuts the surname from the given names (index version 77).
         if let key = personnelFileKey(inCitation: text) { return key }
@@ -1350,11 +1362,15 @@ public struct SourceNoteParser {
         // regex ends a sentence at a period followed by whitespace and a capital, so
         // `501. BC Indonesia/1–2045` is cut to the citation sentence `"501. "` and the class
         // is gone before any rule here runs. Collapsing first is why this is not simply a
-        // segment-level fix — 891 documents.
-        let citation = citationSentence(of: collapsingClassPunctuation(writingLeadingFileLabel(text)))
+        // segment-level fix — 891 documents. The number's own respellings come first too
+        // (index version 77): a comma for the class's dot is cut by the comma split, and a full
+        // stop after "Central Files" by the sentence split.
+        let citation = citationSentence(of: collapsingClassPunctuation(
+            respellingCitationNumber(writingLeadingFileLabel(text), volumeYear: volumeYear)))
         for segment in citation.components(separatedBy: ",") {
             // A slash between a lead and its number is a space (index version 70): `POL /27 ARAB–ISR`.
-            var candidate = joiningLeadSlash(segment)
+            // And an item separated by something other than its slash is given one (index version 77).
+            var candidate = respellingItemSeparator(joiningLeadSlash(segment))
             let filesAnItem = candidate.contains("/")
             if let slash = candidate.firstIndex(of: "/") {
                 candidate = String(candidate[..<slash])
@@ -1368,6 +1384,9 @@ public struct SourceNoteParser {
             // of a filing sequence. The dot requirement used to carry this distinction on its
             // own; now that dotless classes are admitted, the label has to.
             let wasLabelled = stripped != candidate
+            // A class with a full stop and no subdivision before its item's slash, `File No. 731./52.` (index version
+            // 77): the full stop says it is a class, labelled or not.
+            if filesAnItem, let key = dotWithNoSubdivisionClass(stripped) { return key }
             candidate = respellingDecimalNumber(collapsingClassPunctuation(stripped))
             if let key = decimalClassKey(candidate, readingNamedElements: true) { return key }
             if let tail = candidate.range(of: ". "),
@@ -1379,7 +1398,8 @@ public struct SourceNoteParser {
             // (2,837 documents). The `/` cut leaves "740.0011 European War 1939", which the
             // whole-candidate gate rejects, and there is no ". " to cut at.
             if let key = leadingClassKey(candidate) { return key }
-            if !wasLabelled, let key = bareClassCandidate(candidate) { return key }
+            if !wasLabelled || readsLabelledBareClass(candidate, volumeYear: volumeYear),
+               let key = bareClassCandidate(candidate) { return key }
             if !wasLabelled, filesAnItem, let key = namedFileClassKey(candidate) { return key }
         }
         return nil
@@ -1412,6 +1432,110 @@ public struct SourceNoteParser {
     private static let namedFileRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"^(\d{3}[A-Z]?)\s+([A-Z][a-z]+)\b"#, options: [])
 
+    /// Whether a labelled three-digit number is read as its class (index version 77, the owner's answer of 2026-11-29,
+    /// "Take L72's picks", E): from the volumes of 1912, `File No. 195/82` in `frus1917Supp02v01`. Before, the same shape
+    /// is a Numerical File case (`File No. 774/42.`), which the label says, and FRUS 1911 still prints case numbers. A
+    /// number of class 9 is none (`944/93–95`, a misprint). The volume's year is the caller's: the class reader cannot
+    /// see it, and `nil` reads no labelled number, as before.
+    static func readsLabelledBareClass(_ candidate: String, volumeYear: Int?) -> Bool {
+        guard let volumeYear, volumeYear >= 1912 else { return false }
+        return candidate.trimmingCharacters(in: .whitespaces).first.map { $0 != "9" } ?? false
+    }
+
+    /// The three digits of a class printed with a full stop and no subdivision (`731.`), or `nil` (index version 77).
+    static func dotWithNoSubdivisionClass(_ candidate: String) -> String? {
+        let trimmed = candidate.trimmingCharacters(in: .whitespaces)
+        guard trimmed.count == 4, trimmed.hasSuffix("."), trimmed.dropLast().allSatisfy(\.isNumber) else { return nil }
+        return String(trimmed.dropLast())
+    }
+
+    /// The year a volume's id opens with (`frus1917Supp02v01` → 1917), or `nil`: the era
+    /// `decimalClassLocation(inCitation:volumeYear:)` and `CollectionKeying.numericalFileCase(ofFileNumber:volumeYear:)`
+    /// read a number in.
+    public static func volumeYear(ofVolumeId volumeId: String) -> Int? {
+        guard volumeId.hasPrefix("frus") else { return nil }
+        let digits = volumeId.dropFirst(4).prefix(4)
+        guard digits.count == 4, digits.allSatisfy(\.isNumber) else { return nil }
+        return Int(digits)
+    }
+
+    // MARK: - A number's own respellings (index version 77)
+
+    /// The lead a file number follows at the head of a note: the central files' wording, a *File No.* label, or none.
+    private static let numberLead =
+        #"(?:Source:\s*)?(?:Department of State[.,]?\s*)?(?:Central (?:Decimal )?Files?[.,:]?\s*)?(?:File[d]?\s*[.,]?\s*(?:Nos?[.,t]?\s*[.,]?\s*){0,2})?"#
+
+    /// `text` with the respellings that must come before the citation is cut into sentences and segments (index
+    /// version 77, the owner's answer of 2026-11-29, "Take L72's picks"), each read as its usual spelling is:
+    /// - a full stop, or no comma, after "Central Files" before a class (`Central Files. 611.93/5–1156.`, `Central
+    ///   Files 840.1901/3–757.`), at which the sentence split ended the citation, given its comma;
+    /// - a comma or a colon for the class's dot (`File No. 822,032.`, `731:51/32.`, `412, 11/39.`), at which the comma
+    ///   split cut the class;
+    /// - a slash for the class's dot before its item's slash (`File No. 763/72112/2556`);
+    /// - the dot dropped, in a number no Numerical File case reaches, 26,000 or more (`File No. 86100/2262` is
+    ///   `861.00`, `812512/318` is `812.512`), or of four digits before a dated item (`7405/10–351` is `740.5`): the
+    ///   Numerical File's cases run to about 26,000, and a dated item is the decimal file's from 1945.
+    ///
+    /// None is made in a volume before 1910, where a number is the Numerical File's or the volume's own
+    /// (`frus1864p1`'s `57013/1.`); a caller that cannot say the year makes them all.
+    static func respellingCitationNumber(_ text: String, volumeYear: Int?) -> String {
+        if let volumeYear, volumeYear < 1910 { return text }
+        var s = text
+        for (regex, template) in citationRespellings {
+            guard let regex else { continue }
+            s = regex.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: template)
+        }
+        if let regex = droppedDotRegex,
+           let match = regex.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)),
+           let lead = Range(match.range(at: 1), in: s), let head = Range(match.range(at: 2), in: s),
+           let tail = Range(match.range(at: 3), in: s), let after = Range(match.range(at: 4), in: s) {
+            let number = Int(String(s[head]) + String(s[tail])) ?? 0
+            let datedItem = s[after].range(of: #"^/\d{1,2}[–-]\d{3,4}"#, options: .regularExpression) != nil
+            if number >= 26_000 || (s[tail].count == 1 && datedItem) {
+                s = String(s[..<lead.upperBound]) + String(s[head]) + "." + String(s[tail]) + String(s[after])
+            }
+        }
+        return s
+    }
+
+    /// `respellingCitationNumber(_:volumeYear:)`'s respellings by template, in order.
+    private static let citationRespellings: [(NSRegularExpression?, String)] = [
+        (try? NSRegularExpression(pattern: #"(Central Files?)\.?\s+(?=\d{3}[A-Za-z]?(?:\.\d|/))"#), "$1, "),
+        (try? NSRegularExpression(pattern: "^(" + numberLead + #")(\d{3}[A-Z]?)\s?[,:]\s?\.?(?=\d{2})"#), "$1$2."),
+        (try? NSRegularExpression(pattern: "^(" + numberLead + #")(\d{3})/(\d{2,})(?=/)"#), "$1$2.$3"),
+    ]
+
+    /// A number of four to six digits before its item's slash at the head of a note: the lead, the class's three
+    /// digits, the rest, and what follows.
+    private static let droppedDotRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "^(" + numberLead + #")(\d{3})(\d{1,3})(/.*)$"#, options: [])
+
+    /// `segment`, a comma segment of a citation, with its item given its slash where the print separated it otherwise,
+    /// before the item is cut (index version 77): a dash for the slash (`838.00–1374`, `893.331–1/19`), a full stop for
+    /// it before a dated item (`674.84A.1–2257`), the item in brackets (`103.9169[/2–645]`); and a file a note was filed
+    /// with (`F.W. 824.6363/10–2846`), read as its number.
+    static func respellingItemSeparator(_ segment: String) -> String {
+        var s = segment
+        for (regex, template) in itemRespellings {
+            guard let regex else { continue }
+            s = regex.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: template)
+        }
+        return s
+    }
+
+    /// The *File No.* label a segment may still carry, which the item's respellings read past.
+    private static let segmentLabel = #"\s*(?:File[d]?\s*[.,]?\s*(?:Nos?[.,t]?\s*[.,]?\s*){0,2})?"#
+
+    /// `respellingItemSeparator(_:)`'s respellings by template, in order.
+    private static let itemRespellings: [(NSRegularExpression?, String)] = [
+        (try? NSRegularExpression(pattern: #"^\s*F\.?\s?W\.?\s*(?=\d{3})"#), ""),
+        (try? NSRegularExpression(pattern: "^(" + segmentLabel + #"\d{3}[A-Z]?\.[0-9A-Za-z]+)\s*\[\s*/"#), "$1/"),
+        (try? NSRegularExpression(
+            pattern: "^(" + segmentLabel + #"\d{3}[A-Z]?\.[0-9A-Za-z]+?)\.(\d{1,2}[–-]\d{3,4})(?=[.\s]|$)"#), "$1/$2"),
+        (try? NSRegularExpression(
+            pattern: "^(" + segmentLabel + #"\d{3}[A-Z]?\.[0-9A-Za-z]+)[–-](?=\d+(?:/|\.?\s*$))"#), "$1/"),
+    ]
+
     /// The key of an officer's personnel file of class 123, or `nil` (index version 77, the owner's answer of
     /// 2026-11-29, "Per officer"): one key per officer, as the 38 notes that print a dotted code store theirs
     /// (`123.G35`).
@@ -1428,21 +1552,28 @@ public struct SourceNoteParser {
     /// comma split parts the surname from the given names. Only where the note opens with the file's number, after the
     /// central files' lead or a *File No.* label. Two officers of one surname stay apart (`123 Service, John S.`, `123
     /// Service, Richard M.`); an officer whose name is printed two ways is two keys, the cost the owner took (19 of the
-    /// 106 surnames of a full index at version 76). A code glued to the class (`123W85`) and a name with no comma before
-    /// its given names (`123– Bonsal Philip W.`) are not read.
+    /// 106 surnames of a full index at version 76). A name with no comma before its given names (`123– Bonsal Philip W.`)
+    /// is not read.
+    ///
+    /// Since the owner's answer to L72's list of the residue's other shapes ("Take L72's picks"): a code glued to the
+    /// class (`123W85/171` → `123.W85`), a name in the editors' brackets (`123 [Ward, Angus I.]`), and a private person's
+    /// file by name under the three classes the notes file people under, `130`, `032` and `128` (`130 Petrides, Basil`,
+    /// `032–Kalonji, Isaac/3–557`), which have no officer's code.
     ///
     /// - Parameter text: The raw citation text.
-    /// - Returns: The officer's key, or `nil` where the note does not open with an officer's file.
+    /// - Returns: The officer's or the person's key, or `nil` where the note does not open with such a file.
     static func personnelFileKey(inCitation text: String) -> String? {
         let s = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         guard let lead = personnelLeadRegex?.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)),
-              let leadRange = Range(lead.range, in: s) else { return nil }
+              let leadRange = Range(lead.range, in: s), let classRange = Range(lead.range(at: 1), in: s) else { return nil }
+        let cls = String(s[classRange])
         let rest = String(s[leadRange.upperBound...])
-        if let code = personnelCodeRegex?.firstMatch(in: rest, range: NSRange(rest.startIndex..., in: rest)),
+        if cls == "123",
+           let code = personnelCodeRegex?.firstMatch(in: rest, range: NSRange(rest.startIndex..., in: rest)),
            let letters = Range(code.range(at: 1), in: rest), let digits = Range(code.range(at: 2), in: rest) {
             return "123.\(rest[letters])\(rest[digits])"
         }
-        return personnelName(in: rest).map { "123 \($0)" }
+        return personnelName(in: rest).map { "\(cls) \($0)" }
     }
 
     /// An officer's name as the personnel key holds it, from what follows `123` (`personnelFileKey(inCitation:)`): the
@@ -1450,6 +1581,10 @@ public struct SourceNoteParser {
     /// begins the note's next sentence (`Secret`, `Drafted`), or after a name the sentence ends on (`George.`).
     static func personnelName(in rest: String) -> String? {
         var body = rest
+        // A name the editors supplied in brackets is the name (`123 [Gauss, Clarence E.]`).
+        if body.trimmingCharacters(in: .whitespaces).hasPrefix("["), let close = body.firstIndex(of: "]") {
+            body = String(body[..<close]).replacingOccurrences(of: "[", with: "")
+        }
         if let end = body.firstIndex(where: { "/:;".contains($0) }) { body = String(body[..<end]) }
         guard let match = personnelSurnameRegex?.firstMatch(in: body, range: NSRange(body.startIndex..., in: body)),
               let surname = Range(match.range(at: 1), in: body),
@@ -1481,16 +1616,17 @@ public struct SourceNoteParser {
         return "\(body[surname]), " + given.joined(separator: " ")
     }
 
-    /// The lead an officer's file number follows, through its class: the central files' wording, a *File No.* label,
-    /// or none, then `123` and a space, a full stop or a dash.
+    /// The lead an officer's or a person's file number follows, through its class: the central files' wording, a *File
+    /// No.* label, or none, then one of the classes the notes file people under, and a space, a full stop, a dash, a
+    /// bracket or a code's capital.
     private static let personnelLeadRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"^(?:Source:\s*)?(?:Department of State[.,]?\s*)?(?:Central (?:Decimal )?Files?[.,:]?\s*)?(?:File[d]?\s*[.,]?\s*(?:Nos?[.,t]?\s*[.,]?\s*){0,2})?123(?=[\s.–-])"#,
+        pattern: #"^(?:Source:\s*)?(?:Department of State[.,]?\s*)?(?:Central (?:Decimal )?Files?[.,:]?\s*)?(?:File[d]?\s*[.,]?\s*(?:Nos?[.,t]?\s*[.,]?\s*){0,2})?(123|130|032|128)(?=[\s.–\[-]|[A-Z])"#,
         options: [])
 
-    /// An officer's code after `123`: a space or a full stop, a capital and up to two letters, its number, and the
-    /// item's slash, a colon or the end.
+    /// An officer's code after `123`: a space, a full stop or nothing, a capital and up to two letters, its number, and
+    /// the item's slash, a colon or the end.
     private static let personnelCodeRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"^(?:\s+|\.\s*)([A-Z][A-Za-z]{0,2})\s?(\d+)\s*(?=[/½:]|$)"#, options: [])
+        pattern: #"^(?:\s+|\.\s*)?([A-Z][A-Za-z]{0,2})\s?(\d+)\s*(?=[/½:]|$)"#, options: [])
 
     /// An officer's surname after `123`, and the comma that ends it: a dash allowed before it, and a second word.
     private static let personnelSurnameRegex: NSRegularExpression? = try? NSRegularExpression(
@@ -1622,16 +1758,58 @@ public struct SourceNoteParser {
             guard let regex else { continue }
             s = regex.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: template)
         }
+        // Capitals after a dash, kept with the class as the spaced `740.00119 PW` is, their full stops dropped
+        // (`740.00111A.R.–N.C.` is `740.00111A.R-NC`); and an agency's capitals after a dotless class, joined to it as
+        // the dotted `103. XMB` is (`103– XMB`, `357 AC`, `138 U.S.S.R.`, `501 BB Palestine`). Index version 77.
+        for (regex, joiner) in [(dashedCapitalsRegex, "-"), (agencyRegex, ".")] {
+            guard let regex,
+                  let match = regex.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)),
+                  let head = Range(match.range(at: 1), in: s), let tail = Range(match.range(at: 2), in: s) else { continue }
+            s = String(s[head]) + joiner + String(s[tail].filter { $0 != "." })
+        }
         return s
     }
 
-    /// `respellingDecimalNumber(_:)`'s three respellings, in order, each with its template: a class spaced after
-    /// its dot before a digit, a qualifier glued to the class, a class joined to a hyphenated word.
+    /// A dotted class, a dash, and up to six capitals with or without full stops, which end the candidate.
+    private static let dashedCapitalsRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^(\d{3}[A-Z]?\.[0-9A-Za-z.]*[0-9A-Za-z])\.?\s*[–—-]\s*((?:[A-Z]\.?){1,6})$"#, options: [])
+
+    /// A dotless class, a dash or none, and an agency's capitals, two to five or two to six with full stops, with a
+    /// bracketed second set or a name after them.
+    private static let agencyRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^(\d{3})\s*[–-]?\s*((?:[A-Z]\.){2,6}|[A-Z]{2,5})\s*(?:\([A-Z]{2,4}\))?(?:\s+[A-Z][a-z].*)?$"#,
+        options: [])
+
+    /// `respellingDecimalNumber(_:)`'s respellings, in order, each with its template: a class spaced after its dot
+    /// before a digit, a qualifier glued to the class, a class joined to a hyphenated word; and since L72's picks (the
+    /// owner's answer of 2026-11-29), a country letter spaced from its class (`851 G.00`, `756. D.00`), a subdivision
+    /// letter spaced from it (`550 E 1`, `500 A.14`, `500. A 4e`), a country letter glued on with its subdivision
+    /// undotted (`762A00`, `860C 00`, `860H .01`), a subdivision letter glued to the class (`500A14`, `560AL`,
+    /// `123W85`), a lowercase letter glued on (`344d62`), a space for the dot (`763 72112`), a dash left before the
+    /// item's slash (`892.01–/53`), a word after a dash (`812.52–Agrarian Commission`, `501.BC–Indonesia`), and an
+    /// ampersand between a class's letters (`767.68119T&M`).
     private static let respellings: [(NSRegularExpression?, String)] = [
         (try? NSRegularExpression(pattern: #"^(\d{2,3}[A-Za-z]{0,2})\.\s+(?=\d)"#), "$1."),
         (try? NSRegularExpression(pattern: #"^(\d{2,3}[A-Za-z]{0,2}(?:\.[0-9A-Za-z]+)+)\("#), "$1 ("),
-        (try? NSRegularExpression(pattern: #"^(\d{2,3}[A-Za-z]{0,2}(?:\.[0-9A-Za-z]*\d)+)(?=[A-Z][a-z]+-[A-Za-z])"#),
+        (try? NSRegularExpression(pattern: #"^(\d{2,3}[A-Za-z]{0,2}(?:\.[0-9A-Za-z]*\d)+)(?=[A-Z][a-z]+[-–][A-Za-z])"#),
          "$1 "),
+        // A letter and the class (index version 77).
+        (try? NSRegularExpression(pattern: #"^([6-8]\d{2})\s+([A-Z])\s?\.(?=\d)"#), "$1$2."),
+        (try? NSRegularExpression(pattern: #"^([6-8]\d{2})\.\s+([A-Z])\.(?=\d)"#), "$1$2."),
+        (try? NSRegularExpression(pattern: #"^([0-57]\d{2})\s+([A-Z])\s?(?=\d)"#), "$1.$2"),
+        (try? NSRegularExpression(pattern: #"^([0-5]\d{2})\s+([A-Z])\.(?=\d)"#), "$1.$2"),
+        (try? NSRegularExpression(pattern: #"^(\d{3})\.\s+([A-Z])\s*(?=\d)"#), "$1.$2"),
+        (try? NSRegularExpression(pattern: #"^([6-8]\d{2}[A-Z])(\d{2,})$"#), "$1.$2"),
+        (try? NSRegularExpression(pattern: #"^([6-8]\d{2}[A-Z])\s+\.?(?=\d)"#), "$1."),
+        (try? NSRegularExpression(pattern: #"^([0-5]\d{2})(?=[A-Z](?:\d|[A-Z]))"#), "$1."),
+        (try? NSRegularExpression(pattern: #"^([1-46-8]\d{2}[a-z])(?=\d)"#), "$1."),
+        // A space for the dot, a dash left before the item, a word after a dash, an ampersand.
+        (try? NSRegularExpression(pattern: #"^(\d{3})\s+(\d{2,})$"#), "$1.$2"),
+        (try? NSRegularExpression(pattern: #"^(\d{3}[A-Z]?\.[0-9A-Za-z]+)[–-]$"#), "$1"),
+        (try? NSRegularExpression(
+            pattern: #"^(\d{2,3}[A-Za-z]{0,2}(?:\.[0-9A-Za-z]*\d)+[A-Z]{0,2})\s*[–—-]\s*(?=[A-Z][a-z])"#), "$1 "),
+        (try? NSRegularExpression(pattern: #"^(501\.B[A-D])\s*[–—-]\s*(?=[A-Z][a-z])"#), "$1 "),
+        (try? NSRegularExpression(pattern: #"^(\d{3}\.\d+[A-Z])&(?=[A-Z])"#), "$1"),
     ]
 
     /// The class when a candidate **begins** with one and continues into prose.
@@ -2285,8 +2463,10 @@ public struct SourceNoteParser {
     /// These are RG 256 (American Commission to Negotiate Peace), not RG 59.
     /// The prefix is canonicalized to `Paris Peace Conf.` so location keys group
     /// across the spelling variants.
+    /// `Paris Peace Conf.` and the space after it, or none, or a comma (index version 77: `Paris Peace Conf.184.01102/146`,
+    /// `Paris Peace Conf, 861.77/12`).
     private static let parisPeaceRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"^Paris\s+Peace\s+Conf(?:erence|\.)?\s+"#,
+        pattern: #"^Paris\s+Peace\s+Conf(?:erence|\.)?,?\s*(?=\d)"#,
         options: .caseInsensitive
     )
 
@@ -2296,8 +2476,10 @@ public struct SourceNoteParser {
         guard let prefixMatch = prefixRegex.firstMatch(in: text, range: nsRange),
               let prefixRange = Range(prefixMatch.range, in: text) else { return nil }
         let remainder = String(text[prefixRange.upperBound...])
-        // The remainder must itself be a decimal citation (strict, then infix form).
+        // The remainder must itself be a decimal citation (strict, then infix form), or since index version 77 a class
+        // with no item, the Commission's personnel files among them (`184.1 Polk, Frank L.`, `184.1–Helms, Birch`).
         let decimal: ParsedSourceNote? = tryDecimalFile(remainder) ?? tryDecimalInfixFile(remainder)
+            ?? tryDecimalNoItem(remainder)
         guard case .centralFiles(_, let fileId?) = decimal else { return nil }
         return .centralFiles(recordGroup: "RG-256", fileIdentifier: "Paris Peace Conf. \(fileId)")
     }
@@ -2324,8 +2506,10 @@ public struct SourceNoteParser {
     /// `class surname, given names` with an optional `: Telegram` suffix
     /// (`123 Ward, Angus I.: Telegram`, `130 Howe, Audrey Marie`). Anchored to the
     /// full note so prose can never match.
+    /// Since index version 77 a name in the editors' brackets (`123 [Gauss, Clarence E.]: Telegram`) and a document's
+    /// kind in more words (`: Circular telegram`).
     private static let personnelFileRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"^(\d{3}\s+[A-Z][^,/:;]{1,30},[^/:;]{1,40}?)[.\s]*(?::\s*Telegram)?[.\s]*$"#,
+        pattern: #"^(\d{3}\s+\[?[A-Z][^,/:;\]]{1,30},[^/:;\]]{1,40}?\]?)[.\s]*(?::\s*[A-Z][a-z]+(?:\s[a-z]+)?)?[.\s]*$"#,
         options: []
     )
 
