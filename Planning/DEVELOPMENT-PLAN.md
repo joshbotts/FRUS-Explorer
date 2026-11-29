@@ -6543,6 +6543,50 @@ L71's session, after its walk of the Mac check copy found Chronology's From fiel
 
 **The rest:** the manuals unchanged; 30 EditableContent ranges re-pointed, with the Amendment Log's bullet; the plan's L73 row, brief and record, decisions 325 and 326, L71's walk line, L73 in R8b's line and R11's; and, at the orchestrator's word, decision 327 (the second triage of §5, six findings filed as #2104 to #2109) and decision 328 (the eighteen kept choices of L65, L69, L66, L68 and L70, out of §4). Nothing stored: no CloudKit change, no index version, no package code.
 
+## Session 2026-11-29 — L74, a source note the volume calls after a document's heading, or inside an opener, prints at *Selected passages* as it does at Full depth; and a passage begun inside the heading or a kept mark no longer traps the cut
+
+L70's session, reopened by the orchestrator session ("Development session orchestration") on its "L74: go", built row L74 of the plan of record from 2026-11-25. The row is the owner's answer of 2026-11-29, "Short row before R8b (Recommended)" (decision 329), to L70's finding (§5, *Found by L70*). From `v2` at `5a38ae40` (L71's merge, #2103), on `claude/l74-source-note-calls`. No issue: the plan tracks the row. Commits: `e6fc7fb5` (shown first), `5f83d271` (the cut), `ac4ef8f3` (the docs), `f07dfd0a` (a document with no heading), `a773482b` (the trap's fix), and this entry's (the plan's record).
+
+**Measured first.** Where every source note of every catalogue document stands (corpus `216cdb764`, each document's own text):
+- before the heading at the top level, 188,957 documents, and inside the heading, 74,674: the two places the cut printed;
+- after the heading at the top level, 1,412 documents (1,417 notes: 716 right after the heading, 528 after an opener, 145 after a dateline, 14 after a paragraph, 7 after a page break, 4 after another note, 3 after a closer);
+- inside an opener, 26 documents;
+- in a document with no heading, 6;
+- inside the text: an attachment's, 1,741 documents, or a paragraph's, a list's, a table's, a quotation's, a closer's or a postscript's, 89.
+
+The cut printed the third, fourth and fifth groups, the document's own source notes, nowhere.
+
+**Shown first** (`e6fc7fb5`; decision 183). `CollectionSourceNoteCallGapTests` takes three documents, each as a web page at Full depth and at *Selected passages*, with *Source note* off and on. They are shaped as:
+- `frus1861` d5, *[Extract.]* right after the heading;
+- `frus1945-50Intel` d171, after a top-level dateline (1996);
+- `frus1948v01p2` d2, inside an opener before the heading (1976).
+
+Run on `v2`'s code from a detached worktree, 3 of 3 failed. With *Source note* off, each printed its note at Full depth and nowhere at *Selected passages*. With it on, the two after the heading printed the *Source:* line from the index's stored note. The one inside an opener, which the index does not store, printed nothing.
+
+**The cut** (`5f83d271`, `f07dfd0a`). `sourceCalls(besideHeadingAt:dateline:in:)` finds two kinds of call: those at the heading's level after the heading, and those inside an opener, but not the dateline's. The cut prints them with the head and skips them in the passages, so each prints once. One before the heading prints among the calls before it; in a document with no heading, every call at the top level prints first; the others print right after the heading. The head keeps the heading, then the dateline, as L46 printed it (decision 280). The row's choice (decision 330, provisional until the owner keeps or refuses it): a source note inside the text stays with its text.
+
+**A trap, found by the count** (`a773482b`; decision 183). The count's first run stopped at `frus1865p4` with *Range requires lowerBound <= upperBound*. The trap was in `subtracting(_:from:)`, which takes the head's ranges and the kept marks' from each passage. A passage begun inside one of them left the part before it with its lower bound past its upper. That is L46's path for a passage begun inside the heading, and L70's for one begun or ended inside a kept mark. Each part is now clamped to the range it is taken from. Three tests in `CollectionCutBoundsTests` cover it. The orchestrator kept the fix in L74 and has R8b wait for it (decision 329).
+
+**The count after**, measured apart from the rule (a throwaway test, never committed, over 302 of the catalogue's 553 volumes: the 277 with a source note anywhere but the two places the cut printed, and 25 others as a control), on the merged head `80280c28` under the landing flag. The cut's one passage was the last twelve units of the text. Of 152,249 documents, 116,925 have a source note, and the cut holds all of them for 115,112. The 2,879 notes it does not hold, in 1,813 documents of 193 volumes, all stand inside the text: an attachment's, 2,656; a paragraph's, 166; a list's, 47; a table's, a quotation's, 4 each; a postscript's, 2. None is lost at the heading's level, inside an opener or in the head, and the control lost none. The 302 hold every document the defect lived in, read over all 553 apart from the count: L70's 1,107, and L74's 1,444 (1,412 after the heading, 26 inside an opener, 6 with no heading). A second throwaway over those 1,444 alone found each in the parse with its source note, and the cut keeps every note the head prints. 20 of them lose only notes inside the text, 22 in all.
+
+**Checked**:
+- **Dev runs, through the side-row loop.** The kit's on `f07dfd0a` and again on `a773482b`: no warning; 225, then 228 tests in 41 and 42 suites, none failed. The app's on `f07dfd0a`: build-for-testing with the two known residues, and 19 suites by `-only-testing`, 189 tests, all passed.
+- **The landing set** on `e74788a6` (tree `75d75f0e`, `v2` at `5a38ae40` with L73's head `074ecc1c`, #2110), one `Scripts/heavy.sh` call under the landing flag, 16:02:45 to 16:22:24 UTC:
+  - the kit's build, with no warning;
+  - `swift test`: 39 runs, 5,629 tests in 670 suites, none failed;
+  - build-for-testing, the residues alone;
+  - the unit target: 8,915 tests in 1,116 suites, 8,897 passed, 17 skipped, the one test with its six known issues, none failed (821 s);
+  - the Mac build, the residues alone;
+  - hygiene, six checks.
+- **After it:** #2110 merged as `1761d5ef`, whose tree is the one tested, and `v2` was taken in at the head.
+
+**The rest**:
+- both manuals' *Selected passages* sentence;
+- EditableContent's section head, the sign's range re-pointed (56 to 58), and the Amendment Log;
+- the plan: L74's row in both tables, its brief and record, decisions 329 (the owner's) and 330 (the row's, provisional), §4's line, R8b's line in decision 305, and §5's *Found by L70* marked taken.
+
+No pin moved. FRUS Explorer Light gets a hand-over in the session notes; no API changed.
+
 ## Session 2026-11-29 — L72, index version 77 in 1.1: a decimal number's class read in five more forms (#2079), and page links that opened nothing open what holds their page, or the volume's page in Browse (#2075)
 
 The orchestrator session ("Development session orchestration") started this one for row L72, on `claude/l72-index-v77-fffaa4` from `v2` at `8fd6faf5` (L46's merge, #2069), on the owner's answer of 2026-11-29: "2", a version 77 row before R8b, with the fallback included for pages a volume doesn't print, which amends the rule that 1.1 carries version 76 alone. Commits: `65f99f71` (the tests, first), `f3bd0b81` (the code), `08d616c6` (the bundled files), `2fd0dc10` (no holder row for a page the page index names), `c20bb32e` and `c9b86b7a` (three tests that read a note 77 now reads, each brought to what 77 stores), then the records.
@@ -6558,4 +6602,3 @@ The orchestrator session ("Development session orchestration") started this one 
 **Checked**, through `Scripts/heavy.sh` at `2fd0dc10`: `swift build --target FRUSCoreKit`, no warning; `swift test`, 39 test runs, 5,555 tests in 655 suites, two failing on `frus1951-54Iran` d86, whose spaced class 77 reads (`SubjectNumericCitationTests`, `SourceProvenanceIndexGeneratorTests`; `c20bb32e`); the unit target on the iPhone 17 (iOS 27.0), 8,762 tests in 1,083 suites, one failing, `RealTEISubjectNumericTests`' usage-index counts, where `frus1961-63v25` d486 is now one decimal central file more than `collection-usage-index.json`, generated with 76's grammar, counts until R10 regenerates it (`c9b86b7a`), and the 6 known issues; the Mac build, the two known residues alone; `Scripts/check_repo_hygiene.py`, 6 of 6. At `c9b86b7a`, the changed suites by name: 88 package tests and 22 unit tests, all passing.
 
 **The rest**: both manuals' page-link passages; the Agentic Analysis Guide 1.58 (§4.4's class paragraph, §4.3's misprinted page and `page_break_holders`); `Planning/FRUSCoreKit-Runbook.md`'s L72 paragraph; both generators' runbook entries; EditableContent's two blocks, 12 ranges re-pointed, the README's row and the Amendment Log; the plan's L72 record and §5's *Found by L72*. FRUS Explorer Light: the shared code's changes (two public enums gain a case, `PageLink` gains one and its destinations are no longer optional; the symbol diff, 4 removed and 22 added in FRUSCoreKit, 1 added in CrossRefKit, every one the row's own), and the index pin moves to 77.
-

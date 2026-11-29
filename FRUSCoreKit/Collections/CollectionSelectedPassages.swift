@@ -45,6 +45,8 @@ import Foundation
 ///   1.0 — L46: initial implementation
 ///   1.1 — L70: the editors' marks of omission (``OmissionMarks``): the cut keeps beside the sign a mark the words it
 ///          leaves out held, and prints a mark left out with no words where the volume prints it
+///   1.2 — L74: the cut prints with the head a call to a source note after the heading or inside an opener, so the note
+///          prints as at Full depth
 public enum CollectionSelectedPassages {
 
     // MARK: The sign (answer 1)
@@ -535,7 +537,8 @@ public enum CollectionSelectedPassages {
     ///
     /// - **the head:** the nodes before the heading that print no text (the source note's call, which the volumes before
     ///   1955 put above the heading, and a page break), then the heading, then the dateline (answer 2), each whole and
-    ///   once, wherever a passage falls;
+    ///   once, wherever a passage falls; with them the calls to a source note after the heading or inside an opener
+    ///   (L74), so the note prints as at Full depth;
     /// - **the passages**, in the document's order, each the document's nodes cut to its range as the volume prints them:
     ///   a paragraph begun inside one prints from there, and a call to a note at its last word goes with it;
     /// - **the sign** where words are left out (answer 1): before the first passage, between two, after the last; under it,
@@ -561,7 +564,10 @@ public enum CollectionSelectedPassages {
         let dateline = datelineNode(in: nodes)
         let head = [heading, dateline].compactMap { $0 }
         let leading = heading.map { leadingNodes(before: $0.path, in: nodes) } ?? []
-        let skipped = Set(head.map(\.path) + leading.map { $0.path })
+        // The calls to a source note beside the head that it and the nodes before the heading do not print (L74), which
+        // print with the head, so that the plan prints the note as at Full depth.
+        let besideHead = sourceCalls(besideHeadingAt: heading?.path, dateline: dateline?.path, in: nodes)
+        let skipped = Set(head.map(\.path) + leading.map { $0.path } + besideHead.map { $0.path })
 
         let headRanges = head.map(\.range)
         // The editors' marks of omission outside the head (L70), which print where the volume prints them or beside the
@@ -640,12 +646,19 @@ public enum CollectionSelectedPassages {
             }
         }
 
-        // The head: what prints no text before the heading, then the heading and the dateline.
-        body += leading.map { $0.node }
+        // The head: what prints no text before the heading, then the heading and the dateline. A call to a source note
+        // beside the head (L74) prints in the document's order among those before the heading where it stands before it,
+        // or where the document has no heading, and else right after the heading, so the head keeps the heading, then the
+        // dateline, as L46 printed it.
+        func precedesHeading(_ path: [Int]) -> Bool { heading.map { path.lexicographicallyPrecedes($0.path) } ?? true }
+        let beforeHeading = besideHead.filter { precedesHeading($0.path) }
+        let afterHeading = besideHead.filter { !precedesHeading($0.path) }
+        body += (leading + beforeHeading).sorted { $0.path.lexicographicallyPrecedes($1.path) }.map { $0.node }
         for node in head {
             body.append(node.node)
             segments.append((node.range, position))
             position += node.range.count
+            if node.path == heading?.path { body += afterHeading.map { $0.node } }
         }
 
         // The passages, each with the sign before it where words are left out before it. The top level's lengths are read
@@ -765,6 +778,55 @@ public enum CollectionSelectedPassages {
                 .map { (path: [first, $0.offset], node: $0.element) }
         }
         return leading
+    }
+
+    /// The calls to a source note beside the head that neither the head nor the nodes before the heading print (L74; the
+    /// owner's answer of 2026-11-29): at the heading's level, the top level or the wrapping editorial note's, those after
+    /// the heading, on a line of their own right after it or after a dateline or an opener, as 1,415 documents at corpus
+    /// `216cdb764` call theirs; and those inside an opener, before the heading or after it (26 more). They print with the
+    /// head, so the cut calls the note and the plan prints it as at Full depth (§3.5). In a document with no heading, every
+    /// call at the top level (6 documents). A source note inside the text, an attachment's, a list's or a closer's, belongs
+    /// to what it stands in, and goes with it.
+    ///
+    /// - Parameters:
+    ///   - headingPath: The heading's path, or `nil` where the document has none.
+    ///   - datelinePath: The head's dateline's path: it prints whole, with any call inside it.
+    ///   - nodes: The document's top-level nodes.
+    /// - Returns: The calls, with their paths, in the document's order.
+    private static func sourceCalls(besideHeadingAt headingPath: [Int]?, dateline datelinePath: [Int]?,
+                                    in nodes: [FRUSRenderNode]) -> [(path: [Int], node: FRUSRenderNode)] {
+        // The heading's level: the top level, or that of the editorial note wrapping it.
+        var scope = nodes, prefix: [Int] = []
+        var headingIndex = -1
+        if let headingPath, let first = headingPath.first, let last = headingPath.last {
+            headingIndex = last
+            if headingPath.count == 2, case .editorialNoteBlock(let children) = nodes[first] {
+                scope = children
+                prefix = [first]
+            }
+        }
+        var calls: [(path: [Int], node: FRUSRenderNode)] = []
+        // Every call to a source note in an opener's nodes, but the dateline's.
+        func collect(_ node: FRUSRenderNode, at path: [Int]) {
+            guard path != datelinePath else { return }
+            if case .footnoteMarker(_, .source, _, _) = node {
+                calls.append((path, node))
+                return
+            }
+            for (index, child) in children(of: node).enumerated() { collect(child, at: path + [index]) }
+        }
+        for (index, node) in scope.enumerated() {
+            switch node {
+            case .footnoteMarker(_, .source, _, _) where index > headingIndex:
+                // One before the heading prints already, among the nodes that print no text.
+                calls.append((prefix + [index], node))
+            case .letterOpener:
+                collect(node, at: prefix + [index])
+            default:
+                break
+            }
+        }
+        return calls
     }
 
     /// The first dateline among an opener's or a closer's children, which begin at `start` of the flat text.
@@ -941,13 +1003,18 @@ public enum CollectionSelectedPassages {
         return String(decoding: units[max(0, from)..<min(units.count, to)], as: UTF16.self)
     }
 
-    /// `range` with each of `taken` removed: the parts left, in order.
+    /// `range` with each of `taken` removed: the parts left, in order. A range taken may reach past either end of a part, as
+    /// a passage begun inside the heading meets the head's range, or a stretch left out that begins inside an editors' mark
+    /// meets the mark's (L74): what is left of the part is clamped to it. Unclamped, as L46 built it, the part's side
+    /// before such a range had its lower bound past its upper one, and the range traps.
     static func subtracting(_ taken: [Range<Int>], from range: Range<Int>) -> [Range<Int>] {
         var parts = [range]
         for cut in taken where !cut.isEmpty {
             parts = parts.flatMap { part -> [Range<Int>] in
                 guard part.overlaps(cut) else { return [part] }
-                return [part.lowerBound..<cut.lowerBound, cut.upperBound..<part.upperBound].filter { !$0.isEmpty }
+                let before = part.lowerBound..<max(part.lowerBound, cut.lowerBound)
+                let after = min(part.upperBound, cut.upperBound)..<part.upperBound
+                return [before, after].filter { !$0.isEmpty }
             }
         }
         return parts
