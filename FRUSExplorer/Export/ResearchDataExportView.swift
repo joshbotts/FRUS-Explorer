@@ -21,10 +21,10 @@ import UniformTypeIdentifiers
 /// into `DataRecoveryView` by S-4b).
 ///
 /// Offers three exports built from `ResearchDataExporter`:
-/// - A single versioned JSON file containing notes, tags, highlights, collections, user-created
-///   prompts, projects, archive visit plans, saved searches, working corpora, volume scopes, the
-///   two kinds of correction, reviewed changes, Suggested Next leads, synced settings and the
-///   research trail (optionally including AI-generated summaries).
+/// - A single versioned JSON file containing notes, tags, highlights, collections, collection
+///   templates (L47), user-created prompts, projects, archive visit plans, saved searches, working
+///   corpora, volume scopes, the two kinds of correction, reviewed changes, Suggested Next leads,
+///   synced settings and the research trail (optionally including AI-generated summaries).
 /// - One Markdown file per research note, with YAML front matter linking back
 ///   to the source document, for use with Obsidian-style tools.
 /// - The query log as a **method appendix** (M-2) — a Markdown table and a CSV, each carrying the
@@ -154,6 +154,8 @@ struct DataExportSections: View {
                 LabeledContent(String(localized: "settings.export.reviewedChanges", defaultValue: "Reviewed Changes"), value: "\(inventoryCounts.reviewedChanges)")
                 LabeledContent(String(localized: "settings.export.suggestedNext", defaultValue: "Suggested Next Leads"), value: "\(inventoryCounts.suggestedLeads)")
                 LabeledContent(String(localized: "settings.export.syncedSettings", defaultValue: "Synced Settings"), value: "\(inventoryCounts.syncedSettings)")
+                // Format version 8 (L47): the templates saved with Save as Template…, counted as the rows above.
+                LabeledContent(String(localized: "settings.export.collectionTemplates", defaultValue: "Collection Templates"), value: "\(inventoryCounts.collectionTemplates)")
                 // Wave R-5. The three trail rows are worded exactly as the History screen's
                 // section headers, so the same recorded thing is not called two different names
                 // in two places. New keys rather than reuse of the `history.section.*` ones: no
@@ -189,10 +191,11 @@ struct DataExportSections: View {
                 // the file now carries archive visit plans, and a footer that under-states the
                 // export's contents is the same fault as an erase screen that under-states its
                 // reach. Format version 7 mints it again (`…json.footer.searches`), for the eight
-                // types the file now carries, saved searches first.
+                // types the file now carries, saved searches first, and version 8 once more
+                // (`…json.footer.templates`, L47), for the templates the reader saved.
                 Text(String(
-                    localized: "settings.export.json.footer.searches",
-                    defaultValue: "One JSON file with your notes, tags, highlights, collections, custom prompts, projects, archive visit plans, saved searches, working corpora, volume scopes, corrections, reviewed changes, Suggested Next leads, and synced settings. It also holds your research trail: every document you opened, every search you ran and how many results it returned, and every collection you exported."
+                    localized: "settings.export.json.footer.templates",
+                    defaultValue: "One JSON file with your notes, tags, highlights, collections, collection templates, custom prompts, projects, archive visit plans, saved searches, working corpora, volume scopes, corrections, reviewed changes, Suggested Next leads, and synced settings. It also holds your research trail: every document you opened, every search you ran and how many results it returned, and every collection you exported."
                 ))
             }
 

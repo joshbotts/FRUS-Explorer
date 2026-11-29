@@ -22,6 +22,7 @@ import SQLite3
 ///          the eight new keys, and the **Contents** counts of the eight new types
 ///   1.2 — #1791: `DuplicateCopiesTests`, copies stored under one id read once and edited and
 ///          deleted together
+///   1.3 — L47: the saved templates' key, and `CollectionTemplate` in both test containers
 @MainActor
 struct ResearchDataExporterTests {
 
@@ -52,6 +53,8 @@ struct ResearchDataExporterTests {
             AnnotationReview.self,
             ProjectLeadEntry.self,
             SyncedPreferences.self,
+            // Format version 8's saved templates (L47), which `makeEnvelope` fetches.
+            CollectionTemplate.self,
         ])
         // `cloudKitDatabase: .none` — the test host is entitled, and an in-memory container
         // without it spins up real sync and crashes.
@@ -289,6 +292,8 @@ struct ResearchDataExporterTests {
             // The eight model types version 6 left out (format version 7), written even when empty.
             "savedSearches", "workingCorpora", "customVolumeScopes", "classificationOverrides",
             "personClusterOverrides", "annotationReviews", "projectLeads", "syncedPreferences",
+            // The saved templates (format version 8, L47), written even when empty.
+            "collectionTemplates",
         ]
         #expect(Set(json.keys) == expectedKeys)
     }
@@ -1538,7 +1543,7 @@ struct DuplicateCopiesTests {
             ExportHistoryEntry.self, ArchiveVisitPlan.self, ArchiveVisitDocument.self,
             ArchiveVisitTarget.self, SavedSearch.self, WorkingCorpus.self, CustomVolumeScope.self,
             DocumentClassificationOverride.self, PersonClusterOverride.self, AnnotationReview.self,
-            ProjectLeadEntry.self, SyncedPreferences.self,
+            ProjectLeadEntry.self, SyncedPreferences.self, CollectionTemplate.self,
         ])
         // `cloudKitDatabase: .none` — the test host is entitled, and an in-memory container
         // without it spins up real sync and crashes.

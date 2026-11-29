@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §18.13–§18.15, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave) and your 2026-11-20 review was written back for 1.0 (1861); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 228 blocks · no ⚑ wording issues
+**In this file:** 229 blocks · no ⚑ wording issues
 
 ✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part) · ✓ the Privacy Policy's sentences on turning iCloud off for the app, answered and written into the policy 2026-11-29 (iCloud Sync, Settings Sync & Privacy)
 
@@ -19,21 +19,21 @@ Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md`
 #### Settings-sync toggle detail
 <!-- S-5b made the "single edit point" claim on the three keys below actually true: the macOS Sync pane used to hardcode its own near-identical copy (and had drifted — "shares those settings" vs "shares the settings above"). Both platforms now render `SyncSettingsSection`. -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.rows | lines: 1548–1549 | key: settings.sync.toggle.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.rows | lines: 1549–1550 | key: settings.sync.toggle.detail | shared: iOS+macOS (single edit point) -->
 
 Word-cloud filters & stop lists, citation style, default document mode, and research logging.
 
 <!-- END SOURCE: settings.sync.toggle.detail -->
 
 #### Settings-sync unavailable notice
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.rows | lines: 1560–1561 | key: settings.sync.unavailable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.rows | lines: 1561–1562 | key: settings.sync.unavailable | shared: iOS+macOS (single edit point) -->
 
 Settings sync needs iCloud. Sign in to iCloud and enable it for FRUS Explorer to turn this on.
 
 <!-- END SOURCE: settings.sync.unavailable -->
 
 #### iCloud Sync section footer
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.footerText | lines: 1570–1571 | key: settings.sync.footer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SyncSettingsSection.footerText | lines: 1571–1572 | key: settings.sync.footer | shared: iOS+macOS (single edit point) -->
 
 When this is on, the device shares the settings above with your other devices that also have it on. Turning it on adopts the settings already in iCloud. Leave it off to keep this device’s settings separate.
 
@@ -554,11 +554,13 @@ Every cross-reference in the printed FRUS volumes that points to a document, pag
 
 <!-- FRUS Explorer Light's S16a, format version 7, NEW key (`…json.footer.visits` listed seven kinds of record; the file now also carries saved searches, working corpora, volume scopes, the two kinds of correction, reviewed changes, Suggested Next leads and synced settings). -->
 
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections JSON section footer | key: settings.export.json.footer.searches | shared: iOS+macOS (single edit point — hosted by Data & Recovery on both) -->
+<!-- L47, format version 8, NEW key (`…json.footer.searches` listed what version 7 carries; the file now also carries the collection templates the reader saved). -->
 
-One JSON file with your notes, tags, highlights, collections, custom prompts, projects, archive visit plans, saved searches, working corpora, volume scopes, corrections, reviewed changes, Suggested Next leads, and synced settings. It also holds your research trail: every document you opened, every search you ran and how many results it returned, and every collection you exported.
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections JSON section footer | key: settings.export.json.footer.templates | shared: iOS+macOS (single edit point — hosted by Data & Recovery on both) -->
 
-<!-- END SOURCE: settings.export.json.footer.searches -->
+One JSON file with your notes, tags, highlights, collections, collection templates, custom prompts, projects, archive visit plans, saved searches, working corpora, volume scopes, corrections, reviewed changes, Suggested Next leads, and synced settings. It also holds your research trail: every document you opened, every search you ran and how many results it returned, and every collection you exported.
+
+<!-- END SOURCE: settings.export.json.footer.templates -->
 
 <!-- #1915 (L24), NEW keys: Import from JSON… in Data & Recovery, the report it shows before anything is written, its progress and its done line. One declaration on both platforms (`ResearchImportCopy`), so each block is a single edit point. -->
 
@@ -1052,183 +1054,191 @@ Synced Settings
 
 <!-- END SOURCE: settings.import.type.syncedPreferences -->
 
+#### Import from JSON — Collection Templates
+<!-- L47, NEW key: the type of record format version 8 adds, the templates saved with Save as Template…, named as Data & Recovery's Contents names them. -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.typeName | lines: 696–696 | key: settings.import.type.collectionTemplate | shared: iOS+macOS (single edit point) -->
+
+Collection Templates
+
+<!-- END SOURCE: settings.import.type.collectionTemplate -->
+
 #### Import from JSON — From an Earlier Export
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsHeader | lines: 701–701 | key: settings.import.readings.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsHeader | lines: 703–703 | key: settings.import.readings.header | shared: iOS+macOS (single edit point) -->
 
 From an Earlier Export
 
 <!-- END SOURCE: settings.import.readings.header -->
 
 #### Import from JSON — Collection entries with no document
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.inertLabel | lines: 705–705 | key: settings.import.inert | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.inertLabel | lines: 707–707 | key: settings.import.inert | shared: iOS+macOS (single edit point) -->
 
 Collection entries with no document
 
 <!-- END SOURCE: settings.import.inert -->
 
 #### Import from JSON — Summaries that name no author
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.noAuthorshipLabel | lines: 709–709 | key: settings.import.noAuthorship | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.noAuthorshipLabel | lines: 711–711 | key: settings.import.noAuthorship | shared: iOS+macOS (single edit point) -->
 
 Summaries that name no author
 
 <!-- END SOURCE: settings.import.noAuthorship -->
 
 #### Import from JSON — Headnote drafts
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.headnotesLabel | lines: 713–713 | key: settings.import.headnotes | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.headnotesLabel | lines: 715–715 | key: settings.import.headnotes | shared: iOS+macOS (single edit point) -->
 
 Headnote drafts
 
 <!-- END SOURCE: settings.import.headnotes -->
 
 #### Import from JSON — Collections whose saved search is not here
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.unlinkedLabel | lines: 717–717 | key: settings.import.unlinked | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.unlinkedLabel | lines: 719–719 | key: settings.import.unlinked | shared: iOS+macOS (single edit point) -->
 
 Collections whose saved search is not here
 
 <!-- END SOURCE: settings.import.unlinked -->
 
 #### Import from JSON — An earlier export wrote a heading, a prose block and a…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 724–725 | key: settings.import.inert.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 726–727 | key: settings.import.inert.detail | shared: iOS+macOS (single edit point) -->
 
 An earlier export wrote a heading, a prose block and a section block alike, without saying which, so these come in as entries the collection editor leaves untouched and no export prints.
 
 <!-- END SOURCE: settings.import.inert.detail -->
 
 #### Import from JSON — A summary that names no author comes in as AI-generated, as…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 728–729 | key: settings.import.noAuthorship.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 730–731 | key: settings.import.noAuthorship.detail | shared: iOS+macOS (single edit point) -->
 
 A summary that names no author comes in as AI-generated, as the app reads any such summary.
 
 <!-- END SOURCE: settings.import.noAuthorship.detail -->
 
 #### Import from JSON — A headnote draft is a summary a collection keeps for a…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 732–733 | key: settings.import.headnotes.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 734–735 | key: settings.import.headnotes.detail | shared: iOS+macOS (single edit point) -->
 
 A headnote draft is a summary a collection keeps for a headnote, which no list or search shows; an earlier export marks it by its prompt.
 
 <!-- END SOURCE: settings.import.headnotes.detail -->
 
 #### Import from JSON — A collection keeps its link to a saved search this library…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 736–737 | key: settings.import.unlinked.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.readingsFooter | lines: 738–739 | key: settings.import.unlinked.detail | shared: iOS+macOS (single edit point) -->
 
 A collection keeps its link to a saved search this library does not hold, and shows it as it shows a link to a deleted search.
 
 <!-- END SOURCE: settings.import.unlinked.detail -->
 
 #### Import from JSON — Importing %2$@ of %1$@ record…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.progress | lines: 748–749 | key: settings.import.progress.one %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.progress | lines: 750–751 | key: settings.import.progress.one %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Importing %2$@ of %1$@ record…
 
 <!-- END SOURCE: settings.import.progress.one %@ %@ -->
 
 #### Import from JSON — Importing %2$@ of %1$@ records…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.progress | lines: 750–751 | key: settings.import.progress.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.progress | lines: 752–753 | key: settings.import.progress.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Importing %2$@ of %1$@ records…
 
 <!-- END SOURCE: settings.import.progress.many %@ %@ -->
 
 #### Import from JSON — Imported
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.doneHeader | lines: 756–756 | key: settings.import.done.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.doneHeader | lines: 758–758 | key: settings.import.done.header | shared: iOS+macOS (single edit point) -->
 
 Imported
 
 <!-- END SOURCE: settings.import.done.header -->
 
 #### Import from JSON — Added
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.addedLabel | lines: 760–760 | key: settings.import.done.added | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.addedLabel | lines: 762–762 | key: settings.import.done.added | shared: iOS+macOS (single edit point) -->
 
 Added
 
 <!-- END SOURCE: settings.import.done.added -->
 
 #### Import from JSON — Replaced
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.replacedLabel | lines: 764–764 | key: settings.import.done.replaced | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.replacedLabel | lines: 766–766 | key: settings.import.done.replaced | shared: iOS+macOS (single edit point) -->
 
 Replaced
 
 <!-- END SOURCE: settings.import.done.replaced -->
 
 #### Import from JSON — Already here
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.keptLabel | lines: 768–768 | key: settings.import.done.kept | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.keptLabel | lines: 770–770 | key: settings.import.done.kept | shared: iOS+macOS (single edit point) -->
 
 Already here
 
 <!-- END SOURCE: settings.import.done.kept -->
 
 #### Import from JSON — Notes now in plain text
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.plainNotesLabel | lines: 772–772 | key: settings.import.done.plainNotes | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.plainNotesLabel | lines: 774–774 | key: settings.import.done.plainNotes | shared: iOS+macOS (single edit point) -->
 
 Notes now in plain text
 
 <!-- END SOURCE: settings.import.done.plainNotes -->
 
 #### Import from JSON — Summaries now AI-generated
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.aiSummariesLabel | lines: 776–776 | key: settings.import.done.aiSummaries | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.aiSummariesLabel | lines: 778–778 | key: settings.import.done.aiSummaries | shared: iOS+macOS (single edit point) -->
 
 Summaries now AI-generated
 
 <!-- END SOURCE: settings.import.done.aiSummaries -->
 
 #### Import from JSON — An earlier export cannot carry a note’s formatting or say…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.doneFooter | lines: 783–784 | key: settings.import.done.textChanged | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.doneFooter | lines: 785–786 | key: settings.import.done.textChanged | shared: iOS+macOS (single edit point) -->
 
 An earlier export cannot carry a note’s formatting or say who wrote a summary, so a note or summary whose text it replaced reads as plain text or as AI-generated.
 
 <!-- END SOURCE: settings.import.done.textChanged -->
 
 #### Import from JSON — The imported records reach your other devices through…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.doneFooter | lines: 787–788 | key: settings.import.done.sync | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.doneFooter | lines: 789–790 | key: settings.import.done.sync | shared: iOS+macOS (single edit point) -->
 
 The imported records reach your other devices through iCloud, as your own changes do.
 
 <!-- END SOURCE: settings.import.done.sync -->
 
 #### Import from JSON — Can’t Import This File
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.failedHeader | lines: 796–796 | key: settings.import.failed.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.failedHeader | lines: 798–798 | key: settings.import.failed.header | shared: iOS+macOS (single edit point) -->
 
 Can’t Import This File
 
 <!-- END SOURCE: settings.import.failed.header -->
 
 #### Import from JSON — Import Stopped
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.stoppedHeader | lines: 800–800 | key: settings.import.stopped.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.stoppedHeader | lines: 802–802 | key: settings.import.stopped.header | shared: iOS+macOS (single edit point) -->
 
 Import Stopped
 
 <!-- END SOURCE: settings.import.stopped.header -->
 
 #### Import from JSON — This file was exported by a newer version of FRUS Explorer,…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 807–808 | key: settings.import.error.newer | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 809–810 | key: settings.import.error.newer | shared: iOS+macOS (single edit point) -->
 
 This file was exported by a newer version of FRUS Explorer, at format version \(version). Update the app to import it.
 
 <!-- END SOURCE: settings.import.error.newer -->
 
 #### Import from JSON — This file names format version \(…), which no version…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 810–811 | key: settings.import.error.unknownVersion | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 812–813 | key: settings.import.error.unknownVersion | shared: iOS+macOS (single edit point) -->
 
 This file names format version \(version), which no version of FRUS Explorer has written.
 
 <!-- END SOURCE: settings.import.error.unknownVersion -->
 
 #### Import from JSON — This file is not a research export from Export as JSON, or…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 815–816 | key: settings.import.error.notAnExport | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.problem | lines: 817–818 | key: settings.import.error.notAnExport | shared: iOS+macOS (single edit point) -->
 
 This file is not a research export from Export as JSON, or it is damaged.
 
 <!-- END SOURCE: settings.import.error.notAnExport -->
 
 #### Import from JSON — The file could not be read: \(…)
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.unreadable | lines: 824–824 | key: settings.import.error.unreadable | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.unreadable | lines: 826–826 | key: settings.import.error.unreadable | shared: iOS+macOS (single edit point) -->
 
 The file could not be read: \(detail)
 
 <!-- END SOURCE: settings.import.error.unreadable -->
 
 #### Import from JSON — The import stopped: \(…) What it saved before it…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.stopped | lines: 829–830 | key: settings.import.error.stopped | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataImportView.swift | ResearchImportCopy.stopped | lines: 831–832 | key: settings.import.error.stopped | shared: iOS+macOS (single edit point) -->
 
 The import stopped: \(detail) What it saved before it stopped is kept, and importing the file again adds the rest.
 
@@ -1250,7 +1260,7 @@ This deletes every downloaded volume, the search index, and all of your research
 
 #### Erase Everything — first confirmation
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView | lines: 1432–1433 | key: settings.erase.confirm1.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView | lines: 1433–1434 | key: settings.erase.confirm1.message | shared: iOS+macOS (single edit point) -->
 
 Everything listed above will be deleted from this device and from iCloud.
 
@@ -1258,7 +1268,7 @@ Everything listed above will be deleted from this device and from iCloud.
 
 #### Erase Everything — final confirmation
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView | lines: 1448–1449 | key: settings.erase.confirm2.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | EraseEverythingView | lines: 1449–1450 | key: settings.erase.confirm2.message | shared: iOS+macOS (single edit point) -->
 
 Export your research data first if you might want it back.
 
@@ -1268,11 +1278,13 @@ Export your research data first if you might want it back.
 
 <!-- W-4 (#279), NEW key (`…inventory.visits` under-stated the reach once the reset began deleting document-classification corrections — the same fault each predecessor key was minted to fix). -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | key: settings.erase.warning.inventory.corrections -->
+<!-- L47, NEW key (`…inventory.corrections` under-stated the reach once the reset began deleting the collection templates the reader saved — the fault each predecessor key was minted to fix). -->
 
-This deletes every downloaded volume and the search index. It deletes all of your research notes, projects, tags, collections, highlights, and AI-generated summaries. It also deletes your saved searches, working corpora, custom volume scopes, archive visit plans, project leads, and any person-identity or document-classification corrections you have made. It deletes your whole research trail as well: every document you opened, every search you ran, and every collection you exported. Because your research data syncs, it goes from your other devices too. Your app preferences are kept. This cannot be undone.
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | key: settings.erase.warning.inventory.templates -->
 
-<!-- END SOURCE: settings.erase.warning.inventory.corrections -->
+This deletes every downloaded volume and the search index. It deletes all of your research notes, projects, tags, collections, highlights, and AI-generated summaries. It also deletes your saved searches, working corpora, custom volume scopes, archive visit plans, project leads, collection templates, and any person-identity or document-classification corrections you have made. It deletes your whole research trail as well: every document you opened, every search you ran, and every collection you exported. Because your research data syncs, it goes from your other devices too. Your app preferences are kept. This cannot be undone.
+
+<!-- END SOURCE: settings.erase.warning.inventory.templates -->
 
 ---
 
@@ -1407,7 +1419,7 @@ When on, the app keeps summarizing a few documents at a time while you are not u
 
 *Settings ▸ Display's Reading Width, beside Document Text Size (#1665, the owner's decisions 20 and 50 of 2026-10-15 and 2026-10-16). Three steps on two ladders: on iPhone 60, 70 and 87ch, on iPad and the Mac 70, 87 and 120ch, so each footer below states its device's figures — the mean characters a line at Medium text, measured on the Long Telegram (`ReadingWidth`). A footer's figures change only with a rung, and `ReadingWidthTests` measures them again.*
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1686–1696 | keys: settings.display.readingWidth.label, settings.display.readingWidth.a11y | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1688–1698 | keys: settings.display.readingWidth.label, settings.display.readingWidth.a11y | shared: iOS+macOS (single edit point) -->
 
 **The control's name:** Reading Width
 
@@ -1415,7 +1427,7 @@ When on, the app keeps summarizing a few documents at a time while you are not u
 
 <!-- END SOURCE: settings.display.readingWidth.control -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1700–1701 | key: settings.display.readingWidth.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView | lines: 1701–1702 | key: settings.display.readingWidth.header | shared: iOS+macOS (single edit point) -->
 
 Reading Width
 
@@ -1427,13 +1439,13 @@ Reading Width
 
 <!-- END SOURCE: settings.display.readingWidth.steps -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1655–1656 | key: settings.display.readingWidth.footer.phone | shared: iPhone only -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1656–1657 | key: settings.display.readingWidth.footer.phone | shared: iPhone only -->
 
 How long a document’s lines may grow: about 63 characters at Narrow, 77 at Standard and 100 at Wide, at Medium text. In portrait the screen is narrower than all three.
 
 <!-- END SOURCE: settings.display.readingWidth.footer.phone -->
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1658–1659 | key: settings.display.readingWidth.footer.wide | shared: iPad and macOS -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.readingWidthFooter | lines: 1659–1660 | key: settings.display.readingWidth.footer.wide | shared: iPad and macOS -->
 
 How long a document’s lines may grow: about 77 characters at Narrow, 100 at Standard and 145 at Wide, at Medium text. A narrower window, or the Research panel beside the document, makes them shorter.
 
@@ -1443,7 +1455,7 @@ How long a document’s lines may grow: about 77 characters at Narrow, 100 at St
 
 #### Reading mode — footer (iPad and Mac)
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1792–1793 | key: settings.display.reading.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1793–1794 | key: settings.display.reading.footer -->
 
 “Remember Last” reopens documents in the mode you used last, Read or Research. Research mode shows the Research rail in a side panel beside the document. Read mode hides the rail so you can just read. The rail toggle inside a document always wins for that document.
 
@@ -1453,7 +1465,7 @@ How long a document’s lines may grow: about 77 characters at Narrow, 100 at St
 
 #### Reading mode — footer (iPhone)
 
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1789–1790 | key: settings.display.reading.footer.iphone -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | lines: 1790–1791 | key: settings.display.reading.footer.iphone -->
 
 The Research rail opens as a bottom sheet from the toolbar’s Research button. It never opens on its own, so it cannot cover a document you only meant to read. Edge-Tap Page Turn moves you between documents while the rail is closed.
 
@@ -1773,28 +1785,28 @@ Digitized Scans
 *Footers, empty states and confirmations across Settings that §6 does not carry — Tags, Projects, Volume Scopes, Search, Display, Summarization, Connections (NARA and Zotero), Data & Recovery, the storage hubs, vector and model storage, index health and the research data export. Settings is assembled from more than one view file, so several strings are declared twice; the SOURCE line names every file that carries one.*
 
 #### Footer — Adds all \(…) generated summaries to the JSON export. Off…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.body | lines: 174–175 | key: settings.export.includeSummaries.footer -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.body | lines: 176–177 | key: settings.export.includeSummaries.footer -->
 
 Adds all \(summaries.count) generated summaries to the JSON export. Off by default since AI output can be large.
 
 <!-- END SOURCE: settings.export.includeSummaries.footer -->
 
 #### Footer — One Markdown file per research note, with a citation and…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.body | lines: 220–221 | key: settings.export.markdown.footer -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.body | lines: 223–224 | key: settings.export.markdown.footer -->
 
 One Markdown file per research note, with a citation and link back to the source document. Compatible with Obsidian and similar note-taking tools.
 
 <!-- END SOURCE: settings.export.markdown.footer -->
 
 #### Footer — A complete copy of the search index, for analysis with your…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.databaseExportSection | lines: 304–305 | key: settings.export.database.footer | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.databaseExportSection | lines: 307–308 | key: settings.export.database.footer | shared: macOS only -->
 
 A complete copy of the search index, for analysis with your own tools. With the switch off, your notes, summaries and tag names are removed from the copy and the freed space reclaimed, so the words are gone rather than merely unlinked. The copy is verified before it is handed over. It is roughly the size of the index on disk.
 
 <!-- END SOURCE: settings.export.database.footer -->
 
 #### Exported \(…), but the copy did not verify: \(…)
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.exportIndexDatabase | lines: 344–345 | key: settings.export.database.integrity | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.exportIndexDatabase | lines: 347–348 | key: settings.export.database.integrity | shared: macOS only -->
 
 Exported \(size), but the copy did not verify: \(report.integrityProblems.joined(separator: "; "))
 
@@ -1803,42 +1815,42 @@ Exported \(size), but the copy did not verify: \(report.integrityProblems.joined
 *The line under Export Research Database… on the Mac (#1910): the index version the copy will carry, which a tool that reads the copy may require, or why the button waits. The Mac shows one of the five at a time, and the done line after a copy that verified.*
 
 #### The copy will carry index version \(…).
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 678–679 | key: settings.export.database.indexVersion | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 681–682 | key: settings.export.database.indexVersion | shared: macOS only -->
 
 The copy will carry index version \(installed).
 
 <!-- END SOURCE: settings.export.database.indexVersion -->
 
 #### The copy will carry index version \(…), not this build’s \(…).
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 675–676 | key: settings.export.database.indexVersion.older | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 678–679 | key: settings.export.database.indexVersion.older | shared: macOS only -->
 
 The copy will carry index version \(installed), not this build’s \(current).
 
 <!-- END SOURCE: settings.export.database.indexVersion.older -->
 
 #### The index is being updated to version \(…). You can export it…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 664–665 | key: settings.export.database.indexVersion.updatingTo | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 667–668 | key: settings.export.database.indexVersion.updatingTo | shared: macOS only -->
 
 The index is being updated to version \(current). You can export it when the update is done.
 
 <!-- END SOURCE: settings.export.database.indexVersion.updatingTo -->
 
 #### The index is being updated. You can export it when the update is done.
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 667–668 | key: settings.export.database.indexVersion.updating | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 670–671 | key: settings.export.database.indexVersion.updating | shared: macOS only -->
 
 The index is being updated. You can export it when the update is done.
 
 <!-- END SOURCE: settings.export.database.indexVersion.updating -->
 
 #### The index has no version recorded yet.
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 671–672 | key: settings.export.database.indexVersion.none | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.line | lines: 674–675 | key: settings.export.database.indexVersion.none | shared: macOS only -->
 
 The index has no version recorded yet.
 
 <!-- END SOURCE: settings.export.database.indexVersion.none -->
 
 #### Exported \(…), index version \(…).
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.doneLine | lines: 688–689 | key: settings.export.database.done.withVersion | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DatabaseExportIndexVersion.doneLine | lines: 691–692 | key: settings.export.database.done.withVersion | shared: macOS only -->
 
 Exported \(size), index version \(version).
 
@@ -1847,91 +1859,91 @@ Exported \(size), index version \(version).
 *On the Mac each of the three file exports is also saved where the reader chooses (R6a, F3): the JSON in a save panel, and the notes and the query log in a new folder inside the folder an open panel chooses, numbered when one of the name is there. The share menu stays beside each, and a line under the row says where the files went. iOS keeps its share sheet.*
 
 #### Export as JSON…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.jsonExportRow | lines: 427–427 | key: settings.export.json.action.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.jsonExportRow | lines: 430–430 | key: settings.export.json.action.mac | shared: macOS only -->
 
 Export as JSON…
 
 <!-- END SOURCE: settings.export.json.action.mac -->
 
 #### Share…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.shareTitle | lines: 413–413 | key: settings.export.share | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.shareTitle | lines: 416–416 | key: settings.export.share | shared: macOS only -->
 
 Share…
 
 <!-- END SOURCE: settings.export.share -->
 
 #### Export Notes as Markdown (\(…))…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.markdownExportRow | lines: 479–480 | key: settings.export.markdown.action.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.markdownExportRow | lines: 482–483 | key: settings.export.markdown.action.mac | shared: macOS only -->
 
 Export Notes as Markdown (\(markdownExportURLs.count))…
 
 <!-- END SOURCE: settings.export.markdown.action.mac -->
 
 #### FRUS Research Notes
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.markdownExportRow | lines: 472–473 | key: settings.export.markdown.folderName | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.markdownExportRow | lines: 475–476 | key: settings.export.markdown.folderName | shared: macOS only -->
 
 FRUS Research Notes
 
 <!-- END SOURCE: settings.export.markdown.folderName -->
 
 #### Choose a folder. Your notes are saved in a new folder inside…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.markdownExportRow | lines: 474–475 | key: settings.export.markdown.panelMessage | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.markdownExportRow | lines: 477–478 | key: settings.export.markdown.panelMessage | shared: macOS only -->
 
 Choose a folder. Your notes are saved in a new folder inside it, “FRUS Research Notes”, one Markdown file per note.
 
 <!-- END SOURCE: settings.export.markdown.panelMessage -->
 
 #### Export Query Log as a Method Appendix…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.appendixExportRow | lines: 525–526 | key: settings.export.appendix.action.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.appendixExportRow | lines: 528–529 | key: settings.export.appendix.action.mac | shared: macOS only -->
 
 Export Query Log as a Method Appendix…
 
 <!-- END SOURCE: settings.export.appendix.action.mac -->
 
 #### FRUS Query Log
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.appendixExportRow | lines: 518–519 | key: settings.export.appendix.folderName | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.appendixExportRow | lines: 521–522 | key: settings.export.appendix.folderName | shared: macOS only -->
 
 FRUS Query Log
 
 <!-- END SOURCE: settings.export.appendix.folderName -->
 
 #### Choose a folder. The query log is saved in a new folder inside…
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.appendixExportRow | lines: 520–521 | key: settings.export.appendix.panelMessage | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.appendixExportRow | lines: 523–524 | key: settings.export.appendix.panelMessage | shared: macOS only -->
 
 Choose a folder. The query log is saved in a new folder inside it, “FRUS Query Log”, as a Markdown table and a CSV.
 
 <!-- END SOURCE: settings.export.appendix.panelMessage -->
 
 #### Export Here
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.saveFolderExport | lines: 389–389 | key: settings.export.folder.prompt | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | DataExportSections.saveFolderExport | lines: 392–392 | key: settings.export.folder.prompt | shared: macOS only -->
 
 Export Here
 
 <!-- END SOURCE: settings.export.folder.prompt -->
 
 #### Saved “\(…)” in \(…).
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFileLine | lines: 778–779 | key: settings.export.saved.file | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFileLine | lines: 781–782 | key: settings.export.saved.file | shared: macOS only -->
 
 Saved “\(name)” in \(folder).
 
 <!-- END SOURCE: settings.export.saved.file -->
 
 #### Saved %1$@ file in a new folder, “%2$@”, in %3$@.
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFolderLine | lines: 789–790 | key: settings.export.saved.folder.one %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFolderLine | lines: 792–793 | key: settings.export.saved.folder.one %@ | shared: macOS only -->
 
 Saved %1$@ file in a new folder, “%2$@”, in %3$@.
 
 <!-- END SOURCE: settings.export.saved.folder.one %@ -->
 
 #### Saved %1$@ files in a new folder, “%2$@”, in %3$@.
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFolderLine | lines: 791–792 | key: settings.export.saved.folder.many %@ | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.savedFolderLine | lines: 794–795 | key: settings.export.saved.folder.many %@ | shared: macOS only -->
 
 Saved %1$@ files in a new folder, “%2$@”, in %3$@.
 
 <!-- END SOURCE: settings.export.saved.folder.many %@ -->
 
 #### Couldn’t save the export: \(…)
-<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.failedLine | lines: 798–799 | key: settings.export.saveFailed | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Export/ResearchDataExportView.swift | ExportDestinationWriter.failedLine | lines: 801–802 | key: settings.export.saveFailed | shared: macOS only -->
 
 Couldn’t save the export: \(error.localizedDescription)
 
@@ -2246,42 +2258,42 @@ All notes tagged ‘\(sourceTag.name)’ will be re-tagged with the selected tag
 <!-- #1756: re-keyed from settings.display.chartColors.footer. The count is of colors, the gray
      "Other volumes" among them, so the default of 8 names seven volumes; the row above it reads
      "Colors per chart: %lld" (settings.display.chartColors.value.v2), where it said volumes. -->
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1719–1720 | key: settings.display.chartColors.footer.v2 -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1720–1721 | key: settings.display.chartColors.footer.v2 -->
 
 How many colors the Chronology and Corpus Analytics charts use for their volumes. When more volumes contribute than there are colors, the last color is a gray “Other volumes” holding the rest, so a chart names one volume fewer than its colors. Each chart can override this per view.
 
 <!-- END SOURCE: settings.display.chartColors.footer.v2 -->
 
 #### Footer — Used for Copy Citation, Share Citation, and the citation…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1745–1746 | key: settings.display.citationStyle.footer.mac | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1746–1747 | key: settings.display.citationStyle.footer.mac | shared: macOS only -->
 
 Used for Copy Citation, Share Citation, and the citation popover’s default. The popover can still switch styles per-presentation for comparison.
 
 <!-- END SOURCE: settings.display.citationStyle.footer.mac -->
 
 #### VoiceOver hint — When on, tapping near the left or right edge of a document…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1780–1781 | key: settings.display.edgeTapNavigation.a11y | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | DisplaySettingsView.body | lines: 1781–1782 | key: settings.display.edgeTapNavigation.a11y | shared: iOS only -->
 
 When on, tapping near the left or right edge of a document opens the previous or next one — available whenever the Research rail is closed
 
 <!-- END SOURCE: settings.display.edgeTapNavigation.a11y -->
 
 #### Footer — These defaults can be overridden per-session in the Search…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1873–1874 | key: settings.search.scope.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1874–1875 | key: settings.search.scope.footer -->
 
 These defaults can be overridden per-session in the Search filter panel. At least one scope stays on — searching nothing has no result to show.
 
 <!-- END SOURCE: settings.search.scope.footer -->
 
 #### Footer — Documents you have reclassified between “document” and…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1941–1942 | key: settings.search.classificationCorrections.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1942–1943 | key: settings.search.classificationCorrections.footer -->
 
 Documents you have reclassified between “document” and “editorial note”. This filter, badges, counts, and exports follow your corrections.
 
 <!-- END SOURCE: settings.search.classificationCorrections.footer -->
 
 #### Footer — How many lines of matched context each search result shows.…
-<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1956–1957 | key: settings.search.snippet.footer -->
+<!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | SearchDefaultsView.body | lines: 1957–1958 | key: settings.search.snippet.footer -->
 
 How many lines of matched context each search result shows. Individual search screens can override this default.
 
