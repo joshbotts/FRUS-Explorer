@@ -2480,6 +2480,7 @@ The design (`Collections-Customization-Design-2026-11-25.md`, its third form as 
       - the `FRUSExplorerMac` build, the residues alone; `Scripts/check_repo_hygiene.py`, its six checks passed.
       - No `swift test`: L71 has no package code, and L70's kit code passed it at `09d594bb`. Each simulator was shut down after its runs.
     - **At the head** (after #2102 merged as `76da5321`): `v2` taken in (`1a523563`). Its tree, `d8e28238`, is the landing set's recorded head's, `eae8bc58`'s, since the squash keeps L70's head's tree, which the landing set held: the merge's conflicts were the two records' ends, where L71's side already held L70's entries, so the landing set stands for it.
+  - **Merged** as #2103, `5a38ae40`, a squash onto `76da5321` (L70, #2102) at 11:27:11 UTC on 2026-11-29, from its head `07b65613`, whose tree, `b41c0eef`, it keeps; auto-merge was off, and it closed #2047. Recorded by L73, at its head, read from gh and git.
 
 - **L72, index version 77** (#2079, #2075; decision 310). Before R8b, beside Wave 7 and L68 to L71. Its session, started by the orchestrator on 2026-11-29, writes its brief and its record here at its head; this is a pointer.
   - **#2079:** the decimal class reader reads the five forms it refuses (§5, *Found by L54*). **#2075, the index's half:** a page break whose number does not parse (`frus1895p1`'s `254 [524]`), pages inside a division no row names, and the charts' anchors (§5, *Found by L39*), with a fallback for a link that still cannot open: the volume's page in Browse, with a notice that never says it is not downloaded.
@@ -2512,6 +2513,7 @@ The design (`Collections-Customization-Design-2026-11-25.md`, its third form as 
       - on the iPhone 17 under iOS 27.0: `ChronologyFirstRangeTests` 1 of 1 (86 s), L56's two suites 4 of 4 (271 s) and `FilterDateRangeHandOffTests` 2 of 2 (133 s), the app left installed;
       - the unit target there (`-only-testing:FRUSExplorerTests`, the app removed first, the TEI mirror set): 8,904 tests in 1,113 suites, 8,886 passed, 17 skipped, the one expected failure with its six known issues, none failed (810 s);
       - the `FRUSExplorerMac` build, up to date; `Scripts/check_repo_hygiene.py`, its six checks passed.
+    - **At the head** (the orchestrator's word, 15:47 UTC): `v2` was still at `5a38ae40`, an ancestor of the head, so nothing was merged and the decisions kept their numbers, 325 to 328; #2103's *Merged* line written into L71's record.
     - **For R8b's Mac notes,** in their form for fixes, one line: "**Fixed since 1.1 (1862):** many things, most of them in Collections, and on the Mac the date fields of Chronology, the word cloud and Search's filter show the dates in use."
 
 - **R10, the Office's release taken in** (decision 152). At E. `New-Volume-Release-Plan.md` §10 is the runbook, and L28 has run most of it once.
