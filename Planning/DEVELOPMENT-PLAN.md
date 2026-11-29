@@ -6254,6 +6254,30 @@ Row L60 of the plan of record from 2026-11-25 (the Collections design's candidat
 - The plan: decisions 286 to 289, the row's four choices, which the owner kept on 2026-11-29 ("Keep: tags on 27 only" and "Keep as built" three times, each asked alone by the orchestrator), L60's record, §1c's row, §4 and §5's *Found by L60*.
 - FRUS Explorer Light: nothing; the PDF exporter is the app's alone.
 
+## Session 2026-11-28 — The iCloud-off check: turning iCloud off for the app in the device's settings takes the research off the device, and turning it on again brings it back; the Privacy Policy now says so
+
+**Branch:** `claude/icloud-off-check-b3c3d0`, from `v2` at `8fd6faf5`; documents only. The owner's answer of 2026-11-29 to the plan's §4 question: "Try it now, in a session".
+
+**The run** (times UTC, 2026-11-29)
+- A Debug build of `8fd6faf5`, 1.1 (1862), in 56 s, through the side-row loop and `Scripts/heavy.sh` (the lock taken at 02:43:49, after L60's landing). It was installed on a new simulator, "iCloud-off check" (iPhone 17, iOS 27.2), and not launched until the owner had signed it into iCloud (about 03:10). The first CloudKit setup succeeded (03:12:40), with no PCS 5004 this time.
+- **Made and synced (03:16 to 03:20):** on document 2 of `frus1917-72PubDip`, a note, a tag, a yellow highlight and a collection, each uploaded.
+- **iCloud off for the app (03:21),** with the app in the background. The switch asked nothing. When the app came forward (03:21:20), Core Data's mirroring read `CKError` 9/1002 (*CloudKit access was denied by user settings*) as an account signed out (`AccountLogout`). It removed every row of all 23 mirrored types.
+  - A relaunch while off opened the same mirrored store, and its setup failed with 134400.
+  - A note made while off was kept.
+- **iCloud on again (03:26).** The running app said *iCloud Sync Failed. Your changes are kept on this device. Relaunch the app to try again.* At the relaunch, setup (03:26:45) and import (03:26:51) brought every record back, none doubled, and the note made while off was uploaded.
+- **The evidence:** the store read from copies at each step (its rows, and the mirror's events and uploads), the Sync Log's file, the console, the unified log and 18 screenshots. It is kept in `~/Library/Caches/FRUS-Explorer/icloud-off/runs/` on the Mac. The build folder was removed, and the simulator deleted on the owner's word, its sign-in with it.
+
+**Found**
+- The Privacy Policy's sentence (`Docs/Privacy-Policy.md:36`) said the opposite of what the switch does. A reader who followed it opened the app to no research on that device; the research stays in iCloud and comes back when iCloud is turned on again.
+- With the switch off, the iCloud status reads *Not signed in to iCloud* to a reader who is signed in, since CloudKit reports no account for both. Unfiled.
+- Not tried: a change not yet uploaded when the switch is turned off (by the log, it would be lost); a first use with iCloud already off; the Mac.
+
+**Documents**
+- `Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md`: §7 holds the run, and §1, §3, §4, §5, §8 and §9 follow it.
+- The plan: §5's finding with the result; §4's line, now the rewording.
+- **The Privacy Policy, on the owner's word of 2026-11-29** ("Say what it does", the drafted rewording word for word; "Now, before 1.1"). `Docs/Privacy-Policy.md` says what the switch does, in place of *To keep your research on one device, turn off iCloud for FRUS Explorer in your device's iCloud settings.*, and its *Last updated* line moves to November 28, 2026. `Scripts/build_website_pages.py` and `Planning/website-drafts/build_paste.py` wrote its three copies and the paste kit's table, and `Docs/Website/README.md` traces the sentences to the run. The owner publishes the live page.
+- EditableContent: the policy's sentences as a block of `09-…`. Its ⚑ and ✎ were answered and closed the same day. The README's row and the Amendment Log follow.
+
 ## Session 2026-11-29 — L65, a working corpus as a scope of the word cloud and of a batch summarization run: counted, and summarized, over what this device holds of the corpus, with that said; and a cloud of a set the reader builds counted again after its documents change
 
 **Branch:** `claude/l65-corpus-scope-9f0e85`, from `v2` at `8fd6faf5` (L46's merge, #2069), which holds Wave 7's amendment and L55, on the orchestrator's "L65: go". The plan of record's row L65, Wave 7's first (decisions 263 and 266); the row's own choices are decisions 290 to 294.
@@ -6284,6 +6308,8 @@ Row L60 of the plan of record from 2026-11-25 (the Collections design's candidat
 - Dev run 2 on `38115f43`, 03:04 to 03:33 UTC: the symbol graphs and the measurement above; the UI suite on the iPhone 17, 3 tests, 3 passed; on the iPad Pro 13-inch (M5) the two rows passed and the screen's test failed at the bar, where the iPad folds *Word Cloud* into More.
 - Dev run 3 on `df3b5b03`, 03:37 to 03:47 UTC: build-for-testing, the residues alone; 125 tests in 11 suites, all passed, the range gate among them; the screen's UI test with the overflow, passed on both devices.
 - `Scripts/check_repo_hygiene.py`: six checks passed.
+- **At the head:** `v2` at `f528805a` (L47, #2092; L60, #2093) taken in normally (`9a27268c`): the code clean, the project file equal to `xcodegen`'s, the records' five conflicts kept with `v2`'s side first; the decisions 290 to 294, after L60's; L47's and L60's *Merged* lines written in their records.
+- **The landing set** on `15f08345` (tree `3060a4f7`), one `Scripts/heavy.sh` call, 03:58 to 04:19 UTC: the unit target, 8,827 tests in 1,097 suites, 8,809 passed, 17 skipped, 1 expected failure, none failed; the kit's build, no warning; `swift test`, 39 runs, 5,565 tests in 657 suites, none failed; the Mac build, the residues alone; the hygiene script, six checks passed.
 
 **The rest**
 - Both manuals: the iOS manual's 6.1f, 7.9, 13.4 and 15.2; the Mac manual's Corpus Browser, 7.9, 13.4 and 15.2.
