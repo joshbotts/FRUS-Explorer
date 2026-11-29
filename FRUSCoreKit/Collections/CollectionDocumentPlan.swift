@@ -244,6 +244,8 @@ public struct CollectionContentsRow: Sendable, Equatable {
 ///          decision 194), where it was worded for the device's user
 ///   1.3 — L52: ``printedParts(bodyDepth:opening:includesFootnotes:includesSourceNote:)``, the parts of a document the
 ///          plan prints, by its settings alone, which *Abbreviations & Terms* keeps a term by (decision 188)
+///   1.4 — L46: the selected passages depth draws its text as Full does, from the cut the assembly made of the render
+///          model (`CollectionSelectedPassages`), and where no passage prints, the lines Index draws
 public struct CollectionDocumentPlan: Sendable, Equatable {
 
     /// The words that mark where the volume's begin, under a title of the author's (decision 154). They
@@ -406,12 +408,14 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
                                                                                  label: word)))
         }
 
-        // The text, a summary or nothing, by the document's depth.
+        // The text, a summary or nothing, by the document's depth. At the selected passages depth the render model is the
+        // cut (L46), drawn as the full text is; with no passage it is `nil`, and the document prints as at Index depth.
         let includeFootnotes = doc.includeFootnotesOverride ?? options.includeFootnotes
         let sourceNote = doc.sourceNoteText.flatMap { $0.isEmpty ? nil : $0 }
         var printsSourceLine = sourceNote != nil
-        let textPrints = doc.bodyDepth == .full && (doc.renderModel != nil || !doc.bodyText.isEmpty)
-        if doc.bodyDepth == .full, let model = doc.renderModel {
+        let textPrints = doc.bodyDepth.printsText
+            && (doc.renderModel != nil || (doc.bodyDepth == .full && !doc.bodyText.isEmpty))
+        if doc.bodyDepth.printsText, let model = doc.renderModel {
             let printing = Self.footnotePrinting(model: model, includeFootnotes: includeFootnotes,
                                                  sourceLinePrints: printsSourceLine)
             printsSourceLine = printing.sourceLinePrints
@@ -499,7 +503,10 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
     /// which shows the citation's card, lists what its export prints.
     ///
     /// - **At full depth,** the text and its heading; with the footnotes, the footnotes and the source note, which prints
-    ///   among them whatever *Source note* says (``footnotePrinting(model:includeFootnotes:sourceLinePrints:)``).
+    ///   among them whatever *Source note* says (``footnotePrinting(model:includeFootnotes:sourceLinePrints:)``). **At the
+    ///   selected passages depth** (L46) the same parts, since passages of the text print: a term the editors linked only
+    ///   in text the passages leave out is kept too, which the index's mentions, read by part and not by place, cannot
+    ///   tell apart.
     /// - **At another depth,** the volume's heading where it prints as a line of its own: under a title of the author's,
     ///   or where it leads (``Opening``). A citation that names the heading, as a Chicago note does, is the app's naming of
     ///   the document, not its heading.
@@ -515,7 +522,7 @@ public struct CollectionDocumentPlan: Sendable, Equatable {
     public static func printedParts(bodyDepth: CollectionBodyDepth, opening: Opening, includesFootnotes: Bool,
                                     includesSourceNote: Bool) -> TermMentionParts {
         var parts: TermMentionParts = []
-        if bodyDepth == .full {
+        if bodyDepth.printsText {
             parts.formUnion([.text, .heading])
             if includesFootnotes { parts.formUnion([.footnote, .sourceNote]) }
         } else if opening != .citation {

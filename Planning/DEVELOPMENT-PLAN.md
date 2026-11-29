@@ -6161,3 +6161,35 @@ Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; dec
 - `Planning/FRUSCoreKit-Runbook.md`: L55's paragraph.
 - The plan: decisions 267 to 270, the row's (provisional; numbered after the Wave 7 amendment's 263 to 266, which lands first), L55's record, §1c's row, §4 and §5's *Found by L55*.
 - FRUS Explorer Light: `CollectionWordCloud` gains `terms`, `counting` and `distinctive`, with their types, `tables(locale:)`, `imageDescription(locale:)` and two constants, all public and each defaulted in the initializer; `CollectionWordCloud.Distinctive.init(_:limit:)` is public, in `KeynessCloud.swift`; `CollectionItemHTMLRenderer.pageHTML` gains `wordCloud:`. A host that passes the image alone compiles and prints as before.
+
+## Session 2026-11-28 — L46, selected passages as a document's text: a fourth Body depth, at every scope, that prints the passages chosen from a document under its heading and dateline, *Left out of this collection.* where its text is left out, and the notes they call; a collection file's passages kept on the entry; the Note on the Text and the row say what is left out
+
+**Branch:** `claude/l46-selected-passages-99d38a`, from L59's tip `aa41001f` (the orchestrator's word: the two share `CollectionEntryRows`, `CollectionCompositionRows` and `CollectionEntryInspector`), a side row started ahead and held until "L46: go"; `v2` taken in three times as L59 (#2064), L53 (#2065) and L54 (#2066) landed, the code clean each time; then L55's head (`ae622f03`, with Wave 7's `be7e38a2`), at the orchestrator's word before the landing set, the code clean. The plan of record's row L46 (the Collections design's §8.1, candidate 1; the third review's J12 and J29).
+
+**The owner's answers** (Wave 6 prep, 2026-11-27, its §2), decisions 271 to 278, provisional until the head: the sign *Left out of this collection.*; the dateline always; no passage, the heading only, said; a stale highlight where its words are found; every scope; the passages the chosen highlights, *Highlights in body* their colours; the notes the passages call; a file's passages on the entry until the recipient chooses. The row's own, 279 to 283: the depth's words and the row's chips; the head (a closer's dateline moved above the first passage, the marking only in a passage, white space joining two passages, a call going with its passage's last word); "none chosen" as `noneChosen`; how a passage is found; *Abbreviations & Terms* as at Full.
+
+**Shown first** (decision 183): `CollectionSelectedPassagesGapTests` (`84dc8f48`), against L59's tip, on a telegram shaped as `frus1946v06` d475. `swift test --filter`, in a detached worktree, 21:41:54 to 21:43:57 UTC: 5 tests, 5 failed, 9 issues: every word printed, the sign never, note 44 printed, d476 whole, a file's passages dropped on import, the Note silent.
+
+**What it builds**
+- The kit: `CollectionBodyDepth.selectedPassages` and `printsText`; `CollectionSelectedPassages` (the sign, `noneChosen`, `Passage`, the entry's kept passages, `candidates`, `place`, `Resolution`, `cut(_:passages:)` and `Cut.highlights(_:)`); the assembly's cut at `resolveEntry` and the Note's reading of each passages document (`passageResolutions`), parsing one past a preview's cap; the plan's `.text` line for the cut, Index's lines without one; the file's `passages` and the import's `text`; the Note's three sentences; `CollectionExportDocument.passages`.
+- The app: the row's `EntryPassagesChip`; the inspector's caption, `noneChosen`, *From the collection file*, the sentence, and the opening drawn as the text's; the collection's *Highlights in body* at the depth; the export sheet's sentence and tally; the writer's `passagesForFile`; `CollectionContentResolver.cachedAST(volumeId:documentId:appState:)`; `Collection.compositionSummarySentence`'s lead.
+- Nothing is stored that 1.0 does not store: the depth is a value of two strings, the imported passages ride the entry's `text`, "none chosen" is a value of `selectedHighlightIds`. No CloudKit change; no pin moved.
+
+**Found, offered and not taken:** an editors' mark of omission (Lane 0b's asterisk rows among them) inside text a collection leaves out goes with it; the settings count the passages left out and do not name them.
+
+**Tests**
+- Kit (`FRUSExplorerTests/FRUSCoreKit/`, both compilations): `CollectionSelectedPassagesGapTests` (5), and in `CollectionSelectedPassagesTests.swift` the cut (4), placement (5), export (6), file (3) and Note (3) suites; `CollectionValuesTests.summaryAvailability` lists the fourth depth.
+- App (`CollectionSelectedPassagesAppTests`, 5): the PDF, the sheet's sentence, the file from the store and its import, the chip's words, the depth's cascade.
+
+**Checked**
+- The gap run (above). The kit's dev run on `bf05539c`, 23:17 to 23:19 UTC: no warning; 168 tests in 30 suites, none failed, the pins unmoved. The app's dev run on `bf05539c`, 23:31 to 23:51 UTC: build-for-testing, the residues alone; the unit target, 8,719 tests, 8,700 passed, 17 skipped, 1 expected failure, 1 failed (`EditableContentKeyTests`: 29 ranges moved by two late edits, re-pointed in `265ce78c`); the Mac build, the residues alone.
+- The full set on the merged tree (L55's head taken in as `1fda1f0b`, the runbook's paragraph `f8939e21`), one `Scripts/heavy.sh` job, 2026-11-29 00:30:59 to 00:53:00 UTC: the kit's build, no warning; `swift test`, 39 runs, 5,547 tests in 653 suites, none failed, L55's rendering pins unmoved; build-for-testing, the two residues alone (6 lines); the unit target, 8,760 tests, 8,742 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone (5 lines).
+- **At the head:** `v2` at `d5a1984d` (#2068) taken in (`27bce78c`), every file but two Planning records keeping the branch's tree; #2068's merge recorded in L55's record (`d5a1984d`, 01:18:21 UTC); one live plan, *§7 struck:* as `v2` has it, the decisions 145 to 283 each once and in order, the diff against `v2` L46's 28 files alone.
+- `Scripts/check_repo_hygiene.py`: six checks passed.
+
+**The rest**
+- Both manuals: the row's chips, the inspector's Body depth and highlight selection, the collection's Body depth and *Highlights in body*, the Note on the Text, the export sheet's sentence, and the collection file's sharing and import.
+- The Agentic Analysis Guide 1.57: §15.1a's row, §15.2's checker, §15.3. `Planning/FRUSCoreKit-Runbook.md`: L46's paragraph, after L55's.
+- EditableContent: a section in `08-…` with 26 blocks; the export sentence's block grown to three parts; 96 ranges re-pointed, and L55's 30 again on its merge; the README's row 526, after L53's, L54's and L55's; the Amendment Log.
+- The plan: decisions 271 to 283, L46's record, §4's two lines and §5's *Found by L46*.
+- FRUS Explorer Light: `FRUSCoreKit/Collections/CollectionSelectedPassages.swift` is new, Foundation alone; `swift build --target FRUSCoreKit` and `swift test` above.

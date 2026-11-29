@@ -435,8 +435,9 @@ struct CollectionDocumentsStep: View {
             Toggle(CollectionSetting.notes.displayName, isOn: $collection.includeNotes)
             ownCount(.notes)
 
+            // At the selected passages depth it says whether the passages print in their colours (L46; the owner's answer 6).
             Toggle(CollectionSetting.highlights.displayName, isOn: $collection.applyHighlights)
-                .disabled(bodyDepth.wrappedValue != .full)
+                .disabled(!bodyDepth.wrappedValue.printsText)
             ownCount(.highlights)
 
             // Documents at Follow inherit this; a document's headnote card sets its own.
