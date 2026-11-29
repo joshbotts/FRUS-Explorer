@@ -330,3 +330,54 @@ struct CollectionSourceNoteCallCutTests {
                 "\(cut.model.sourceNoteKeys)")
     }
 }
+
+// MARK: - The cut's ranges reach past a part's ends (L74)
+
+/// The count after L74 (its record) trapped on a document of `frus1865p4` that ends in a row of asterisks: a passage of
+/// its last words began inside the row, so the stretch before it ended inside the mark, and `subtracting(_:from:)` built
+/// the part after the mark's range with its lower bound past its upper one. The same happened to a passage begun inside the
+/// heading, which meets the head's range. Each now prints, and each part is clamped to the range it is taken from.
+@Suite("L74: a passage begun inside the heading or a mark does not trap the cut")
+struct CollectionCutBoundsTests {
+
+    typealias P = CollectionSelectedPassages
+
+    @Test("A range taken that reaches past either end of a part leaves what is left of the part")
+    func subtractingClamps() {
+        #expect(P.subtracting([5..<15], from: 10..<20) == [15..<20])
+        #expect(P.subtracting([15..<25], from: 10..<20) == [10..<15])
+        #expect(P.subtracting([5..<25], from: 10..<20) == [])
+        #expect(P.subtracting([12..<14], from: 10..<20) == [10..<12, 14..<20])
+        #expect(P.subtracting([0..<5, 25..<30], from: 10..<20) == [10..<20])
+    }
+
+    /// A model of a heading and `paragraphs`.
+    static func model(_ paragraphs: [String]) -> FRUSDocumentRenderModel {
+        FRUSDocumentRenderModel(documentId: "d1", bodyNodes: [.heading([.plainText("Mr. Bigelow to Mr. Seward.")])]
+                                    + paragraphs.map { .paragraph([.plainText($0)]) }, footnotes: [])
+    }
+
+    @Test("A passage begun inside the heading prints the heading once and the passage's text after it")
+    func passageBegunInTheHeading() {
+        let model = Self.model(["The Emperor received me at Saint Cloud on Thursday.", "A paragraph left out."])
+        let end = ("Mr. Bigelow to Mr. Seward." + "The Emperor received me at Saint Cloud on Thursday.").utf16.count
+        let cut = P.cut(model, passages: [4..<end])
+        let flat = buildFlatText(from: cut.model)
+        #expect(flat.hasPrefix("Mr. Bigelow to Mr. Seward.The Emperor received me"), "\(flat)")
+        #expect(flat.components(separatedBy: "Mr. Bigelow").count == 2, "the heading prints twice: \(flat)")
+    }
+
+    @Test("A passage that ends or begins inside a row of asterisks leaves the rest of the row out with it")
+    func passageInsideAMark() {
+        let row = "* * * * * * * * *"
+        let model = Self.model(["The Senate adjourned without a vote.", row])
+        let count = buildFlatText(from: model).utf16.count
+        // The document's last twelve units, inside the row, as the count's passage took them.
+        let tail = P.cut(model, passages: [count - 12..<count], marks: [.asteriskRows])
+        #expect(buildFlatText(from: tail.model).hasSuffix(String(row.suffix(12))), "\(buildFlatText(from: tail.model))")
+        // A passage that ends inside the row.
+        let start = "Mr. Bigelow to Mr. Seward.".utf16.count
+        let head = P.cut(model, passages: [start..<count - 12], marks: [.asteriskRows])
+        #expect(buildFlatText(from: head.model).contains("The Senate adjourned without a vote."))
+    }
+}

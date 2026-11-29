@@ -1003,13 +1003,18 @@ public enum CollectionSelectedPassages {
         return String(decoding: units[max(0, from)..<min(units.count, to)], as: UTF16.self)
     }
 
-    /// `range` with each of `taken` removed: the parts left, in order.
+    /// `range` with each of `taken` removed: the parts left, in order. A range taken may reach past either end of a part, as
+    /// a passage begun inside the heading meets the head's range, or a stretch left out that begins inside an editors' mark
+    /// meets the mark's (L74): what is left of the part is clamped to it. Unclamped, as L46 built it, the part's side
+    /// before such a range had its lower bound past its upper one, and the range traps.
     static func subtracting(_ taken: [Range<Int>], from range: Range<Int>) -> [Range<Int>] {
         var parts = [range]
         for cut in taken where !cut.isEmpty {
             parts = parts.flatMap { part -> [Range<Int>] in
                 guard part.overlaps(cut) else { return [part] }
-                return [part.lowerBound..<cut.lowerBound, cut.upperBound..<part.upperBound].filter { !$0.isEmpty }
+                let before = part.lowerBound..<max(part.lowerBound, cut.lowerBound)
+                let after = min(part.upperBound, cut.upperBound)..<part.upperBound
+                return [before, after].filter { !$0.isEmpty }
             }
         }
         return parts
