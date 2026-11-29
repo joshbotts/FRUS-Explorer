@@ -6230,10 +6230,11 @@ struct WordCloudTableGapTests {
         return String(decoding: try Data(contentsOf: url), as: UTF8.self)
     }
 
-    /// The web page from its word cloud's figure to its contents list.
+    /// The web page from its word cloud's figure to the first item after it, a document's section. Until L68 the cloud
+    /// stood before the contents list and this cut to `<nav>`; since #2089 (L68, decision 321) the list comes first.
     private static func cloudSection(ofPage page: String) throws -> String {
         let start = try #require(page.range(of: "<figure class=\"word-cloud\">"), "the page has no word cloud")
-        let end = try #require(page.range(of: "<nav>", range: start.upperBound..<page.endIndex))
+        let end = try #require(page.range(of: "<section", range: start.upperBound..<page.endIndex))
         return String(page[start.lowerBound..<end.lowerBound])
     }
 
@@ -7104,6 +7105,256 @@ struct TaggedPDFTests {
             let differing = zip(a, b).filter { $0 != $1 }.count
             #expect(differing == 0, "page \(index + 1): \(differing) of \(a.count) pixels differ")
         }
+    }
+}
+
+// MARK: - CrossReferenceLinkGapTests (L68)
+
+/// L68, shown first (decision 183): in an exported web page a cross-reference is 1.0's `frusexplorer://doc/…` link, which
+/// only the app's reader follows, so in a browser it leads nowhere; and Word and the PDF print it as its words, with no
+/// link (decision 248, whose candidate the owner took on 2026-11-29 as this row: a cross-reference leads to the cited
+/// document's place on the page where the collection holds it, and to its page on history.state.gov where it does not).
+///
+/// Written against the code before L68 and run on it. Each test resolves `CrossReferenceLinkFixtures`' letters of
+/// `frus1961-63v06` or telegrams of `frus1946v06` over the rows a full index at version 76 stores for their references,
+/// exports them through the format's exporter, and reads where each reference leads: the web page's `href`s, the Word
+/// file's `<w:hyperlink>`s and their relationships, the PDF's link annotations through PDFKit. Before L68 the page writes
+/// every reference as `frusexplorer://doc/{target}/{volume}`, Word holds no hyperlink in a note, and no page of the PDF but
+/// the cover and a document's own address holds a link.
+///
+/// Version history:
+///   1.0 — L68: initial implementation
+@Suite("L68, shown first: a cross-reference in an export leads to its document's place, or to history.state.gov")
+@MainActor
+struct CrossReferenceLinkGapTests {
+
+    typealias F = CrossReferenceLinkFixtures
+
+    /// The start of every address on history.state.gov the links name.
+    static let hsg = "https://history.state.gov/historicaldocuments/"
+
+    /// `collection` resolved through `source` and printed as an export's web page.
+    static func page(_ collection: CollectionExport, source: CrossReferenceLinkFixtureSource) async throws -> String {
+        let items = try await F.items(collection, source: source)
+        return CollectionItemHTMLRenderer(options: CollectionExportOptions(composing: collection))
+            .pageHTML(metadata: CollectionExportMetadata(name: collection.name, note: nil), items: items)
+    }
+
+    /// The page's cross-references, each once, as "words → address".
+    static func links(_ html: String) -> Set<String> {
+        Set(F.links(in: html).map { "\($0.text) → \($0.href)" })
+    }
+
+    /// `collection`'s Word package, resolved through `source`, as the text of its stored bytes.
+    static func word(_ collection: CollectionExport, source: CrossReferenceLinkFixtureSource) async throws -> String {
+        let items = try await F.items(collection, source: source)
+        let url = try await DocxCollectionExporter().export(
+            metadata: CollectionExportMetadata(name: "L68 \(UUID().uuidString)", note: nil), items: items,
+            options: CollectionExportOptions(composing: collection))
+        defer { try? FileManager.default.removeItem(at: url) }
+        return String(decoding: try Data(contentsOf: url), as: UTF8.self)
+    }
+
+    /// The XML of the package's part named `name`, from its `<?xml` to the close of `root`, or `nil` where the package
+    /// holds no such part. The package is written stored, so each part's bytes follow its name in the archive.
+    nonisolated static func part(_ name: String, root: String, in package: String) -> String? {
+        guard let entry = package.range(of: name + "<?xml"),
+              let end = package.range(of: "</\(root)>", range: entry.upperBound..<package.endIndex) else { return nil }
+        return String(package[package.index(entry.lowerBound, offsetBy: name.count)..<end.upperBound])
+    }
+
+    /// Each `<w:hyperlink>` of `xml`: its attributes, and the words of the runs inside it.
+    nonisolated static func hyperlinks(in xml: String) -> [(attributes: String, text: String)] {
+        xml.matches(of: /<w:hyperlink ([^>]*)>(.*?)<\/w:hyperlink>/).map { match in
+            let words = String(match.output.2).matches(of: /<w:t(?: [^>]*)?>([^<]*)<\/w:t>/).map { String($0.output.1) }
+            return (String(match.output.1), words.joined())
+        }
+    }
+
+    /// The `Target` of the relationship `id` in the relationships part `rels`.
+    nonisolated static func target(of id: String, in rels: String) -> String? {
+        rels.matches(of: /<Relationship Id="([^"]*)"[^>]* Target="([^"]*)"/)
+            .first { String($0.output.1) == id }.map { String($0.output.2).replacingOccurrences(of: "&amp;", with: "&") }
+    }
+
+    @Test("The web page: a document the collection holds, a note of one, a whole volume and another volume's page")
+    func webPage() async throws {
+        try await F.withSource { source in
+            let html = try await Self.page(F.collection(F.letters), source: source)
+            #expect(Self.links(html) == [
+                "Document 7 → #doc-frus1961-63v06-d7",
+                "footnote 2, Document 16 → #fnote-doc-frus1961-63v06-d16-x-d16fn2",
+                "volume V → \(Self.hsg)frus1961-63v05",
+                "vol. XIV, p. 387 → \(Self.hsg)frus1961-63v14/d137",
+            ], "\(Self.links(html).sorted())")
+            #expect(!html.contains("frusexplorer://"), "a cross-reference is still the app's link")
+        }
+    }
+
+    @Test("The web page: a document the collection does not hold leads to its page on history.state.gov")
+    func webPageWithoutTheDocument() async throws {
+        try await F.withSource { source in
+            let html = try await Self.page(F.collection([("frus1961-63v06", "d21")]), source: source)
+            #expect(Self.links(html) == [
+                "footnote 2, Document 16 → \(Self.hsg)frus1961-63v06/d16",
+                "volume V → \(Self.hsg)frus1961-63v05",
+                "vol. XIV, p. 387 → \(Self.hsg)frus1961-63v14/d137",
+            ], "\(Self.links(html).sorted())")
+        }
+    }
+
+    @Test("The web page: a page the index settled to one document, and a page it left open, which leads to the page")
+    func webPageByPage() async throws {
+        try await F.withSource { source in
+            let telegrams: [(volumeId: String, documentId: String)] = [
+                ("frus1946v06", "d470"), ("frus1946v06", "d463"), ("frus1946v06", "d669"),
+            ]
+            let held = try await Self.page(F.collection(telegrams), source: source)
+            #expect(Self.links(held) == [
+                "p. 676 → #doc-frus1946v06-d463",
+                // d669's note names neither document that begins on p. 931: the page, never the index's pick, d659.
+                "p. 931 → \(Self.hsg)frus1946v06/pg_931",
+            ], "\(Self.links(held).sorted())")
+            let alone = try await Self.page(F.collection([("frus1946v06", "d470")]), source: source)
+            #expect(Self.links(alone) == ["p. 676 → \(Self.hsg)frus1946v06/d463"], "\(Self.links(alone).sorted())")
+        }
+    }
+
+    @Test("Word: a reference in a note is a link, to its place's bookmark or to history.state.gov")
+    func word() async throws {
+        try await F.withSource { source in
+            let package = try await Self.word(F.collection(F.letters), source: source)
+            let footnotes = try #require(Self.part("word/footnotes.xml", root: "w:footnotes", in: package))
+            let document = try #require(Self.part("word/document.xml", root: "w:document", in: package))
+            let links = Self.hyperlinks(in: footnotes)
+            func anchor(_ words: String) -> String? {
+                links.first { $0.text == words }?.attributes.firstMatch(of: /w:anchor="([^"]*)"/).map { String($0.output.1) }
+            }
+            func address(_ words: String) -> String? {
+                guard let id = links.first(where: { $0.text == words })?.attributes.firstMatch(of: /r:id="([^"]*)"/)
+                    .map({ String($0.output.1) }),
+                      let rels = Self.part("word/_rels/footnotes.xml.rels", root: "Relationships", in: package) else {
+                    return nil
+                }
+                return Self.target(of: id, in: rels)
+            }
+            // Document 7 leads to the bookmark at d7's entry, which the contents list's first row also leads to.
+            let seven = try #require(anchor("Document 7"), "\"Document 7\" is no link: \(links.map(\.text))")
+            #expect(document.contains("<w:bookmarkStart w:id=\"1\" w:name=\"\(seven)\"/>"), "\(seven)")
+            // Footnote 2 of d16 leads to a bookmark inside that note.
+            let note = try #require(anchor("footnote 2, Document 16"), "\(links.map(\.text))")
+            let start = try #require(footnotes.range(of: "w:name=\"\(note)\""), "no bookmark is named \(note)")
+            let rest = footnotes[start.upperBound...]
+            let noteText = try #require(rest.range(of: "Printed from a copy that indicates"))
+            #expect(!rest[..<noteText.lowerBound].contains("<w:footnote "), "the bookmark is not in d16's note 2")
+            #expect(address("volume V") == "\(Self.hsg)frus1961-63v05")
+            #expect(address("vol. XIV, p. 387") == "\(Self.hsg)frus1961-63v14/d137")
+        }
+    }
+
+    @Test("The PDF: a reference is a link, to its document's place or to history.state.gov")
+    func pdf() async throws {
+        try await F.withSource { source in
+            let collection = F.collection(F.letters)
+            let items = try await F.items(collection, source: source)
+            let url = try await PDFCollectionExporter().export(
+                metadata: CollectionExportMetadata(name: "L68", note: nil), items: items,
+                options: CollectionExportOptions(composing: collection))
+            defer { try? FileManager.default.removeItem(at: url) }
+            let pdf = try #require(PDFDocument(url: url))
+            try #require(pdf.pageCount == 5, "cover, then a page for each of the four letters")
+            func targets(onPage index: Int) -> (pages: Set<Int>, urls: Set<String>) {
+                let annotations = pdf.page(at: index)?.annotations ?? []
+                return (Set(annotations.compactMap { $0.destination?.page.map { pdf.index(for: $0) } }),
+                        Set(annotations.compactMap { $0.url?.absoluteString }))
+            }
+            // d15, on page 2: Document 7 leads to d7's page, 1; volume V to its page on history.state.gov.
+            let d15 = targets(onPage: 2)
+            #expect(d15.pages == [1], "d15's links lead to pages \(d15.pages.sorted())")
+            #expect(d15.urls.contains("\(Self.hsg)frus1961-63v05"), "\(d15.urls.sorted())")
+            // d21, on page 4: footnote 2 of d16 leads to d16's page, 3; vol. XIV, p. 387 to d137 on history.state.gov.
+            let d21 = targets(onPage: 4)
+            #expect(d21.pages == [3], "d21's links lead to pages \(d21.pages.sorted())")
+            #expect(d21.urls.isSuperset(of: ["\(Self.hsg)frus1961-63v05", "\(Self.hsg)frus1961-63v14/d137"]),
+                    "\(d21.urls.sorted())")
+        }
+    }
+
+    @Test("Control: each format prints each reference's words, as before")
+    func control() async throws {
+        try await F.withSource { source in
+            let collection = F.collection(F.letters)
+            let html = try await Self.page(collection, source: source)
+            let package = try await Self.word(collection, source: source)
+            let words = ["Document 7", "volume V", "footnote 2, Document 16", "vol. XIV, p. 387"]
+            for word in words {
+                #expect(html.contains(">\(word)</a>"), "the page prints no \"\(word)\"")
+                #expect(package.contains(word), "the Word file prints no \"\(word)\"")
+            }
+        }
+    }
+}
+
+// MARK: - CrossReferenceLinkPDFTests (L68)
+
+/// L68: the PDF's cross-references (decision 248's candidate), which the app draws: each is a link where the web page's
+/// is, to its document's heading (the destination its contents row leads to), to a note's own first line, or to an
+/// address off the file, in a document's text and in its notes. The kit's rule and the web page's and Word's links are
+/// `CrossReferenceLinkTests`; the three formats over the index's own rows, `CrossReferenceLinkGapTests`.
+///
+/// Version history:
+///   1.0 — L68: initial implementation
+@Suite("L68: the PDF's cross-references lead to their document's heading, a note's line, or history.state.gov")
+@MainActor
+struct CrossReferenceLinkPDFTests {
+
+    typealias F = CrossReferenceLinkFixtures
+
+    /// The PDF of `documents`, with every note, read back by PDFKit.
+    static func pdf(_ documents: [CollectionExportDocument]) async throws -> PDFDocument {
+        let url = try await PDFCollectionExporter().export(
+            metadata: CollectionExportMetadata(name: "L68", note: nil), items: documents.map { .document($0) },
+            options: CollectionExportOptions())
+        defer { try? FileManager.default.removeItem(at: url) }
+        return try #require(PDFDocument(data: try Data(contentsOf: url)))
+    }
+
+    /// The link annotations on `pdf`'s page `index` that lead into the file, each with the page and point they lead to.
+    static func destinations(in pdf: PDFDocument, onPage index: Int) -> [(page: Int, point: CGPoint)] {
+        (pdf.page(at: index)?.annotations ?? []).compactMap { annotation in
+            guard let destination = annotation.destination, let page = destination.page else { return nil }
+            return (pdf.index(for: page), destination.point)
+        }
+    }
+
+    @Test("A reference in the text and in a note: to a document's heading, to a note's own line, and off the file")
+    func textAndNotes() async throws {
+        let body = """
+            <div type="document" xml:id="d30"><p>As the President wrote (<ref target="#d7">Document 7</ref>; see <ref target="frus1961-63v05#d28">vol. V, Document 28</ref>), the exchange goes on.<note n="1" xml:id="d30fn1">See <ref target="#d16fn2">footnote 2, Document 16</ref> and <ref target="frus1961-63v05">volume V</ref>.</note></p></div>
+            """
+        let pdf = try await Self.pdf([try await CrossReferenceLinkTests.document("d7", F.d7),
+                                      try await CrossReferenceLinkTests.document("d16", F.d16),
+                                      try await CrossReferenceLinkTests.document("d30", body)])
+        try #require(pdf.pageCount == 4, "cover, then a page for each of the three documents")
+        // The contents rows lead to each document's heading: d16's, on page 2.
+        let heading = try #require(Self.destinations(in: pdf, onPage: 0).first { $0.page == 2 }, "no row leads to d16")
+        let links = Self.destinations(in: pdf, onPage: 3)
+        // Document 7 leads to d7's page; footnote 2 of d16 to d16's page, at a line below its heading.
+        #expect(Set(links.map(\.page)) == [1, 2], "d30's links lead to pages \(links.map(\.page))")
+        let note = try #require(links.first { $0.page == 2 })
+        #expect(note.point.y < heading.point.y - 20, "the note's line is at \(note.point.y), its heading at \(heading.point.y)")
+        let urls = Set((pdf.page(at: 3)?.annotations ?? []).compactMap { $0.url?.absoluteString })
+        #expect(urls.isSuperset(of: ["https://history.state.gov/historicaldocuments/frus1961-63v05/d28",
+                                     "https://history.state.gov/historicaldocuments/frus1961-63v05"]), "\(urls.sorted())")
+    }
+
+    @Test("A document entered twice is led to at its first entry")
+    func enteredTwice() async throws {
+        let d7 = try await CrossReferenceLinkTests.document("d7", F.d7)
+        let pdf = try await Self.pdf([try await CrossReferenceLinkTests.document("d15", F.d15), d7, d7])
+        try #require(pdf.pageCount == 4)
+        // d15's Document 7 leads to page 2, the first of d7's entries, never page 3.
+        #expect(Self.destinations(in: pdf, onPage: 1).map(\.page) == [2], "\(Self.destinations(in: pdf, onPage: 1))")
     }
 }
 
@@ -11464,6 +11715,9 @@ struct FootnoteBlockDocxTests {
     /// carries. `printed` trims, so only the exact XML can show the space; this pins it for bare words, for an italic
     /// and a cross-reference run (notes 3 and 4 are `frus1925v02` d601 fn 3 and `frus1969-76v41` d76 fn 4), for a
     /// `<p>`, for a second paragraph that opens on a line break, and for a space inside a paragraph, which stays.
+    /// Since L68 note 4's reference is a hyperlink, to d71's page on history.state.gov (the collection holds d1 alone)
+    /// through the notes part's own relationship, so its run opens inside the hyperlink, and the trim reads through
+    /// it: L68's first build did not, and printed ` Document 71` two spaces after the number, which this test caught.
     @Test("Each paragraph of a note in Word opens on its first word, with one space after the number")
     func aNotesParagraphOpensOnItsFirstWord() async throws {
         let part = try await footnotesPart("""
@@ -11495,7 +11749,8 @@ struct FootnoteBlockDocxTests {
                 + "      </w:footnote>")
         #expect(refNote == "<w:footnote w:id=\"4\">\n"
                 + "        <w:p>\(pPr)\(number("4"))"
-                + "<w:r><w:t xml:space=\"preserve\">Document 71</w:t></w:r>"
+                + "<w:hyperlink r:id=\"rIdNote1\" w:history=\"1\">"
+                + "<w:r><w:t xml:space=\"preserve\">Document 71</w:t></w:r></w:hyperlink>"
                 + "<w:r><w:t xml:space=\"preserve\">.</w:t></w:r></w:p>\n"
                 + "      </w:footnote>")
         #expect(bareNote == "<w:footnote w:id=\"1\">\n"
