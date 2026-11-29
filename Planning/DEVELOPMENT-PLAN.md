@@ -6353,3 +6353,25 @@ Row L60 of the plan of record from 2026-11-25 (the Collections design's candidat
 - **Every path the new texts name,** found in the tree.
 - **`Scripts/check_repo_hygiene.py`:** six checks passed.
 - **`git diff origin/v2 --stat`:** the plan and this log alone.
+
+## Session 2026-11-29 — Home and the tour become copies of record in `Docs/Website/`, as the Privacy Policy and Support are, with the tour's screens copied beside them and the blocks the owner pastes again named
+
+**What was asked.** The owner's answer of 2026-11-29, "Fold them into Docs/" (the plan of record's decision 308), to the question the website row had carried since 2026-11-10: whether the home page and the tour stay drafts in `Planning/website-drafts/` or become copies of record, as Support and the Privacy Policy did on 2026-11-20. "Development session orchestration" gave it to the records session as a second documents-only pull request, after #2096, and approved its plan: the screens copied, not moved. On `claude/website-home-tour-docs-1129`, from `v2` at `9af47de0` (#2096).
+
+**What changed** (documents and the two website scripts; nothing a target compiles):
+- **The two pages,** moved with git so their history follows: `Planning/website-drafts/site-src/home.html` to `Docs/Website/home.html`, and `Planning/website-drafts/tour/tour.html` to `Docs/Website/tour/tour.html`. Home's one image path reads `tour/img/` beside it, and its head comment and review note say what it now is. The tour's 35 relative image paths stand, since its folder's layout is kept.
+- **The screens:** the tour's 37 files (6.7 MB), copied byte for byte to `Docs/Website/tour/img/`, which git stores once. `Planning/website-drafts/tour/img/` stays, since the blocks on the site load from it until they are pasted again; `img-builds-47-48/` stays for the review sheet.
+- **The kit and the preview** (`build_paste.py`, `build_site.py`) read the new sources, and load the screens from the new folder, on GitHub and in the preview. The pastes were made again: Home's two versions and the tour's two large blocks differ from `v2`'s in their comment, fingerprint and image addresses alone; the tour's small blocks in their comment alone, their fingerprints kept.
+- **`Docs/Website/README.md`:** the two pages in its table, how they are kept in step, and their traces: a row for each of Home's factual sentences, and the tour's figures, each with where it is counted.
+- **The guide** (`Squarespace-Entry.md`): a first section on the three blocks to paste again, and when. Home's and the tour's first can go whenever the owner likes; the tour's second waits for 1.1's release, since L44 put 1.1's template names into its step 16 (#2058), which the site's block, `e40ae6ae`, does not show. Its paths, and its generated parts.
+- **The rest:** the folder's README, the two editing copies' head comments, the release runbook's step 20b, the map film's README, and the plan's decision 308, §2 and §4.
+
+**What the reading found.** The kit's second tour block has carried 1.1's wording since L44, so pasting all three blocks at once, as first planned, would have put 1.1's template names on the site while 1.0 is the app readers have. The plan's decision 308, §4 and the guide say which two can go now.
+
+**Checked:**
+- `python3 Scripts/build_website_pages.py --check` and `python3 Planning/website-drafts/build_paste.py --check`: in step.
+- Each paste made again, diffed against `v2`'s with the image addresses set aside: the same, every one.
+- The preview built into its ignored `site/`, and every local reference in it resolved: 319, 157 of them images. A first build found two of the session's own errors, Home's icon left on its old path and the review sheet's screens named by step, and both were fixed before the second. Built beside it from `v2` in a throwaway worktree, it differs only where a page names its source, in the byte counts those names make, and in the review sheet's two calls the fold answers.
+- Every path and type the new traces name, found where they say.
+- The plan against itself: one live plan of record, its *§7 struck:* line as `v2` has it, decisions 145 to 311 each once and in order, every table one column count.
+- `Scripts/check_repo_hygiene.py`: six checks passed.

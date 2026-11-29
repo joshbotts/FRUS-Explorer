@@ -450,6 +450,8 @@ It is written from six sources:
     - The switch itself stays after 1.1 (decision 264).
 307. **#1767's three reports are not filed now.** The owner's answer: "Not now", to whether to file with `HistoryAtState/people` the three reports drafted in `Person-Authority-Upstream-Reports-2026-11-01.md`. They stay drafted, and §4 carries them.
 308. **Home and the tour become copies of record in `Docs/`.** The owner's choice: "Fold them into Docs/", as Support and the Privacy Policy were on 2026-11-20. A documents-only change in the queue, after this record lands; §4's question is answered.
+    - **Made on 2026-11-29,** in the queue after this record: the two pages' sources moved to `Docs/Website/home.html` and `Docs/Website/tour/tour.html`, and `Docs/Website/README.md` keeps them with the other pages, a trace for each factual sentence among them. The tour's 37 screens were copied to `Docs/Website/tour/img/`, not moved, since the blocks on the site load them from `Planning/website-drafts/tour/img/`.
+    - **The pastes it leaves the owner:** Home's block and the tour's first, whenever the owner likes, since only their comment, fingerprint and image addresses differ; the tour's second at 1.1's release, since L44 put 1.1's template names into its step 16 (`Planning/website-drafts/Squarespace-Entry.md`, its first section). The old folder goes in a later change, after that paste.
 309. **Twenty-two of §5's findings are filed, as #2070 to #2091.** The owner's answer: "File all 22", to the orchestrator's triage of §5, which the owner had asked for ("My triage, then you confirm"). The orchestrator filed them on GitHub on 2026-11-29, one issue each, in the triage's order, and §5 gives each its number.
     - **Six stay in §5, unfiled:** the iPad's window kept connected after Done (L40); the Note on the Text and the volumes' own conventions (L58); "*The* Conferences at Malta and Yalta" (L49); L54's two candidates; L55's count of what the export does not print; and a word's *Search* from a cloud of documents. The rest were settled, each where it stands.
     - **L68 to L70 have no issue:** the owner approved the rows, not issues for them, and the plan tracks them. L71 is #2047.
@@ -2370,7 +2372,7 @@ The design (`Collections-Customization-Design-2026-11-25.md`, its third form as 
 - **The archives, the uploads and the tags:** the early build and the release candidate, numbered by the owner above 1861 and each above the last.
 - **The device passes,** R9 and R12.
 - **App Store Connect, the version's page.** An update's page asks for *What's New in This Version*, which 1.0 did not have; the draft goes in `app-store-connect/paste/` with R11. The description's volume count, if it states one. A screenshot only where T3 retook its screen. The privacy label and the age rating stand, and the review notes are read against what 1.1 adds. A manual release, as for 1.0.
-- **The website, after approval:** `build_site.py`'s ten figures recounted from the release's bundle, and Home and the tour pasted again, as on release day.
+- **The website, after approval:** `build_site.py`'s ten figures recounted from the release's bundle, and Home and the tour, copies of record in `Docs/Website/` since decision 308, pasted again, as on release day: the tour's second block among them, which carries L44's template names, after which `Planning/website-drafts/tour/img/` can go.
 
 ---
 
@@ -2402,7 +2404,7 @@ The design (`Collections-Customization-Design-2026-11-25.md`, its third form as 
   - L66: the actions' names, and the form of what a new corpus says of how it was made (decision 265).
   - L68 to L72: nothing is asked yet. Each row records the choices it makes and does not ask, as the Wave 6 rows did, for the owner to keep or refuse: among them, what L69's chip says of a headnote that names no writer, how L70's kept mark stands beside the sign, and the words of L72's notice.
 - **For the release:** the build numbers (decision 150); E's date, as soon as the Office has one; the CloudKit deploy to Production, before R8b's archive (decision 311); and *What's New in This Version*.
-- **Apart from any row:** the corrected Privacy Policy published on the live site, if it is not up yet (decision 306); and when the iCloud switch gets a row (decision 264; §3).
+- **Apart from any row:** the corrected Privacy Policy published on the live site, if it is not up yet (decision 306); Home's block and the tour's first pasted again on the site, whenever the owner likes, and the tour's second at 1.1's release (decision 308); and when the iCloud switch gets a row (decision 264; §3).
 
 **Carried:**
 - **For #1767**, closed: the three reports drafted in `Person-Authority-Upstream-Reports-2026-11-01.md` for `HistoryAtState/people`, not filed now (decision 307).
