@@ -7233,6 +7233,69 @@ struct CrossReferenceLinkGapTests {
     }
 }
 
+// MARK: - CrossReferenceLinkPDFTests (L68)
+
+/// L68: the PDF's cross-references (decision 248's candidate), which the app draws: each is a link where the web page's
+/// is, to its document's heading (the destination its contents row leads to), to a note's own first line, or to an
+/// address off the file, in a document's text and in its notes. The kit's rule and the web page's and Word's links are
+/// `CrossReferenceLinkTests`; the three formats over the index's own rows, `CrossReferenceLinkGapTests`.
+///
+/// Version history:
+///   1.0 — L68: initial implementation
+@Suite("L68: the PDF's cross-references lead to their document's heading, a note's line, or history.state.gov")
+@MainActor
+struct CrossReferenceLinkPDFTests {
+
+    typealias F = CrossReferenceLinkFixtures
+
+    /// The PDF of `documents`, with every note, read back by PDFKit.
+    static func pdf(_ documents: [CollectionExportDocument]) async throws -> PDFDocument {
+        let url = try await PDFCollectionExporter().export(
+            metadata: CollectionExportMetadata(name: "L68", note: nil), items: documents.map { .document($0) },
+            options: CollectionExportOptions())
+        defer { try? FileManager.default.removeItem(at: url) }
+        return try #require(PDFDocument(data: try Data(contentsOf: url)))
+    }
+
+    /// The link annotations on `pdf`'s page `index` that lead into the file, each with the page and point they lead to.
+    static func destinations(in pdf: PDFDocument, onPage index: Int) -> [(page: Int, point: CGPoint)] {
+        (pdf.page(at: index)?.annotations ?? []).compactMap { annotation in
+            guard let destination = annotation.destination, let page = destination.page else { return nil }
+            return (pdf.index(for: page), destination.point)
+        }
+    }
+
+    @Test("A reference in the text and in a note: to a document's heading, to a note's own line, and off the file")
+    func textAndNotes() async throws {
+        let body = """
+            <div type="document" xml:id="d30"><p>As the President wrote (<ref target="#d7">Document 7</ref>; see <ref target="frus1961-63v05#d28">vol. V, Document 28</ref>), the exchange goes on.<note n="1" xml:id="d30fn1">See <ref target="#d16fn2">footnote 2, Document 16</ref> and <ref target="frus1961-63v05">volume V</ref>.</note></p></div>
+            """
+        let pdf = try await Self.pdf([try await CrossReferenceLinkTests.document("d7", F.d7),
+                                      try await CrossReferenceLinkTests.document("d16", F.d16),
+                                      try await CrossReferenceLinkTests.document("d30", body)])
+        try #require(pdf.pageCount == 4, "cover, then a page for each of the three documents")
+        // The contents rows lead to each document's heading: d16's, on page 2.
+        let heading = try #require(Self.destinations(in: pdf, onPage: 0).first { $0.page == 2 }, "no row leads to d16")
+        let links = Self.destinations(in: pdf, onPage: 3)
+        // Document 7 leads to d7's page; footnote 2 of d16 to d16's page, at a line below its heading.
+        #expect(Set(links.map(\.page)) == [1, 2], "d30's links lead to pages \(links.map(\.page))")
+        let note = try #require(links.first { $0.page == 2 })
+        #expect(note.point.y < heading.point.y - 20, "the note's line is at \(note.point.y), its heading at \(heading.point.y)")
+        let urls = Set((pdf.page(at: 3)?.annotations ?? []).compactMap { $0.url?.absoluteString })
+        #expect(urls.isSuperset(of: ["https://history.state.gov/historicaldocuments/frus1961-63v05/d28",
+                                     "https://history.state.gov/historicaldocuments/frus1961-63v05"]), "\(urls.sorted())")
+    }
+
+    @Test("A document entered twice is led to at its first entry")
+    func enteredTwice() async throws {
+        let d7 = try await CrossReferenceLinkTests.document("d7", F.d7)
+        let pdf = try await Self.pdf([try await CrossReferenceLinkTests.document("d15", F.d15), d7, d7])
+        try #require(pdf.pageCount == 4)
+        // d15's Document 7 leads to page 2, the first of d7's entries, never page 3.
+        #expect(Self.destinations(in: pdf, onPage: 1).map(\.page) == [2], "\(Self.destinations(in: pdf, onPage: 1))")
+    }
+}
+
 // MARK: - CollectionAttachmentTests
 
 /// How a `CollectionEntry` is attached to its `Collection` — the relationship, not just the id.

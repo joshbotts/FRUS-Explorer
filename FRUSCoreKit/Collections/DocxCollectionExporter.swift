@@ -216,6 +216,13 @@ import Foundation
 ///          terms the image places and the same count's distinctive terms, each a `<w:tbl>` with a header row and the
 ///          notes that say what was counted and ranked; the drawing's description names the terms it is led by. A
 ///          cloud with no terms draws the image alone, described as before
+///   1.32 — L68 (decision 248's candidate): a cross-reference is a hyperlink where the web page's is a link
+///          (`CollectionCrossReferences`): to the bookmark at the cited document's entry, the one its contents row
+///          leads to; to a bookmark at the start of a note a reference leads to (`frus_note_N`); or to its page on
+///          history.state.gov, through a relationship of `word/document.xml`'s, or, in a note, of
+///          `word/_rels/footnotes.xml.rels`, the part written only where a note holds such a link. The text keeps its own
+///          look, as the contents rows' links do. A reference that leads nowhere, and an index's entry, which Word holds
+///          no place for, print as their words, as before. With no reference, the package is the one before L68
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -240,6 +247,22 @@ public final class DocxCollectionExporter: CollectionExporter {
 
     /// Whether the document's first heading is still to be written, so the plan's label goes inside it and no other.
     private var headingLabelPending = false
+
+    /// Where the export's cross-references lead (L68), from its plan; set for the length of `documentBodyXML`.
+    private var crossReferences = CollectionCrossReferences()
+
+    /// The contents row of each document by its number in the export (L68): the row whose bookmark sits at the
+    /// document's entry, which a reference to the document leads to.
+    private var documentRows: [Int: Int] = [:]
+
+    /// The bookmark at the start of each note a reference leads to (L68), by the note: its id, after the contents rows',
+    /// and its name. A note printed inside another, which has no Word footnote of its own (#1496), has none, and a
+    /// reference to it leads to its document.
+    private var noteBookmarks: [CollectionCrossReferences.Note: (id: Int, name: String)] = [:]
+
+    /// The document whose text is being written, and its number in the export (L68): the one a reference in it is read
+    /// from, and the one whose notes may carry a bookmark. `nil` outside a document's text.
+    private var citingDocument: (volumeId: String, documentId: String, number: Int)?
 
     /// Creates an exporter.
     ///
@@ -342,8 +365,14 @@ public final class DocxCollectionExporter: CollectionExporter {
             ZipEntry(path: "word/document.xml",
                      data: Data((decl + docXML).utf8)),
             ZipEntry(path: "word/footnotes.xml",
-                     data: Data((decl + footnotesPartXML(ctx.footnoteXMLs)).utf8)),
+                     data: Data((decl + footnotesPartXML(ctx.footnoteXMLs,
+                                                         declaresRelationships: !ctx.noteHyperlinkURLs.isEmpty)).utf8)),
         ]
+        // L68: the notes' links off the file, only where a note holds one, so a package without keeps its parts.
+        if !ctx.noteHyperlinkURLs.isEmpty {
+            entries.append(ZipEntry(path: "word/_rels/footnotes.xml.rels",
+                                    data: Data((decl + footnoteRelsXML(ctx.noteHyperlinkURLs)).utf8)))
+        }
         if numbersPages {
             entries.append(ZipEntry(path: "word/\(Self.footerPartName)", data: Data((decl + Self.footerXML()).utf8)))
         }
@@ -801,7 +830,11 @@ public final class DocxCollectionExporter: CollectionExporter {
             let breaks = breaksBetweenDocuments && itemsWritten > 0 && (isDocument || lastWasDocument)
             return breaks ? Self.withPageBreakBefore(xml) : xml
         }
+        // L68: where each cross-reference leads, and the bookmarks a reference lands on.
+        prepareCrossReferences(plan)
+        defer { crossReferences = CollectionCrossReferences(); documentRows = [:]; noteBookmarks = [:] }
         var row = 0
+        var documentNumber = 0
         for planned in plan.items {
             switch planned.item {
             case .heading(let text, let level):
@@ -822,9 +855,12 @@ public final class DocxCollectionExporter: CollectionExporter {
                 body += placed(generatedDocxXML(block, ctx: ctx, bookmark: row), isDocument: false)
             case .document(let doc):
                 row += 1
+                documentNumber += 1
                 if let documentPlan = planned.document {
+                    citingDocument = (doc.volumeId, doc.documentId, documentNumber)
                     body += placed(documentSectionXML(doc: doc, plan: documentPlan, ctx: ctx, bookmark: row),
                                    isDocument: true)
+                    citingDocument = nil
                 }
             }
         }
@@ -852,6 +888,65 @@ public final class DocxCollectionExporter: CollectionExporter {
         // L48: the device's paper and the collection's page numbers; `<w:sectPr/>` with neither, as 1.0 wrote it.
         body += "    \(Self.sectionPropertiesXML(paperSize: options.paperSize, pageNumbers: options.pageNumbersInWord))\n"
         return body
+    }
+
+    /// Reads where `plan`'s cross-references lead (L68): ``crossReferences``; each document's contents row, counted as the
+    /// body's loop counts the rows that carry a bookmark (a section's heading, a block's title, a document); and a
+    /// bookmark for each note a reference leads to that has a Word footnote of its own, numbered after the rows', in the
+    /// notes' order by document and key.
+    private func prepareCrossReferences(_ plan: CollectionExportPlan) {
+        crossReferences = CollectionCrossReferences(plan: plan)
+        documentRows = [:]
+        noteBookmarks = [:]
+        var row = 0
+        var number = 0
+        var models: [Int: FRUSDocumentRenderModel] = [:]
+        for planned in plan.items {
+            switch planned.item {
+            case .heading, .generated:
+                row += 1
+            case .document(let doc):
+                row += 1
+                number += 1
+                documentRows[number] = row
+                models[number] = doc.renderModel
+            case .prose, .excerpt:
+                break
+            }
+        }
+        var nextId = row
+        let notes = crossReferences.notesLinked.sorted { ($0.number, $0.key) < ($1.number, $1.key) }
+        for note in notes {
+            guard let model = models[note.number], !Self.nestedFootnoteKeys(in: model).contains(note.key) else { continue }
+            nextId += 1
+            noteBookmarks[note] = (id: nextId, name: "frus_note_\(nextId - row)")
+        }
+    }
+
+    /// The attributes of the `<w:hyperlink>` a cross-reference to `target` in the document being written is (L68): an
+    /// anchor, the bookmark at the cited document's entry or at a note's start, or a relationship to an address off the
+    /// file, the document part's in the body and the notes part's in a note; `nil` where it leads nowhere Word holds,
+    /// and prints as its words.
+    private func crossReferenceHyperlinkAttributes(_ target: String) -> String? {
+        guard let citing = citingDocument,
+              let destination = crossReferences.destination(of: target, inDocumentOf: citing.volumeId,
+                                                            citing.documentId) else { return nil }
+        switch destination {
+        case .document(let number):
+            return documentRows[number].map { "w:anchor=\"\(Self.bookmarkName(row: $0))\"" }
+        case .note(let number, let key):
+            if let bookmark = noteBookmarks[CollectionCrossReferences.Note(number: number, key: key)] {
+                return "w:anchor=\"\(bookmark.name)\""
+            }
+            return documentRows[number].map { "w:anchor=\"\(Self.bookmarkName(row: $0))\"" }
+        case .indexEntry:
+            return nil
+        case .web(let url):
+            guard let ctx = renderContext else { return nil }
+            let id = footnoteDepth > 0
+                ? ctx.noteHyperlinkRelId(for: url.absoluteString) : ctx.hyperlinkRelId(for: url.absoluteString)
+            return "r:id=\"\(id)\""
+        }
     }
 
     /// Renders one document entry as Word paragraphs: its plan's lines in order (L34). The leading line, a
@@ -1122,6 +1217,9 @@ public final class DocxCollectionExporter: CollectionExporter {
         /// External hyperlink targets in first-use order; index `i` is relationship
         /// `rId(3 + i)` (rId1/rId2 are the fixed styles/footnotes parts).
         private(set) var hyperlinkURLs: [String] = []
+        /// The external targets of the hyperlinks inside notes (L68), in first-use order: index `i` is relationship
+        /// `rIdNote(i + 1)` of `word/_rels/footnotes.xml.rels`.
+        private(set) var noteHyperlinkURLs: [String] = []
 
         func allocate() -> Int {
             defer { nextId += 1 }
@@ -1142,6 +1240,14 @@ public final class DocxCollectionExporter: CollectionExporter {
             }
             hyperlinkURLs.append(url)
             return "rId\(3 + hyperlinkURLs.count - 1)"
+        }
+
+        /// The relationship id, in the notes part's relationships, for an external hyperlink inside a note (L68),
+        /// allocating `rIdNote1`+ on first use and reusing it for a repeated address.
+        func noteHyperlinkRelId(for url: String) -> String {
+            if let index = noteHyperlinkURLs.firstIndex(of: url) { return "rIdNote\(index + 1)" }
+            noteHyperlinkURLs.append(url)
+            return "rIdNote\(noteHyperlinkURLs.count)"
         }
 
         /// The bytes of each figure image the body printed, in first-use order (#1516): index `i`
@@ -1291,9 +1397,15 @@ public final class DocxCollectionExporter: CollectionExporter {
         // Only the notes no Word footnote holds print inside another: one the body cites has its own entry.
         let nestedBodies = Self.footnoteBodiesByKey(model).filter { nested.contains($0.key) }
         for note in model.footnotes {
-            if case .footnoteBody(let id, _, _, let seq, let label, let children) = note,
-               let wordId = footnoteIDMap[FRUSRenderNode.footnoteDOMKey(id: id, sequentialNumber: seq)] {
-                ctx.addFootnote(footnoteXML(id: wordId, label: label, children: children, nested: nestedBodies))
+            if case .footnoteBody(let id, _, _, let seq, let label, let children) = note {
+                let key = FRUSRenderNode.footnoteDOMKey(id: id, sequentialNumber: seq)
+                guard let wordId = footnoteIDMap[key] else { continue }
+                // L68: the bookmark a reference to this note lands on, at the document's first entry alone.
+                let bookmark = citingDocument.flatMap {
+                    noteBookmarks[CollectionCrossReferences.Note(number: $0.number, key: key)]
+                }
+                ctx.addFootnote(footnoteXML(id: wordId, label: label, children: children, nested: nestedBodies,
+                                            bookmark: bookmark))
             }
         }
 
@@ -1806,7 +1918,18 @@ public final class DocxCollectionExporter: CollectionExporter {
                 + "<w:t xml:space=\"preserve\">\(xmlEscaped(Self.footnoteMark(label)))</w:t></w:r>"
         case .termText(let c), .corrText(let c):
             return inlineRunsXML(c, props: props, footnoteIDMap: footnoteIDMap, tracker: tracker)
-        case .persNameLink(_, let c, _), .glossLink(_, let c, _), .crossRefLink(_, _, _, _, let c):
+        case .persNameLink(_, let c, _), .glossLink(_, let c, _):
+            return inlineRunsXML(c, props: props, footnoteIDMap: footnoteIDMap, tracker: tracker)
+        case .crossRefLink(let target, _, let broken, _, let c):
+            // L68: a hyperlink where the web page's reference is a link, around its words, a link inside it written as
+            // its words, since Word nests no hyperlink; its words alone where it leads nowhere, the links inside them
+            // each by this rule, as the web page's reference gives way to them.
+            if broken == nil, let attributes = crossReferenceHyperlinkAttributes(target) {
+                return "<w:hyperlink \(attributes) w:history=\"1\">"
+                    + inlineRunsXML(FRUSRenderNodeHTMLSerializer.withoutLinks(c), props: props,
+                                    footnoteIDMap: footnoteIDMap, tracker: tracker)
+                    + "</w:hyperlink>"
+            }
             return inlineRunsXML(c, props: props, footnoteIDMap: footnoteIDMap, tracker: tracker)
         case .pageBreak:
             return ""
@@ -1945,11 +2068,16 @@ public final class DocxCollectionExporter: CollectionExporter {
     /// only notes cite (`nested`, keyed by DOM key) follows the outer note as paragraphs of its own, opening on its
     /// superscript label, with any note inside IT after that. HTML and PDF are unchanged.
     private func footnoteXML(id: Int, label: String?, children: [FRUSRenderNode],
-                             nested: [String: (label: String?, children: [FRUSRenderNode])]) -> String {
+                             nested: [String: (label: String?, children: [FRUSRenderNode])],
+                             bookmark: (id: Int, name: String)? = nil) -> String {
         // The note opens on the volume's number, the custom mark its call carries (#2001, L34), where it
-        // opened on Word's count (`<w:footnoteRef/>`).
-        let refRun = "<w:r><w:rPr><w:rStyle w:val=\"FootnoteReference\"/></w:rPr>"
+        // opened on Word's count (`<w:footnoteRef/>`). L68: a note a reference leads to holds its bookmark around it.
+        var refRun = "<w:r><w:rPr><w:rStyle w:val=\"FootnoteReference\"/></w:rPr>"
             + "<w:t xml:space=\"preserve\">\(xmlEscaped(Self.footnoteMark(label)))</w:t></w:r>"
+        if let bookmark {
+            refRun = "<w:bookmarkStart w:id=\"\(bookmark.id)\" w:name=\"\(bookmark.name)\"/>" + refRun
+                + "<w:bookmarkEnd w:id=\"\(bookmark.id)\"/>"
+        }
         let spacer = "<w:r><w:t xml:space=\"preserve\"> </w:t></w:r>"
         let paragraph = { (runs: String) in "        <w:p>\(DocxStory.footnotePPr)\(runs)</w:p>\n" }
         // #1516: inside a note, a figure's image and a video's link print as text.
@@ -2070,7 +2198,22 @@ public final class DocxCollectionExporter: CollectionExporter {
     }
 
     /// Builds `word/footnotes.xml` from collected footnote XML fragments.
-    private func footnotesPartXML(_ footnoteXMLs: [String]) -> String {
+    /// `word/_rels/footnotes.xml.rels` (L68): one external-hyperlink relationship for each address a note's reference
+    /// links to, `rIdNote1`… in first-use order, the ids `DocxRenderContext.noteHyperlinkRelId(for:)` handed out.
+    private func footnoteRelsXML(_ urls: [String]) -> String {
+        let pfx  = "http://schemas.openxmlformats.org/package/2006/relationships"
+        let oxml = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        var rels = "<Relationships xmlns=\"\(pfx)\">"
+        for (index, url) in urls.enumerated() {
+            rels += "\n  <Relationship Id=\"rIdNote\(index + 1)\" Type=\"\(oxml)/hyperlink\" "
+                + "Target=\"\(xmlEscaped(url))\" TargetMode=\"External\"/>"
+        }
+        return rels + "\n</Relationships>"
+    }
+
+    /// `word/footnotes.xml`: the separators, then each note. `declaresRelationships` (L68) declares the relationships
+    /// namespace, which a note's link off the file names its relationship in; without one the part is as before.
+    private func footnotesPartXML(_ footnoteXMLs: [String], declaresRelationships: Bool = false) -> String {
         let w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
         let separators = """
               <w:footnote w:type="separator" w:id="-1">
@@ -2081,7 +2224,9 @@ public final class DocxCollectionExporter: CollectionExporter {
               </w:footnote>
         """
         let body = footnoteXMLs.joined()
-        return "<w:footnotes xmlns:w=\"\(w)\">\n\(separators)\n\(body)</w:footnotes>"
+        let rNS = declaresRelationships
+            ? " xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"" : ""
+        return "<w:footnotes xmlns:w=\"\(w)\"\(rNS)>\n\(separators)\n\(body)</w:footnotes>"
     }
 
     /// The contents list (L34): the plan's rows, each a paragraph linked to the bookmark at its entry

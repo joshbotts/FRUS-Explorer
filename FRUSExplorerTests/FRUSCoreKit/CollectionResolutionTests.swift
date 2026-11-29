@@ -4243,6 +4243,28 @@ enum CrossReferenceLinkFixtures {
             (String($0.output.2).replacing(/<[^>]+>/, with: ""), String($0.output.1).replacingOccurrences(of: "&amp;", with: "&"))
         }
     }
+
+    /// The XML of the Word package's part named `name`, from its `<?xml` to the close of `root`, or `nil` where the
+    /// package holds no such part. The package is written stored, so each part's bytes follow its name in the archive.
+    static func part(_ name: String, root: String, in package: String) -> String? {
+        guard let entry = package.range(of: name + "<?xml"),
+              let end = package.range(of: "</\(root)>", range: entry.upperBound..<package.endIndex) else { return nil }
+        return String(package[package.index(entry.lowerBound, offsetBy: name.count)..<end.upperBound])
+    }
+
+    /// Each `<w:hyperlink>` of `xml`: its attributes, and the words of the runs inside it.
+    static func hyperlinks(in xml: String) -> [(attributes: String, text: String)] {
+        xml.matches(of: /<w:hyperlink ([^>]*)>(.*?)<\/w:hyperlink>/).map { match in
+            let words = String(match.output.2).matches(of: /<w:t(?: [^>]*)?>([^<]*)<\/w:t>/).map { String($0.output.1) }
+            return (String(match.output.1), words.joined())
+        }
+    }
+
+    /// The `Target` of the relationship `id` in the relationships part `rels`.
+    static func target(of id: String, in rels: String) -> String? {
+        rels.matches(of: /<Relationship Id="([^"]*)"[^>]* Target="([^"]*)"/)
+            .first { String($0.output.1) == id }.map { String($0.output.2).replacingOccurrences(of: "&amp;", with: "&") }
+    }
 }
 
 /// A data source for L68's suites: the catalogue's entries for the fixtures' volumes, each fixture document parsed as the
@@ -4461,5 +4483,53 @@ struct CrossReferenceLinkTests {
         // The reader writes what it wrote.
         let reader = FRUSRenderNodeHTMLSerializer().serialize(model)
         #expect(reader.contains("<a class=\"cross-ref\" href=\"frusexplorer://doc/") && reader.contains("cross-ref-broken"))
+    }
+
+    @Test("Word: a reference is a hyperlink, to a bookmark at its place or, in the body or a note, to an address")
+    func word() async throws {
+        let body = """
+            <div type="document" xml:id="d30"><p>As the President wrote (<ref target="#d7">Document 7</ref>; see <ref target="frus1961-63v05#d28">vol. V, Document 28</ref>), the exchange goes on.<note n="1" xml:id="d30fn1">See <ref target="#d16fn2">footnote 2, Document 16</ref> and <ref target="frus1961-63v05">volume V</ref>.</note></p></div>
+            """
+        let documents = [try await Self.document("d7", F.d7), try await Self.document("d16", F.d16),
+                         try await Self.document("d30", body)]
+        let data = DocxCollectionExporter().documentData(metadata: CollectionExportMetadata(name: "L68", note: nil),
+                                                         items: documents.map { .document($0) },
+                                                         options: CollectionExportOptions())
+        let package = String(decoding: data, as: UTF8.self)
+        let document = try #require(F.part("word/document.xml", root: "w:document", in: package))
+        let footnotes = try #require(F.part("word/footnotes.xml", root: "w:footnotes", in: package))
+        let documentRels = try #require(F.part("word/_rels/document.xml.rels", root: "Relationships", in: package))
+        let footnoteRels = try #require(F.part("word/_rels/footnotes.xml.rels", root: "Relationships", in: package))
+        let inBody = F.hyperlinks(in: document), inNotes = F.hyperlinks(in: footnotes)
+        // In the body: d7's bookmark, the contents list's first row's; and d28's page through the document's relationships.
+        #expect(inBody.first { $0.text == "Document 7" }?.attributes == "w:anchor=\"frus_row_1\" w:history=\"1\"",
+                "\(inBody)")
+        let d28 = try #require(inBody.first { $0.text == "vol. V, Document 28" }?.attributes
+            .firstMatch(of: /r:id="([^"]*)"/).map { String($0.output.1) })
+        #expect(F.target(of: d28, in: documentRels) == "\(Self.hsg)frus1961-63v05/d28")
+        // In the note: a bookmark at d16's note 2, which that note's call opens on, and volume V through the notes' own.
+        #expect(inNotes.first { $0.text == "footnote 2, Document 16" }?.attributes == "w:anchor=\"frus_note_1\" w:history=\"1\"",
+                "\(inNotes)")
+        let mark = try #require(footnotes.range(of: "<w:bookmarkStart w:id=\"4\" w:name=\"frus_note_1\"/>"))
+        let rest = footnotes[mark.upperBound...]
+        let noteText = try #require(rest.range(of: "Printed from a copy that indicates"))
+        #expect(!rest[..<noteText.lowerBound].contains("<w:footnote "), "the bookmark is not in d16's note 2")
+        #expect(rest.contains("<w:bookmarkEnd w:id=\"4\"/>"))
+        let volume = try #require(inNotes.first { $0.text == "volume V" }?.attributes
+            .firstMatch(of: /r:id="([^"]*)"/).map { String($0.output.1) })
+        #expect(volume == "rIdNote1" && F.target(of: volume, in: footnoteRels) == "\(Self.hsg)frus1961-63v05")
+        #expect(footnotes.contains("xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""))
+        #expect(!documentRels.contains("frus1961-63v05\""), "a note's link is not the document part's")
+    }
+
+    @Test("Word: a package whose references lead nowhere it holds keeps its parts as before")
+    func wordWithoutLinks() async throws {
+        let data = DocxCollectionExporter().documentData(
+            metadata: CollectionExportMetadata(name: "L68", note: nil), items: [.document(try await Self.document("d7", F.d7))],
+            options: CollectionExportOptions())
+        let package = String(decoding: data, as: UTF8.self)
+        #expect(!package.contains("word/_rels/footnotes.xml.rels") && !package.contains("<w:hyperlink w:anchor=\"frus_note_"))
+        let footnotes = try #require(F.part("word/footnotes.xml", root: "w:footnotes", in: package))
+        #expect(!footnotes.contains("xmlns:r="))
     }
 }
