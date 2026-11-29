@@ -6121,6 +6121,67 @@ struct CollectionExportParityTests {
             #expect(label.upperBound <= summary.lowerBound, "the \(format)'s label is not above its summary")
         }
     }
+
+    // ── 5. The editors' marks of omission (L70): the sign and the mark under it, the same lines in every format. ──
+
+    /// The paragraphs of the three exports of `items`, each read as words: the web page's `<p>`s, the Word body's
+    /// `<w:p>`s and the PDF's lines, their tags out and their white space read as one space.
+    private static func paragraphs(_ items: [CollectionExportItem], options: CollectionExportOptions) async throws
+        -> [(format: String, lines: [String])] {
+        let metadata = CollectionExportMetadata(name: "Marks \(UUID().uuidString)", note: nil)
+        let htmlURL = try await HTMLCollectionExporter().export(metadata: metadata, items: items, options: options)
+        let docxURL = try await DocxCollectionExporter().export(metadata: metadata, items: items, options: options)
+        let pdfURL = try await PDFCollectionExporter().export(metadata: metadata, items: items, options: options)
+        defer { [htmlURL, docxURL, pdfURL].forEach { try? FileManager.default.removeItem(at: $0) } }
+        func words(_ text: String) -> String {
+            text.replacing(/<[^>]+>/, with: " ").replacing(/\s+/, with: " ").trimmingCharacters(in: .whitespaces)
+        }
+        let page = try String(contentsOf: htmlURL, encoding: .utf8)
+        let html = page.matches(of: /<p[ >][\s\S]*?<\/p>/).map { words(String($0.output)) }
+        let package = String(decoding: try Data(contentsOf: docxURL), as: UTF8.self)
+        let word = package.matches(of: /<w:p[ >][\s\S]*?<\/w:p>/).map { paragraph in
+            words(String(paragraph.output).matches(of: /<w:t(?: xml:space="preserve")?>([^<]*)<\/w:t>/)
+                .map { String($0.output.1) }.joined())
+        }
+        let pdf = try pdfFullText(pdfURL).components(separatedBy: .newlines).map(words)
+        return [("web page", html), ("Word file", word), ("PDF", pdf)].map { ($0.0, $0.1.filter { !$0.isEmpty }) }
+    }
+
+    /// The selected passages depth keeps under *Left out of this collection.* an editors' mark of omission the words it
+    /// leaves out held, and prints a mark left out alone where the volume prints it (L70; decision 303). The web page and
+    /// Word are the kit's and the PDF the app's, each drawing the cut through its one path for a document's text, so the
+    /// three are held to the same lines from one fixture: the despatch shaped as `frus1861` d275, its passages the first
+    /// paragraph, the third and the fourth.
+    @Test("The sign, the editors' mark under it and a mark printed in its place are the same lines in all three formats (L70)")
+    func omissionMarksInEveryFormat() async throws {
+        typealias F = OmissionMarkFixtures
+        try await withOmissionMarksDirectory { dir in
+            let store = try await F.store(in: dir)
+            let model = try F.model("frus1861", "d275", in: store)
+            store.highlightRecords = try [F.law, F.friendship, F.riksdag].map {
+                try F.highlight($0, in: model, volume: "frus1861")
+            }
+            let collection = F.collection("frus1861", "d275")
+            let items = try await CollectionContentAssembly(collection: collection, notes: [], source: store,
+                                                            locale: Locale(identifier: "en_US"))
+                .resolve(entries: collection.entries.map { CollectionContentAssembly.Entry($0, proseParagraphs: nil) },
+                         introduction: nil, purpose: .export)
+            let sign = CollectionSelectedPassages.omissionSign
+            for (format, lines) in try await Self.paragraphs(items, options: CollectionExportOptions(composing: collection)) {
+                // Under each sign, the mark its words held: before the first passage the despatch's number and a row,
+                // between the first and the second a paragraph and a row, after the last a row at a sentence's end.
+                let underSigns = lines.indices.filter { lines[$0] == sign }
+                    .map { $0 + 1 < lines.count ? lines[$0 + 1] : "" }
+                #expect(underSigns == [F.row, F.row, F.inlineRow], "the \(format)'s signs: \(underSigns)")
+                // Between the second passage and the third the volume prints a row and nothing else: the row, alone.
+                #expect(lines.indices.contains { i in
+                    lines[i] == F.row && i > 0 && lines[i - 1].hasSuffix("unbroken.")
+                        && i + 1 < lines.count && lines[i + 1].hasPrefix("The Riksdag")
+                }, "the \(format) does not print the row between the second passage and the third: \(lines)")
+                #expect(!lines.joined(separator: " ").contains(F.audience), "the \(format) prints the text left out")
+            }
+        }
+    }
 }
 
 // MARK: - WordCloudTableGapTests (L55)

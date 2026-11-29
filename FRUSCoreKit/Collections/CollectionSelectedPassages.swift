@@ -23,7 +23,9 @@ import Foundation
 /// The owner's eight answers for L46 (Wave 6 prep, 2026-11-27, its §2; the plan of record's record of L46 numbers them as
 /// decisions), each where it is kept:
 /// 1. **The sign** is words, in italics on a line of their own (``omissionSign``): read aloud as words, and found in no
-///    volume, where `* * *`, an ellipsis and `[omission]` are each the editors' mark of an era.
+///    volume, where `* * *`, an ellipsis and `[omission]` are each the editors' mark of an era. Where the words it stands
+///    for held one of those marks, the mark prints under it, on a line of its own, as the volume prints it (L70; decision
+///    303; ``OmissionMarks``), and a mark left out with no words prints where the volume prints it, with no sign.
 /// 2. **The dateline always prints**, above the first passage, as the volume prints it: the one the kit's one reading
 ///    takes (`DocumentHeadingReading`), the first at the top level or in an opener, else the first in a closer.
 /// 3. **A document with no passage prints its heading only**, as at Index depth, and its row and the Note on the Text say
@@ -41,6 +43,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — L46: initial implementation
+///   1.1 — L70: the editors' marks of omission (``OmissionMarks``): the cut keeps beside the sign a mark the words it
+///          leaves out held, and prints a mark left out with no words where the volume prints it
 public enum CollectionSelectedPassages {
 
     // MARK: The sign (answer 1)
@@ -57,6 +61,199 @@ public enum CollectionSelectedPassages {
     /// draws are placed in its own text (``Cut/highlights(_:)``), so none falls on the sign.
     public static var omissionNode: FRUSRenderNode {
         .paragraph([.italicText([.plainText(omissionSign)])])
+    }
+
+    /// The sign with the editors' marks of omission the words it stands for held (L70; the plan of record's decision 303):
+    /// the sign, then the marks on a line of their own under it, in the volume's type and as the volume prints them, so
+    /// that a reader of the abridged document sees that the volume marks an omission there too, and a screen reader reads
+    /// the sign and then the volume's text. A line of their own, not the sign's: the volumes' commonest mark from 1925 to
+    /// 1991 is a row of periods, which after the sign's last word would read as the sign's own. Like the sign, the marks
+    /// are flat text of the cut alone, so no highlight falls on one. With none, the sign alone.
+    ///
+    /// - Parameter marks: The marks, as the volume prints them, in the document's order.
+    /// - Returns: The sign's paragraph, then the marks'.
+    static func omissionNodes(keeping marks: [String]) -> [FRUSRenderNode] {
+        marks.isEmpty ? [omissionNode] : [omissionNode, .paragraph([.plainText(marks.joined(separator: " "))])]
+    }
+
+    // MARK: The editors' marks of omission (L70)
+
+    /// The forms of an editors' mark of omission a volume's text holds (L70; the plan of record's decision 303), which the
+    /// cut keeps beside the sign where the text it leaves out held one. Which forms are marks depends on the year the
+    /// volume was published (``init(volumePublishedIn:)``), as the volumes' own accounts of their method say; measured over
+    /// the 553 catalogue volumes at corpus `216cdb764`, each document's own text, its notes left out.
+    ///
+    /// Version history:
+    ///   1.0 — L70: initial implementation
+    public struct OmissionMarks: OptionSet, Sendable, Hashable {
+        /// The forms, a bit each.
+        public let rawValue: Int
+
+        /// Creates the forms `rawValue` names.
+        public init(rawValue: Int) { self.rawValue = rawValue }
+
+        /// A row of three or more asterisks, spaced or not: a centred paragraph of its own, or inline at a sentence's end.
+        /// The editors' mark before Secretary Kellogg's order of 1925 (`Editors-Annotations-Followups-2026-11-08.md`, Lane
+        /// 0b): 8,800 runs in 4,880 documents, in all 84 volumes published before 1925.
+        public static let asteriskRows = OmissionMarks(rawValue: 1 << 0)
+
+        /// An ellipsis: three or four periods, spaced or not, or the character, inside a line; or a row of periods that is
+        /// a paragraph of its own, the "seven periods spread across the page" that "identify excisions of an entire
+        /// paragraph or more" (`frus1955-57v16`, 1990). The mark from the 1925 order to the 1991 statute, the editors' cut
+        /// or a reviewer's redaction, which the text does not tell apart. Not one that the first note called after it in
+        /// its paragraph says is the source's (*Ellipsis in the source text.*), nor a run of five or more periods inside a
+        /// line, which is a form's blank or a table's leader.
+        public static let ellipses = OmissionMarks(rawValue: 1 << 1)
+
+        /// A bracket that names an omission: *[omission]*, *[apparent omission]*, *[omission in the original]*, *[omission
+        /// in transcript]*, in every year. Most are the editors' remark on a gap in the original as received rather than
+        /// their own cut (Lane 1), so nothing the app says calls one theirs.
+        public static let omissionBrackets = OmissionMarks(rawValue: 1 << 2)
+
+        /// The forms a volume published in `year` prints as its marks of an omission, by the volumes' own practice:
+        /// - **before 1925,** the rows of asterisks and the brackets: an ellipsis there is the source's own (187, most in a
+        ///   French pleading and a radio code book's blanks);
+        /// - **from 1925 to 1991,** all three: the ellipsis is the mark, and the rows of asterisks are those of the volumes
+        ///   that print the years before the order (`frus1916`, published 1925);
+        /// - **from 1992,** the brackets alone: the volumes print their omissions in brackets and say that "all ellipses and
+        ///   brackets that appear in the source text are so identified by footnotes" (`frus1958-60v13`, 1992), then that
+        ///   "all ellipses are in the original documents" (from 2013), and their asterisks are the sources' too;
+        /// - **in a year not known,** the brackets alone, the one form that is a mark in every year.
+        ///
+        /// - Parameter year: The year the volume was published, or `nil`.
+        public init(volumePublishedIn year: Int?) {
+            switch year {
+            case .some(..<1925): self = [.asteriskRows, .omissionBrackets]
+            case .some(...1991): self = [.asteriskRows, .ellipses, .omissionBrackets]
+            default: self = .omissionBrackets
+            }
+        }
+    }
+
+    /// An editors' mark of omission in a document's flat text: where it is, what it prints, and its form.
+    struct Mark: Equatable, Sendable {
+        /// Its range of the document's flat text, in UTF-16 code units.
+        let range: Range<Int>
+        /// Its characters, as the volume prints them.
+        let text: String
+        /// Its form, one of ``OmissionMarks``'s.
+        let form: OmissionMarks
+    }
+
+    /// A run of three or more asterisks, spaced or not.
+    private static let asteriskRowRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "\\*(?:[ \\t\\u00A0\\u2002\\u2003\\u2009]*\\*){2,}")
+    /// A paragraph that is a row of three or more periods and nothing else, the row in its first group.
+    private static let periodRowRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "^\\s*(\\.(?:[ \\t\\u00A0\\u2009]*\\.){2,})\\s*$")
+    /// An ellipsis inside a line: the character, a period after it or not; or three or four periods, spaced or not, that
+    /// no other period runs on from or into.
+    private static let ellipsisRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "\\u2026+(?:[ \\u00A0]?\\.)?|(?<![.\\u2026][ \\u00A0\\u2009]?)\\.(?:[ \\u00A0\\u2009]?\\.){2,3}(?![ \\u00A0\\u2009]?\\.)")
+    /// A bracket that names an omission: the word first, or after *apparent*, *possible*, *probable* or *obvious*, with at
+    /// most eighty characters after it, so a longer remark that names one (*[The omission concerns …]*) is not one.
+    private static let omissionBracketRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "\\[\\s*(?:(?:apparent|possible|probable|obvious)\\s+)?omission\\b[^\\[\\]]{0,80}\\]",
+        options: [.caseInsensitive])
+    /// A note that says an ellipsis is the source's: *Ellipsis in the source text.*, *Ellipses in the original.*, *All
+    /// ellipses in the source text.*
+    private static let sourceEllipsisNoteRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "\\bellips[ie]s\\b[^.]{0,60}\\b(?:in|appear in|are in|is in)\\s+(?:the\\s+)?(?:source|original)",
+        options: [.caseInsensitive])
+
+    /// The editors' marks of `forms` in `model`'s text, in the document's order. Each is read inside one block of the flat
+    /// text (`buildFlatTextBlocks(from:)`, whose blocks join to it), so that no mark joins the end of one paragraph to the
+    /// start of the next.
+    ///
+    /// - Parameters:
+    ///   - model: The document's render model.
+    ///   - forms: The forms its volume prints as marks (``OmissionMarks/init(volumePublishedIn:)``).
+    /// - Returns: Its marks, in order.
+    static func marks(in model: FRUSDocumentRenderModel, forms: OmissionMarks) -> [Mark] {
+        guard !forms.isEmpty else { return [] }
+        let calls = forms.contains(.ellipses) ? sourceEllipsisCalls(in: model) : []
+        var found: [Mark] = []
+        var offset = 0
+        for block in buildFlatTextBlocks(from: model) {
+            let text = block as NSString
+            let whole = NSRange(location: 0, length: text.length)
+            let end = offset + text.length
+            func mark(_ range: NSRange, _ form: OmissionMarks) -> Mark {
+                Mark(range: offset + range.location..<offset + NSMaxRange(range), text: text.substring(with: range),
+                     form: form)
+            }
+            if forms.contains(.asteriskRows) {
+                found += (asteriskRowRegex?.matches(in: block, range: whole) ?? []).map { mark($0.range, .asteriskRows) }
+            }
+            if forms.contains(.ellipses) {
+                if let row = periodRowRegex?.firstMatch(in: block, range: whole) {
+                    found.append(mark(row.range(at: 1), .ellipses))
+                } else {
+                    for match in ellipsisRegex?.matches(in: block, range: whole) ?? [] {
+                        // The first call after it in its paragraph, where one is, to a note that says the ellipsis is the
+                        // source's: then it is not the volume's mark.
+                        let after = offset + NSMaxRange(match.range)
+                        if calls.first(where: { $0.position >= after && $0.position <= end })?.saysSource == true { continue }
+                        found.append(mark(match.range, .ellipses))
+                    }
+                }
+            }
+            if forms.contains(.omissionBrackets) {
+                found += (omissionBracketRegex?.matches(in: block, range: whole) ?? [])
+                    .map { mark($0.range, .omissionBrackets) }
+            }
+            offset = end
+        }
+        return found.sorted { $0.range.lowerBound < $1.range.lowerBound }
+    }
+
+    /// A call to a note in a document's flat text: where it stands, and whether its note says an ellipsis is the source's.
+    private struct Call {
+        /// Its place in the flat text, in UTF-16 code units.
+        let position: Int
+        /// Whether its note says an ellipsis is the source's (``sourceEllipsisNoteRegex``).
+        let saysSource: Bool
+    }
+
+    /// The calls to notes in `model`'s body, in order and at their places in its flat text, where a note of it says an
+    /// ellipsis is the source's; none where no note says so. The walk is `buildFlatText(from:)`'s, so a call in a list's
+    /// label or a table's caption, which are not flat text, is not read.
+    private static func sourceEllipsisCalls(in model: FRUSDocumentRenderModel) -> [Call] {
+        var sourceKeys: Set<String> = []
+        for note in model.footnotes {
+            guard case .footnoteBody(let id, _, _, let seq, _, let children) = note else { continue }
+            let text = flatText(of: children)
+            if sourceEllipsisNoteRegex?.firstMatch(in: text, range: NSRange(location: 0, length: (text as NSString).length))
+                != nil {
+                sourceKeys.insert(FRUSRenderNode.footnoteDOMKey(id: id, sequentialNumber: seq))
+            }
+        }
+        guard !sourceKeys.isEmpty else { return [] }
+        var calls: [Call] = []
+        var position = 0
+        func walk(_ nodes: [FRUSRenderNode]) {
+            for node in nodes {
+                switch node {
+                case .plainText(let text), .formulaText(let text):
+                    position += text.utf16.count
+                case .lineBreak:
+                    position += 1
+                case .footnoteMarker(let id, _, let seq, _):
+                    let key = FRUSRenderNode.footnoteDOMKey(id: id, sequentialNumber: seq)
+                    calls.append(Call(position: position, saysSource: sourceKeys.contains(key)))
+                case .tableBlock(_, let rows):
+                    rows.forEach { $0.forEach { walk($0.children) } }
+                case .listBlock(_, _, let items, _):
+                    items.forEach { walk($0.children) }
+                case .figureBlock, .elementSpace, .pageBreak:
+                    break
+                default:
+                    walk(children(of: node))
+                }
+            }
+        }
+        walk(model.bodyNodes)
+        return calls
     }
 
     // MARK: None chosen (answer 3)
@@ -341,16 +538,23 @@ public enum CollectionSelectedPassages {
     ///   once, wherever a passage falls;
     /// - **the passages**, in the document's order, each the document's nodes cut to its range as the volume prints them:
     ///   a paragraph begun inside one prints from there, and a call to a note at its last word goes with it;
-    /// - **the sign** where text that is not white space is left out (answer 1): before the first passage, between two,
-    ///   after the last; passages with nothing but white space or the head between them print as one;
+    /// - **the sign** where words are left out (answer 1): before the first passage, between two, after the last; under it,
+    ///   on a line of their own, the editors' marks of omission the words left out held (L70; decision 303), the first of
+    ///   each form in the document's order (``omissionNodes(keeping:)``); passages with nothing but white space, the marks or
+    ///   the head between them print as one, the marks as the volume prints them, and so does a mark left out with no
+    ///   words before the first passage or after the last, with no sign, since the collection leaves out none of the
+    ///   document's words there;
     /// - **the notes** the cut calls, and those they call in turn, with the volume's own numbers (answer 7): the plan
     ///   decides from them, as at Full depth, where the source note prints (§3.5).
     ///
     /// - Parameters:
     ///   - model: The document's render model.
     ///   - passages: The ranges of its flat text that print, in any order; they may overlap.
+    ///   - forms: The forms of the editors' mark of omission its volume prints (``OmissionMarks/init(volumePublishedIn:)``);
+    ///     none, the default, cuts the text as L46 cut it, every mark left out with the words around it.
     /// - Returns: The cut, and where its printed ranges stand in its flat text.
-    public static func cut(_ model: FRUSDocumentRenderModel, passages: [Range<Int>]) -> Cut {
+    public static func cut(_ model: FRUSDocumentRenderModel, passages: [Range<Int>], marks forms: OmissionMarks = [])
+        -> Cut {
         let flat = Array(buildFlatText(from: model).utf16)
         let nodes = model.bodyNodes
         let heading = headingNode(in: nodes)
@@ -360,51 +564,80 @@ public enum CollectionSelectedPassages {
         let skipped = Set(head.map(\.path) + leading.map { $0.path })
 
         let headRanges = head.map(\.range)
+        // The editors' marks of omission outside the head (L70), which print where the volume prints them or beside the
+        // sign, and are not words the collection leaves out.
+        let marks = Self.marks(in: model, forms: forms).filter { mark in !headRanges.contains { $0.overlaps(mark.range) } }
+        let markRanges = marks.map(\.range)
 
-        // Whether text that is not white space, outside the head, is left out in `range`.
-        func leavesOutText(_ range: Range<Int>) -> Bool {
+        // Whether words are left out in `range`: text that is neither white space nor an editors' mark, outside the head.
+        func leavesOutWords(_ range: Range<Int>) -> Bool {
             guard !range.isEmpty else { return false }
-            return subtracting(headRanges, from: range).contains { part in
+            return subtracting(headRanges + markRanges, from: range).contains { part in
                 String(decoding: flat[part], as: UTF16.self).contains { !$0.isWhitespace }
             }
         }
+        // The marks `range` holds whole that the sign standing for it keeps: the first of each form, in order.
+        func keptMarks(_ range: Range<Int>) -> [String] {
+            var seen: OmissionMarks = []
+            var kept: [String] = []
+            for mark in marks where range.lowerBound <= mark.range.lowerBound && mark.range.upperBound <= range.upperBound {
+                if seen.insert(mark.form).inserted { kept.append(mark.text) }
+            }
+            return kept
+        }
 
-        // The printed ranges, merged, with the head taken out: it prints above them, once.
-        var merged: [Range<Int>] = []
-        // Each clamped to the text, so a range past its end prints nothing rather than trap.
+        // Each passage clamped to the text, so a range past its end prints nothing rather than trap.
         let clamped = passages.map { range -> Range<Int> in
             let lower = min(max(0, range.lowerBound), flat.count)
             return lower..<min(max(lower, range.upperBound), flat.count)
         }
-        for range in clamped.filter({ !$0.isEmpty }).sorted(by: { $0.lowerBound < $1.lowerBound }) {
-            for piece in subtracting(headRanges, from: range) {
-                if let last = merged.last, piece.lowerBound <= last.upperBound {
-                    merged[merged.count - 1] = last.lowerBound..<max(last.upperBound, piece.upperBound)
-                } else {
-                    merged.append(piece)
+        // The printed ranges, merged, with the head taken out: it prints above them, once. Two with nothing but white space
+        // or the editors' marks between them print as one, what lies between them with them; two with the head between
+        // them stay two, since the head prints above, and no sign stands between them.
+        func printedPieces(_ ranges: [Range<Int>]) -> [Range<Int>] {
+            var merged: [Range<Int>] = []
+            for range in ranges.filter({ !$0.isEmpty }).sorted(by: { $0.lowerBound < $1.lowerBound }) {
+                for piece in subtracting(headRanges, from: range) {
+                    if let last = merged.last, piece.lowerBound <= last.upperBound {
+                        merged[merged.count - 1] = last.lowerBound..<max(last.upperBound, piece.upperBound)
+                    } else {
+                        merged.append(piece)
+                    }
                 }
             }
+            var pieces: [Range<Int>] = []
+            for piece in merged {
+                if let last = pieces.last {
+                    let gap = last.upperBound..<piece.lowerBound
+                    if !headRanges.contains(where: { $0.overlaps(gap) }), !leavesOutWords(gap) {
+                        pieces[pieces.count - 1] = last.lowerBound..<piece.upperBound
+                        continue
+                    }
+                }
+                pieces.append(piece)
+            }
+            return pieces
         }
-        // Two with nothing but white space between them print as one, their white space with them; two with the head
-        // between them stay two, since the head prints above, and no sign stands between them.
-        var pieces: [Range<Int>] = []
-        for piece in merged {
-            if let last = pieces.last {
-                let gap = last.upperBound..<piece.lowerBound
-                if !headRanges.contains(where: { $0.overlaps(gap) }), !leavesOutText(gap) {
-                    pieces[pieces.count - 1] = last.lowerBound..<piece.upperBound
-                    continue
-                }
-            }
-            pieces.append(piece)
+        var pieces = printedPieces(clamped)
+        // A stretch left out with no words that holds an editors' mark (L70): before the first passage, after the last, or
+        // with the head beside it. Its marks print in their places, as the volume prints them, and no sign stands there.
+        if !pieces.isEmpty, !marks.isEmpty {
+            let bounds = [0] + pieces.flatMap { [$0.lowerBound, $0.upperBound] } + [flat.count]
+            let stretches = stride(from: 0, to: bounds.count, by: 2).map { bounds[$0]..<max(bounds[$0], bounds[$0 + 1]) }
+            let inPlace = stretches.filter { !leavesOutWords($0) }
+                .flatMap { stretch in markRanges.filter { $0.overlaps(stretch) } }
+            if !inPlace.isEmpty { pieces = printedPieces(clamped + inPlace) }
         }
 
         var body: [FRUSRenderNode] = []
         var segments: [(source: Range<Int>, at: Int)] = []
         var position = 0
-        func appendSign() {
-            body.append(omissionNode)
-            position += omissionSign.utf16.count
+        // The sign standing for the words left out in `range`, with the marks they held under it (L70).
+        func appendSign(for range: Range<Int>) {
+            for node in omissionNodes(keeping: keptMarks(range)) {
+                body.append(node)
+                position += flatLength(node)
+            }
         }
 
         // The head: what prints no text before the heading, then the heading and the dateline.
@@ -415,19 +648,21 @@ public enum CollectionSelectedPassages {
             position += node.range.count
         }
 
-        // The passages, each with the sign before it where text is left out before it. The top level's lengths are read
+        // The passages, each with the sign before it where words are left out before it. The top level's lengths are read
         // once, so a passage walks only the nodes it meets.
         let topLengths = nodes.map(flatLength)
         var printedUpTo = 0
         for piece in pieces {
-            if leavesOutText(printedUpTo..<piece.lowerBound) { appendSign() }
+            let before = printedUpTo..<piece.lowerBound
+            if leavesOutWords(before) { appendSign(for: before) }
             var walk = 0
             body += restrict(nodes, to: piece, position: &walk, skipping: skipped, path: [], lengths: topLengths)
             segments.append((piece, position))
             position += piece.count
             printedUpTo = piece.upperBound
         }
-        if leavesOutText(printedUpTo..<flat.count) { appendSign() }
+        let after = printedUpTo..<flat.count
+        if leavesOutWords(after) { appendSign(for: after) }
 
         // The notes the cut calls, and those they call.
         let called = FRUSDocumentRenderModel.callKeys(in: body)

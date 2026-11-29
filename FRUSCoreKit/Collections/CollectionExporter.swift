@@ -724,9 +724,9 @@ public enum CollectionBodyDepth: String, CaseIterable, Identifiable, Sendable {
     /// reference list or briefing outline.
     case index
     /// The passages chosen from the document, under its heading and dateline, with *Left out of this collection.* where
-    /// its text is left out (L46; the Collections design's §8.1, candidate 1): `CollectionSelectedPassages`. A document
-    /// with no passage prints its heading only, as at `.index`. 1.0 (1861) reads the value as `.full`, as it reads any it
-    /// does not know (`resolve`), so a collection set to it prints every word there.
+    /// its text is left out, with an editors' mark the text held under it (L46 and L70; the Collections design's §8.1,
+    /// candidate 1): `CollectionSelectedPassages`. A document with no passage prints its heading only, as at `.index`.
+    /// 1.0 (1861) reads the value as `.full`, as it reads any it does not know (`resolve`), and prints every word.
     case selectedPassages
 
     public var id: String { rawValue }
