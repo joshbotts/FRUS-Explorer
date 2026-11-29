@@ -4354,6 +4354,14 @@ struct CrossReferenceLinkTests {
                                         settledPages: settledPages)
     }
 
+    /// `xml` parsed as the reader parses it, its reference to `deadTarget` marked broken as the corpus validation marks
+    /// one. Off the main actor, so the converter's lookup belongs to no actor when it is handed to the parse.
+    nonisolated static func model(_ xml: String, deadTarget: String) async throws -> FRUSDocumentRenderModel {
+        let dead = BrokenRefInfo(target: deadTarget, reason: "no such document", resolvedVolume: nil, resolvedAnchor: nil)
+        return try await ListShapeFixtures.renderModel(xml, converter: ASTToRenderNodeConverter(
+            volumeId: "v", brokenRefLookup: { $0 == deadTarget ? dead : nil }))
+    }
+
     /// The plan of `documents`, in order, with every note printed or none.
     static func plan(_ documents: [CollectionExportDocument], footnotes: Bool = true) -> CollectionExportPlan {
         var options = CollectionExportOptions()
@@ -4463,9 +4471,7 @@ struct CrossReferenceLinkTests {
         let xml = """
             <div type="document" xml:id="d1"><p>See <ref target="#d7">Document 7</ref>, <ref target="#d8">Document 8</ref>, <ref target="#d9"><persName corresp="#p_BMG1">Bundy</persName>’s memorandum</ref>, <persName corresp="#p_BMG1">Bundy <ref target="#d7">again</ref></persName> and <ref target="#d6">the dead one</ref>.</p><list><item><ref target="#d7">Document 7</ref></item><item><ref target="#d8">Document 8</ref></item></list></div>
             """
-        let dead = BrokenRefInfo(target: "#d6", reason: "no such document", resolvedVolume: nil, resolvedAnchor: nil)
-        let model = try await ListShapeFixtures.renderModel(xml, converter: ASTToRenderNodeConverter(
-            volumeId: "v", brokenRefLookup: { $0 == "#d6" ? dead : nil }))
+        let model = try await Self.model(xml, deadTarget: "#d6")
         let links = FRUSRenderNodeHTMLSerializer.ReferenceLinks.page(
             terms: [:], persons: ["p_BMG1": "person-v-p-BMG1"],
             references: ["#d7": "#doc-v-d7", "#d9": "\(Self.hsg)v/d9", "#d6": "#doc-v-d6"])
