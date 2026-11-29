@@ -797,10 +797,12 @@ struct CollectionWordCloudTableTests {
         return (metadata, items, options)
     }
 
-    /// The page from its word cloud's figure to its contents list.
+    /// The page from its word cloud's figure to the first item after it, a document's section. Until L68 the cloud stood
+    /// before the contents list and this cut to `<nav>`; since #2089 (L68, decision 292) the list comes first, and the
+    /// cut ends where the cloud's tables do.
     static func cloudSection(_ page: String) throws -> String {
         let start = try #require(page.range(of: "<figure class=\"word-cloud\">"), "the page draws no word cloud")
-        let end = try #require(page.range(of: "<nav>", range: start.upperBound..<page.endIndex))
+        let end = try #require(page.range(of: "<section", range: start.upperBound..<page.endIndex))
         return String(page[start.lowerBound..<end.lowerBound])
     }
 
