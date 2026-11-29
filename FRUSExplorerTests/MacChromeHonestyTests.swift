@@ -641,3 +641,212 @@ struct MacShortcutCopyTests {
             of: "a.find", in: #"String(localized: "a.find", defaultValue: "Find (⌘G)")"#) == "Find (⌘G)")
     }
 }
+
+// MARK: - MacDatePickerScanTests (L73)
+
+/// L73. On the Mac a compact `DatePicker` whose bound is its partner's day draws a day clamped to the partner's OLD day
+/// when code moves both days in one update: AppKit applies the new day before the new bound, and nothing writes the
+/// clamped day back, so the model keeps the range the screen loads while the field shows another. Read in the Mac
+/// check copy at `5a38ae40` and in a scratch app (the plan of record's L73).
+///
+/// Version history:
+///   1.0 — L73: every date picker bounded by its partner's day is keyed by `.id` on a count that code's sets of the
+///          range raise, and no two in a file under one key; with the scan's own fixture test
+@Suite("A date picker bounded by its partner's day is rebuilt when code sets the range (L73)")
+struct MacDatePickerScanTests {
+
+    /// The repository root, found by walking up from this file.
+    private static var repoRoot: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    /// One `DatePicker(` call as the scan reads it: where it starts, the text of its `in:` argument, and the names
+    /// of the modifiers chained after it.
+    struct DatePickerCall: Equatable {
+        /// The file the call is in, from the repository's root.
+        let file: String
+        /// The line of the call's first character.
+        let line: Int
+        /// The text of the call's `in:` argument, or `nil` for a picker with no bound.
+        let bound: String?
+        /// The modifiers chained after the call, in order (`datePickerStyle`, `labelsHidden`, `id`, …).
+        let modifiers: [String]
+        /// The text inside the call's `.id(…)`, or `nil` for a picker with none.
+        let key: String?
+        /// `file:line` of the call's first character.
+        var location: String { "\(file):\(line)" }
+    }
+
+    /// The index of the bracket that closes the one at `open`, counting `(`, `[` and `{` alike, and skipping string
+    /// literals and line comments, so a label's or a closure's brackets do not end the call early.
+    static func closingBracket(of open: Int, in chars: [Character]) -> Int? {
+        var depth = 0
+        var i = open
+        while i < chars.count {
+            let c = chars[i]
+            if c == "\"" {
+                i += 1
+                while i < chars.count, chars[i] != "\"" { i += chars[i] == "\\" ? 2 : 1 }
+            } else if c == "/", i + 1 < chars.count, chars[i + 1] == "/" {
+                while i < chars.count, chars[i] != "\n" { i += 1 }
+            } else if "([{".contains(c) {
+                depth += 1
+            } else if ")]}".contains(c) {
+                depth -= 1
+                if depth == 0 { return i }
+            }
+            i += 1
+        }
+        return nil
+    }
+
+    /// The text of the argument labelled `in:` among a call's top-level arguments, trimmed, or `nil`.
+    static func boundArgument(in arguments: String) -> String? {
+        let chars = Array(arguments)
+        var start = 0
+        var i = 0
+        var pieces: [String] = []
+        while i < chars.count {
+            if "([{".contains(chars[i]) || chars[i] == "\"" {
+                if chars[i] == "\"" {
+                    i += 1
+                    while i < chars.count, chars[i] != "\"" { i += chars[i] == "\\" ? 2 : 1 }
+                } else if let close = closingBracket(of: i, in: chars) {
+                    i = close
+                }
+            } else if chars[i] == "," {
+                pieces.append(String(chars[start..<i]))
+                start = i + 1
+            }
+            i += 1
+        }
+        pieces.append(String(chars[min(start, chars.count)...]))
+        return pieces.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { $0.hasPrefix("in:") }
+            .map { String($0.dropFirst(3)).trimmingCharacters(in: .whitespacesAndNewlines) }
+    }
+
+    /// Every `DatePicker(` call in `source`, each read whole by its brackets, with the modifiers chained after it.
+    static func datePickerCalls(in source: String, file: String) -> [DatePickerCall] {
+        let chars = Array(source)
+        let marker = Array("DatePicker(")
+        var calls: [DatePickerCall] = []
+        var i = 0
+        while i + marker.count <= chars.count {
+            let precededByName = i > 0 && (chars[i - 1].isLetter || chars[i - 1].isNumber || chars[i - 1] == "_")
+            guard !precededByName, Array(chars[i..<(i + marker.count)]) == marker else { i += 1; continue }
+            let open = i + marker.count - 1
+            guard let close = closingBracket(of: open, in: chars) else { break }
+            var modifiers: [String] = []
+            var key: String?
+            var j = close + 1
+            while true {
+                while j < chars.count, chars[j].isWhitespace { j += 1 }
+                guard j < chars.count, chars[j] == "." else { break }
+                var k = j + 1
+                var name = ""
+                while k < chars.count, chars[k].isLetter || chars[k].isNumber || chars[k] == "_" {
+                    name.append(chars[k])
+                    k += 1
+                }
+                guard !name.isEmpty else { break }
+                modifiers.append(name)
+                if k < chars.count, chars[k] == "(" {
+                    guard let end = closingBracket(of: k, in: chars) else { break }
+                    if name == "id" { key = String(chars[(k + 1)..<end]).trimmingCharacters(in: .whitespacesAndNewlines) }
+                    k = end + 1
+                }
+                j = k
+            }
+            let line = chars[..<i].reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
+            calls.append(DatePickerCall(file: file, line: line,
+                                        bound: boundArgument(in: String(chars[(open + 1)..<close])),
+                                        modifiers: modifiers, key: key))
+            i = close + 1
+        }
+        return calls
+    }
+
+    /// Whether a bound names a range's start or end (`...vm.rangeEnd`, `vm.dateRangeStart...`,
+    /// `day(fromISO: endISO)`): a word of an identifier in it, split at its capitals, is *start* or *end*. A bound
+    /// that names neither, such as the corpus's range, does not move with the partner.
+    static func boundNamesAStartOrAnEnd(_ bound: String) -> Bool {
+        var words: [String] = []
+        var word = ""
+        var previous: Character?
+        for c in bound {
+            if c.isLetter || c.isNumber {
+                if c.isUppercase, let p = previous, p.isLowercase || p.isNumber {
+                    words.append(word)
+                    word = ""
+                }
+                word.append(c)
+            } else if !word.isEmpty {
+                words.append(word)
+                word = ""
+            }
+            previous = c
+        }
+        words.append(word)
+        return words.contains { ["start", "end"].contains($0.lowercased()) }
+    }
+
+    /// L73. On the Mac a compact `DatePicker` whose bound is its partner's day draws a day clamped to the partner's
+    /// OLD day when code moves both days in one update: AppKit applies the new day before the new bound, and nothing
+    /// writes the clamped day back, so the model keeps the range the screen loads while the field shows another.
+    /// Chronology drew *12/31/1969* on every fresh open from 1.0 on; the Mac word cloud's range and Search's Filters
+    /// drew a day of the range before after a hand-off. A picker rebuilt when code sets the range is made with its day
+    /// and its bound together, so each such picker is keyed by `.id` on a count that code's sets raise.
+    @Test("Every date picker bounded by its partner's day is rebuilt when code sets the range (L73)")
+    func boundedDatePickersAreRebuiltWhenCodeSetsTheRange() throws {
+        var bounded: [DatePickerCall] = []
+        for url in AppSourceTree.swiftFiles(in: Self.repoRoot) {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            guard text.contains("DatePicker(") else { continue }
+            let file = url.path.replacingOccurrences(of: Self.repoRoot.path + "/", with: "")
+            bounded += Self.datePickerCalls(in: text, file: file).filter {
+                $0.bound.map(Self.boundNamesAStartOrAnEnd) ?? false
+            }
+        }
+        // The six of L73's walk: Chronology's, Search's Filters' and the Mac word cloud's From and To.
+        #expect(bounded.count >= 6, "the scan read \(bounded.count) pickers bounded by a partner's day, not L73's six")
+        let unkeyed = bounded.filter { !$0.modifiers.contains("id") }.map(\.location)
+        #expect(unkeyed.isEmpty, """
+            A date picker bounded by its partner's day draws a clamped day on the Mac when code moves both days at \
+            once. Key it with `.id(…)` on a count that code's sets of the range raise: \(unkeyed)
+            """)
+        // Two pickers of a pair under one key collide in a container that tells its rows apart by key: in the Mac's
+        // Form, Search's Filters drew To as a second From under L73's first fix, which keyed both by the count alone.
+        let shared = Dictionary(grouping: bounded.filter { $0.key != nil }, by: { "\($0.file) \($0.key ?? "")" })
+            .values.filter { $0.count > 1 }.flatMap { $0.map(\.location) }.sorted()
+        #expect(shared.isEmpty, "two date pickers of one file are under one key; give each field its own: \(shared)")
+    }
+
+    @Test("The date picker scan reads a call whole, its bound, and the modifiers chained after it")
+    func datePickerScanReadsACallWhole() {
+        let fixture = """
+            DatePicker(String(localized: "a", defaultValue: "From (day)"), selection: Binding(
+                get: { day(fromISO: startISO) ?? .distantPast }, set: { scope = f($0, "x)") }
+            ), in: ...(day(fromISO: endISO) ?? .now), displayedComponents: .date)
+            .datePickerStyle(.compact)
+            .id(revision) // a comment with a ) in it
+            DatePicker("To", selection: $to, in: corpusRange)
+                .labelsHidden()
+            MyDatePicker("Not one", selection: $other)
+            """
+        let calls = Self.datePickerCalls(in: fixture, file: "f")
+        #expect(calls.map(\.location) == ["f:1", "f:6"])
+        #expect(calls.first?.bound == "...(day(fromISO: endISO) ?? .now)")
+        #expect(calls.first?.modifiers == ["datePickerStyle", "id"])
+        #expect(calls.first?.key == "revision")
+        #expect(calls.last?.key == nil)
+        #expect(calls.last?.bound == "corpusRange")
+        #expect(calls.last?.modifiers == ["labelsHidden"])
+        #expect(Self.boundNamesAStartOrAnEnd("...(day(fromISO: endISO) ?? .now)"))
+        #expect(Self.boundNamesAStartOrAnEnd("...vm.rangeEnd"))
+        #expect(Self.boundNamesAStartOrAnEnd("vm.dateRangeStart..."))
+        #expect(!Self.boundNamesAStartOrAnEnd("corpusRange"))
+        #expect(!Self.boundNamesAStartOrAnEnd("calendarWeekend...pending"))
+        #expect(Self.boundArgument(in: #"selection: $x, displayedComponents: .date"#) == nil)
+    }
+}

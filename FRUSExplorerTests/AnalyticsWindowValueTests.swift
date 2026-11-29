@@ -269,3 +269,51 @@ struct AnalyticsWindowValueTests {
         #expect(scoped != SemanticMapRequest.wholeCorpus)
     }
 }
+
+// MARK: - ChronologyRangeRevisionTests (L73)
+
+/// L73: the count that code's sets of Chronology's range raise, which keys the screen's two date pickers, so that each is
+/// made again with its day and its bound together. On the Mac a compact picker bounded by its partner's day drew the day
+/// clamped to the partner's old one when the seed moved both, *12/31/1969* on every fresh open.
+///
+/// Version history:
+///   1.0 — L73: initial implementation
+@Suite("Chronology's range set by code")
+@MainActor
+struct ChronologyRangeRevisionTests {
+
+    /// The first moment of `year`-`month`-`day` in the device's zone, as the screen makes its days.
+    private func day(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
+        try #require(Calendar(identifier: .gregorian).date(from: DateComponents(year: year, month: month, day: day)))
+    }
+
+    @Test("Code's sets of the range raise the count where a day moves, and a reader's edit does not")
+    func codesSetsRaiseTheCount() throws {
+        let vm = ChronologyViewModel(rangeStart: try day(1969, 1, 1), rangeEnd: try day(1969, 12, 31))
+        #expect(vm.rangeRevision == 0)
+        // The seed: the corpus's latest year, a year back from its last day.
+        let seedStart = try day(1991, 12, 31), seedEnd = try day(1992, 12, 31)
+        vm.setRange(start: seedStart, end: seedEnd)
+        #expect(vm.rangeStart == seedStart)
+        #expect(vm.rangeEnd == seedEnd)
+        #expect(vm.rangeRevision == 1)
+        // The same days again move nothing.
+        vm.setRange(start: seedStart, end: seedEnd)
+        #expect(vm.rangeRevision == 1)
+        // A reader's edit, through the picker's binding.
+        vm.rangeStart = try day(1992, 6, 1)
+        #expect(vm.rangeRevision == 1)
+        // A hand-off that names one day keeps the other.
+        let october1 = try day(1962, 10, 1)
+        vm.setRange(start: october1, end: nil)
+        #expect(vm.rangeStart == october1)
+        #expect(vm.rangeEnd == seedEnd)
+        #expect(vm.rangeRevision == 2)
+        // A hand-off of both days, to an earlier range.
+        vm.setRange(start: october1, end: try day(1962, 10, 31))
+        #expect(vm.rangeRevision == 3)
+        // A value that names neither day sets nothing.
+        vm.setRange(start: nil, end: nil)
+        #expect(vm.rangeRevision == 3)
+    }
+}
