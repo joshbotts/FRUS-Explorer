@@ -198,7 +198,7 @@ Archives Visit…
 
 #### `workingCorpus.capture.confirm.title`
 
-<!-- SOURCE: FRUSExplorer/Search/SaveWorkingCorpusSheet.swift | WorkingCorpusSaveModifier | lines: 272–272 | key: workingCorpus.capture.confirm.title -->
+<!-- SOURCE: FRUSExplorer/Search/SaveWorkingCorpusSheet.swift | WorkingCorpusSaveModifier | lines: 292–292 | key: workingCorpus.capture.confirm.title -->
 
 Save as Working Corpus?
 
@@ -208,7 +208,7 @@ Save as Working Corpus?
 
 #### `workingCorpus.capture.truncated %@ %@`
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.truncationLine(locale:) | lines: 402–403 | key: workingCorpus.capture.truncated %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.truncationLine(locale:) | lines: 447–448 | key: workingCorpus.capture.truncated %@ %@ -->
 
 Saving the first %1$@ of %2$@.
 
@@ -218,7 +218,7 @@ Saving the first %1$@ of %2$@.
 
 #### `workingCorpus.capture.saved %@`
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.outcome(savedName:) | lines: 438–439 | key: workingCorpus.capture.saved %@ -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.outcome(savedName:) | lines: 483–484 | key: workingCorpus.capture.saved %@ -->
 
 Saved as the working corpus “%@”
 
@@ -228,7 +228,7 @@ Saved as the working corpus “%@”
 
 #### `workingCorpus.capture.failed`
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.outcome(savedName:) | lines: 435–436 | key: workingCorpus.capture.failed -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | WorkingCorpusCapture.outcome(savedName:) | lines: 480–481 | key: workingCorpus.capture.failed -->
 
 The working corpus could not be saved.
 
