@@ -6645,3 +6645,51 @@ The orchestrator session ("Development session orchestration") started this one 
 **At the head**, on the orchestrator's "you're at the head" after #2113 merged as `0893643c`: `v2` taken in (`56eb40e8`), whose tree is the one before it and, outside `Planning/`, the tested `5014e9e7`'s; L75's Merged line written in its record, with #2112's in L72's.
 
 **The rest:** the plan's decisions 348 to 350, the deploy's record under 311, R8b's and R9b's rows and entries, the rules, §1's calendar and arithmetic, §1c, L43's, L47's and L48's owed writes, §2 and §4; L72's Merged line; the link check in report mode (20 OK, 3 owner-asserted, 0 dead; the 3 published-source links OK); `Scripts/check_repo_hygiene.py`, six checks passed. The checklist's scripts are kept in `~/Library/Caches/FRUS-Explorer/r8b/` beside R8's.
+
+## Session 2026-11-29 — CI fix, the completion notice in the unit-test host: the batch posts its notice only outside a unit test's host, so no run waits on the simulator's notification daemon
+
+The same CI fix session, on the orchestrator's sixth case: push run 46294099127 at `e09f2f4c` (L72, #2112) failed C on one test, `BackgroundSummarizationTests/runIsHeldToTheCorpus()` (L65), "Time limit was exceeded: 1200.000 seconds"; the host restarted and the rest of the run passed, 8,240 Swift Testing tests in 1,043 suites. The questions: what the test waits on, whether a batch run can hang in the app, and the smallest fix. On `claude/v2-ci-fix-notifications` from `v2` at `27d5ea5d` (R8b, #2114); the orchestrator agreed to the finding and the fix before it was built. It closes no issue.
+
+**#2114's merge**
+- R8b merged as `27d5ea5d`, a squash onto `0893643c` (L75, #2113), at 20:40:44 UTC on 2026-11-29, from its head `b1296fcd`, whose tree, `d701bc51`, it keeps. It closed no issue; auto-merge was off. Its Merged line is written in R8b's record in the plan of record, as the next PR writes it.
+
+**The same wait in every C run since the test came, after its work**
+
+| Run | Commit | The test | Note |
+|---|---|---|---|
+| 46227433675 | `1e946627` (L65) | 819.1 s | C failed on WebKit's opening page |
+| 46231672588 | `9af47de0` | 254.7 s | |
+| 46238020339 | `8add48df` | 121.7 s | |
+| 46241801651 | `f2252e5e` | 557.0 s | |
+| 46244923666 | `2f3e1241` | 530.6 s | |
+| 46248797067 | `b8aa8ed7` | 556.1 s | |
+| 46257309655 | `5a38ae40` | 624.7 s | |
+| 46283218112 | `1761d5ef` | 200.3 s | C's first attempt lost WebKit's opening page; the rerun step reran it, and it passed |
+| 46287890377 | `94d59082` | 1,085.7 s | 114 s inside the allowance |
+| 46294099127 | `e09f2f4c` | over 1,200 s | the failure |
+| 46304895924 | `0893643c` (L75) | 451.6 s | after the failure; C passed |
+
+- In each run both summaries were saved, then the test logged nothing of its own until it ended. In the ten with FoundationModels' availability lines (the background probe's read after each document), the two documents' reads lie 0.05 to 1.07 s apart: the work takes about a second, and the rest is the wait, a median of 9 minutes of C's run.
+- On the Mac the whole test took 0.089 to 1.314 s in the 11 landing runs found in the sessions' scratchpads, from 2026-11-28 to 2026-11-29.
+
+**What it waits on, and what it does not**
+- After the last document, `processBackgroundBatch` has one await left: when the scope is finished and it summarized something, `deliverCompletionNotification`, which awaits `UNUserNotificationCenter.current().add(request)`. The test's own `await provider.documents` comes after it and reads a private actor.
+- It is the only unit test that reaches `UNUserNotificationCenter`: the only call of `processBackgroundBatch`, and the one test of `start` has a scope with no downloaded volume, which returns before it notifies. `deliverCompletionNotification` is the app's only `UNUserNotificationCenter` call.
+- Not the main actor: nothing on that path runs on it. C runs one test at a time (the unit target is `parallelizable = "NO"`), and no other test logged a line in the failure's 20 minutes. The wait came at the same point in the nine runs with no WebKit failure.
+- The class of #2042 (2026-11-28): there the unit-test host awaited the simulator's Spotlight daemon.
+
+**In the app: no run that never ends, and no work lost.** The batch saves each summary as it goes; the foreground run publishes its end before it notifies. If the daemon never answered, a background wake would hold until its expiration handler ends the run, and the stored request would stay for one more wake, which finds every document summarized, clears it and posts no notice. The cost would be a held wake and a lost "Summarization Complete". On the Mac's simulator the daemon answers within seconds: the whole test took 0.09 to 1.3 s in the landing runs, and 4.2 s on a simulator just booted (the check below).
+
+**What changed**
+- `c084bcbf`: `BackgroundSummarizationService.postsNotifications(_:)`, which is `!FigureImageStore.isUnitTestHost(environment)`, and `deliverCompletionNotification` returns first when it is false, as `SpotlightDonor.donate` does. `BackgroundSummarizationTests.theCompletionNoticeStaysOffTheNotificationCenterInATestHost` checks the four cases `IndexingSeamsTests` checks for Spotlight: a reader's app and a UI test's app post, a unit test's host and this process do not. App code, changing behaviour only in a unit test's host.
+- `Docs/EditableContent/07-Search-and-Browse.md`: the range of `bg.summarizer.failed.unavailable` re-pointed from 635–636 to 637–638, two lines down, with its Amendment-Log bullet.
+- Not taken: a signature in the rerun step (the wait comes every run, so a rerun would wait again), a skip (it would drop L65's check of the corpus filter), and not awaiting `add` in the app (it would change when a wake returns, for nothing a reader sees).
+
+**Checks,** before the queue, in one `Scripts/heavy.sh` call through the side-row loop, from 20:53 to 21:16 UTC, on the iPhone 17 under iOS 27.0:
+- At `27d5ea5d`: `build-for-testing`, then `BackgroundSummarizationTests` with the simulator's `usernotificationsd` running (pid 6370, the job launchd_sim names `com.apple.usernotificationsd`, run from the runtime's root): 11 tests in 1 suite passed, the corpus test in 4.2 s.
+- The daemon stopped with SIGSTOP (`ps` state `T`), and the suite run again under a 60-second allowance: the corpus test saved both summaries, then "Time limit was exceeded: 60.000 seconds"; the host restarted and ran the other four. The result bundle: 11 tests, 10 passed, 1 failed, "Test exceeded execution time allowance of 1 minute". So C's failure, on demand.
+- At `c084bcbf`: `build-for-testing`, and the suite with the daemon still stopped: 12 tests in 1 suite passed in 0.131 s, the corpus test in 0.050 s.
+- The daemon continued (SIGCONT, state `R`) and the simulator shut down.
+- The landing set at `c084bcbf`: the unit target (`-only-testing:FRUSExplorerTests`) with the TEI mirror and the app removed first, 8,933 tests in 1,123 suites, 8,915 passed, none failed, 17 skipped, and the one test with the six known issues, in 816 s, the corpus test in 0.115 s; then the `FRUSExplorerMac` build. The three builds' warnings are the two known residues alone.
+- No `swift test`: the code change is in `FRUSExplorer/Summarization/` and `FRUSExplorerTests/` (outside its `FRUSCoreKit/` folder) alone, which no package target compiles.
+- This entry and #2114's Merged line were written after the landing run; no unit test reads either. `Scripts/check_repo_hygiene.py`: its six checks passed.
