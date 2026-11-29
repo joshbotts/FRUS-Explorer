@@ -138,10 +138,18 @@ import SwiftData
 ///          once, with the rest of 1.1's.
 ///   2.2 — L48: the page's two choices a collection keeps, `CD_Collection.CD_documentBreak` and
 ///          `CD_Collection.CD_pageNumbersInWord`, added to the inventory **and** to ``identifiersAwaitingDeploy`` for
-///          R11's one promotion. The paper size is the device's and adds nothing. The baseline is unchanged again
+///          R11's one promotion. The paper size is the device's and adds nothing. The baseline is unchanged again.
 ///   2.3 — L47: one record type, `CD_CollectionTemplate`, and its eleven fields (a template the reader saves: step 1's
 ///          seven settings under a name, decision 195), added to the inventory **and** to ``identifiersAwaitingDeploy``
-///          for the same promotion: 293 identifiers, 24 record types. The baseline is unchanged again
+///          for the same promotion: 293 identifiers, 24 record types. The baseline is unchanged again.
+///   2.4 — **The THIRTEENTH promotion ran (2026-11-29), before build 1863 was archived: R8b's, not R11's** (the plan of
+///          record's decision 311). A TestFlight build talks to Production, so 1.1's 21 identifiers went there before the
+///          second early build. A Debug build signed into iCloud wrote each once to Development, and the owner deployed.
+///          The live read of Production after it passed (2026-11-29T18:18:37Z): Production holds all 21, and
+///          `CD_CollectionTemplate.CD_entityName`, which Core Data puts on every record type it creates and this inventory
+///          leaves out with the system fields. ``identifiersAwaitingDeploy`` cleared; baseline 271 → 292, with its digest;
+///          `deployedThroughBuild` 49 → 1863, `deployedOn` → 2026-11-29. Production is append-only, so these names and
+///          types are fixed from here: a change to one is a new field.
 enum CloudKitSchemaInventory {
 
     // MARK: - The installed model set (pinned by CloudKitSchemaInventoryTests)
@@ -450,7 +458,7 @@ enum CloudKitSchemaInventory {
 
     /// The build at which the Production CloudKit schema was last promoted.
     ///
-    /// Build 48. Every promotion since #488 is recorded here. Issue #488's closing comment — *"Resolved by
+    /// Build 1863. Every promotion since #488 is recorded here. Issue #488's closing comment — *"Resolved by
     /// deploying the missing CloudKit schema"* (2026-07-26) — brought Production level with the
     /// build-35 additions. The second, the same day, promoted `CD_ExportHistoryEntry` and its six
     /// fields for Wave R-2a. The third (2026-07-31) promoted `CD_WorkingCorpus` and its nine fields
@@ -478,12 +486,15 @@ enum CloudKitSchemaInventory {
     /// inventory, so the baseline below did not move. The twelfth (2026-10-02, build 49) deployed
     /// fifteen fields the inventory had attested since 2026-07-26 and 2026-08-26 and Production
     /// had never held, found by the first read of `Scripts/check_cloudkit_schema.py`; that read
-    /// has passed since, so from build 49 this marker is checked rather than only attested.
-    static let deployedThroughBuild = "49"
+    /// has passed since, so from build 49 this marker is checked rather than only attested. The
+    /// thirteenth (2026-11-29, build 1863) deployed 1.1's 21 identifiers, L43's, L48's and L47's,
+    /// before the second early build was archived, since a TestFlight build talks to Production;
+    /// the live read after it passed.
+    static let deployedThroughBuild = "1863"
 
     /// The date of that promotion, for the Settings row and for anyone reading the CloudKit
     /// Console's history alongside this file.
-    static let deployedOn = "2026-10-02"
+    static let deployedOn = "2026-11-29"
 
     /// How many identifiers **this build mirrors that are attested deployed**. Pinned by the
     /// test against `installedIdentifiers.count - identifiersAwaitingDeploy.count`, so the
@@ -500,13 +511,13 @@ enum CloudKitSchemaInventory {
     /// equality claim about Production's contents. A future ADDITION still needs the full R-7
     /// checklist; a future removal needs only this number and the digest, and must NOT bump
     /// `deployedThroughBuild`, which would assert a promotion that never happened.
-    static let deployedIdentifierCount = 271
+    static let deployedIdentifierCount = 292
 
     /// SHA-256 (hex) of the newline-joined deployed baseline. The count alone would not catch a
     /// rename, an add-and-remove in the same change, or a paste that dropped one line and gained
     /// another.
     static let deployedIdentifierDigest =
-        "3a12b3faf107b6b31cb80cef93f8d22087780ffa2e2f68f2d40097bddbc224b8"
+        "17cdbe9141cdf93d58a40bb421d4050fe4ef42aa01b41059c2252009398e6f60"
 
     /// Identifiers present in this build that have **not** been promoted to Production.
     ///
@@ -531,38 +542,13 @@ enum CloudKitSchemaInventory {
     /// remain in Production unmirrored. See `deployedIdentifierCount` for what that does to the
     /// baseline's meaning.
     static let identifiersAwaitingDeploy: [String] = [
-        // L43 (2026-11-27): the seven fields of version 1.1's Collections facts, each with its control, so the owner's
-        // write on a Development build makes each before R11's promotion. `CD_Collection.CD_citationStyle` and
-        // `CD_CollectionEntry.CD_dateLine` are in Development already, both STRING, from L43's prep run.
-        "CD_Collection.CD_citationStyle",
-        "CD_Collection.CD_defaultIncludeRelatedDocuments",
-        "CD_Collection.CD_labelsJSON",
-        "CD_Collection.CD_opening",
-        "CD_CollectionEntry.CD_dateLine",
-        "CD_CollectionEntry.CD_headnoteDefault",
-        "CD_GeneratedSummary.CD_writerName",
-        // L48 (2026-11-28): the page's two choices a collection keeps, each with its control in the collection's
-        // settings, for the same promotion. Neither is in Development yet: the owner's write on a Development build makes
-        // each (`documentBreak` only once a choice is set, since a nil makes no field).
-        "CD_Collection.CD_documentBreak",
-        "CD_Collection.CD_pageNumbersInWord",
-        // L47 (2026-11-28): a saved template's record type and its eleven fields (decision 195), each with its control in
-        // step 1 (Save as Template…), for the same promotion. None is in Development yet: the owner's save of one template
-        // on a Development build makes the type and every field, since each field is written with a value by every save.
-        "CD_CollectionTemplate",
-        "CD_CollectionTemplate.CD_applyHighlights",
-        "CD_CollectionTemplate.CD_bodyDepth",
-        "CD_CollectionTemplate.CD_createdAt",
-        "CD_CollectionTemplate.CD_id",
-        "CD_CollectionTemplate.CD_includeFootnotes",
-        "CD_CollectionTemplate.CD_includeHeadnotes",
-        "CD_CollectionTemplate.CD_includeNotes",
-        "CD_CollectionTemplate.CD_includeSourceNote",
-        "CD_CollectionTemplate.CD_lastModified",
-        "CD_CollectionTemplate.CD_name",
-        "CD_CollectionTemplate.CD_opening",
-        // Before L43 this list was empty from the TENTH promotion (2026-09-13, build 47), which carried #1275's two
-        // identifiers: `CD_ResearchNote.CD_richText` and `CD_SyncedPreferences.CD_listOrderJSON`.
+        // Empty since the THIRTEENTH promotion (2026-11-29, build 1863), which carried 1.1's twenty-one before the second
+        // early build was archived: L43's seven Collections facts (`CD_Collection`'s citationStyle,
+        // defaultIncludeRelatedDocuments, labelsJSON and opening, `CD_CollectionEntry`'s dateLine and headnoteDefault, and
+        // `CD_GeneratedSummary.CD_writerName`), L48's two page choices (`CD_Collection`'s documentBreak and
+        // pageNumbersInWord), and L47's `CD_CollectionTemplate` with its eleven fields.
+        // The TENTH (2026-09-13, build 47) carried #1275's two identifiers: `CD_ResearchNote.CD_richText` and
+        // `CD_SyncedPreferences.CD_listOrderJSON`.
         // The NINTH (2026-09-03, build 44) was recorded as carrying nine of R-5 P3b-2's ten
         // identifiers and carried eight: `CD_GeneratedSummary.CD_sourceContentHash` reached
         // Production only with the ELEVENTH (2026-09-28), after #1531. It was never listed here in
