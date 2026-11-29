@@ -611,6 +611,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         `page_break_holders`, what holds each break the page index cannot name by its number, read by
 ///         `divisions(printing:inVolume:)` and `holder(ofPageBreak:inVolume:)`; a page break named by its
 ///         id (`CrossRefDestination.pageAnchor`) is stored as collected. See the v77 note
+///  4.74 — 2026-11-29 (plan of record row L72, #2046, the owner's answer "Add it to v77"):
+///         `parseDateISO(from:)`, the legacy dateline read, reads in GMT, so a device whose clocks skip a
+///         dateline's midnight stores that day, where it stored the year 1 (`0001-01-01`)
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -9096,6 +9099,13 @@ public actor IndexingPipeline {
     ///
     /// Returns `nil` if no recognizable date pattern is found. Documents without a
     /// parseable date are excluded from date-range–filtered search results.
+    ///
+    /// **Read in GMT, never the device's zone** (#2046, index version 77). The read keeps no
+    /// moment, only the day's string, and a strict formatter in a zone whose clocks skip a day's
+    /// midnight reads that day as no date: its day forms failed, and its month-and-year form then
+    /// read the dateline's "January 1" as January of the year 1, so `Washington, January 1, 1914.`
+    /// stored `0001-01-01` on a device in São Paulo's zone and `1914-01-01` in New York's. GMT
+    /// skips no midnight, so every device stores the same day.
     nonisolated static func parseDateISO(from dateline: String) -> String? {
         // Strip trailing periods and city prefixes
         let cleaned = dateline
@@ -9104,6 +9114,7 @@ public actor IndexingPipeline {
 
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "GMT")
 
         // Try sliding window over comma-separated segments
         let segments = cleaned.components(separatedBy: ", ")

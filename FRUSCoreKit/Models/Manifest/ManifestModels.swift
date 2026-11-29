@@ -224,17 +224,17 @@ extension DateRange {
     /// `nil` when `day` is not a `yyyy-MM-dd` day there (#2046). The indexing summary card and the Mac's Corpus Browser
     /// print a volume's range through it, in the device's zone and words.
     ///
+    /// The day is read as its first moment there (``firstMoment(ofDay:in:)``), not by a strict formatter, which reads a
+    /// day whose midnight a change of clocks skips as no date: the two labels then printed the day's string,
+    /// `1914-01-01`, where they print *Jan 1914* on any other day.
+    ///
     /// - Parameters:
     ///   - day: A day, as `yyyy-MM-dd`.
     ///   - timeZone: The zone the day is in.
     ///   - locale: The locale whose words name the month.
     /// - Returns: The month and year, or `nil`.
     public static func monthLabel(ofDay day: String, in timeZone: TimeZone, locale: Locale) -> String? {
-        let parse = DateFormatter()
-        parse.locale = Locale(identifier: "en_US_POSIX")
-        parse.timeZone = timeZone
-        parse.dateFormat = "yyyy-MM-dd"
-        guard let date = parse.date(from: day) else { return nil }
+        guard let date = firstMoment(ofDay: day, in: timeZone) else { return nil }
         let out = DateFormatter()
         out.locale = locale
         out.timeZone = timeZone
