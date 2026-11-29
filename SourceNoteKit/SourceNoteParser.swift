@@ -614,6 +614,9 @@ public struct ArchiveCitation: Sendable {
 ///          after its dot before such a name (`collapsingClassPunctuation(_:)`: `710. Consultation`), and
 ///          a class joined to a hyphenated word (`respellingDecimalNumber(_:)`: `711.0012Anti-War` is
 ///          `711.0012`)
+///   1.25 — 2026-11-29 (L72, index version 77, the owner's answer "Per officer"): an officer's personnel
+///          file of class 123 is the officer's key (`personnelFileKey(inCitation:)`), by code (`123 P 14` is
+///          `123.P14`, `123.P 282` is `123.P282`) or by name (`123 Stuart, J. Leighton`)
 public struct SourceNoteParser {
 
     public init() {}
@@ -1340,6 +1343,9 @@ public struct SourceNoteParser {
     /// - Parameter text: The raw citation text (wrapper already stripped).
     /// - Returns: The canonical class location, or `nil` when no segment is a class leaf.
     public static func decimalClassLocation(inCitation text: String) -> String? {
+        // An officer's personnel file, read before the sentence split cuts `J. Leighton` after its initial and the comma
+        // split cuts the surname from the given names (index version 77).
+        if let key = personnelFileKey(inCitation: text) { return key }
         // Collapse `501. BC` **before** the sentence split, not after. The sentence-boundary
         // regex ends a sentence at a period followed by whitespace and a capital, so
         // `501. BC Indonesia/1–2045` is cut to the citation sentence `"501. "` and the class
@@ -1405,6 +1411,105 @@ public struct SourceNoteParser {
     /// A dotless three-digit class, a space, and a word in title case: the head of a named file's number.
     private static let namedFileRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"^(\d{3}[A-Z]?)\s+([A-Z][a-z]+)\b"#, options: [])
+
+    /// The key of an officer's personnel file of class 123, or `nil` (index version 77, the owner's answer of
+    /// 2026-11-29, "Per officer"): one key per officer, as the 38 notes that print a dotted code store theirs
+    /// (`123.G35`).
+    ///
+    /// - **By code**: the officer's letters and number joined to the class, `123 P 14/48a` → `123.P14` (Page's file in
+    ///   London), `File No. 123 Ei 6/101` → `123.Ei6`; and a dotted code spaced from its number whole, `123.P 282/73` →
+    ///   `123.P282`, where the class grammar read `123.P`.
+    /// - **By name**: the class and the name as printed, `123 Stuart, J. Leighton/…` → `123 Stuart, J. Leighton`, with
+    ///   an initial printed without its full stop given one (`Angus I` is `Angus I.`), and in the later volumes' dash
+    ///   form the dash dropped and the name ended before the classification (`123– Wadsworth, George. Secret; …` →
+    ///   `123 Wadsworth, George`).
+    ///
+    /// Read before the citation sentence is cut, since the sentence split ends `J. Leighton` after its initial and the
+    /// comma split parts the surname from the given names. Only where the note opens with the file's number, after the
+    /// central files' lead or a *File No.* label. Two officers of one surname stay apart (`123 Service, John S.`, `123
+    /// Service, Richard M.`); an officer whose name is printed two ways is two keys, the cost the owner took (19 of the
+    /// 106 surnames of a full index at version 76). A code glued to the class (`123W85`) and a name with no comma before
+    /// its given names (`123– Bonsal Philip W.`) are not read.
+    ///
+    /// - Parameter text: The raw citation text.
+    /// - Returns: The officer's key, or `nil` where the note does not open with an officer's file.
+    static func personnelFileKey(inCitation text: String) -> String? {
+        let s = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard let lead = personnelLeadRegex?.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)),
+              let leadRange = Range(lead.range, in: s) else { return nil }
+        let rest = String(s[leadRange.upperBound...])
+        if let code = personnelCodeRegex?.firstMatch(in: rest, range: NSRange(rest.startIndex..., in: rest)),
+           let letters = Range(code.range(at: 1), in: rest), let digits = Range(code.range(at: 2), in: rest) {
+            return "123.\(rest[letters])\(rest[digits])"
+        }
+        return personnelName(in: rest).map { "123 \($0)" }
+    }
+
+    /// An officer's name as the personnel key holds it, from what follows `123` (`personnelFileKey(inCitation:)`): the
+    /// surname, a comma, and the given names up to the item's slash, a colon or a semicolon, or before a word that
+    /// begins the note's next sentence (`Secret`, `Drafted`), or after a name the sentence ends on (`George.`).
+    static func personnelName(in rest: String) -> String? {
+        var body = rest
+        if let end = body.firstIndex(where: { "/:;".contains($0) }) { body = String(body[..<end]) }
+        guard let match = personnelSurnameRegex?.firstMatch(in: body, range: NSRange(body.startIndex..., in: body)),
+              let surname = Range(match.range(at: 1), in: body),
+              let head = Range(match.range, in: body) else { return nil }
+        var given: [String] = []
+        for piece in body[head.upperBound...].split(separator: " ") {
+            var token = String(piece)
+            let comma = token.hasSuffix(",")
+            if comma { token.removeLast() }
+            let bare = token.hasSuffix(".") ? String(token.dropLast()) : token
+            if personnelStopWords.contains(bare) { break }
+            if bare.count == 1, let letter = bare.first, letter.isLetter {
+                // An initial, its full stop supplied where the print left it off.
+                given.append(bare.uppercased() + "." + (comma ? "," : ""))
+                continue
+            }
+            if personnelSuffixesAndAbbreviations.contains(bare) {
+                given.append(token + (comma ? "," : ""))
+                continue
+            }
+            guard let first = bare.first, first.isUppercase,
+                  bare.dropFirst().allSatisfy({ $0.isLetter || "'’-".contains($0) }) else { break }
+            given.append(bare + (comma ? "," : ""))
+            // A name followed by its full stop ends the sentence, and the name.
+            if token.hasSuffix(".") { break }
+        }
+        if let last = given.last, last.hasSuffix(",") { given[given.count - 1] = String(last.dropLast()) }
+        guard !given.isEmpty else { return nil }
+        return "\(body[surname]), " + given.joined(separator: " ")
+    }
+
+    /// The lead an officer's file number follows, through its class: the central files' wording, a *File No.* label,
+    /// or none, then `123` and a space, a full stop or a dash.
+    private static let personnelLeadRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^(?:Source:\s*)?(?:Department of State[.,]?\s*)?(?:Central (?:Decimal )?Files?[.,:]?\s*)?(?:File[d]?\s*[.,]?\s*(?:Nos?[.,t]?\s*[.,]?\s*){0,2})?123(?=[\s.–-])"#,
+        options: [])
+
+    /// An officer's code after `123`: a space or a full stop, a capital and up to two letters, its number, and the
+    /// item's slash, a colon or the end.
+    private static let personnelCodeRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^(?:\s+|\.\s*)([A-Z][A-Za-z]{0,2})\s?(\d+)\s*(?=[/½:]|$)"#, options: [])
+
+    /// An officer's surname after `123`, and the comma that ends it: a dash allowed before it, and a second word.
+    private static let personnelSurnameRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^\s*[–-]?\s*([A-Z][A-Za-z'’]+(?:[ -][A-Z][A-Za-z'’]+)?),\s*"#, options: [])
+
+    /// Words that begin a source note's next sentence, which no officer's given name is: where the name stops.
+    private static let personnelStopWords: Set<String> = [
+        "Secret", "Confidential", "Top", "Limited", "Official", "Unclassified", "Restricted", "Personal", "Eyes",
+        "Priority", "Niact", "Immediate", "Drafted", "Received", "Repeated", "Sent", "Transmitted", "Also", "No",
+        "Strictly", "Cleared", "Approved", "Printed", "Telegram", "Despatch", "Airgram", "Circular", "Enclosure",
+        "See", "The", "This", "These", "That", "It", "In", "For", "On", "At", "According", "Attached", "Another",
+        "Copies", "Copy", "Not", "Letter", "Memorandum", "Message", "Instruction", "Translation", "Draft",
+    ]
+
+    /// A name's suffixes and the abbreviations of given names and titles the notes print, kept with their full stops.
+    private static let personnelSuffixesAndAbbreviations: Set<String> = [
+        "Jr", "Sr", "II", "III", "IV", "2d", "3d", "Wm", "Chas", "Geo", "Jas", "Thos", "Jno", "Saml", "Benj", "Gen",
+        "Adm", "Col", "Capt", "Maj", "Lt", "Dr", "Mr", "Mrs", "Hon", "Rev",
+    ]
 
     /// The class key of a file designation the form rule found (`POL 26-1 S VIET`, `POL 7 US/
     /// Kennedy`), or `nil` when the class grammar refuses it.
