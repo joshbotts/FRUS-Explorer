@@ -114,8 +114,13 @@ struct PipelineTests {
         // frus1961-63v25/d494
         #expect(category("Source: National Archives and Records Administration, RG 59, Central Files 1960–63, 399.731/7–2561. Confidential.")
                 == .centralDecimalFile)
-        // frus1951-54Iran/d86 — a number the class grammar cannot read stays where it was.
+        // frus1951-54Iran/d86 — a class spaced after its dot, which the class grammar reads from index
+        // version 77 (#2079: `888. 10` is `888.10`), where it was this test's number it could not read.
         #expect(category("Source: National Archives, RG 59, Central Files 1950–1954, 888. 10/7–1852. Top Secret; Priority; NIACT.")
+                == .centralDecimalFile)
+        // Constructed, on the personnel files' form (`123 Clark, Lewis`, 647 notes worded through the
+        // Department): a number the class grammar cannot read stays where it was.
+        #expect(category("Source: National Archives, RG 59, Central Files 1950–1954, 123 Clark, Lewis. Secret.")
                 == .naraCollection)
     }
 

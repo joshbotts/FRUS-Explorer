@@ -254,8 +254,10 @@ struct SubjectNumericCitationTests {
         "Source: Department of State, Central Files. Secret; Official-Informal. 2 pages not declassified.",
         // frus1961-63v23/d477 — an OCR slip for POL.
         "Source: Department of State, Central Files, P9L THAI-US. Secret. Repeated to Bangkok, Karachi, Manila.",
-        // frus1951-54Iran/d86 — a decimal number the class grammar cannot read.
-        "Source: National Archives, RG 59, Central Files 1950–1954, 888. 10/7–1852. Top Secret; Priority; NIACT.",
+        // Constructed, on the personnel files' form (`123 Clark, Lewis`): a decimal number the class
+        // grammar cannot read. Until index version 77 this was frus1951-54Iran/d86's `888. 10/7–1852`,
+        // which 77 reads (#2079, a class spaced after its dot): `spacedClassGivesItsForm`.
+        "Source: National Archives, RG 59, Central Files 1950–1954, 123 Clark, Lewis. Secret.",
         // frus1969-76v38p2/d119 — the Central Foreign Policy File by name and a single year.
         "Source: National Archives, RG 59, Central Foreign Policy Files, 1973. Unclassified. Drafted by Pickering.",
         // frus1969-76v31/d37 — by name alone.
@@ -269,6 +271,15 @@ struct SubjectNumericCitationTests {
         #expect(reading(note) == nil)
         #expect(CollectionKeying.centralFilesForm(parsed: parser.parse(note), note: note) == nil)
         #expect(CollectionKeying.centralFileDesignation(parsed: parser.parse(note), note: note) == nil)
+        #expect(!CollectionKeying.isSubjectNumericCitation(parsed: parser.parse(note), note: note))
+    }
+
+    @Test("A decimal number spaced after its dot gives its form: frus1951-54Iran d86 (#2079)")
+    func spacedClassGivesItsForm() {
+        let note = "Source: National Archives, RG 59, Central Files 1950–1954, 888. 10/7–1852. Top Secret; Priority; NIACT."
+        #expect(reading(note)?.form == .decimal)
+        #expect(reading(note)?.evidence == .classKey)
+        #expect(CollectionKeying.centralFilesClass(parsed: parser.parse(note), note: note) == "888.10")
         #expect(!CollectionKeying.isSubjectNumericCitation(parsed: parser.parse(note), note: note))
     }
 
