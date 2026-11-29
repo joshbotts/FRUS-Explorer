@@ -286,6 +286,26 @@ struct CollectionSourceNoteCallCutTests {
         }
     }
 
+    @Test("A document with no heading prints its source note's call first, as it would before a heading")
+    func noHeading() {
+        // The source note, an undated dateline, then the text, as `frus1946v04` d93 prints them (6 documents of 1925 to
+        // 1991 have no heading).
+        let call = FRUSRenderNode.footnoteMarker(id: "d93fn1", type: .source, sequentialNumber: 1, displayLabel: nil)
+        let model = FRUSDocumentRenderModel(documentId: "d93", bodyNodes: [
+            call, .dateline([.plainText("undated")]),
+            .paragraph([.plainText("The passage the reader chose.")]),
+            .paragraph([.plainText("A paragraph left out.")]),
+        ], footnotes: [
+            .footnoteBody(id: "d93fn1", type: .source, printedNumber: nil, sequentialNumber: 1, displayLabel: nil,
+                          children: [.plainText("C.P.(Gen)Doc. 1.B.13.")]),
+        ])
+        let flat = buildFlatText(from: model)
+        let start = (flat as NSString).range(of: "The passage the reader chose.")
+        let cut = P.cut(model, passages: [start.location..<start.location + start.length])
+        #expect(cut.model.sourceNoteKeys == model.sourceNoteKeys, "\(cut.model.sourceNoteKeys)")
+        #expect(sourceCalls(in: cut.model.bodyNodes).count == 1)
+    }
+
     @Test("A source note inside text left out, an attachment's, stays with its text")
     func aSourceNoteInsideTheText() {
         // The document's own source note after the heading, and an attachment's own after the attachment's heading.

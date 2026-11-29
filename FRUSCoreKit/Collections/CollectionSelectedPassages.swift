@@ -537,7 +537,8 @@ public enum CollectionSelectedPassages {
     ///
     /// - **the head:** the nodes before the heading that print no text (the source note's call, which the volumes before
     ///   1955 put above the heading, and a page break), then the heading, then the dateline (answer 2), each whole and
-    ///   once, wherever a passage falls;
+    ///   once, wherever a passage falls; with them the calls to a source note after the heading or inside an opener
+    ///   (L74), so the note prints as at Full depth;
     /// - **the passages**, in the document's order, each the document's nodes cut to its range as the volume prints them:
     ///   a paragraph begun inside one prints from there, and a call to a note at its last word goes with it;
     /// - **the sign** where words are left out (answer 1): before the first passage, between two, after the last; under it,
@@ -565,7 +566,7 @@ public enum CollectionSelectedPassages {
         let leading = heading.map { leadingNodes(before: $0.path, in: nodes) } ?? []
         // The calls to a source note beside the head that it and the nodes before the heading do not print (L74), which
         // print with the head, so that the plan prints the note as at Full depth.
-        let besideHead = heading.map { sourceCalls(besideHeadingAt: $0.path, dateline: dateline?.path, in: nodes) } ?? []
+        let besideHead = sourceCalls(besideHeadingAt: heading?.path, dateline: dateline?.path, in: nodes)
         let skipped = Set(head.map(\.path) + leading.map { $0.path } + besideHead.map { $0.path })
 
         let headRanges = head.map(\.range)
@@ -647,16 +648,17 @@ public enum CollectionSelectedPassages {
 
         // The head: what prints no text before the heading, then the heading and the dateline. A call to a source note
         // beside the head (L74) prints in the document's order among those before the heading where it stands before it,
-        // and else right after the heading, so the head keeps the heading, then the dateline, as L46 printed it.
-        let headingPath = heading?.path ?? []
-        let beforeHeading = besideHead.filter { $0.path.lexicographicallyPrecedes(headingPath) }
-        let afterHeading = besideHead.filter { !$0.path.lexicographicallyPrecedes(headingPath) }
+        // or where the document has no heading, and else right after the heading, so the head keeps the heading, then the
+        // dateline, as L46 printed it.
+        func precedesHeading(_ path: [Int]) -> Bool { heading.map { path.lexicographicallyPrecedes($0.path) } ?? true }
+        let beforeHeading = besideHead.filter { precedesHeading($0.path) }
+        let afterHeading = besideHead.filter { !precedesHeading($0.path) }
         body += (leading + beforeHeading).sorted { $0.path.lexicographicallyPrecedes($1.path) }.map { $0.node }
         for node in head {
             body.append(node.node)
             segments.append((node.range, position))
             position += node.range.count
-            if node.path == headingPath { body += afterHeading.map { $0.node } }
+            if node.path == heading?.path { body += afterHeading.map { $0.node } }
         }
 
         // The passages, each with the sign before it where words are left out before it. The top level's lengths are read
@@ -782,22 +784,26 @@ public enum CollectionSelectedPassages {
     /// owner's answer of 2026-11-29): at the heading's level, the top level or the wrapping editorial note's, those after
     /// the heading, on a line of their own right after it or after a dateline or an opener, as 1,415 documents at corpus
     /// `216cdb764` call theirs; and those inside an opener, before the heading or after it (26 more). They print with the
-    /// head, so the cut calls the note and the plan prints it as at Full depth (§3.5). A source note inside the text, an
-    /// attachment's, a list's or a closer's, belongs to what it stands in, and goes with it.
+    /// head, so the cut calls the note and the plan prints it as at Full depth (§3.5). In a document with no heading, every
+    /// call at the top level (6 documents). A source note inside the text, an attachment's, a list's or a closer's, belongs
+    /// to what it stands in, and goes with it.
     ///
     /// - Parameters:
-    ///   - headingPath: The heading's path.
+    ///   - headingPath: The heading's path, or `nil` where the document has none.
     ///   - datelinePath: The head's dateline's path: it prints whole, with any call inside it.
     ///   - nodes: The document's top-level nodes.
     /// - Returns: The calls, with their paths, in the document's order.
-    private static func sourceCalls(besideHeadingAt headingPath: [Int], dateline datelinePath: [Int]?,
+    private static func sourceCalls(besideHeadingAt headingPath: [Int]?, dateline datelinePath: [Int]?,
                                     in nodes: [FRUSRenderNode]) -> [(path: [Int], node: FRUSRenderNode)] {
-        guard let first = headingPath.first, let headingIndex = headingPath.last else { return [] }
         // The heading's level: the top level, or that of the editorial note wrapping it.
         var scope = nodes, prefix: [Int] = []
-        if headingPath.count == 2, case .editorialNoteBlock(let children) = nodes[first] {
-            scope = children
-            prefix = [first]
+        var headingIndex = -1
+        if let headingPath, let first = headingPath.first, let last = headingPath.last {
+            headingIndex = last
+            if headingPath.count == 2, case .editorialNoteBlock(let children) = nodes[first] {
+                scope = children
+                prefix = [first]
+            }
         }
         var calls: [(path: [Int], node: FRUSRenderNode)] = []
         // Every call to a source note in an opener's nodes, but the dateline's.
