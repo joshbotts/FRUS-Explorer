@@ -109,6 +109,10 @@ private let SQLITE_TRANSIENT_PRS = unsafeBitCast(-1, to: sqlite3_destructor_type
 ///          tap would wait behind while it indexes
 ///   1.12 — L54: ``printedPages(forDocuments:inVolume:)``, the pages of several documents from one read of
 ///          their volume, which a collection's Bibliography prints under its volume's entry
+///   1.13 — 2026-11-29 (L72, #2075): ``divisions(printing:inVolume:)`` and
+///          ``holder(ofPageBreak:inVolume:)``, the rows index version 77 stores for a page a division
+///          prints past its first and for a break a link names by its id, which `PageLink` asks after
+///          the page index and the divisions that begin on the page
 public actor PageRangeStore {
 
     // MARK: - State
@@ -372,6 +376,46 @@ extension PageRangeStore {
         }
         return PageSpanResolver.romanPageDocument(
             rows: rows, divisions: divisions(startingOn: .roman(page), inVolume: volumeId))
+    }
+}
+
+// MARK: - A page a division prints, a break named by its id (#2075, L72)
+
+extension PageRangeStore {
+
+    /// The divisions of `volumeId` that print `page` outside every document and editorial note, the
+    /// innermost division around each such break, in the order the volume prints them: the rows index
+    /// version 77 stores (`page_break_holders`), read through ``PageSpanResolver/divisionsPrintingPageSQL``,
+    /// the query the indexer's own read runs (`IndexingPipeline.divisions(printing:inVolume:)`). What a
+    /// page link opens where no document holds its page and no division begins on it: the Index's
+    /// second page (`frus1951v04p2`'s `#pg_1875`), a list of sources past its first.
+    ///
+    /// Empty for a page no such break prints, for a page with no number, and for an index from
+    /// before version 77, which has no such table, until its re-index.
+    public func divisions(printing page: PageNumber, inVolume volumeId: String) -> [String] {
+        let key = IndexingPipeline.pageRangeRow(volumeId: volumeId, documentId: "", pageNumber: page)
+        guard let number = key.pageNumberInt, let db,
+              let stmt = prepare(PageSpanResolver.divisionsPrintingPageSQL, db: db) else { return [] }
+        defer { sqlite3_finalize(stmt) }
+        bind(text: volumeId, at: 1, stmt: stmt)
+        bind(text: key.pageNumberType, at: 2, stmt: stmt)
+        sqlite3_bind_int64(stmt, 3, Int64(number))
+        var ids: [String] = []
+        while sqlite3_step(stmt) == SQLITE_ROW { ids.append(string(at: 0, stmt: stmt)) }
+        return ids
+    }
+
+    /// What holds the page break of `volumeId` whose `xml:id` is `pageId`, or `nil` when the index
+    /// records none (index version 77, ``PageSpanResolver/pageBreakHolderSQL``): the document a
+    /// plate's break is printed in (`frus1943CairoTehran`'s `pg-seq-299-chart-1`, in d225), or the
+    /// innermost division with an `xml:id` around a break no document holds.
+    public func holder(ofPageBreak pageId: String, inVolume volumeId: String) -> String? {
+        guard let db, let stmt = prepare(PageSpanResolver.pageBreakHolderSQL, db: db) else { return nil }
+        defer { sqlite3_finalize(stmt) }
+        bind(text: volumeId, at: 1, stmt: stmt)
+        bind(text: pageId, at: 2, stmt: stmt)
+        guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
+        return string(at: 0, stmt: stmt)
     }
 }
 

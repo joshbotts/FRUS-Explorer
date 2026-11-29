@@ -13,6 +13,9 @@
 // limitations under the License.
 
 import Foundation
+#if canImport(SourceNoteKit)
+import SourceNoteKit
+#endif
 
 // MARK: - ArchiveVisitDerivation
 
@@ -429,8 +432,15 @@ public enum ArchiveVisitDerivation {
 /// which moves the keys of 688 notes the citation scan reads no class from, in 39 volumes (files
 /// with no subject number, and classifications run on; measured over a full v69 index, 2026-10-20,
 /// where no other key moved); a later index version that stores a class for more notes moves their
-/// keys the same way. What the rule cannot follow is a class whose own spelling changes: no note's
-/// text names the old class, and only the dash rule joins two classes.
+/// keys the same way. Index version 77 is one (#2079): 824 source notes the Department words keyed
+/// `r|` on their text now key `class|` (a qualifier glued to the class, a colon after it, a bare
+/// *File* or a doubled *No.*, a class spaced after its dot), 747 of them a class other notes stored
+/// already, and a row on such a note's text follows it there; one key goes the other way, `frus1908`
+/// d724's `class|352`, a Numerical File case number the scan had read as a class, which no other note
+/// stores, so its row, if a plan holds one, is an orphan. A class whose own spelling changes is
+/// followed by two rules: index version 69's dash, and version 77's one spelling (the owner's answer
+/// "As proposed": `760d.61` is `760D.61`, `462.00-R` is `462.00R`), which `sameTarget(stored:derived:)`
+/// reads a stored `class|` key under.
 ///
 /// **Several rows can answer for one target** since decision 62: a target that had a row of its
 /// own and a note whose row now follows it there, two notes of one file that each had a row, or a
@@ -447,6 +457,8 @@ public enum ArchiveVisitDerivation {
 ///   1.3 — 2026-11-24 (FRUS Explorer Light, S30b): moved into FRUSCoreKit with the derivation,
 ///          public; ``shownRow(among:answeringFor:)`` reads the export's records of the stored rows,
 ///          and the earliest-created order it keeps by is ``DuplicateRecordOrder``'s; unchanged
+///   1.4 — 2026-11-29 (L72, index version 77, the owner's answer "As proposed"): a stored `class|`
+///          key joins the class's one spelling (`SourceNoteParser.canonicalDecimalSpelling(_:)`)
 public enum ArchiveVisitTargetKeys {
 
     /// `key` with every space removed — the form the #1421 re-join cannot change, since it
@@ -470,6 +482,13 @@ public enum ArchiveVisitTargetKeys {
     /// minted on version 69 and read by a device still on 68.
     public static func sameTarget(stored: String, derived: String) -> Bool {
         if stored == derived { return true }
+        // A class stored under one of its old spellings (index version 77, the owner's answer "As proposed"): `760d.61`
+        // is `760D.61`, `462.00-R` is `462.00R`, `740.0011EW` is `740.0011-EW`.
+        if stored.hasPrefix("class|"), derived.hasPrefix("class|"),
+           SourceNoteParser.canonicalDecimalSpelling(String(stored.dropFirst("class|".count)))
+            == SourceNoteParser.canonicalDecimalSpelling(String(derived.dropFirst("class|".count))) {
+            return true
+        }
         let a = spacingInsensitive(stored), b = spacingInsensitive(derived)
         if a == b { return true }
         // One prefix test covers both keys: the rule reads character for character and `class|`

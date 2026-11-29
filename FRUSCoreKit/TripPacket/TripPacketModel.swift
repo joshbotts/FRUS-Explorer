@@ -191,6 +191,11 @@ public struct TripPacketTopicSentence: Equatable, Sendable {
 ///   2.9 — 2026-11-28 (L63): the pointed-at channel takes a footnote's central-file class, so a class
 ///          only footnotes cite is a target of its own, with its filing system's category
 ///          (`Target.classCategory(_:)`) and the label a source note's class carries (`Target.classLabel(_:)`)
+///   2.10 — 2026-11-29 (L72, the owner's answer "By class"): `Target.Form.parisPeaceConference`, a class of the
+///          Paris Peace Conference's own file, Record Group 256, keyed `rg256|` and labelled
+///          (`Target.parisPeaceConferenceLabel(_:)`) apart from the Department's classes; and
+///          `Target.Form.numericalFileCase`, a case of the Numerical File, keyed `nf|`
+///          (`Target.numericalFileCaseLabel(_:)`, the owner's answer "Take L72's picks", D)
 public struct TripPacketModel: Equatable, Sendable {
 
     /// One archival group the reading list touches.
@@ -432,6 +437,13 @@ public struct TripPacketModel: Equatable, Sendable {
             case collection
             /// An unrecognized citation, keyed on its raw text so distinct notes never merge.
             case raw
+            /// A class of the decimal file the American Commission to Negotiate Peace kept, Record Group 256
+            /// (`rg256|184.01102`; L72, the owner's answer of 2026-11-29, "By class"). Keyed with its record group,
+            /// since 46 of the Commission's classes are the Department's numbers too.
+            case parisPeaceConference
+            /// A case of the Numerical File, 1906–1910 (`nf|4478`; L72, the owner's answer of 2026-11-29, "Take L72's
+            /// picks", D): the unit the Department filed a document in then, where a case number is no class.
+            case numericalFileCase
         }
 
         /// The claim-free key (`form|identity`).
@@ -486,6 +498,24 @@ public struct TripPacketModel: Equatable, Sendable {
             isSubjectNumeric(decimalClass)
                 ? "Subject-Numeric File \(decimalClass)"
                 : "Central Decimal File \(decimalClass)"
+        }
+
+        /// What a class of the Paris Peace Conference's own file is called (L72): "Paris Peace Conference Records,
+        /// 184.01102 (RG 256)", as Sources & Archives names its group.
+        ///
+        /// - Parameter commissionClass: The class, as the target's key holds it after `rg256|`.
+        /// - Returns: The label.
+        public static func parisPeaceConferenceLabel(_ commissionClass: String) -> String {
+            "Paris Peace Conference Records, \(commissionClass) (RG 256)"
+        }
+
+        /// What a case of the Numerical File is called (L72): "Numerical File, case 4478", as Sources & Archives names
+        /// its group.
+        ///
+        /// - Parameter numericalCase: The case, as the target's key holds it after `nf|`.
+        /// - Returns: The label.
+        public static func numericalFileCaseLabel(_ numericalCase: String) -> String {
+            "Numerical File, case \(numericalCase)"
         }
 
         /// The filing system a class names, by the same test as ``classLabel(_:)``: the category of a
@@ -658,6 +688,10 @@ public struct TripPacketModel: Equatable, Sendable {
             case .centralDecimalFile, .subjectNumericFile, .centralForeignPolicyFile:
                 if group.id.hasPrefix("class|") {
                     form = .decimalClass
+                } else if group.id.hasPrefix("rg256|") {
+                    form = .parisPeaceConference
+                } else if group.id.hasPrefix("nf|") {
+                    form = .numericalFileCase
                 } else if group.id.hasPrefix("coll|") {
                     form = .collection
                 } else {

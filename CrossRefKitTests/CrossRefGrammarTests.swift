@@ -67,10 +67,12 @@ struct CrossRefGrammarTests {
             ("#pg_III", "frus1961-63v06", .romanPage(volumeId: "frus1961-63v06", page: 3)),
             ("frus1901#pg_xliv", "frus1900", .romanPage(volumeId: "frus1901", page: 44)),
             ("#pageIX", nil, .romanPage(volumeId: nil, page: 9)),
-            // Any other page anchor is unresolved.
-            ("#pg_", nil, .unresolved),
-            ("#pg_313a", nil, .unresolved),
-            ("#pg_XIIIa", nil, .unresolved),
+            // Any other page anchor is a break named by its id (L72): a chart's, a lettered page's.
+            ("#pg-seq-299-chart-1", "frus1943CairoTehran",
+             .pageAnchor(volumeId: "frus1943CairoTehran", anchor: "pg-seq-299-chart-1")),
+            ("#pg_", nil, .pageAnchor(volumeId: nil, anchor: "pg_")),
+            ("#pg_313a", nil, .pageAnchor(volumeId: nil, anchor: "pg_313a")),
+            ("#pg_XIIIa", nil, .pageAnchor(volumeId: nil, anchor: "pg_XIIIa")),
             // Same-document anchors are unresolved.
             ("#fn2", nil, .unresolved),
             ("#note3", nil, .unresolved),

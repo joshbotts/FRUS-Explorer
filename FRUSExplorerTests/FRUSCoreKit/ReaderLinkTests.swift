@@ -338,7 +338,7 @@ extension ReaderLinkTests {
         let paris = "frus1919Parisv02"
         func destination(_ page: Int, in volumeId: String = paris, citing: PageCitationHint? = nil,
                          onDevice: Bool = false, deviceDocument: String? = nil,
-                         map: CitedPageMap?) -> PageLink? {
+                         map: CitedPageMap?) -> PageLink {
             PageLink.destination(page: page, volumeId: volumeId, citing: citing, onDevice: onDevice,
                                  deviceDocument: deviceDocument, map: map)
         }
@@ -349,11 +349,14 @@ extension ReaderLinkTests {
         #expect(destination(294, citing: Self.hint(["210"]), onDevice: true, deviceDocument: "d209", map: map)
                 == .document(volumeId: paris, documentId: "d209"))
         // Where its index names nothing — downloaded, not yet indexed — the map answers, and a page
-        // neither names opens nothing, as before.
+        // neither names opens the volume's page in Browse, naming the page (#2075, L72), where until
+        // L72 it opened nothing.
         #expect(destination(628, onDevice: true, deviceDocument: nil, map: map)
                 == .document(volumeId: paris, documentId: "d512"))
-        #expect(destination(130, onDevice: true, deviceDocument: nil, map: map) == nil)
-        #expect(destination(628, onDevice: true, deviceDocument: nil, map: nil) == nil)
+        #expect(destination(130, onDevice: true, deviceDocument: nil, map: map)
+                == .unopenedPage(volumeId: paris, page: "130"))
+        #expect(destination(628, onDevice: true, deviceDocument: nil, map: nil)
+                == .unopenedPage(volumeId: paris, page: "628"))
 
         // A volume not on the device answers from the map where it lists the page.
         #expect(destination(628, map: map) == .document(volumeId: paris, documentId: "d512"))
@@ -377,7 +380,7 @@ extension ReaderLinkTests {
         #expect(destination(628, map: nil) == .volume(volumeId: paris, page: 628))
     }
 
-    @Test("A page anchor in Roman numerals is a page of the front matter, and any other that is not arabic is nothing (L39)")
+    @Test("A page anchor in Roman numerals is a page of the front matter, and any other that is not arabic a break named by its id (L39, L72)")
     func aRomanPageAnchorIsRead() throws {
         let volume = "frus1961-63v06"
         // The table's own Contents line, read and resolved as the readers do.
@@ -393,10 +396,12 @@ extension ReaderLinkTests {
         #expect(FRUSURLScheme.resolveCrossRefTarget("#pageXLIV", volumeId: nil) == .romanPage(volumeId: nil, page: 44))
         #expect(FRUSURLScheme.resolveCrossRefTarget("frus1921v01#pg_XX", volumeId: volume)
                 == .romanPage(volumeId: "frus1921v01", page: 20))
-        // An arabic page is read as it was, and an anchor that is neither is nothing.
+        // An arabic page is read as it was, and an anchor that is neither names a break by its id
+        // (#2075, L72), where until L72 it was nothing: `frus1943CairoTehran`'s charts.
         #expect(FRUSURLScheme.resolveCrossRefTarget("#pg_315", volumeId: volume) == .page(volumeId: volume, page: 315))
-        for anchor in ["#pg_", "#pg_313a", "#pg_XIIIa", "#page"] {
-            #expect(FRUSURLScheme.resolveCrossRefTarget(anchor, volumeId: volume) == .unresolved, "\(anchor)")
+        for anchor in ["#pg_", "#pg_313a", "#pg_XIIIa", "#page", "#pg-seq-299-chart-1"] {
+            #expect(FRUSURLScheme.resolveCrossRefTarget(anchor, volumeId: volume)
+                    == .pageAnchor(volumeId: volume, anchor: String(anchor.dropFirst())), "\(anchor)")
         }
     }
 
@@ -420,11 +425,13 @@ extension ReaderLinkTests {
                                      deviceDocument: nil, deviceDivision: "ch5", map: map)
                 == .volume(volumeId: paris, page: 130))
 
-        // A page of the front matter opens what the device's index finds on it, else nothing; with
-        // the volume not on the device, the volume, naming no page, since Browse names an arabic one.
+        // A page of the front matter opens what the device's index finds on it, else the volume's page
+        // in Browse naming it in Roman numerals (#2075, L72; until L72, nothing); with the volume not
+        // on the device, the volume, naming no page, since Browse names an arabic one.
         #expect(PageLink.destination(romanPage: 3, volumeId: paris, onDevice: true, deviceDocument: "preface")
                 == .document(volumeId: paris, documentId: "preface"))
-        #expect(PageLink.destination(romanPage: 14, volumeId: paris, onDevice: true, deviceDocument: nil) == nil)
+        #expect(PageLink.destination(romanPage: 14, volumeId: paris, onDevice: true, deviceDocument: nil)
+                == .unopenedPage(volumeId: paris, page: "XIV"))
         #expect(PageLink.destination(romanPage: 3, volumeId: paris, onDevice: false, deviceDocument: "preface")
                 == .volume(volumeId: paris, page: nil))
     }

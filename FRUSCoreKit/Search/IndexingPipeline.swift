@@ -605,6 +605,15 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         names the Central Foreign Policy File alone, so the Archives Visit packet's pointed-at channel,
 ///         its counts and `externalCitationSparsity()` take a footnote's central-file class; nothing the
 ///         indexer stores changes
+///  4.73 — 2026-11-29 (plan of record row L72, #2079 and #2075): `currentDateIndexVersion` → 77 — the
+///         class of five forms of a decimal file number the citation scan refused, a misprinted page
+///         break stored as the page the editors' bracket names (`PageNumber.misnumbered`), and
+///         `page_break_holders`, what holds each break the page index cannot name by its number, read by
+///         `divisions(printing:inVolume:)` and `holder(ofPageBreak:inVolume:)`; a page break named by its
+///         id (`CrossRefDestination.pageAnchor`) is stored as collected. See the v77 note
+///  4.74 — 2026-11-29 (plan of record row L72, #2046, the owner's answer "Add it to v77"):
+///         `parseDateISO(from:)`, the legacy dateline read, reads in GMT, so a device whose clocks skip a
+///         dateline's midnight stores that day, where it stored the year 1 (`0001-01-01`)
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -1830,7 +1839,27 @@ public actor IndexingPipeline {
     ///     `Ibid.`s whose last citation is now the file, which had taken a library or a lot before it.
     ///   Every other table holds the same rows at 75 and 76, read table by table with the id columns
     ///   set aside.
-    public static let currentDateIndexVersion: Int = 76
+    /// - v76→77 — a second index in version 1.1 (plan of record of 2026-11-25, row L72, the owner's
+    ///   answer of 2026-11-29). What a re-index stores more:
+    ///   - **The class of five forms of a decimal file number** (#2079): a qualifier glued to the
+    ///     class (`811.20200(D)/2–546`, `frus1946v06` d470), a colon after it (`711.91: Telegram`), a
+    ///     bare *File* label (*File 838.77/109.*), a doubled *No.* (*File No. No. 763.72112/9430*) and
+    ///     a class spaced after its dot (*795B. 5/4–651*), which `SourceNoteParser.decimalClassLocation(inCitation:)`
+    ///     refused, each now read as the spelling beside it is. Replayed over the 264,793 source notes of a
+    ///     full index at 76 (the kit before the change reproduced every stored class): 828 notes store a
+    ///     class they did not (824 of the 7,149 decimal notes that stored none, and 4 spaced classes
+    ///     worded through the National Archives, which move from `structured` to `decimal`), one
+    ///     Numerical File case number stops storing the class `352` that a comma after its label let the
+    ///     scan read (`frus1908` d724, *File No, 352/8.*), and no class changes. The Numerical File's
+    ///     case numbers keep none, by design.
+    ///   - **The pages a link names that the page index could not** (#2075): a break whose `@n` is a
+    ///     misprint and the editors' bracketed reading (`254 [524]`) is the page the bracket and its id
+    ///     name (`PageNumber.misnumbered`), so its `page_ranges` rows are arabic; and `page_break_holders`
+    ///     records what holds each break no document holds on a page no `page_ranges` row names — the
+    ///     innermost division with an `xml:id` — and each plate's break inside a document, which
+    ///     `PageLink` reads after the page index and the divisions that begin on a page
+    ///     (`divisions(printing:inVolume:)`, `holder(ofPageBreak:inVolume:)`).
+    public static let currentDateIndexVersion: Int = 77
 
     /// UserDefaults key under which the installed date-index version is persisted.
     public static let dateIndexVersionKey = "frusExplorer.dateIndexVersion"
@@ -3196,7 +3225,7 @@ public actor IndexingPipeline {
         // for the rest of the install (#308).
         for table in ["cross_references", "page_ranges", "document_dates",
                       "document_cache", "person_mentions", "persons", "person_list_sources", "terms",
-                      "term_mentions", "division_start_pages",
+                      "term_mentions", "division_start_pages", "page_break_holders",
                       "document_sources", "external_citations", "volume_sources",
                       "volume_structures", "document_subjects", "document_subject_refs",
                       "document_subject_volumes"] {
@@ -3738,6 +3767,55 @@ public actor IndexingPipeline {
             if let id = auxColumnString(stmt, 0) { ids.append(id) }
         }
         return ids
+    }
+
+    /// The divisions of a volume that print `page` where no document does: the `xml:id` of the
+    /// innermost division with one around each break the volume prints with that number outside
+    /// every document and editorial note, on a page no `page_ranges` row names, in the order the
+    /// volume prints them (#2075, index version 77).
+    ///
+    /// The answer a page link needs when no document holds its page and no division begins on it:
+    /// `frus1951v04p1`'s Contents links the Index of part 2 as `#pg_1875`, the Index's second page,
+    /// whose heading is on [1874]. Empty for a page no such break prints, for a page with no number,
+    /// and for every volume indexed before version 77 until its re-index.
+    ///
+    /// The reader's tap asks `PageRangeStore.divisions(printing:inVolume:)`, which runs the same query
+    /// (``PageSpanResolver/divisionsPrintingPageSQL``) on its own read-only connection.
+    ///
+    /// - Parameters:
+    ///   - page: The page, as `PageNumber.parse(_:xmlId:)` reads a break's `@n`.
+    ///   - volumeId: The volume.
+    /// - Returns: The divisions' ids, one for each break, in the order the volume prints the breaks.
+    public func divisions(printing page: PageNumber, inVolume volumeId: String) throws -> [String] {
+        let key = Self.pageRangeRow(volumeId: volumeId, documentId: "", pageNumber: page)
+        guard let number = key.pageNumberInt else { return [] }
+        let stmt = try auxPrepare(PageSpanResolver.divisionsPrintingPageSQL)
+        defer { sqlite3_finalize(stmt) }
+        sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
+        sqlite3_bind_text(stmt, 2, key.pageNumberType, -1, SQLITE_TRANSIENT_IP)
+        sqlite3_bind_int64(stmt, 3, Int64(number))
+        var ids: [String] = []
+        while try auxStep(stmt) {
+            if let id = auxColumnString(stmt, 0) { ids.append(id) }
+        }
+        return ids
+    }
+
+    /// What holds the page break whose `xml:id` is `pageId` in a volume, or `nil` when the index
+    /// records none (#2075, index version 77): the document a plate's break is printed in
+    /// (`frus1943CairoTehran`'s `pg-seq-299-chart-1`, in d225), or the innermost division with an
+    /// `xml:id` around a break no document holds. A break a document holds by its number is a
+    /// `page_ranges` row, named by its number and not recorded here.
+    ///
+    /// The reader's tap asks `PageRangeStore.holder(ofPageBreak:inVolume:)`, which runs the same query
+    /// (``PageSpanResolver/pageBreakHolderSQL``).
+    public func holder(ofPageBreak pageId: String, inVolume volumeId: String) throws -> String? {
+        let stmt = try auxPrepare(PageSpanResolver.pageBreakHolderSQL)
+        defer { sqlite3_finalize(stmt) }
+        sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
+        sqlite3_bind_text(stmt, 2, pageId, -1, SQLITE_TRANSIENT_IP)
+        guard try auxStep(stmt) else { return nil }
+        return auxColumnString(stmt, 0)
     }
 
     /// Returns the document carrying the given canonical printed number in a volume, or
@@ -7168,6 +7246,24 @@ public actor IndexingPipeline {
                                  page: Self.pageRangeRow(volumeId: volumeId, documentId: start.divisionId,
                                                          pageNumber: start.page))
         }
+        // #2075 (index version 77): what holds each page break the page index cannot name by its
+        // number, in the order the volume prints the breaks, numbered as `page_ranges` numbers a page.
+        // A volume's page that a `page_ranges` row names is the page index's, which a link asks first,
+        // so no row is kept for it: on a full index at 77 that is 91,524 of 115,599 breaks, most of
+        // them between two documents of a chapter, and none of the 332 links a division answers
+        // names one. A break whose number names no page of the volume is always kept.
+        let pagesTheIndexNames = Set(pageRangeRows.compactMap { row in
+            row.pageNumberInt.map { "\(row.pageNumberType) \($0)" }
+        })
+        let pageBreakHolderRows = fullResult.pageBreakHolders.enumerated().compactMap { order, holder -> PageBreakHolderRow? in
+            let page = Self.pageRangeRow(volumeId: volumeId, documentId: holder.holderId, pageNumber: holder.page)
+            if let number = page.pageNumberInt, page.pageNumberType == "arabic" || page.pageNumberType == "roman",
+               pagesTheIndexNames.contains("\(page.pageNumberType) \(number)") {
+                return nil
+            }
+            return PageBreakHolderRow(volumeId: volumeId, pageId: holder.pageId, holderId: holder.holderId,
+                                      order: order, page: page)
+        }
         // A volume that parsed NO persons list, but whose refs name another volume's, borrows the
         // entries it mentions once both are stored (`resolveBorrowedPersonLists`). Two refusals:
         // - never for a volume with a list of its own — `frus1951v04p2` holds 365 entries and spells
@@ -7263,6 +7359,7 @@ public actor IndexingPipeline {
             personMentions: personMentionRows,
             termMentions: termMentionRows,
             divisionStartPages: divisionStartRows,
+            pageBreakHolders: pageBreakHolderRows,
             persons: personRows,
             personListSources: personListSources,
             terms: termRows,
@@ -7506,6 +7603,7 @@ public actor IndexingPipeline {
         try auxInsertTerms(data.terms)
         try auxInsertTermMentions(data.termMentions)
         try auxReplaceDivisionStartPages(volumeId: data.volumeId, rows: data.divisionStartPages)
+        try auxReplacePageBreakHolders(volumeId: data.volumeId, rows: data.pageBreakHolders)
         try auxInsertDocumentSources(data.documentSources)
         // #784: same delete-then-insert shape as `volume_sources` below, and for the same reason —
         // the key includes the note ordinal, so a re-index yielding fewer citations would strand
@@ -8604,6 +8702,11 @@ public actor IndexingPipeline {
     /// A digit break of another pagination (`PageNumber.otherPagination`, #1511) is stored with its
     /// number under its own type, `other-pagination`, which no page lookup reads (they read
     /// `arabic` rows only): the President's message's own page 20 is not the volume's page 20.
+    ///
+    /// A break that prints a misprint and the editors' reading of it, `<pb n="254 [524]" xml:id="pg_524"/>`
+    /// (`PageNumber.misnumbered`, #2075, index version 77), is the arabic page the bracket and the id
+    /// name, 524, with its `@n` as written: the four such breaks in the 553 catalogue volumes were
+    /// unparseable rows until 77, so 42 page links to them opened nothing.
     nonisolated static func pageRangeRow(volumeId: String, documentId: String,
                                          pageNumber: PageNumber, isStart: Bool = false) -> PageRangeRow {
         let type: String; let intVal: Int?; let raw: String
@@ -8614,6 +8717,8 @@ public actor IndexingPipeline {
         case .unparseable(let s): (type, intVal, raw) = ("unparseable", nil, s)
         case .unnumbered(let n):  (type, intVal, raw) = ("arabic", n, "[\(n)]")
         case .otherPagination(let n): (type, intVal, raw) = ("other-pagination", n, "\(n)")
+        // A misprint is the page the editors' bracket and the break's id name (#2075, index version 77).
+        case .misnumbered(let printed, let n): (type, intVal, raw) = ("arabic", n, "\(printed) [\(n)]")
         }
         return PageRangeRow(volumeId: volumeId, documentId: documentId, sectionId: documentId,
                             pageNumberType: type, pageNumberInt: intVal, pageNumberRaw: raw,
@@ -8994,6 +9099,13 @@ public actor IndexingPipeline {
     ///
     /// Returns `nil` if no recognizable date pattern is found. Documents without a
     /// parseable date are excluded from date-range–filtered search results.
+    ///
+    /// **Read in GMT, never the device's zone** (#2046, index version 77). The read keeps no
+    /// moment, only the day's string, and a strict formatter in a zone whose clocks skip a day's
+    /// midnight reads that day as no date: its day forms failed, and its month-and-year form then
+    /// read the dateline's "January 1" as January of the year 1, so `Washington, January 1, 1914.`
+    /// stored `0001-01-01` on a device in São Paulo's zone and `1914-01-01` in New York's. GMT
+    /// skips no midnight, so every device stores the same day.
     nonisolated static func parseDateISO(from dateline: String) -> String? {
         // Strip trailing periods and city prefixes
         let cleaned = dateline
@@ -9002,6 +9114,7 @@ public actor IndexingPipeline {
 
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "GMT")
 
         // Try sliding window over comma-separated segments
         let segments = cleaned.components(separatedBy: ", ")
@@ -9425,6 +9538,36 @@ public actor IndexingPipeline {
         try exec("""
             CREATE INDEX IF NOT EXISTS idx_division_start_pages_page
             ON division_start_pages(volume_id, page_number_type, page_number_int)
+            """)
+        // #2075, index version 77: what holds each page break the page index cannot name by its
+        // number — a break inside a division with an `xml:id` and outside every document and
+        // editorial note whose page prints something (the Index's second page, a list of sources past
+        // its first), held by the innermost such division; and a plate's break inside a document
+        // (`[Chart 1]`), held by the document. A full index at version 76 named neither, so 332 page
+        // links into such a division and 8 to `frus1943CairoTehran`'s two charts opened nothing. A
+        // page a `page_ranges` row names is the page index's, and has no row here. A table of its own,
+        // as `division_start_pages` is, so no page citation, page map or document's page list reads
+        // a division as a document; numbered as `page_ranges` numbers a page, with the break's id
+        // for a link that names it so, and `break_order` the order the volume prints the breaks.
+        try exec("""
+            CREATE TABLE IF NOT EXISTS page_break_holders (
+                volume_id        TEXT NOT NULL,
+                break_order      INTEGER NOT NULL,
+                page_id          TEXT NOT NULL,
+                holder_id        TEXT NOT NULL,
+                page_number_type TEXT NOT NULL,
+                page_number_int  INTEGER,
+                page_number_raw  TEXT NOT NULL,
+                PRIMARY KEY (volume_id, break_order)
+            )
+            """)
+        try exec("""
+            CREATE INDEX IF NOT EXISTS idx_page_break_holders_page
+            ON page_break_holders(volume_id, page_number_type, page_number_int)
+            """)
+        try exec("""
+            CREATE INDEX IF NOT EXISTS idx_page_break_holders_id
+            ON page_break_holders(volume_id, page_id)
             """)
 
         // Session 130: archival citation tables.
@@ -10914,7 +11057,8 @@ public actor IndexingPipeline {
     ) -> DocumentSourceRow {
         var row = baseDocumentSourceRow(volumeId: volumeId, documentId: documentId,
                                         parsed: parsed, rawText: rawText)
-        row.decimalClass = decimalClassColumn(parsed: parsed, rawText: rawText)
+        row.decimalClass = decimalClassColumn(parsed: parsed, rawText: rawText,
+                                              volumeYear: SourceNoteParser.volumeYear(ofVolumeId: volumeId))
         return row
     }
 
@@ -10929,10 +11073,14 @@ public actor IndexingPipeline {
     ///
     /// Gated by classification so identifiers in other repositories' citations (CIA job numbers,
     /// council-document series, presidential-library box strings) can never masquerade as a class.
+    ///
+    /// Since index version 77 the volume's year is passed, by which a labelled three-digit number is read as its class
+    /// from the volumes of 1912 (the owner's answer of 2026-11-29, "Take L72's picks", E) and a number's other
+    /// respellings are left alone in a volume before 1910.
     nonisolated private static func decimalClassColumn(
-        parsed: ParsedSourceNote, rawText: String
+        parsed: ParsedSourceNote, rawText: String, volumeYear: Int?
     ) -> String? {
-        CollectionKeying.centralFilesClass(parsed: parsed, note: rawText)
+        CollectionKeying.centralFilesClass(parsed: parsed, note: rawText, volumeYear: volumeYear)
     }
 
     /// The era/columns mapping for each `ParsedSourceNote` case (everything except the
@@ -11063,6 +11211,39 @@ public actor IndexingPipeline {
                     sqlite3_bind_null(stmt, 5)
                 }
                 sqlite3_bind_text(stmt, 6, row.page.pageNumberRaw, -1, SQLITE_TRANSIENT_IP)
+                try auxStep(stmt)
+            }
+        }
+    }
+
+    /// Replaces a volume's `page_break_holders` rows in one transaction (#2075, index version 77):
+    /// delete then insert, so a break a correction removes leaves no row.
+    private func auxReplacePageBreakHolders(volumeId: String, rows: [PageBreakHolderRow]) throws {
+        try inTransaction {
+            let delete = try auxPrepare("DELETE FROM page_break_holders WHERE volume_id = ?")
+            defer { sqlite3_finalize(delete) }
+            sqlite3_bind_text(delete, 1, volumeId, -1, SQLITE_TRANSIENT_IP)
+            try auxStep(delete)
+            guard !rows.isEmpty else { return }
+            let stmt = try auxPrepare("""
+                INSERT OR REPLACE INTO page_break_holders
+                    (volume_id, break_order, page_id, holder_id, page_number_type, page_number_int, page_number_raw)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """)
+            defer { sqlite3_finalize(stmt) }
+            for row in rows {
+                defer { sqlite3_reset(stmt) }
+                sqlite3_bind_text(stmt, 1, row.volumeId, -1, SQLITE_TRANSIENT_IP)
+                sqlite3_bind_int64(stmt, 2, Int64(row.order))
+                sqlite3_bind_text(stmt, 3, row.pageId, -1, SQLITE_TRANSIENT_IP)
+                sqlite3_bind_text(stmt, 4, row.holderId, -1, SQLITE_TRANSIENT_IP)
+                sqlite3_bind_text(stmt, 5, row.page.pageNumberType, -1, SQLITE_TRANSIENT_IP)
+                if let n = row.page.pageNumberInt {
+                    sqlite3_bind_int64(stmt, 6, Int64(n))
+                } else {
+                    sqlite3_bind_null(stmt, 6)
+                }
+                sqlite3_bind_text(stmt, 7, row.page.pageNumberRaw, -1, SQLITE_TRANSIENT_IP)
                 try auxStep(stmt)
             }
         }
@@ -11803,6 +11984,7 @@ public actor IndexingPipeline {
             ("terms",             "volume_id"),
             ("term_mentions",     "volume_id"),
             ("division_start_pages", "volume_id"),
+            ("page_break_holders", "volume_id"),
             ("document_sources",  "volume_id"),
             ("external_citations", "volume_id"),
             ("volume_sources",    "volume_id"),
@@ -15238,6 +15420,9 @@ private struct VolumeIndexData: Sendable {
     let termMentions: [TermMentionRow]
     /// F7, index version 76: the page each division begins on, stored as `division_start_pages`.
     let divisionStartPages: [DivisionStartPageRow]
+    /// #2075, index version 77: what holds each page break the page index cannot name by its
+    /// number, stored as `page_break_holders`.
+    let pageBreakHolders: [PageBreakHolderRow]
     let persons: [PersonRow]
     /// The volumes whose persons lists this volume's refs point into — non-empty only when the
     /// volume parsed no list of its own (`parseAndExtract`). Stored as `person_list_sources`.
@@ -15475,6 +15660,20 @@ private struct DivisionStartPageRow: Sendable {
     /// The division's `xml:id`.
     let divisionId: String
     /// Its place among the volume's divisions, in the order they open.
+    let order: Int
+    /// The page, numbered as `page_ranges` numbers one (``IndexingPipeline/pageRangeRow(volumeId:documentId:pageNumber:isStart:)``).
+    let page: PageRangeRow
+}
+
+/// One `page_break_holders` row: a page break the page index cannot name by its number, and what
+/// holds it (#2075, index version 77).
+private struct PageBreakHolderRow: Sendable {
+    let volumeId: String
+    /// The break's `xml:id`, or `""`.
+    let pageId: String
+    /// The division, document or editorial note that holds it.
+    let holderId: String
+    /// Its place among the volume's recorded breaks, in the order the volume prints them.
     let order: Int
     /// The page, numbered as `page_ranges` numbers one (``IndexingPipeline/pageRangeRow(volumeId:documentId:pageNumber:isStart:)``).
     let page: PageRangeRow
@@ -15753,12 +15952,13 @@ enum SettledCrossReferenceTarget: Sendable, Equatable {
     /// entry's reference (`#in2`) is stored as collected, under the item's id, as it was when the
     /// grammar read it as a document: `CrossReferenceStore` already keeps `in[0-9]*` targets out of
     /// its rankings, so the rows and the index version do not move. A page of the front matter
-    /// (`#pg_III`, L39) is stored as collected too, as it was when the grammar read it as nothing.
+    /// (`#pg_III`, L39) is stored as collected too, as it was when the grammar read it as nothing,
+    /// and so is a page break named by its id (`#pg-seq-299-chart-1`, #2075).
     init?(_ destination: CrossRefDestination) {
         switch destination {
         case .footnote(_, let documentId, _): self = .document(documentId)
         case .volume(let volumeId):           self = .volume(volumeId)
-        case .document, .indexEntry, .page, .romanPage, .external, .unresolved: return nil
+        case .document, .indexEntry, .page, .romanPage, .pageAnchor, .external, .unresolved: return nil
         }
     }
 }

@@ -40,6 +40,15 @@ public enum CrossRefDestination: Equatable, Sendable {
     /// anything; with its volume on the device, all but 89 now open what begins on the page or the
     /// section it is printed in.
     case romanPage(volumeId: String?, page: Int)
+    /// A page break named by its `xml:id` and by no number the grammar reads (#2075, L72): a page
+    /// anchor that is neither arabic nor roman, `#pg-seq-299-chart-1`, a plate of
+    /// `frus1943CairoTehran` printed with no page number. `anchor` is the break's id, which
+    /// ``PageLink/destination(pageAnchor:volumeId:onDevice:store:)`` looks up.
+    ///
+    /// Measured at corpus `216cdb764` over the 553 catalogue volumes: 8 references name such a page,
+    /// every one to that volume's two charts, which the grammar read as `.unresolved` until L72, so
+    /// none opened anything.
+    case pageAnchor(volumeId: String?, anchor: String)
     /// A whole volume, not a document in it (#1603): a target with no `#` that is a volume's id
     /// (`frus1961-63v05`). The id is as the target gives it, and may name a volume a host does not
     /// hold: of the 8,266 such references in the 553 catalogue volumes at corpus `deb6a04f8`,
@@ -57,8 +66,7 @@ public enum CrossRefDestination: Equatable, Sendable {
     case indexEntry(volumeId: String?, anchor: String)
     /// A non-FRUS absolute URL — open in the browser.
     case external(URL)
-    /// Nothing navigable: same-document footnote/figure/table anchors, a page anchor that is neither
-    /// arabic nor roman (`pg_313a`), or an empty target.
+    /// Nothing navigable: same-document footnote/figure/table anchors, or an empty target.
     case unresolved
 }
 
@@ -110,6 +118,11 @@ public enum ReaderLink: Equatable, Sendable {
 ///   1.6 — 2026-11-27 (L39, F7): `CrossRefDestination.romanPage`, a page of the front matter
 ///          (`#pg_III`), which `resolveCrossRefTarget` read as `.unresolved`; and `PageLink` opens the
 ///          division that begins on a page no document holds, and a roman page
+///   1.7 — 2026-11-29 (L72, #2075): `CrossRefDestination.pageAnchor`, a page break named by its id
+///          (`#pg-seq-299-chart-1`), which `resolveCrossRefTarget` read as `.unresolved`; `PageLink`
+///          opens the division a page is printed in where none begins on it, a break named by its id,
+///          and, for a page of a volume on the device that nothing opens, `.unopenedPage`: the
+///          volume's page in Browse, which says so
 public enum FRUSURLScheme {
 
     /// What `url` names when it is a link in the reader's page, or `nil` when it is not one: a
@@ -166,7 +179,7 @@ public enum FRUSURLScheme {
     /// - `inN` anchors are an index's entries (`.indexEntry`): no document's id has that shape.
     /// - `pg_313` / `pg313` / `page313` anchors resolve to a page number; a roman numeral
     ///   (`pg_XIII`, the front matter's numbering) is `.romanPage` (L39), and any other page anchor
-    ///   (`pg_313a`) is `.unresolved`.
+    ///   (`pg-seq-299-chart-1`, `pg_313a`) is `.pageAnchor`, a break named by its id (#2075, L72).
     /// - Bare `fn…`/`note…`/`fig…`/`tbl…` anchors point within the current
     ///   document and are `.unresolved` (footnote popovers already cover them).
     /// - Absolute `http(s)` URLs are `.external`.
@@ -212,7 +225,9 @@ public enum FRUSURLScheme {
             if let page = romanPage(ofAnchor: lower) {
                 return .romanPage(volumeId: vol, page: page)
             }
-            return .unresolved
+            // #2075 (L72): any other page anchor is a break named by its id, which the index looks
+            // up: `frus1943CairoTehran`'s charts (`#pg-seq-299-chart-1`). Until L72 it was nothing.
+            return .pageAnchor(volumeId: vol, anchor: anchor)
         }
         if lower.hasPrefix("fn") || lower.hasPrefix("note")
             || lower.hasPrefix("fig") || lower.hasPrefix("tbl") {
@@ -353,9 +368,15 @@ public enum WholeVolumeLink: Equatable, Sendable {
 ///   Contents among them; of the 48,608 into another volume from a document's text and notes, the
 ///   population L6 measured, 626 named no document and 432 of them now open a division, 200 a
 ///   compilation's title page.
+/// - **A page of it no division begins on** opens the division it is printed in, the innermost
+///   with an `xml:id` around its break (#2075, L72; `PageRangeStore.divisions(printing:inVolume:)`,
+///   the rows index version 77 stores): the Index's second page (`frus1951v04p1`'s Contents line
+///   for the Index of part 2, `#pg_1875`, whose heading is on [1874]), a list of sources past its
+///   first page, a chapter's page no document is printed on.
 /// - **A page of the front matter**, numbered in Roman numerals (`CrossRefDestination.romanPage`,
 ///   L39), is ``destination(romanPage:volumeId:onDevice:store:)``'s: the volume's page index has no
-///   arabic answer for it, and the bundled map lists none.
+///   arabic answer for it, and the bundled map lists none. **A break named by its id**
+///   (`CrossRefDestination.pageAnchor`, #2075) is ``destination(pageAnchor:volumeId:onDevice:store:)``'s.
 /// - **A volume not on the device** answers from the bundled page map (`CitedPageMap`, A18b) where
 ///   the map lists the page. An entry is what that page index answers over a full index of the
 ///   build's corpus, and the facts beside it are what the tie-break reads, so the tap names the
@@ -364,7 +385,16 @@ public enum WholeVolumeLink: Equatable, Sendable {
 /// - **A volume on the device whose page index names nothing**, no document and no division, answers
 ///   from the map too. That is a volume downloaded and not yet indexed — the one the alert's Download
 ///   Volume has just fetched, whose document links already open — or a copy that prints the page
-///   where the build's corpus does not. A page neither names opens nothing, as it did before #1766.
+///   where the build's corpus does not.
+/// - **A page of a volume on the device that nothing names** — a page the volume does not print, a
+///   blank page between its parts — opens the volume's page in Browse (``unopenedPage(volumeId:page:)``,
+///   #2075, L72), which says, in words for a downloaded volume, that the page could not be opened.
+///   Until L72 it opened nothing. Measured at corpus `216cdb764` over the 553 catalogue volumes, of
+///   the 559 page links L39 left opening nothing with their volume on the device: 382 open what holds
+///   their page with index version 77 (332 a division that prints it, 42 the document a misprinted
+///   break names and 8 a chart's document), and 177 open the volume's page (33 to a page the volume
+///   does not print, 94 to one printed outside every division, 50 to a blank page between two
+///   documents of a chapter or a compilation).
 /// - **A page the map does not list, of a volume not on the device** — the first page of a
 ///   compilation cited with "ff.", an end of a range across documents, a page that names no
 ///   document, a page of a volume outside the catalogue, or any page when the bundled map cannot be
@@ -395,19 +425,34 @@ public enum WholeVolumeLink: Equatable, Sendable {
 ///   1.2 — 2026-11-27 (L39, F7): a page of a volume on the device that no document holds opens the
 ///          division that begins on it, and ``destination(romanPage:volumeId:onDevice:store:)`` is where
 ///          a page of the front matter goes; `volume`'s `page` is `nil` for a page Browse cannot name
+///   1.3 — 2026-11-29 (L72, #2075): where no division begins on a page, the division that prints it;
+///          ``destination(pageAnchor:volumeId:onDevice:store:)`` for a break a link names by its id;
+///          and for a page of a volume on the device that nothing opens, ``unopenedPage(volumeId:page:)``
+///          where the destination was `nil`, so every page link now goes somewhere
+///   1.4 — 2026-11-29 (L72, #2074, the owner's answer "Into L72"): a Contents line's link (`fromContents:`)
+///          opens a document that begins on its page, else the outermost division that begins there, before
+///          a document the page is printed in
 public enum PageLink: Equatable, Sendable {
     /// The document the page names, or, on a page no document holds, the division that begins on it
-    /// (L39), which the reader opens by its id as Browse opens a front-matter section. The reader
-    /// opens it as a link to that document: a volume not on the device offers its download.
+    /// (L39), else the division the page is printed in (#2075, L72), which the reader opens by its id
+    /// as Browse opens a front-matter section. The reader opens it as a link to that document: a
+    /// volume not on the device offers its download.
     case document(volumeId: String, documentId: String)
     /// The volume, as a link to the whole volume opens it, for a page of it the reader cannot name a
     /// document on without the volume. `page` is the page the link was to, which Browse names, or
     /// `nil` for a page of the front matter's roman numbering, which Browse does not (L39).
     case volume(volumeId: String, page: Int?)
+    /// The volume's page in Browse, for a page of a volume on the device that nothing opens (#2075,
+    /// L72): no document of the volume's index names it, no division begins on it or prints it, no
+    /// break is named by it and the bundled map lists it under no document — a page the volume does
+    /// not print, or a blank page between its parts. Browse says the page could not be opened, in
+    /// words for a downloaded volume. `page` is the page as the link names it (`1875`, `XLIV`), or
+    /// `nil` for a break the link names by its id alone. Until L72 such a link opened nothing.
+    case unopenedPage(volumeId: String, page: String?)
 
-    /// Where a link to `page` of `volumeId` goes, or `nil` when it goes nowhere: a page of a volume
-    /// on the device that names no document in its page index or in the map, and on which no
-    /// division begins.
+    /// Where a link to `page` of `volumeId` goes: a document or division of the volume, the volume
+    /// itself when it is not on the device, or, when it is and nothing opens the page, the volume's
+    /// page in Browse (``unopenedPage(volumeId:page:)``, #2075).
     ///
     /// - Parameters:
     ///   - page: The arabic page number the link names.
@@ -418,15 +463,17 @@ public enum PageLink: Equatable, Sendable {
     ///   - deviceDocument: What the device's page index answers for the page with `citing`, read
     ///     only when `onDevice` is true.
     ///   - deviceDivision: The outermost division the device's index says begins on the page (L39),
-    ///     read only when `onDevice` is true and `deviceDocument` is `nil`.
+    ///     else the innermost one that prints it (#2075), read only when `onDevice` is true and
+    ///     `deviceDocument` is `nil`.
     ///   - map: The bundled page map, or `nil` when it cannot be read.
     public static func destination(page: Int, volumeId: String, citing: PageCitationHint?, onDevice: Bool,
                                    deviceDocument: String?, deviceDivision: String? = nil,
-                                   map: CitedPageMap?) -> PageLink? {
+                                   map: CitedPageMap?) -> PageLink {
         if onDevice, let deviceDocument {
             return .document(volumeId: volumeId, documentId: deviceDocument)
         }
-        // F7 (L39): a page no document holds — the Index's first page, a chapter's title page.
+        // F7 (L39): a page no document holds — the Index's first page, a chapter's title page; and
+        // since #2075 (L72) a page a division prints past its first, the Index's second page.
         if onDevice, let deviceDivision {
             return .document(volumeId: volumeId, documentId: deviceDivision)
         }
@@ -435,27 +482,52 @@ public enum PageLink: Equatable, Sendable {
                                                                     citing: citing, map: map) {
             return .document(volumeId: volumeId, documentId: documentId)
         }
-        return onDevice ? nil : .volume(volumeId: volumeId, page: page)
+        return onDevice ? .unopenedPage(volumeId: volumeId, page: String(page))
+                        : .volume(volumeId: volumeId, page: page)
     }
 
     /// ``destination(page:volumeId:citing:onDevice:deviceDocument:deviceDivision:map:)``, asking
     /// `store` for a volume on the device — the document its page index names, then the division
-    /// that begins on the page — and reading `map` wherever those name nothing. All are read off the
-    /// main actor: the map's first read decodes the bundled file.
+    /// that begins on the page, then the division that prints it (#2075) — and reading `map`
+    /// wherever those name nothing. All are read off the main actor: the map's first read decodes the
+    /// bundled file.
+    ///
+    /// A **Contents line** names what begins on its page (#2074, L72): a document that begins there, else
+    /// the outermost division that begins there, before a document the page is printed in. 405 Contents
+    /// lines of the 553 catalogue volumes name a division that begins part-way down a page another
+    /// document runs onto (`frus1907p1`'s line for the trade-marks agreement links `#pg_305`, where
+    /// chapter `ch69` begins below the end of d261), and opened that document. A citation's link opens
+    /// the page index's answer first, as the edge the index stored for it did (#1509); the index stores
+    /// no edge for a Contents line, so no count moves.
     ///
     /// - Parameters:
     ///   - store: The device's page index, or `nil` when it is not open; a volume on the device then
     ///     answers from the map alone.
     ///   - map: Reads the bundled page map (`CitedPageMapStore.shared` in the readers); not read when
     ///     the page index names a document or a division.
+    ///   - fromContents: Whether the link is a line of the volume's own Contents
+    ///     (`VolumeStructure.isContents(sectionId:)` of the section the reader shows).
     public static func destination(page: Int, volumeId: String, citing: PageCitationHint?, onDevice: Bool,
                                    store: PageRangeStore?,
-                                   map: @Sendable () -> CitedPageMap?) async -> PageLink? {
+                                   map: @Sendable () -> CitedPageMap?,
+                                   fromContents: Bool = false) async -> PageLink {
+        if onDevice, let store, fromContents {
+            if let claimants = (try? await store.documents(forPage: page, inVolume: volumeId)) ?? nil,
+               claimants.claim == .begins, let first = claimants.documents.first {
+                return .document(volumeId: volumeId, documentId: first.documentId)
+            }
+            if let division = await store.divisions(startingOn: .arabic(page), inVolume: volumeId).first {
+                return .document(volumeId: volumeId, documentId: division)
+            }
+        }
         if onDevice, let store {
             if let document = (try? await store.document(forPage: page, inVolume: volumeId, citing: citing)) ?? nil {
                 return .document(volumeId: volumeId, documentId: document)
             }
             if let division = await store.divisions(startingOn: .arabic(page), inVolume: volumeId).first {
+                return .document(volumeId: volumeId, documentId: division)
+            }
+            if let division = await store.divisions(printing: .arabic(page), inVolume: volumeId).first {
                 return .document(volumeId: volumeId, documentId: division)
             }
         }
@@ -464,34 +536,90 @@ public enum PageLink: Equatable, Sendable {
     }
 
     /// Where a link to `page` of `volumeId`'s front matter, numbered in Roman numerals, goes
-    /// (`CrossRefDestination.romanPage`, F7, L39), or `nil` when it goes nowhere: a page of a volume
-    /// on the device that names nothing. A volume not on the device opens as a link to the whole
-    /// volume does, naming no page: Browse names a page by its arabic number, and the bundled map
-    /// lists none of the front matter's.
+    /// (`CrossRefDestination.romanPage`, F7, L39). A volume not on the device opens as a link to the
+    /// whole volume does, naming no page: Browse names a page by its arabic number, and the bundled
+    /// map lists none of the front matter's. A page of a volume on the device that names nothing
+    /// opens the volume's page in Browse, naming the page in Roman numerals (#2075).
     ///
     /// - Parameters:
     ///   - page: The number the page's numeral names (`pg_III` is 3).
     ///   - volumeId: The volume the page is in.
     ///   - onDevice: Whether the volume is on the device.
     ///   - deviceDocument: What the device's index answers for the page
-    ///     (`PageRangeStore.document(forRomanPage:inVolume:)`), read only when `onDevice` is true.
+    ///     (`PageRangeStore.document(forRomanPage:inVolume:)`, then the division that prints it),
+    ///     read only when `onDevice` is true.
     public static func destination(romanPage page: Int, volumeId: String, onDevice: Bool,
-                                   deviceDocument: String?) -> PageLink? {
+                                   deviceDocument: String?) -> PageLink {
         guard onDevice else { return .volume(volumeId: volumeId, page: nil) }
         return deviceDocument.map { .document(volumeId: volumeId, documentId: $0) }
+            ?? .unopenedPage(volumeId: volumeId, page: romanNumeral(page))
     }
 
     /// ``destination(romanPage:volumeId:onDevice:deviceDocument:)``, asking `store` for a volume on
     /// the device: a document that begins on the page, else the outermost division that begins on
     /// it (the Preface a volume's Contents links to as `#pg_III`), else the document or section the
-    /// page is printed in (``PageSpanResolver/romanPageDocument(rows:divisions:)``).
+    /// page is printed in (``PageSpanResolver/romanPageDocument(rows:divisions:)``), else the division
+    /// that prints it (a list of sources past its first page, #2075).
     ///
     /// - Parameter store: The device's index, or `nil` when it is not open, when a page of a volume
     ///   on the device names nothing.
     public static func destination(romanPage page: Int, volumeId: String, onDevice: Bool,
-                                   store: PageRangeStore?) async -> PageLink? {
+                                   store: PageRangeStore?) async -> PageLink {
         var deviceDocument: String?
-        if onDevice { deviceDocument = await store?.document(forRomanPage: page, inVolume: volumeId) }
+        if onDevice, let store {
+            deviceDocument = await store.document(forRomanPage: page, inVolume: volumeId)
+            if deviceDocument == nil {
+                deviceDocument = await store.divisions(printing: .roman(page), inVolume: volumeId).first
+            }
+        }
         return destination(romanPage: page, volumeId: volumeId, onDevice: onDevice, deviceDocument: deviceDocument)
+    }
+
+    /// Where a link to the page break whose `xml:id` is `anchor` goes (`CrossRefDestination.pageAnchor`,
+    /// #2075, L72): with the volume on the device, what holds the break — the document a plate is
+    /// printed in (`frus1943CairoTehran`'s `#pg-seq-299-chart-1`, in d225), or the division a break
+    /// no document holds is printed in — else the volume's page in Browse, naming no page. A volume
+    /// not on the device opens as a link to the whole volume does: the map lists no break by its id.
+    ///
+    /// - Parameters:
+    ///   - anchor: The break's `xml:id`.
+    ///   - volumeId: The volume the break is in.
+    ///   - onDevice: Whether the volume is on the device.
+    ///   - deviceHolder: What the device's index says holds the break
+    ///     (`PageRangeStore.holder(ofPageBreak:inVolume:)`), read only when `onDevice` is true.
+    public static func destination(pageAnchor anchor: String, volumeId: String, onDevice: Bool,
+                                   deviceHolder: String?) -> PageLink {
+        guard onDevice else { return .volume(volumeId: volumeId, page: nil) }
+        return deviceHolder.map { .document(volumeId: volumeId, documentId: $0) }
+            ?? .unopenedPage(volumeId: volumeId, page: nil)
+    }
+
+    /// ``destination(pageAnchor:volumeId:onDevice:deviceHolder:)``, asking `store` for a volume on
+    /// the device.
+    ///
+    /// - Parameter store: The device's index, or `nil` when it is not open, when a break of a volume
+    ///   on the device names nothing.
+    public static func destination(pageAnchor anchor: String, volumeId: String, onDevice: Bool,
+                                   store: PageRangeStore?) async -> PageLink {
+        var holder: String?
+        if onDevice { holder = await store?.holder(ofPageBreak: anchor, inVolume: volumeId) }
+        return destination(pageAnchor: anchor, volumeId: volumeId, onDevice: onDevice, deviceHolder: holder)
+    }
+
+    /// `page` in upper-case Roman numerals, as the volumes print their front matter's pages and
+    /// name them in their ids (`pg_XLIV`): `44` is `XLIV`. `""` for a page below 1.
+    public static func romanNumeral(_ page: Int) -> String {
+        let numerals: [(Int, String)] = [(1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"),
+                                         (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"),
+                                         (5, "V"), (4, "IV"), (1, "I")]
+        var rest = page
+        var out = ""
+        for (value, numeral) in numerals {
+            while rest >= value {
+                out += numeral
+                rest -= value
+            }
+        }
+        return out
     }
 }

@@ -398,17 +398,60 @@ final class FRUSURLSchemeHandler: NSObject, WKURLSchemeHandler, @unchecked Senda
 ///
 /// Version history:
 ///   1.0 — Session 2026-10-22 (L6): #1766
+///   1.1 — 2026-11-29 (L72, #2075): ``Reason``: a volume on the device whose page nothing opens
+///          (``PageLink/unopenedPage(volumeId:page:)``) opens its page in Browse too, which says so in
+///          words for a downloaded volume, where until L72 the link opened nothing
 struct FollowedPageLink: Equatable {
+    /// Why a page link opened its volume's page rather than a document.
+    enum Reason: Equatable {
+        /// The volume is not on the device, and the bundled map names no document on `page` (#1766).
+        case notDownloaded(page: Int)
+        /// The volume is on the device, and nothing in it opens the page (#2075): `page` as the link
+        /// names it (`1875`, `XLIV`), or `nil` for a break it names by its id alone.
+        case unopened(page: String?)
+    }
+
     /// The volume the page is in.
     let volumeId: String
-    /// The page the link was to.
-    let page: Int
+    /// Why the link opened the volume's page.
+    let reason: Reason
 
-    /// The line the volume's page in Browse shows under its not-downloaded heading, on iPhone and
-    /// iPad (`VolumeView`) and on the Mac (the Corpus Browser's volume page) alike.
+    /// A link to `page` of a volume not on the device (#1766).
+    init(volumeId: String, page: Int) {
+        self.init(volumeId: volumeId, reason: .notDownloaded(page: page))
+    }
+
+    /// A link to the volume's page for `reason`.
+    init(volumeId: String, reason: Reason) {
+        self.volumeId = volumeId
+        self.reason = reason
+    }
+
+    /// Whether the volume is on the device and nothing in it opens the page (#2075): the volume's
+    /// page then shows ``notice`` above its contents, where a volume not on the device shows it
+    /// under its not-downloaded heading.
+    var opensNothingInTheVolume: Bool {
+        if case .unopened = reason { return true }
+        return false
+    }
+
+    /// The line the volume's page in Browse shows, on iPhone and iPad (`VolumeView`) and on the Mac
+    /// (the Corpus Browser's volume page) alike: under the not-downloaded heading for a volume not on
+    /// the device, and above the volume's contents for one whose page nothing opens (#2075), in words
+    /// that do not say the volume is not downloaded.
     var notice: String {
-        String(format: String(localized: "browser.volume.followedPage %lld",
-                              defaultValue: "You followed a link to page %lld of this volume, which isn’t downloaded."),
-               page)
+        switch reason {
+        case .notDownloaded(let page):
+            return String(format: String(localized: "browser.volume.followedPage %lld",
+                                         defaultValue: "You followed a link to page %lld of this volume, which isn’t downloaded."),
+                          page)
+        case .unopened(let page?):
+            return String(format: String(localized: "browser.volume.followedPage.unopened %@",
+                                         defaultValue: "You followed a link to page %@ of this volume. No document or section that the app can open is printed on that page, so the volume’s contents are shown instead."),
+                          page)
+        case .unopened(nil):
+            return String(localized: "browser.volume.followedPage.unopened.noPage",
+                          defaultValue: "You followed a link to a page of this volume. No document or section that the app can open is printed on that page, so the volume’s contents are shown instead.")
+        }
     }
 }

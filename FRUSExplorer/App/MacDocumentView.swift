@@ -87,6 +87,8 @@ import WebKit
 ///   2.8 — L39 (F7): a page link whose page names no document opens the division that begins on it
 ///          (the Index a Contents line links to), and a page numbered in Roman numerals
 ///          (`.romanPage`, the Preface's) opens what `PageLink` finds on it, as the iOS twin's do
+///   2.9 — L72 (#2074): a page link on a line of the volume's own Contents opens what begins on its page, a
+///          division before a document the page is printed in (`PageLink`'s `fromContents:`)
 @MainActor
 struct MacDocumentView: View {
 
@@ -1179,6 +1181,9 @@ struct MacDocumentView: View {
         case .romanPage(let targetVolumeId, let page):
             resolveRomanPageReference(page: page, volumeId: targetVolumeId ?? entry.volumeId)
 
+        case .pageAnchor(let targetVolumeId, let anchor):
+            resolvePageAnchorReference(anchor: anchor, volumeId: targetVolumeId ?? entry.volumeId)
+
         case .volume(let targetVolumeId):
             openCrossRefVolume(targetVolumeId)
 
@@ -1200,17 +1205,18 @@ struct MacDocumentView: View {
     /// volume outside the catalogue. The browser's page offers the download when the volume is
     /// not on this Mac. The iOS twin makes the same call.
     ///
-    /// `followedPage` is the page a page link was to when it falls back to its volume (#1766,
-    /// `PageLink.volume`), which the browser's page names; a link to the whole volume passes none,
-    /// and clears any a page link left.
-    private func openCrossRefVolume(_ volumeId: String, followedPage: Int? = nil) {
+    /// `followed` is why a page link falls back to its volume: the volume is not on this Mac (#1766,
+    /// `PageLink.volume`), or nothing in it opens the page (#2075, `PageLink.unopenedPage`). The
+    /// browser's page says which and names the page; a link to the whole volume passes none, and
+    /// clears any a page link left.
+    private func openCrossRefVolume(_ volumeId: String, followed: FollowedPageLink.Reason? = nil) {
         let inCatalogue = appState.manifestStore.entry(forVolumeId: volumeId) != nil
         switch WholeVolumeLink.destination(for: volumeId, inCatalogue: inCatalogue) {
         case .browse(let volumeId):
             appState.openBrowseVolume(volumeId, from: nil)
             // After the hand-off, which clears it.
-            if let followedPage {
-                appState.followedPageLink = FollowedPageLink(volumeId: volumeId, page: followedPage)
+            if let followed {
+                appState.followedPageLink = FollowedPageLink(volumeId: volumeId, reason: followed)
             }
             openWindow.fronting(id: "frus.corpusBrowser")
         case .web(let url):
@@ -1276,53 +1282,67 @@ struct MacDocumentView: View {
     /// document, from the division that begins on the page (F7, L39), and from the bundled page map
     /// where neither names anything; a volume that is not answers from the map, and the document
     /// opens as a link to it does, offering the download; a page of it the map does not list opens
-    /// the volume's page in the Corpus Browser, which names it.
+    /// the volume's page in the Corpus Browser, which names it. Since #2075 a page no division
+    /// begins on opens the division it is printed in, and a page of a volume on this Mac that nothing
+    /// opens, the volume's page in the Corpus Browser, which says so, where it opened nothing.
     private func resolvePageReference(page: Int, volumeId: String, citing: PageCitationHint?) {
         // When the app cannot yet tell what is on this Mac, the page index answers, as before #1766.
         let onDevice = appState.downloadManager?.isVolumeDownloaded(volumeId) ?? true
         let store = appState.pageRangeStore
+        let pipeline = appState.indexingPipeline
+        let shown = (volumeId: entry.volumeId, sectionId: entry.documentId)
         Task {
+            // A line of the volume's own Contents opens what begins on its page (#2074).
+            let structure = volumeId == shown.volumeId
+                ? ((try? await pipeline?.cachedVolumeStructure(forVolumeId: volumeId)) ?? nil) : nil
             let destination = await PageLink.destination(page: page, volumeId: volumeId, citing: citing,
                                                          onDevice: onDevice, store: store,
-                                                         map: { CitedPageMapStore.shared })
-            await MainActor.run {
-                switch destination {
-                case .document(let volumeId, let documentId)?:
-                    navigateToCrossRef(documentId: documentId, volumeId: volumeId)
-                case .volume(let volumeId, let page)?:
-                    openCrossRefVolume(volumeId, followedPage: page)
-                case nil:
-                    #if DEBUG
-                    print("[MacDocumentView] Page ref: p. \(page) of \(volumeId) names no document in the page index")
-                    #endif
-                }
-            }
+                                                         map: { CitedPageMapStore.shared },
+                                                         fromContents: structure?.isContents(sectionId: shown.sectionId) ?? false)
+            await MainActor.run { follow(destination) }
         }
     }
 
     /// Opens what a page of a volume's front matter, numbered in Roman numerals, holds (F7, L39): the
     /// Contents' Preface, Sources and lists (`#pg_III`). Where it goes is `PageLink`'s, which the iOS
     /// twin asks too and says more of: a document that begins on the page, else the section that
-    /// begins on it, else the section the page is printed in; a volume not on this Mac opens its page
-    /// in the Corpus Browser, which names no page for it.
+    /// begins on it, else the section the page is printed in, else the division that prints it
+    /// (#2075); a volume not on this Mac opens its page in the Corpus Browser, which names no page for
+    /// it, and one on this Mac whose page nothing opens, its page there, naming it in Roman numerals.
     private func resolveRomanPageReference(page: Int, volumeId: String) {
         let onDevice = appState.downloadManager?.isVolumeDownloaded(volumeId) ?? true
         let store = appState.pageRangeStore
         Task {
             let destination = await PageLink.destination(romanPage: page, volumeId: volumeId,
                                                          onDevice: onDevice, store: store)
-            await MainActor.run {
-                switch destination {
-                case .document(let volumeId, let documentId)?:
-                    navigateToCrossRef(documentId: documentId, volumeId: volumeId)
-                case .volume(let volumeId, let page)?:
-                    openCrossRefVolume(volumeId, followedPage: page)
-                case nil:
-                    #if DEBUG
-                    print("[MacDocumentView] Page ref: roman p. \(page) of \(volumeId) names nothing in the page index")
-                    #endif
-                }
-            }
+            await MainActor.run { follow(destination) }
+        }
+    }
+
+    /// Opens what holds a page break a link names by its id (#2075, L72): `frus1943CairoTehran`'s
+    /// charts (`#pg-seq-299-chart-1`). Where it goes is `PageLink`'s, which the iOS twin asks too.
+    private func resolvePageAnchorReference(anchor: String, volumeId: String) {
+        let onDevice = appState.downloadManager?.isVolumeDownloaded(volumeId) ?? true
+        let store = appState.pageRangeStore
+        Task {
+            let destination = await PageLink.destination(pageAnchor: anchor, volumeId: volumeId,
+                                                         onDevice: onDevice, store: store)
+            await MainActor.run { follow(destination) }
+        }
+    }
+
+    /// Goes where a page link's `PageLink` says, as the iOS twin does.
+    private func follow(_ destination: PageLink) {
+        switch destination {
+        case .document(let volumeId, let documentId):
+            navigateToCrossRef(documentId: documentId, volumeId: volumeId)
+        case .volume(let volumeId, let page):
+            openCrossRefVolume(volumeId, followed: page.map { FollowedPageLink.Reason.notDownloaded(page: $0) })
+        case .unopenedPage(let volumeId, let page):
+            #if DEBUG
+            print("[MacDocumentView] Page ref: \(page ?? "a break") of \(volumeId) names nothing on this Mac")
+            #endif
+            openCrossRefVolume(volumeId, followed: .unopened(page: page))
         }
     }
 

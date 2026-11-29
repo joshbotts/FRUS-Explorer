@@ -115,6 +115,9 @@ import SourceNoteKit
 ///          initialiser spelt out so a host can make one; nothing it writes changes
 ///   2.10 — 2026-11-28 (L63, decision 235): the coverage report's footnote line counts a central-file class
 ///          reference, and the pre-1946 explainer says earlier footnotes seldom cite a file by its number
+///   2.11 — 2026-11-29 (L72, the owner's answer "By class"): a target of the Paris Peace Conference's own file
+///          names the microfilm that reproduces its series and the index that finds a number's file unit
+///          (`ParisPeaceRecords.packetFindingAidsLine`)
 public struct TripPacketExporter {
 
     /// The packet to render.
@@ -314,6 +317,7 @@ public struct TripPacketExporter {
             out.append(line)
             if let url = target.resolution?.catalogURL { out.append(url) }
         }
+        if target.form == .parisPeaceConference { out.append(ParisPeaceRecords.packetFindingAidsLine) }
         out.append(contentsOf: Self.restrictionLines(target.restriction))
         out.append(contentsOf: Self.lotLines(target))
         if Self.isCentralFileTarget(target) {
@@ -463,6 +467,9 @@ public struct TripPacketExporter {
                 if let line = target.recordsLine {
                     out.append("    \(line)")
                     if let url = target.resolution?.catalogURL { out.append("    \(url)") }
+                }
+                if target.form == .parisPeaceConference {
+                    out.append("    \(ParisPeaceRecords.packetFindingAidsLine)")
                 }
                 // A collection whose documents cite several lots names each, with its series
                 // where one resolved (#1692): reference staff pull by lot, not by the series name

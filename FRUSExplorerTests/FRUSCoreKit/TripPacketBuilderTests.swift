@@ -1201,4 +1201,74 @@ struct TripPacketBuilderTests {
         #expect(M.lotFact(heldUnder: nil, answers: []))
         #expect(!M.lotFact(heldUnder: nil, answers: ["59"]), "a fact of no stated record group")
     }
+
+    /// The Commission to Negotiate Peace's own file, Record Group 256, by class (L72, the owner's answer of 2026-11-29,
+    /// "By class"): one target per class, keyed with its record group, `rg256|184.01102`, named "Paris Peace Conference
+    /// Records, 184.01102 (RG 256)", answered by RG 256's General Records (NAID 638859), with their Index (NAID 638858)
+    /// and microfilm M820 named in its row. Until 77 each note was a target of its own, keyed on its text; and the
+    /// Commission's `861.00` is a target apart from the Department's.
+    @MainActor
+    @Test("The Paris Peace Conference's own file is a target per class, keyed with RG 256 (L72)")
+    func parisPeaceConferenceTargetsByClass() async throws {
+        func paris(_ document: String, _ number: String) -> CollectionGeneratedBlocks.SourceRecord {
+            record("frus1919Parisv01", document, era: "decimal", repository: "Department of State",
+                   series: "Paris Peace Conf. \(number)", rg: "256", rawText: "Paris Peace Conf. \(number): Telegram")
+        }
+        let stub = Stub(sources: [
+            paris("d200", "184.01102/146"), paris("d201", "184.01102/147"), paris("d107", "184/17"),
+            paris("d300", "861.00/52"),
+            record("frus1919Russia", "d10", era: "decimal", repository: "Department of State", series: "861.00/4567",
+                   rawText: "Department of State, Central Files, 861.00/4567"),
+        ])
+        let model = await TripPacketBuilder.build(
+            documents: stub.sources.map { ($0.volumeId, $0.documentId) }, researchQuestion: nil, dataSource: stub)
+        let byKey = Dictionary(model.targets.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
+        #expect(Set(byKey.keys) == ["rg256|184.01102", "rg256|184", "rg256|861.00", "class|861.00"],
+                "\(byKey.keys.sorted())")
+        let target = try #require(byKey["rg256|184.01102"])
+        #expect(target.label == "Paris Peace Conference Records, 184.01102 (RG 256)")
+        #expect(target.form.rawValue == "parisPeaceConference")
+        #expect(target.drawnFrom.count == 2)
+        #expect(target.resolution?.naId == "638859" && target.resolution?.recordGroup == "256")
+        #expect(target.recordsLine?.contains("General Records") == true, "\(target.recordsLine ?? "no records line")")
+        #expect(byKey["class|861.00"]?.label == "Central Decimal File 861.00")
+        let rows = TripPacketExporter(model: model, projectName: "Paris").targetRows(target).joined(separator: "\n")
+        #expect(rows.contains("638858") && rows.contains("M820"), "\(rows)")
+    }
+
+    /// The Numerical File's case numbers (L72, the owner's answer of 2026-11-29, "Take L72's picks", D): one target per
+    /// case, `nf|4478`, "Numerical File, case 4478", answered by the Numerical File's series (NAID 654171). Until 77 each
+    /// note was a target of its own, keyed on its text.
+    @MainActor
+    @Test("The Numerical File's case numbers are a target per case (L72)")
+    func numericalFileCaseTargets() async throws {
+        let stub = Stub(sources: [
+            record("frus1907p1", "d10", era: "decimal", repository: "Department of State", series: "4478/1",
+                   rawText: "File No. 4478/1."),
+            record("frus1907p1", "d11", era: "decimal", repository: "Department of State", series: "4478/2",
+                   rawText: "File No. 4478/2."),
+        ])
+        let model = await TripPacketBuilder.build(
+            documents: stub.sources.map { ($0.volumeId, $0.documentId) }, researchQuestion: nil, dataSource: stub)
+        #expect(model.targets.map(\.key) == ["nf|4478"], "\(model.targets.map(\.key))")
+        let target = try #require(model.targets.first)
+        #expect(target.label == "Numerical File, case 4478")
+        #expect(target.form.rawValue == "numericalFileCase")
+        #expect(target.drawnFrom.count == 2)
+        #expect(target.resolution?.naId == "654171")
+    }
+
+    /// A plan row stored on a class's old spelling answers for the class's one spelling (L72, the owner's answer of
+    /// 2026-11-29, "As proposed", for the 264 classes stored two or three ways): the row's tier, note and exclusion
+    /// follow the class, as a row on a class that got its dash back does (index version 69).
+    @Test("A stored row on a class's old spelling answers for its one spelling (L72)")
+    func storedSpellingFollowsTheClass() {
+        typealias K = ArchiveVisitTargetKeys
+        #expect(K.sameTarget(stored: "class|760d.61", derived: "class|760D.61"))
+        #expect(K.sameTarget(stored: "class|462.00-R", derived: "class|462.00R"))
+        #expect(K.sameTarget(stored: "class|740.0011EW", derived: "class|740.0011-EW"))
+        #expect(K.sameTarget(stored: "class|740.00.119", derived: "class|740.00119"))
+        #expect(!K.sameTarget(stored: "class|760d.61", derived: "class|760D.62"))
+        #expect(!K.sameTarget(stored: "class|710.Consultation", derived: "class|710.CONSULTATION"))
+    }
 }

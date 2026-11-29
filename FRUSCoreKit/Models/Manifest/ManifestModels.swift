@@ -220,6 +220,28 @@ extension DateRange {
         return start
     }
 
+    /// The month and year a volume's date range names `day` by in `timeZone`, in `locale`'s words ("Jan 1914"), or
+    /// `nil` when `day` is not a `yyyy-MM-dd` day there (#2046). The indexing summary card and the Mac's Corpus Browser
+    /// print a volume's range through it, in the device's zone and words.
+    ///
+    /// The day is read as its first moment there (``firstMoment(ofDay:in:)``), not by a strict formatter, which reads a
+    /// day whose midnight a change of clocks skips as no date: the two labels then printed the day's string,
+    /// `1914-01-01`, where they print *Jan 1914* on any other day.
+    ///
+    /// - Parameters:
+    ///   - day: A day, as `yyyy-MM-dd`.
+    ///   - timeZone: The zone the day is in.
+    ///   - locale: The locale whose words name the month.
+    /// - Returns: The month and year, or `nil`.
+    public static func monthLabel(ofDay day: String, in timeZone: TimeZone, locale: Locale) -> String? {
+        guard let date = firstMoment(ofDay: day, in: timeZone) else { return nil }
+        let out = DateFormatter()
+        out.locale = locale
+        out.timeZone = timeZone
+        out.dateFormat = "MMM yyyy"
+        return out.string(from: date)
+    }
+
     /// A Gregorian calendar in `timeZone`: the calendar a day's two conversions count in.
     private static func dayCalendar(in timeZone: TimeZone) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)

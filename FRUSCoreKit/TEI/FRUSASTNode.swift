@@ -531,6 +531,8 @@ public enum EmphasisStyle: String, Sendable, Codable {
 ///   review round 1), and unparseable otherwise.
 /// - An arabic number on a break whose `xml:id` is a `pg-seq` id is `.otherPagination` (#1511): a
 ///   page of a pagination the volume prints beside its own.
+/// - A misprinted number followed by the editors' reading in brackets (`"254 [524]"`) is
+///   `.misnumbered` when the break's `xml:id` names the bracketed page, `pg_524` (#2075).
 /// - Unparseable values preserved and logged as a `[TEIParser]` warning.
 ///
 /// Required by Session 30 (Citation Lookup) for page range resolution.
@@ -539,6 +541,8 @@ public enum EmphasisStyle: String, Sendable, Codable {
 ///   1.0 — Session 07: initial implementation
 ///   1.1 — #1503 review round 1: `.unnumbered`, and ``parse(_:xmlId:)`` to read it
 ///   1.2 — #1511: `.otherPagination`, which ``parse(_:xmlId:)`` gives a digit break with a `pg-seq` id
+///   1.3 — 2026-11-29 (L72, #2075, index version 77): `.misnumbered`, which ``parse(_:xmlId:)`` gives a
+///          misprint and the editors' bracketed reading whose page the break's id names
 public enum PageNumber: Sendable, Equatable {
     case arabic(Int)
     case roman(Int)
@@ -556,6 +560,14 @@ public enum PageNumber: Sendable, Equatable {
     /// (`page_number_type = 'other-pagination'`), so a citation of the volume's page 20 never names
     /// the message printed on the message's own page 20.
     case otherPagination(Int)
+    /// A page whose number the volume misprinted, with the editors' reading after it in brackets:
+    /// `<pb n="254 [524]" xml:id="pg_524"/>` is page 524 of the volume, which prints "254" (#2075,
+    /// index version 77). The reader shows the break as the TEI writes it, `254 [524]`; the index
+    /// stores it as the arabic page the bracket and the id name, so a link to page 524 finds what is
+    /// printed there. Until 77 the break was unparseable, and the three documents of `frus1895p1`
+    /// that begin on it, and d355 of `frus1951v02`, which runs onto `845 [485]`, held no page there:
+    /// 42 links to such a page opened nothing.
+    case misnumbered(printed: String, page: Int)
 
     /// `parse(raw)`, except that a bracketed arabic number is ``unnumbered(_:)`` when `xmlId` is the
     /// volume's own id for that page — `"[31]"` with `pg_31`, or `pg_031` as `frus1977-80v20` pads
@@ -589,6 +601,11 @@ public enum PageNumber: Sendable, Equatable {
         let parsed = parse(raw)
         if case .arabic(let n) = parsed, let xmlId, xmlId.hasPrefix("pg-seq") {
             return .otherPagination(n)
+        }
+        // A misprint and the editors' reading, `254 [524]`, which the break's id must name (#2075).
+        if case .unparseable(let s) = parsed, let match = s.wholeMatch(of: /(\S+)\s+\[(\d+)\]/),
+           let page = Int(match.2), namesVolumePage(xmlId, page) {
+            return .misnumbered(printed: String(match.1), page: page)
         }
         guard case .unparseable(let s) = parsed, s.hasPrefix("["), s.hasSuffix("]"), s.count > 2 else {
             return parsed

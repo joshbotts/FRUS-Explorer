@@ -230,3 +230,102 @@ struct WordCloudDateRangeSkippedMidnightTests {
         #expect(title.contains(words), "the title does not name \(words): \(title)")
     }
 }
+
+// MARK: - VolumeRangeLabelSkippedMidnightTests
+
+/// A volume's date range in words, on a day whose midnight a change of clocks skips (#2046).
+///
+/// ## The defect
+/// The indexing summary card and the Mac's Corpus Browser read a range's two days with a strict `DateFormatter` in the
+/// device's zone, which reads such a day as no date, and then printed the day's string, `1914-01-01`, where they print
+/// *Jan 1914* on any other day. Both print through `DateRange.monthLabel(ofDay:in:locale:)` since L72.
+///
+/// Every test names its zone, for the reason `WordCloudDateRangeSkippedMidnightTests` gives.
+///
+/// Version history:
+///   1.0 — #2046 (L72): initial implementation
+@Suite("A volume's date range in words, on a day whose midnight a change of clocks skips (#2046)")
+struct VolumeRangeLabelSkippedMidnightTests {
+
+    @Test("A range's day is named by its month and year, as on any other day", arguments: SkippedMidnightDay.all)
+    func theLabelNamesTheMonth(_ skipped: SkippedMidnightDay) throws {
+        let zone = try skipped.zone()
+        let locale = Locale(identifier: "en_US")
+        let label = DateRange.monthLabel(ofDay: skipped.day, in: zone, locale: locale)
+        // The label's own format and locale, over a moment the day certainly has.
+        let display = DateFormatter()
+        display.locale = locale
+        display.timeZone = zone
+        display.dateFormat = "MMM yyyy"
+        #expect(label == display.string(from: try skipped.noon()),
+                "\(skipped.testDescription) is named \(label ?? "by no month"): the label prints \(skipped.day)")
+    }
+
+    @Test("A day whose midnight there is is named as before, and a string that names no day is not")
+    func aMidnightThatIs() throws {
+        let zone = try #require(TimeZone(identifier: "America/New_York"))
+        let locale = Locale(identifier: "en_US")
+        #expect(DateRange.monthLabel(ofDay: "1914-01-01", in: zone, locale: locale) == "Jan 1914")
+        #expect(DateRange.monthLabel(ofDay: "1962-10-22", in: zone, locale: locale) == "Oct 1962")
+        #expect(DateRange.monthLabel(ofDay: "1962-13-01", in: zone, locale: locale) == nil)
+    }
+}
+
+// MARK: - LegacyDatelineZoneTests
+
+/// Indexing's legacy dateline read in the zone of a device whose clocks skip the dateline's midnight (#2046).
+///
+/// ## The defect
+/// `IndexingPipeline.parseDateISO(from:)`, step 5 of `extractStructuredDate(from:)`, for a document with no
+/// machine-readable date, read a dateline with a strict `DateFormatter` in the device's zone. On a day whose midnight a
+/// change of clocks skips there, its day forms read nothing, and its month-and-year form then read the dateline's
+/// "January 1" as January of the year 1: `Washington, January 1, 1914.` stored `0001-01-01` in São Paulo's zone, and
+/// `1914-01-01` in New York's. The read keeps no moment, only the day's string, so it reads in GMT since L72.
+///
+/// ## Why the process's zone is pinned
+/// The read takes no zone: it is the device's zone that changed what it stored, so each test sets the process's zone,
+/// as `ByDayTimeZoneTests` does, checks it is the one in force, and restores it. Serialized for that reason.
+///
+/// Version history:
+///   1.0 — #2046 (L72): initial implementation
+@Suite("Indexing's legacy dateline read, in a zone whose clocks skip the day's midnight (#2046)", .serialized)
+struct LegacyDatelineZoneTests {
+
+    /// Runs `body` with the process's time zone set to `identifier`, then restores it.
+    private func inZone<T>(_ identifier: String, _ body: () throws -> T) throws -> T {
+        let original = getenv("TZ").map { String(cString: $0) }
+        setenv("TZ", identifier, 1)
+        NSTimeZone.resetSystemTimeZone()
+        defer {
+            if let original { setenv("TZ", original, 1) } else { unsetenv("TZ") }
+            NSTimeZone.resetSystemTimeZone()
+        }
+        #expect(TimeZone.current.identifier == identifier, "the process's zone did not follow TZ")
+        return try body()
+    }
+
+    /// The dateline a document of `skipped`'s day prints: "Washington, January 1, 1914."
+    private func dateline(_ skipped: SkippedMidnightDay) throws -> String {
+        let (year, month, day) = try skipped.components()
+        let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+                      "October", "November", "December"]
+        return "Washington, \(months[month - 1]) \(day), \(year)."
+    }
+
+    @Test("A dateline is read as its own day, on a device whose clocks skip that day's midnight",
+          arguments: SkippedMidnightDay.all)
+    func readAsItsDay(_ skipped: SkippedMidnightDay) throws {
+        let line = try dateline(skipped)
+        let read = try inZone(skipped.zoneID) { IndexingPipeline.parseDateISO(from: line) }
+        #expect(read == skipped.day, "\(line) read as \(read ?? "no date") in \(skipped.zoneID)")
+    }
+
+    @Test("The issue's two datelines, and one in a zone that skips no midnight")
+    func theIssuesDatelines() throws {
+        #expect(try inZone("America/Sao_Paulo") { IndexingPipeline.parseDateISO(from: "Washington, January 1, 1914.") }
+                == "1914-01-01")
+        #expect(try inZone("Asia/Tokyo") { IndexingPipeline.parseDateISO(from: "Tokyo, May 2, 1948.") } == "1948-05-02")
+        #expect(try inZone("America/New_York") { IndexingPipeline.parseDateISO(from: "Washington, January 1, 1914.") }
+                == "1914-01-01")
+    }
+}

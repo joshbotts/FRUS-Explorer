@@ -37,6 +37,8 @@ import SwiftUI
 ///          on a `.system(size:)` font).
 ///   1.3 — `queueVolumeCount`: the card now fires once per indexing QUEUE rather than
 ///          once per volume, so it can say how many volumes became searchable.
+///   1.4 — 2026-11-29 (L72, #2046): the date range's two days printed through the kit's
+///          `DateRange.monthLabel(ofDay:in:locale:)`.
 struct IndexingSummaryCard: View {
 
     /// Aggregate metrics from the completed indexing pass.
@@ -226,13 +228,8 @@ struct IndexingSummaryCard: View {
         )
     }
 
+    /// The range's day as its month and year in the device's zone and words, through the kit's helper (#2046).
     private func formatISODate(_ iso: String) -> String? {
-        let parse = DateFormatter()
-        parse.locale = Locale(identifier: "en_US_POSIX")
-        parse.dateFormat = "yyyy-MM-dd"
-        guard let date = parse.date(from: iso) else { return nil }
-        let out = DateFormatter()
-        out.dateFormat = "MMM yyyy"
-        return out.string(from: date)
+        DateRange.monthLabel(ofDay: iso, in: .current, locale: .current)
     }
 }

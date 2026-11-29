@@ -1504,6 +1504,9 @@ public struct FRUSRenderNodeHTMLSerializer {
         case .unnumbered(let n):   return "[\(n)]"
         // A page of the volume's other pagination shows the number it prints (#1511).
         case .otherPagination(let n): return "\(n)"
+        // A misprinted number shows as the TEI writes it, with the editors' reading (#2075): the
+        // label the break showed when it was unparseable.
+        case .misnumbered(let printed, let page): return "\(printed) [\(page)]"
         }
     }
 

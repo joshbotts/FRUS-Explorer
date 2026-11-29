@@ -27,6 +27,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-20: #834 commit 1
+///   1.1 — 2026-11-29 (L72, index version 77): a class printed in a spelling the one spelling folds still carries
+///          its serial
 @Suite("Footnote class candidates (#834)")
 struct FootnoteClassCandidateTests {
 
@@ -74,6 +76,28 @@ struct FootnoteClassCandidateTests {
         #expect(!c.evidence.namesRepository)
         #expect(!c.evidence.namesFileNumber)
         #expect(!c.evidence.shapeOnly, "the serial IS the self-identification here")
+    }
+
+    /// L72 gave every class one spelling (the owner's answer of 2026-11-29, "As proposed"), and the key the clause
+    /// yields is that spelling: the serial is the class as the clause prints it, in any spelling the one spelling
+    /// folds, before the slash. Measured on the first full index at version 77 with the one spelling, the literal test
+    /// left 283 footnote citations without their serial, and the harvest refused every one.
+    @Test("A class printed in a spelling the one spelling folds still carries its serial (L72)")
+    func aReSpeltClassKeepsItsSerial() throws {
+        let lower = try single("File no. 860c.01/198, not printed.")
+        #expect(lower.classKey == "860C.01")
+        #expect(lower.evidence.carriesSerial)
+        let dashed = try single("file No. 462.00-R/12")
+        #expect(dashed.classKey == "462.00R")
+        #expect(dashed.evidence.carriesSerial)
+        let glued = try single("file No. 740.0011EW/12–2443")
+        #expect(glued.classKey == "740.0011-EW")
+        #expect(glued.evidence.carriesSerial)
+        let between = try single("file No. 856.E.00/12")
+        #expect(between.classKey == "856E.00")
+        #expect(between.evidence.carriesSerial)
+        // Another class's serial is not this one's.
+        #expect(try !single("file No. 860c.01 and 711.61/52").evidence.carriesSerial)
     }
 
     // MARK: - The boundary: what the serial requirement keeps out

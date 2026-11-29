@@ -103,6 +103,11 @@ import SourceNoteKit
 ///   1.17 — 2026-11-28 (L63, decision 235): the pointed-at channel takes a footnote's central-file class,
 ///          keyed `class|` as a source note's is (`referenceKey(for:)`), so a class cited both ways is one
 ///          target; both channels label a class by `TripPacketModel.Target.classLabel(_:)`
+///   1.18 — 2026-11-29 (L72, the owner's answer "By class"): a note of the Paris Peace Conference's own file,
+///          Record Group 256, keys on the class of the Commission's scheme, `rg256|184.01102`, where it keyed on
+///          its text, and its target is answered by RG 256's General Records; a Numerical File case number
+///          keys on its case, `nf|4478` (the owner's answer "Take L72's picks", D), answered by the Numerical
+///          File's series; and the class read takes the volume's year (`volumeYear:`), as the index's does
 @MainActor
 public enum TripPacketBuilder {
 
@@ -253,6 +258,10 @@ public enum TripPacketBuilder {
             // 2, 3, 5 and 6 of the fields the app already knows.
             var resolution = ArchivalResolver.documentResolution(lotFile: record.lotFile,
                                                                  indexes: indexes.archival)
+            // The Commission's file is RG 256's General Records, and a case is the Numerical File's, which no lot
+            // resolves (L72).
+            if key.hasPrefix("rg256|") { resolution = ParisPeaceRecords.generalRecordsResolution }
+            if key.hasPrefix("nf|") { resolution = TripPacketBuilder.numericalFileResolution }
             // #1692: a collection's key is its repository and series, so its documents can differ
             // in everything else the label names. It names what they all share, and a lot cited
             // through the National Archives speaks for the target only when every document cites
@@ -491,13 +500,27 @@ public enum TripPacketBuilder {
         case .centralDecimalFile where keysAsCentralFile,
              .subjectNumericFile where keysAsCentralFile,
              .centralForeignPolicyFile where keysAsCentralFile:
+            // The Paris Peace Conference's own file (L72, the owner's answer "By class"): the class of the
+            // Commission's scheme, keyed with its record group, since its numbers are often the Department's and the
+            // index stores none of them as a class. A note whose number names no class keys on its text, as before.
+            if ParisPeaceRecords.applies(recordGroup: record.recordGroup ?? ""),
+               let number = record.seriesName,
+               let cls = ParisPeaceRecords.commissionClass(ofFileNumber: number) {
+                return ("rg256|\(cls)", TripPacketModel.Target.parisPeaceConferenceLabel(cls), nil)
+            }
+            let volumeYear = SourceNoteParser.volumeYear(ofVolumeId: record.volumeId)
+            // A Numerical File case (L72, D): the case, which is no class.
+            if CollectionKeying.bareRG(record.recordGroup) == "59", let number = record.seriesName,
+               let numericalCase = CollectionKeying.numericalFileCase(ofFileNumber: number, volumeYear: volumeYear) {
+                return ("nf|\(numericalCase)", TripPacketModel.Target.numericalFileCaseLabel(numericalCase), nil)
+            }
             // The class `document_sources.decimal_class` stores, so this grain matches the
             // archival-analytics vocabulary: the scan, then the rest of the one definition
             // (decision 62).
-            if let cls = SourceNoteParser.decimalClassLocation(inCitation: record.rawText)
+            if let cls = SourceNoteParser.decimalClassLocation(inCitation: record.rawText, volumeYear: volumeYear)
                 ?? CollectionKeying.centralFilesClass(
                     parsed: parsed ?? SourceNoteParser().parse(record.rawText),
-                    note: record.rawText) {
+                    note: record.rawText, volumeYear: volumeYear) {
                 // By the FORM of the designator, not the era field: a letter-led leaf is
                 // subject-numeric whatever year the document carries. A footnote's class is
                 // labelled by the same rule (`referenceKey(for:)`).
@@ -523,6 +546,14 @@ public enum TripPacketBuilder {
                     CollectionGeneratedBlocks.tripPacketLabel(for: record), nil)
         }
     }
+
+    /// The series that answers an Archives Visit's target of a Numerical File case (L72, D): the Numerical File of
+    /// 1906–1910, NAID 654171, reproduced on microfilm M862, as `NumericalFileIndex` names it, so the target's records
+    /// line reads "RG 59 · Numerical File, 1906–1910 · NAID 654171". Each document's roll is the packet's substitute line.
+    static let numericalFileResolution = ArchivalResolution(
+        naId: "654171", catalogURL: NumericalFileIndex.numericalFileSeriesURL.absoluteString,
+        title: "Numerical File, 1906–1910", recordGroup: "59", matchType: "manual", hmsMlrEntryNumbers: nil,
+        levelOfDescription: "series", seriesNaId: nil, seriesTitle: nil, seriesHmsMlrEntryNumbers: nil)
 
     /// The same key vocabulary for a footnote citation — what makes a unit cited both ways
     /// land on ONE target.

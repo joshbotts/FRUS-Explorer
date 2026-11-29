@@ -232,6 +232,7 @@ extension VolumeSection {
 /// Version history:
 ///   1.0 — Session 11: initial implementation
 ///   1.1 — Session 2026-06-09: `Codable` conformance added (see `VolumeSection`).
+///   1.2 — 2026-11-29 (L72, #2074): ``isContents(sectionId:)``
 public struct VolumeStructure: Sendable, Codable {
     /// The volume this structure belongs to.
     public let volumeId: String
@@ -242,6 +243,20 @@ public struct VolumeStructure: Sendable, Codable {
 
     /// Whether the volume has any structural sections at all.
     public var isEmpty: Bool { sections.isEmpty }
+
+    /// Whether `sectionId` is the volume's Contents (#2074, L72): a section the parser reads as `table-of-contents`
+    /// (`<div type="toc">`, or `subtype="table-of-contents"`, as 488 of the corpus's volumes mark it), at any depth. The
+    /// readers ask it of the section they show, so that a link on a Contents line opens what begins on its page
+    /// (`PageLink.destination(page:volumeId:citing:onDevice:store:map:fromContents:)`).
+    ///
+    /// - Parameter sectionId: A section's `xml:id`.
+    /// - Returns: Whether it is the volume's Contents.
+    public func isContents(sectionId: String) -> Bool {
+        func holds(_ sections: [VolumeSection]) -> Bool {
+            sections.contains { ($0.sectionId == sectionId && $0.divType == "table-of-contents") || holds($0.subsections) }
+        }
+        return holds(sections)
+    }
 }
 
 // MARK: - DocumentBrowserEntry
