@@ -6387,5 +6387,6 @@ Row L60 of the plan of record from 2026-11-25 (the Collections design's candidat
 - Dev run 2 on `3414c69b` (`v2` at `1e946627` taken in), 05:11 to 05:45 UTC: on the iPhone 17, the combine suite, L65's cloud suite and Chronology's saves, 7 tests, 7 passed; on the iPad Pro 13-inch (M5), the combine suite and L65's, 5 tests, 5 passed. Its screenshots showed the iPad's Actions menu without the line under each name, moved beside each `Label` (dev run 3).
 - Dev run 3, 06:04 to 06:20 UTC: the symbol diff (8,031 → 8,071, 40 added, none removed); the Mac build, the residues alone; the range gate and the row's app suite, 25 tests; the combine suite with each action's line under its name, 2 passed on the iPhone 17 and 2 on the iPad.
 - The Mac's half was not walked in the check copy (the screen locked from 05:11 UTC): it is in the pull request's visual review.
+- The landing set on `5cb83fcf` (`v2` at `9af47de0` taken in), 06:45 to 07:02 UTC: the kit's build, no warning; `swift test`, 5,594 tests in 663 suites, all passed; the unit target, 8,860 tests in 1,104 suites passed, 17 skipped, 6 known issues, none failed; the Mac build; hygiene 6/6.
 - `Scripts/check_repo_hygiene.py`: six checks passed.
 
