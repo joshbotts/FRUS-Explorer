@@ -6567,7 +6567,7 @@ Run on `v2`'s code from a detached worktree, 3 of 3 failed. With *Source note* o
 
 **A trap, found by the count** (`a773482b`; decision 183). The count's first run stopped at `frus1865p4` with *Range requires lowerBound <= upperBound*. The trap was in `subtracting(_:from:)`, which takes the head's ranges and the kept marks' from each passage. A passage begun inside one of them left the part before it with its lower bound past its upper. That is L46's path for a passage begun inside the heading, and L70's for one begun or ended inside a kept mark. Each part is now clamped to the range it is taken from. Three tests in `CollectionCutBoundsTests` cover it. The orchestrator kept the fix in L74 and has R8b wait for it (decision 329).
 
-**The count after**, measured apart from the rule: ⟦COUNT⟧
+**The count after**, measured apart from the rule (a throwaway test, never committed, over 302 volumes: the 277 with a source note anywhere but the two places the cut printed, and 25 others as a control), on the merged head `80280c28` under the landing flag. The cut's one passage was the last twelve units of the text. Of 152,249 documents, 116,925 have a source note, and the cut holds all of them for 115,112. The 2,879 notes it does not hold, in 1,813 documents of 193 volumes, all stand inside the text: an attachment's, 2,656; a paragraph's, 166; a list's, 47; a table's, a quotation's, 4 each; a postscript's, 2. None is lost at the heading's level, inside an opener or in the head, and the control lost none.
 
 **Checked**: ⟦CHECKS⟧
 
