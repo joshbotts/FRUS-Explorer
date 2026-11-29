@@ -1739,6 +1739,246 @@ A heading opens each president’s documents. A document is listed by the first 
 
 <!-- END SOURCE: collection.generated.chronology.line -->
 
+### The word cloud's terms as tables (L55)
+
+*L55 (2026-11-28; the Collections design's A12, the third review's J22): the word cloud a PDF, web page or Word export prepends prints its terms under the image, as two tables: the terms the image places, at most 140, with how often each occurs; and the same count's distinctive terms, ranked by the keyness the Word Cloud's *Distinctive* uses, with the caveats it carries on screen. The web page and Word print them as tables with a header for each column, numbers to the right; a PDF prints the same rows as lines, a row's cells between bars, as it prints a volume's tables. Lines under each table say what was counted (every document's full text with its notes, whatever the export prints, under the Word Cloud settings of the device that made it) and what the ranking could see; where there is no ranking, the distinctive table is its caption and one sentence that says why. The image's description in the web page and Word, which was one sentence for every collection, names the terms it is led by. No switch (decision 171): every collection whose word cloud is on prints the tables. The wording is the row's proposal, yours to edit here. All the strings are in FRUSCoreKit, one edit point for iOS, macOS and FRUS Explorer Light. A `%@` is a number written for the export's locale unless its note says otherwise; keep each `%@`, `%1$@` and `%2$@`.*
+
+#### The image — its description, the web page's and Word's alternative text
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.imageDescription(locale:) | lines: 2926–2927 | key: collection.wordCloud.image.description %@ | shared: iOS+macOS (single edit point) -->
+
+*`%@` is the cloud's first three terms, the largest, listed as the export's locale lists them: "quarantine, blockade, and missile" in American English. A cloud with no terms, which a host that passes none hands the export, keeps the sentence every collection had: "Word cloud of the most frequent terms in this collection".*
+
+Word cloud of this collection’s most frequent terms, led by %@. The table after it lists every term it shows, with its count.
+
+<!-- END SOURCE: collection.wordCloud.image.description %@ -->
+
+#### The terms — the table's caption
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 2972–2972 | key: collection.wordCloud.table.caption | shared: iOS+macOS (single edit point) -->
+
+Terms in the word cloud
+
+<!-- END SOURCE: collection.wordCloud.table.caption -->
+
+#### The terms — the first column's header (both tables)
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termColumn | lines: 2982–2982 | key: collection.wordCloud.table.term | shared: iOS+macOS (single edit point) -->
+
+Term
+
+<!-- END SOURCE: collection.wordCloud.table.term -->
+
+#### The terms — the second column's header
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 2974–2974 | key: collection.wordCloud.table.occurrences | shared: iOS+macOS (single edit point) -->
+
+Occurrences
+
+<!-- END SOURCE: collection.wordCloud.table.occurrences -->
+
+#### What was counted — in dictionary forms
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 2959–2960 | key: collection.wordCloud.table.counted %@ | shared: iOS+macOS (single edit point) -->
+
+*Under the table. `%@` is one of the two forms below.*
+
+Counted in the full text of %@, notes included, whatever this export prints: each word in its dictionary form, leaving out common words and those hidden in the Word Cloud’s settings on the device that made the export.
+
+<!-- END SOURCE: collection.wordCloud.table.counted %@ -->
+
+#### What was counted — as printed
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 2961–2962 | key: collection.wordCloud.table.countedAsPrinted %@ | shared: iOS+macOS (single edit point) -->
+
+*In its place, where the device that made the export was not reducing words to their dictionary forms (#1608).*
+
+Counted in the full text of %@, notes included, whatever this export prints: each word as printed, which another device may count differently, leaving out common words and those hidden in the Word Cloud’s settings on the device that made the export.
+
+<!-- END SOURCE: collection.wordCloud.table.countedAsPrinted %@ -->
+
+#### What was counted — one document
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 2953–2954 | key: collection.wordCloud.table.documents.one | shared: iOS+macOS (single edit point) -->
+
+this collection’s one document
+
+<!-- END SOURCE: collection.wordCloud.table.documents.one -->
+
+#### What was counted — several documents
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 2955–2956 | key: collection.wordCloud.table.documents.many %@ | shared: iOS+macOS (single edit point) -->
+
+this collection’s %@ documents
+
+<!-- END SOURCE: collection.wordCloud.table.documents.many %@ -->
+
+#### What the cloud shows — of more terms
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 2967–2968 | key: collection.wordCloud.table.shown %@ %@ | shared: iOS+macOS (single edit point) -->
+
+*`%1$@` is how many terms the image places: of the 140 most frequent, those that fit it, so a term can be left out where a rarer one after it fits (86 for the eight telegrams of Wave 6 prep); `%2$@` how many the count kept.*
+
+The cloud shows %1$@ of the %2$@ terms counted, the most frequent that fit it.
+
+<!-- END SOURCE: collection.wordCloud.table.shown %@ %@ -->
+
+#### What the cloud shows — every term
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.termsTable(locale:) | lines: 2965–2966 | key: collection.wordCloud.table.shownAll | shared: iOS+macOS (single edit point) -->
+
+The cloud shows every term counted.
+
+<!-- END SOURCE: collection.wordCloud.table.shownAll -->
+
+#### Distinctive terms — the table's caption
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 2989–2989 | key: collection.wordCloud.distinctive.caption | shared: iOS+macOS (single edit point) -->
+
+Distinctive terms
+
+<!-- END SOURCE: collection.wordCloud.distinctive.caption -->
+
+#### Distinctive terms — the keyness column's header
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3011–3011 | key: collection.wordCloud.distinctive.keyness | shared: iOS+macOS (single edit point) -->
+
+Keyness (G²)
+
+<!-- END SOURCE: collection.wordCloud.distinctive.keyness -->
+
+#### Distinctive terms — the fold difference's header
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3012–3012 | key: collection.wordCloud.distinctive.moreOften | shared: iOS+macOS (single edit point) -->
+
+*Over cells such as "38×", as the Word Cloud's list reads "38× more often here".*
+
+More often here
+
+<!-- END SOURCE: collection.wordCloud.distinctive.moreOften -->
+
+#### Distinctive terms — a fold difference
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.fold(_:locale:) | lines: 3104–3104 | key: collection.wordCloud.distinctive.fold %@ | shared: iOS+macOS (single edit point) -->
+
+%@×
+
+<!-- END SOURCE: collection.wordCloud.distinctive.fold %@ -->
+
+#### Distinctive terms — the collection's count's header
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3013–3013 | key: collection.wordCloud.distinctive.here | shared: iOS+macOS (single edit point) -->
+
+In this collection
+
+<!-- END SOURCE: collection.wordCloud.distinctive.here -->
+
+#### Distinctive terms — the corpus's count's header
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3014–3014 | key: collection.wordCloud.distinctive.corpus | shared: iOS+macOS (single edit point) -->
+
+In the corpus
+
+<!-- END SOURCE: collection.wordCloud.distinctive.corpus -->
+
+#### Distinctive terms — a word the reference does not price
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.distinctiveTable(_:locale:) | lines: 3004–3005 | key: collection.wordCloud.distinctive.unpriced %@ | shared: iOS+macOS (single edit point) -->
+
+*In the corpus column, in place of a count. `%@` is the reference's cutoff.*
+
+fewer than %@ (unpriced)
+
+<!-- END SOURCE: collection.wordCloud.distinctive.unpriced %@ -->
+
+#### Distinctive terms — what was ranked
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3039–3040 | key: collection.wordCloud.distinctive.ranked %@ | shared: iOS+macOS (single edit point) -->
+
+*Under the table. `%@` is "once" or "3 times", the two forms below: the fewest times a word had to occur, 3, or the reader's minimum count in the Word Cloud's settings where that is higher.*
+
+Ranked by keyness (log-likelihood) against the FRUS corpus reference that comes with FRUS Explorer, over every word that occurs at least %@ in this collection; a word is listed only where this collection uses it more often than the corpus does.
+
+<!-- END SOURCE: collection.wordCloud.distinctive.ranked %@ -->
+
+#### Distinctive terms — what was ranked, among the most frequent words alone
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3034–3035 | key: collection.wordCloud.distinctive.rankedAmongFrequent %@ | shared: iOS+macOS (single edit point) -->
+
+*In its place, for a host that ranked only its count's most frequent words, as the Word Cloud on screen can; the app's export ranks every word it kept. `%@` is one of the two forms below.*
+
+Ranked by keyness (log-likelihood) against the FRUS corpus reference that comes with FRUS Explorer, over this collection’s %@; a word is listed only where this collection uses it more often than the corpus does.
+
+<!-- END SOURCE: collection.wordCloud.distinctive.rankedAmongFrequent %@ -->
+
+#### Distinctive terms — the most frequent word
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3028–3029 | key: collection.wordCloud.distinctive.frequentWords.one | shared: iOS+macOS (single edit point) -->
+
+most frequent word
+
+<!-- END SOURCE: collection.wordCloud.distinctive.frequentWords.one -->
+
+#### Distinctive terms — the most frequent words
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3030–3031 | key: collection.wordCloud.distinctive.frequentWords.many %@ | shared: iOS+macOS (single edit point) -->
+
+%@ most frequent words
+
+<!-- END SOURCE: collection.wordCloud.distinctive.frequentWords.many %@ -->
+
+#### Distinctive terms — once
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.times(_:locale:) | lines: 3092–3092 | key: collection.wordCloud.distinctive.times.one | shared: iOS+macOS (single edit point) -->
+
+once
+
+<!-- END SOURCE: collection.wordCloud.distinctive.times.one -->
+
+#### Distinctive terms — times
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.times(_:locale:) | lines: 3093–3093 | key: collection.wordCloud.distinctive.times.many %@ | shared: iOS+macOS (single edit point) -->
+
+%@ times
+
+<!-- END SOURCE: collection.wordCloud.distinctive.times.many %@ -->
+
+#### Distinctive terms — the unpriced words
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3045–3046 | key: collection.wordCloud.distinctive.unpricedNote %@ | shared: iOS+macOS (single edit point) -->
+
+*Where the reference prices only words occurring at least `%@` times across the corpus, as the bundled one does.*
+
+A word that occurs fewer than %@ times across the corpus is unpriced: the reference does not count it, so it scores as if it were new.
+
+<!-- END SOURCE: collection.wordCloud.distinctive.unpricedNote %@ -->
+
+#### Distinctive terms — compared as printed
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3050–3051 | key: collection.wordCloud.distinctive.comparedAsPrinted | shared: iOS+macOS (single edit point) -->
+
+*Where the count and the reference were both counted as printed (#1608), in the words of the device caveat you chose for an exported cloud (decision 38 of the plan of 2026-10-14).*
+
+Counted and compared as printed on this device; another device may count and compare differently.
+
+<!-- END SOURCE: collection.wordCloud.distinctive.comparedAsPrinted -->
+
+#### Distinctive terms — the rows left out
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.caveats(_:locale:) | lines: 3055–3056 | key: collection.wordCloud.distinctive.listed %@ %@ | shared: iOS+macOS (single edit point) -->
+
+*Where more words are distinctive than the table's 140 rows: `%1$@` is the rows, `%2$@` all of them.*
+
+The table lists the %1$@ most distinctive of the %2$@ words this collection uses more often than the corpus does.
+
+<!-- END SOURCE: collection.wordCloud.distinctive.listed %@ %@ -->
+
+#### Distinctive terms — none: too few occurrences
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:locale:) | lines: 3067–3068 | key: collection.wordCloud.distinctive.unavailable.floor %@ | shared: iOS+macOS (single edit point) -->
+
+*In place of the table, under its caption. `%@` is "once" or "3 times".*
+
+None is listed: no word occurs at least %@ in this collection, too few to rank.
+
+<!-- END SOURCE: collection.wordCloud.distinctive.unavailable.floor %@ -->
+
+#### Distinctive terms — none: nothing used more often
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:locale:) | lines: 3071–3072 | key: collection.wordCloud.distinctive.unavailable.nothing | shared: iOS+macOS (single edit point) -->
+
+None is listed: this collection uses no word more often than the FRUS corpus does.
+
+<!-- END SOURCE: collection.wordCloud.distinctive.unavailable.nothing -->
+
+#### Distinctive terms — none: the settings differ
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:locale:) | lines: 3074–3075 | key: collection.wordCloud.distinctive.unavailable.settings | shared: iOS+macOS (single edit point) -->
+
+None is listed: the Word Cloud’s settings on the device that made this export count words differently from the FRUS corpus reference, so the two cannot be compared.
+
+<!-- END SOURCE: collection.wordCloud.distinctive.unavailable.settings -->
+
+#### Distinctive terms — none: no reference
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionExporter.swift | CollectionWordCloud.unavailableSentence(_:locale:) | lines: 3077–3078 | key: collection.wordCloud.distinctive.unavailable.reference | shared: iOS+macOS (single edit point) -->
+
+*Where the bundled reference could not be read, or does not count these words.*
+
+None is listed: the device that made this export could not compare its count with the FRUS corpus reference.
+
+<!-- END SOURCE: collection.wordCloud.distinctive.unavailable.reference -->
+
 ### Collections — the six templates (L25, decision 139; L44's step 1, decisions 158 and 167)
 
 *Step 1, **Documents**, of Collection settings (12.7 of the iOS manual, 12.6 of the Mac's). On iPad and the Mac each template is a card in a grid of two, which goes to one column at the accessibility text sizes; on iPhone it is a row. A card's name is over a line saying what each document prints, and two lines say what a template needs. A template's name is also what VoiceOver says for its card, and the Documents row's words while it is in force. Since L44 a template sets step 1's seven settings and nothing else, and the apparatus decision 139's templates added is only suggested for each, in step 2. Decision 167 renamed three of the six, for what step 1 now does. All these strings are in FRUSCoreKit, one edit point for iOS, macOS and FRUS Explorer Light, which compiles the kit too.*
@@ -2152,7 +2392,7 @@ Selected %1$@: %2$@. %3$@ is in the inspector.
 *Each is written on its part's outline with Show Parts on, and said in the sentence above. A part is a line of the document's plan (L34), and is named for the line, not by the word the collection prints over it: a research note printed under *Commentary* is still a *Research note*, as the control that sets it is. All twelve are in FRUSCoreKit, one edit point for both platforms.*
 
 #### Title
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1549–1549 | key: collection.part.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1560–1560 | key: collection.part.title | shared: iOS+macOS (single edit point) -->
 
 *The author’s title, where the document has one.*
 
@@ -2161,7 +2401,7 @@ Title
 <!-- END SOURCE: collection.part.title -->
 
 #### Date line
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1551–1551 | key: collection.part.titleDateLine | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1562–1562 | key: collection.part.titleDateLine | shared: iOS+macOS (single edit point) -->
 
 *The author’s date line under that title (L43).*
 
@@ -2170,7 +2410,7 @@ Date line
 <!-- END SOURCE: collection.part.titleDateLine -->
 
 #### Citation
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1553–1553 | key: collection.part.citation | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1564–1564 | key: collection.part.citation | shared: iOS+macOS (single edit point) -->
 
 *The document’s citation: its heading where it leads, a small line under a title or over the volume’s heading.*
 
@@ -2179,7 +2419,7 @@ Citation
 <!-- END SOURCE: collection.part.citation -->
 
 #### Address
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1555–1555 | key: collection.part.address | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1566–1566 | key: collection.part.address | shared: iOS+macOS (single edit point) -->
 
 *The document’s address on history.state.gov.*
 
@@ -2188,7 +2428,7 @@ Address
 <!-- END SOURCE: collection.part.address -->
 
 #### Headnote
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1557–1557 | key: collection.part.headnote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1568–1568 | key: collection.part.headnote | shared: iOS+macOS (single edit point) -->
 
 *The headnote, or, in the preview, the note that one is turned on and not yet written.*
 
@@ -2197,7 +2437,7 @@ Headnote
 <!-- END SOURCE: collection.part.headnote -->
 
 #### Volume’s heading
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1559–1559 | key: collection.part.volumeHeading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1570–1570 | key: collection.part.volumeHeading | shared: iOS+macOS (single edit point) -->
 
 *The volume’s heading as a line of its own, where the text does not print: under a title, after *As published:*, or leading where the collection’s opening says so.*
 
@@ -2206,7 +2446,7 @@ Volume’s heading
 <!-- END SOURCE: collection.part.volumeHeading -->
 
 #### Volume’s dateline
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1561–1561 | key: collection.part.dateline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1572–1572 | key: collection.part.dateline | shared: iOS+macOS (single edit point) -->
 
 *The volume’s dateline under that heading.*
 
@@ -2215,7 +2455,7 @@ Volume’s dateline
 <!-- END SOURCE: collection.part.dateline -->
 
 #### Text
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1563–1563 | key: collection.part.text | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1574–1574 | key: collection.part.text | shared: iOS+macOS (single edit point) -->
 
 *The volume’s text: its heading, dateline, body and notes, as one part.*
 
@@ -2224,7 +2464,7 @@ Text
 <!-- END SOURCE: collection.part.text -->
 
 #### Summary
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1565–1565 | key: collection.part.summary | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1576–1576 | key: collection.part.summary | shared: iOS+macOS (single edit point) -->
 
 *A summary in the text’s place, or, in the preview, the card that one will be made at export.*
 
@@ -2233,7 +2473,7 @@ Summary
 <!-- END SOURCE: collection.part.summary -->
 
 #### Source note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1567–1567 | key: collection.part.sourceNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1578–1578 | key: collection.part.sourceNote | shared: iOS+macOS (single edit point) -->
 
 *The *Source:* line after the text.*
 
@@ -2242,7 +2482,7 @@ Source note
 <!-- END SOURCE: collection.part.sourceNote -->
 
 #### See also
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1569–1569 | key: collection.part.seeAlso | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1580–1580 | key: collection.part.seeAlso | shared: iOS+macOS (single edit point) -->
 
 *The *See also:* line.*
 
@@ -2251,7 +2491,7 @@ See also
 <!-- END SOURCE: collection.part.seeAlso -->
 
 #### Research note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1571–1571 | key: collection.part.researchNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1582–1582 | key: collection.part.researchNote | shared: iOS+macOS (single edit point) -->
 
 *One research note, under whatever word the collection prints over it.*
 
@@ -4496,7 +4736,7 @@ Compiled with FRUS Explorer · \(docCount) document\(docCount == 1 ? "" : "s") f
 #### No stored summary for this document — generate one in the…
 <!-- L34 (2026-11-27, J10): the live preview's line alone. An export prints nothing for a requested headnote with
      nothing stored, where until L34 all three formats printed these words, meant for the author, to the reader. -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.headnoteMissingHTML | lines: 576–577 | key: collection.headnote.missing -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.headnoteMissingHTML | lines: 581–582 | key: collection.headnote.missing -->
 
 No stored summary for this document — generate one in the document view to fill this headnote.
 

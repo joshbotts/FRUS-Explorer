@@ -50,6 +50,8 @@ import WordCloudKit
 ///          references and the tokenizer from its caller (``rank(terms:scopeTotal:fetchedTermCount:termLimit:lens:tuning:includeDiplomatic:languageAnalysis:references:tokenizer:minimumScopeCount:)``),
 ///          or a lookup's answer (``rank(terms:scopeTotal:fetchedTermCount:termLimit:availability:minimumScopeCount:)``),
 ///          and holds no state, so it is not isolated; the measure's label stays the app's
+///   1.4 — L55: a reading becomes the distinctive terms a collection export prints
+///          (`CollectionWordCloud.Distinctive.init(_:limit:)`, below)
 ///
 /// Not isolated since it moved into the kit: it ranks over the references its caller passes, and holds
 /// nothing. The app's ranking against `BundledKeynessBaseline`, which is `@MainActor` because the
@@ -291,5 +293,48 @@ public enum KeynessCloud {
     /// them under the existing "%lld occurrences" label would state a falsehood.
     public static func layoutTerms(_ scores: [KeynessScore]) -> [TermCount] {
         scores.map { TermCount(term: $0.term, count: max(1, Int(($0.logLikelihood * 100).rounded()))) }
+    }
+}
+
+// MARK: - A collection export's distinctive terms (L55)
+
+extension CollectionWordCloud.Distinctive {
+
+    /// The distinctive terms a collection export prints from a keyness reading of its count (L55; the Collections
+    /// design's A12): the reading's first `limit` scores, each with its G², its fold difference and both counts, a word
+    /// the reference does not price with no corpus count; and the facts the caveats under the table say. A reading
+    /// that could not be made says why, in the words a reader of the export can use: the settings of the device that
+    /// made it, a collection with nothing to rank, or a reference it could not read.
+    ///
+    /// Here, beside the ranking, because the reading's scores are WordCloudKit's: the exporters, which print the rows,
+    /// read none of its types.
+    ///
+    /// - Parameters:
+    ///   - outcome: The keyness reading of the collection's count, or why there is none.
+    ///   - limit: The most rows to print (``CollectionWordCloud/maximumDistinctiveRows``).
+    public init(_ outcome: KeynessCloud.Outcome, limit: Int = CollectionWordCloud.maximumDistinctiveRows) {
+        switch outcome {
+        case .ranked(let ranking):
+            self = .ranked(Ranking(
+                rows: ranking.scores.prefix(max(limit, 0)).map { score in
+                    Row(term: score.term, keyness: score.logLikelihood, fold: score.foldOverRepresentation,
+                        count: score.scopeCount, corpusCount: ranking.isUnpriced(score) ? nil : score.referenceCount)
+                },
+                overRepresentedCount: ranking.scores.count,
+                minimumCount: ranking.minimumScopeCount,
+                rankedAmongTopFrequent: ranking.rankedAmongTopFrequent,
+                candidateCount: ranking.candidateCount,
+                referenceCutoffCount: ranking.referenceCutoffCount,
+                comparedAsPrinted: ranking.wordForm == .printed))
+        case .unavailable(.noTermsAboveFloor(let minimum)):
+            self = .unavailable(.noTermsAboveFloor(minimum: minimum))
+        case .unavailable(.nothingOverRepresented):
+            self = .unavailable(.nothingOverRepresented)
+        case .unavailable(.configurationMismatch):
+            self = .unavailable(.settingsDiffer)
+        case .unavailable(.pending), .unavailable(.noArtifact), .unavailable(.lensNotPriced),
+             .unavailable(.languageAnalysisUnavailable):
+            self = .unavailable(.noReference)
+        }
     }
 }

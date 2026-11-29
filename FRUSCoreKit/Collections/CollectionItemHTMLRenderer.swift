@@ -137,6 +137,11 @@ import Foundation
 ///          gives its id, or as its text where the page has none, as a name the editors did not tag always is
 ///          (`FRUSRenderNodeHTMLSerializer.ReferenceLinks.page`). Until L52 each was a `frusexplorer://` link that a
 ///          browser cannot follow, and an untagged name a link to `#`
+///   1.24 — L55 (the Collections design's A12): `pageHTML(metadata:items:wordCloudPNGBase64:wordCloud:)` takes the
+///          word cloud with its terms, and prints them under the image as tables with a header for each column, the
+///          terms the image places and the same count's distinctive terms, with the lines that say what was counted
+///          and ranked (`wordCloudHTML(base64:description:tables:)`, a stylesheet layer appended only with them); the
+///          image's description names the terms it is led by. A cloud with no terms prints 1.0's figure to the byte
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -732,11 +737,14 @@ public struct CollectionItemHTMLRenderer {
     ///   - items: The ordered, pre-resolved items to render.
     ///   - wordCloudPNGBase64: Optional base64-encoded PNG for the word-cloud overview
     ///     figure (export-only; the preview passes `nil`).
+    ///   - wordCloud: The word cloud, its image with its terms (L55), whose tables print under the image; its image
+    ///     is the figure's where both are given.
     /// - Returns: A full `<!DOCTYPE html>…</html>` document string.
     public func pageHTML(
         metadata: CollectionExportMetadata,
         items: [CollectionExportItem],
-        wordCloudPNGBase64: String? = nil
+        wordCloudPNGBase64: String? = nil,
+        wordCloud: CollectionWordCloud? = nil
     ) -> String {
         let title = escaped(metadata.name)
         var body = ""
@@ -744,13 +752,14 @@ public struct CollectionItemHTMLRenderer {
         // Header
         body += headerHTML(metadata: metadata)
 
-        // Word-cloud overview (optional), embedded as a base64 PNG
+        // Word-cloud overview (optional), embedded as a base64 PNG, and under it its terms as tables (L55)
+        let wordCloudPNGBase64 = wordCloud.map { $0.png.base64EncodedString() } ?? wordCloudPNGBase64
+        let cloudLocale = metadata.exportDate?.locale ?? .autoupdatingCurrent
+        let cloudTables: [CollectionWordCloud.Table] =
+            wordCloudPNGBase64 == nil ? [] : wordCloud?.tables(locale: cloudLocale) ?? []
         if let base64 = wordCloudPNGBase64 {
-            body += "<figure class=\"word-cloud\">\n"
-            body += "  <img alt=\"Word cloud of the most frequent terms in this collection\" "
-            body += "src=\"data:image/png;base64,\(base64)\" style=\"max-width:100%;height:auto;\" />\n"
-            body += "  <figcaption>Most frequent terms in this collection</figcaption>\n"
-            body += "</figure>\n\n"
+            let description = wordCloud?.imageDescription(locale: cloudLocale) ?? CollectionWordCloud.descriptionWithoutTerms
+            body += wordCloudHTML(base64: base64, description: description, tables: cloudTables)
         }
 
         // The export's plan (L34): the contents rows and each document's lines, decided once for the
@@ -831,6 +840,8 @@ public struct CollectionItemHTMLRenderer {
         // L48: where the printed page breaks between documents, appended ONLY when the collection chose; with no
         // choice the page prints as 1.0's did, a new page after each document's text (`printCSS`).
         let breakStyles = Self.printBreakCSS(for: options.documentBreak).map { "\n" + $0 } ?? ""
+        // L55: the word cloud's tables' styles, appended ONLY when the page prints its tables.
+        let wordCloudStyles = cloudTables.isEmpty ? "" : "\n" + Self.wordCloudCSS
         return """
         <!DOCTYPE html>
         <html lang="en">
@@ -839,7 +850,7 @@ public struct CollectionItemHTMLRenderer {
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <title>\(title)</title>
           <style>
-            \(Self.embeddedCSS)\(frameStyles)\(headnoteStyles)\(excerptStyles)\(relatedStyles)\(generatedStyles)\(attributionStyles)\(previewStyles)\(breakStyles)
+            \(Self.embeddedCSS)\(frameStyles)\(headnoteStyles)\(excerptStyles)\(relatedStyles)\(generatedStyles)\(attributionStyles)\(previewStyles)\(breakStyles)\(wordCloudStyles)
           </style>
         </head>
         <body>
@@ -1046,11 +1057,11 @@ public struct CollectionItemHTMLRenderer {
     }
 
     /// Every stylesheet layer this renderer writes of its own, joined: the layout layer every
-    /// page carries and the seven a page carries only when it uses them. What
+    /// page carries and the eight a page carries only when it uses them, the word cloud's tables' since L55. What
     /// `CollectionExportContrastTests` measures (#1602); no page is built from it.
     public static var ownLayersCSS: String {
         [collectionExportCSS, frameCSS, headnoteCSS, excerptCSS, relatedCSS, attributionCSS,
-         generatedCSS, previewCSS].joined(separator: "\n")
+         generatedCSS, previewCSS, wordCloudCSS].joined(separator: "\n")
     }
 
     /// Collection-specific layout styles not covered by `HTMLTemplate.documentCSS`.
@@ -1571,4 +1582,76 @@ extension CollectionDocumentPlan.Role {
             return String(localized: "collection.part.researchNote", defaultValue: "Research note")
         }
     }
+}
+
+// MARK: - The word cloud (L55)
+
+extension CollectionItemHTMLRenderer {
+
+    /// The word cloud's figure, and under it the tables of its terms (L55; the Collections design's A12): the image
+    /// with its description, the collection's own where the cloud has terms, and its caption; then each of the
+    /// cloud's tables (`CollectionWordCloud.tables(locale:)`) as a table with a caption and a header for each column,
+    /// numbers to the right, the sentences that go with it under it; a table with no columns as its caption and
+    /// sentences alone. With no tables it is the figure 1.0 drew, byte for byte.
+    ///
+    /// - Parameters:
+    ///   - base64: The image, as base64 PNG.
+    ///   - description: The image's alternative text.
+    ///   - tables: The tables to print under it.
+    /// - Returns: The figure and its tables.
+    func wordCloudHTML(base64: String, description: String, tables: [CollectionWordCloud.Table]) -> String {
+        var html = "<figure class=\"word-cloud\">\n"
+        html += "  <img alt=\"\(escaped(description))\" "
+        html += "src=\"data:image/png;base64,\(base64)\" style=\"max-width:100%;height:auto;\" />\n"
+        html += "  <figcaption>Most frequent terms in this collection</figcaption>\n"
+        html += "</figure>\n"
+        for table in tables {
+            if table.columns.isEmpty {
+                html += "<p class=\"word-cloud-caption\">\(escaped(table.caption))</p>\n"
+            } else {
+                html += "<table class=\"frus-table word-cloud-table\">\n"
+                html += "  <caption class=\"table-caption\">\(escaped(table.caption))</caption>\n"
+                html += "  <thead><tr>"
+                for (index, column) in table.columns.enumerated() {
+                    html += "<th scope=\"col\"\(Self.numberClass(index, in: table))>\(escaped(column))</th>"
+                }
+                html += "</tr></thead>\n  <tbody>\n"
+                for row in table.rows {
+                    html += "    <tr>"
+                    for (index, cell) in row.enumerated() {
+                        html += "<td\(Self.numberClass(index, in: table))>\(escaped(cell))</td>"
+                    }
+                    html += "</tr>\n"
+                }
+                html += "  </tbody>\n</table>\n"
+            }
+            for note in table.notes {
+                html += "<p class=\"word-cloud-note\">\(escaped(note))</p>\n"
+            }
+        }
+        return html + "\n"
+    }
+
+    /// ` class="num"` for a cell of a column that holds numbers, which the stylesheet aligns to the right.
+    private static func numberClass(_ column: Int, in table: CollectionWordCloud.Table) -> String {
+        table.numericColumns.contains(column) ? " class=\"num\"" : ""
+    }
+
+    /// The word cloud's tables' styles (L55), appended ONLY when the page prints a cloud's tables, so a page without
+    /// keeps its stylesheet's bytes. The tables take the reader's own (`.frus-table`, its cells' borders and its
+    /// caption's italics); these add the header cells' borders, the numbers to the right, and the sentences' size.
+    /// They set no colour of text, so the export's contrast list (`CollectionExportContrastTests`) gains nothing.
+    static let wordCloudCSS = """
+    /* ── The word cloud's terms (L55) ─────────────────────────────────────────── */
+    table.word-cloud-table { width: auto; min-width: 50%; }
+    table.word-cloud-table th {
+      border: 1px solid var(--color-table-border);
+      padding: 0.4em 0.65em;
+      text-align: left;
+      vertical-align: bottom;
+    }
+    table.word-cloud-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+    p.word-cloud-caption { font-style: italic; margin: 1em 0 0.35em; }
+    p.word-cloud-note { font-size: 0.9em; margin: 0.35em 0; }
+    """
 }

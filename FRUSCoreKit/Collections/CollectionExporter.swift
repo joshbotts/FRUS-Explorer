@@ -2685,14 +2685,18 @@ public enum ExportFileName {
 
 // MARK: - CollectionWordCloud
 
-/// A collection's word-cloud overview as an export embeds it: a PNG and its size in pixels
-/// (#960, #1585). The HTML export embeds the PNG as a `data:` URL; the Word export stores it as
-/// `word/media/wordcloud.png` and sizes its drawing by the pixels.
+/// A collection's word-cloud overview as an export embeds it: a PNG and its size in pixels (#960, #1585), and since
+/// L55 the terms the image places, how they were counted and the same count's distinctive terms, which the web page and
+/// Word print as tables under the image and the PDF as lines (the Collections design's A12; ``tables(locale:)``). The
+/// HTML export embeds the PNG as a `data:` URL; the Word export stores it as `word/media/wordcloud.png` and sizes its
+/// drawing by the pixels.
 ///
 /// Version history:
 ///   1.0 — 2026-10-25 (FRUS Explorer Light, S18a): the image the HTML and Word exporters took from
 ///          the app's `WordCloudExporter.collectionCloudImage`, handed to them as data now that they
 ///          are FRUSCoreKit's
+///   1.1 — L55: ``terms``, ``counting`` and ``distinctive``, which a host fills from the count it drew the image from,
+///          each none by default; a cloud with no terms prints the image alone, with 1.0's description
 public struct CollectionWordCloud: Sendable {
     /// The image, as PNG.
     public let png: Data
@@ -2700,12 +2704,26 @@ public struct CollectionWordCloud: Sendable {
     public let pixelWidth: Int
     /// Its height in pixels.
     public let pixelHeight: Int
+    /// The terms the image places, in its order: the most frequent first, ties alphabetical (L55). They are the cloud's
+    /// own list, the words a reader can find on it: at most the layout's 140, fewer where a term did not fit, and not
+    /// every term the count kept (``Counting/termCount``). None, the default, prints no table.
+    public let terms: [Term]
+    /// How the terms were counted, which the lines under their table say (the third review's J22); `nil` says nothing.
+    public let counting: Counting?
+    /// The same count's distinctive terms, by the measure the Word Cloud calls *Distinctive*, or why there are none
+    /// (L55); `nil`, the default, prints no second table.
+    public let distinctive: Distinctive?
 
-    /// Creates a word-cloud image.
-    public init(png: Data, pixelWidth: Int, pixelHeight: Int) {
+    /// Creates a word-cloud image, with the terms it places, how they were counted and the same count's distinctive
+    /// terms, where a host has them.
+    public init(png: Data, pixelWidth: Int, pixelHeight: Int, terms: [Term] = [], counting: Counting? = nil,
+                distinctive: Distinctive? = nil) {
         self.png = png
         self.pixelWidth = pixelWidth
         self.pixelHeight = pixelHeight
+        self.terms = terms
+        self.counting = counting
+        self.distinctive = distinctive
     }
 }
 
@@ -2731,5 +2749,358 @@ public enum ExportError: Error, LocalizedError {
             return String(localized: "export.error.write",
                           defaultValue: "Could not write export file: \(e.localizedDescription)")
         }
+    }
+}
+
+// MARK: - CollectionWordCloud: its terms, and the tables they print as (L55)
+
+/// The terms a collection's word cloud places, how they were counted and the same count's distinctive terms, and the
+/// tables an export prints them as (the Collections design's A12, the plan of record's L55).
+///
+/// The tables are worded here, once, and the three formats draw them: the web page and Word as tables whose first row
+/// is a header for each column, under the image; the PDF as lines, a row's cells between bars, as it draws a volume's
+/// tables (`PDFCollectionExporter`, in the app). So the three print the same rows in the same order, with the same
+/// sentences under them.
+///
+/// **Which terms** (the third review's J22): the ones the image places, the cloud's own list, at most 140. Every term
+/// the count kept would be thousands of rows for a few documents. **What was counted** (J22): every document's whole
+/// text with its notes, whatever the export prints of it, in the word forms and without the words the device that drew
+/// the cloud leaves out; the first table's lines say so. **Distinctive** is the Word Cloud's keyness against the
+/// corpus reference, with the caveats it carries on screen (`WordCloudView.keynessCaveat`, in the app): what was
+/// ranked, that a word rarer across the corpus than the reference's cutoff is unpriced, and that printed forms were
+/// compared, where they were.
+///
+/// Version history:
+///   1.0 — L55: initial implementation
+extension CollectionWordCloud {
+
+    /// A term the image places, and how many times the count found it (L55).
+    public struct Term: Sendable, Equatable {
+        /// The term, in the form the count kept it in.
+        public let term: String
+        /// How many times the count found it.
+        public let count: Int
+
+        /// Creates a term and its count.
+        public init(term: String, count: Int) {
+            self.term = term
+            self.count = count
+        }
+    }
+
+    /// What the count read, and how (the third review's J22): every document's whole text with its notes, whatever the
+    /// export prints of it, in the word forms and without the words the device that drew the cloud leaves out.
+    public struct Counting: Sendable, Equatable {
+        /// How many documents' text was counted: every document of the collection, at whatever depth it prints.
+        public let documentCount: Int
+        /// How many distinct terms the count kept, of which the image places the most frequent.
+        public let termCount: Int
+        /// Whether each word was counted in its dictionary form. `false` counts it as printed, as a launch with no
+        /// lemmatiser does (#1608).
+        public let dictionaryForms: Bool
+
+        /// Creates what a count read.
+        public init(documentCount: Int, termCount: Int, dictionaryForms: Bool) {
+            self.documentCount = documentCount
+            self.termCount = termCount
+            self.dictionaryForms = dictionaryForms
+        }
+    }
+
+    /// The same count's distinctive terms as the export prints them (L55): a keyness reading's first rows with the
+    /// facts its caveats say, or why there is no reading. A host builds it from its own reading with
+    /// `init(_:limit:)` (`KeynessCloud.swift`), so it prints what the Word Cloud's *Distinctive* would rank.
+    public enum Distinctive: Sendable, Equatable {
+        /// The reading's first rows, and the facts its caveats say.
+        case ranked(Ranking)
+        /// Why there is no reading.
+        case unavailable(Unavailable)
+
+        /// A keyness reading, as the export prints it.
+        public struct Ranking: Sendable, Equatable {
+            /// The most distinctive terms first: at most the export's limit (``CollectionWordCloud/maximumDistinctiveRows``).
+            public let rows: [Row]
+            /// How many terms the collection uses more often than the corpus does, of which `rows` are the first.
+            public let overRepresentedCount: Int
+            /// The fewest times a word had to occur in the collection to be ranked.
+            public let minimumCount: Int
+            /// Whether only the collection's most frequent words were ranked, its first `candidateCount`, so that a word
+            /// rare here but unique to it could not be reached.
+            public let rankedAmongTopFrequent: Bool
+            /// How many words were ranked.
+            public let candidateCount: Int
+            /// The fewest times a word occurs across the corpus for the reference to price it: one rarer is unpriced,
+            /// and scores as if it were new.
+            public let referenceCutoffCount: Int
+            /// Whether the count and the reference were both counted as printed (#1608).
+            public let comparedAsPrinted: Bool
+
+            /// Creates a reading as the export prints it.
+            public init(rows: [Row], overRepresentedCount: Int, minimumCount: Int, rankedAmongTopFrequent: Bool,
+                        candidateCount: Int, referenceCutoffCount: Int, comparedAsPrinted: Bool) {
+                self.rows = rows
+                self.overRepresentedCount = overRepresentedCount
+                self.minimumCount = minimumCount
+                self.rankedAmongTopFrequent = rankedAmongTopFrequent
+                self.candidateCount = candidateCount
+                self.referenceCutoffCount = referenceCutoffCount
+                self.comparedAsPrinted = comparedAsPrinted
+            }
+        }
+
+        /// One distinctive term and its measures.
+        public struct Row: Sendable, Equatable {
+            /// The term.
+            public let term: String
+            /// Its keyness: the log-likelihood G², by which the rows are ranked.
+            public let keyness: Double
+            /// How many times as often, word for word, the collection uses it as the corpus does.
+            public let fold: Double
+            /// How many times the collection uses it.
+            public let count: Int
+            /// How many times the corpus uses it, or `nil` where the reference does not price it.
+            public let corpusCount: Int?
+
+            /// Creates a row.
+            public init(term: String, keyness: Double, fold: Double, count: Int, corpusCount: Int?) {
+                self.term = term
+                self.keyness = keyness
+                self.fold = fold
+                self.count = count
+                self.corpusCount = corpusCount
+            }
+        }
+
+        /// Why there is no reading.
+        public enum Unavailable: Sendable, Equatable {
+            /// No word occurs `minimum` times or more in the collection, the fewest a word needs to be ranked.
+            case noTermsAboveFloor(minimum: Int)
+            /// No word is used more often in the collection than across the corpus.
+            case nothingOverRepresented
+            /// The Word Cloud's settings on the device that drew the cloud count words differently from the reference.
+            case settingsDiffer
+            /// The corpus reference could not be read, or does not count these words.
+            case noReference
+        }
+    }
+
+    /// A table the export prints under the image (L55): its caption, a header for each column, its rows and the
+    /// sentences under it. One with no columns is its caption and its sentences alone, which say why it has no rows.
+    public struct Table: Sendable, Equatable {
+        /// What the table lists, printed above it.
+        public let caption: String
+        /// Each column's header, in order. None for a table that says why it has no rows.
+        public let columns: [String]
+        /// The columns that hold numbers, which the web page and Word align to the right.
+        public let numericColumns: Set<Int>
+        /// The rows, a cell for each column.
+        public let rows: [[String]]
+        /// The sentences printed under the table.
+        public let notes: [String]
+
+        /// Creates a table.
+        public init(caption: String, columns: [String], numericColumns: Set<Int>, rows: [[String]], notes: [String]) {
+            self.caption = caption
+            self.columns = columns
+            self.numericColumns = numericColumns
+            self.rows = rows
+            self.notes = notes
+        }
+    }
+
+    /// The most rows the distinctive table prints: as many as the image places at most (L55).
+    public static let maximumDistinctiveRows = 140
+
+    /// What every collection's image was described as before L55, which a cloud with no terms keeps.
+    public static let descriptionWithoutTerms = "Word cloud of the most frequent terms in this collection"
+
+    /// The image's description, its alternative text in the web page and in Word (L55): the terms it is led by, and
+    /// that the table after it lists every term it shows; for a cloud with no terms, the sentence every collection had.
+    ///
+    /// - Parameter locale: The locale the terms are listed in: the export's (`CollectionExportDate.locale`).
+    /// - Returns: The description.
+    public func imageDescription(locale: Locale = .autoupdatingCurrent) -> String {
+        let leading = terms.prefix(3).map(\.term)
+        guard !leading.isEmpty else { return Self.descriptionWithoutTerms }
+        return String(format: String(
+            localized: "collection.wordCloud.image.description %@",
+            defaultValue: "Word cloud of this collection’s most frequent terms, led by %@. The table after it lists every term it shows, with its count."),
+            leading.formatted(.list(type: .and).locale(locale)))
+    }
+
+    /// The tables the export prints under the image, in order (L55): the terms the image places with their counts, and
+    /// what was counted; then, where the host ranked the count, its distinctive terms with the caveats the Word Cloud's
+    /// *Distinctive* carries on screen, or a caption and the sentence that says why there are none. None for a cloud
+    /// with no terms, which prints the image alone, as every export did before L55.
+    ///
+    /// - Parameter locale: The locale the numbers are written in: the export's (`CollectionExportDate.locale`).
+    /// - Returns: The tables, in the order they print.
+    public func tables(locale: Locale = .autoupdatingCurrent) -> [Table] {
+        guard !terms.isEmpty else { return [] }
+        var tables = [termsTable(locale: locale)]
+        if let distinctive { tables.append(Self.distinctiveTable(distinctive, locale: locale)) }
+        return tables
+    }
+
+    // MARK: The terms the image places
+
+    /// The terms the image places, with their counts and the lines that say what was counted.
+    private func termsTable(locale: Locale) -> Table {
+        var notes: [String] = []
+        if let counting {
+            let documents = CountCopy.phrase(
+                counting.documentCount,
+                one: String(localized: "collection.wordCloud.table.documents.one",
+                            defaultValue: "this collection’s one document"),
+                many: String(localized: "collection.wordCloud.table.documents.many %@",
+                             defaultValue: "this collection’s %@ documents"),
+                locale: locale)
+            notes.append(String(format: counting.dictionaryForms
+                ? String(localized: "collection.wordCloud.table.counted %@",
+                         defaultValue: "Counted in the full text of %@, notes included, whatever this export prints: each word in its dictionary form, leaving out common words and those hidden in the Word Cloud’s settings on the device that made the export.")
+                : String(localized: "collection.wordCloud.table.countedAsPrinted %@",
+                         defaultValue: "Counted in the full text of %@, notes included, whatever this export prints: each word as printed, which another device may count differently, leaving out common words and those hidden in the Word Cloud’s settings on the device that made the export."),
+                documents))
+            notes.append(terms.count >= counting.termCount
+                ? String(localized: "collection.wordCloud.table.shownAll",
+                         defaultValue: "The cloud shows every term counted.")
+                : String(format: String(localized: "collection.wordCloud.table.shown %@ %@",
+                                        defaultValue: "The cloud shows %1$@ of the %2$@ terms counted, the most frequent that fit it."),
+                         Self.number(terms.count, locale), Self.number(counting.termCount, locale)))
+        }
+        return Table(
+            caption: String(localized: "collection.wordCloud.table.caption", defaultValue: "Terms in the word cloud"),
+            columns: [Self.termColumn,
+                      String(localized: "collection.wordCloud.table.occurrences", defaultValue: "Occurrences")],
+            numericColumns: [1],
+            rows: terms.map { [$0.term, Self.number($0.count, locale)] },
+            notes: notes)
+    }
+
+    /// The header of a table's first column, the term.
+    private static var termColumn: String {
+        String(localized: "collection.wordCloud.table.term", defaultValue: "Term")
+    }
+
+    // MARK: The distinctive terms
+
+    /// The distinctive terms, with the caveats the measure carries on screen, or why there are none.
+    private static func distinctiveTable(_ distinctive: Distinctive, locale: Locale) -> Table {
+        let caption = String(localized: "collection.wordCloud.distinctive.caption", defaultValue: "Distinctive terms")
+        let ranking: Distinctive.Ranking
+        switch distinctive {
+        case .unavailable(let reason):
+            return Table(caption: caption, columns: [], numericColumns: [], rows: [],
+                         notes: [unavailableSentence(reason, locale: locale)])
+        case .ranked(let reading):
+            ranking = reading
+        }
+        let rows = ranking.rows.map { row -> [String] in
+            [row.term,
+             row.keyness.formatted(.number.precision(.fractionLength(1)).locale(locale)),
+             fold(row.fold, locale: locale),
+             number(row.count, locale),
+             row.corpusCount.map { number($0, locale) }
+                ?? String(format: String(localized: "collection.wordCloud.distinctive.unpriced %@",
+                                         defaultValue: "fewer than %@ (unpriced)"),
+                          number(ranking.referenceCutoffCount, locale))]
+        }
+        return Table(
+            caption: caption,
+            columns: [termColumn,
+                      String(localized: "collection.wordCloud.distinctive.keyness", defaultValue: "Keyness (G²)"),
+                      String(localized: "collection.wordCloud.distinctive.moreOften", defaultValue: "More often here"),
+                      String(localized: "collection.wordCloud.distinctive.here", defaultValue: "In this collection"),
+                      String(localized: "collection.wordCloud.distinctive.corpus", defaultValue: "In the corpus")],
+            numericColumns: [1, 2, 3, 4],
+            rows: rows,
+            notes: caveats(ranking, locale: locale))
+    }
+
+    /// What the reading can and cannot see, as the Word Cloud's *Distinctive* says it on screen
+    /// (`WordCloudView.keynessCaveat`, in the app), for a reader of the export: what was ranked, which words are
+    /// unpriced, that printed forms were compared where they were, and how many rows the table leaves out.
+    private static func caveats(_ ranking: Distinctive.Ranking, locale: Locale) -> [String] {
+        var notes: [String]
+        if ranking.rankedAmongTopFrequent {
+            let words = CountCopy.phrase(
+                ranking.candidateCount,
+                one: String(localized: "collection.wordCloud.distinctive.frequentWords.one",
+                            defaultValue: "most frequent word"),
+                many: String(localized: "collection.wordCloud.distinctive.frequentWords.many %@",
+                             defaultValue: "%@ most frequent words"),
+                locale: locale)
+            notes = [String(format: String(
+                localized: "collection.wordCloud.distinctive.rankedAmongFrequent %@",
+                defaultValue: "Ranked by keyness (log-likelihood) against the FRUS corpus reference that comes with FRUS Explorer, over this collection’s %@; a word is listed only where this collection uses it more often than the corpus does."),
+                words)]
+        } else {
+            notes = [String(format: String(
+                localized: "collection.wordCloud.distinctive.ranked %@",
+                defaultValue: "Ranked by keyness (log-likelihood) against the FRUS corpus reference that comes with FRUS Explorer, over every word that occurs at least %@ in this collection; a word is listed only where this collection uses it more often than the corpus does."),
+                times(ranking.minimumCount, locale: locale))]
+        }
+        if ranking.referenceCutoffCount > 1 {
+            notes.append(String(format: String(
+                localized: "collection.wordCloud.distinctive.unpricedNote %@",
+                defaultValue: "A word that occurs fewer than %@ times across the corpus is unpriced: the reference does not count it, so it scores as if it were new."),
+                number(ranking.referenceCutoffCount, locale)))
+        }
+        if ranking.comparedAsPrinted {
+            notes.append(String(localized: "collection.wordCloud.distinctive.comparedAsPrinted",
+                                defaultValue: "Counted and compared as printed on this device; another device may count and compare differently."))
+        }
+        if ranking.overRepresentedCount > ranking.rows.count {
+            notes.append(String(format: String(
+                localized: "collection.wordCloud.distinctive.listed %@ %@",
+                defaultValue: "The table lists the %1$@ most distinctive of the %2$@ words this collection uses more often than the corpus does."),
+                number(ranking.rows.count, locale), number(ranking.overRepresentedCount, locale)))
+        }
+        return notes
+    }
+
+    /// Why there are no distinctive terms, in a sentence printed under the table's caption.
+    private static func unavailableSentence(_ reason: Distinctive.Unavailable, locale: Locale) -> String {
+        switch reason {
+        case .noTermsAboveFloor(let minimum):
+            return String(format: String(
+                localized: "collection.wordCloud.distinctive.unavailable.floor %@",
+                defaultValue: "None is listed: no word occurs at least %@ in this collection, too few to rank."),
+                times(minimum, locale: locale))
+        case .nothingOverRepresented:
+            return String(localized: "collection.wordCloud.distinctive.unavailable.nothing",
+                          defaultValue: "None is listed: this collection uses no word more often than the FRUS corpus does.")
+        case .settingsDiffer:
+            return String(localized: "collection.wordCloud.distinctive.unavailable.settings",
+                          defaultValue: "None is listed: the Word Cloud’s settings on the device that made this export count words differently from the FRUS corpus reference, so the two cannot be compared.")
+        case .noReference:
+            return String(localized: "collection.wordCloud.distinctive.unavailable.reference",
+                          defaultValue: "None is listed: the device that made this export could not compare its count with the FRUS corpus reference.")
+        }
+    }
+
+    // MARK: Numbers
+
+    /// A count, grouped for `locale`.
+    private static func number(_ value: Int, _ locale: Locale) -> String {
+        value.formatted(.number.locale(locale))
+    }
+
+    /// "once" or "3 times", for a floor of occurrences.
+    private static func times(_ count: Int, locale: Locale) -> String {
+        CountCopy.phrase(count,
+                         one: String(localized: "collection.wordCloud.distinctive.times.one", defaultValue: "once"),
+                         many: String(localized: "collection.wordCloud.distinctive.times.many %@", defaultValue: "%@ times"),
+                         locale: locale)
+    }
+
+    /// A fold difference as the Word Cloud writes it, "38×" from 10 up and "6.4×" below; empty where it is not a
+    /// number a reader can use.
+    private static func fold(_ value: Double, locale: Locale) -> String {
+        guard value.isFinite, value > 0 else { return "" }
+        let digits = value >= 10
+            ? value.formatted(.number.precision(.fractionLength(0)).locale(locale))
+            : value.formatted(.number.precision(.fractionLength(1)).locale(locale))
+        return String(format: String(localized: "collection.wordCloud.distinctive.fold %@", defaultValue: "%@×"), digits)
     }
 }
