@@ -529,14 +529,14 @@ Share or export this document
 <!-- END SOURCE: researchRail.tile.share.help -->
 
 #### Share (iOS) — the menu's VoiceOver name
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2463–2463 | key: document.toolbar.share | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2479–2479 | key: document.toolbar.share | shared: iOS only -->
 
 Share
 
 <!-- END SOURCE: document.toolbar.share -->
 
 #### Share (iOS) — the menu's VoiceOver hint
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2464–2465 | key: document.toolbar.share.help | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu | lines: 2480–2481 | key: document.toolbar.share.help | shared: iOS only -->
 
 Send this document to your Zotero library, export a Zotero file, or share its citation
 
@@ -749,7 +749,7 @@ Summary %lld of %lld
 <!-- END SOURCE: summary.history.position.a11y %lld %lld -->
 
 #### Regenerate — spoken
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 2808–2809 | key: summary.block.regenerate.a11y | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | lines: 2824–2825 | key: summary.block.regenerate.a11y | shared: iOS only -->
 
 Regenerate this summary
 
@@ -3324,7 +3324,7 @@ Finish Sending sends the rest into the same Zotero collection, and nothing twice
 
 #### A document's Share menu — a send to finish (iPhone and iPad)
 <!-- In place of "Send to Zotero Library…" while this document has a stopped send to the connected account. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2409–2410 | key: document.share.finishZoteroLibrary | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2425–2426 | key: document.share.finishZoteroLibrary | shared: iOS only -->
 
 Finish Sending to Zotero Library…
 
@@ -3340,7 +3340,7 @@ Finish Sending to Zotero Library
 
 #### The stop's alert — its button
 <!-- The alert "Couldn’t Send to Zotero" after a document's send stopped part-way, beside OK. -->
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2477–2477 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentShareMenu.body | lines: 2493–2493 | key: document.share.zotero.finishButton | shared: iOS+macOS (the same key in DocumentView.swift for iPhone and iPad and SupportingViews.swift for the Mac — edit both) -->
 
 Finish Sending
 
@@ -4244,7 +4244,7 @@ The linked document is in “%@”, which isn’t downloaded yet. Download it to
 *The iPhone and iPad alert has a View Connections button beside Download Volume, which the last clause names.*
 
 #### Browse — You followed a link to page %lld of this volume, which isn’t downloaded.
-<!-- SOURCE: FRUSExplorer/TEI/FRUSURLSchemeHandler.swift | FollowedPageLink.notice | lines: 410–411 | key: browser.volume.followedPage %lld | shared: iOS and macOS (one text, under the not-downloaded heading of a volume's page in Browse on iPhone and iPad and in the Corpus Browser on the Mac) -->
+<!-- SOURCE: FRUSExplorer/TEI/FRUSURLSchemeHandler.swift | FollowedPageLink.notice | lines: 445–446 | key: browser.volume.followedPage %lld | shared: iOS and macOS (one text, under the not-downloaded heading of a volume's page in Browse on iPhone and iPad and in the Corpus Browser on the Mac) -->
 
 You followed a link to page %lld of this volume, which isn’t downloaded.
 
@@ -4252,8 +4252,26 @@ You followed a link to page %lld of this volume, which isn’t downloaded.
 
 *Shown when a link to a printed page of a volume that is not on the device opened the volume's page instead of a document (#1766): the app's map of the series does not list that page — mostly the first page of a compilation cited with "ff.", or one end of a range of pages running across several documents. Where the map lists the page, the link offers the download as a link to a document does, with the alert above. On iPhone and iPad the section this line sits in leads the volume's page on such a visit. `%lld` is the page number as the volume prints it.*
 
+#### Browse — You followed a link to page %@ of this volume. No document or section that the app can open…
+<!-- SOURCE: FRUSExplorer/TEI/FRUSURLSchemeHandler.swift | FollowedPageLink.notice | lines: 449–450 | key: browser.volume.followedPage.unopened %@ | shared: iOS and macOS (one text, above the contents of a downloaded volume's page in Browse on iPhone and iPad and in the Corpus Browser on the Mac) -->
+
+You followed a link to page %@ of this volume. No document or section that the app can open is printed on that page, so the volume’s contents are shown instead.
+
+<!-- END SOURCE: browser.volume.followedPage.unopened %@ -->
+
+*Shown when a link to a printed page of a volume that is on the device opened the volume's page, because nothing in the volume that the app can open is printed on that page (#2075, index version 77): a page the volume does not print, or a blank page between its parts. Until version 1.1's second index such a link did nothing. A page that a document or a section is printed on opens it instead. `%@` is the page as the link names it, in Roman numerals for a page of the front matter (`XIV`). The line must not say the volume is not downloaded: it is.*
+
+#### Browse — You followed a link to a page of this volume. No document or section that the app can open…
+<!-- SOURCE: FRUSExplorer/TEI/FRUSURLSchemeHandler.swift | FollowedPageLink.notice | lines: 453–454 | key: browser.volume.followedPage.unopened.noPage | shared: iOS and macOS (one text, where the one above shows) -->
+
+You followed a link to a page of this volume. No document or section that the app can open is printed on that page, so the volume’s contents are shown instead.
+
+<!-- END SOURCE: browser.volume.followedPage.unopened.noPage -->
+
+*The same line for a link that names its page by the page's own identifier rather than by a number, which only a plate does (a chart, a map, a photograph): shown when the volume prints no such page (#2075).*
+
 #### VoiceOver hint — Read mode also enables edge-tap navigation to the previous…
-<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.documentToolbar | lines: 1651–1652 | key: document.toolbar.panelMode.hint | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/DocumentView/DocumentView.swift | DocumentView.documentToolbar | lines: 1667–1668 | key: document.toolbar.panelMode.hint | shared: iOS only -->
 
 Read mode also enables edge-tap navigation to the previous and next document in this volume
 

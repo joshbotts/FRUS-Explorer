@@ -93,6 +93,10 @@ import Foundation
 ///          ``divisionsStartingOnPageSQL``, the query the indexer's read of `division_start_pages` and
 ///          the reader's both run, and, for a page of the front matter, ``romanPageRowsSQL`` and
 ///          ``romanPageDocument(rows:divisions:)``. No arabic answer changes.
+///   2.6 — 2026-11-29 (L72, #2075, index version 77): ``divisionsPrintingPageSQL`` and
+///          ``pageBreakHolderSQL``, the queries the indexer's and the reader's reads of
+///          `page_break_holders` both run, for a page a division prints past its first and a break
+///          named by its id. No answer from `page_ranges` changes.
 public enum PageSpanResolver {
 
     // MARK: - DocumentPages
@@ -494,6 +498,28 @@ public enum PageSpanResolver {
         SELECT division_id FROM division_start_pages
          WHERE volume_id = ? AND page_number_type = ? AND page_number_int = ?
          ORDER BY division_order
+        """
+
+    /// The query whose rows are the divisions of one volume that print a numbered page outside every
+    /// document and editorial note, the innermost division around each such break, in the order the
+    /// volume prints the breaks (#2075, index version 77): `page_break_holders`, by the page's type as
+    /// `page_ranges` types it and its number. Bind the volume as parameter 1, the type as 2 and the
+    /// number as 3. The indexer's read (`IndexingPipeline.divisions(printing:inVolume:)`) and the
+    /// reader's (`PageRangeStore.divisions(printing:inVolume:)`) run this one string.
+    public static let divisionsPrintingPageSQL = """
+        SELECT holder_id FROM page_break_holders
+         WHERE volume_id = ? AND page_number_type = ? AND page_number_int = ?
+         ORDER BY break_order
+        """
+
+    /// The query whose row is what holds one page break of a volume, by the break's `xml:id`
+    /// (#2075, index version 77): the first such break the volume prints. Bind the volume as
+    /// parameter 1 and the id as 2. The indexer's read (`IndexingPipeline.holder(ofPageBreak:inVolume:)`)
+    /// and the reader's (`PageRangeStore.holder(ofPageBreak:inVolume:)`) run this one string.
+    public static let pageBreakHolderSQL = """
+        SELECT holder_id FROM page_break_holders
+         WHERE volume_id = ? AND page_id = ?
+         ORDER BY break_order LIMIT 1
         """
 
     /// The query whose rows are one page of a volume's roman numbering as `page_ranges` holds it

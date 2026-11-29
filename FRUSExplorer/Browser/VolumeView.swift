@@ -97,6 +97,15 @@ struct VolumeView: View {
 
     var body: some View {
         List {
+            // #2075 (L72): a page link brought the reader here because nothing in this volume, which
+            // is on the device, opens its page; the line says so above the volume's contents.
+            if let followed = appState.followedPageLink, followed.volumeId == volume.volumeId,
+               followed.opensNothingInTheVolume {
+                Section {
+                    Label(followed.notice, systemImage: "info.circle")
+                        .font(.callout)
+                }
+            }
             if followedHere {
                 volumeStructureSection
             }
@@ -265,7 +274,8 @@ struct VolumeView: View {
                     .font(.headline)
                     // #1766: a page link brought the reader here, since no document on that page
                     // could be named without the volume.
-                    if let followed = appState.followedPageLink, followed.volumeId == volume.volumeId {
+                    if let followed = appState.followedPageLink, followed.volumeId == volume.volumeId,
+                       !followed.opensNothingInTheVolume {
                         Text(followed.notice)
                             .font(.callout)
                     }

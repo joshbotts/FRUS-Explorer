@@ -170,6 +170,11 @@ import SourceNoteKit
 ///          and an editorial note. And a term-list item that lists two spellings or more gives each
 ///          its own `GlossEntry` under its own id, with the definition printed after the last
 ///          (decision 189), where it gave one, under its last id with its first word
+///   2.18 — 2026-11-29 (L72, #2075, index version 77): `VolumeFullParseResult.pageBreakHolders`, what
+///          holds each page break the page index cannot name by its number: the innermost division
+///          with an `xml:id` around a break no document holds, and the document around a plate's
+///          break. A break whose `@n` is a misprint and the editors' bracketed reading is
+///          `PageNumber.misnumbered`; nothing the reader draws changes
 public actor FRUSDocumentParser {
 
     public init() {}
@@ -408,7 +413,8 @@ public actor FRUSDocumentParser {
             terms:         composite.termsDelegate.entries,
             volumeSources: composite.sourcesDelegate.entries,
             structureSections: composite.structureDelegate.topLevelSections,
-            divisionStartPages: composite.teiDelegate.divisionStartPages
+            divisionStartPages: composite.teiDelegate.divisionStartPages,
+            pageBreakHolders: composite.teiDelegate.pageBreakHolders
         )
     }
 
@@ -796,6 +802,12 @@ public struct VolumeFullParseResult: Sendable {
     /// (F7, index version 76). Stored as `division_start_pages`, so a volume's Contents line for
     /// its Preface (`#pg_III`) or its Index (`#pg_315`) can name what begins there.
     public var divisionStartPages: [DivisionStartPage] = []
+    /// The page breaks the page index cannot name by their number, each with what holds it, in the
+    /// order the volume prints them (#2075, index version 77): every break inside a division with an
+    /// `xml:id` and outside every document and editorial note whose page prints something, and a
+    /// break inside one of those whose `@n` names no page (a plate's). Stored as `page_break_holders`, so a link to
+    /// the Index's second page (`#pg_1875`) or to a chart (`#pg-seq-299-chart-1`) can open what holds it.
+    public var pageBreakHolders: [PageBreakHolder] = []
 }
 
 /// The page a division begins on, from the parse (F7, index version 76): the last `<pb>` before
@@ -804,6 +816,19 @@ public struct DivisionStartPage: Sendable, Equatable {
     /// The division's `xml:id`.
     public let divisionId: String
     /// The page it begins on.
+    public let page: PageNumber
+}
+
+/// A page break the page index cannot name by its number, and what holds it (#2075, index version
+/// 77): the innermost division with an `xml:id` around a break that no document or editorial note
+/// holds (an Index's second page, a list of sources past its first), or the document or editorial
+/// note around a break whose `@n` names no page (a plate, `[Chart 1]`).
+public struct PageBreakHolder: Sendable, Equatable {
+    /// The break's `xml:id`, or `""` for one with none.
+    public let pageId: String
+    /// The `xml:id` of the division, document or editorial note that holds it.
+    public let holderId: String
+    /// The page, as ``PageNumber/parse(_:xmlId:)`` reads the break's `@n`.
     public let page: PageNumber
 }
 
@@ -966,6 +991,13 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
     private(set) var divisionStartPages: [DivisionStartPage] = []
     /// Each entry of `divisionStartPages` with the order its division opened in.
     private var divisionStartPagesByOpen: [(openIndex: Int, start: DivisionStartPage)] = []
+    /// The page breaks the page index cannot name by their number, with what holds each, in the
+    /// order the volume prints them (#2075, index version 77): ``recordPageBreakHolder(page:pageId:)``.
+    private(set) var pageBreakHolders: [PageBreakHolder] = []
+    /// The index in `pageBreakHolders` of the break a division holds whose page has printed nothing
+    /// yet, or `nil` (#2075): a break the next break follows before any text, figure or table is a
+    /// blank page, and is dropped, so a link to it opens no division as though the page printed it.
+    private var holderAwaitingPrint: Int?
     var fatalError: Error?
     var foundTargetDocument = false
     /// Set when a parse for one section reached that section's close and found it one the index
@@ -1123,6 +1155,9 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
             let page = PageNumber.parse(attributeDict["n"] ?? "", xmlId: attributeDict["xml:id"])
             lastPageBreak = page
             for index in divsAwaitingText { stack[index].startPage = page }
+            recordPageBreakHolder(page: page, pageId: attributeDict["xml:id"] ?? "")
+        } else if holderAwaitingPrint != nil, ["figure", "graphic", "table"].contains(elementName) {
+            holderAwaitingPrint = nil
         }
         var frame = ParseFrame(elementName: elementName, attributes: attributeDict)
         if elementName == "div" {
@@ -1149,6 +1184,10 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
         // #1503: printed text fixes the page every open div not yet reached by any begins on.
         if !divsAwaitingText.isEmpty, string.contains(where: { !$0.isWhitespace }) {
             divsAwaitingText.removeAll()
+        }
+        // #2075: the page a division's break began has printed something.
+        if holderAwaitingPrint != nil, string.contains(where: { !$0.isWhitespace }) {
+            holderAwaitingPrint = nil
         }
     }
 
@@ -1517,6 +1556,53 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
         return node.children.contains(where: holdsImage)
     }
 
+    /// Records what holds a `<pb>` the page index cannot name by its number (#2075, index version
+    /// 77), as the break opens:
+    /// - **outside every document and editorial note**, the innermost open division with an
+    ///   `xml:id`: an Index's second page, a list of sources past its first. A break no such division
+    ///   holds, between the volume's parts, is not recorded: nothing opens it; nor is one whose page
+    ///   prints nothing before the next break (``dropBlankPageHolder()``);
+    /// - **inside one**, the document or editorial note, and only for a break whose `@n` names no
+    ///   page (`[Chart 1]`, `[Map 2]`): every other break of a document is a `page_ranges` row,
+    ///   which names it by its number.
+    private func recordPageBreakHolder(page: PageNumber, pageId: String) {
+        dropBlankPageHolder()
+        func id(of frame: ParseFrame) -> String? {
+            let id = frame.attributes["xml:id"] ?? frame.attributes["id"] ?? ""
+            return id.isEmpty ? nil : id
+        }
+        if let row = stack.last(where: {
+            $0.elementName == "div"
+                && ($0.attributes["type"] == "document" || $0.attributes["type"] == "editorialNote")
+        }) {
+            switch page {
+            case .unparseable, .prefixed:
+                if let holder = id(of: row) {
+                    pageBreakHolders.append(PageBreakHolder(pageId: pageId, holderId: holder, page: page))
+                }
+            case .arabic, .roman, .unnumbered, .otherPagination, .misnumbered:
+                break
+            }
+            return
+        }
+        guard let division = stack.last(where: { $0.elementName == "div" && id(of: $0) != nil }),
+              let holder = id(of: division) else { return }
+        pageBreakHolders.append(PageBreakHolder(pageId: pageId, holderId: holder, page: page))
+        holderAwaitingPrint = pageBreakHolders.count - 1
+    }
+
+    /// Drops the break a division holds whose page printed nothing before the next break or the end
+    /// of the volume (#2075): `frus1950v04`'s `pg_315`, between two documents of a chapter with
+    /// `pg_316` straight after it. A link to such a page opens the volume's page in Browse, which
+    /// says nothing is printed there, where the chapter would open at its top. Measured at corpus
+    /// `216cdb764`, 50 of the 382 links into a division's page L39 left opening nothing named a blank
+    /// page, each in a chapter or a compilation; all 332 in an Index, a list or a section, none.
+    private func dropBlankPageHolder() {
+        guard let blank = holderAwaitingPrint else { return }
+        pageBreakHolders.remove(at: blank)
+        holderAwaitingPrint = nil
+    }
+
     /// The page `frame`'s division begins on, for a division with an `xml:id` that is neither a
     /// document nor a legacy editorial note, whose rows carry their own start page (F7, index
     /// version 76); `nil` for those, for one with no id, and for one that begins on no page.
@@ -1538,6 +1624,8 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
     /// or a later one, is already the page the document begins on (`FRUSDocumentAST.startPage`), so
     /// the page has its answer. One followed by nothing the index holds goes nowhere.
     func finishParse() {
+        // #2075: a last division-held break that printed nothing is a blank page.
+        dropBlankPageHolder()
         // F7: the divisions' start pages in the order they open, where they were recorded as they
         // closed, a division after everything inside it.
         divisionStartPages = divisionStartPagesByOpen.sorted { $0.openIndex < $1.openIndex }.map(\.start)

@@ -871,9 +871,9 @@ public enum CollectionGeneratedBlocks {
     /// - **Each document's row names its own file number** under a class or the Foreign Policy File, since the group no
     ///   longer does.
     /// - **A central file whose class the index did not read** is a group of its own, as 1.0 made every file, named by its
-    ///   number, "Central Files, 811.20200(D)/2–546, RG 59" (d470 of Run 1): 7,149 of the 190,813 decimal notes of a full
-    ///   index at version 76, the Numerical File's case numbers among them. Reading their classes is the index's, not this
-    ///   block's.
+    ///   number, "Central Files, 5727/165, RG 59", a Numerical File case: 7,149 of the 190,813 decimal notes of a full
+    ///   index at version 76, and 6,326 at 77, which reads five forms of a decimal number 76 refused (#2079), d470's
+    ///   `811.20200(D)/2–546` of Run 1 among them. Reading their classes is the index's, not this block's.
     /// - **A scan** of what the document was printed from, where one is known, is its row's link, with the caveat Source
     ///   Explorer gives its route (``scan(of:filingYear:indexes:)``, J47).
     @MainActor
@@ -970,7 +970,7 @@ public enum CollectionGeneratedBlocks {
             /// The Central Foreign Policy File, from 1973.
             case foreignPolicyFile
             /// A central file of RG 59 whose class the index did not read, by its number, a group of its own as 1.0
-            /// made every file: `811.20200(D)/2–546`, a Numerical File case's `5727/165`.
+            /// made every file: a Numerical File case's `5727/165`, a personnel file's `123 G 31/65a`.
             case file(String)
         }
 
@@ -1042,8 +1042,8 @@ public enum CollectionGeneratedBlocks {
             }
         }
 
-        /// The group's label: "Central Files, 861.00", "Central Foreign Policy File", "Central Files,
-        /// 811.20200(D)/2–546", before the record group.
+        /// The group's label: "Central Files, 861.00", "Central Foreign Policy File", "Central Files, 5727/165",
+        /// before the record group.
         var name: String {
             switch kind {
             case .classed(let designation), .file(let designation):

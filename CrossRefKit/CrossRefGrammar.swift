@@ -35,6 +35,8 @@ import Foundation
 ///          output moves
 ///   1.3 — 2026-11-27 (L39): `romanPage` (the app's the same day), a page of the front matter, which
 ///          cites no document, as `.unresolved` cited none: neither generator's output moves
+///   1.4 — 2026-11-29 (L72, #2075): `pageAnchor` (the app's the same day), a page break named by its
+///          id, which cites no document, as `.unresolved` cited none: neither generator's output moves
 public enum RefDestination: Equatable, Sendable {
     /// A FRUS document.
     case document(volumeId: String?, documentId: String)
@@ -47,6 +49,10 @@ public enum RefDestination: Equatable, Sendable {
     /// A page of a volume's front matter, numbered in Roman numerals (`#pg_III`): the app's since
     /// L39, which opens the division that begins on it. `page` is the number the numeral names.
     case romanPage(volumeId: String?, page: Int)
+    /// A page break named by its `xml:id` and by no number (`#pg-seq-299-chart-1`, a chart of
+    /// `frus1943CairoTehran`): the app's since L72, which opens what holds the break. Any page anchor
+    /// that is neither arabic nor roman.
+    case pageAnchor(volumeId: String?, anchor: String)
     /// A whole volume, not a document in it (#1603): a target with no `#` that is a volume's id
     /// (`frus1961-63v05`), as the target gives it. It may name a volume outside the catalogue.
     case volume(volumeId: String)
@@ -56,8 +62,7 @@ public enum RefDestination: Equatable, Sendable {
     case indexEntry(volumeId: String?, anchor: String)
     /// A non-FRUS absolute URL, or a `mailto:` address — opens outside the reader.
     case external(URL)
-    /// Nothing navigable: same-document footnote/figure/table anchors, a page anchor that is
-    /// neither arabic nor roman (`pg_313a`), or an empty target.
+    /// Nothing navigable: same-document footnote/figure/table anchors, or an empty target.
     case unresolved
 
     /// The document this destination is a citation of, as the app's index stores it: a document,
@@ -73,7 +78,7 @@ public enum RefDestination: Equatable, Sendable {
         case .document(let volumeId, let documentId),
              .footnote(let volumeId, let documentId, _):
             return (volumeId, documentId)
-        case .page, .romanPage, .volume, .indexEntry, .external, .unresolved:
+        case .page, .romanPage, .pageAnchor, .volume, .indexEntry, .external, .unresolved:
             return nil
         }
     }
@@ -105,6 +110,9 @@ public enum RefDestination: Equatable, Sendable {
 ///   1.2 — 2026-11-08: an `inN` anchor is `.indexEntry`, as the app reads it the same day
 ///   1.3 — 2026-11-27 (L39): a roman-numeral page anchor (`pg_III`) is `.romanPage`, as the app
 ///          reads it the same day, where it was `.unresolved`
+///   1.4 — 2026-11-29 (L72, #2075): any other page anchor (`pg-seq-299-chart-1`, `pg_313a`) is
+///          `.pageAnchor`, a break named by its id, as the app reads it the same day, where it was
+///          `.unresolved`
 public enum CrossRefGrammar {
 
     // MARK: Navigation parity (mirrors resolveCrossRefTarget)
@@ -121,7 +129,7 @@ public enum CrossRefGrammar {
     /// - An `inN` anchor is an index's entry (`.indexEntry`).
     /// - `pg_313` / `pg313` / `page313` anchors resolve to a page number; a roman numeral
     ///   (`pg_XIII`, the front matter's numbering) is `.romanPage`, and any other page anchor
-    ///   (`pg_313a`) is `.unresolved`.
+    ///   (`pg-seq-299-chart-1`, `pg_313a`) is `.pageAnchor`, a break named by its id.
     /// - Bare `fn…`/`note…`/`fig…`/`tbl…` anchors point within the current document and are
     ///   `.unresolved`.
     /// - Absolute `http(s)` URLs and `mailto:` addresses are `.external`.
@@ -163,7 +171,8 @@ public enum CrossRefGrammar {
             if let page = romanPage(ofAnchor: lower) {
                 return .romanPage(volumeId: vol, page: page)
             }
-            return .unresolved
+            // The app's rule since L72: any other page anchor is a break named by its id.
+            return .pageAnchor(volumeId: vol, anchor: anchor)
         }
         if lower.hasPrefix("fn") || lower.hasPrefix("note")
             || lower.hasPrefix("fig") || lower.hasPrefix("tbl") {

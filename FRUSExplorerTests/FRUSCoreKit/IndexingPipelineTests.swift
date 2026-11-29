@@ -10987,6 +10987,9 @@ struct IndexVersion76Tests {
                 case .romanPage(let pageVolume, let page):
                     return await PageLink.destination(romanPage: page, volumeId: pageVolume ?? volume,
                                                       onDevice: onDevice, store: store)
+                case .pageAnchor(let pageVolume, let anchor):
+                    return await PageLink.destination(pageAnchor: anchor, volumeId: pageVolume ?? volume,
+                                                      onDevice: onDevice, store: store)
                 default:
                     Issue.record("\(target) is read as no page")
                     return nil
@@ -11007,9 +11010,10 @@ struct IndexVersion76Tests {
             #expect(try await pipeline.divisions(startingOn: .arabic(1), inVolume: volume) == ["comp1"])
             // A page the Preface is printed on, which begins nothing, opens the Preface.
             #expect(await tap("#pg_IV") == .document(volumeId: volume, documentId: "preface"))
-            // A blank page names nothing, and opens nothing, as a page past the last opens nothing.
-            #expect(await tap("#pg_XIV") == nil)
-            #expect(await tap("#pg_9") == nil)
+            // A blank page names nothing, and opens the volume's page in Browse, as a page past the last
+            // does (#2075, L72); until L72 each opened nothing.
+            #expect(await tap("#pg_XIV") == .unopenedPage(volumeId: volume, page: "XIV"))
+            #expect(await tap("#pg_9") == .unopenedPage(volumeId: volume, page: "9"))
             // Each division a line opens is one the reader opens by its id, as Browse opens the Preface.
             let url = dir.appendingPathComponent("volumes/\(volume).xml")
             for (id, head) in [("preface", "Preface"), ("message2", "Second message"), ("toc", "Contents"),
@@ -11141,12 +11145,15 @@ struct IndexVersion77Tests {
                   <p>Central files.</p><pb n="XVI" xml:id="pg_XVI"/><p>Lot files.</p></div>
                 """
             let documents = [
-                "<div type=\"document\" xml:id=\"d1\" n=\"1\"><head>1. Letter</head><p>Text.</p></div>",
+                "<div type=\"document\" xml:id=\"d1\" n=\"1\"><head>1. Letter</head><p>Text.</p><pb n=\"2\" xml:id=\"pg_2\"/><p>More.</p></div>",
                 "<pb n=\"254 [524]\" xml:id=\"pg_524\"/>",
                 """
                 <div type="document" xml:id="d2" n="2"><head>2. Telegram</head><p>Text.</p>
                   <pb n="[Chart 1]" xml:id="pg-seq-299-chart-1"/><p>The chart.</p></div>
                 """,
+                // `frus1950v04`'s blank page between two documents: 525 prints nothing before 526.
+                "<pb n=\"525\" xml:id=\"pg_525\"/><pb n=\"526\" xml:id=\"pg_526\"/>",
+                "<div type=\"document\" xml:id=\"d3\" n=\"3\"><head>3. Memorandum</head><p>Text.</p></div>",
             ]
             let back = """
                 <pb n="[1874]" xml:id="pg_1874"/>
@@ -11162,15 +11169,18 @@ struct IndexVersion77Tests {
             try await pipeline.indexVolume(volume)
             let store = try PageRangeStore(databaseURL: dir.appendingPathComponent("test.sqlite"))
 
-            /// Where a tap on `target` goes with the volume on the device, as both readers send it.
-            func tap(_ target: String) async -> PageLink? {
+            /// Where a tap on `target` goes, as both readers send it.
+            func tap(_ target: String, onDevice: Bool = true) async -> PageLink? {
                 switch FRUSURLScheme.resolveCrossRefTarget(target, volumeId: volume) {
                 case .page(let pageVolume, let page):
                     return await PageLink.destination(page: page, volumeId: pageVolume ?? volume, citing: nil,
-                                                      onDevice: true, store: store, map: { nil })
+                                                      onDevice: onDevice, store: store, map: { nil })
                 case .romanPage(let pageVolume, let page):
                     return await PageLink.destination(romanPage: page, volumeId: pageVolume ?? volume,
-                                                      onDevice: true, store: store)
+                                                      onDevice: onDevice, store: store)
+                case .pageAnchor(let pageVolume, let anchor):
+                    return await PageLink.destination(pageAnchor: anchor, volumeId: pageVolume ?? volume,
+                                                      onDevice: onDevice, store: store)
                 default:
                     return nil
                 }
@@ -11190,6 +11200,83 @@ struct IndexVersion77Tests {
                     "the grammar reads the chart's anchor as nothing")
             // A page the volume does not print opens the volume, not nothing.
             #expect(await tap("#pg_9999") != nil, "a page the volume does not print opened nothing")
+
+            // What each opens, by the new readings (L72):
+            // - the chart's break, by its id, opens the document it is printed in;
+            #expect(await tap("#pg-seq-299-chart-1") == .document(volumeId: volume, documentId: "d2"))
+            // - a page the volume does not print opens the volume's page in Browse, naming the page,
+            //   and so does an id no break carries;
+            #expect(await tap("#pg_9999") == .unopenedPage(volumeId: volume, page: "9999"))
+            #expect(await tap("#pg-seq-1-map-9") == .unopenedPage(volumeId: volume, page: nil))
+            // - with the volume not on the device, each opens the volume as before, a break named by its
+            //   id naming no page, since Browse names an arabic one.
+            #expect(await tap("#pg-seq-299-chart-1", onDevice: false) == .volume(volumeId: volume, page: nil))
+            #expect(await tap("#pg_9999", onDevice: false) == .volume(volumeId: volume, page: 9999))
+            // The page index still answers first: page 1 opens the letter, not the compilation it begins.
+            #expect(await tap("#pg_1") == .document(volumeId: volume, documentId: "d1"))
+            // A blank page between two documents opens the volume's page, not the compilation, since
+            // nothing is printed on it; the page after it opens the document that begins there.
+            #expect(await tap("#pg_525") == .unopenedPage(volumeId: volume, page: "525"))
+            #expect(try await pipeline.divisions(printing: .arabic(525), inVolume: volume).isEmpty)
+            #expect(try await pipeline.holder(ofPageBreak: "pg_525", inVolume: volume) == nil)
+            #expect(await tap("#pg_526") == .document(volumeId: volume, documentId: "d3"))
+
+            // The misprint is read as the page the bracket and the id name, and shows as printed.
+            #expect(PageNumber.parse("254 [524]", xmlId: "pg_524") == .misnumbered(printed: "254", page: 524))
+            #expect(PageNumber.parse("08 [508]", xmlId: "pg_508") == .misnumbered(printed: "08", page: 508))
+            #expect(PageNumber.parse("254 [524]", xmlId: "pg_254") == .unparseable("254 [524]"),
+                    "a bracket the id does not name is no page")
+            #expect(PageNumber.parse("[Chart 1]", xmlId: "pg-seq-299-chart-1") == .unparseable("[Chart 1]"))
+            let pageRows = try rawPageRows(dir.appendingPathComponent("test.sqlite"), volumeId: volume)
+            #expect(pageRows.contains("arabic 524"), "page_ranges holds \(pageRows)")
+            #expect(pageRows.filter { $0.hasPrefix("unparseable") } == ["unparseable 0"],
+                    "only the chart's break is unparseable: \(pageRows)")
+
+            // The reader's reads are the indexer's, one query each.
+            for page in [PageNumber.arabic(1875), .roman(16), .arabic(524), .arabic(1)] {
+                let indexed = try await pipeline.divisions(printing: page, inVolume: volume)
+                #expect(await store.divisions(printing: page, inVolume: volume) == indexed, "\(page)")
+            }
+            #expect(try await pipeline.divisions(printing: .arabic(1875), inVolume: volume) == ["index"])
+            #expect(try await pipeline.divisions(printing: .roman(16), inVolume: volume) == ["sources"])
+            #expect(try await pipeline.divisions(printing: .arabic(524), inVolume: volume) == ["comp1"],
+                    "a break between two documents is printed in the compilation that holds them")
+            #expect(try await pipeline.holder(ofPageBreak: "pg-seq-299-chart-1", inVolume: volume) == "d2")
+            #expect(await store.holder(ofPageBreak: "pg-seq-299-chart-1", inVolume: volume) == "d2")
+            #expect(try await pipeline.holder(ofPageBreak: "pg_1875", inVolume: volume) == "index")
+            // A break a document holds by its number is a page_ranges row, not recorded here, and one
+            // no division holds, before the compilation opens, is not recorded either: nothing opens it.
+            #expect(try await pipeline.holder(ofPageBreak: "pg_2", inVolume: volume) == nil)
+            #expect(try await pipeline.holder(ofPageBreak: "pg_1", inVolume: volume) == nil)
+
+            // Each division a link opens is one the reader opens by its id.
+            let url = dir.appendingPathComponent("volumes/\(volume).xml")
+            for (id, head) in [("index", "Index"), ("sources", "Sources")] {
+                let page = try #require(try await FRUSDocumentParser().parseDocument(documentId: id, volumeURL: url),
+                                        "\(id) opens nothing")
+                #expect(page.nodes.map(\.plainText).joined(separator: " ").contains(head), "\(id)")
+            }
         }
+    }
+
+    /// `page_ranges` rows for a volume as `"<type> <number>"`.
+    private func rawPageRows(_ dbURL: URL, volumeId: String) throws -> [String] {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(dbURL.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK, let db else {
+            throw IndexingError.databaseOpenFailed(message: dbURL.path)
+        }
+        defer { sqlite3_close_v2(db) }
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT page_number_type, page_number_int FROM page_ranges WHERE volume_id = ?",
+                                 -1, &stmt, nil) == SQLITE_OK else {
+            throw IndexingError.databaseOpenFailed(message: String(cString: sqlite3_errmsg(db)))
+        }
+        defer { sqlite3_finalize(stmt) }
+        sqlite3_bind_text(stmt, 1, volumeId, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
+        var rows: [String] = []
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            rows.append("\(String(cString: sqlite3_column_text(stmt, 0))) \(sqlite3_column_int(stmt, 1))")
+        }
+        return rows
     }
 }

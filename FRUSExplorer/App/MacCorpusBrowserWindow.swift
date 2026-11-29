@@ -1455,7 +1455,8 @@ private struct CorpusVolumeDetailView: View {
                 .font(.headline)
             // #1766: a page link brought the reader here, since no document on that page could be
             // named without the volume.
-            if let followed = appState.followedPageLink, followed.volumeId == volume.volumeId {
+            if let followed = appState.followedPageLink, followed.volumeId == volume.volumeId,
+               !followed.opensNothingInTheVolume {
                 Text(followed.notice)
                     .font(.callout)
                     .multilineTextAlignment(.center)
@@ -1692,6 +1693,17 @@ private struct CorpusVolumeDetailView: View {
             VStack(spacing: 0) {
             if !isVolumeIndexed || isInterrupted {
                 indexStatusBanner
+                Divider()
+            }
+            // #2075 (L72): a page link brought the reader here because nothing in this volume, which
+            // is on this Mac, opens its page; the line says so above the volume's contents.
+            if let followed = appState.followedPageLink, followed.volumeId == volume.volumeId,
+               followed.opensNothingInTheVolume {
+                Label(followed.notice, systemImage: "info.circle")
+                    .font(.callout)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
                 Divider()
             }
             List {

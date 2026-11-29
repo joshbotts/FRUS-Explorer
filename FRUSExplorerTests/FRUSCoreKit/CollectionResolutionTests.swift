@@ -3616,10 +3616,13 @@ struct ThreeBlocksGapTests {
                 "Document 175 (frus1945v05) 860C.01/4–1345",
                 "Document 176 (frus1945v05) 860C.01/4–1345",
             ], "\(rows)")
-            // d470's file, whose class the index did not read (811.20200(D) has a qualifier the class grammar refuses),
-            // stays a group of its own, named by its number, as 1.0 named every file.
-            #expect(rows.contains { $0.indent == 0 && $0.text.hasPrefix("Central Files, 811.20200(D)/2–546, RG 59") },
-                    "\(rows)")
+            // d470's file, whose class the index did not read until version 77 (#2079: 811.20200(D) has a qualifier
+            // the class grammar refused, where it read the spaced 811.20200 (D)), is under its class now, its row naming
+            // its file number, where L54 left it a group of its own, named by its number.
+            let telegram = try #require(rows.firstIndex { $0.indent == 0 && $0.text.hasPrefix("Central Files, 811.20200, RG 59") },
+                                        "no group of the class 811.20200: \(rows)")
+            #expect(rows[telegram + 1].text == "Document 470 (frus1946v06) 811.20200(D)/2–546", "\(rows)")
+            #expect(!rows.contains { $0.text.hasPrefix("Central Files, 811.20200(D)") }, "\(rows)")
         }
     }
 
@@ -3878,13 +3881,15 @@ struct ThreeBlocksTests {
             Self.central("d2", "POL 27 VIET S", class: "POL 27 VIET S", era: "subject_numeric"),
             Self.central("d3", "D750123–0456", class: nil, era: "cfpf"),
             Self.central("d4", "P750045–1234", class: nil, era: "cfpf"),
-            Self.central("d5", "811.20200(D)/2–546", class: nil),
+            // A Numerical File case number, which keeps no class (#2079; until index version 77 the example here was
+            // d470's 811.20200(D)/2–546, whose class 77 reads).
+            Self.central("d5", "5727/165", class: nil),
         ]
         source.dates = ["v1/d1": Self.day("1963-11-02"), "v1/d2": Self.day("1965-03-08")]
         let block = await CollectionGeneratedBlocks.resolve(
             type: .archivalSources, documents: (1...5).map { ("v1", "d\($0)") }, dataSource: source)
         #expect(block.rows.map(\.text) == [
-            "Central Files, 811.20200(D)/2–546, RG 59", "Document 5",
+            "Central Files, 5727/165, RG 59", "Document 5",
             "Central Files, POL 27 VIET S, RG 59", "Document 1", "Document 2",
             "Central Foreign Policy File, RG 59", "Document 3", "Document 4",
         ], "\(block.rows.map(\.text))")

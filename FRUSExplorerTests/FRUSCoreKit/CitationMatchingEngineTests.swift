@@ -2174,11 +2174,13 @@ struct CitationLookupIndexedTests {
             }
             #expect(checked == tieBreakExpectations.count)
             // A page the map does not list opens the volume, naming the page; with the volume on the
-            // device, a page that names no document opens nothing, as before #1766.
+            // device, a page that names no document opens the volume's page in Browse, naming it (#2075,
+            // L72), where from #1766 until L72 it opened nothing.
             #expect(await PageLink.destination(page: 800, volumeId: "frus1888p1", citing: nil, onDevice: false,
                                                store: nil, map: { map }) == .volume(volumeId: "frus1888p1", page: 800))
             #expect(await PageLink.destination(page: 5, volumeId: "frus1888p1", citing: nil, onDevice: true,
-                                               store: index.pages, map: { map }) == nil)
+                                               store: index.pages, map: { map })
+                    == .unopenedPage(volumeId: "frus1888p1", page: "5"))
             // On the device with no page index to answer — a volume downloaded and not yet indexed
             // reads the same — the map answers as for a volume not on the device.
             #expect(await PageLink.destination(page: 683, volumeId: "frus1888p1", citing: nil, onDevice: true,

@@ -429,8 +429,14 @@ public enum ArchiveVisitDerivation {
 /// which moves the keys of 688 notes the citation scan reads no class from, in 39 volumes (files
 /// with no subject number, and classifications run on; measured over a full v69 index, 2026-10-20,
 /// where no other key moved); a later index version that stores a class for more notes moves their
-/// keys the same way. What the rule cannot follow is a class whose own spelling changes: no note's
-/// text names the old class, and only the dash rule joins two classes.
+/// keys the same way. Index version 77 is one (#2079): 824 source notes the Department words keyed
+/// `r|` on their text now key `class|` (a qualifier glued to the class, a colon after it, a bare
+/// *File* or a doubled *No.*, a class spaced after its dot), 747 of them a class other notes stored
+/// already, and a row on such a note's text follows it there; one key goes the other way, `frus1908`
+/// d724's `class|352`, a Numerical File case number the scan had read as a class, which no other note
+/// stores, so its row, if a plan holds one, is an orphan. What the rule cannot follow is a class
+/// whose own spelling changes: no note's text names the old class, and only the dash rule joins two
+/// classes.
 ///
 /// **Several rows can answer for one target** since decision 62: a target that had a row of its
 /// own and a note whose row now follows it there, two notes of one file that each had a row, or a

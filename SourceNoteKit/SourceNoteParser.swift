@@ -602,6 +602,12 @@ public struct ArchiveCitation: Sendable {
 ///   1.22 — 2026-11-26 (decision 191, index version 76): `cfpfFilmNumber(in:)`, the film-number
 ///          reader the CFPF case always used, public and static, for the footnote grammar's
 ///          Central Foreign Policy File anchor; unchanged
+///   1.23 — 2026-11-29 (L72, #2079, index version 77): `decimalClassLocation(inCitation:)` reads
+///          five forms of a decimal number it refused: the class scan strips every label the parser
+///          reads before a number (`strippingFileNumberLabel(_:)`: a bare `File`, a doubled `No.`),
+///          and `respellingDecimalNumber(_:)` reads a colon after the class, a class spaced after its
+///          dot and a qualifier glued to it as the spellings beside them; the Numerical File's case
+///          numbers keep no class
 public struct SourceNoteParser {
 
     public init() {}
@@ -1317,7 +1323,7 @@ public struct SourceNoteParser {
         // `501. BC Indonesia/1–2045` is cut to the citation sentence `"501. "` and the class
         // is gone before any rule here runs. Collapsing first is why this is not simply a
         // segment-level fix — 891 documents.
-        let citation = citationSentence(of: collapsingClassPunctuation(text))
+        let citation = citationSentence(of: collapsingClassPunctuation(writingLeadingFileLabel(text)))
         for segment in citation.components(separatedBy: ",") {
             // A slash between a lead and its number is a space (index version 70): `POL /27 ARAB–ISR`.
             var candidate = joiningLeadSlash(segment)
@@ -1333,7 +1339,7 @@ public struct SourceNoteParser {
             // of a filing sequence. The dot requirement used to carry this distinction on its
             // own; now that dotless classes are admitted, the label has to.
             let wasLabelled = stripped != candidate
-            candidate = collapsingClassPunctuation(stripped)
+            candidate = respellingDecimalNumber(collapsingClassPunctuation(stripped))
             if let key = decimalClassKey(candidate, readingNamedElements: true) { return key }
             if let tail = candidate.range(of: ". "),
                let key = decimalClassKey(String(candidate[..<tail.lowerBound]),
@@ -1384,13 +1390,78 @@ public struct SourceNoteParser {
     /// and the segment still carries the label. Matching is anchored and tolerant of the
     /// missing period and of case (`File No`, `file no.`), and returns the input unchanged
     /// when the label is absent.
+    ///
+    /// **Every label the parser reads before a number** (index version 77, #2079), with the
+    /// parser's own pattern (`tryFileNo`): a bare `File` (`File 838.77/109.`), the doubled `No.`
+    /// of `frus1918Supp02` (`File No. No. 763.72112/9430`), and `Filed No.`, `File. No.`,
+    /// `File No,`, `FileNo.`, `File Not` and `File Nos.`. Until 77 the parser stored such a note's
+    /// file number and this left its label on the class, so the note stored none. A label with no
+    /// number after it is read as before.
     static func strippingFileNumberLabel(_ candidate: String) -> String {
         let trimmed = candidate.trimmingCharacters(in: .whitespaces)
+        let range = NSRange(trimmed.startIndex..., in: trimmed)
+        if let match = fileNumberLabelRegex?.firstMatch(in: trimmed, range: range),
+           let label = Range(match.range, in: trimmed) {
+            return String(trimmed[label.upperBound...]).trimmingCharacters(in: .whitespaces)
+        }
         let lowered = trimmed.lowercased()
         for label in ["file no.", "file no", "file number"] where lowered.hasPrefix(label) {
             return String(trimmed.dropFirst(label.count)).trimmingCharacters(in: .whitespaces)
         }
         return candidate
+    }
+
+    /// `text` with the file-number label it opens with, in any spelling `tryFileNo` reads, written
+    /// `File No.` (index version 77, #2079), or `text` as it is when it opens with none.
+    ///
+    /// Written before the sentence split, which ends a sentence at a stop, a space and a capital:
+    /// `File No. No. 763.72112/9430` was two sentences, the first the label alone, so the scan read
+    /// no class from the 146 notes of `frus1918Supp02` that print the doubled label, and `File. No.`
+    /// splits the same way. The label then strips from its segment as `File No.` always has, which
+    /// is what keeps a Numerical File case number (`File No. 4002/110`) from being read as a class.
+    static func writingLeadingFileLabel(_ text: String) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        let range = NSRange(trimmed.startIndex..., in: trimmed)
+        guard let match = fileNumberLabelRegex?.firstMatch(in: trimmed, range: range),
+              let label = Range(match.range, in: trimmed) else { return text }
+        return "File No. " + String(trimmed[label.upperBound...])
+    }
+
+    /// The labels `tryFileNo` reads before a file number, as it reads them: `File No.` and its
+    /// variants, the `No.` doubled at most once, then a digit; or a bare `File` and a digit.
+    private static let fileNumberLabelRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^File[d]?\s*[.,]?\s*(?:Nos?[.,t]?\s*[.,]?\s*){1,2}(?=\d)|^File\s+(?=\d)"#,
+        options: .caseInsensitive)
+
+    /// `candidate`, a decimal number cut at its item, in the spelling the class gates read
+    /// (index version 77, #2079). Three spellings the corpus prints stored no class until 77,
+    /// and each now reads as the spelling beside it does:
+    ///
+    /// - **A colon after the class**, where the number has no item (`711.91: Telegram`, `103.9164:
+    ///   Telegram`): the class is what stands before the colon, as before the item's slash
+    ///   (`711.91/1: Telegram`). Only a dotted class is cut, so a dotless number (`123: Telegram`)
+    ///   is not made a class by it.
+    /// - **A class spaced after its dot** (`795B. 5/4–651`, `File No. 511. 4A1/918.`): the space
+    ///   means nothing, as `collapsingClassPunctuation(_:)` reads it before capitals (`501. BC`).
+    ///   Only a digit after the space joins: a capital there can open a sentence.
+    /// - **A qualifier glued to the class** (`811.20200(D)/2–546`, `frus1946v06` d470; `300.115(39)
+    ///   City of Flint/60`): the class is read as the spaced qualifier always was (`811.20200 (D)` is
+    ///   `811.20200`, `710.Consultation (2)` is `710.Consultation`), the qualifier left out, so the
+    ///   two spellings of one file share its key.
+    ///
+    /// A candidate that does not open with a digit is returned as it is.
+    static func respellingDecimalNumber(_ candidate: String) -> String {
+        var s = candidate.trimmingCharacters(in: .whitespaces)
+        guard s.first?.isNumber == true else { return candidate }
+        if let colon = s.firstIndex(of: ":") {
+            let head = s[..<colon].trimmingCharacters(in: .whitespaces)
+            if head.contains(".") { s = head }
+        }
+        s = s.replacingOccurrences(of: #"^(\d{2,3}[A-Za-z]{0,2})\.\s+(?=\d)"#, with: "$1.",
+                                   options: .regularExpression)
+        s = s.replacingOccurrences(of: #"^(\d{2,3}[A-Za-z]{0,2}(?:\.[0-9A-Za-z]+)+)\("#, with: "$1 (",
+                                   options: .regularExpression)
+        return s
     }
 
     /// The class when a candidate **begins** with one and continues into prose.
