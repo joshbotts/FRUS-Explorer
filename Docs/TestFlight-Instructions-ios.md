@@ -1,34 +1,33 @@
 # Testing FRUS Explorer 1.1 (iOS)
 
-**Second early build.** 1.1 (1863) completes the Collections overhaul; the Office of the Historian's next volume comes in a later build.
+**Second early build of 1.1,** the update to 1.0 (1861). The Office of the Historian's next volume comes in a later build.
 
-**A library indexed by 1862 re-indexes once more at the first launch,** about 15 minutes for the whole series; one from 1.0 (1861), once.
+**First launch re-indexes your library once,** from 1.0 or from 1.1 (1862): about 15 minutes for the whole series. You can keep reading while it runs.
 
-## New since 1.1 (1862)
+## New since 1.0 (1861)
 
 - **Collection settings in two steps,** *Documents* and *Apparatus*, and a section's own in **Section Defaults…**. Each setting says what it follows.
-- **A collection's own facts:** a citation style, the line that opens each document, your wording for its labels, *See also* for all of it, and a document's date line. Chicago and Turabian give the *Chicago Manual of Style*'s note, in Copy Citation too, and a short form for a document named again: *FRUS*, 1946, vol. VI, doc. 475.
-- **Selected passages,** a fourth *Body depth*: only the passages you check print, with the heading and source note as at *Full document*, and the editors' own marks of omission stay beside *Left out of this collection.*
-- **The page:** Letter or A4, each document on a new page or run on, and page numbers in Word.
-- **New blocks:** Note on the Text, Documents Cited, Not Included, Abbreviations & Terms and Archival Files Cited; Sources & Archives by file class, the Bibliography by volume, the Chronology by administration, and the word cloud's terms as a table. A line under each says what its volumes can give.
+- **A collection's own facts:** a citation style, the line that opens each document, your words for its labels, *See also* for all of it, and a document's date line. Chicago and Turabian give the *Chicago Manual of Style*'s note, and a short form for a document named again.
 - **Templates:** **Save as Template…** keeps step 1's settings under a name; a document's **Same Settings for Others…** gives its choices to others.
-- **Headnotes** name their writer. In a web page, a cross-reference leads to the cited document, in the collection or on history.state.gov. PDFs are tagged for VoiceOver.
+- **Selected passages,** a fourth *Body depth*: only the passages you check print, and the editors' marks of omission stay beside *Left out of this collection.*
+- **Exports:** a web page, a PDF and Word print the same parts in the same order, on Letter or A4, each document on a new page or run on, with page numbers in Word. **Export…** opens from a collection's menu, on the format it last used. PDFs are tagged for VoiceOver, and a web page's cross-references lead to the cited document, in the collection or on history.state.gov.
+- **New blocks:** Note on the Text, Documents Cited, Not Included, Abbreviations & Terms and Archival Files Cited; Sources & Archives by file class, the Bibliography by volume, the Chronology by administration, and the word cloud's terms as a table. A line under each says what its volumes can give. Headnotes name their writer.
 - **iPad:** in landscape, a document's settings open in a column beside the preview, and **Show Parts** names each part of a document; tap one to reach its setting.
-- **Working corpora:** **Combine…**, **Documents in Common…** and **Subtract…** in Browse or Settings, and part of one saved as another; each says how it was made. A corpus can be the scope of a word cloud or a batch summary run.
-- **The re-index reads more:** decimal-file source notes in more forms; a page link that opened nothing opens the volume's page in Browse; a Contents line opens its division; a dateline reads alike in every time zone.
-- **Archives Visits** list the central-file classes footnotes cite, and a Zotero send cut short is finished with **Finish Sending**, nothing twice.
+- **Working corpora:** saved from the cross-reference graph's **Save As** and Chronology's **This Range**; **Combine…**, **Documents in Common…** and **Subtract…** in Browse or Settings, and part of one saved as another, each saying how it was made. A corpus can be the scope of a word cloud or a batch summary run.
+- **Archives:** footnotes citing the central files after 1963 are read, in Source Explorer's **Unprinted Material**. An Archives Visit lists the central-file classes its documents' footnotes cite.
+- **Zotero:** a send Zotero asks to wait says so, and one cut short is finished with **Finish Sending**, nothing twice.
 
-**Fixed since 1.1 (1862):** many things, most of them in Collections, and on iPad Chronology's window opens on the series' latest year, as the iPhone's sheet does.
+**Fixed since 1.0 (1861):** many things, on every tab.
 
 ## What to test
 
 1. **The re-index:** once it ends, are your notes, highlights, tags and collections all there?
 2. **Settings:** make a collection of a few documents of *1946, Volume VI*. Try each citation style and opening, then export a web page, a PDF and Word. Do the three agree?
 3. **Selected passages:** set a document's *Body depth* to it, check two passages and export. Is the rest left out, with *Left out of this collection.* in its place?
-4. **Sync:** on two devices on one iCloud account, set a citation style, a date line and a section's headnotes on one, and save a template. Does the other show them?
-5. **Links:** add Abbreviations & Terms and Documents Cited, Not Included, then export a web page. Do its terms and cross-references lead where they should?
+4. **Sync:** on one of two devices on one iCloud account, set a citation style and a date line, and save a template. Does the other show them?
+5. **Links:** in a web page with Abbreviations & Terms, do its terms and cross-references lead where they should?
 6. **Page:** choose A4, *A new page for each* and page numbers in Word. Are the Word file's pages A4, and numbered?
-7. **Working corpora:** **Combine…** two. Does the new one say how it was made? Open its **Word Cloud**.
+7. **Working corpora:** in a document's **Graph**, **Save As** ▸ **Working Corpus…**, then **Combine…** it with another. Does the new one say how it was made? Open its **Word Cloud**.
 8. **iPad:** in landscape, turn on **Show Parts** and tap a part. Does its setting come into view?
 9. **Zotero:** go offline part-way through a send, then **Finish Sending**. Is any item in Zotero twice?
 
