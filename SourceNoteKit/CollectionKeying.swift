@@ -149,6 +149,9 @@ public struct CentralFilesReading: Sendable, Equatable {
 ///          divides a class key, and a file under the primary subject alone folds to its head. A
 ///          Department-worded note that prints no subject number has a collection identity now,
 ///          the central files with its class
+///   1.8 — 2026-11-29 (L72, index version 77, the owner's answer "Take L72's picks"):
+///          `centralFilesClass(parsed:note:volumeYear:)` passes the volume's year to the comma scan, and
+///          `numericalFileCase(ofFileNumber:volumeYear:)` reads a Numerical File case from a file number
 public enum CollectionKeying {
 
     // MARK: - Normal form
@@ -740,13 +743,22 @@ public enum CollectionKeying {
     ///
     /// The second reading keeps the form rule's own gates: record group 59, no lot, and for a
     /// citation worded through the National Archives an anchor behind a clean lead.
-    public static func centralFilesClass(parsed: ParsedSourceNote, note: String) -> String? {
+    ///
+    /// - Parameters:
+    ///   - parsed: The note's parse.
+    ///   - note: The note.
+    ///   - volumeYear: The year of the volume the note is printed in
+    ///     (`SourceNoteParser.volumeYear(ofVolumeId:)`), by which the comma scan reads a labelled three-digit class from
+    ///     the volumes of 1912 (index version 77), or `nil`, which reads none, as before.
+    public static func centralFilesClass(parsed: ParsedSourceNote, note: String, volumeYear: Int? = nil) -> String? {
         switch parsed {
         case .centralFiles, .cfpfFile:
-            if let scanned = SourceNoteParser.decimalClassLocation(inCitation: note) { return scanned }
+            if let scanned = SourceNoteParser.decimalClassLocation(inCitation: note, volumeYear: volumeYear) {
+                return scanned
+            }
         case .naraCollection(_, let series, _, _):
             if let series, ParsedSourceNote.seriesNamesCentralFiles(series),
-               let scanned = SourceNoteParser.decimalClassLocation(inCitation: note) {
+               let scanned = SourceNoteParser.decimalClassLocation(inCitation: note, volumeYear: volumeYear) {
                 return scanned
             }
         default:
@@ -755,7 +767,7 @@ public enum CollectionKeying {
         guard let reading = centralFilesReading(parsed: parsed, note: note) else { return nil }
         switch reading.evidence {
         case .classKey:
-            return SourceNoteParser.decimalClassLocation(inCitation: note)
+            return SourceNoteParser.decimalClassLocation(inCitation: note, volumeYear: volumeYear)
         case .designation:
             guard reading.form == .subjectNumeric, let designation = reading.designation else { return nil }
             return SourceNoteParser.classKey(ofDesignation: designation)
@@ -764,6 +776,27 @@ public enum CollectionKeying {
             return nil
         }
     }
+
+    /// The Numerical File case a central file's number names, or `nil` (L72, the owner's answer of 2026-11-29, "Take
+    /// L72's picks", D): from 1906 to 1910 the Department filed by case, and the volumes of 1907 to 1911 cite a document
+    /// by its case and item, `File No. 4478/1.` → `4478`, `1271` → `1271`, `774/309 A` → `774`. A case number is not a
+    /// class and is never stored as one: Sources & Archives and an Archives Visit group a volume's documents by it.
+    ///
+    /// - Parameters:
+    ///   - number: The note's file number, as `document_sources.series_name` stores it.
+    ///   - volumeYear: The year of the volume the note is printed in; a number of another volume names no case.
+    /// - Returns: The case, or `nil`.
+    public static func numericalFileCase(ofFileNumber number: String, volumeYear: Int?) -> String? {
+        guard let volumeYear, (1906...1911).contains(volumeYear) else { return nil }
+        let trimmed = number.trimmingCharacters(in: .whitespaces)
+        guard let match = numericalCaseRegex?.firstMatch(in: trimmed, range: NSRange(trimmed.startIndex..., in: trimmed)),
+              let range = Range(match.range(at: 1), in: trimmed) else { return nil }
+        return String(trimmed[range])
+    }
+
+    /// A case number of up to five digits, a letter after it or none, then its item or nothing.
+    private static let numericalCaseRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^(?:No\.\s*)?(\d{1,5})[A-Z]?(?:\s*/.*)?\.?$"#, options: [])
 
     /// What an Archival Neighbors list for a document source note is matched on, in a short
     /// readable form, or `nil` when the neighbour query has no key for the note.

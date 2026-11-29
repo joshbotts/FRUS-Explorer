@@ -11057,7 +11057,8 @@ public actor IndexingPipeline {
     ) -> DocumentSourceRow {
         var row = baseDocumentSourceRow(volumeId: volumeId, documentId: documentId,
                                         parsed: parsed, rawText: rawText)
-        row.decimalClass = decimalClassColumn(parsed: parsed, rawText: rawText)
+        row.decimalClass = decimalClassColumn(parsed: parsed, rawText: rawText,
+                                              volumeYear: SourceNoteParser.volumeYear(ofVolumeId: volumeId))
         return row
     }
 
@@ -11072,10 +11073,14 @@ public actor IndexingPipeline {
     ///
     /// Gated by classification so identifiers in other repositories' citations (CIA job numbers,
     /// council-document series, presidential-library box strings) can never masquerade as a class.
+    ///
+    /// Since index version 77 the volume's year is passed, by which a labelled three-digit number is read as its class
+    /// from the volumes of 1912 (the owner's answer of 2026-11-29, "Take L72's picks", E) and a number's other
+    /// respellings are left alone in a volume before 1910.
     nonisolated private static func decimalClassColumn(
-        parsed: ParsedSourceNote, rawText: String
+        parsed: ParsedSourceNote, rawText: String, volumeYear: Int?
     ) -> String? {
-        CollectionKeying.centralFilesClass(parsed: parsed, note: rawText)
+        CollectionKeying.centralFilesClass(parsed: parsed, note: rawText, volumeYear: volumeYear)
     }
 
     /// The era/columns mapping for each `ParsedSourceNote` case (everything except the

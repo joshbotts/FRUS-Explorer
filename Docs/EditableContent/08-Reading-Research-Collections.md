@@ -1703,6 +1703,15 @@ Paris Peace Conference Records, %@
 
 <!-- END SOURCE: collection.generated.sources.parisPeaceConference -->
 
+#### Sources & Archives — a case of the Numerical File (L72)
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.name | lines: 1100–1101 | key: collection.generated.sources.numericalFileCase | shared: iOS+macOS (single edit point) -->
+
+*L72 (2026-11-29; the owner's answer "Take L72's picks"): from 1906 to 1910 the Department filed by case, and the volumes of 1907 to 1911 cite a document by its case and item (`File No. 4478/1.`). Its documents are grouped by case. The `%@` is the case (*4478*); the record group follows: "Numerical File, case 4478, RG 59". The row's proposal, not yet the owner's wording.*
+
+Numerical File, case %@
+
+<!-- END SOURCE: collection.generated.sources.numericalFileCase -->
+
 #### Sources & Archives — the class in words, with its classification
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.CentralFile.description(coveringYears:indexes:) | lines: 1065–1066 | key: collection.generated.sources.classReading | shared: iOS+macOS (single edit point) -->
 

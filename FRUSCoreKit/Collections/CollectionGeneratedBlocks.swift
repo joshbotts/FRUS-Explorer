@@ -311,7 +311,8 @@ extension CollectionGeneratedBlockDataSource {
 ///          president's documents where there is more than one, with a heading for a day of change and a line (A11)
 ///   1.14 — L72 (the owner's answer of 2026-11-29, "By class"): Sources & Archives groups the Paris Peace Conference's
 ///          own file, Record Group 256, by the class of the Commission's scheme, "Paris Peace Conference Records,
-///          184.01102, RG 256", with no class in words and no scan
+///          184.01102, RG 256", with no class in words and no scan; and the Numerical File's case numbers by case
+///          (the owner's answer "Take L72's picks", D), "Numerical File, case 4478, RG 59"
 public enum CollectionGeneratedBlocks {
 
     /// Resolves one generated block from the collection's resolved document membership.
@@ -878,8 +879,11 @@ public enum CollectionGeneratedBlocks {
     ///   from its number (`ParisPeaceRecords.commissionClass(ofFileNumber:)`) and keyed with its record group, since 46 of
     ///   the 145 classes its notes print are the Department's numbers too. No class in words, since the Department's
     ///   table does not describe the Commission's file, and no scan, since a scan's two routes are the Department's.
+    /// - **The Numerical File's case numbers** (L72, the owner's answer "Take L72's picks", D), in the volumes of 1907 to
+    ///   1911, are grouped by case, "Numerical File, case 4478, RG 59" (`CollectionKeying.numericalFileCase(ofFileNumber:
+    ///   volumeYear:)`), each row naming its number and the roll's scan where one is known.
     /// - **A central file whose class the index did not read** is a group of its own, as 1.0 made every file, named by its
-    ///   number, "Central Files, 5727/165, RG 59", a Numerical File case: 7,149 of the 190,813 decimal notes of a full
+    ///   number, "Central Files, 5727/165, RG 59", a Numerical File case until L72: 7,149 of the 190,813 decimal notes of a full
     ///   index at version 76, and fewer at 77, which reads more forms of a decimal number 76 refused (#2079), d470's
     ///   `811.20200(D)/2–546` of Run 1 among them. Reading their classes is the index's, not this block's.
     /// - **A scan** of what the document was printed from, where one is known, is its row's link, with the caveat Source
@@ -980,8 +984,11 @@ public enum CollectionGeneratedBlocks {
             /// The Central Foreign Policy File, from 1973.
             case foreignPolicyFile
             /// A central file of RG 59 whose class the index did not read, by its number, a group of its own as 1.0
-            /// made every file: a Numerical File case's `5727/165`.
+            /// made every file: `6993/3`, a number of 1917.
             case file(String)
+            /// A case of the Numerical File, 1906–1910 (L72, the owner's answer "Take L72's picks", D): `4478`, read from
+            /// the note's number (`CollectionKeying.numericalFileCase(ofFileNumber:volumeYear:)`), never stored as a class.
+            case numericalFileCase(String)
             /// A class of the decimal file the American Commission to Negotiate Peace kept, Record Group 256 (L72, the
             /// owner's answer of 2026-11-29, "By class"): `184.01102`, read from the note's number
             /// (`ParisPeaceRecords.commissionClass(ofFileNumber:)`) and never stored as the Department's class.
@@ -1035,7 +1042,12 @@ public enum CollectionGeneratedBlocks {
                 kind = .foreignPolicyFile
                 classification = nil
             } else if CollectionKeying.bareRG(record.recordGroup) == "59", let number = CitedFile.trimmed(record.seriesName) {
-                kind = .file(number)
+                if let numericalCase = CollectionKeying.numericalFileCase(
+                    ofFileNumber: number, volumeYear: SourceNoteParser.volumeYear(ofVolumeId: record.volumeId)) {
+                    kind = .numericalFileCase(numericalCase)
+                } else {
+                    kind = .file(number)
+                }
                 classification = nil
             } else {
                 return nil
@@ -1068,11 +1080,12 @@ public enum CollectionGeneratedBlocks {
             case .file(let number): return "f|\(number)"
             // Keyed with the record group (L72): the Commission's 861.00 is not the Department's.
             case .parisPeaceConference(let cls): return "rg256|\(cls)"
+            case .numericalFileCase(let numericalCase): return "nf|\(numericalCase)"
             }
         }
 
         /// The group's label: "Central Files, 861.00", "Central Foreign Policy File", "Central Files, 5727/165",
-        /// "Paris Peace Conference Records, 184.01102", before the record group.
+        /// "Paris Peace Conference Records, 184.01102", "Numerical File, case 4478", before the record group.
         var name: String {
             switch kind {
             case .classed(let designation), .file(let designation):
@@ -1083,6 +1096,9 @@ public enum CollectionGeneratedBlocks {
             case .parisPeaceConference(let cls):
                 return String(localized: "collection.generated.sources.parisPeaceConference",
                               defaultValue: "Paris Peace Conference Records, \(cls)")
+            case .numericalFileCase(let numericalCase):
+                return String(localized: "collection.generated.sources.numericalFileCase",
+                              defaultValue: "Numerical File, case \(numericalCase)")
             }
         }
 
