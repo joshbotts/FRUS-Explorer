@@ -188,3 +188,125 @@ struct CollectionSourceNoteCallGapTests {
     @Test("A source note inside an opener before the heading prints at Selected passages as at Full")
     func insideAnOpener() async throws { try await printsAsAtFull(F.memorandum) }
 }
+
+// MARK: - The cut keeps the source note's call (L74)
+
+/// The cut of each fixture document to one passage (L74): the call to its source note prints with the head, once, where
+/// the volume has it beside the heading, so the cut's notes hold the source note and the plan prints it as at Full depth
+/// (the design's §3.5), with *Source note* off and on. A source note inside the text stays with its text.
+@Suite("L74: the cut keeps a source note's call beside the head")
+@MainActor
+struct CollectionSourceNoteCallCutTests {
+
+    typealias F = SourceNoteCallFixtures
+    typealias P = CollectionSelectedPassages
+
+    /// `doc`'s render model and its cut to its passage.
+    func cut(_ doc: F.Document, store: FixtureContentStore) throws -> (model: FRUSDocumentRenderModel, cut: P.Cut) {
+        let ast = try #require(store.asts["\(doc.volume)/\(doc.id)"])
+        var converter = ASTToRenderNodeConverter(volumeId: doc.volume)
+        let model = converter.convert(ast)
+        return (model, P.cut(model, passages: [try OmissionMarkFixtures.range(doc.passage, in: model)]))
+    }
+
+    /// The DOM keys of the calls to a source note among `nodes`, at any depth, in order.
+    func sourceCalls(in nodes: [FRUSRenderNode]) -> [String] {
+        var keys: [String] = []
+        func walk(_ node: FRUSRenderNode) {
+            if case .footnoteMarker(let id, .source, let seq, _) = node {
+                keys.append(FRUSRenderNode.footnoteDOMKey(id: id, sequentialNumber: seq))
+            }
+            switch node {
+            case .heading(let c), .dateline(let c), .letterOpener(let c), .letterCloser(let c), .paragraph(let c),
+                 .italicText(let c), .editorialNoteBlock(let c), .unknown(_, let c), .attachmentBlock(_, let c):
+                c.forEach(walk)
+            default:
+                break
+            }
+        }
+        nodes.forEach(walk)
+        return keys
+    }
+
+    @Test("Each shape's cut calls its source note once, and its notes hold it")
+    func theCallPrintsOnce() async throws {
+        try await withOmissionMarksDirectory { dir in
+            let store = try await F.store(in: dir)
+            for doc in F.documents {
+                let (model, cut) = try cut(doc, store: store)
+                #expect(!model.sourceNoteKeys.isEmpty, "\(doc.id): the fixture has no source note")
+                #expect(cut.model.sourceNoteKeys == model.sourceNoteKeys, "\(doc.id): the cut's notes lack the source note")
+                #expect(sourceCalls(in: cut.model.bodyNodes) == Array(model.sourceNoteKeys),
+                        "\(doc.id): the cut calls the source note \(sourceCalls(in: cut.model.bodyNodes).count) times")
+            }
+        }
+    }
+
+    @Test("The plan prints the source note at Selected passages as at Full, Source note off and on (§3.5)")
+    func thePlanPrintsAsAtFull() async throws {
+        try await withOmissionMarksDirectory { dir in
+            let store = try await F.store(in: dir)
+            for doc in F.documents {
+                let (model, cut) = try cut(doc, store: store)
+                for sourceLine in [false, true] {
+                    let full = CollectionDocumentPlan.footnotePrinting(model: model, includeFootnotes: true,
+                                                                       sourceLinePrints: sourceLine)
+                    let passages = CollectionDocumentPlan.footnotePrinting(model: cut.model, includeFootnotes: true,
+                                                                           sourceLinePrints: sourceLine)
+                    #expect(passages.sourceLinePrints == full.sourceLinePrints, "\(doc.id), Source note \(sourceLine)")
+                    // Among the notes the cut keeps, the same source notes print as at Full.
+                    let printedAtFull = model.sourceNoteKeys.filter { full.footnotes.prints($0) }
+                    let printedInCut = cut.model.sourceNoteKeys.filter { passages.footnotes.prints($0) }
+                    #expect(printedInCut == printedAtFull, "\(doc.id), Source note \(sourceLine)")
+                }
+            }
+        }
+    }
+
+    @Test("The head keeps its order: a call after the heading prints after it, one before it before it")
+    func theHeadsOrder() async throws {
+        try await withOmissionMarksDirectory { dir in
+            let store = try await F.store(in: dir)
+            for doc in F.documents {
+                let (_, cut) = try cut(doc, store: store)
+                let nodes = cut.model.bodyNodes
+                let headingIndex = try #require(nodes.firstIndex { if case .heading = $0 { return true }; return false })
+                let callIndex = try #require(nodes.firstIndex {
+                    if case .footnoteMarker(_, .source, _, _) = $0 { return true }; return false
+                }, "\(doc.id): the call is not at the cut's top level")
+                if doc.id == "d2" {
+                    #expect(callIndex < headingIndex, "the opener's call before the heading prints after it")
+                } else {
+                    #expect(callIndex == headingIndex + 1, "\(doc.id): the call does not follow the heading")
+                }
+                // The dateline follows the heading, as L46 prints it.
+                let datelineIndex = try #require(nodes.firstIndex { if case .dateline = $0 { return true }; return false })
+                #expect(headingIndex < datelineIndex, "\(doc.id): the dateline prints before the heading")
+            }
+        }
+    }
+
+    @Test("A source note inside text left out, an attachment's, stays with its text")
+    func aSourceNoteInsideTheText() {
+        // The document's own source note after the heading, and an attachment's own after the attachment's heading.
+        let own = FRUSRenderNode.footnoteMarker(id: "d9fn1", type: .source, sequentialNumber: 1, displayLabel: nil)
+        let inAttachment = FRUSRenderNode.footnoteMarker(id: "d9fn2", type: .source, sequentialNumber: 2, displayLabel: nil)
+        let notes: [FRUSRenderNode] = [
+            .footnoteBody(id: "d9fn1", type: .source, printedNumber: nil, sequentialNumber: 1, displayLabel: nil,
+                          children: [.plainText("The document's own source.")]),
+            .footnoteBody(id: "d9fn2", type: .source, printedNumber: nil, sequentialNumber: 2, displayLabel: nil,
+                          children: [.plainText("The attachment's own source.")]),
+        ]
+        let model = FRUSDocumentRenderModel(documentId: "d9", bodyNodes: [
+            .heading([.plainText("The Ambassador to the Secretary of State")]), own,
+            .paragraph([.plainText("The passage the reader chose.")]),
+            .attachmentBlock(n: "1", children: [.attachmentHeading([.plainText("Enclosure")]), inAttachment,
+                                                .paragraph([.plainText("The enclosure, left out.")])]),
+        ], footnotes: notes)
+        let flat = buildFlatText(from: model)
+        let start = (flat as NSString).range(of: "The passage the reader chose.")
+        let cut = P.cut(model, passages: [start.location..<start.location + start.length])
+        #expect(cut.model.sourceNoteKeys == [FRUSRenderNode.footnoteDOMKey(id: "d9fn1", sequentialNumber: 1)],
+                "\(cut.model.sourceNoteKeys)")
+    }
+}
