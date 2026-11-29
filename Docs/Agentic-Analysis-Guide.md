@@ -491,7 +491,10 @@ of its own at all. `page_number_type` is one of `arabic`, `roman`, `prefixed`, `
 version 63, `other-pagination`; `page_number_int` is populated for `arabic`, `roman` and
 `other-pagination`, and a page printed as `[31]` is `arabic` 31 when its break's
 id is `pg_31` or `pg_031` (one of a separately paginated section, `pg-seq-3`, stays
-`unparseable`). **`other-pagination` is a page of a second numbering the volume prints beside its
+`unparseable`). From index version 77 a break that prints a misprint and the editors' reading of it,
+`254 [524]`, is `arabic` 524 with that `page_number_raw` when its id is `pg_524` (four breaks in the
+553 catalogue volumes: `frus1895p1`, `frus1934v02`, `frus1938v05`, `frus1951v02`); before 77 its rows
+were `unparseable`. **`other-pagination` is a page of a second numbering the volume prints beside its
 own** — a digit break whose id is a `pg-seq` id, as in `frus1871`'s second sequence and the
 President's messages of `frus1862` and `frus1865p1` — and it is not that page of the volume: before
 version 63 those rows were `arabic` and made the message an answer for a page another document is
@@ -518,6 +521,20 @@ open in), and the page numbered as `page_ranges` numbers one: `page_number_type`
 as `#pg_315`, and those pages are rows here (`roman` 3, `preface`; `arabic` 315, `index`) and in no
 `page_ranges` row. A table of its own so that no page citation reads a division as a document: keep
 reading pages of documents from `page_ranges`. On a full index at 76: 24,009 rows in 552 volumes.
+
+**`page_break_holders`** — from index version 77 (#2075), what holds each page break `page_ranges`
+cannot name by its number: a break inside a division with an `xml:id` and outside every document and
+editorial note whose page prints something and no `page_ranges` row names — the Index's pages after
+its first, a list of sources or abbreviations past its first, the table of contents — held by the
+innermost such division; and a plate's break inside a document, whose `@n` names no page (`[Chart
+1]`, `[Map 2]`), held by the document. `(volume_id, break_order)` → `page_id` (the break's `xml:id`),
+`holder_id`, and the page as `page_ranges` numbers one. A blank page, a break the next break follows
+with nothing printed between, is in no row, nor is a break no division with an id holds, nor one on a
+page a document is printed on, which `page_ranges` answers. So `frus1951v04p2`'s `pg_1875` is a row
+(`arabic` 1875, `index`), and so is `frus1943CairoTehran`'s `pg-seq-299-chart-1` (`unparseable`,
+`d225`). The app opens a page link from `page_ranges` first, then `division_start_pages`, then the
+first row here for the page's number, or the row for the link's anchor where it names a break by its
+id. On a full index at 77: 24,137 rows in 538 volumes, 314 of them a break with no number.
 
 **`persons`** — the per-volume persons list: `(volume_id, ref)` → `name`, `description`, `role`,
 `start_year`, `end_year`. The `ref` is a TEI `xml:id` and is meaningful **only inside its volume**.
@@ -629,6 +646,21 @@ rows** (6,830 at version 68), on 1,929 keys. Three things changed, and each matt
 One file, cited through the Department and through the National Archives, has one key: 271 files
 are cited both ways. `volume_sources.decimal_class` gains 172 rows by the same reading (a
 designation printed in capitals in a volume's own list of sources).
+
+**From index version 77, `decimal_class` holds the class of 828 more decimal notes** (#2079), each
+read as the spelling beside it already was: a qualifier glued to the class (`811.20200(D)/2–546` is
+`811.20200`, as `811.20200 (D)` always was; `300.115(39)`, `710.Consultation(2)`), a colon after the
+class (`711.91: Telegram`), a bare *File* or a doubled *No.* before the number (`File No. No.
+763.72112/9430`, the 146 notes of `frus1918Supp02`), and a class spaced after its dot (`795B. 5`
+is `795B.5`). Four of them, worded through the National Archives (`Central Files 1950–1954,
+888. 10/7–1852`), move from `structured` to `decimal`. One row loses a class it should never have
+had: `frus1908` d724, *File No, 352/8.*, a Numerical File case number that was `352`. So a
+`citation_era = 'decimal'` row with no class is rarer at 77 (6,326 of 190,817; 7,149 of 190,813 at
+76), and what is left prints no decimal class the way the file does: the Numerical File's case
+numbers of 1906–1910 (`File No. 4002/110`), which have none by design; the Paris Peace Conference's
+own file (`Paris Peace Conf. 184.01102/146`, 1,546 rows); the personnel files (`123 G 31/65a`, `123
+Clark, Lewis`, 647); and conference names (`710 Consultation 3/16a`, `710. Consultation (2)`).
+`raw_text` has what they print.
 
 **`external_citations`** — **many rows per document**, keyed
 `(volume_id, document_id, note_ordinal, citation_index)`: archival material the editors *cited in a
@@ -3468,6 +3500,10 @@ terms are here because they appear in the outputs.
 
 *Version history*
 
+- 1.58 — 2026-11-29: index version 77 (plan of record row L72, #2079 and #2075). §4.4: `decimal_class` holds the
+  class of 828 more decimal notes, five forms of a decimal number the index refused, and what the rows with no class
+  print. §4.3: a misprinted page break is the page the editors' bracket names, and `page_break_holders` is new, what
+  holds a break `page_ranges` cannot name by its number. No change of version or floor.
 - 1.57 — 2026-11-28: selected passages as a document's text (plan of record row L46; the Collections design's
   §8.1, candidate 1). §15.1a's table gains the depth `"selectedPassages"` and a document's `passages`, each a
   passage's words with where they were, which the app finds in the reader's own text and checks as an excerpt
