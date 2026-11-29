@@ -28,16 +28,17 @@ and Squarespace-Entry.md walks the owner through both:
                                                  National Archives sentence and the links
     Squarespace-Entry.md        the guide        its generated parts: the home page's two pastes,
                                                  and the same page block by block for native
-                                                 blocks (site-src/home.html), the tour's native
+                                                 blocks (Docs/Website/home.html), the tour's native
                                                  sections, the site footer and the fingerprints
     page-drafts.html            (review sheet)   its Support and Privacy frames, from Docs/ (the
                                                  plain-language drafts were folded in on 2026-11-20)
 
-The tour's two blocks are tour/tour.html made static, since the page as drafted needs a script:
+The tour's two blocks are Docs/Website/tour/tour.html made static, since the page as drafted needs a
+script:
   - its stylesheet is scoped to a wrapper, `.frus-tour`, light only, with what the site's own
     theme might set on a heading or a paragraph set back first;
   - a screen is a link to its full-size image, where the draft opens a lightbox;
-  - the screens load from this folder on GitHub, as the quick starts load theirs, so a re-cut crop
+  - the screens load from Docs/Website/tour/img/ on GitHub, as the quick starts load theirs, so a re-cut crop
     shows on the site with no new paste, and the repository has to stay public;
   - the film is left out, for a Squarespace Video block: GitHub serves an .mp4 as
     application/octet-stream, which a browser's player may refuse;
@@ -47,7 +48,7 @@ The tour's two blocks are tour/tour.html made static, since the page as drafted 
     carries the disclaimer) and the draft's review bar are left out too.
 The split falls where the film goes, after the map's band.
 
-The home page's block is site-src/home.html with the rules of site-src/site.css it uses, scoped
+The home page's block is Docs/Website/home.html with the rules of site-src/site.css it uses, scoped
 to `.frus-home` after the same reset. Squarespace has no switch between a page's two versions, so
 each is a file of its own, and release day is one paste over the other. The launch version links
 Apple's badge, loaded from Apple's marketing toolbox, to the app's page on the App Store: an
@@ -62,7 +63,11 @@ Stdlib only, macOS's bundled python3 (3.9), no pip. Run from anywhere:
     python3 Planning/website-drafts/build_paste.py           # rewrite whatever is out of step
     python3 Planning/website-drafts/build_paste.py --check   # exit 1 if anything is
 Run it after any change to a page's source: Docs/Support.md, Docs/Privacy-Policy.md or a quick
-start (after Scripts/build_website_pages.py), site-src/home.html or tour/tour.html.
+start (after Scripts/build_website_pages.py), Docs/Website/home.html or Docs/Website/tour/tour.html.
+The home page and the tour are copies of record in Docs/Website/ since 2026-11-29 (the plan of
+record's decision 308); until then they were drafts in this folder, site-src/home.html and
+tour/tour.html. The tour's screens were copied with them, and this folder's tour/img/ stays until
+the owner pastes Home and the tour's two blocks again, since the blocks on the site load from it.
 """
 
 import hashlib
@@ -77,8 +82,8 @@ REPO = HERE.parent.parent
 PASTE = HERE / "paste"
 GUIDE = HERE / "Squarespace-Entry.md"
 SHEET = HERE / "page-drafts.html"
-HOME = HERE / "site-src" / "home.html"
-TOUR = HERE / "tour" / "tour.html"
+HOME = REPO / "Docs" / "Website" / "home.html"
+TOUR = REPO / "Docs" / "Website" / "tour" / "tour.html"
 
 
 def _load(name, path):
@@ -93,10 +98,12 @@ site = _load("build_site", HERE / "build_site.py")
 
 # The wrapper every rule of the tour's stylesheet is scoped to.
 SCOPE = ".frus-tour"
-# Where the tour's screens load from: this folder, at the default branch's head.
-TOUR_IMAGES = bwp.GITHUB_RAW + "Planning/website-drafts/tour/img/"
-# The film, which the owner uploads to a Video block: its path from this folder.
-FILM = "tour/img/map-film.mp4"
+# Where the tour's screens load from: the tour's copy of record, at the default branch's head.
+TOUR_IMAGES = bwp.GITHUB_RAW + "Docs/Website/tour/img/"
+# The tour's folder, and the film, which the owner uploads to a Video block: each path from this folder,
+# where the guide that links them is.
+TOUR_FOLDER = "../../Docs/Website/tour"
+FILM = TOUR_FOLDER + "/img/map-film.mp4"
 # A Code Block's limit, from Squarespace's help centre.
 CODE_BLOCK_LIMIT = 400 * 1000
 # The wrapper of the home page's block.
@@ -313,7 +320,7 @@ def tour_blocks():
     out = {}
     for name, part in (("tour-block-1.txt", first), ("tour-block-2.txt", second)):
         payload = '{}\n<div class="frus-tour">\n\n{}\n\n</div>'.format(style, part.strip("\n"))
-        out[name] = stamped(payload, "/tour", "Planning/website-drafts/tour/tour.html")
+        out[name] = stamped(payload, "/tour", "Docs/Website/tour/tour.html")
     return out
 
 
@@ -345,7 +352,7 @@ _HOME_UNREADY = ('<p class="pg-unready"><b>Not ready to publish.</b> The App Sto
 
 
 def home_source():
-    """site-src/home.html without its leading comment and its review note."""
+    """Docs/Website/home.html without its leading comment and its review note."""
     text = re.sub(r"<!--.*?-->\s*", "", HOME.read_text(encoding="utf-8"), count=1, flags=re.S)
     text, notes = re.subn(r'<aside class="rv" data-rv>.*?</aside>\s*', "", text, count=1, flags=re.S)
     if notes != 1:
@@ -369,7 +376,7 @@ def home_blocks():
         body = body.replace(' data-show="{}"'.format(state), "")
         body = re.sub(r'href="([^"]*)"', lambda m: 'href="{}"'.format(site_path(m.group(1))), body)
         # The app's icon on the hero, served from the tour's image folder on GitHub as its screens are.
-        body = body.replace('src="../tour/img/', 'src="' + TOUR_IMAGES)
+        body = body.replace('src="tour/img/', 'src="' + TOUR_IMAGES)
         note = ""
         if state == "launch":
             badge = ('<a class="pg-badge-link" href="{}"><img src="{}" alt="Download on the App Store" '
@@ -386,7 +393,7 @@ def home_blocks():
             if leftover in body:
                 raise OutOfShape("home.html: {!r} is left in its {} version".format(leftover, version))
         payload = '{}\n<div class="frus-home">\n\n{}\n\n</div>'.format(style, body.strip("\n"))
-        out[name] = stamped(payload, "/", "Planning/website-drafts/site-src/home.html, {} version"
+        out[name] = stamped(payload, "/", "Docs/Website/home.html, {} version"
                             .format(version), note)
     return out
 
@@ -444,7 +451,7 @@ def quoted(*paragraphs):
 # ---- The home page, block by block
 
 def home_parts():
-    """site-src/home.html's parts, by the classes its markup carries."""
+    """Docs/Website/home.html's parts, by the classes its markup carries."""
     text = home_source()
     hero = one(r'<section class="pg-hero">(.*?)</section>', text, "hero in home.html")
     sections = re.findall(r'<section class="pg-sec"(?: data-show="(soon|launch)")?>(.*?)</section>',
@@ -688,7 +695,7 @@ def tour_closings(tour):
 def tour_small_blocks():
     """The tour's coming-soon line, and its closing section in each version, by file name."""
     tour = TOUR.read_text(encoding="utf-8")
-    source = "Planning/website-drafts/tour/tour.html"
+    source = "Docs/Website/tour/tour.html"
     label, line = tour_banner(tour)
     values = tour_variables(tour)
     out = {"tour-coming-soon-line.txt": stamped(
@@ -755,14 +762,14 @@ def tour_chapter():
     add("| Section | Block | What goes in it |\n|---|---|---|\n"
         "| 1, coming soon only | Code | all of [paste/tour-coming-soon-line.txt](paste/tour-coming-soon-line.txt) |\n"
         "| 2 | Code | all of [paste/tour-block-1.txt](paste/tour-block-1.txt) |\n"
-        "| 3, optional | Video | the film: upload [{0}]({0}) ({1:.1f} MB) |\n"
+        "| 3, optional | Video | the film: upload [Docs/Website/tour/img/map-film.mp4]({0}) ({1:.1f} MB) |\n"
         "| 4 | Code | all of [paste/tour-block-2.txt](paste/tour-block-2.txt) |\n"
         "| 5 | Code | all of [paste/tour-closing-coming-soon.txt](paste/tour-closing-coming-soon.txt) |\n"
         .format(FILM, (HERE / FILM).stat().st_size / 1e6))
     add("**Section 3, the film.** Add Block ▸ **Video**, the block's pencil, then **Upload file**. "
         "Leave **Autoplay** off and the player's controls on. For the frame shown before it plays, "
-        "turn on **Custom featured image** and upload [tour/{0}](tour/{0}). In the editor's "
-        "**Description** field, which shows under the film as its caption:\n".format(poster))
+        "turn on **Custom featured image** and upload [Docs/Website/tour/{0}]({1}/{0}). In the editor's "
+        "**Description** field, which shows under the film as its caption:\n".format(poster, TOUR_FOLDER))
     add(quoted(words(caption)) + "\n")
     add("**On release day, change two things.**\n")
     add("1. **Section 1:** delete it.\n"
@@ -913,7 +920,7 @@ def sheet(text):
     home = re.sub(r"<!--.*?-->\s*", "", HOME.read_text(encoding="utf-8"), count=1, flags=re.S)
     home = re.sub(r'<aside class="rv" data-rv>.*?</aside>', "", home, count=1, flags=re.S)
     if site.plain(frame).split() != site.plain(home).split():
-        raise OutOfShape("page-drafts.html's Home frame no longer reads as site-src/home.html does: "
+        raise OutOfShape("page-drafts.html's Home frame no longer reads as Docs/Website/home.html does: "
                          "copy the draft's sections into the frame")
     return text
 

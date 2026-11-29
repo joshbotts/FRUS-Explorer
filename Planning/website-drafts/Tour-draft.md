@@ -1,6 +1,7 @@
 <!--
-  An editing copy of the tour's words, 2026-11-04. Its source is tour/tour.html, which
-  build_site.py builds into the preview; this file is not read by any build. Edit the language here,
+  An editing copy of the tour's words, 2026-11-04. Its source is Docs/Website/tour/tour.html, the
+  page's copy of record since 2026-11-29 (tour/tour.html until then), which build_site.py builds
+  into the preview; this file is not read by any build. Edit the language here,
   and a session folds the changes back into the HTML. Layout and styling are left out.
 
   Markers:
