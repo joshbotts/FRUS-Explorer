@@ -927,6 +927,13 @@ struct RealTEISubjectNumericTests {
         let usage = try #require(CollectionUsageIndexStore.shared, "bundled collection-usage-index.json must decode")
         let moved: [SourceProvenanceCategory] = [.centralDecimalFile, .subjectNumericFile,
                                                  .centralForeignPolicyFile, .naraCollection]
+        // frus1961-63v25 d486 prints `399. 731/5–1561`, a class spaced after its dot, which index version 77
+        // reads (#2079) and the bundled usage index, generated with 76's grammar, does not: the index places
+        // the note a decimal central file and the usage index a collection of the National Archives, until
+        // R10 regenerates the usage index with 77's grammar, when the two are equal again.
+        let readFrom77: [String: [SourceProvenanceCategory: Int]] = [
+            "frus1961-63v25": [.centralDecimalFile: 1, .naraCollection: -1],
+        ]
         try await withTempDir { dir in
             let (pipeline, dbURL) = try await makeMirrorPipeline(dir: dir)
             var entered = 0
@@ -943,7 +950,8 @@ struct RealTEISubjectNumericTests {
                 #expect((bundled["subjectNumericFile"] ?? 0) > 0,
                         "the bundled usage index gives \(volumeId) no Subject-Numeric notes")
                 for category in moved {
-                    #expect((stored[category] ?? 0) == (bundled[category.rawValue] ?? 0), """
+                    let shift = readFrom77[volumeId]?[category] ?? 0
+                    #expect([0, shift].contains((stored[category] ?? 0) - (bundled[category.rawValue] ?? 0)), """
                         \(volumeId), \(category.rawValue): the index stored \(stored[category] ?? 0), the \
                         bundled usage index counts \(bundled[category.rawValue] ?? 0). Stored \
                         subject_numeric documents: \
@@ -962,10 +970,12 @@ struct RealTEISubjectNumericTests {
             #expect(usage.categoryCounts(forVolumeId: "frus1969-76ve09p2")["subjectNumericFile"] == 10)
 
             // frus1961-63v25's decimal numbers cited through the National Archives: stored
-            // `decimal`, with the repository their wording gave them.
+            // `decimal`, with the repository their wording gave them. 99 until index version 77,
+            // which reads d486's spaced class (#2079).
             let v25 = try storedForms(dbURL: dbURL, volumeId: "frus1961-63v25")
             let nationalArchivesDecimal = v25.filter { $0.era == "decimal" && $0.repository == "National Archives" }
-            #expect(nationalArchivesDecimal.count == 99, "stored \(nationalArchivesDecimal.count)")
+            #expect(nationalArchivesDecimal.count == 100, "stored \(nationalArchivesDecimal.count)")
+            #expect(nationalArchivesDecimal.contains { $0.documentId == "d486" })
             // And its Subject-Numeric rows keep the same repository.
             #expect(v25.filter { $0.era == "subject_numeric" }.allSatisfy { $0.repository == "National Archives" })
             // frus1964-68v01's are worded through the Department.
