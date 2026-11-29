@@ -6194,7 +6194,7 @@ Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; dec
 - The plan: decisions 271 to 283, L46's record, §4's two lines and §5's *Found by L46*.
 - FRUS Explorer Light: `FRUSCoreKit/Collections/CollectionSelectedPassages.swift` is new, Foundation alone; `swift build --target FRUSCoreKit` and `swift test` above.
 
-## Session 2026-11-28 — The iCloud-off check: turning iCloud off for the app in the device's settings takes the research off the device, and turning it on again brings it back
+## Session 2026-11-28 — The iCloud-off check: turning iCloud off for the app in the device's settings takes the research off the device, and turning it on again brings it back; the Privacy Policy now says so
 
 **Branch:** `claude/icloud-off-check-b3c3d0`, from `v2` at `8fd6faf5`; documents only. The owner's answer of 2026-11-29 to the plan's §4 question: "Try it now, in a session".
 
@@ -6208,11 +6208,12 @@ Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; dec
 - **The evidence:** the store read from copies at each step (its rows, and the mirror's events and uploads), the Sync Log's file, the console, the unified log and 18 screenshots. It is kept in `~/Library/Caches/FRUS-Explorer/icloud-off/runs/` on the Mac. The build folder was removed, and the simulator deleted on the owner's word, its sign-in with it.
 
 **Found**
-- The Privacy Policy's sentence (`Docs/Privacy-Policy.md:36`) says the opposite of what the switch does. A reader who follows it opens the app to no research on that device; the research stays in iCloud and comes back when iCloud is turned on again.
+- The Privacy Policy's sentence (`Docs/Privacy-Policy.md:36`) said the opposite of what the switch does. A reader who followed it opened the app to no research on that device; the research stays in iCloud and comes back when iCloud is turned on again.
 - With the switch off, the iCloud status reads *Not signed in to iCloud* to a reader who is signed in, since CloudKit reports no account for both. Unfiled.
 - Not tried: a change not yet uploaded when the switch is turned off (by the log, it would be lost); a first use with iCloud already off; the Mac.
 
 **Documents**
 - `Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md`: §7 holds the run, and §1, §3, §4, §5, §8 and §9 follow it.
 - The plan: §5's finding with the result; §4's line, now the rewording.
-- EditableContent: the Privacy Policy's sentence as a block of `09-…`, with a ⚑ note and a ✎ draft of its rewording; the README's row; the Amendment Log. No copy of record changed.
+- **The Privacy Policy, on the owner's word of 2026-11-29** ("Say what it does", the drafted rewording word for word; "Now, before 1.1"). `Docs/Privacy-Policy.md` says what the switch does, in place of *To keep your research on one device, turn off iCloud for FRUS Explorer in your device's iCloud settings.*, and its *Last updated* line moves to November 28, 2026. `Scripts/build_website_pages.py` and `Planning/website-drafts/build_paste.py` wrote its three copies and the paste kit's table, and `Docs/Website/README.md` traces the sentences to the run. The owner publishes the live page.
+- EditableContent: the policy's sentences as a block of `09-…`. Its ⚑ and ✎ were answered and closed the same day. The README's row and the Amendment Log follow.

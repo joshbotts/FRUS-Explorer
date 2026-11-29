@@ -113,8 +113,8 @@ Read for way A. B and C touch less of the launch, and the same sentences.
     - A change not yet uploaded when the switch is turned off (made offline, say). By the log the mirroring removes every row of every mirrored type, so such a change would go and not come back. The run's own changes had all reached iCloud first.
     - A first use with iCloud already off for the app.
     - The Mac, an iPad, another iOS version, Production, and a change of account.
-  - **The sentence's rewording is the owner's,** before 1.1, by the owner's answer of 2026-11-29: if the check clears the copy, the sentence goes to the owner. A draft is in `Docs/EditableContent/09-Settings-and-App.md`, with the four copies a new sentence replaces. No copy of record was changed.
-  - It is in the plan's §5, and its question is in the plan's §4.
+  - **The sentence is corrected (2026-11-29).** By the owner's answer that day, a sentence the check found wrong went to the owner before 1.1. The owner took the session's draft word for word ("Say what it does"), now ("Now, before 1.1"). `Docs/Privacy-Policy.md` and its three copies now read: *If you turn off iCloud for FRUS Explorer in your device's iCloud settings, your research is removed from that device. What has reached iCloud stays there and on your other devices, and returns when you turn iCloud on for the app again. What you add while iCloud is off stays on the device, and syncs when you turn it on.* The owner publishes the live page.
+  - It is in the plan's §5, answered.
 - **The status calls iCloud off for the app *Not signed in*.** With the switch off, CloudKit reported no account (`accountStatus` 3, the Sync Log's `account` row), as it does for a device signed out of iCloud. So Settings and the banner told a reader who was signed in *Not signed in to iCloud — notes, highlights, and collections won’t sync. Sign in via Settings → Apple ID.* CloudKit gives the one status for both, so `ICloudStatusSummary` cannot tell them apart by it (§6, *A status of its own*). Seen in the run; unfiled.
 
 ## 8. Not done
@@ -129,4 +129,4 @@ Read for way A. B and C touch less of the launch, and the same sentences.
 - **When the switch gets a row,** and which way it is built. The session's recommendation was A, after the run.
 - **The switch's name and its sentences.**
 - **Whether a first launch asks before anything syncs.** Not proposed: with a switch alone, a new device syncs until its reader turns the switch off.
-- **The Privacy Policy's sentence** (§7). It was tried on the owner's word of 2026-11-29, which also sends its rewording to the owner before 1.1. A draft is in `Docs/EditableContent/09-Settings-and-App.md`.
+- ~~**The Privacy Policy's sentence**~~ (§7): answered on 2026-11-29. It was tried, and the owner took its rewording, which the policy now carries.
