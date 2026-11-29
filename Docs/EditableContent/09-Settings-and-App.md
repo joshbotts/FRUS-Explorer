@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §18.13–§18.15, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave) and your 2026-11-20 review was written back for 1.0 (1861); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 227 blocks · no ⚑ wording issues
+**In this file:** 228 blocks · 1 ⚑ wording issue (the Privacy Policy's sentence on keeping research on one device, under iCloud Sync, Settings Sync & Privacy)
 
 ✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part)
 
@@ -38,6 +38,37 @@ Settings sync needs iCloud. Sign in to iCloud and enable it for FRUS Explorer to
 When this is on, the device shares the settings above with your other devices that also have it on. Turning it on adopts the settings already in iCloud. Leave it off to keep this device’s settings separate.
 
 <!-- END SOURCE: settings.sync.footer -->
+
+#### The Privacy Policy's iCloud paragraph — its last sentence (a document's, not app copy)
+<!-- Added 2026-11-29 by the iCloud-off check, for the owner's word on a rewording. The app does not ship this sentence: it is the Privacy Policy's, a document of record. Its copies are Docs/Privacy-Policy.md (the source), Docs/Website/privacy.html, Planning/website-drafts/paste/privacy.txt and Planning/website-drafts/page-drafts.html. -->
+
+<!-- SOURCE: Docs/Privacy-Policy.md | ## iCloud, its first paragraph | lines: 36 | key: privacy-policy.icloud.one-device (a document's sentence, not a localization key) -->
+
+To keep your research on one device, turn off iCloud for FRUS Explorer in your device's iCloud settings.
+
+<!-- END SOURCE: privacy-policy.icloud.one-device -->
+
+> ⚑ **Open, from the iCloud-off check of 2026-11-29 — your wording closes it.** This sentence tells a reader to turn iCloud off for the app to keep research on one device. The switch does the opposite. It was tried in a Debug build on a simulator signed into iCloud (`Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md` §7).
+>
+> - **Turning it off** removed every note, tag, highlight, collection and project from the device as soon as the app came forward. They stayed in iCloud.
+> - **Turning it on again** brought them all back once the app was relaunched.
+> - **A note added while it was off** stayed on the device, then went to iCloud.
+> - **Not tried:** a change made offline that had not yet reached iCloud when the switch went off. By the log it would be lost.
+>
+> By your answer of 2026-11-29 the sentence is yours to reword before 1.1. Three ways:
+> 1. **Say what the switch does:** the draft below.
+> 2. **The same in one sentence:** *Turning off iCloud for FRUS Explorer in your device's iCloud settings does not keep your research on that device: it removes it from the device, and it stays in iCloud until you turn iCloud on for the app again.*
+> 3. **Keep the advice for research added afterwards:** *To keep research on one device, turn off iCloud for FRUS Explorer in your device's iCloud settings before you add any. What you add while it is off stays on that device. Research already synced is removed from it, and stays in iCloud and on your other devices.* A first use with iCloud already off was not tried.
+>
+> **Your wording goes into `Docs/Privacy-Policy.md`.** `Scripts/build_website_pages.py` and `Planning/website-drafts/build_paste.py` then write it into the other three copies, and the live page changes when you publish it.
+
+**✎ New string needed: the sentence that replaces it (the session's draft, the first way)**
+
+*The sentence as it stands is the block above. Edit the draft, or write your own.*
+
+```text
+If you turn off iCloud for FRUS Explorer in your device's iCloud settings, your research is removed from that device. What has reached iCloud stays there and on your other devices, and returns when you turn iCloud on for the app again. What you add while iCloud is off stays on the device, and syncs when you turn it on.
+```
 
 ### After an Update — the storage hubs' post-update summary (R-5 P2)
 

@@ -6193,3 +6193,26 @@ Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; dec
 - EditableContent: a section in `08-…` with 26 blocks; the export sentence's block grown to three parts; 96 ranges re-pointed, and L55's 30 again on its merge; the README's row 526, after L53's, L54's and L55's; the Amendment Log.
 - The plan: decisions 271 to 283, L46's record, §4's two lines and §5's *Found by L46*.
 - FRUS Explorer Light: `FRUSCoreKit/Collections/CollectionSelectedPassages.swift` is new, Foundation alone; `swift build --target FRUSCoreKit` and `swift test` above.
+
+## Session 2026-11-28 — The iCloud-off check: turning iCloud off for the app in the device's settings takes the research off the device, and turning it on again brings it back
+
+**Branch:** `claude/icloud-off-check-b3c3d0`, from `v2` at `8fd6faf5`; documents only. The owner's answer of 2026-11-29 to the plan's §4 question: "Try it now, in a session".
+
+**The run** (times UTC, 2026-11-29)
+- A Debug build of `8fd6faf5`, 1.1 (1862), in 56 s, through the side-row loop and `Scripts/heavy.sh` (the lock taken at 02:43:49, after L60's landing). It was installed on a new simulator, "iCloud-off check" (iPhone 17, iOS 27.2), and not launched until the owner had signed it into iCloud (about 03:10). The first CloudKit setup succeeded (03:12:40), with no PCS 5004 this time.
+- **Made and synced (03:16 to 03:20):** on document 2 of `frus1917-72PubDip`, a note, a tag, a yellow highlight and a collection, each uploaded.
+- **iCloud off for the app (03:21),** with the app in the background. The switch asked nothing. When the app came forward (03:21:20), Core Data's mirroring read `CKError` 9/1002 (*CloudKit access was denied by user settings*) as an account signed out (`AccountLogout`). It removed every row of all 23 mirrored types.
+  - A relaunch while off opened the same mirrored store, and its setup failed with 134400.
+  - A note made while off was kept.
+- **iCloud on again (03:26).** The running app said *iCloud Sync Failed. Your changes are kept on this device. Relaunch the app to try again.* At the relaunch, setup (03:26:45) and import (03:26:51) brought every record back, none doubled, and the note made while off was uploaded.
+- **The evidence:** the store read from copies at each step (its rows, and the mirror's events and uploads), the Sync Log's file, the console, the unified log and 18 screenshots. It is kept in `~/Library/Caches/FRUS-Explorer/icloud-off/runs/` on the Mac. The build folder was removed, and the simulator deleted on the owner's word, its sign-in with it.
+
+**Found**
+- The Privacy Policy's sentence (`Docs/Privacy-Policy.md:36`) says the opposite of what the switch does. A reader who follows it opens the app to no research on that device; the research stays in iCloud and comes back when iCloud is turned on again.
+- With the switch off, the iCloud status reads *Not signed in to iCloud* to a reader who is signed in, since CloudKit reports no account for both. Unfiled.
+- Not tried: a change not yet uploaded when the switch is turned off (by the log, it would be lost); a first use with iCloud already off; the Mac.
+
+**Documents**
+- `Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md`: §7 holds the run, and §1, §3, §4, §5, §8 and §9 follow it.
+- The plan: §5's finding with the result; §4's line, now the rewording.
+- EditableContent: the Privacy Policy's sentence as a block of `09-…`, with a ⚑ note and a ✎ draft of its rewording; the README's row; the Amendment Log. No copy of record changed.
