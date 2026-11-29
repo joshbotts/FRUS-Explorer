@@ -1450,6 +1450,7 @@ public struct CollectionWording: Sendable, Equatable {
 ///          the Text says; its `renderModel` is then the cut (`CollectionSelectedPassages.cut(_:passages:)`)
 ///   1.15 — L68: `settledPages`, the document each printed page its references cite settled to, which a cross-reference
 ///          to the page leads to in the web page, Word and the PDF (`CollectionCrossReferences`)
+///   1.16 — L75: `settledPages` holds too the document that holds each page break its references name by its id
 public struct CollectionExportDocument: Sendable {
     /// The FRUS document identifier (e.g. `"d1"`).
     public let documentId: String
@@ -1564,7 +1565,9 @@ public struct CollectionExportDocument: Sendable {
     /// The document each printed page the document's references cite settled to, by the page (L68;
     /// `CollectionCrossReferences.settledPages(_:)`): where every row the index stores for its references to the page
     /// settled one document. A cross-reference to such a page leads to that document, and to any other page to the page
-    /// itself on history.state.gov. Empty by default, and where the host keeps no cross-references.
+    /// itself on history.state.gov. Since L75 it holds too the document that holds each page break the references name
+    /// by its id (a chart, `pg-seq-299-chart-1`), from the index's `page_break_holders`. Empty by default, and where the
+    /// host keeps no cross-references.
     public let settledPages: [CollectionCrossReferences.Page: String]
 
     /// Backward-compatible single-note accessor.
