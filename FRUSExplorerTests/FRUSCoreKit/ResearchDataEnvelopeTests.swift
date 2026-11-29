@@ -91,6 +91,8 @@ struct ResearchDataEnvelopeTests {
                     && envelope.customVolumeScopes.isEmpty && envelope.classificationOverrides.isEmpty
                     && envelope.personClusterOverrides.isEmpty && envelope.annotationReviews.isEmpty
                     && envelope.projectLeads.isEmpty && envelope.syncedPreferences.isEmpty)
+        // Nor what version 8 added: the saved templates (L47).
+        #expect(envelope.collectionTemplates.isEmpty)
         #expect(envelope.notes.first?.richText == nil)
         #expect(envelope.projects.first?.defaultUserTagIds == nil)
         #expect(envelope.summaries.first?.isHeadnoteDraft == nil)
@@ -118,11 +120,19 @@ struct ResearchDataEnvelopeTests {
         #expect(collection.entries.first { $0.id == id(8) }?.headnoteDefault == true)
         #expect(collection.entries.first { $0.id == id(7) }?.dateLine == "Paris, 27 January 1973")
         #expect(envelope.summaries.map(\.writerName) == [nil, "A. Researcher"])
+        // L47: a saved template, its seven as stored.
+        let template = try #require(envelope.collectionTemplates.first)
+        #expect(envelope.collectionTemplates.count == 1)
+        #expect(template.id == id(29) && template.name == "Course reader")
+        #expect(template.savedTemplate.documents
+                == CollectionDocumentSettings(opening: .volumeHeading, bodyDepth: .full, footnotes: true,
+                                              sourceNote: true, notes: true, highlights: false, headnotes: false))
         // A version-7 file says none of them.
         let older = try decode(ResearchDataFixtures.version7)
         #expect(older.collections.first?.citationStyle == nil && older.collections.first?.labelsJSON == nil)
         #expect(older.collections.first?.documentBreak == nil && older.collections.first?.pageNumbersInWord == nil)
         #expect(older.summaries.allSatisfy { $0.writerName == nil })
+        #expect(older.collectionTemplates.isEmpty)
     }
 
     /// The file a library holding every type exports at version 7, read back whole: each of the
@@ -255,8 +265,10 @@ struct ResearchDataEnvelopeTests {
             .map { String($0.dropFirst(3).prefix { $0 != "\"" }) }
         #expect(topLevel == topLevel.sorted(), "the keys are not sorted")
         // The fourteen arrays and two numbers every file at version 7 writes, with the header's
-        // two names, which this file has.
-        #expect(topLevel.count == 24, "\(topLevel)")
+        // two names, which this file has; and since L47 the saved templates' array, which this build
+        // writes for an envelope of any version, empty here.
+        #expect(topLevel.count == 25, "\(topLevel)")
+        #expect(topLevel.contains("collectionTemplates"))
     }
 
     @Test("An envelope of every type encodes and decodes back to itself, to the byte",

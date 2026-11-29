@@ -55,6 +55,8 @@ extension SavedSearch: LastModifiedStamping {}
 extension SummarizationPrompt: LastModifiedStamping {}
 extension UserTag: LastModifiedStamping {}
 extension CollectionEntry: LastModifiedStamping {}
+// L47 — a saved template merges on `lastModified` too, and a rename on one device must win over an older copy.
+extension CollectionTemplate: LastModifiedStamping {}
 
 // MARK: - ModelModificationStamper
 
