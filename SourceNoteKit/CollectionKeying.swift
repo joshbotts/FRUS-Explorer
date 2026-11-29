@@ -152,6 +152,8 @@ public struct CentralFilesReading: Sendable, Equatable {
 ///   1.8 — 2026-11-29 (L72, index version 77, the owner's answer "Take L72's picks"):
 ///          `centralFilesClass(parsed:note:volumeYear:)` passes the volume's year to the comma scan, and
 ///          `numericalFileCase(ofFileNumber:volumeYear:)` reads a Numerical File case from a file number
+///   1.9 — 2026-11-29 (L72, index version 77, decision 341): `centralFilesClass(parsed:note:volumeYear:)` gives
+///          the Commission's own file (RG 256) no class, its comma form (`Paris Peace Conf, 861.77/4`) included
 public enum CollectionKeying {
 
     // MARK: - Normal form
@@ -744,6 +746,12 @@ public enum CollectionKeying {
     /// The second reading keeps the form rule's own gates: record group 59, no lot, and for a
     /// citation worded through the National Archives an anchor behind a clean lead.
     ///
+    /// **The Commission's own file stores none** (RG 256, L72, decision 341): its class is the American Commission's
+    /// scheme, which Sources & Archives and an Archives Visit read from the note's number, and every reader of this
+    /// column takes a class for the Department's file. Its notes printed `Paris Peace Conf. 184.01102/146` gave the scan
+    /// no class at a segment's head; one printed with a comma after *Conf* (`frus1919Parisv02` d436, `Paris Peace Conf,
+    /// 861.77/4`), which the parser takes as RG 256 since index version 77, gave it the class after the comma.
+    ///
     /// - Parameters:
     ///   - parsed: The note's parse.
     ///   - note: The note.
@@ -752,6 +760,8 @@ public enum CollectionKeying {
     ///     the volumes of 1912 (index version 77), or `nil`, which reads none, as before.
     public static func centralFilesClass(parsed: ParsedSourceNote, note: String, volumeYear: Int? = nil) -> String? {
         switch parsed {
+        case .centralFiles(let recordGroup, _) where recordGroup == "RG-256":
+            return nil
         case .centralFiles, .cfpfFile:
             if let scanned = SourceNoteParser.decimalClassLocation(inCitation: note, volumeYear: volumeYear) {
                 return scanned
