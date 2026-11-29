@@ -1064,7 +1064,7 @@ Research Note
 
 ### The headnote card's chip, in a document's settings (L69)
 
-*L69 (2026-11-29; decision 292): the chip at the top of a document's headnote card says whose headnote it is, as every export names the writer under the headnote (the four blocks above). VoiceOver reads the export's own line for it, in the collection's word for a headnote, and where an export prints none, the chip's words. Until L69 the chip read the headnote's authorship alone, so a colleague's headnote that came in a collection file read *Yours*, and so did your own. **Three of the six are new, the row's proposal, and the words are yours to choose** (the plan of record's L69): the name alone, *AI · edited by* a name, and *Writer not named*.*
+*L69 (2026-11-29; decision 297): the chip at the top of a document's headnote card says whose headnote it is, as every export names the writer under the headnote (the four blocks above). VoiceOver reads the export's own line for it, in the collection's word for a headnote, and where an export prints none, the chip's words. Until L69 the chip read the headnote's authorship alone, so a colleague's headnote that came in a collection file read *Yours*, and so did your own. **Three of the six are new, the row's proposal, and the words are yours to choose** (the plan of record's L69): the name alone, *AI · edited by* a name, and *Writer not named*.*
 
 #### The chip — Apple Intelligence's draft, unedited
 <!-- 1.0's words, unchanged. -->

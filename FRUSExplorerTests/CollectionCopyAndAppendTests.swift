@@ -709,7 +709,7 @@ struct NoteOnTheTextSettingsLineTests {
 
 // MARK: - HeadnoteWriterChipTests (L69)
 
-/// The headnote card's chip names whose headnote it is, as every export names the writer under it (L69; decision 292;
+/// The headnote card's chip names whose headnote it is, as every export names the writer under it (L69; decision 297;
 /// `HeadnoteWriterChip`): Apple Intelligence; a person by the name the headnote was stamped with, by the collection's
 /// author line, and by a collection file's name for it; an edit of Apple Intelligence's draft, named and not; and the two
 /// headnotes that name nobody, told apart. VoiceOver reads the export's own line, in the collection's word for a headnote.

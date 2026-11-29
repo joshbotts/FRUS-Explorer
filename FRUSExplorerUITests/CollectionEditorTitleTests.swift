@@ -4062,7 +4062,7 @@ final class CollectionCoverageLineTests: XCTestCase {
 // MARK: - CollectionHeadnoteWriterChipTests (L69)
 
 /// A document's settings name whose headnote it is, as every export names the writer under the headnote (L69; decision
-/// 292): a colleague's headnote that came in a collection file names the colleague, where its chip read *Yours*
+/// 297): a colleague's headnote that came in a collection file names the colleague, where its chip read *Yours*
 /// (decision 194; the third review's J8). The file is `UITestColleagueCollectionSeeder`'s, imported at launch through
 /// Import Collection…'s own path (`FRUS_UI_TEST_SEED_COLLEAGUE_FILE=1`): `d1`'s headnote is Jane Doe's, in a file whose
 /// author line, *Prepared for HIST 310*, names someone else, so the chip must read the name the headnote carries and not

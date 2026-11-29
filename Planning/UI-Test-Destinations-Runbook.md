@@ -1245,6 +1245,30 @@ xcodebuild test \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 
+**`CollectionHeadnoteWriterChipTests` (L69, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and
+nothing skips.** Whose headnote a document's settings name (decision 297). It launches with
+`FRUS_UI_TEST_SEED_COLLEAGUE_FILE=1`, whose seeder (`UITestColleagueCollectionSeeder`) writes a colleague's collection
+file with L58's keys and imports it through `NativeCollectionSerializer.importCollection(from:into:)` once the search
+pipeline is built: Jane Doe's headnote on d1, under a file whose author line is *Prepared for HIST 310*; an edited draft
+on d2; and on d3 a headnote whose file names nobody, all in the fixture volume (`FRUS_UI_TEST_SEED_VOLUME=frus1961-63v06`).
+It opens d1's settings (the iPhone's drill-in, the iPad's Configure sheet), drags them inside their own list until the
+headnote card's title is on screen, and requires the chip as an element of its own (`collection.inspector.headnote.writer`)
+whose label, what VoiceOver reads, is the export's line, *Headnote by Jane Doe*. **On the code before L69** (`65b2c20a`,
+the iPhone 17, 2026-11-29): 1 test, 1 failed at that first check (115 s), the card's texts reading *Key takeaway ·
+headnote*, *Yours* and the colleague's headnote. **On L69's code** (`d281965a`, 2026-11-29): 1 passed on the iPhone 17
+(105 s) and on the iPad Pro 13-inch (M5) (134 s), whose sheet shows the card's title at its foot.
+
+```bash
+xcodebuild test \
+  -project FRUSExplorer.xcodeproj \
+  -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/CollectionHeadnoteWriterChipTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```
+
+The same on `iPad Pro 13-inch (M5),OS=27.0`.
+
 **`CollectionSettingsColumnTests` (L59, in `CollectionEditorTitleTests.swift`) runs on an iPad, and an iPhone skips
 it.** The iPad's settings column (the Collections design's §8.1, item 13; the third review's J13). In landscape, where
 the editor is 1,162 points wide or more (`CollectionSettingsColumnMetrics`), a document's Configure opens its settings in

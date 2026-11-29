@@ -101,7 +101,7 @@ import SwiftData
 ///          (`CollectionOpeningDrawing`), under *Title override* and *Date line*, closed under its name until opened at an
 ///          accessibility text size; `onCloseColumn`, the iPad's settings column under a header of its own; `reveal` from
 ///          the iPad's preview too
-///   1.19 — L69 (decision 292): the headnote card's chip names whose headnote it is, as the export does
+///   1.19 — L69 (decision 297): the headnote card's chip names whose headnote it is, as the export does
 ///          (`HeadnoteWriterChip`), where a colleague's read *Yours*; VoiceOver reads the export's line for it; its
 ///          `Label` is pinned to its title and icon, and it goes under the card's title where the two do not fit
 struct CollectionEntryInspector: View {
@@ -1775,7 +1775,7 @@ enum CollectionOpeningDrawing {
 
 // MARK: - Whose headnote it is (L69)
 
-/// What the headnote card's chip says of who wrote the headnote (L69; decision 292): the writer every export names under
+/// What the headnote card's chip says of who wrote the headnote (L69; decision 297): the writer every export names under
 /// it, read by the export's own rule (`CollectionHeadnoteWriter(authorship:storedName:authorLine:)`), so that a
 /// document's settings, its web page, its Word file and its PDF name one person.
 ///
