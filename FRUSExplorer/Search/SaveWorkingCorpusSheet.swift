@@ -38,6 +38,8 @@ import SwiftUI
 ///         recorded as every matching document
 ///   1.2 — #1758: a Narrowed by row, and the record's description, say what narrowed the search beyond its
 ///         words, where both said only the query, so a corpus did not say how its documents were chosen
+///   1.3 — 2026-11-29 (L66): a capture's save writes the truncation the capture records, and the save's question
+///         takes a name where its request asks for one (a corpus made from others)
 struct SaveWorkingCorpusSheet: View {
 
     /// The results to capture, in the order the search returned them.
@@ -209,6 +211,7 @@ struct SaveWorkingCorpusSheet: View {
 ///
 /// Version history:
 ///   1.0 — 2026-11-27 (#1990, L42): initial implementation, for the cross-reference graph's save
+///   1.1 — 2026-11-29 (L66): ``asksForName``, for a corpus made from others
 struct WorkingCorpusSaveRequest: Identifiable {
     /// The request's identity, so a second request for the same set is presented anew.
     let id = UUID()
@@ -216,6 +219,9 @@ struct WorkingCorpusSaveRequest: Identifiable {
     let capture: WorkingCorpusCapture
     /// What the screen adds, said before the save.
     var notes: [String] = []
+    /// Whether the question asks for the name, with the capture's own filled in (L66): a corpus made from others is
+    /// named by the reader, where a screen's capture is saved under its name by rule.
+    var asksForName = false
 }
 
 extension WorkingCorpusCapture {
@@ -228,23 +234,29 @@ extension WorkingCorpusCapture {
     /// after it (L56). A save that fails takes its corpus out of the context again, so a later save of the
     /// context cannot write the corpus the reader was told was not saved.
     ///
+    /// The two truncation fields are the capture's own (`WorkingCorpusCapture.truncationAtCapture`): for a screen's
+    /// capture, cut short where the budget cut it and whole where it did not, as they were written before L66; for a
+    /// corpus made from others, what its sources say of themselves (`WorkingCorpusDerivation.truncation(of:)`).
+    ///
     /// - Parameters:
     ///   - context: The context to write to.
     ///   - indexedVolumeCount: How many volumes this device has indexed.
+    ///   - name: The name to save it under where the reader gave one (L66); the capture's own by default.
     /// - Returns: The new corpus.
     /// - Throws: The context's save error.
     @discardableResult
-    func save(in context: ModelContext, indexedVolumeCount: Int) throws -> WorkingCorpus {
+    func save(in context: ModelContext, indexedVolumeCount: Int, name chosenName: String? = nil) throws -> WorkingCorpus {
+        let trimmed = chosenName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let corpus = WorkingCorpus(
-            name: name,
+            name: trimmed.isEmpty ? name : trimmed,
             documentKeys: documentKeys,
             // No query produced the set: `sourceQuery` exists so a corpus can be re-derived by hand from
             // its words, and the description says how this one can be.
             sourceQuery: nil,
             sourceDescription: sourceDescription,
             indexedVolumeCountAtCapture: indexedVolumeCount,
-            wasTruncatedAtCapture: isTruncated,
-            totalMatchCountAtCapture: total)
+            wasTruncatedAtCapture: recordedWasTruncated,
+            totalMatchCountAtCapture: recordedTotalMatchCount)
         context.insert(corpus)
         do {
             try context.save()
@@ -259,6 +271,10 @@ extension WorkingCorpusCapture {
 /// Asks before a capture is saved as a working corpus and says after what the save did (#1990, L42):
 /// what the save holds, before it, as the semantic map's lasso card says it, and what it did, after it,
 /// as Add to Collection says it (L19). See ``SwiftUI/View/workingCorpusSave(_:outcome:)``.
+///
+/// A request that asks for a name (L66, a corpus made from others) gives the question a field, the capture's name by
+/// rule filled in: Search's filter finds an applied corpus by its name, and names are not unique, so the name filled
+/// in carries the stamp. A field left empty saves under that name.
 private struct WorkingCorpusSaveModifier: ViewModifier {
 
     @Binding var request: WorkingCorpusSaveRequest?
@@ -267,17 +283,31 @@ private struct WorkingCorpusSaveModifier: ViewModifier {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
 
+    /// The names typed into the field, by request: a request's field reads its capture's name until it is edited, so
+    /// the field holds the name by rule as the question opens.
+    @State private var typedNames: [UUID: String] = [:]
+
     func body(content: Content) -> some View {
         content.alert(
             String(localized: "workingCorpus.capture.confirm.title", defaultValue: "Save as Working Corpus?"),
             isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } }),
             presenting: request
         ) { request in
+            if request.asksForName {
+                TextField(String(localized: "workingCorpus.capture.confirm.name", defaultValue: "Name"),
+                          text: name(of: request))
+            }
             Button(String(localized: "common.save", defaultValue: "Save")) { save(request) }
             Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {}
         } message: { request in
             Text(verbatim: request.capture.statement(coverage: coverage(of: request.capture), notes: request.notes))
         }
+    }
+
+    /// The name field's text for `request`: the capture's name until the reader edits it.
+    private func name(of request: WorkingCorpusSaveRequest) -> Binding<String> {
+        Binding(get: { typedNames[request.id] ?? request.capture.name },
+                set: { typedNames[request.id] = $0 })
     }
 
     /// How much of the capture this device has indexed, through the resolver that decides what a corpus
@@ -289,7 +319,8 @@ private struct WorkingCorpusSaveModifier: ViewModifier {
     private func save(_ request: WorkingCorpusSaveRequest) {
         do {
             let corpus = try request.capture.save(in: modelContext,
-                                                  indexedVolumeCount: appState.indexedVolumeIds.count)
+                                                  indexedVolumeCount: appState.indexedVolumeIds.count,
+                                                  name: request.asksForName ? typedNames[request.id] : nil)
             outcome = WorkingCorpusCapture.outcome(savedName: corpus.name)
         } catch {
             outcome = WorkingCorpusCapture.outcome(savedName: nil)
