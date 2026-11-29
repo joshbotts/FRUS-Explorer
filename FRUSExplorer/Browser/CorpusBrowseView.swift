@@ -17,8 +17,11 @@ import SwiftData
 /// and the degraded-row state decider — split from the views for testability.
 ///
 /// ## The settled stances this encodes
-/// - **Capture-only.** A corpus is captured from a result set — Search results or the
-///   semantic map's lasso. Browse lists and opens corpora; it never creates one (the
+/// - **Captured, or made from corpora.** A corpus is captured from a result set — Search
+///   results or the semantic map's lasso, among others. Until L66 Browse listed and opened
+///   corpora and never made one; since L66 (decision 265) its list makes a corpus from corpora
+///   — combined, in common, one without another — and a corpus's screen makes one from a part of
+///   it, each a new corpus that leaves its sources as they were. It never makes an empty one (the
 ///   owner-authored design stance in `WorkingCorporaView`, which stands).
 /// - **Coverage is by VOLUME membership, never header presence** — editorial notes are
 ///   indexed but headerless, so `header == nil` is not evidence a volume is unindexed
@@ -33,6 +36,7 @@ import SwiftData
 ///          `CorpusCaptureTruncation.line(documentCount:isMeaningCapture:locale:)`, its strings with it
 ///   1.3 — L14 (plan of record decision 124): a document row's Index starts its pass through
 ///          `AppState.indexWorkInFlight`, so a run of the iOS background task waits for it
+///   1.4 — 2026-11-29: L66 — the stance reads "captured, or made from corpora" (decision 265)
 enum CorporaAxis {
 
     /// One member document, split from its `"volumeId/documentId"` key.
@@ -191,14 +195,20 @@ enum CorporaAxis {
 // MARK: - CorporaIndexView
 
 /// The Working Corpora level (#1051 B-4, design 1i): the user's captured document sets,
-/// newest first — list and open, never create (the capture surfaces are Search results
-/// and the semantic map's lasso, and the footer says so).
+/// newest first — list and open (the capture surfaces are Search results and the semantic
+/// map's lasso, and the footer says so), and since L66 (decision 265) make a corpus from those
+/// chosen: *Select* pins a bar over the list whose Actions combine them, take what they hold in
+/// common, subtract one from another, or delete them. A row's menu renames or deletes it,
+/// beside L65's *Word Cloud*.
 ///
-/// Shared across both platforms behind one `onOpen` closure.
+/// Shared across both platforms behind one `onOpen` closure. Choosing is a mode on the Mac
+/// too, where the rows are buttons that push the corpus's screen as every list of the
+/// corpus browser's does; in it the List's own selection takes a click, and ⌘- and ⇧-clicks.
 ///
 /// Version history:
 ///   1.0 — #1051 B-4: initial implementation
 ///   1.1 — 2026-11-29: L65 — a row's menu has *Word Cloud* (`WorkingCorpusWordCloudButton`)
+///   1.2 — 2026-11-29: L66 — *Select* and its bar, and *Rename* and *Delete* on a row's menu
 struct CorporaIndexView: View {
 
     /// Opens a corpus's document drill.
@@ -209,8 +219,26 @@ struct CorporaIndexView: View {
     @Query(sort: \WorkingCorpus.capturedAt, order: .reverse)
     private var corpora: [WorkingCorpus]
 
+    /// Whether corpora are being chosen (L66).
+    @State private var isSelecting = false
+    /// The corpora chosen, by id.
+    @State private var selection = Set<UUID>()
+    /// The action asked for, which `workingCorpusActions(_:onFinished:)` asks about and does.
+    @State private var request: WorkingCorpusListRequest?
+
+    /// The corpora chosen, in the list's order: only those the list still shows.
+    private var chosen: [WorkingCorpus] {
+        corpora.filter { selection.contains($0.id) }
+    }
+
+    /// Ends choosing and forgets what was chosen.
+    private func endSelecting() {
+        withAnimation { isSelecting = false }
+        selection = []
+    }
+
     var body: some View {
-        List {
+        List(selection: isSelecting ? $selection : nil) {
             if corpora.isEmpty {
                 Section {
                     ContentUnavailableView(
@@ -229,12 +257,14 @@ struct CorporaIndexView: View {
                     }
                 } footer: {
                     Text(String(localized: "browser.corpora.footer",
-                                defaultValue: "A corpus is captured from a result set — in Search results or with the semantic map’s lasso — and syncs via iCloud. There is nothing to create here."))
+                                defaultValue: "A corpus is captured from a result set — in Search results or with the semantic map’s lasso — and syncs via iCloud. Select corpora to make a new one from them; each stays as it was."))
                 }
             }
         }
         #if os(iOS)
         .listStyle(.insetGrouped)
+        // On the List, constant: a row's swipe must not turn choosing on (Collections' rule, #1823).
+        .environment(\.editMode, .constant(isSelecting ? .active : .inactive))
         #else
         .listStyle(.inset)
         #endif
@@ -242,35 +272,49 @@ struct CorporaIndexView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+        .toolbar {
+            // While choosing, the bar's Done ends it.
+            if !isSelecting && !corpora.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    WorkingCorpusSelectButton(isSelecting: $isSelecting) { selection = [] }
+                }
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if isSelecting {
+                WorkingCorpusSelectionBar(count: chosen.count, done: endSelecting) {
+                    WorkingCorpusSelectionMenu(chosen: chosen, request: $request)
+                }
+            }
+        }
+        .workingCorpusActions($request, onFinished: endSelecting)
     }
 
     @ViewBuilder
     private func row(_ corpus: WorkingCorpus) -> some View {
+        if isSelecting {
+            // While choosing, the List's own selection takes the row, so it is no button. Its texts stay as they are, as a
+            // row of Settings' list has them, and the List's cell carries the selection.
+            rowLabel(corpus)
+                .tag(corpus.id)
+        } else {
+            openButton(corpus)
+        }
+    }
+
+    /// The row as a button that opens the corpus's screen, with its menu.
+    @ViewBuilder
+    private func openButton(_ corpus: WorkingCorpus) -> some View {
         Button {
             onOpen(corpus.id, CorporaAxis.displayName(corpus))
             #if DEBUG
             print("[CorporaIndexView] Navigate → corpus \(corpus.id)")
             #endif
         } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(CorporaAxis.displayName(corpus))
-                    .font(.body)
-                Text(CorporaAxis.rowCaption(corpus))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if let line = CorporaAxis.truncationLine(corpus.truncationAtCapture,
-                                                        documentCount: corpus.documentCount,
-                                                        isMeaningCapture: corpus.isMeaningCapture) {
-                    Text(line)
-                        .font(.caption2)
-                        .foregroundStyle(CorporaAxis.drawsTruncationLineInAmber(
-                            corpus.truncationAtCapture, isMeaningCapture: corpus.isMeaningCapture)
-                                         ? Color.orange : Color.secondary)
-                }
-            }
-            // Both modifiers, in this order — the #312 full-row tap-target idiom.
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            rowLabel(corpus)
+                // Both modifiers, in this order — the #312 full-row tap-target idiom.
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
@@ -279,12 +323,43 @@ struct CorporaIndexView: View {
         )
         .help(String(localized: "browser.corpora.row.help",
                      defaultValue: "Browse this corpus’s documents, grouped by volume"))
-        // L65: the corpus's word cloud, as a volume scope's row offers its own.
+        // L65: the corpus's word cloud, as a volume scope's row offers its own; L66: a new name, and a delete, as
+        // Settings' row has them.
         .contextMenu {
             WorkingCorpusWordCloudButton(
                 corpusId: corpus.id,
                 isEnabled: WorkingCorpusCloudChoice(corpus, indexedVolumeIds: appState.indexedVolumeIds).isEnabled,
                 hostTool: .corpusBrowser)
+            Button {
+                request = WorkingCorpusListRequest(action: .rename(corpus))
+            } label: {
+                Label(String(localized: "common.rename", defaultValue: "Rename"), systemImage: "pencil")
+            }
+            Button(role: .destructive) {
+                request = WorkingCorpusListRequest(action: .delete([corpus], asks: false))
+            } label: {
+                Label(String(localized: "common.delete", defaultValue: "Delete"), systemImage: "trash")
+            }
+        }
+    }
+
+    /// What a row says: the corpus's name, its count, origin and capture date, and its truncation line.
+    private func rowLabel(_ corpus: WorkingCorpus) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(CorporaAxis.displayName(corpus))
+                .font(.body)
+            Text(CorporaAxis.rowCaption(corpus))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if let line = CorporaAxis.truncationLine(corpus.truncationAtCapture,
+                                                    documentCount: corpus.documentCount,
+                                                    isMeaningCapture: corpus.isMeaningCapture) {
+                Text(line)
+                    .font(.caption2)
+                    .foregroundStyle(CorporaAxis.drawsTruncationLineInAmber(
+                        corpus.truncationAtCapture, isMeaningCapture: corpus.isMeaningCapture)
+                                     ? Color.orange : Color.secondary)
+            }
         }
     }
 }
@@ -360,9 +435,16 @@ struct WorkingCorpusWordCloudButton: View {
 /// are display sugar, never a coverage oracle: editorial notes are indexed-but-headerless,
 /// so openability follows VOLUME membership (`WorkingCorpusResolver`'s rule).
 ///
+/// **A part of the corpus saved as a new one** (L66, decision 265): *Select* pins a bar over the
+/// list, the List's own selection takes the documents, a volume's header chooses its whole run at
+/// once, and the bar's Actions save the chosen documents, or the rest, as a new corpus that names
+/// this one, through the question every save of a corpus made from others asks. The corpus itself
+/// stays as it was: nothing edits a corpus's members.
+///
 /// Version history:
 ///   1.0 — #1051 B-4: initial implementation
 ///   1.1 — 2026-11-29: L65 — *Word Cloud* in the toolbar (`WorkingCorpusWordCloudButton`)
+///   1.2 — 2026-11-29: L66 — documents chosen, and the chosen or the rest saved as a new corpus
 struct CorpusDocumentsView: View {
 
     /// The corpus under browse, resolved live (a deletion elsewhere becomes the explicit
@@ -387,6 +469,12 @@ struct CorpusDocumentsView: View {
     /// list is the case they miss.
     @State private var engagementRevision = 0
     @Environment(\.modelContext) private var modelContext
+    /// Whether documents are being chosen (L66).
+    @State private var isSelecting = false
+    /// The documents chosen, by `"volumeId/documentId"` key.
+    @State private var chosen = Set<String>()
+    /// The save asked for, which `workingCorpusActions(_:onFinished:)` asks about and does.
+    @State private var request: WorkingCorpusListRequest?
 
     init(corpusId: UUID, onOpenDocument: @escaping @MainActor (DocumentBrowserEntry) -> Void) {
         self.corpusId = corpusId
@@ -417,7 +505,7 @@ struct CorpusDocumentsView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        // L65: the corpus's word cloud, from its own screen as from its row.
+        // L65: the corpus's word cloud, from its own screen as from its row; L66: Select, for a part saved as a new corpus.
         .toolbar {
             if let corpus {
                 ToolbarItem(placement: .primaryAction) {
@@ -427,8 +515,33 @@ struct CorpusDocumentsView: View {
                                                             indexedVolumeIds: appState.indexedVolumeIds).isEnabled,
                         hostTool: .corpusBrowser)
                 }
+                // While choosing, the bar's Done ends it.
+                if !isSelecting {
+                    ToolbarItem(placement: .primaryAction) {
+                        WorkingCorpusSelectButton(isSelecting: $isSelecting) { chosen = [] }
+                    }
+                }
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if isSelecting, let corpus {
+                WorkingCorpusSelectionBar(count: chosen.count, done: endSelecting) {
+                    Button {
+                        request = WorkingCorpusListRequest(action: .part(corpus, chosen: chosen, kept: .chosen))
+                    } label: {
+                        Label(WorkingCorpusActionCopy.saveChosen, systemImage: "checkmark.circle")
+                    }
+                    .disabled(chosen.isEmpty)
+                    Button {
+                        request = WorkingCorpusListRequest(action: .part(corpus, chosen: chosen, kept: .rest))
+                    } label: {
+                        Label(WorkingCorpusActionCopy.saveRest, systemImage: "circle")
+                    }
+                    .disabled(chosen.isEmpty || chosen.isSuperset(of: corpus.documentKeys))
+                }
+            }
+        }
+        .workingCorpusActions($request, onFinished: endSelecting)
         // Re-keyed on the indexed-volume count so finishing an index pass upgrades the
         // degraded rows without navigating away.
         .task(id: "\(corpusId)-\(appState.indexedVolumeIds.count)") {
@@ -444,11 +557,17 @@ struct CorpusDocumentsView: View {
         }
     }
 
+    /// Ends choosing and forgets what was chosen.
+    private func endSelecting() {
+        withAnimation { isSelecting = false }
+        chosen = []
+    }
+
     @ViewBuilder
     private func documentList(for corpus: WorkingCorpus) -> some View {
         let resolution = WorkingCorpusResolver(indexedVolumeIds: appState.indexedVolumeIds)
             .resolve(corpus)
-        List {
+        List(selection: isSelecting ? $chosen : nil) {
             // Coverage ONCE at the top, in the resolver's own vocabulary — orange while
             // incomplete (the WorkingCorporaView precedent). The list below never blocks.
             Section {
@@ -482,6 +601,8 @@ struct CorpusDocumentsView: View {
         }
         #if os(iOS)
         .listStyle(.insetGrouped)
+        // On the List, constant: a row's swipe must not turn choosing on (Collections' rule, #1823).
+        .environment(\.editMode, .constant(isSelecting ? .active : .inactive))
         #else
         .listStyle(.inset)
         #endif
@@ -496,13 +617,62 @@ struct CorpusDocumentsView: View {
         )
         // Reading the queue in body keeps the capsule live while a download runs.
         let isDownloading = appState.downloadQueue.contains(section.volumeId)
-        Section(entry?.title ?? section.volumeId) {
+        Section {
             ForEach(CorporaAxis.ordered(section.documents, dates: dates,
                                         volumeEarliest: entry?.dateRange.earliest)) { ref in
-                documentRow(ref, state: state, entry: entry, isDownloading: isDownloading,
-                            engagement: coverage?.state(for: ref.key) ?? .untouched)
+                if isSelecting {
+                    // While choosing, the List's own selection takes the row, so it opens nothing.
+                    chosenRow(ref).tag(ref.key)
+                } else {
+                    documentRow(ref, state: state, entry: entry, isDownloading: isDownloading,
+                                engagement: coverage?.state(for: ref.key) ?? .untouched)
+                }
+            }
+        } header: {
+            HStack {
+                Text(entry?.title ?? section.volumeId)
+                if isSelecting {
+                    Spacer()
+                    volumeChoiceButton(section)
+                }
             }
         }
+    }
+
+    /// A volume's whole run chosen at once, or let go once all of it is chosen (L66).
+    private func volumeChoiceButton(_ section: CorporaAxis.VolumeSection) -> some View {
+        let keys = Set(section.documents.map(\.key))
+        let allChosen = chosen.isSuperset(of: keys)
+        return Button {
+            if allChosen { chosen.subtract(keys) } else { chosen.formUnion(keys) }
+        } label: {
+            Text(allChosen ? WorkingCorpusActionCopy.unchooseVolume : WorkingCorpusActionCopy.chooseVolume)
+        }
+        .buttonStyle(.borderless)
+        .font(.caption)
+        .textCase(nil)
+    }
+
+    /// A document's row while documents are chosen: its title and date where its volume is indexed, its ids where
+    /// not, and no action of its own.
+    private func chosenRow(_ ref: CorporaAxis.DocumentRef) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if appState.indexedVolumeIds.contains(ref.volumeId) {
+                Text(DocumentDisplayTitle.text(headers[ref.key], documentId: ref.documentId))
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let date = dates[ref.key] {
+                    Text(date)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Text("\(ref.volumeId) · \(ref.documentId)")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
