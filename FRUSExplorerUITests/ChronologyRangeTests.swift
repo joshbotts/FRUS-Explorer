@@ -450,8 +450,12 @@ final class ChronologyRangeSaveTests: XCTestCase {
 ///
 /// ## Devices
 /// iPhone 17, `OS=27.0`, and iPad Pro 13-inch (M5), `OS=27.2`. The iPhone's sheet opened this way before the fix too, so
-/// the iPad is the guard. The restoration test reads the window the next launch restores, which a sheet never is, and
-/// skips on an iPhone. The runbook's entry has the measurements.
+/// the iPad is the guard. Nothing skips. The runbook's entry has the measurements.
+///
+/// ## A window left open at a quit
+/// It is not read here. Under iOS 27.2 the next launch showed the main window alone, with *2 Hidden Windows* at its foot,
+/// and Chronology's window comes back only when the reader brings it from there. The value it carries then is the one it
+/// was opened with, which `AnalyticsWindowValueTests.emptyChronologyRequestHandsNoRange` reads through a round trip.
 ///
 /// Version history:
 ///   1.0 — #2047 (L71): initial implementation
@@ -492,25 +496,6 @@ final class ChronologyFirstRangeTests: XCTestCase {
         assertItWaitsOnTheLatestYear(screen, opened: "Analysis Tools opened Chronology")
     }
 
-    /// The window left open at one launch comes back at the next with the value Analysis Tools opened it with, and opens
-    /// on the corpus's latest year too, waiting for Show.
-    func testAWindowRestoredAtTheNextLaunchOpensTheSameWay() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad,
-                          "On an iPhone Chronology is a sheet, which no launch restores")
-        app = ChronologyRangeFixture.launch(zone: nil, opensOnTheRange: false)
-        try AnalysisToolsMenu.open("Chronology", in: app, through: navigator)
-        let opened = try read()
-        print("[ChronologyFirstRangeTests] Analysis Tools opened Chronology's window on \(opened)")
-
-        // Left open, the window is restored by the next launch.
-        app.terminate()
-        app.launch()
-        ChronologyRangeFixture.closeTheIndexingGuideIfItOpens(in: app)
-        let restored = try read(what: "The window restored at the next launch")
-        print("[ChronologyFirstRangeTests] The next launch restored Chronology's window on \(restored)")
-        assertItWaitsOnTheLatestYear(restored, opened: "The next launch restored Chronology's window")
-    }
-
     // MARK: Reading the screen
 
     /// What Chronology shows once it has settled: its two days, and whether it waits for Show or has loaded.
@@ -536,11 +521,10 @@ final class ChronologyFirstRangeTests: XCTestCase {
     /// The screen can draw its prompt before its `.task` runs, so a prompt is not yet a screen that waits: once it shows,
     /// the screen is given `settle` seconds to start a load.
     ///
-    /// - Parameter what: What is read, for a failure's message.
     /// - Returns: What the screen shows.
-    private func read(what: String = "Chronology", file: StaticString = #filePath, line: UInt = #line) throws -> Screen {
+    private func read(file: StaticString = #filePath, line: UInt = #line) throws -> Screen {
         XCTAssertTrue(waitUntil(timeout: ChronologyRangeFixture.patience) { self.rangePickers().count >= 2 }, """
-            \(what) shows no From and To date pickers. Texts on screen: \(texts()). Buttons on screen: \
+            Chronology shows no From and To date pickers. Texts on screen: \(texts()). Buttons on screen: \
             \(ChronologyRangeFixture.buttonLabels(in: app))
             """, file: file, line: line)
         let prompt = staticText(beginningWith: Self.promptTitle)
