@@ -5936,16 +5936,60 @@ Row L52 of the plan of record from 2026-11-25 (the Collections design's A2; deci
 - At the head, L48 having landed: the counts in its files, *Wording*'s twelve labels (`CollectionCompositionRows.swift`) and the seven blocks' titles (`Collection.swift`).
 - FRUS Explorer Light: the kit's public API gains the block type and its label, `CollectionLinkTarget`, `CollectionGeneratedRow.linkTargets`, `FRUSRenderNodeHTMLSerializer.ReferenceLinks`, `CollectionItemHTMLRenderer.PlacesOnPage` and `placesOnPage(in:)`, `CollectionDocumentPlan.printedParts`, `CollectionContentAssembly.printedParts(over:collection:options:)`, `TermMentionParts.printedInFull`, the store's two reads, and the two data-source requirements, each defaulted; a host that passes a store over an index at version 76 gets the block with nothing more to write.
 
+## Session 2026-11-28 — L59, the iPad's settings column, with pointing there, and the opening drawn in a document's settings: a column the editor draws beside the outline and the preview where the iPad is 1,162 points wide and the text at a standard size, the sheet elsewhere; *Show Parts* on the iPad's preview; a document's opening as it prints, under its title field
+
+**Started** by "Development session orchestration" with "L59: go", on L45's final code, `58e29198`, the row's base, while L45 landed; merged with `v2` at `44d0ade5` (L45's #2060, with L50's) as `a9626adb` and at `27d07903` (L51's) as `df07dd7a`, the row's code unchanged by either. The last row of Wave 5. No file of L48's or L51's, built alongside, is among the row's (read first, as the go asked).
+
+**What the row is** (plan of record row L59; the Collections design's §8.1, item 13; lane 7's candidate 13, both halves; L45's second half, decision 199; the third review's J13, J33 and J34; the second review's A11Y-8 and the third's A11Y-3).
+
+**Shown first** (decision 183): the final suite on the base (the harness `2645e879`, the base with the final suite file, not on the branch), on the iPad Pro 13-inch (M5) under iOS 27.2: a document's settings a sheet over both columns in landscape too; no *Show Parts* on the iPad's preview; no drawn opening, there and on the iPhone 17 under 27.0. The sheet controls passed.
+
+**Shown at AX3 and AX5 before it was built** (stage A, `64848258`, a build that drew the column at every size and the opening at the head of a document's settings): the opening at the head was 919 points high at AX3 and 1,360 at AX5 on the iPhone 17's settings, in a window 874 high, and 548 and 941.5 in the iPad's sheet; in the column at AX3 the opening alone was 1,015, at AX5 1,966.5, and nothing else was on the column's first screen. And at AX3 1.0's own rows above *Title override* end at y 951 on the iPhone 17, so the field is below the first screen before any opening.
+
+**What it built** (`0d4e77d8`, with `64848258`)
+- **The column** (`CollectionEditorView.iPadCollectionLayout`): the editor's own, not `.inspector` (R6a), its head *Document Details* and **Done** over the inspector's list (`CollectionEntryInspector.onCloseColumn`).
+- **The widths** (`CollectionSettingsColumnMetrics`), after Browse's rule: outline 340 to 460, preview 480, column 340 (the Mac's inspector column's least), so 1,162 points: a 13-inch or 11-inch iPad in landscape with the tab bar at the top; never in portrait or on the mini; the sheet below that and at every accessibility size.
+- **When it comes and goes:** decided as the settings open; a narrowing closes it and makes no sheet of it, as the reader's rail since R6a; a widening makes an open sheet the column.
+- **Pointing on the iPad:** *Show Parts* at the preview's foot (`collections.ipad.showParts`, off until turned on); a tap on a part opens its document's settings at the part's control, beside the page where the column fits and in the sheet elsewhere; the page stays; VoiceOver is told *Opened the settings of …: Text. Body depth is in view.*; no iPhone, by idiom.
+- **The drawn opening** (`CollectionOpeningDrawing`): a plan's first lines (`CollectionDocumentPlan`), under *Title override* and *Date line*, closed under its name at an accessibility size; one element to VoiceOver, each line by its part's name; on every platform.
+
+**J33 and J34 on the iPad:** L45's parts script unchanged. A real tap on the text reached it on iPadOS 27.2 (stage A); with the parts shown a tap on the citation, a link end to end, points and opens no browser, and with them hidden it opens Safari.
+
+**The row's own choices, for the owner to refuse** (decisions 249 to 252, numbered at the head): the column the editor's own and 340 wide; Browse's and F-2's floors; the sheet at every accessibility size; a narrowing that closes the column; pointing wherever the iPad draws two columns; the opening under the fields, closed at an accessibility size; a section's settings left in their sheet.
+
+**Found, offered and not taken:** at AX3 and AX5 1.0's own rows put *Title override* below the first screen on the iPhone (the *Volume* row 418 points at AX3); moving it is §5's.
+
+**Tests**
+- Unit (`CollectionTests.swift`): `CollectionSettingsColumnMetricsTests`, 4; `CollectionOpeningDrawingTests`, 9.
+- UI: `CollectionSettingsColumnTests`, 6, the iPad; `CollectionOpeningCardTests`, 3, the iPhone and the iPad.
+
+**Checked**
+- Each run a `Scripts/heavy.sh` job through the orchestrator's side-row loop (from 16:10 UTC its 5-second wait), in a detached worktree with its own build folder; the iPad Pro set to Full Screen Apps for its runs alone, from traps and at the runs' end given back Windowed Apps, the device shut down first (the orchestrator's safeguard).
+- The gap run (15:28 to 15:37 UTC): the iPhone's opening suite failed at "draws no opening"; the iPad's runner did not launch on a shut-down device ("Invalid connectionUUID specified"), so each run boots its device first.
+- Stage A (15:37 to 16:00 UTC): the measurements above; the Mac build, the two known residues. Its landscape column tests found the tab bar drawn as a sidebar, the editor 1,096 points wide, under the rule, so the settings rightly opened as the sheet while the suite's guard on the editor's bar passed: the suite now closes the sidebar for a landscape test and puts it back.
+- The column at AX3 and AX5 (harness `14f2c94b`, 16:04 to 16:10 UTC): the measurements above.
+- The base (16:34 to 16:51 UTC): above. It also found the suite's own two flaws: XCUI read the preview's text in reach under the sheet, and at AX5 *Title override* is out of the tree; the column's tests now read the sheet's Done, and the AX tests *Open Document*.
+- The first dev run (`7e4f424a`, 16:58 to 18:13 UTC): the column suite 6 of 6 on the iPad; the unit target, 8,637 tests, none failed; the Mac build. Three faults on the tests' side: the opened opening found by an identifier the disclosure's had replaced (so the disclosure has none and is found by its name); the notes below the iPad sheet's first screen, where `CollectionInspectorSwitchNamesTests` counted without a drag (it drags now); *Show Parts* left on by a failed run (turned off in `tearDown`).
+- The second dev run, on the merge with `v2` at `27d07903` (L51's), `df07dd7a`: the iPad Pro under 27.2, 13 of 13 in five suites (18:38 to 19:10 UTC); the iPhone 17 under 27.0, 7 of 7 in four (19:10 to 19:28 UTC); the unit target, 8,648 tests in 1,059 suites, none failed, 37 skipped, 1 expected failure, the six known issues (781 s); the Mac build, the two known residues; the hygiene script, six checks.
+- **The landing runs** on `aa41001f` (`v2` at `2a91760f`, L48's, taken in as `69a01026`, and L52's head `4ee439ea` as `aa41001f`; the renderer L52's whole, the thirteen EditableContent conflicts on its ranges L52's side, both logs' entries kept, L52's first; the README's row 449 blocks), one plain `Scripts/heavy.sh` call, 20:20 to 21:08 UTC: the iPad Pro 13-inch (M5) under 27.2, the row's two suites, 9 of 9, given Windowed Apps back after them; the iPhone 17 under 27.0, the opening's suite, 3 of 3; the unit target, 8,688 tests in 1,064 suites, none failed, 37 skipped, 1 expected failure, the six known issues (813 s); the Mac build, the two known residues. No kit file, so no package run.
+- **At the head:** #2063 merged as `66275f38`, its head's tree, which the landing set's merge had taken in; `v2` taken in (`8346ce0c`) changed no file, the merged tree `aa41001f`'s. #2063's merge recorded in L52's entry. The row's four unasked choices are decisions 249 to 252, on the owner's list. The hygiene script, six checks.
+
+**The rest**
+- Both manuals: the iOS manual's 12.1 (the column), 12.6 (the inspector as a column or a sheet, and *Opening, as it prints*) and 12.9 (*Show Parts* on the iPad); the Mac manual's 12.5 (*Opening, as it prints*).
+- EditableContent: a section in `08-…`, four blocks (the iPad's announcement, the opening's caption and its two spoken forms), and 23 ranges re-pointed, in the Amendment Log; the README's row 445 → 449 blocks.
+- The UI runbook's two entries and `.claude/rules/ui-tests.md`'s two rows; the plan: L59's record.
+- FRUS Explorer Light: no kit file changes.
+
 ## Session 2026-11-28 — L53, *Archival Files Cited*: the archival files a collection's documents' footnotes name, by file, each with its notes and the editors' words, and a line of which kinds are listed for which years
 
-Row L53 of the plan of record from 2026-11-25 (the Collections design's A3, *Unprinted material cited*; decisions 171, 191 and 196), started by "Development session orchestration" on `claude/l53-archival-files-cited-840102`, held until its "L53: go", and built on L52's landing commit `b2847be0` (`claude/l52-abbreviations-terms-ab4652`: `v2` at `2a91760f` with L51's #2061 and L52), L52 not yet merged. The block's title and its line are the owner's answer from Wave 6 prep (`Wave6-prep-decisions.md` §9), recorded as decision 249; Run 2 of the same file, Source Explorer's *Unprinted Material* for `frus1946v06` d474 and d475 in 1.0, is what the gap is written over.
+Row L53 of the plan of record from 2026-11-25 (the Collections design's A3, *Unprinted material cited*; decisions 171, 191 and 196), started by "Development session orchestration" on `claude/l53-archival-files-cited-840102`, held until its "L53: go", and built on L52's landing commit `b2847be0` (`claude/l52-abbreviations-terms-ab4652`: `v2` at `2a91760f` with L51's #2061 and L52), L52 not yet merged. The block's title and its line are the owner's answer from Wave 6 prep (`Wave6-prep-decisions.md` §9), recorded as decision 253; Run 2 of the same file, Source Explorer's *Unprinted Material* for `frus1946v06` d474 and d475 in 1.0, is what the gap is written over.
 
 **Shown first** (decision 183)
 - `ArchivalFilesCitedGapTests`, committed alone (`da3d2e61`), over d474 and d475, their TEI trimmed and indexed by the kit's pipeline, so the three pointers are the grammar's own: no block lists the files notes 39 and 44 cite, nor says what the grammar reads, and the collection's one archival list, Sources & Archives, names where each telegram was printed from and never the Matthews memorandum's file, 761.00/2–1146.
 
 **What it built**
-- **The block** (`archivalFilesCited`, after *Abbreviations & Terms*, before the Note on the Text): each file the documents' footnotes name, a lot by its number, a library's collection, a central file by its class, decimal or subject-numeric, and the Central Foreign Policy File as one file, by kind in the line's order (decision 250); under each, each note that names it, the document's short form and the note's printed number, only where the volume printed one, then the editors' words.
-- **Its line** under the title on every page that prints it: the owner's two sentences as drafted, and the row's third, that a document's own file is listed too (decision 251), as Source Explorer's footer says. Every file is listed, whatever the collection prints (decision 252).
+- **The block** (`archivalFilesCited`, after *Abbreviations & Terms*, before the Note on the Text): each file the documents' footnotes name, a lot by its number, a library's collection, a central file by its class, decimal or subject-numeric, and the Central Foreign Policy File as one file, by kind in the line's order (decision 254); under each, each note that names it, the document's short form and the note's printed number, only where the volume printed one, then the editors' words.
+- **Its line** under the title on every page that prints it: the owner's two sentences as drafted, and the row's third, that a document's own file is listed too (decision 255), as Source Explorer's footer says. Every file is listed, whatever the collection prints (decision 256).
 - **The read** (J35): the assembly's blocks' source conforms to the Archives Visit packet's refinement, `TripPacketReferenceDataSource`, and reads `external_citations` by the packet's read; no requirement joins the blocks' protocol, and the app passes nothing new.
 - A label of its own under *Wording*; `frusText` in the statement of sources; no line of coverage, as the annotations file counts no layer of the pointers.
 
@@ -5957,13 +6001,15 @@ Row L53 of the plan of record from 2026-11-25 (the Collections design's A3, *Unp
 - The gap, on `da3d2e61` (20:02 to 20:13 UTC), from a detached worktree: 2 tests in 1 suite, both failed at their defects (3 issues); one expectation, that the page names 761.00/2–1146, passed there, since d474's own text prints its note, and was dropped as showing no defect.
 - On `bae9abfe` (20:18 to 20:21 UTC): `swift build --target FRUSCoreKit`, no kit warning; `swift test --filter` over L53's, L52's, L51's and L50's suites, the resolution and rendering suites, the packet's and the external citations', 330 tests in 35 suites, all passed.
 - `v2` (`66275f38`, L52's #2063) merged in as `1466e1bd`, keeping this branch's tree: `v2`'s tree is `4ee439ea`'s, merged before, and the squash's merge base set L52's lines against L53's beside them.
-- TODO: the landing set, at the orchestrator's word, during L59's CI.
+- L59's head `ba000940` (#2064) merged in as `a87b5144`, the conflicts the records' alone; L53's decisions renumbered 253 to 256 after L59's 249 to 252.
+- **The landing runs**, the pre-run on `a87b5144` (tree `0ab0abd4`), 21:13 to 21:35 UTC, one plain `Scripts/heavy.sh` call under the orchestrator's flag: build-for-testing, the two known residues; the unit target, 8,698 tests, 8,680 passed, 17 skipped, the one expected failure, none failed, in 861 s; `swift build --target FRUSCoreKit`, no warning; `swift test`, 39 runs, 5,495 tests in 641 suites, all passed; the `FRUSExplorerMac` build, the two known residues; the hygiene script, six checks passed.
+- **At the head:** #2064 merged as `d707682c`, its head's tree, which the pre-run's merge had taken in; `v2` taken in (`8ffc2ec2`) changed no file, so the pre-run's runs are the landing runs. #2065 merged as `4a370cf7`, its head's tree (`2b3b0a8c`); recorded by L54. The records commit: #2064's merge in L59's record and #2062's in L48's.
 
 **The rest**
 - Manuals: the block in both lists of the blocks, in step 2's ticks, and *Wording*'s thirteen labels.
 - EditableContent: a section of its own for the title, the line's three sentences and the row's three forms; 76 ranges re-pointed, in the Amendment Log; the README's count.
 - The Agentic Analysis Guide: `archivalFilesCited` in §15.1a's table (1.55). `Planning/FRUSCoreKit-Runbook.md`: L53's paragraph.
-- The plan: decisions 249 to 252, L53's record, §1c's row, §4.
+- The plan: decisions 253 to 256, L53's record, §1c's row, §4.
 - The counts L52 left in L48's files: Wording's labels thirteen (`CollectionCompositionRows.swift`, where "the eleven fields" was stale since L51) and the blocks' titles eight (`Collection.swift`), each a comment within its line.
 - FRUS Explorer Light: the kit's public API gains the block type and its label, two enum cases a host's exhaustive switch meets; the block lists files for a host whose blocks' source conforms to the packet's refinement, which the assembly's own does over the host's pipeline, so a host that passes one gets the block with nothing more to write.
 
@@ -5989,14 +6035,98 @@ Row L54 of the plan of record from 2026-11-25 (the Collections design's A8, A10 
 - `swift build --target FRUSCoreKit`, no kit warning; `swift test --filter FRUSCoreKitTests` (16:42 to 16:45 New York): 3,444 tests in 410 suites, all passed.
 - A first Xcode look at the app's suites (16:47 to 16:55, built while later commits landed): 283 tests in 15 suites, 4 issues, the row's own (two app Bibliography tests, one block of three keys the re-point script had not read), fixed in `cbba748f`.
 - On `cbba748f`'s tree (17:00 to 17:08 New York): `swift build --target FRUSCoreKit`, no warning; `swift test --filter FRUSCoreKitTests`, 3,447 tests in 411 suites, 4 issues, all one test of #1392's, whose volume's editor list it read in a Chicago and a Turabian note, now the first and *et al.* (decision 258): brought to the rule, and with the citation suites again, 18 tests in 5 suites, all passed; the Xcode subset (the iPhone 17 under iOS 27.0), 283 tests in 15 suites, all passed.
-- TODO: the landing set, at the orchestrator's word.
+- **The landing runs**, the pre-run on `094d28cb` (L53's head `2b3b0a8c` merged in, which holds `v2` `d707682c`; the conflicts the records'), 22:16 to 22:37 UTC, one plain `Scripts/heavy.sh` call: build-for-testing clean but for the two known residues; the unit target 8,718 tests, 8,696 passed, 17 skipped, the one expected failure, and 4 failed, all L54's, in Xcode-only suites the package never compiles (#1406's three Bibliography tests, and the audit of who glosses a class, which names Sources & Archives as a third reader); `swift build --target FRUSCoreKit` clean; `swift test` 5,515 tests in 645 suites over 39 runs, all passed; the Mac build clean but for the residues; hygiene, six checks. The fix, `a0e345eb`, test files alone, the orchestrator's word given; the unit target again (22:41 to 22:57 UTC): 8,718 tests, 8,700 passed, 17 skipped, the expected failure, none failed.
+- **At the head:** #2065 merged as `4a370cf7`; `v2` taken in (`1a0bffb7`) keeping the branch's tree, `b601e3f4`, the unit target's, each conflict, set by the squash's merge base, taking the branch's side; `git diff origin/v2 HEAD` names L54's 21 files alone.
 
 **The rest**
 - Manuals: the three blocks in both lists of the blocks, and *Citation style*'s note, the first editor and *et al.* from four.
-- EditableContent: a section of its own, fourteen blocks; 75 ranges re-pointed, in the Amendment Log; the README's count (466, 282 KB).
+- EditableContent: a section of its own, fourteen blocks; 75 ranges re-pointed, in the Amendment Log; the README's count (470, 285 KB, after L59's and L53's).
 - The Agentic Analysis Guide: §15.1a's table (1.56). `Planning/FRUSCoreKit-Runbook.md`: L54's paragraph.
 - The plan: decisions 257 and 258, the owner's, and 259 to 262, the row's (provisional; numbered after L59's 249 to 252 and L53's 253 to 256, which land first), L54's record, §1c's row, §4, §5's *Found by L54*, and §5's two L43 items marked answered.
 - FRUS Explorer Light: `CitationFormatter` gains a requirement with no default, `formatVolume(_:)`; the blocks' and the host's data sources gain reads with defaults; `ArchivalIndexes`, `DocumentArchivalSource` and `SourceRecord` gain fields with defaults; `CollectionGeneratedBlocks.ArchivalScan` and `PageRangeStore.printedPages(forDocuments:inVolume:)` are new. A host that passes nothing new prints the Bibliography by volume, an unheaded Chronology and its central files by class without words.
+
+## Session 2026-11-28 — Wave 7 added to the plan of record: a working corpus as a scope of the word cloud and of a batch summarization run (L65), working corpora combined, divided and managed from Browse (L66), and a working corpus edited in place (L67), after the Collections rows and before the Office's release; the iCloud switch planned after 1.1
+
+**What was asked.** The owner's words: "I would like to add three things to the development plan of record between completion of the Collections revamp and the office of the historian release. 1. Include working corpora in scopes for word clouds 2. Include more options for managing working corpora. For example, combining multiple working corpora into a single working corpus. 3. User option to turn off iCloud sync." It is the plan's decision 263. The owner's answers the same day, to what the session asked and to what the owner then asked of it, are decisions 264 to 266. A cloud session, on `claude/plan-of-record-wave-7`; documents only. The branch is one commit on L54's head, `e9e3dc92` (#2066, open and at the head of the queue: `v2` at `4a370cf7`, #2065's merge, with L54), so that its decisions follow L54's.
+
+**What changed** (documents only; no source, test, resource or manual):
+- **`Planning/Plan-Of-Record-2026-11-25.md`, the live plan.**
+  - Decisions 263 to 266: the request, and how each part of it was read; the iCloud switch after 1.1, the owner's choice over the session's recommendation; all four of the options put for working corpora, the fourth as a row of its own; and a batch summarization run's scope, folded into L65.
+  - Three rows, L65 to L67, as a wave of their own, Wave 7, between L60 and R10: in the rows' table, in what each row touches, in where two rows meet, in the calendar, and a brief for each. The plan has forty-two rows in seven waves, where it had thirty-nine in six.
+  - The freeze and R11 wait for Wave 7 and R10, where three places had them wait for L55 and R10. L60 lands before the wave begins.
+  - The promotion gains a tenth field if the owner keeps L67's proposal: the date a working corpus's members last changed, with its place in the research export's version 8. L65 and L66 store nothing new.
+  - R11's notes and sitting and R12's pass name what the wave adds. §2 has the words that are the owner's; §3 has the iCloud switch, and what the wave offers and does not take; §4 has what waits on the owner; §5 has three findings, unfiled; §6 lists the assessment.
+- **`Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md`, new:** what was read for the switch, kept for the row that takes it. What sync is today, three ways to build the switch, what Apple's engineers have said of them, the run on two devices that comes before any code, and what a switch touches.
+- **`Planning/Completed/README.md`:** the assessment, in its list of what is live at `Planning/`'s root.
+- **This log:** this entry.
+
+**How it was read.**
+- **The code,** first at `d707682c` (#2064's merge) and again at `4a370cf7` (#2065's merge), which changed no source file the texts cite; nor does the head the branch is built on. Each line the briefs and the assessment cite was read back there for the words it is cited for:
+  - the word cloud's scope, its resolver and its loader, the count's cache, the scope bar and *Compare with…*; and every other scope selector, for the owner's question;
+  - the batch summarization run's scope, its request, its form and its readiness;
+  - the working corpus's record, the kit's resolver, its three-state truncation and its capture, the app's one save, Settings' list and Browse's; and what holds a corpus by its keys or reads its truncation: Search's applied corpus and its rule of partial evidence, Project Home's coverage and the method appendix;
+  - the store's configuration and its fallback, the app's one container, the iCloud status, the iCloud Sync section, Data & Recovery's repairs, the two keys and the Privacy Policy.
+- **Three threads of Apple's developer forums,** each read twice, for what a switch in an app does to a store that has synced: 118924, 764080 and 771870. The assessment's §4 paraphrases each.
+- **Nothing was built or run.** The session's container has no Xcode and no Swift toolchain.
+
+**What the reading found that was not asked.**
+- **Apple's engineer advises against a switch in an app** over a store that has synced, and would leave the choice to the system's switch. By that engineer's report, and a developer's, the system's switch may clear the device's copy while it is off. So the Privacy Policy's way to keep research on one device may take it off that device (`Docs/Privacy-Policy.md:36`). Not tried in this app. It is in the plan's §5, and its question in §4.
+- **No path in the app opens the mirrored store without mirroring today.** The tests' stores are in memory, and the fallback when CloudKit cannot start is another file, `FRUSExplorerLocal.store`, which does not hold the reader's research (`ModelContainer+FRUS.swift:240-244`, `:372`). So whether the store opens for writing that way is the first reading of the run the assessment sets out.
+- **An edited corpus would pass as whole in Search.** Search's rule of partial evidence asks only whether an applied corpus was cut short (`ResultSetScope.swift:306-311`). L67's brief proposes a fourth reading of the truncation, and says where it would go unanswered.
+- **Browse's note says Browse never creates a corpus** (`CorpusBrowseView.swift:20-22`), which L66 changes. Its brief has the two notes brought up to date.
+- **A cloud counted earlier in a launch answers again after its scope's documents change:** the count's memory is keyed by the scope's signature and not by its documents (`WordFrequencyService.swift:166-175`). Read from the code, not seen in the app. L65 carries a working corpus's set in its signature, since L67 lets the set change.
+
+The first and the last, with a third, a word's *Search* from a cloud of documents running across the series, are in the plan's §5, unfiled.
+
+**What the owner chose,** in the session:
+- **The iCloud switch:** "Plan it after 1.1", over "Same store, run first", which the session recommended, "Two stores, copied" and "Explain the system switch".
+- **Working corpora:** all four options ticked, "In common, and subtract", "Manage from Browse", "Save part of a corpus" and "Edit a corpus in place", where the session had said it would take the first two. The fourth ends the rule that a corpus is fixed once captured, so the plan gives it a row of its own, L67. The split is the plan's reading.
+- **"Fold batch summarization into L65"**, after asking which other scope selectors offer no working corpus.
+- **The hand-off:** "Push the branch (Recommended)". One commit on `claude/plan-of-record-wave-7` and no pull request, with a note the owner pastes into "Development session orchestration", which lands the branch in its queue. A session has no way to reach another session.
+
+**What is still the owner's** (the plan's §4): for L66, what a combination over 7,500 documents does, and the actions' names; for L67, whether the date of an edit is a stored field, what an edited corpus is to Search's rule of partial evidence, whether a corpus's last document can be removed, and the sentences that take the place of *a fixed set of documents, captured once*; and, apart from any row, whether to try what the Privacy Policy's sentence recommends, and when the iCloud switch gets a row. The rows, their order and their wave are the session's reading, and the owner's to change.
+
+**The decisions' numbers** are taken from the plan as the branch's base has it. If another row lands first, they are numbered again at the head, as each row's are: in the plan, in the assessment's first paragraph and its §1, in `Completed/README.md`'s line and in this entry.
+
+**Corrections of the session's own text,** each made before the push:
+- A first draft had *Compare with…* take a working corpus with no more work, since it compares two scopes. The menu lists the series, the collections and the tags, and no other scope (`WordCloudView.swift:1802-1844`), so the row adds the corpora to it.
+- The first draft had the iCloud switch as row L67, built from the same store after a run on two devices. The owner's choice moved it after 1.1, and its reading went to the assessment.
+- A draft of L67 had every reader of a corpus's truncation switch over it with no default. Search's rule does not, so the brief says where a new reading would pass unanswered.
+- A draft of L65 named *Distinctive and Collocates* as the cloud's rankings. The cloud's two are Frequency and Distinctive, and Collocates is Search's.
+- A draft of L67 gave both lists' notes as the record of the rule that a corpus is fixed. They record that a corpus is captured and never made empty, which L66 keeps; the rule is stated at the head of the record's own account and in the kit's (`WorkingCorpus.swift:20`, `WorkingCorpusResolver.swift:21`).
+
+**Checked:**
+- `planOfRecordMatchesTheVisualMarketingPlan`'s two conditions, recomputed in Python over the new tree: one live plan of record, and its *§7 struck* line equal to the Visual Marketing Plan's strikes.
+- The plan against itself, by a script of the session's that is not committed: the decisions from 145 on, each once and in order; every table's column count; a row in the rows' table, a row in what each touches and a brief for each of L65 to L67, in that order and before R10; no place left that waits for "L55 and R10"; every path the new texts name; and each line the new texts cite, read back in the branch's tree for the words it is cited for.
+- The counts the assessment states, recounted in the branch's tree: 118 `defaultValue` lines in 34 files that name iCloud or sync; 20 lines of the iOS manual and 18 of the Mac's that name iCloud; no history request under `FRUSExplorer/` or `FRUSCoreKit/`; and no caller of `replaceMembership(_:)`.
+- `Scripts/check_repo_hygiene.py`: six checks passed.
+
+## Session 2026-11-28 — Wave 7 amended before it landed: the owner retracted L67, so a working corpus stays fixed, and what L66 makes says how it was made
+
+**What was asked.** The owner's words, in "Development session orchestration", after the entry above was pushed and before its branch landed: "I retract L67, editing a working corpus. They should remain fixed and reproducible. I still want to be able to combine and divide them, with labels that sustain their reproducibility."
+
+**What changed** (documents only, on the same branch, before its pull request):
+- **`Planning/Plan-Of-Record-2026-11-25.md`:**
+  - **Decision 265** records the retraction in the owner's words, beside the four ticks. L66 keeps the first three options, and a corpus stays fixed once captured. The number L67 is not given to another row. What L66 makes says how it was made, and Wave 7 adds no CloudKit field. The decision keeps its number, so 263 to 266 stand, and L55's decisions follow from 267.
+  - **L67 is gone** from the rows' table, what each row touches, where two rows meet, the calendar, the briefs, R11's notes and sitting, R12's pass, §2's words and §4. §3 no longer offers adding a document to a corpus from the rail, Browse or the map. The plan has forty-one rows in seven waves, L26 to L66.
+  - **L65's brief** no longer asks the cloud's cache signature to carry a corpus's set, since no corpus's set changes once captured. Its run's note, its candidate and §5's matching finding are reworded to match.
+  - **L66's brief** gains the owner's "labels that sustain their reproducibility":
+    - each source is named by what stays true of it, so a new corpus's description still makes the set again after a source is renamed or deleted;
+    - a part saved from a corpus names the whole volumes chosen;
+    - the kit's tests read each action's description against its sources, and the by-hand run renames a source and reads the description again.
+
+    §4 gives the labels' form to the owner.
+- **This log:** this entry. The entry above is left as its session wrote it.
+
+**Checked:**
+- **The code lines decision 265 now cites,** read back at #2066's head (`e9e3dc92`), which is the branch's base: the record's account (`WorkingCorpus.swift:20`); the four sentences that call a corpus fixed (`WorkingCorporaView.swift:63`, `SearchFilterView.swift:805`, `CorpusBrowseView.swift:219`, `SaveWorkingCorpusSheet.swift:144`); and the count's memory emptied after indexing (`AppState.swift:2812`).
+- **Where L67 is still named:** seven lines, each saying the row was retracted. They are the status paragraph, the summary, decision 265 (twice), §1's note on numbers, the calendar's note and L66's brief.
+- **The plan against itself, by a script:**
+  - the decisions from 145 to 266 each once and in order;
+  - every table with one column count;
+  - rows in both tables and a brief for L65 and for L66, before R10;
+  - `planOfRecordMatchesTheVisualMarketingPlan`'s two conditions: one live plan of record, and its *§7 struck* line unchanged.
+- **`Scripts/check_repo_hygiene.py`:** six checks passed.
 
 ## Session 2026-11-28 — L55, the word cloud's terms as tables: the terms the image places and the same count's distinctive terms, under the image, in all three formats
 
@@ -6006,9 +6136,9 @@ Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; dec
 - `WordCloudTableGapTests`, committed alone (`2acafb66`): two one-document collections whose texts use different words, exported through the drawing the export sheet hands the web page's and Word's exporters and through the PDF's own. On the gap commit in this worktree (22:37 to 22:41 UTC): 3 tests in 1 suite, all failed at their defects, 10 issues. The web page and the Word file printed no table, no header and no term of the cloud as text, and described both collections' images in one sentence; the PDF printed no term.
 
 **What it built**
-- **The handoff carries the terms** (`CollectionWordCloud` 1.1, decision 263): the terms the image places, at most 140, in its order; what was counted; and the same count's distinctive terms (decision 264), ranked by the app as the Word Cloud's *Distinctive* ranks a scope, over every term kept, and made the export's rows by `CollectionWordCloud.Distinctive.init(_:limit:)` (`KeynessCloud.swift`). Each defaulted, so a host that passes the image alone prints 1.0's figure to the byte.
-- **The words, once** (`CollectionWordCloud.tables(locale:)`, `imageDescription(locale:)`): two tables with a header for each column, the lines that say what was counted (every document's whole text with its notes, whatever the export prints, under the device's word forms and hidden words) and what the ranking could see, or a sentence that says why there is none; the image's description names its largest terms (decision 266).
-- **Three formats:** the web page and Word print them as tables under the image (`CollectionItemHTMLRenderer` 1.24, a stylesheet layer of their own; `DocxCollectionExporter` 1.31, `w:tblHeader` and `w:tblCaption`), the PDF as lines, as it prints a volume's tables (`PDFCollectionExporter` 1.31, decision 265).
+- **The handoff carries the terms** (`CollectionWordCloud` 1.1, decision 267): the terms the image places, at most 140, in its order; what was counted; and the same count's distinctive terms (decision 268), ranked by the app as the Word Cloud's *Distinctive* ranks a scope, over every term kept, and made the export's rows by `CollectionWordCloud.Distinctive.init(_:limit:)` (`KeynessCloud.swift`). Each defaulted, so a host that passes the image alone prints 1.0's figure to the byte.
+- **The words, once** (`CollectionWordCloud.tables(locale:)`, `imageDescription(locale:)`): two tables with a header for each column, the lines that say what was counted (every document's whole text with its notes, whatever the export prints, under the device's word forms and hidden words) and what the ranking could see, or a sentence that says why there is none; the image's description names its largest terms (decision 270).
+- **Three formats:** the web page and Word print them as tables under the image (`CollectionItemHTMLRenderer` 1.24, a stylesheet layer of their own; `DocxCollectionExporter` 1.31, `w:tblHeader` and `w:tblCaption`), the PDF as lines, as it prints a volume's tables (`PDFCollectionExporter` 1.31, decision 269).
 - **The eight telegrams** (the third review's measurement for L55; `WordCloudEightTelegramsTests`, the corpus mirror's, the iPhone 17 under iOS 27.0): 1,857 terms counted after stopwords and lemmas, where J22 estimated about 2,300 forms; the image places 86 of the 140 most frequent, those that fit, from *soviet* 129; 475 words ranked, 390 over-represented, led by *soviet*, *capitalist* and *kennan*, of which the table prints 140; the reference's cutoff is 110.
 
 **Tests**
@@ -6020,28 +6150,93 @@ Row L55 of the plan of record from 2026-11-25 (the Collections design's A12; dec
 - `swift build --target FRUSCoreKit`, no kit warning; the kit's touched suites, 33 tests in 4 suites, the two pins the only failures, re-taken (with the cloud's terms taken out both matched their old pins).
 - The app's suites on the iPhone 17 under iOS 27.0 (23:00 to 23:08 UTC): 201 tests in 17 suites, all passed; after the shown line's correction, 17 tests in 3 suites, all passed.
 - The eight telegrams' page, Word file and PDF rendered once and looked at: two tables under the image in the page and in Word, the PDF's lines on pages 2 to 6 of 22.
-- TODO: the symbol diff and `swift test`; the landing set, at the orchestrator's word.
+- The kit's public symbols beside L54's (`swift symbolgraph-extract`): 2 removed, the two signatures that gained defaulted parameters, and 57 added, the cloud's new members and types; nothing else moved. `swift test`: 39 runs, 5,521 tests in 647 suites, all passed. The hygiene script: six checks passed.
+- **At the head:** its decisions renumbered 267 to 270 (`593c4184`), since the owner's Wave 7 amendment takes 263 to 266; Wave 7's head merged in, `8b04b52c` (`dbf3a890`) and then `be7e38a2` (`04fa565e`, #2067 without L67, on `v2` at `dd2a02bb`, #2066's squash), the records' conflicts alone, each side kept.
+- **The landing runs** (`04fa565e`, tree `30dff156`), 23:57 to 00:19 UTC, one plain `Scripts/heavy.sh` call: build-for-testing, the two known residues; the unit target, 8,729 tests, 8,711 passed, 17 skipped, the one expected failure, none failed; `swift build --target FRUSCoreKit`; `swift test`, 39 runs and 5,521 tests in 647 suites, all passed; the Mac build, the two known residues; the hygiene script, six checks passed. The measurement's distinctive reading was refused there, with the sentence for settings that differ, because `KeynessCloudTests` held its fixture reference in the shared loader beside it; no expectation reads it. After it, records alone.
+- **At the head:** `v2` at `93f552d1` (#2067) taken in (`dfe17785`), keeping the branch's tree (`c3520ba9`); #2066's merge recorded in L54's record (`dd2a02bb`, 23:51:44 UTC), the note left at the end of its *Built on* bullet cleared; §5's finding of the landing run, the keyness tests' fixture reference in the app's shared loader beside every other suite.
 
 **The rest**
 - Manuals: the *Word-cloud overview* setting in both, what it now prints.
-- EditableContent: a section of its own, thirty blocks; 13 ranges re-pointed, in the Amendment Log; the README's count (496, 297 KB).
+- EditableContent: a section of its own, thirty blocks; 13 ranges re-pointed, in the Amendment Log; the README's count (500, 300 KB, after L59's four).
 - `Planning/FRUSCoreKit-Runbook.md`: L55's paragraph.
-- The plan: decisions 263 to 266, the row's (provisional; numbered after L54's 259 to 262), L55's record, §1c's row, §4 and §5's *Found by L55*.
+- The plan: decisions 267 to 270, the row's (provisional; numbered after the Wave 7 amendment's 263 to 266, which lands first), L55's record, §1c's row, §4 and §5's *Found by L55*.
 - FRUS Explorer Light: `CollectionWordCloud` gains `terms`, `counting` and `distinctive`, with their types, `tables(locale:)`, `imageDescription(locale:)` and two constants, all public and each defaulted in the initializer; `CollectionWordCloud.Distinctive.init(_:limit:)` is public, in `KeynessCloud.swift`; `CollectionItemHTMLRenderer.pageHTML` gains `wordCloud:`. A host that passes the image alone compiles and prints as before.
+
+## Session 2026-11-28 — L46, selected passages as a document's text: a fourth Body depth, at every scope, that prints the passages chosen from a document under its heading and dateline, *Left out of this collection.* where its text is left out, and the notes they call; a collection file's passages kept on the entry; the Note on the Text and the row say what is left out
+
+**Branch:** `claude/l46-selected-passages-99d38a`, from L59's tip `aa41001f` (the orchestrator's word: the two share `CollectionEntryRows`, `CollectionCompositionRows` and `CollectionEntryInspector`), a side row started ahead and held until "L46: go"; `v2` taken in three times as L59 (#2064), L53 (#2065) and L54 (#2066) landed, the code clean each time; then L55's head (`ae622f03`, with Wave 7's `be7e38a2`), at the orchestrator's word before the landing set, the code clean. The plan of record's row L46 (the Collections design's §8.1, candidate 1; the third review's J12 and J29).
+
+**The owner's answers** (Wave 6 prep, 2026-11-27, its §2), decisions 271 to 278, provisional until the head: the sign *Left out of this collection.*; the dateline always; no passage, the heading only, said; a stale highlight where its words are found; every scope; the passages the chosen highlights, *Highlights in body* their colours; the notes the passages call; a file's passages on the entry until the recipient chooses. The row's own, 279 to 283: the depth's words and the row's chips; the head (a closer's dateline moved above the first passage, the marking only in a passage, white space joining two passages, a call going with its passage's last word); "none chosen" as `noneChosen`; how a passage is found; *Abbreviations & Terms* as at Full.
+
+**Shown first** (decision 183): `CollectionSelectedPassagesGapTests` (`84dc8f48`), against L59's tip, on a telegram shaped as `frus1946v06` d475. `swift test --filter`, in a detached worktree, 21:41:54 to 21:43:57 UTC: 5 tests, 5 failed, 9 issues: every word printed, the sign never, note 44 printed, d476 whole, a file's passages dropped on import, the Note silent.
+
+**What it builds**
+- The kit: `CollectionBodyDepth.selectedPassages` and `printsText`; `CollectionSelectedPassages` (the sign, `noneChosen`, `Passage`, the entry's kept passages, `candidates`, `place`, `Resolution`, `cut(_:passages:)` and `Cut.highlights(_:)`); the assembly's cut at `resolveEntry` and the Note's reading of each passages document (`passageResolutions`), parsing one past a preview's cap; the plan's `.text` line for the cut, Index's lines without one; the file's `passages` and the import's `text`; the Note's three sentences; `CollectionExportDocument.passages`.
+- The app: the row's `EntryPassagesChip`; the inspector's caption, `noneChosen`, *From the collection file*, the sentence, and the opening drawn as the text's; the collection's *Highlights in body* at the depth; the export sheet's sentence and tally; the writer's `passagesForFile`; `CollectionContentResolver.cachedAST(volumeId:documentId:appState:)`; `Collection.compositionSummarySentence`'s lead.
+- Nothing is stored that 1.0 does not store: the depth is a value of two strings, the imported passages ride the entry's `text`, "none chosen" is a value of `selectedHighlightIds`. No CloudKit change; no pin moved.
+
+**Found, offered and not taken:** an editors' mark of omission (Lane 0b's asterisk rows among them) inside text a collection leaves out goes with it; the settings count the passages left out and do not name them.
+
+**Tests**
+- Kit (`FRUSExplorerTests/FRUSCoreKit/`, both compilations): `CollectionSelectedPassagesGapTests` (5), and in `CollectionSelectedPassagesTests.swift` the cut (4), placement (5), export (6), file (3) and Note (3) suites; `CollectionValuesTests.summaryAvailability` lists the fourth depth.
+- App (`CollectionSelectedPassagesAppTests`, 5): the PDF, the sheet's sentence, the file from the store and its import, the chip's words, the depth's cascade.
+
+**Checked**
+- The gap run (above). The kit's dev run on `bf05539c`, 23:17 to 23:19 UTC: no warning; 168 tests in 30 suites, none failed, the pins unmoved. The app's dev run on `bf05539c`, 23:31 to 23:51 UTC: build-for-testing, the residues alone; the unit target, 8,719 tests, 8,700 passed, 17 skipped, 1 expected failure, 1 failed (`EditableContentKeyTests`: 29 ranges moved by two late edits, re-pointed in `265ce78c`); the Mac build, the residues alone.
+- The full set on the merged tree (L55's head taken in as `1fda1f0b`, the runbook's paragraph `f8939e21`), one `Scripts/heavy.sh` job, 2026-11-29 00:30:59 to 00:53:00 UTC: the kit's build, no warning; `swift test`, 39 runs, 5,547 tests in 653 suites, none failed, L55's rendering pins unmoved; build-for-testing, the two residues alone (6 lines); the unit target, 8,760 tests, 8,742 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone (5 lines).
+- **At the head:** `v2` at `d5a1984d` (#2068) taken in (`27bce78c`), every file but two Planning records keeping the branch's tree; #2068's merge recorded in L55's record (`d5a1984d`, 01:18:21 UTC); one live plan, *§7 struck:* as `v2` has it, the decisions 145 to 283 each once and in order, the diff against `v2` L46's 28 files alone.
+- `Scripts/check_repo_hygiene.py`: six checks passed.
+
+**The rest**
+- Both manuals: the row's chips, the inspector's Body depth and highlight selection, the collection's Body depth and *Highlights in body*, the Note on the Text, the export sheet's sentence, and the collection file's sharing and import.
+- The Agentic Analysis Guide 1.57: §15.1a's row, §15.2's checker, §15.3. `Planning/FRUSCoreKit-Runbook.md`: L46's paragraph, after L55's.
+- EditableContent: a section in `08-…` with 26 blocks; the export sentence's block grown to three parts; 96 ranges re-pointed, and L55's 30 again on its merge; the README's row 526, after L53's, L54's and L55's; the Amendment Log.
+- The plan: decisions 271 to 283, L46's record, §4's two lines and §5's *Found by L46*.
+- FRUS Explorer Light: `FRUSCoreKit/Collections/CollectionSelectedPassages.swift` is new, Foundation alone; `swift build --target FRUSCoreKit` and `swift test` above.
+
+## Session 2026-11-28 — L47, *Save as Template* and *Same settings as…*: step 1's seven settings kept under a name, a record type of its own, listed under the six for every collection; and a document's row gives its eight choices to the documents chosen, never its title, date line, notes, highlights or headnote
+
+Row L47 of the plan of record from 2026-11-25 (the Collections design's candidates 2 and 9, decision 164; C2-4's answer, decision 195; the third review's J1 and J15), started by "Development session orchestration" on `claude/l47-save-as-template-ebe55a` and held until its "L47: go", built on L48's PR head `f9c42a3f` (#2062, on `v2` `27d07903`), the orchestrator's word, so that it adds its record type after L48's two fields: the gap (`d32ab4d0`), *Save as Template* (`4c2a576a`), *Same settings as…* (`13618568`), then the docs and the records. Its two choices are the row's, decisions 284 and 285, numbered after L46's 283; the owner kept both on 2026-11-29 ("Keep as built", asked by the orchestrator).
+
+**Shown first** (decision 183)
+- `CollectionTemplateGapTests`, written against the code before L47: the model set holds no record type for a saved template; and a copy of one document's settings to another by the one copy 1.0 makes of an entry's settings, Duplicate's field list, gives the target the source's title, date line, chosen note and highlight and headnote draft, prints the source's note and headnote under it, and an edit of its headnote deletes the source's (J1, measured through the content resolver). On the gap commit in a detached worktree (20:13 to 20:19 UTC): 4 tests, all failed with 10 issues, each at what it asks for.
+
+**What it built**
+- **Save as Template** (`CollectionTemplate`, the app; `CollectionSavedTemplates`, the kit): step 1's seven under a name, in `frusModelTypes`, each field written with a value by every save. *Your Templates* under the six in step 1 on every platform, and in the Mac's New Collection menu; a card's line written from its seven; chosen as one of the six; *Save as Template…* names it in place, refused, with the reason, where a template already has the seven; *Rename…* and *Delete Template* in the card's menu and as VoiceOver actions; a save and a delete said with *Undo*. Copies under one id are left by the cleanup and read one of each (#1791, the design's §7.6). Erase Everything deletes them.
+- **Same settings as…** (`CollectionEntryChoices`, `CollectionSameSettings`, the kit; `CollectionSameSettingsWrite`, `CollectionSameSettingsSheet`, the app): *Same Settings for Others…* on a document's row, its menu and a VoiceOver action, on every platform; the sheet gives the source's eight choices, a following one as following, to the documents chosen, with *Undo*; never a title, a date line, the note and highlight selections or a headnote's text. The row's two `.contextMenu`s are one menu now.
+- **What travels:** the research export's version 8 (`collectionTemplates`, `ModelType.collectionTemplate`), its fixture re-taken; Contents' count; two keys minted anew where their words name what a file or a reset holds. CloudKit: `CD_CollectionTemplate` and eleven fields awaiting R11's deploy, after L43's seven and L48's two.
+
+**Tests**
+- Kit (compiled twice): `CollectionSavedTemplateRulesTests` (8), `CollectionSameSettingsRuleTests` (5); the envelope's and the import plan's suites brought to the new type.
+- App: `CollectionTemplateGapTests` (4, through the row's write now), `CollectionTemplateTests` (5), `CollectionSameSettingsTests` (3); the importer's and the exporter's suites.
+- UI: `CollectionTemplateActionsTests` (2) and `CollectionTemplateActionNamesTests` (2, VoiceOver's service).
+
+**Checked** (each a `Scripts/heavy.sh` job, this worktree's build folders, the iPhone 17 and the iPad Pro 13-inch (M5) under iOS 27.0)
+- Through the side-row loop, on `13618568`: `swift build --target FRUSCoreKit`, no warning; the kit's touched suites, 157 tests, all passed; build-for-testing from an empty build folder, the two known residues; 30 unit suites and the gates, 435 tests, 434 passed, the failure the round trip's own comparison of dates the file writes to the second, fixed in the test; `CollectionTemplateActionsTests` on both devices, Save as Template passing and the Same settings test failing on its own count of a list that draws the rows on screen alone, fixed in the test.
+- Merged: L48's squash (`a3ecc491`, the tree kept), `v2` at `dd2a02bb` (`94d4eefc`) and L46's head `4c9b7e0a` (`a5188f3c`), the conflicts the records', the editor's history line and, from a virtual merge base, files L47 never touched, each taken from L46's head. `git diff 4c9b7e0a HEAD` names L47's 45 files alone.
+- The landing set, a pre-run on L46's head in one `Scripts/heavy.sh` call, on `c0ff6a4c`, 01:02 to 01:51 UTC: build-for-testing, the two known residues; the unit target (the app removed first, the TEI mirror set), 8,785 tests, 8,767 passed, 17 skipped, the one expected failure, none failed, in 827 s; the UI flows 2 of 2 on the iPhone 17 and 1 of 2 on the iPad, whose form sheet left the copy's line below the fold, so the sheet now scrolls to it (J17, `08ef0631`); both VoiceOver tests passed; `swift build --target FRUSCoreKit`, no warning; `swift test`, 39 runs and 5,560 tests in 655 suites, none failed; the Mac build, the two known residues; hygiene, six checks passed. Then on `08ef0631`, in one `Scripts/heavy.sh` call, 01:52 to 02:04 UTC: build-for-testing, the two known residues; the Same settings test 1 of 1 on the iPad (213 s) and on the iPhone (223 s); the EditableContent gate, 21 of 21; the Mac build, the two known residues.
+- **At the head:** `v2` at `8fd6faf5` (#2069, L46) taken in (`dcf7b7bb`), every file but two Planning records keeping the branch's tree, those two by a three-way merge against L46's head `4c9b7e0a`; #2069's merge recorded in L46's record (02:02:19 UTC); decisions 284 and 285 recorded as the owner's; one live plan, *§7 struck:* as `v2` has it, the decisions 145 to 285 each once and in order, the diff against `v2` L47's 45 files alone; hygiene, six checks passed.
+
+**The rest**
+- Manuals: iPhone and iPad 12.6 and 12.7, the Mac's 12.5 and 12.6, and both manuals' Data & Recovery; the *AI Generated* notice kept (decision 94).
+- EditableContent: thirteen blocks added, one added and two re-keyed in Settings, 92 ranges re-pointed, in the Amendment Log; the README's counts 539 (with the blocks of the rows landed before it) and 239.
+- `Planning/FRUSCoreKit-Runbook.md`: L47's paragraph. `.claude/rules/ui-tests.md` and the UI-test runbook: the two suites.
+- FRUS Explorer Light: two new public kit files, the envelope's new array and record type, and a new case of `ResearchImportPlan.ModelType`, which a host's exhaustive switch needs; no hand-over note is owed (no issue).
+- Owed: R11's save of one template on a Development build.
 
 ## Session 2026-11-28 — L60, a tagged PDF: the collection's PDF tagged as each row draws it, on iOS and macOS 27, with its title and its links
 
 Row L60 of the plan of record from 2026-11-25 (the Collections design's candidate 12, decision 164; split from L48 at C2, decision 199; the third review's J19), the last of the Collections rows, started by "Development session orchestration" on `claude/l60-tagged-pdf-5b793e`, held until its "L60: go", and built on L55's ready commit `94bf3f2c` (on L54's `c44b7268`), L54 and L55 not yet merged.
 
 **The small proof** (the brief's first step)
-- Two-page PDFs drawn as the exporter draws, tagged with each of Core Graphics' two APIs, read through `CGPDFDocument` and in PDFKit's accessibility tree on macOS 27.2, the one VoiceOver reads. The heading is `AXHeading`, level 1, in both. A press of a link through accessibility followed it in the iOS and macOS 27 API's file and did nothing in iOS 13's, whose annotations are outside its tree, so the row tags on 27 alone (decision 271). Core Graphics 27 writes alternative text under `/AltText`, which PDFKit does not read; it names a figure by its caption (decision 273).
+- Two-page PDFs drawn as the exporter draws, tagged with each of Core Graphics' two APIs, read through `CGPDFDocument` and in PDFKit's accessibility tree on macOS 27.2, the one VoiceOver reads. The heading is `AXHeading`, level 1, in both. A press of a link through accessibility followed it in the iOS and macOS 27 API's file and did nothing in iOS 13's, whose annotations are outside its tree, so the row tags on 27 alone (decision 286). Core Graphics 27 writes alternative text under `/AltText`, which PDFKit does not read; it names a figure by its caption (decision 288).
 
 **Shown first** (decision 183)
 - `TaggedPDFGapTests`, committed alone (`593cf645`), run on the gap commit in a detached worktree (23:53 to 23:58 UTC): 5 tests, 4 failed at what each asks with 7 issues, the control passed. No tags, no title, no annotation.
 
 **What it built** (`69606326`)
-- **The title and the links** (decision 274), on every OS: the collection's name in the information dictionary; a contents row to its document; a document's citation and address, a prose link, a block row's text and address and a film's to their pages.
-- **The tags** on iOS and macOS 27 (decision 272): each line of a document's plan as its role makes it, sections, divisions, block quotes, notes, a table of contents of links, tables of cells, lists of labels and bodies, a figure whose image is drawn with its caption, the word cloud named by its description as an invisible caption (decision 273); a figure whose image is not on the device is its paragraphs; page numbers, rules, tints and bars artifacts; English.
+- **The title and the links** (decision 289), on every OS: the collection's name in the information dictionary; a contents row to its document; a document's citation and address, a prose link, a block row's text and address and a film's to their pages.
+- **The tags** on iOS and macOS 27 (decision 287): each line of a document's plan as its role makes it, sections, divisions, block quotes, notes, a table of contents of links, tables of cells, lists of labels and bodies, a figure whose image is drawn with its caption, the word cloud named by its description as an invisible caption (decision 288); a figure whose image is not on the device is its paragraphs; page numbers, rules, tints and bars artifacts; English.
 - **The drawing** (`PDFCollectionExporter` 1.32; `PDFTag`, `PDFLink`, `PDFTagWriter`, `PDFStructureTagWriter`): each range of drawn text carries its element; an element is written the first time anything of it is drawn; a line of one element is drawn as `CTFrameDraw` drew it, a line of several a part at a time, each at its first glyph's place in the whole line, so the pages draw the same pixels as the untagged PDF.
 
 **Tests**
@@ -6056,5 +6251,5 @@ Row L60 of the plan of record from 2026-11-25 (the Collections design's candidat
 
 **The rest**
 - Manuals: both, the PDF's format card, a bullet *A PDF reads as it prints*, prose links and a film's address in a PDF.
-- The plan: decisions 271 to 274, the row's (provisional), L60's record, §1c's row, §4 and §5's *Found by L60*.
+- The plan: decisions 286 to 289, the row's four choices, which the owner kept on 2026-11-29 ("Keep: tags on 27 only" and "Keep as built" three times, each asked alone by the orchestrator), L60's record, §1c's row, §4 and §5's *Found by L60*.
 - FRUS Explorer Light: nothing; the PDF exporter is the app's alone.

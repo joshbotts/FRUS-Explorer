@@ -1400,9 +1400,17 @@ enum CollectionExportSentence {
     }
 
     /// The documents of a rendered export and how each prints: "The full text of 6 documents", or, where they print
-    /// differently, "6 documents: 2 in full, 2 as summaries and 2 as citations".
+    /// differently, "6 documents: 2 in full, 2 as summaries and 2 as citations"; since L46, "Passages chosen from each of
+    /// 6 documents", and "2 in selected passages" among the ways.
     private static func renderedLead(_ tally: CollectionExportTally) -> String {
         let count = tally.documents
+        if tally.inPassages == count {
+            return CountCopy.phrase(count,
+                                    one: String(localized: "export.sentence.passages.one %@",
+                                                defaultValue: "Passages chosen from %@ document"),
+                                    many: String(localized: "export.sentence.passages.many %@",
+                                                 defaultValue: "Passages chosen from each of %@ documents"))
+        }
         if tally.inFull == count {
             return CountCopy.phrase(count,
                                     one: String(localized: "export.sentence.full.one %@",
@@ -1422,6 +1430,11 @@ enum CollectionExportSentence {
         if tally.inFull > 0 {
             ways.append(String(format: String(localized: "export.sentence.mixed.full %@", defaultValue: "%@ in full"),
                                tally.inFull.formatted()))
+        }
+        if tally.inPassages > 0 {
+            ways.append(String(format: String(localized: "export.sentence.mixed.passages %@",
+                                              defaultValue: "%@ in selected passages"),
+                               tally.inPassages.formatted()))
         }
         if tally.asSummaries > 0 {
             ways.append(CountCopy.phrase(tally.asSummaries,

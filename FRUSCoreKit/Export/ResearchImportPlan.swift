@@ -67,6 +67,7 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — #1915 (L23): initial implementation
+///   1.1 — L47: `collectionTemplates`, the saved templates of version 8
 public struct ResearchImportPlan: Equatable, Sendable {
 
     /// The file's `formatVersion`, which decides what it carries.
@@ -123,6 +124,8 @@ public struct ResearchImportPlan: Equatable, Sendable {
     /// file holds none. The set has no id: a replacement writes over the set the app reads, the
     /// library's earliest made.
     public let syncedPreferences: Item<SyncedPreferencesExport>?
+    /// The file's saved templates (format version 8, L47).
+    public let collectionTemplates: [Item<CollectionTemplateExport>]
 
     /// What the plan does, for a screen to show before anything is written.
     public let report: Report
@@ -166,6 +169,7 @@ public struct ResearchImportPlan: Equatable, Sendable {
         annotationReviews = planner.plan(envelope.annotationReviews, id: \.id)
         projectLeads = planner.plan(envelope.projectLeads, id: \.id)
         syncedPreferences = planner.plan(preferences: envelope.syncedPreferences)
+        collectionTemplates = planner.plan(envelope.collectionTemplates, id: \.id)
 
         // What the file's older versions do not say, as the report counts it.
         let fileSummaries = Planner.unique(envelope.summaries.map { (record: $0, parentId: nil) },
@@ -209,11 +213,12 @@ public struct ResearchImportPlan: Equatable, Sendable {
 
 extension ResearchImportPlan {
 
-    /// A model type an export carries: each of the app's 23 `@Model` types that hold the
+    /// A model type an export carries: each of the app's 24 `@Model` types that hold the
     /// researcher's work, named as the app names it, in the order the envelope lists them.
     ///
     /// Version history:
     ///   1.0 — #1915 (L23): initial implementation
+    ///   1.1 — L47: `collectionTemplate`, since version 8
     public enum ModelType: String, CaseIterable, Codable, Sendable {
         /// `ResearchNote`.
         case researchNote = "ResearchNote"
@@ -261,6 +266,8 @@ extension ResearchImportPlan {
         case projectLeadEntry = "ProjectLeadEntry"
         /// `SyncedPreferences`, the one type with no id.
         case syncedPreferences = "SyncedPreferences"
+        /// `CollectionTemplate`, a template the reader saved (L47).
+        case collectionTemplate = "CollectionTemplate"
 
         /// The first format version whose file carries the type: an earlier file holds none of it.
         public var since: Int {
@@ -275,6 +282,8 @@ extension ResearchImportPlan {
             case .savedSearch, .workingCorpus, .customVolumeScope, .documentClassificationOverride,
                  .personClusterOverride, .annotationReview, .projectLeadEntry, .syncedPreferences:
                 return 7
+            case .collectionTemplate:
+                return 8
             }
         }
     }
@@ -862,6 +871,7 @@ public struct ResearchLibrarySnapshot: Equatable, Sendable {
         for set in envelope.syncedPreferences {
             insertSyncedPreferences(createdAt: set.createdAt, updatedAt: set.updatedAt)
         }
+        insertAll(envelope.collectionTemplates, id: \.id)
     }
 
     /// Records that the library holds a record.
@@ -1496,4 +1506,13 @@ extension SyncedPreferencesExport: ResearchImportRecord {
 
     /// When the set was last changed.
     public var importStamp: Date? { updatedAt }
+}
+
+extension CollectionTemplateExport: ResearchImportRecord {
+
+    /// `CollectionTemplate`.
+    public static let importModel = ResearchImportPlan.ModelType.collectionTemplate
+
+    /// When the template was last saved or renamed, else when it was made.
+    public var importStamp: Date? { lastModified ?? createdAt }
 }

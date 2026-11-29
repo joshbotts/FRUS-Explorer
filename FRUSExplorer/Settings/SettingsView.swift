@@ -1374,9 +1374,10 @@ struct EraseEverythingView: View {
                 // reach is this screen's recurring fault — so the list is extended and, per the
                 // standing rule, the key is minted anew rather than rewritten in place.
                 // W-4 (#279) supersedes `…inventory.visits` the same way: the reset now deletes
-                // document-classification corrections too.
-                Text(String(localized: "settings.erase.warning.inventory.corrections",
-                            defaultValue: "This deletes every downloaded volume and the search index. It deletes all of your research notes, projects, tags, collections, highlights, and AI-generated summaries. It also deletes your saved searches, working corpora, custom volume scopes, archive visit plans, project leads, and any person-identity or document-classification corrections you have made. It deletes your whole research trail as well: every document you opened, every search you ran, and every collection you exported. Because your research data syncs, it goes from your other devices too. Your app preferences are kept. This cannot be undone."))
+                // document-classification corrections too. L47 supersedes `…inventory.corrections`:
+                // the reset now deletes the collection templates the reader saved.
+                Text(String(localized: "settings.erase.warning.inventory.templates",
+                            defaultValue: "This deletes every downloaded volume and the search index. It deletes all of your research notes, projects, tags, collections, highlights, and AI-generated summaries. It also deletes your saved searches, working corpora, custom volume scopes, archive visit plans, project leads, collection templates, and any person-identity or document-classification corrections you have made. It deletes your whole research trail as well: every document you opened, every search you ran, and every collection you exported. Because your research data syncs, it goes from your other devices too. Your app preferences are kept. This cannot be undone."))
                     .foregroundStyle(.secondary)
             } header: {
                 Text(String(localized: "settings.erase.header", defaultValue: "What This Removes"))

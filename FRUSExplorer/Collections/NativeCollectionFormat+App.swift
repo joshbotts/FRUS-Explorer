@@ -59,7 +59,8 @@ extension NativeCollectionSerializer {
     ///
     /// A document's headnote travels as its text (L58; decision 166): the one its export prints, read from the
     /// collection's own store by the rule the export reads it by (`headnoteForFile`), with its writer named as the
-    /// export names them.
+    /// export names them. A document at the selected passages depth carries its passages as their text (L46;
+    /// `passagesForFile`), since its highlights do not travel.
     ///
     /// - Parameters:
     ///   - collection: The collection to serialize. Its entries are emitted in `sortOrder`.
@@ -96,7 +97,35 @@ extension NativeCollectionSerializer {
                                                    summaryId: value.headnoteSummaryId,
                                                    preferredPromptId: preferredPromptId,
                                                    authorLine: collection.authorLine, in: context)
+                        },
+                        resolvePassages: { value in
+                            guard let context else {
+                                return CollectionSelectedPassages.importedPassages(inEntryText: value.text) ?? []
+                            }
+                            return passagesForFile(of: value, in: context)
                         })
+    }
+
+    /// The passages a document entry prints from at the selected passages depth, as a collection file carries them (L46):
+    /// the highlights chosen for it, else those an earlier file brought, which the entry keeps, else all of the document's
+    /// highlights (`CollectionSelectedPassages.candidates`), each as its words with where they were. The recipient finds
+    /// each in their own text, so a passage the sender's text no longer holds travels as it is and prints nowhere there
+    /// either, unless their text holds it.
+    ///
+    /// - Parameters:
+    ///   - entry: The document entry's values.
+    ///   - context: The collection's store.
+    /// - Returns: The passages, in the document's order.
+    static func passagesForFile(of entry: CollectionEntryExport, in context: ModelContext)
+        -> [CollectionSelectedPassages.Passage] {
+        let vid = entry.volumeId
+        let did = entry.documentId
+        let highlights = ((try? context.fetch(FetchDescriptor<DocumentHighlight>(
+            predicate: #Predicate { $0.volumeId == vid && $0.documentId == did }))) ?? [])
+            .map(DocumentHighlightExport.init)
+        return CollectionSelectedPassages.candidates(
+            highlights: highlights, selectedHighlightIds: entry.selectedHighlightIds ?? [],
+            imported: CollectionSelectedPassages.importedPassages(inEntryText: entry.text)).passages
     }
 
     /// The headnote a document entry's export prints, as a collection file carries it (L58): the summary its entry

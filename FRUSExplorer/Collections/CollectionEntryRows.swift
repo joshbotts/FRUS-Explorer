@@ -965,6 +965,9 @@ struct CollectionGeneratedEntryRow: View {
 ///          whole, where two lines cut them
 ///   1.6 — L34 (J38): a title of the author's is the row's first line, with the volume's heading under
 ///          it, as the exports print a titled document; the row showed the heading alone and no title
+///   1.7 — L47: **Same Settings for Others…** (`onSameSettings`) in the row's menu and as a VoiceOver action;
+///          the row's menu is one menu, with Open Document and the move items, where the move items were a
+///          second `.contextMenu` over the first
 struct EntryRow: View {
     @Binding var entry: CollectionEntry
     let availableNotes: [ResearchNote]
@@ -1002,6 +1005,10 @@ struct EntryRow: View {
     var onMoveUp: (() -> Void)? = nil
     /// Moves the row one visible position down (UI audit A4); `nil` omits the action.
     var onMoveDown: (() -> Void)? = nil
+    /// Opens *Same settings as…* with this document as the source (L47): its settings given to other documents of the
+    /// collection. `nil` omits the item and the action, where the collection has no other document or takes no
+    /// hand-added entries.
+    var onSameSettings: (() -> Void)? = nil
 
     /// The reader's text size: at an accessibility size the title and its volume line wrap whole.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -1087,7 +1094,8 @@ struct EntryRow: View {
         .contentShape(Rectangle())
         .onTapGesture { onInspect() }
         // #755: the reader route. Long-press rather than tap, so the established configure gesture
-        // is untouched; also exposed as a VoiceOver action, since a context menu alone is not.
+        // is untouched; also exposed as a VoiceOver action, since a context menu alone is not. Since L47 the one
+        // menu holds Same Settings for Others… and the move items too, so no second `.contextMenu` stands over it.
         .contextMenu {
             if let onOpenDocument {
                 Button {
@@ -1098,17 +1106,39 @@ struct EntryRow: View {
                           systemImage: "book.pages")
                 }
             }
+            if let onSameSettings {
+                Button(action: onSameSettings) {
+                    Label(CollectionSameSettingsSheet.actionTitle, systemImage: "square.on.square")
+                }
+            }
+            entryMoveContextMenuItems(onMoveUp: onMoveUp, onMoveDown: onMoveDown)
         }
         .accessibilityAction(named: Text(String(localized: "collection.entry.openDocument",
                                                 defaultValue: "Open Document"))) {
             onOpenDocument?()
         }
+        .modifier(SameSettingsAccessibilityAction(action: onSameSettings))
         // Without the pill (iPhone) the row itself is the configure control: merge its children into
         // one focusable button and bridge VoiceOver activation to `onInspect` — a bare
         // `.onTapGesture` is not exposed to VoiceOver. With the pill (iPad) the `ConfigurePill` is
         // already the labeled a11y button, so the row's children stay individually navigable.
         .modifier(EntryRowConfigureAccessibility(enabled: !showsConfigurePill, action: onInspect))
-        .entryMoveControls(onMoveUp: onMoveUp, onMoveDown: onMoveDown)
+        .entryMoveControls(onMoveUp: onMoveUp, onMoveDown: onMoveDown, includesContextMenu: false)
+    }
+}
+
+/// *Same Settings for Others…* as a document row's VoiceOver action (L47), where the row offers it: a context menu
+/// alone is not offered to VoiceOver (#755).
+struct SameSettingsAccessibilityAction: ViewModifier {
+    /// Opens the sheet; `nil` offers no action.
+    let action: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let action {
+            content.accessibilityAction(named: Text(CollectionSameSettingsSheet.actionTitle), action)
+        } else {
+            content
+        }
     }
 }
 
@@ -1243,6 +1273,12 @@ func entryStatusChips(entry: CollectionEntry, availableNoteCount: Int) -> some V
         EntryStatusChip(text: depth.chipLabel)
     }
 
+    // L46: at the selected passages depth, its own or followed, what the document prints: its passages' count, or that
+    // it has none and prints its heading only, or how many are left out (the owner's answers 3 and 4).
+    if entry.entryKind == .document, CollectionSelectedPassages.depth(of: entry) == .selectedPassages {
+        EntryPassagesChip(entry: entry)
+    }
+
     // Research notes: when the entry has turned notes off (D5 uncheck-last end state, or
     // an explicit override) no notes export, so report "Notes off" — mirroring the
     // "Highlights off" chip — rather than a misleading count. Otherwise show the effective
@@ -1291,6 +1327,54 @@ func entryStatusChips(entry: CollectionEntry, availableNoteCount: Int) -> some V
         EntryStatusChip(
             text: String(localized: "collection.entry.chip.seeAlso",
                          defaultValue: "See also"))
+    }
+}
+
+// MARK: - EntryPassagesChip (L46)
+
+/// The chip a document's row shows at the selected passages depth (L46): *3 passages*, *No passages*, *No passage
+/// found* or *1 passage left out*, read by the export's rule (`CollectionSelectedPassages.resolution(of:appState:in:)`),
+/// which VoiceOver reads as the sentence the document's settings print. The owner's answers 3 and 4: the editor's row says
+/// that a document has no passage and prints its heading only, and that a passage whose words its text no longer holds
+/// is left out.
+///
+/// Until its document is read it shows what the entry offers, read from the store: the count of its passages, or *No
+/// passages*. It reads its document when it appears and when the entry's choice changes, through the parse cache an export
+/// reads, and parses nothing where every passage was made against the text the volume holds now.
+///
+/// Version history:
+///   1.0 — L46: initial implementation
+struct EntryPassagesChip: View {
+    /// The document entry.
+    let entry: CollectionEntry
+
+    @Environment(AppState.self) private var appState
+    @Environment(\.modelContext) private var modelContext
+    /// What the document prints, once read.
+    @State private var resolution: CollectionSelectedPassages.Resolution?
+
+    /// What the read depends on: the entry's choice, the passages it keeps from a file, and its depth.
+    private var signature: [String] {
+        [entry.selectedHighlightIds.map(\.uuidString).joined(separator: ","), entry.text ?? "",
+         entry.bodyDepthOverride ?? "", entry.collection?.defaultBodyDepth ?? ""]
+    }
+
+    /// What the chip says: the read, else what the entry offers, as if each of its passages printed.
+    private var shown: CollectionSelectedPassages.Resolution {
+        if let resolution { return resolution }
+        let offered = CollectionSelectedPassages.offered(by: entry, in: modelContext)
+        return CollectionSelectedPassages.Resolution(origin: offered.origin, offered: offered.passages.count,
+                                                     printed: offered.passages.count, notFound: 0, placed: false)
+    }
+
+    var body: some View {
+        let text = CollectionSelectedPassages.chipText(shown) ?? CollectionBodyDepth.selectedPassages.chipLabel
+        EntryStatusChip(text: text)
+            .accessibilityLabel(CollectionSelectedPassages.sentence(shown) ?? text)
+            .accessibilityIdentifier("collection.entry.chip.passages")
+            .task(id: signature) {
+                resolution = await CollectionSelectedPassages.resolution(of: entry, appState: appState, in: modelContext)
+            }
     }
 }
 

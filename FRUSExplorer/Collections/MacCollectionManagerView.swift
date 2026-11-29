@@ -165,6 +165,10 @@ import UniformTypeIdentifiers
 ///          column to it and brings the part's control into view there (`CollectionInspectorReveal`), leaves keyboard
 ///          focus where the click was, and tells VoiceOver what was selected. A part of a document no row holds (a smart
 ///          collection's) selects nothing, and says so
+///   1.32 — L47 (the design's candidates 2 and 9): a document's row offers **Same Settings for Others…** in its menu,
+///          with the move items, and as a VoiceOver action; its sheet (`CollectionSameSettingsSheet`) hangs on the detail
+///          pane. The ⚙ popover's step 1 holds *Your Templates* (`CollectionDocumentsStep`), and the New Collection
+///          form's menu lists the saved templates (`CollectionDocumentsMenu`)
 struct MacCollectionManagerView: View {
 
     @Environment(AppState.self) private var appState
@@ -909,6 +913,8 @@ private struct CollectionDetailPane: View {
     /// The preview's place and chosen row (L36), hoisted with `previewRenderAll` so the pane keeps them.
     @State private var previewPlace = CollectionPreviewPlace()
     @State private var noteCreateContext: NoteCreateContext? = nil
+    /// *Same settings as…*'s source while its sheet is open (L47), with the rows' names carried in the item.
+    @State private var sameSettingsRequest: CollectionSameSettingsRequest?
     /// Document headers loaded asynchronously from `document_cache`.
     /// Keyed by `"volumeId/documentId"`.
     @State private var documentHeaders: [String: String] = [:]
@@ -1088,6 +1094,10 @@ private struct CollectionDetailPane: View {
                 }
             }
             .environment(appState)
+        }
+        // L47: Same settings as…, from a document's row (its menu and a VoiceOver action).
+        .sheet(item: $sameSettingsRequest) { request in
+            CollectionSameSettingsSheet(collection: collection, request: request)
         }
         // Entry inspector (UI audit B8): a trailing `.inspector` column replacing the
         // per-row modal sheet, so the outline stays visible — and editable — while the
@@ -1489,7 +1499,8 @@ private struct CollectionDetailPane: View {
                 onOpenDocument: { openInReader(entry) },
                 onDelete: { requestDelete(at: row.index) },
                 onMoveUp: moveUp,
-                onMoveDown: moveDown
+                onMoveDown: moveDown,
+                onSameSettings: sameSettingsAction(for: entry)
             )
             // Double-click opens/toggles the inspector (A7), matching the ↩ key on
             // the selected row. `simultaneousGesture` so the first click still
@@ -1916,6 +1927,15 @@ private struct CollectionDetailPane: View {
         SmartCollectionRule.takesHandAddedEntries(savedSearchId: collection.savedSearchId)
     }
 
+    /// Opens *Same settings as…* with `entry` as the source (L47), or `nil` where the row offers none: a smart
+    /// collection's documents take no settings of their own in an export (#1619), and with no other document there is
+    /// nothing to give them to.
+    private func sameSettingsAction(for entry: CollectionEntry) -> (() -> Void)? {
+        guard takesHandAddedEntries,
+              sortedEntries.contains(where: { $0.id != entry.id && $0.entryKind == .document }) else { return nil }
+        return { sameSettingsRequest = CollectionSameSettingsRequest(sourceId: entry.id, headers: documentHeaders) }
+    }
+
     /// Appends a structural entry (a section heading or a prose block) to the collection, through the append the iOS
     /// editor shares (`CollectionEntryOrdering.appendBlock`, #1416). Heading/prose entries carry empty document
     /// identifiers and use `text` (Phase 3a). A smart collection takes neither (#1619), and its outline is not
@@ -2053,6 +2073,8 @@ private struct CollectionDetailPane: View {
 /// - An ⓘ button that shows the entry in the pane's trailing `.inspector` column
 ///   (UI audit B8 — previously a modal sheet that blocked the outline)
 /// - Move Up / Move Down as VoiceOver actions + context-menu items (UI audit A4)
+/// - **Same Settings for Others…** in the same menu and as a VoiceOver action (L47): this document's settings given
+///   to others of the collection
 ///
 /// The document number is the volume's printed one (#1406): "Document 373a" for `d373a`, which
 /// used to show its raw id because only `d` + an integer read as a number.
@@ -2085,6 +2107,8 @@ private struct MacEntryRow: View {
     var onMoveUp: (() -> Void)? = nil
     /// Moves the row one visible position down (UI audit A4); `nil` omits the action.
     var onMoveDown: (() -> Void)? = nil
+    /// Opens *Same settings as…* with this document as the source (L47); `nil` omits the item and the action.
+    var onSameSettings: (() -> Void)? = nil
 
     @Environment(\.openURL) private var openURL
 
@@ -2182,7 +2206,18 @@ private struct MacEntryRow: View {
             .padding(.top, 2)
         }
         .padding(.vertical, 4)
-        .entryMoveControls(onMoveUp: onMoveUp, onMoveDown: onMoveDown)
+        // L47: one menu, Same Settings for Others… over the move items (a second `.contextMenu` would stand over the
+        // first), with each item a VoiceOver action as well.
+        .contextMenu {
+            if let onSameSettings {
+                Button(action: onSameSettings) {
+                    Label(CollectionSameSettingsSheet.actionTitle, systemImage: "square.on.square")
+                }
+            }
+            entryMoveContextMenuItems(onMoveUp: onMoveUp, onMoveDown: onMoveDown)
+        }
+        .modifier(SameSettingsAccessibilityAction(action: onSameSettings))
+        .entryMoveControls(onMoveUp: onMoveUp, onMoveDown: onMoveDown, includesContextMenu: false)
     }
 
     // MARK: - Helpers
