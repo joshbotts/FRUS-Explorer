@@ -6574,6 +6574,6 @@ Run on `v2`'s code from a detached worktree, 3 of 3 failed. With *Source note* o
 **The rest**:
 - both manuals' *Selected passages* sentence;
 - EditableContent's section head, the sign's range re-pointed (56 to 58), and the Amendment Log;
-- the plan: L74's row in both tables, its brief and record, decisions 325 (the owner's) and 326 (the row's, provisional), §4's line, R8b's line in decision 305, and §5's *Found by L70* marked taken.
+- the plan: L74's row in both tables, its brief and record, decisions 329 (the owner's) and 330 (the row's, provisional), §4's line, R8b's line in decision 305, and §5's *Found by L70* marked taken.
 
 No pin moved. FRUS Explorer Light gets a hand-over in the session notes; no API changed.
