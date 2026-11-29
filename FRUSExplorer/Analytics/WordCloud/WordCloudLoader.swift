@@ -95,8 +95,9 @@ enum WordCloudLoader {
             return false
         }()
         // A working corpus is held in memory and not on disk, as a collection is, and reports its progress as a
-        // subseries does (L65): the row's measurement of a corpus at the record's budget of 7,500 documents is in
-        // `WorkingCorpusCloudTests`' notes and the plan's L65 record.
+        // subseries does (L65): a corpus at the record's budget of 7,500 documents (1945's first 7,500 by date, on a
+        // full index at version 76) counted in 19 s on the Mac and in 136 s in the iPhone 17 simulator, long enough to
+        // want the bar. The plan's L65 record has the measurement.
         let reportsProgress: Bool = {
             if isPersistentScope { return true }
             if case .workingCorpus = scope { return true }

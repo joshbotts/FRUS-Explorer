@@ -1649,7 +1649,8 @@ struct WordCloudView: View {
     /// Three tiers rather than two: the corpus is the one that takes minutes and is worth warning
     /// about explicitly; a subseries is heavy enough to deserve more than "building"; everything
     /// else is quick and should not be made to sound slow. A working corpus can hold as many
-    /// documents as a large subseries (L65), so it is told as one is.
+    /// documents as a large subseries (L65): measured at its budget of 7,500, its count took 19 s
+    /// on the Mac and 136 s in the iPhone 17 simulator, so it is told as a subseries is.
     private var loadingMessage: String {
         switch scope {
         case .corpus:
@@ -1660,7 +1661,7 @@ struct WordCloudView: View {
                           defaultValue: "Reading this subseries’ documents. This can take a minute or two.")
         case .workingCorpus:
             return String(localized: "wordcloud.loading.workingCorpus",
-                          defaultValue: "Reading this working corpus’s documents. A large corpus can take a minute or two.")
+                          defaultValue: "Reading this working corpus’s documents. A large corpus can take a few minutes.")
         default:
             return String(localized: "wordcloud.loading", defaultValue: "Building word cloud…")
         }

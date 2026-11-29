@@ -32,7 +32,8 @@ import XCTest
 ///
 /// ## Devices
 /// iPhone 17 and iPad Pro 13-inch (M5), `OS=27.0`; nothing skips. A sheet on each: the iPad's cloud opens from Browse
-/// and Settings over the window it was asked for in (`AppState.openWordCloud(_:from:)`).
+/// and Settings over the window it was asked for in (`AppState.openWordCloud(_:from:)`). On the iPad the corpus's
+/// screen shares its bar with Browse's own items, which fold *Word Cloud* into the bar's More; the iPhone's bar shows it.
 ///
 /// Version history:
 ///   1.0 — 2026-11-29 (L65): initial implementation
@@ -89,13 +90,33 @@ final class WorkingCorpusCloudUITests: XCTestCase {
         XCTAssertTrue(screenCoverage.waitForExistence(timeout: Self.patience), """
             The corpus's screen does not say how much of it is indexed. Texts on screen: \(texts())
             """)
-        let button = app.buttons["Word Cloud"].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: Self.patience), """
-            The corpus's screen has no Word Cloud. Buttons on screen: \(ChronologyRangeFixture.buttonLabels(in: app))
-            """)
+        let button = try wordCloudInTheToolbar()
         XCTAssertTrue(button.isEnabled, "Word Cloud is disabled though three of the corpus's documents are indexed")
         button.tap()
         try requireTheCorpusCloud()
+    }
+
+    /// The corpus screen's *Word Cloud*: in the bar, or in its overflow menu, whose control UIKit labels More. On the
+    /// iPad Pro 13-inch (M5) under iOS 27.0 the bar holds Browse's own items beside it and folds it into More
+    /// (`ChronologyRangeSaveTests.tapSave` meets the same fold).
+    private func wordCloudInTheToolbar(file: StaticString = #filePath, line: UInt = #line) throws -> XCUIElement {
+        let inBar = app.buttons["Word Cloud"].firstMatch
+        if inBar.waitForExistence(timeout: 10), inBar.isHittable { return inBar }
+        let overflow = ["More", "Show More", "More Actions"].lazy
+            .map { self.app.navigationBars.buttons[$0].firstMatch }
+            .first { $0.exists }
+            ?? ["More", "Show More", "More Actions"].lazy.map { self.app.buttons[$0].firstMatch }.first { $0.exists }
+        let more = try XCTUnwrap(overflow, """
+            The corpus's screen has no Word Cloud and no overflow control. Buttons on screen: \
+            \(ChronologyRangeFixture.buttonLabels(in: app))
+            """, file: file, line: line)
+        more.tap()
+        let inOverflow = app.buttons["Word Cloud"].firstMatch
+        XCTAssertTrue(inOverflow.waitForExistence(timeout: Self.patience), """
+            The toolbar's overflow holds no Word Cloud. Buttons on screen: \(ChronologyRangeFixture.buttonLabels(in: app))
+            """, file: file, line: line)
+        keepScreenshot(named: "The toolbar's overflow")
+        return inOverflow
     }
 
     // MARK: Steps
