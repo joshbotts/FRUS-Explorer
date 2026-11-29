@@ -1759,7 +1759,7 @@ struct WordCloudView: View {
                     FeatureInfoItem(
                         title: String(localized: "wordcloud.info.shows.title", defaultValue: "What you’re seeing"),
                         detail: String(localized: "wordcloud.info.shows.detail.v2",
-                                       defaultValue: "The meaningful terms in the chosen scope — a document, volume, subseries, collection, tag, saved search, custom volume scope, or the whole corpus. “Size words by” chooses what the sizes mean.")),
+                                       defaultValue: "The meaningful terms in the chosen scope — a document, volume, subseries, collection, tag, saved search, custom volume scope, working corpus, or the whole corpus. “Size words by” chooses what the sizes mean.")),
                     FeatureInfoItem(
                         title: String(localized: "wordcloud.info.measure.title", defaultValue: "Frequency vs. Distinctive"),
                         detail: String(localized: "wordcloud.info.measure.detail",

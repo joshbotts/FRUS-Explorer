@@ -368,13 +368,15 @@ public actor BackgroundSummarizationService {
         // the overflow tells us work remains without parsing the whole scope.
         var batch: [(volumeId: String, documentId: String, text: String)] = []
         var moreRemain = false
+        // The documents a scope of documents holds the run to, or nil for whole volumes (L65).
+        let memberKeys = scope.memberKeys
         enumerate: for volumeId in volumeIds {
             if Task.isCancelled { break }
             guard let url = downloadedVolumeURLs[volumeId] else { continue }
             let docs = (try? await parser.parse(volumeURL: url)) ?? []
             for doc in docs {
                 if Task.isCancelled { break enumerate }
-                if let keys = scope.memberKeys, !keys.contains("\(volumeId)/\(doc.documentId)") { continue }
+                if let memberKeys, !memberKeys.contains("\(volumeId)/\(doc.documentId)") { continue }
                 if shouldSkip(volumeId: volumeId, documentId: doc.documentId,
                               promptId: promptId, context: context) { continue }
                 let text = SummarizationService.documentText(from: doc.nodes)
@@ -486,6 +488,8 @@ public actor BackgroundSummarizationService {
         // Build the full job list: parse each volume to enumerate document IDs
         var jobs: [(volumeId: String, documentId: String, text: String)] = []
         var skippedCount = 0
+        // The documents a scope of documents holds the run to, or nil for whole volumes (L65).
+        let memberKeys = scope.memberKeys
         for volumeId in volumeIds {
             guard !Task.isCancelled else { break }
             guard let url = downloadedVolumeURLs[volumeId] else { continue }
@@ -495,7 +499,7 @@ public actor BackgroundSummarizationService {
                     guard !Task.isCancelled else { break }
                     // For a scope of documents (a tag, a saved search, a working corpus),
                     // only include documents in the pre-computed key set
-                    if let keys = scope.memberKeys, !keys.contains("\(volumeId)/\(doc.documentId)") { continue }
+                    if let memberKeys, !memberKeys.contains("\(volumeId)/\(doc.documentId)") { continue }
                     // Skip before the text is materialised, not after the denominator is fixed.
                     guard !skipSet.contains("\(volumeId)/\(doc.documentId)") else {
                         skippedCount += 1
