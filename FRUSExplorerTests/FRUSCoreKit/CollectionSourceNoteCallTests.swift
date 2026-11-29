@@ -1,0 +1,190 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+import Foundation
+import Testing
+// Compiled twice: into the app's test target by Xcode, and against FRUSCoreKit alone by the
+// package's FRUSCoreKitTests, where whatever needs the app sits inside `#if !SWIFT_PACKAGE`.
+#if SWIFT_PACKAGE
+@testable import FRUSCoreKit
+#else
+@testable import FRUSExplorer
+#endif
+
+// MARK: - SourceNoteCallFixtures
+
+/// Three documents whose source note the volume calls where the selected passages depth's cut did not keep the call (L74;
+/// §5's *Found by L70*), each shaped as its volume prints one, indexed by the kit's pipeline and parsed by its parser:
+///
+/// - `frus1861` d5, published 1861: the source note *[Extract.]* on a line of its own right after the heading, as the
+///   volume's despatches print it (`frus1861` d5 to d8 among 530 documents before 1925);
+/// - `frus1945-50Intel` d171, published 1996: the heading, a dateline at the top level, then the source note;
+/// - `frus1948v01p2` d2, published 1976: the source note inside an opener that stands before the heading, after the file's
+///   name.
+///
+/// Version history:
+///   1.0 — L74: initial implementation, with the gap's suite
+enum SourceNoteCallFixtures {
+
+    /// One fixture document: where it is, its XML, the words of its source note, and the paragraph a passage takes.
+    struct Document {
+        let volume: String
+        let id: String
+        let xml: String
+        let sourceWords: String
+        let passage: String
+    }
+
+    static let despatch = Document(
+        volume: "frus1861", id: "d5",
+        xml: """
+        <head><hi rend="italic">Mr. <persName type="from">Adams</persName> to Mr. <persName type="to">Seward</persName></hi>.</head>
+        <note rend="inline" type="source">[Extract.]</note>
+        <opener><seg rendition="#left">No. 12.]</seg>
+        <dateline rendition="#right"><hi rend="smallcaps">Legation of the United States</hi>,<lb/><placeName><hi rend="italic">London</hi>,</placeName> <date calendar="gregorian" when="1861-06-14"><hi rend="italic">June</hi> 14, 1861</date>.</dateline></opener>
+        <p>Lord John Russell received me this morning, and assured me that no further step would be taken without notice to this legation.</p>
+        <p>The Queen’s proclamation of neutrality was read in both houses on Thursday.</p>
+        <closer><signed>CHARLES FRANCIS ADAMS.</signed></closer>
+        """,
+        sourceWords: "[Extract.]",
+        passage: "Lord John Russell received me this morning, and assured me that no further step would be taken without "
+            + "notice to this legation.")
+
+    static let directive = Document(
+        volume: "frus1945-50Intel", id: "d171",
+        xml: """
+        <head>171. Central Intelligence Group Directive No. 15</head>
+        <dateline><placeName>Washington</placeName>, <date calendar="gregorian" when="1946-10-01">October 1, 1946</date>.</dateline>
+        <note rend="inline" type="source">[Source: Central Intelligence Agency Historical Files, HS/HC–275. Secret.]</note>
+        <p>The Director of Central Intelligence will coordinate the collection of foreign intelligence by the departments.</p>
+        <p>This directive will be reviewed at the end of six months.</p>
+        """,
+        sourceWords: "Central Intelligence Agency Historical Files",
+        passage: "The Director of Central Intelligence will coordinate the collection of foreign intelligence by the "
+            + "departments.")
+
+    static let memorandum = Document(
+        volume: "frus1948v01p2", id: "d2",
+        xml: """
+        <opener><seg rend="inline">Department of State Atomic Energy Files</seg><note n="2" type="source" xml:id="d2fn2">Lot 57D688, the Department of State consolidated lot file on atomic energy policy, 1944–1962.</note></opener>
+        <head><hi rend="italic">Memorandum of Conversation, by Mr. <persName type="from">Edmund A. Gullion</persName>, Special Assistant to the Under Secretary of State</hi> (<persName type="to"><hi rend="italic">Lovett</hi></persName>)</head>
+        <opener><seg rendition="#left"><hi rend="smallcaps">top secret</hi></seg><dateline rendition="#right">[<placeName><hi rend="smallcaps">Washington</hi></placeName>,] <date calendar="gregorian" when="1948-01-27">January 27, 1948</date>.</dateline></opener>
+        <p>Mr. McCloy reported on a conversation which he had with Professor Bohr on the prospects of the Russians.</p>
+        <p>Professor Bohr thought that the Russians would succeed in developing a weapon within a few years.</p>
+        """,
+        sourceWords: "Lot 57D688",
+        passage: "Mr. McCloy reported on a conversation which he had with Professor Bohr on the prospects of the Russians.")
+
+    static let documents = [despatch, directive, memorandum]
+
+    /// Writes each fixture volume, its one document numbered as the corpus numbers it.
+    static func writeVolumes(to directory: URL) throws -> [String: URL] {
+        var urls: [String: URL] = [:]
+        for doc in documents {
+            let xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0">
+              <teiHeader><fileDesc><titleStmt><title>\(doc.volume)</title></titleStmt>
+              <publicationStmt><date>1969</date></publicationStmt>
+              <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+              <text><body><div type="compilation" xml:id="comp1">
+              <div type="document" subtype="historical-document" n="\(doc.id.dropFirst())" xml:id="\(doc.id)">\(doc.xml)</div>
+              </div></body></text>
+            </TEI>
+            """
+            let url = directory.appendingPathComponent("\(doc.volume).xml")
+            try xml.write(to: url, atomically: true, encoding: .utf8)
+            urls[doc.volume] = url
+        }
+        return urls
+    }
+
+    /// The store over the fixture volumes in `directory`, each indexed and its document parsed, with the bundled manifest's
+    /// entries for them.
+    @MainActor
+    static func store(in directory: URL) async throws -> FixtureContentStore {
+        let volumesDirectory = directory.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumesDirectory, withIntermediateDirectories: true)
+        let urls = try writeVolumes(to: volumesDirectory)
+        let (pipeline, _) = try await makeTestPipeline(dir: directory, volumesDir: volumesDirectory)
+        for doc in documents { try await pipeline.indexVolume(doc.volume) }
+        let ids = Set(documents.map(\.volume))
+        let store = FixtureContentStore(manifestEntries: try testManifestEntries().filter { ids.contains($0.volumeId) },
+                                        indexingPipeline: pipeline)
+        for doc in documents {
+            store.asts["\(doc.volume)/\(doc.id)"] = try await FRUSDocumentParser().parseDocument(
+                documentId: doc.id, volumeURL: try #require(urls[doc.volume]))
+        }
+        return store
+    }
+
+    /// The web page a collection of `doc` alone exports to at `depth`, its footnotes on and its *Source note* as given,
+    /// with the document's paragraph as its one highlight.
+    @MainActor
+    static func page(_ doc: Document, depth: CollectionBodyDepth, sourceNote: Bool, store: FixtureContentStore)
+        async throws -> String {
+        let ast = try #require(store.asts["\(doc.volume)/\(doc.id)"])
+        var converter = ASTToRenderNodeConverter(volumeId: doc.volume)
+        let model = converter.convert(ast)
+        store.highlightRecords = [try OmissionMarkFixtures.highlight(doc.passage, in: model, volume: doc.volume)]
+        var collection = OmissionMarkFixtures.collection(doc.volume, doc.id)
+        collection.defaultBodyDepth = depth.rawValue
+        collection.includeFootnotes = true
+        collection.includeSourceNote = sourceNote
+        return try await SelectedPassagesFixtures.page(collection, store: store)
+    }
+}
+
+// MARK: - L74's gap, shown first (decision 183)
+
+/// What the selected passages depth (L46) prints of a document's source note where the volume calls it after the heading,
+/// or inside an opener, shown before the row was built: **written against the code before L74**, committed alone, and run
+/// then, so each test failed at what the row builds.
+///
+/// The cut keeps the calls that stand before the heading and print no text, and those inside the head
+/// (`CollectionSelectedPassages.cut(_:passages:marks:)`, `leadingNodes(before:in:)`), so a source note called anywhere
+/// else at the head's level is called by nothing the cut prints, and its note is not among the cut's. At Full depth the same
+/// document prints it, among the footnotes or as the *Source:* line by the design's §3.5. The owner's answer (L74): it
+/// prints at this depth as it does at Full.
+@Suite("L74's gap: a source note called after the heading, at the selected passages depth, before L74")
+@MainActor
+struct CollectionSourceNoteCallGapTests {
+
+    typealias F = SourceNoteCallFixtures
+
+    /// How many times `words` print in `page`'s body, its tags taken out.
+    func count(_ words: String, in page: String) -> Int {
+        OmissionMarkFixtures.printedWords(page).components(separatedBy: words).count - 1
+    }
+
+    /// Checks that `doc`'s source note prints as often at the selected passages depth as at Full, with *Source note* off
+    /// and on.
+    func printsAsAtFull(_ doc: SourceNoteCallFixtures.Document) async throws {
+        try await withOmissionMarksDirectory { dir in
+            let store = try await F.store(in: dir)
+            for sourceNote in [false, true] {
+                let full = try await F.page(doc, depth: .full, sourceNote: sourceNote, store: store)
+                let passages = try await F.page(doc, depth: .selectedPassages, sourceNote: sourceNote, store: store)
+                let atFull = count(doc.sourceWords, in: full), atPassages = count(doc.sourceWords, in: passages)
+                #expect(atFull > 0, "\(doc.volume) \(doc.id) prints no source note at Full (Source note \(sourceNote))")
+                #expect(atPassages == atFull,
+                        "\(doc.volume) \(doc.id), Source note \(sourceNote): the source note prints \(atPassages) times at Selected passages, \(atFull) at Full")
+                #expect(OmissionMarkFixtures.printedWords(passages).contains(doc.passage), "the passage does not print")
+            }
+        }
+    }
+
+    @Test("A source note on a line after the heading, before 1925, prints at Selected passages as at Full")
+    func rightAfterTheHeading() async throws { try await printsAsAtFull(F.despatch) }
+
+    @Test("A source note after the heading and a dateline, from 1992, prints at Selected passages as at Full")
+    func afterTheDateline() async throws { try await printsAsAtFull(F.directive) }
+
+    @Test("A source note inside an opener before the heading prints at Selected passages as at Full")
+    func insideAnOpener() async throws { try await printsAsAtFull(F.memorandum) }
+}
