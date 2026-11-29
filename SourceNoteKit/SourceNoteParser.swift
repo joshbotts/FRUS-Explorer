@@ -608,6 +608,12 @@ public struct ArchiveCitation: Sendable {
 ///          and `respellingDecimalNumber(_:)` reads a colon after the class, a class spaced after its
 ///          dot and a qualifier glued to it as the spellings beside them; the Numerical File's case
 ///          numbers keep no class
+///   1.24 — 2026-11-29 (L72, index version 77, the owner's answer to the residue L72 offered): three
+///          more forms read as their dotted or spaced spellings are: a dotless class and a file's name
+///          (`namedFileClassKey(_:)`: `710 Consultation 3/16a` is `710.Consultation`), a class spaced
+///          after its dot before such a name (`collapsingClassPunctuation(_:)`: `710. Consultation`), and
+///          a class joined to a hyphenated word (`respellingDecimalNumber(_:)`: `711.0012Anti-War` is
+///          `711.0012`)
 public struct SourceNoteParser {
 
     public init() {}
@@ -1182,11 +1188,13 @@ public struct SourceNoteParser {
         }
     }
 
-    /// Removes the two spacings FRUS uses inside a class that mean nothing (#353 / N-1b).
+    /// Removes the three spacings FRUS uses inside a class that mean nothing (#353 / N-1b).
     ///
     /// - **after the class dot** — `501. BC` is the class stored elsewhere as `501.BC`, whose
     ///   sibling `501.BB` already carries 1,331 documents, so this joins an established class
     ///   rather than inventing one. 891 documents.
+    /// - **after the class dot, before the name of a file** (index version 77) — `710. Consultation
+    ///   (2)/2a` is `710.Consultation (2)/2a`, the spelling 186 notes print. 70 notes.
     /// - **after a suffix dash** — `751G.5– MSP` is the third spelling of the suffix #688
     ///   unified, and removing the dash lets the space rule finish the job. 796 documents.
     ///
@@ -1217,6 +1225,15 @@ public struct SourceNoteParser {
             out += ns.substring(from: cursor)
             s = out
         }
+        // A class spaced after its dot before the name of a file filed under it (index version 77): `710.
+        // Consultation (2)/2a` is the file 186 notes print `710.Consultation (2)/204b`, and the sentence split,
+        // which ends a sentence at a stop, a space and a capital, cut it after `710.`, as it cut `501. BC`. Only a
+        // dotless three-digit class that no digit, stop, slash or dash runs into, and only where the item's slash
+        // follows the name before any clause punctuation, so the last digits of a dated item before a
+        // classification (`611.93/8–255. Confidential.`) keep their sentence.
+        if let re = classDotSpaceNameRegex {
+            s = re.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: "$1.")
+        }
         // The suffix dash is a NUMBER's own (index version 69): the first dash of the candidate,
         // when a space follows it and the word it ends begins with a digit (`751G.5– MSP`, `123–
         // Cumming`). Until then the first dash went whatever stood before it, and a
@@ -1245,6 +1262,11 @@ public struct SourceNoteParser {
     /// (`POL 29`, `DEF 18-6`, `DEF 18-4`) before the corpus check caught it.
     private static let classDotSpaceRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"(\d)\.\s+([A-Z]{2,6})(?![a-z])"#, options: [])
+
+    /// A dotless three-digit class, its dot and a space before a word in title case that runs to the item's
+    /// slash with no clause punctuation between: `710. Consultation (2)/2a` (index version 77).
+    private static let classDotSpaceNameRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"(?<![\d./–—-])(\d{3}[A-Z]?)\.\s+(?=[A-Z][a-z]+[^,/.;:]*/)"#, options: [])
 
     /// Rewrites a **space**-separated class suffix to the dash form, so `751G.5 MSP` and
     /// `751G.5–MSP` reduce to the same stored key.
@@ -1327,6 +1349,7 @@ public struct SourceNoteParser {
         for segment in citation.components(separatedBy: ",") {
             // A slash between a lead and its number is a space (index version 70): `POL /27 ARAB–ISR`.
             var candidate = joiningLeadSlash(segment)
+            let filesAnItem = candidate.contains("/")
             if let slash = candidate.firstIndex(of: "/") {
                 candidate = String(candidate[..<slash])
             }
@@ -1351,9 +1374,37 @@ public struct SourceNoteParser {
             // whole-candidate gate rejects, and there is no ". " to cut at.
             if let key = leadingClassKey(candidate) { return key }
             if !wasLabelled, let key = bareClassCandidate(candidate) { return key }
+            if !wasLabelled, filesAnItem, let key = namedFileClassKey(candidate) { return key }
         }
         return nil
     }
+
+    /// The class of a file filed under a dotless class by a name (index version 77, the owner's answer of
+    /// 2026-11-29): `710 Consultation 3/16a` and `710 Conference W and PW/12–2144`, the conference files of class
+    /// 710, and `026 China/8–1747`.
+    ///
+    /// Read as the dotted spelling is: the class and the first word of the name, joined by the class dot. That is
+    /// the key the 186 notes printing `710.Consultation (2)` store, and `leadingClassKey(_:)` gives `710.Peace
+    /// Agenda` the key `710.Peace`. The rest of the name, a meeting's number and a qualifier are left out, as a
+    /// spaced qualifier is (`811.20200 (D)` is `811.20200`).
+    ///
+    /// Only where a class sits: an unlabelled segment whose item the scan cut at its slash, so a Numerical File
+    /// case number (`File No. 774 …`) and a name the number files no item under give none. Class 123 is left
+    /// out: its subdivisions are officers' files, by code (`123 Ei 6`) or by name (`123 Biddle Anthony J. D.`),
+    /// not files named for a subject.
+    static func namedFileClassKey(_ candidate: String) -> String? {
+        let trimmed = candidate.trimmingCharacters(in: .whitespaces)
+        let range = NSRange(trimmed.startIndex..., in: trimmed)
+        guard let match = namedFileRegex?.firstMatch(in: trimmed, range: range),
+              let number = Range(match.range(at: 1), in: trimmed),
+              let word = Range(match.range(at: 2), in: trimmed),
+              trimmed[number] != "123" else { return nil }
+        return decimalClassKey("\(trimmed[number]).\(trimmed[word])")
+    }
+
+    /// A dotless three-digit class, a space, and a word in title case: the head of a named file's number.
+    private static let namedFileRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^(\d{3}[A-Z]?)\s+([A-Z][a-z]+)\b"#, options: [])
 
     /// The class key of a file designation the form rule found (`POL 26-1 S VIET`, `POL 7 US/
     /// Kennedy`), or `nil` when the class grammar refuses it.
@@ -1448,6 +1499,11 @@ public struct SourceNoteParser {
     ///   City of Flint/60`): the class is read as the spaced qualifier always was (`811.20200 (D)` is
     ///   `811.20200`, `710.Consultation (2)` is `710.Consultation`), the qualifier left out, so the
     ///   two spellings of one file share its key.
+    /// - **A class joined to a hyphenated word** (`711.0012Anti-War/104`, the Kellogg–Briand files of
+    ///   `frus1928v01`, 177 notes in 49 classes): the word is spaced from the class, so the class is read as
+    ///   its spaced spelling is (`711.0012 Anti-War/1279` is `711.0012`). Only a class that ends on a digit
+    ///   and a word in title case with a hyphen in it, so letters a class carries (`763.72112Aml`) stay its
+    ///   own.
     ///
     /// A candidate that does not open with a digit is returned as it is.
     static func respellingDecimalNumber(_ candidate: String) -> String {
@@ -1457,12 +1513,21 @@ public struct SourceNoteParser {
             let head = s[..<colon].trimmingCharacters(in: .whitespaces)
             if head.contains(".") { s = head }
         }
-        s = s.replacingOccurrences(of: #"^(\d{2,3}[A-Za-z]{0,2})\.\s+(?=\d)"#, with: "$1.",
-                                   options: .regularExpression)
-        s = s.replacingOccurrences(of: #"^(\d{2,3}[A-Za-z]{0,2}(?:\.[0-9A-Za-z]+)+)\("#, with: "$1 (",
-                                   options: .regularExpression)
+        for (regex, template) in respellings {
+            guard let regex else { continue }
+            s = regex.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: template)
+        }
         return s
     }
+
+    /// `respellingDecimalNumber(_:)`'s three respellings, in order, each with its template: a class spaced after
+    /// its dot before a digit, a qualifier glued to the class, a class joined to a hyphenated word.
+    private static let respellings: [(NSRegularExpression?, String)] = [
+        (try? NSRegularExpression(pattern: #"^(\d{2,3}[A-Za-z]{0,2})\.\s+(?=\d)"#), "$1."),
+        (try? NSRegularExpression(pattern: #"^(\d{2,3}[A-Za-z]{0,2}(?:\.[0-9A-Za-z]+)+)\("#), "$1 ("),
+        (try? NSRegularExpression(pattern: #"^(\d{2,3}[A-Za-z]{0,2}(?:\.[0-9A-Za-z]*\d)+)(?=[A-Z][a-z]+-[A-Za-z])"#),
+         "$1 "),
+    ]
 
     /// The class when a candidate **begins** with one and continues into prose.
     ///
