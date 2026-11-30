@@ -304,6 +304,16 @@ matches, and the phase runs unsandboxed. The dSYM phase's `rm -rf` passed every 
 the failure only with a fresh real-path DerivedData (`** ARCHIVE FAILED **`, exit 65). This
 applies to any phase under `ENABLE_USER_SCRIPT_SANDBOXING`.
 
+**The same queue, run across sessions instead of by Workflow scripts.** [FROM THE RUN] From
+2026-11-26 to 2026-11-29 an orchestrator session ran the 2026-11-25 plan of record's rows from 1.1's
+first early build to its second (1862 to 1863). It gave each row a session of its own, often five at
+once. It kept the Mac's one heavy-job lock fair with a flag file, ran each row's landing set during
+the previous PR's CI, and squash-merged each PR itself once A and B passed, after checking that the
+base's new tree was the head's. Its method, message forms and scripts are the project skill
+`.claude/skills/orchestrate-sprint/`, which a session loads as `/orchestrate-sprint`. Its rules for
+the lock add to the build-lane limit above: the flag gives the queue's head priority, but it cannot
+stop a job already running, so the other rows keep their development jobs short.
+
 ## 10. Sources
 
 - `Planning/C0b-Falsifier-2026-09-06.md` — the run whose figures are marked [VERIFIED] here.
@@ -313,3 +323,5 @@ applies to any phase under `ENABLE_USER_SCRIPT_SANDBOXING`.
 - `Docs/Agentic-Analysis-Guide.md` §3 and §14.12 items 5–7 — the method-level rules this file is
   the harness half of.
 - `Planning/Agentic-Loop-Development-Plan.md` — the programme this sits under.
+- `.claude/skills/orchestrate-sprint/` — §9's queue run across sessions: the method (`SKILL.md`),
+  the orchestrator's messages (`templates.md`) and its scripts (`bin/`).
