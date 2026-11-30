@@ -6718,3 +6718,36 @@ The owner asked for "additional maps of the entire series to complement the sema
 - The images were read at both sizes, every printed figure against `figures.json`.
 - No app, kit or test file changed, so no `swift test`, unit target or Mac build is owed. `Scripts/check_repo_hygiene.py` is run before the push.
 - Not done: putting the images in the tour or on the website, which is the owner's to place.
+
+## Session 2026-11-29 — The orchestration method, generalized for later sprints: the project skill `orchestrate-sprint` (`.claude/skills/orchestrate-sprint/`)
+
+On the owner's word ("This orchestration session worked well. Can you generalize the method for future sprints?"), the session "Development session orchestration" wrote down how it ran the 2026-11-25 plan of record's rows from 1.1 (1862) to 1.1 (1863) between 2026-11-26 and 2026-11-29, as a project skill a later orchestrator loads with `/orchestrate-sprint`.
+
+**What it adds.**
+- `SKILL.md`, the method in twelve sections:
+  - the mandate to set with the owner first;
+  - the four files to keep;
+  - how to start rows, held and from the session with the context;
+  - the heavy-job lock's flag in its three forms, with what a flag cannot do;
+  - the landing pipeline, whose landing sets run during the previous PR's CI;
+  - merging on green with tree checks;
+  - watching CI, and sending the standby CI fix;
+  - putting the owner's decisions one at a time, and verifying relayed ones;
+  - the records chain;
+  - cleanup;
+  - release builds;
+  - checking from the evidence.
+- `templates.md`, the messages that worked: a held start, the go, the landing set's base, at the head, merged, a hold, a word to the rows while another is critical, the CI fix's brief, the release build's go, and a decision for the owner.
+- `bin/`, four scripts:
+  - `gh-watch.sh`, the queue and CI watcher, one exit per batch of events, generalized to any repository, base and gate checks;
+  - `clear-flag-after.sh` and `clear-flag-when-idle.sh`, which take a landing flag down when one job, or a row's several, end;
+  - `merge-on-green.sh`, which merges only when the head is the one checked, the PR is clean, the base is in it and only records changed since the tested tree, then proves the base's tree is the head's.
+- `Planning/Agentic-Harness-Runbook.md` §9 gains a paragraph and §10 a source line pointing at the skill, which is §9's queue run across sessions instead of by Workflow scripts.
+
+**Why `bin/`.** Claude Code loads `.claude/rules/archive.md` for `Scripts/**`, and on writing `scripts/gh-watch.sh` the rules file came into the session's context, so a skill folder named `scripts/` would load the archive rules for every session that reads it. `tools/` would load `generators.md` the same way.
+
+**Checks.**
+- `bash -n` on each script.
+- `gh-watch.sh` was run once against this repository to its first snapshot.
+- `Scripts/check_repo_hygiene.py`: six checks passed.
+- No app, kit or test file changed, so no `swift test`, unit target or Mac build is owed.
