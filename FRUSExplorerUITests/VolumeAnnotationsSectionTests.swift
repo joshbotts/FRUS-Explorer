@@ -13,17 +13,19 @@ import notify
 /// design, lane B, `Planning/Editors-Annotations-Design-2026-11-06.md` §5):
 /// - the seeded volume's page shows it, each row read by VoiceOver as one sentence with the bundled
 ///   file's counts, and no "Not in this volume" list, since the volume carries every standard layer;
-/// - at the largest accessibility text size its rows wrap inside the window rather than run off it.
+/// - at the largest accessibility text size its rows wrap inside the window rather than run off it;
+/// - the volume's own contents are on the screen the page opens on, with no scroll (L78, #2121).
 ///
 /// A row is one accessibility element whose children are hidden, so this suite cannot read whether
 /// a row's visible text is truncated; the view sets no line limit, and the frame check is what a
 /// run can see.
 ///
 /// Devices: an iPhone 17 and an iPad Pro 13-inch (M5), both under iOS 27.0
-/// (`Planning/UI-Test-Destinations-Runbook.md`, `VolumeAnnotationsSectionTests`). Neither test skips.
+/// (`Planning/UI-Test-Destinations-Runbook.md`, `VolumeAnnotationsSectionTests`). No test skips.
 ///
 /// Version history:
 ///   1.0 — 2026-11-06: the editors' annotations design, lane B
+///   1.1 — L78 (#2121): `testTheContentsShowWithoutAScroll`, the page as it opens
 //
 // Note: the XCUI APIs are main-actor isolated, so the class is `@MainActor` and overrides the ASYNC
 // `setUp`/`tearDown` (see the note at the head of `UIObstructionTests`).
@@ -40,6 +42,10 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
 
     /// What VoiceOver reads for the seeded volume's People row.
     private static let peopleSpoken = "People tagged: 120 of 120 documents; 58 people listed."
+
+    /// The fixture's one compilation, the first row of the seeded volume's Contents
+    /// (`UITestVolumeSeeder.compilationTitle`).
+    private static let compilationTitle = "UI Test Compilation"
 
     var app: XCUIApplication!
 
@@ -192,6 +198,34 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
             """)
         liftAboveTheBanner(people)
         keepScreenshot(named: "Editors’ Annotations at AX5")
+    }
+
+    /// The page as it opens shows the volume's own contents (L78, #2121): the fixture's compilation,
+    /// the first row of its Contents, is on the screen with no scroll, and above the tab shell's
+    /// banner, which covers the screen's foot. Before L78 the volume's details, Editors’ Annotations,
+    /// tags and top subjects stood open above it, and on an iPhone the row was below the fold, out of
+    /// a lazy list's tree: the page a reader opened was a description of the volume, not its parts.
+    ///
+    /// Nothing here scrolls. The screenshot keeps the page as it opens, for a reader of the result
+    /// bundle.
+    func testTheContentsShowWithoutAScroll() throws {
+        launch()
+        openSeededVolume()
+        let compilation = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS[c] %@", Self.compilationTitle)).firstMatch
+        let shown = compilation.waitForExistence(timeout: 10) && compilation.isHittable
+        keepScreenshot(named: "The volume's page as it opens")
+        XCTAssertTrue(shown, """
+            The volume's contents are below the fold as its page opens: no "\(Self.compilationTitle)" \
+            row on the screen without a scroll.
+            """)
+        let banner = app.descendants(matching: .any).matching(identifier: "tabShell.syncBanner").firstMatch
+        if banner.exists {
+            XCTAssertLessThanOrEqual(compilation.frame.maxY, banner.frame.minY + 0.5, """
+                The compilation's row runs under the tab shell's banner as the page opens (row \
+                \(compilation.frame), banner \(banner.frame)).
+                """)
+        }
     }
 }
 
