@@ -7010,7 +7010,9 @@ Row L80 of the plan of record from 2026-11-25 (Wave 8, before R8c), the owner's 
 
 **Checks** (each through `Scripts/heavy.sh`; the iPhone 17 under iOS 27.0, the iPad Pro 13-inch (M5) under 27.2):
 - **Development runs** at `41842bc7` with the change in the tree: the kit's own build, no warning; `swift test --filter` over the framing, reveal and transit suites, 25 tests in 3 suites passed; build-for-testing from empty (193 s), the two known residues alone; nine suites on the iPhone, 152 tests passed (231 s); `SemanticMapReaderSetScopeTests` on the iPhone, 1 of 1 (169 s), and on the iPad alone on a fresh boot, 1 of 1 (221 s).
-- `Scripts/check_repo_hygiene.py`, 6 of 6.
+- **The landing set** at `7d3ceba4`, `v2` at `41842bc7` in it, under one lock (18:12 to 18:40 UTC): the kit's own build and the public symbol graphs; `swift test`, 40 targets, 5,730 tests in 686 suites passed (164 s); build-for-testing; the unit target on the iPhone, the app removed first and the TEI mirror set, 8,998 tests in 1,131 suites, 8,980 passed, 17 skipped and the one expected failure with its six known issues, none failed (813 s); `SemanticMapReaderSetScopeTests` on the iPad alone on a fresh boot, 1 of 1 (223 s), and on the iPhone, 1 of 1 (168 s); the Mac build, the residues alone; `Scripts/check_repo_hygiene.py`, 6 of 6.
+- **The symbol diff** against `41842bc7`: FRUSCoreKit 8,291 → 8,305, 14 added under `SemanticMapFraming`, none removed; SemanticVectorsKit 389, unchanged.
+- **Owed:** the Mac walk, in the check copy; its ten steps are in the pull request.
 
 **Records.**
 - The plan: L80's row in the tables, its brief and record under Wave 8, decisions 376 to 382, the sixteen kept choices marked where they stand (354 to 357, 365 to 368, 370 and 372 to 375), §4's lists cleared and L80's added, §5's *Found by L77* (the small set taken, the lasso's finding added and left) and *Found by L80*, R8c's notes and R9c's pass naming the frame, the head's count of rows, and #2127's Merged line at the end of L79's record (records owed after 1863, item 11).
