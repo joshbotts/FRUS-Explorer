@@ -77,6 +77,10 @@ import simd
 ///         main-queue turn, where it used to mark the view dirty and leave the frame to MetalKit. On
 ///         macOS that path ran through a dispatch source a closed window cancels, so a map whose
 ///         window had been closed and reopened never drew again; see `setNeedsRedraw()`.
+///   1.4 — 2026-12-01 (row L76, #2119): an optional link layer, which the series' cross-reference graph
+///         sets and the map never does — `setLinks(pairs:count:footnotes:)`, drawn under the points
+///         in the same pass, additively, each link's brightness read from its two documents' scope
+///         flags. The shader is compiled once per process for both pipelines (`library(for:)`).
 @MainActor
 final class SemanticMapRenderer: NSObject, MTKViewDelegate {
 
@@ -104,6 +108,25 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
         /// achromatic ground for the unclustered 28%.
         var scopeActive: Float
     }
+
+    /// The link layer's appearance, mirroring `LinkUniforms` in the shader (L76).
+    struct LinkUniforms {
+        /// Links before this place stand in footnotes; the rest in editorial notes or the text. The
+        /// links file is in that order, so a link's kind is its place.
+        var footnoteCount: UInt32
+        /// 1 while a scope is active, 0 otherwise.
+        var scopeActive: Float
+        /// What one footnote's line adds to a pixel, before the layer's alpha.
+        var footnoteWeight: Float
+        /// What one line of the text adds to a pixel.
+        var textWeight: Float
+    }
+
+    /// What one footnote's line adds, on screen: faint, so that only where the editors' footnotes
+    /// gather does the web brighten, as on the website's image, whose tool accumulates the same way.
+    static let footnoteLinkWeight: Float = 0.11
+    /// What one line of an editorial note or the text adds: bright enough to read alone.
+    static let textLinkWeight: Float = 0.55
 
     // MARK: - Frame statistics (DEBUG only)
     //
@@ -191,6 +214,20 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
     private var pointBuffer: MTLBuffer?
     private var paletteBuffer: MTLBuffer
     private var pointCount = 0
+
+    /// The link layer's rows, two `UInt32` per link, or `nil` when no links are set (the map).
+    private var linkBuffer: MTLBuffer?
+    /// Links in ``linkBuffer``.
+    private var linkCount = 0
+    /// Of them, the footnotes, which come first.
+    private var footnoteLinkCount = 0
+    /// The link pipeline, built the first time links are set, so a renderer that never draws a
+    /// link (the map's) never builds it.
+    private var linkPipeline: MTLRenderPipelineState?
+
+    /// Links in the link layer, for tests: `0` until ``setLinks(pairs:count:footnotes:)`` has
+    /// uploaded them, and `0` when the pipeline could not be built, since nothing would draw them.
+    var uploadedLinkCount: Int { linkBuffer == nil || linkPipeline == nil ? 0 : linkCount }
 
     /// Documents actually in the vertex buffer — what `draw(in:)` gates on.
     ///
@@ -420,13 +457,66 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
         return built
     }
 
+    /// Compiled shader libraries, keyed by device: one compilation serves both pipelines (L76).
+    private static var libraryCache: [ObjectIdentifier: MTLLibrary] = [:]
+
+    /// The shader library for a device, compiling `shaderSource` once per process.
+    ///
+    /// `pipelineCompileCount` counts these compilations, as it counted the point pipeline's before
+    /// the link pipeline shared its source.
+    ///
+    /// - Parameter device: The device to build for.
+    /// - Returns: The library, or `nil` when the source will not compile.
+    private static func library(for device: MTLDevice) -> MTLLibrary? {
+        let key = ObjectIdentifier(device)
+        if let cached = libraryCache[key] { return cached }
+        pipelineCompileCount += 1
+        guard let built = try? device.makeLibrary(source: shaderSource, options: nil) else { return nil }
+        libraryCache[key] = built
+        return built
+    }
+
+    /// Compiled link pipelines, keyed by device (L76).
+    private static var linkPipelineCache: [ObjectIdentifier: MTLRenderPipelineState] = [:]
+
+    /// The link pipeline for a device, built once per process from the shared library.
+    ///
+    /// **Additive, where the points are source-over.** One footnote's line is faint and a thousand
+    /// that run together are bright, which is the picture the website's image draws by accumulating
+    /// light along every line; source-over would let the last line drawn decide a pixel. The alpha
+    /// channel is left as the clear colour set it, opaque, so a readback stays opaque.
+    ///
+    /// - Parameter device: The device to build for.
+    /// - Returns: The pipeline, or `nil` when the shader will not compile or link.
+    static func linkPipeline(for device: MTLDevice) -> MTLRenderPipelineState? {
+        let key = ObjectIdentifier(device)
+        if let cached = linkPipelineCache[key] { return cached }
+        guard let library = library(for: device),
+              let vertexFunction = library.makeFunction(name: "seriesLinkVertex"),
+              let fragmentFunction = library.makeFunction(name: "seriesLinkFragment")
+        else { return nil }
+        let descriptor = MTLRenderPipelineDescriptor()
+        descriptor.vertexFunction = vertexFunction
+        descriptor.fragmentFunction = fragmentFunction
+        descriptor.colorAttachments[0].pixelFormat = pixelFormat
+        descriptor.colorAttachments[0].isBlendingEnabled = true
+        descriptor.colorAttachments[0].rgbBlendOperation = .add
+        descriptor.colorAttachments[0].alphaBlendOperation = .add
+        descriptor.colorAttachments[0].sourceRGBBlendFactor = .one
+        descriptor.colorAttachments[0].destinationRGBBlendFactor = .one
+        descriptor.colorAttachments[0].sourceAlphaBlendFactor = .zero
+        descriptor.colorAttachments[0].destinationAlphaBlendFactor = .one
+        guard let built = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
+        linkPipelineCache[key] = built
+        return built
+    }
+
     /// Compiles and links the point-sprite pipeline.
     ///
     /// - Parameter device: The device to build for.
     /// - Returns: The pipeline, or `nil` when the shader will not compile or link.
     private static func buildPipeline(for device: MTLDevice) -> MTLRenderPipelineState? {
-        pipelineCompileCount += 1
-        guard let library = try? device.makeLibrary(source: shaderSource, options: nil),
+        guard let library = library(for: device),
               let vertexFunction = library.makeFunction(name: "semanticMapVertex"),
               let fragmentFunction = library.makeFunction(name: "semanticMapFragment")
         else { return nil }
@@ -580,6 +670,40 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
         setNeedsRedraw()
     }
 
+    /// Uploads the link layer: every link as the rows of its two documents, footnotes first (L76).
+    ///
+    /// The rows index the points already uploaded, so the links follow whatever layout the points
+    /// have, and each link's brightness follows its two documents' scope flags, read on the GPU:
+    /// no second mask is kept, and a scope change that rewrites the points' flags restyles the
+    /// links in the same frame. A row past the points is the caller's error and is not checked
+    /// here; `SeriesLinks` refuses a file with one when it loads.
+    ///
+    /// - Parameters:
+    ///   - pairs: `count` pairs of little-endian `UInt32` rows, the citing row first, as
+    ///     `SeriesLinks.withPairs` hands them; every Apple GPU reads little-endian.
+    ///   - count: Links.
+    ///   - footnotes: How many of the first links stand in footnotes.
+    func setLinks(pairs: UnsafeRawPointer, count: Int, footnotes: Int) {
+        defer { setNeedsRedraw() }
+        guard count > 0, let pipeline = Self.linkPipeline(for: device) else {
+            clearLinks()
+            return
+        }
+        linkPipeline = pipeline
+        linkBuffer = device.makeBuffer(bytes: pairs, length: count * 2 * MemoryLayout<UInt32>.size,
+                                       options: .storageModeShared)
+        linkCount = linkBuffer == nil ? 0 : count
+        footnoteLinkCount = min(max(0, footnotes), linkCount)
+    }
+
+    /// Removes the link layer.
+    func clearLinks() {
+        linkBuffer = nil
+        linkCount = 0
+        footnoteLinkCount = 0
+        setNeedsRedraw()
+    }
+
     /// Frames the whole dataset, whatever shape the viewport currently is.
     ///
     /// - Parameter extent: The grid half-extent to fit.
@@ -712,10 +836,30 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
     ///
     /// Encodes an empty pass when there are no points, exactly as `draw(in:)` always has: the
     /// clear colour reaches the surface only if a pass is encoded.
+    ///
+    /// The link layer, when one is set (L76), is drawn first, under the points, in the same pass:
+    /// `linkScale` multiplies its weights, which the offscreen export raises by its supersampling
+    /// factor, since a line one pixel wide in the oversized texture covers a fraction of a pixel once
+    /// it is downsampled, and would otherwise come out fainter than the screen drew it.
     private func encode(into descriptor: MTLRenderPassDescriptor,
                         buffer: MTLCommandBuffer,
-                        uniforms: inout Uniforms) {
+                        uniforms: inout Uniforms,
+                        linkScale: Float = 1) {
         if let encoder = buffer.makeRenderCommandEncoder(descriptor: descriptor) {
+            if let pointBuffer, pointCount > 0, let linkBuffer, let linkPipeline, linkCount > 0 {
+                var linkUniforms = LinkUniforms(
+                    footnoteCount: UInt32(footnoteLinkCount), scopeActive: uniforms.scopeActive,
+                    footnoteWeight: Self.footnoteLinkWeight * linkScale * uniforms.alpha,
+                    textWeight: Self.textLinkWeight * linkScale * uniforms.alpha)
+                encoder.setRenderPipelineState(linkPipeline)
+                encoder.setVertexBuffer(pointBuffer, offset: 0, index: 0)
+                encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                encoder.setVertexBuffer(linkBuffer, offset: 0, index: 3)
+                encoder.setVertexBytes(&linkUniforms, length: MemoryLayout<LinkUniforms>.stride, index: 4)
+                // Every link in one call too: two vertices a link, each pulling its document's place
+                // from the point buffer.
+                encoder.drawPrimitives(type: .line, vertexStart: 0, vertexCount: linkCount * 2)
+            }
             if let pointBuffer, pointCount > 0 {
                 encoder.setRenderPipelineState(pipeline)
                 encoder.setVertexBuffer(pointBuffer, offset: 0, index: 0)
@@ -790,7 +934,7 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
             scopeActive: isScoped ? 1 : 0)
 
         guard let buffer = queue.makeCommandBuffer() else { return nil }
-        encode(into: pass, buffer: buffer, uniforms: &uniforms)
+        encode(into: pass, buffer: buffer, uniforms: &uniforms, linkScale: Float(factor))
 
         // Blit into a shared buffer with 256-byte-aligned rows (the safe row alignment for a
         // texture→buffer copy on every device family this app runs on).
@@ -972,6 +1116,60 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
         if (d > 0.5) { discard_fragment(); }
         half edge = half(smoothstep(0.5, 0.35, d));
         return half4(in.colour.rgb, in.colour.a * edge);
+    }
+
+    // The series' cross-reference graph's links (L76). `LinkUniforms` must match the Swift struct.
+    struct LinkUniforms {
+        uint footnoteCount;
+        float scopeActive;
+        float footnoteWeight;
+        float textWeight;
+    };
+
+    struct RasterLink {
+        float4 position [[position]];
+        half4 colour;
+    };
+
+    // Two vertices a link, each pulling its document's place and scope flag from the point buffer,
+    // so the links follow the points' layout and their scope with no state of their own.
+    vertex RasterLink seriesLinkVertex(
+        uint vertexID [[vertex_id]],
+        const device MapPoint *points [[buffer(0)]],
+        constant MapUniforms &uniforms [[buffer(1)]],
+        const device uint *links [[buffer(3)]],
+        constant LinkUniforms &linkUniforms [[buffer(4)]]
+    ) {
+        uint link = vertexID / 2u;
+        MapPoint citing = points[links[link * 2u]];
+        MapPoint cited = points[links[link * 2u + 1u]];
+        MapPoint p = (vertexID & 1u) == 0u ? citing : cited;
+        float2 view = (float2(p.position) - uniforms.centre) / uniforms.scale;
+        RasterLink out;
+        out.position = float4(view, 0.0, 1.0);
+        // The website's two colours: a footnote's blue-grey, faint, and the text's amber, bright.
+        bool footnote = link < linkUniforms.footnoteCount;
+        float3 rgb = footnote ? float3(0.55, 0.62, 0.78) : float3(1.00, 0.74, 0.30);
+        float weight = footnote ? linkUniforms.footnoteWeight : linkUniforms.textWeight;
+        if (linkUniforms.scopeActive > 0.5) {
+            bool citingIn = (citing.flags & 1u) == 0u;
+            bool citedIn = (cited.flags & 1u) == 0u;
+            if (citingIn != citedIn) {
+                // Leaving or entering the scope: dimmer than a link inside it, never faded away.
+                weight *= 0.4;
+            } else if (!citingIn) {
+                // Outside the scope altogether: grey ground, as an out-of-scope point is.
+                float grey = dot(rgb, float3(0.2126, 0.7152, 0.0722)) * 0.55;
+                rgb = float3(grey);
+                weight *= 0.3;
+            }
+        }
+        out.colour = half4(half3(rgb * weight), 1.0h);
+        return out;
+    }
+
+    fragment half4 seriesLinkFragment(RasterLink in [[stage_in]]) {
+        return in.colour;
     }
     """
 
