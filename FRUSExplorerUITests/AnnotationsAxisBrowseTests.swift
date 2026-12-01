@@ -36,6 +36,7 @@ import XCTest
 ///   1.0 — 2026-11-06: the editors' annotations design, lane C
 ///   1.1 — 2026-11-06: lane D — `testAMatrixCellOpensItsErasVolumes`,
 ///          `testThePeopleBrowserSaysWhichVolumesTagPeople`, `testPersonAnalyticsSaysWhichVolumesTagPeople`
+///   1.2 — L78 (#2121): the volume page's section is opened before its People row is tapped
 //
 // Note: the XCUI APIs are main-actor isolated, so the class is `@MainActor` and overrides the ASYNC
 // `setUp`/`tearDown` (see the note at the head of `UIObstructionTests`).
@@ -160,6 +161,19 @@ final class AnnotationsAxisBrowseTests: XCTestCase {
     func testAVolumeRowOpensItsLayerWithTheVolumeFirst() throws {
         app.launch()
         openSeededVolume()
+        // The section is folded until the reader opens it (L78, #2121), and every UI test's launch
+        // opens the page folded.
+        let header = element("volume.annotations.header")
+        scrollUntilHittable(header, attempts: 6)
+        XCTAssertTrue(header.exists, "The volume's page has no Editors’ Annotations header.")
+        if header.value as? String != "Expanded" { header.tap() }
+        let opened = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Expanded"),
+                                               object: header)
+        // Twenty seconds: on a busy Mac one read of the page's tree took 4 to 6 (2026-11-30).
+        XCTAssertEqual(XCTWaiter.wait(for: [opened], timeout: 20), .completed, """
+            A tap on the Editors’ Annotations header did not open the section: it reads "\(header.label)", \
+            value "\(header.value as? String ?? "nil")".
+            """)
         let people = element("volume.annotations.people")
         scrollUntilHittable(people, attempts: 8)
         XCTAssertTrue(people.exists && people.isHittable, "The volume's page has no People row to open.")

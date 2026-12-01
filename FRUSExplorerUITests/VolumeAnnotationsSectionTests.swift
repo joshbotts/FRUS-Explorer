@@ -13,17 +13,26 @@ import notify
 /// design, lane B, `Planning/Editors-Annotations-Design-2026-11-06.md` §5):
 /// - the seeded volume's page shows it, each row read by VoiceOver as one sentence with the bundled
 ///   file's counts, and no "Not in this volume" list, since the volume carries every standard layer;
-/// - at the largest accessibility text size its rows wrap inside the window rather than run off it.
+/// - at the largest accessibility text size its rows wrap inside the window rather than run off it;
+/// - the volume's own contents are on the screen the page opens on, with no scroll (L78, #2121);
+/// - the page's three described sections, Editors’ Annotations, Tags and Top subjects, start folded,
+///   each header saying how many it holds and, to VoiceOver, that it is collapsed; a tap opens each
+///   and a second folds it; and a section left open stays open for the next volume (L78, #2121).
+///
+/// Every launch opens the page folded: a UI test's launch forgets the folds
+/// (`VolumeSectionFolds.forgetForUITest`), so a test that reads a section's rows opens it first.
 ///
 /// A row is one accessibility element whose children are hidden, so this suite cannot read whether
 /// a row's visible text is truncated; the view sets no line limit, and the frame check is what a
 /// run can see.
 ///
 /// Devices: an iPhone 17 and an iPad Pro 13-inch (M5), both under iOS 27.0
-/// (`Planning/UI-Test-Destinations-Runbook.md`, `VolumeAnnotationsSectionTests`). Neither test skips.
+/// (`Planning/UI-Test-Destinations-Runbook.md`, `VolumeAnnotationsSectionTests`). No test skips.
 ///
 /// Version history:
 ///   1.0 — 2026-11-06: the editors' annotations design, lane B
+///   1.1 — L78 (#2121): `testTheContentsShowWithoutAScroll`, the page as it opens
+///   1.2 — L78 (#2121): the section is opened before its rows are read; the folds' tests
 //
 // Note: the XCUI APIs are main-actor isolated, so the class is `@MainActor` and overrides the ASYNC
 // `setUp`/`tearDown` (see the note at the head of `UIObstructionTests`).
@@ -41,6 +50,40 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
     /// What VoiceOver reads for the seeded volume's People row.
     private static let peopleSpoken = "People tagged: 120 of 120 documents; 58 people listed."
 
+    /// The fixture's one compilation, the first row of the seeded volume's Contents
+    /// (`UITestVolumeSeeder.compilationTitle`).
+    private static let compilationTitle = "UI Test Compilation"
+
+    /// One of the page's three described sections (L78, #2121): its header's identifier, its name and
+    /// what it counts for the seeded volume (`VolumeSectionFoldsTests.seededVolumeCounts` holds the
+    /// counts to the shipped files), and how a run finds what it shows open.
+    private struct Fold {
+        /// The header's accessibility identifier.
+        let header: String
+        /// The section's name, which begins the header's label.
+        let name: String
+        /// What the header counts, which ends its label.
+        let count: String
+        /// Finds what the section shows while it is open, and not while it is folded.
+        let content: (XCUIApplication) -> XCUIElement
+    }
+
+    /// The three, in the page's order.
+    private static let folds: [Fold] = [
+        Fold(header: "volume.annotations.header", name: "Editors’ Annotations", count: "13 layers",
+             content: { $0.descendants(matching: .any)["volume.annotations.people"].firstMatch }),
+        Fold(header: "volume.tags.header", name: "Tags", count: "30 tags",
+             content: { $0.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Filter by ")).firstMatch }),
+        Fold(header: "volume.subjects.header", name: "Top subjects", count: "15 subjects",
+             content: { $0.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@",
+                                                            "Experimental subject data")).firstMatch }),
+    ]
+
+    /// What a folded header's value says (`ArchivesSectionHeader`).
+    private static let collapsed = "Collapsed"
+    /// What an open header's value says.
+    private static let expanded = "Expanded"
+
     var app: XCUIApplication!
 
     /// Resolves tab destinations across every representation. Shared with every other suite.
@@ -57,10 +100,11 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
         app = nil
     }
 
-    /// Launches on Browse, collapsed to the seeded volume, at `contentSizeCategory` if one is given.
-    private func launch(contentSizeCategory: String? = nil) {
+    /// Launches on Browse at `contentSizeCategory`, if one is given, listing the downloaded volumes
+    /// alone, which is the seeded one, unless `downloadedOnly` is `false`.
+    private func launch(contentSizeCategory: String? = nil, downloadedOnly: Bool = true) {
         app.launchArguments = UITestLaunch.arguments(contentSizeCategory: contentSizeCategory)
-            + ["-frus.filterDownloadedOnly", "YES"]
+            + ["-frus.filterDownloadedOnly", downloadedOnly ? "YES" : "NO"]
         app.launch()
     }
 
@@ -74,35 +118,86 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
     /// the list in case the row is below the fold: three tries at most. Leaving the root is not the
     /// test, since an iPad keeps the root on screen beside the list.
     private func openSeededVolume() {
+        Self.openSeededVolume(in: app, navigator: navigator)
+    }
+
+    /// The walk `openSeededVolume()` describes, which `VolumeSectionFoldVoiceOverTests` takes too.
+    ///
+    /// - Parameters:
+    ///   - app: The running app.
+    ///   - navigator: The suite's tab navigator.
+    static func openSeededVolume(in app: XCUIApplication, navigator: TabBarNavigator) {
         _ = navigator.select(.browse).tapped
         let tile = app.buttons["browse.root.subseriesTile"].firstMatch
         XCTAssertTrue(tile.waitForExistence(timeout: 15), "The Browse root's Subseries tile did not appear.")
 
         let subseries = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH %@", Self.seededSubseriesLabel)).firstMatch
+            NSPredicate(format: "label BEGINSWITH %@", seededSubseriesLabel)).firstMatch
         for _ in 0..<3 {
-            scrollUntilHittable(tile, attempts: 4)
+            scrollUntilHittable(tile, in: app, attempts: 4)
             if tile.exists && tile.isHittable { tile.tap() }
             if subseries.waitForExistence(timeout: 5) { break }
-            scrollUntilHittable(subseries, attempts: 4)
+            scrollUntilHittable(subseries, in: app, attempts: 4)
             if subseries.exists { break }
         }
         XCTAssertTrue(subseries.exists, """
-            No 1961–63 subseries row with filterDownloadedOnly=YES after three taps on the Subseries \
-            tile: the volume was probably not seeded (look for a [UITestVolumeSeeder] line in the app \
-            log), or the tile's taps never reached it.
+            No 1961–63 subseries row after three taps on the Subseries tile: the volume was probably \
+            not seeded (look for a [UITestVolumeSeeder] line in the app log), or the tile's taps never \
+            reached it.
             """)
-        scrollUntilHittable(subseries, attempts: 6)
+        scrollUntilHittable(subseries, in: app, attempts: 6)
         subseries.tap()
         Thread.sleep(forTimeInterval: 0.8)
 
         let volume = app.buttons.matching(
             NSPredicate(format: "label CONTAINS[c] 'Kennedy-Khrushchev'")).firstMatch
-        if !volume.waitForExistence(timeout: 10) { scrollUntilHittable(volume, attempts: 6) }
+        if !volume.waitForExistence(timeout: 10) { scrollUntilHittable(volume, in: app, attempts: 6) }
         XCTAssertTrue(volume.exists, "The seeded volume's row did not appear in the subseries list.")
-        scrollUntilHittable(volume, attempts: 6)
+        scrollUntilHittable(volume, in: app, attempts: 6)
         volume.tap()
         Thread.sleep(forTimeInterval: 0.8)
+    }
+
+    /// Opens the section whose header is `identifier`: brings the header on screen and above the tab
+    /// shell's banner, where a tap could land on the banner instead, taps it unless it is open
+    /// already, and waits for it to say it is open. Every launch opens the page folded.
+    private func open(_ identifier: String) {
+        let header = element(identifier)
+        scrollUntilHittable(header, attempts: 8)
+        XCTAssertTrue(header.exists, "The volume's page has no \(identifier) header to open.")
+        liftAboveTheBanner(header)
+        if header.value as? String != Self.expanded { header.tap() }
+        XCTAssertTrue(wait(for: header, toRead: Self.expanded), """
+            A tap on \(identifier) did not open its section: the header reads "\(header.label)", value \
+            "\(header.value as? String ?? "nil")".
+            """)
+    }
+
+    /// Waits for `header`'s value, which VoiceOver reads, to be `value`. Twenty seconds, since on a
+    /// busy Mac one read of the page's tree took 4 to 6 (the suite's first run, 2026-11-30); on a
+    /// timeout it keeps the tree, to say what the header was read as.
+    private func wait(for header: XCUIElement, toRead value: String) -> Bool {
+        let reads = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: header)
+        guard XCTWaiter.wait(for: [reads], timeout: 20) != .completed else { return true }
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = "The page's tree when \(header.identifier) did not read \(value)"
+        tree.lifetime = .keepAlways
+        add(tree)
+        return false
+    }
+
+    /// Goes back from a volume to the list under it: the bar's Back on a phone, the detail pane's own
+    /// Back in the two-pane, which has no navigation container to put one in the bar
+    /// (`TopicIndexArrivalTests.goBackFromTheVolume()`).
+    private func goBackFromTheVolume() {
+        let barBack = app.navigationBars.buttons["BackButton"].firstMatch
+        if barBack.waitForExistence(timeout: 3) {
+            barBack.tap()
+            return
+        }
+        let paneBack = app.buttons["Back"].firstMatch
+        XCTAssertTrue(paneBack.waitForExistence(timeout: 5), "The volume offers no Back, in the bar or in the detail pane.")
+        paneBack.tap()
     }
 
     /// The element with `identifier`, of any type.
@@ -139,6 +234,11 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
     /// Swipes up until `element` is present and hittable. A SwiftUI `List` is lazy, so a row below
     /// the fold is absent from the accessibility tree, not merely invisible.
     private func scrollUntilHittable(_ element: XCUIElement, attempts: Int) {
+        Self.scrollUntilHittable(element, in: app, attempts: attempts)
+    }
+
+    /// The same, for the walk any suite of this file takes.
+    private static func scrollUntilHittable(_ element: XCUIElement, in app: XCUIApplication, attempts: Int) {
         for _ in 0..<attempts {
             if element.exists && element.isHittable { return }
             app.swipeUp(velocity: .slow)
@@ -151,6 +251,8 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
         let header = element("volume.annotations.header")
         XCTAssertTrue(header.waitForExistence(timeout: 15),
                       "The seeded volume's page has no Editors’ Annotations section.")
+        // Folded until the reader opens it (L78, #2121).
+        open("volume.annotations.header")
 
         let people = element("volume.annotations.people")
         scrollUntilHittable(people, attempts: 6)
@@ -175,15 +277,43 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
             """)
     }
 
+    /// At AX5 the three headers, folded, wrap inside the window and still say what they hold and that
+    /// they are folded (L78, #2121), with a screenshot of each. Apart from the rows' test, which opens
+    /// a section from the page's top: walked back up from the third header, the first sat under the
+    /// banner, reported unhittable, and the next swipes carried it out of the tree (the first run).
+    func testFoldedHeadersWrapInsideTheWindowAtTheLargestTextSize() throws {
+        launch(contentSizeCategory: "UICTContentSizeCategoryAccessibilityXXXL")
+        openSeededVolume()
+        let window = app.windows.firstMatch.frame
+        for fold in Self.folds {
+            let header = element(fold.header)
+            scrollUntilHittable(header, attempts: 8)
+            XCTAssertTrue(header.exists, "At AX5 the \(fold.name) header never came into view.")
+            XCTAssertTrue(header.label.hasPrefix(fold.name) && header.label.hasSuffix(fold.count),
+                          "At AX5 the \(fold.name) header reads \"\(header.label)\"")
+            XCTAssertEqual(header.value as? String, Self.collapsed, "At AX5 \(fold.name) does not start folded")
+            XCTAssertGreaterThanOrEqual(header.frame.minX, window.minX - 0.5,
+                                        "At AX5 the \(fold.name) header starts left of the window.")
+            XCTAssertLessThanOrEqual(header.frame.maxX, window.maxX + 0.5, """
+                At AX5 the \(fold.name) header runs past the window's right edge (header \(header.frame), \
+                window \(window)): its title and count must wrap, not overflow.
+                """)
+            liftAboveTheBanner(header)
+            keepScreenshot(named: "\(fold.name), folded, at AX5")
+        }
+    }
+
+    /// At AX5, open, the annotations' People row wraps inside the window.
     func testRowsWrapInsideTheWindowAtTheLargestTextSize() throws {
         launch(contentSizeCategory: "UICTContentSizeCategoryAccessibilityXXXL")
         openSeededVolume()
+        let window = app.windows.firstMatch.frame
+        open("volume.annotations.header")
         let people = element("volume.annotations.people")
         scrollUntilHittable(people, attempts: 12)
         XCTAssertTrue(people.exists, "At AX5 the section's People row never came into view.")
         XCTAssertEqual(people.label, Self.peopleSpoken)
 
-        let window = app.windows.firstMatch.frame
         let row = people.frame
         XCTAssertGreaterThanOrEqual(row.minX, window.minX - 0.5, "At AX5 the People row starts left of the window.")
         XCTAssertLessThanOrEqual(row.maxX, window.maxX + 0.5, """
@@ -192,6 +322,188 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
             """)
         liftAboveTheBanner(people)
         keepScreenshot(named: "Editors’ Annotations at AX5")
+    }
+
+    /// The page as it opens shows the volume's own contents (L78, #2121): the fixture's compilation,
+    /// the first row of its Contents, is on the screen with no scroll, and above the tab shell's
+    /// banner, which covers the screen's foot. Before L78 the volume's details, Editors’ Annotations,
+    /// tags and top subjects stood open above it, and on an iPhone the row was below the fold, out of
+    /// a lazy list's tree: the page a reader opened was a description of the volume, not its parts.
+    ///
+    /// Nothing here scrolls. The screenshot keeps the page as it opens, for a reader of the result
+    /// bundle.
+    func testTheContentsShowWithoutAScroll() throws {
+        launch()
+        openSeededVolume()
+        let compilation = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS[c] %@", Self.compilationTitle)).firstMatch
+        let shown = compilation.waitForExistence(timeout: 10) && compilation.isHittable
+        keepScreenshot(named: "The volume's page as it opens")
+        XCTAssertTrue(shown, """
+            The volume's contents are below the fold as its page opens: no "\(Self.compilationTitle)" \
+            row on the screen without a scroll.
+            """)
+        let banner = app.descendants(matching: .any).matching(identifier: "tabShell.syncBanner").firstMatch
+        if banner.exists {
+            XCTAssertLessThanOrEqual(compilation.frame.maxY, banner.frame.minY + 0.5, """
+                The compilation's row runs under the tab shell's banner as the page opens (row \
+                \(compilation.frame), banner \(banner.frame)).
+                """)
+        }
+    }
+
+    /// The three described sections start folded (L78, #2121): each header names its section, says
+    /// what it holds, and, as its value, which VoiceOver reads after the label, that it is collapsed;
+    /// no section shows its rows. A tap opens each, its value then saying so, and a second folds it
+    /// again. The screenshots keep the folded page and each section open.
+    func testTheThreeSectionsStartFoldedAndOpen() throws {
+        launch()
+        openSeededVolume()
+        // Every header first, before any assertion stops the test, so that a failure says what each
+        // read as.
+        let read = Self.folds.map { fold -> (fold: Fold, label: String, value: String) in
+            let header = element(fold.header)
+            _ = header.waitForExistence(timeout: 10)
+            return (fold, header.label, header.value as? String ?? "nil")
+        }
+        keepScreenshot(named: "The three sections folded")
+        for (fold, label, value) in read {
+            XCTAssertTrue(label.hasPrefix(fold.name) && label.hasSuffix(fold.count), """
+                The \(fold.name) header reads "\(label)", value "\(value)": it must name the section and \
+                end with what it holds, "\(fold.count)". Read: \(read.map { "\($0.label) = \($0.value)" })
+                """)
+            XCTAssertEqual(value, Self.collapsed, """
+                \(fold.name) does not start folded. Read: \(read.map { "\($0.label) = \($0.value)" })
+                """)
+            XCTAssertFalse(fold.content(app).exists, "\(fold.name) shows what it holds while folded.")
+        }
+
+        for fold in Self.folds {
+            let header = element(fold.header)
+            scrollUntilHittable(header, attempts: 6)
+            header.tap()
+            XCTAssertTrue(wait(for: header, toRead: Self.expanded), "A tap on its header did not open \(fold.name).")
+            XCTAssertTrue(fold.content(app).waitForExistence(timeout: 5), "\(fold.name) opened with nothing in it.")
+            keepScreenshot(named: "\(fold.name) open")
+            header.tap()
+            XCTAssertTrue(wait(for: header, toRead: Self.collapsed), "A second tap did not fold \(fold.name).")
+            XCTAssertTrue(fold.content(app).waitForNonExistence(timeout: 5),
+                          "\(fold.name), folded again, still shows what it holds.")
+        }
+    }
+
+    /// A section left open stays open for the next volume, and one never opened stays folded (L78,
+    /// #2121): Tags is opened on the seeded volume's page, and on *Soviet Union*'s, the next volume
+    /// opened, Tags is open with its chips while Editors’ Annotations is folded. Every volume is listed
+    /// (`-frus.filterDownloadedOnly NO`), and *Soviet Union*, which no suite downloads, is opened, not
+    /// downloaded.
+    func testAnOpenedSectionStaysOpenForTheNextVolume() throws {
+        launch(downloadedOnly: false)
+        openSeededVolume()
+        open("volume.tags.header")
+        goBackFromTheVolume()
+
+        // Not a chip of the page just left ("Filter by Soviet Union"), should the pane keep it.
+        let next = app.buttons.matching(NSPredicate(
+            format: "label CONTAINS[c] 'Soviet Union' AND NOT (label BEGINSWITH 'Filter by')")).firstMatch
+        if !next.waitForExistence(timeout: 10) { scrollUntilHittable(next, attempts: 8) }
+        XCTAssertTrue(next.exists, "The Soviet Union volume's row did not appear in the subseries list.")
+        scrollUntilHittable(next, attempts: 8)
+        next.tap()
+
+        let tags = element("volume.tags.header")
+        XCTAssertTrue(tags.waitForExistence(timeout: 10), "The next volume's page has no Tags header.")
+        XCTAssertTrue(tags.label.hasPrefix("Tags"), "The next volume's Tags header reads \"\(tags.label)\"")
+        XCTAssertEqual(tags.value as? String, Self.expanded,
+                       "Tags, left open on the last volume's page, opened folded on the next one's.")
+        XCTAssertTrue(Self.folds[1].content(app).waitForExistence(timeout: 5),
+                      "Tags reads as open on the next volume's page and shows no chips.")
+        XCTAssertEqual(element("volume.annotations.header").value as? String, Self.collapsed,
+                       "Editors’ Annotations, never opened, is open on the next volume's page.")
+        keepScreenshot(named: "The next volume, Tags still open")
+    }
+}
+
+// MARK: - VolumeSectionFoldVoiceOverTests (L78, #2121)
+
+/// What VoiceOver says of a volume page's folded headers (L78, #2121): each its section's name, what
+/// it holds and that it is collapsed, read through iOS 27's VoiceOver service as a reader's flicks
+/// through the page reach them. `VolumeAnnotationsSectionTests` reads the same from each header's
+/// label and value; this listens to what VoiceOver makes of them.
+///
+/// **Run it alone, on a simulator shut down before it**, on iPhone 17 and iPad Pro 13-inch (M5), both
+/// `OS=27.0`, with 600 s a test: under Xcode 27.2, once the VoiceOver service's speech has been read,
+/// `disable()` leaves VoiceOver on (`SearchResultVoiceOverTests`' entry in the runbook). The service
+/// returns the first 64 characters of what VoiceOver speaks, which hold a header's label and value. It
+/// needs iOS 27's VoiceOver service and skips below it.
+///
+/// Version history:
+///   1.0 — L78 (#2121): initial implementation
+@MainActor
+final class VolumeSectionFoldVoiceOverTests: XCTestCase {
+
+    /// What each header speaks first: its label, then its value.
+    private static let headers = [("Editors’ Annotations", "13 layers"), ("Tags", "30 tags"),
+                                  ("Top subjects", "15 subjects")]
+
+    var app: XCUIApplication!
+
+    /// Resolves tab destinations across every representation.
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        // A run that ended inside a test could have left VoiceOver on.
+        turnVoiceOverOff()
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = "frus1961-63v06"
+        app.launchArguments = UITestLaunch.arguments() + ["-frus.filterDownloadedOnly", "YES"]
+    }
+
+    override func tearDown() async throws {
+        turnVoiceOverOff()
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+    }
+
+    func testAFoldedHeaderSaysWhatItHoldsAndThatItIsCollapsed() throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("Listens through iOS 27's VoiceOver service") }
+        app.launch()
+        VolumeAnnotationsSectionTests.openSeededVolume(in: app, navigator: navigator)
+        let first = app.descendants(matching: .any)["volume.annotations.header"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 15), "The seeded volume's page has no Editors’ Annotations header.")
+
+        let voiceOver = XCUIDevice.shared.voiceOverService
+        try voiceOver.enable()
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        var heard: [String] = []
+        for _ in 1...60 where !heard.contains(where: { $0.hasPrefix("Top subjects") }) {
+            let spoken = try voiceOver.moveForward().utterance
+            if heard.last != spoken { heard.append(spoken) }
+        }
+        try voiceOver.disable()
+        // Kept for a reader of the result bundle: what VoiceOver said, element by element, which a pass
+        // does not print.
+        let speech = XCTAttachment(string: heard.joined(separator: "\n"))
+        speech.name = "What VoiceOver said, in order"
+        speech.lifetime = .keepAlways
+        add(speech)
+
+        for (name, count) in Self.headers {
+            let said = try XCTUnwrap(heard.first { $0.hasPrefix(name) },
+                                     "VoiceOver never reached the \(name) header. It said: \(heard)")
+            XCTAssertTrue(said.contains(count), "VoiceOver says \"\(said)\" of \(name): not what it holds, \(count).")
+            XCTAssertTrue(said.contains("Collapsed"), "VoiceOver says \"\(said)\" of \(name): not that it is collapsed.")
+        }
+    }
+
+    /// Turns VoiceOver off if a test left it on.
+    private func turnVoiceOverOff() {
+        guard #available(iOS 27.0, *) else { return }
+        let voiceOver = XCUIDevice.shared.voiceOverService
+        if voiceOver.isEnabled { try? voiceOver.disable() }
     }
 }
 

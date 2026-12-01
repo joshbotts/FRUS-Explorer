@@ -1096,13 +1096,17 @@ private struct MacAxisVolumeListView: View {
 
 // MARK: - BoundedSubjectsBlock
 
-/// The macOS host for `VolumeSubjectsChips`: a "Top subjects" header + the chips,
-/// bounded in height so the block can never crowd the phase content out of
-/// `CorpusVolumeDetailView`'s **non-scrolling** column (the same geometry class
+/// The macOS host for `VolumeSubjectsChips`: a disclosure titled "Top subjects", with how many
+/// subjects the volume has, over the chips, bounded in height so the block can never crowd the
+/// phase content out of `CorpusVolumeDetailView`'s **non-scrolling** column (the same geometry class
 /// `BoundedTitleHeader` exists for — 101 volumes' profiles span 8–9 category groups
 /// and three span 10, up to ~540 pt unbounded, against a 440 pt window minimum).
 ///
-/// Mirrors `BoundedTitleHeader`: the natural content height is measured live; the
+/// Collapsed until the reader opens it, and then as they left it, for the next volume too, on this
+/// Mac (L78, #2121), as Editors’ Annotations below it is: the two describe the volume, and folded
+/// they give their room to its structure (``VolumeSectionFolds``).
+///
+/// Open, it mirrors `BoundedTitleHeader`: the chips' natural height is measured live; the
 /// block hugs short profiles exactly and caps tall ones at a Dynamic-Type-scaled
 /// maximum, beyond which it scrolls internally.
 ///
@@ -1111,45 +1115,62 @@ private struct MacAxisVolumeListView: View {
 ///          the structure list / Download button for many-category volumes)
 ///   1.1 — 2026-11-15: #1905 (L15) — the subject data's caption is drawn below the capped scroll
 ///          view, not inside it, where a profile taller than the cap hid it until scrolled to
+///   1.2 — L78 (#2121): a disclosure, collapsed until opened and remembered, whose title says how
+///          many subjects the volume has; the cap is the chips' alone, the title above it
 private struct BoundedSubjectsBlock: View {
     /// The volume whose subject profile is shown.
     let volume: VolumeManifestEntry
 
-    /// The tallest the block may grow before it scrolls internally. Scaled with the
+    /// The tallest the chips may grow before they scroll internally. Scaled with the
     /// user's text-size setting (relative to `.caption`, the chips' text style).
     @ScaledMetric(relativeTo: .caption) private var maxHeight: CGFloat = 180
 
-    /// The block's natural height at the current column width, measured live.
+    /// The chips' natural height at the current column width, measured live.
     @State private var naturalHeight: CGFloat = 0
 
+    /// Whether the reader has opened the block: collapsed until they do, then as they left it, for
+    /// the next volume too, on this Mac (L78, #2121).
+    @AppStorage(VolumeSectionFolds.subjectsKey) private var isExpanded = false
+
     var body: some View {
+        // The caption is drawn outside the cap (#1905): inside it, a profile taller than the cap hid
+        // it below the groups until the reader scrolled the block (measured on frus1961-63v01). And
+        // outside the disclosure, while it is open (L78): the disclosure would lay it out at its
+        // ideal size, as a fixed-size caption is.
+        // Never `.fixedSize(horizontal: false, vertical: true)` on it: this column does not scroll,
+        // and a caption that may not compress gave the window a minimum height of the caption
+        // wrapped at no width, which left the whole volume page blank (the check copy,
+        // 2026-11-15). It wraps at the column's width and may shorten only where the column is.
         VStack(alignment: .leading, spacing: 6) {
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(String(localized: "corpus.volume.subjects.header",
-                                defaultValue: "Top subjects"))
-                        .font(.headline)
-                        .accessibilityAddTraits(.isHeader)
+            // The chips in a `ScrollView` of explicit height, as Editors’ Annotations' rows are: the
+            // Mac's `DisclosureGroup` lays its content out at its ideal size, so a flexible height
+            // inside it would take its whole cap.
+            DisclosureGroup(isExpanded: $isExpanded) {
+                ScrollView(.vertical) {
                     VolumeSubjectsChips(volume: volume, showsCaption: false)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { naturalHeight = $0 }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { naturalHeight = $0 }
+                // Hug short profiles (height == natural), cap tall ones (scrolls internally).
+                // Starts at 0 before the first measurement — briefly collapsed is harmless,
+                // a greedy height would reintroduce the overflow this guards against.
+                .frame(height: min(naturalHeight, maxHeight))
+                .scrollDisabled(naturalHeight <= maxHeight)
+            } label: {
+                VolumeColumnFoldTitle(
+                    title: String(localized: "corpus.volume.subjects.header", defaultValue: "Top subjects"),
+                    detail: VolumeSectionFolds.subjects(
+                        VolumeSectionFolds.subjectCount(forVolumeId: volume.volumeId)),
+                    identifier: "volume.subjects.header")
+                    .togglesDisclosure($isExpanded)
             }
-            // Hug short profiles (height == natural), cap tall ones (scrolls internally).
-            // Starts at 0 before the first measurement — briefly collapsed is harmless,
-            // a greedy height would reintroduce the overflow this guards against.
-            .frame(height: min(naturalHeight, maxHeight))
-            .scrollDisabled(naturalHeight <= maxHeight)
-            // The caption outside the cap (#1905): inside it, a profile taller than the cap hid it
-            // below the groups until the reader scrolled the block (measured on frus1961-63v01).
-            // Never `.fixedSize(horizontal: false, vertical: true)` here: this column does not
-            // scroll, and a caption that may not compress gave the window a minimum height of the
-            // caption wrapped at no width, which left the whole volume page blank (the check copy,
-            // 2026-11-15). It wraps at the column's width and may shorten only where the column is.
-            Text(SubjectDataCaption.text)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            // Below the cap and outside the disclosure, as the note above the stack says.
+            if isExpanded {
+                Text(SubjectDataCaption.text)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
@@ -1204,6 +1225,9 @@ private struct BoundedSubjectsBlock: View {
 ///   1.11 — L20 (#1920, HCD-3): a download that failed with its retries spent returns the page from
 ///          "Downloading…", where it stayed for good, to the download prompt, which shows the failure
 ///          with Retry in Download Volume's place (`DownloadFailureNotice`), and VoiceOver hears it
+///   1.12 — L78 (#2121): Top subjects is a disclosure too, collapsed until opened and remembered as
+///          Editors’ Annotations is, and each title says how much its block holds; folded, the two
+///          give their room to the phase content
 private struct CorpusVolumeDetailView: View {
     let volume: VolumeManifestEntry
     /// The window's detail-column path; opening a section pushes onto it.
@@ -1248,7 +1272,9 @@ private struct CorpusVolumeDetailView: View {
                 Divider()
                 // Top subjects (Session 9): the volume's most characteristic subjects from the
                 // bundled aggregate. Placed above the phase content so it shows regardless of
-                // download/index state (the profiles are bundled, not index-derived).
+                // download/index state (the profiles are bundled, not index-derived). Collapsed until
+                // the reader opens it, as Editors’ Annotations is (L78, #2121); its height, open or
+                // folded, is measured with the title's, so the annotations' room follows it.
                 if VolumeSubjectsChips.hasContent(forVolumeId: volume.volumeId) {
                     BoundedSubjectsBlock(volume: volume)
                     Divider()
