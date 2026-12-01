@@ -76,6 +76,7 @@ struct VolumeAnnotationsSection: View {
                         onToggle: { withAnimation { isExpanded.toggle() } })
                         .accessibilityIdentifier("volume.annotations.header")
                 }
+                .volumeDescriptionSpacing()
             case .column(let room):
                 BoundedVolumeAnnotationsBlock(presentation: presentation, room: room,
                                               isExpanded: $isExpanded, onOpen: onOpen)
@@ -164,6 +165,25 @@ enum VolumeSectionFolds {
     /// - Returns: The count.
     static func subjectCount(forVolumeId volumeId: String) -> Int {
         VolumeSubjectProfilesStore.shared?.topSubjects(forVolumeId: volumeId)?.count ?? 0
+    }
+}
+
+extension View {
+    /// The spacing after a section of an iPhone or iPad volume page that describes the volume: its
+    /// details, and Editors’ Annotations, Tags and Top subjects (L78, #2121). The list's compact
+    /// spacing, so that, folded, the four stand together above the volume's contents. At the default
+    /// spacing each folded header took 58 pt on an iPhone 17 under iOS 27.0, and the first row of
+    /// the contents ran 21 pt under the tab shell's banner (`VolumeAnnotationsSectionTests`,
+    /// 2026-11-30). The Mac's `List` sets no section spacing, and the Mac draws no `VolumeView`.
+    ///
+    /// - Returns: The section, spaced compactly on iOS.
+    @ViewBuilder
+    func volumeDescriptionSpacing() -> some View {
+        #if os(iOS)
+        listSectionSpacing(.compact)
+        #else
+        self
+        #endif
     }
 }
 

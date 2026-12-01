@@ -129,6 +129,7 @@ struct VolumeView: View {
                         .documentCount(forVolumeId: volume.volumeId)
                 )
             }
+            .volumeDescriptionSpacing()
 
             // Editors’ Annotations: what the volume's editors annotated, from the bundled
             // `volume-annotations-index.json`, so it renders before download too. A row opens its
@@ -155,6 +156,7 @@ struct VolumeView: View {
                         onToggle: { withAnimation { tagsExpanded.toggle() } })
                         .accessibilityIdentifier("volume.tags.header")
                 }
+                .volumeDescriptionSpacing()
             }
 
             // Top subjects (#236 / Session 9): the volume's most characteristic subjects
@@ -173,6 +175,7 @@ struct VolumeView: View {
                         onToggle: { withAnimation { subjectsExpanded.toggle() } })
                         .accessibilityIdentifier("volume.subjects.header")
                 }
+                .volumeDescriptionSpacing()
             }
 
             // Structure / section list

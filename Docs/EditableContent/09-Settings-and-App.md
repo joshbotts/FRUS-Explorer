@@ -2647,7 +2647,7 @@ Partial
 
 *The badge on a volume’s row. The volume page’s header label now has a key of its own, as Planned’s does:*
 
-<!-- SOURCE: FRUSExplorer/Browser/VolumeView.swift | key: browser.volume.partial.label | ships at: VolumeView.swift:527 -->
+<!-- SOURCE: FRUSExplorer/Browser/VolumeView.swift | key: browser.volume.partial.label | ships at: VolumeView.swift:530 -->
 
 Partially Published
 
