@@ -340,3 +340,55 @@ struct SemanticMapHostTests {
         #expect(SemanticMapPicking.regionName(ofRow: between, map: loaded.map, clusters: clusters) == nil)
     }
 }
+
+// MARK: - SemanticMapScopeRecordGapTests (L77, shown first)
+
+/// A map scoped to one of the reader's own sets keeps that set in its request (row L77 of the plan of record from
+/// 2026-11-25, #2120): the gap, shown first (decision 183).
+///
+/// The request is Handoff's payload and the identity of the map's window on iPad (`WindowGroup(for:)`), so a scope
+/// that is not in it does not travel: a tag's map handed to another device, or restored with its window, comes back
+/// as the whole series. Both tests read the request's two encodings alone, its JSON and Handoff's `userInfo`, so they
+/// compile on the code before L77, where each fails at the set it drops; and two maps scoped to two tags were one
+/// window there, since the two requests were equal.
+///
+/// Version history:
+///   1.0 — 2026-11-30: L77 — initial implementation, committed before the change
+@Suite("Semantic map — a reader's set travels in the map's request (L77, shown first)")
+struct SemanticMapScopeRecordGapTests {
+
+    /// A tag's id, as `UUID.uuidString` writes it.
+    private static let tagID = "6F1C2B9E-4A7D-4E2B-9C1F-0D3A5B7E8C21"
+    /// Another tag's id.
+    private static let otherTagID = "0B9D4E2A-71C3-4F8E-A6D5-2C4E6F8A0B13"
+
+    /// A map scoped to a tag, in the request's JSON, as a window's restoration stores it.
+    private static func payload(tagID: String) -> Data {
+        Data("""
+        {"lensRawValue":"cluster","scopeLabel":"Berlin crisis","scopeRecord":{"kind":"tag","id":"\(tagID)"}}
+        """.utf8)
+    }
+
+    @Test("The request's JSON keeps the tag it is scoped to, and two tags' maps are two requests")
+    func theJSONKeepsTheSet() throws {
+        let request = try JSONDecoder().decode(SemanticMapRequest.self, from: Self.payload(tagID: Self.tagID))
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any]
+        let record = try #require(encoded?["scopeRecord"] as? [String: Any],
+                                  "the request dropped the tag its map is scoped to")
+        #expect(record["kind"] as? String == "tag")
+        #expect(record["id"] as? String == Self.tagID)
+        let other = try JSONDecoder().decode(SemanticMapRequest.self, from: Self.payload(tagID: Self.otherTagID))
+        #expect(request != other, "two maps scoped to two tags are one window")
+    }
+
+    @Test("Handoff's payload keeps the tag the map is scoped to")
+    func theHandoffPayloadKeepsTheSet() throws {
+        let sent: [AnyHashable: Any] = ["lens": "cluster", "scopeLabel": "Berlin crisis",
+                                        "scopeRecordKind": "tag", "scopeRecordId": Self.tagID]
+        let request = try #require(SemanticMapRequest.from(userInfo: sent))
+        #expect(request.userInfo["scopeRecordKind"] as? String == "tag",
+                "the continued map lost the kind of set it was scoped to")
+        #expect(request.userInfo["scopeRecordId"] as? String == Self.tagID,
+                "the continued map lost the set it was scoped to")
+    }
+}
