@@ -41,6 +41,45 @@ digest of the web's own links, so a changed web is laid out again. A run with th
 one from nothing wrote the same seven files byte for byte (2026-11-29). DrL is seeded, and the
 groups' layouts are seeded again after it, so the cache cannot change what they draw.
 
+## What a run writes for the app
+
+Since #2119 (row L76) the app draws the same two pictures beside the semantic map, on an iPad and
+the Mac, for any scope the map takes. It cannot compute them: it knows a document's date, and its
+links inside a volume, only for volumes the device has indexed, and it has no DrL. So a run also
+writes, after the images, what the app needs, in the semantic map's row order (the segments of
+`semantic-vectors-index.json`), to `WORK_DIR/data/`:
+
+| file | what | bytes at corpus `216cdb76` |
+|---|---|---|
+| `dates.i32` | each row's first and last day, the earlier first, as days since 1970-01-01 on the proleptic Gregorian calendar, `-2**31` for none | 2,516,928 |
+| `links.u32` | each link as its citing row, its cited row and its kind (0 a footnote, 1 an editorial note or the text) | 1,760,388 |
+| `positions.f64` | each row's place in the cross-reference image's layout, in its pixels | 5,033,856 |
+| `series-data.json` | the counts and the files' SHA-256, written last, so a run cut short leaves none | |
+
+Then `SeriesMapsGenerator` packs them into four bundled files, with
+`FRUSExplorer/Resources/` (`RESOURCES_DIR`) as it stands:
+
+```bash
+SERIES_MAPS_DATA=.cache/series-maps/data swift run -c release SeriesMapsGenerator
+```
+
+| file | layout | bytes |
+|---|---|---|
+| `series-dates.bin` | `FRSD`: two `Int32` a row, the first and last day | 2,516,992 |
+| `series-links.bin` | `FRSL`: two `UInt32` a link, the citing and the cited row, the footnotes first, each block in row order | 1,173,656 |
+| `series-layout.bin` | `FRSG`: two `Int16` a row, the place in the semantic map's grid of ±30,000, the rim's outer edge at 30,000 and y growing up | 1,258,528 |
+| `series-maps-index.json` | the counts, the files' lengths and SHA-256, and the map they were made for | about 3 KB |
+
+Each binary has the map's 64-byte header: its magic, version, rows, records, one detail (the
+footnotes; the grid's extent) and the SHA-256 of the rows' keys, `volume\tdocument\n` a row in row
+order. **The packer refuses** data in another row order or made for another map (the map's
+`layoutIdentity`), a file whose length or SHA-256 is not the one `series-data.json` records, a day
+range dated at one end only or backwards, a link to a row past the rows, a document citing itself, a
+pair listed twice, and any count it makes that is not the tool's. The app refuses the set as the map
+refuses itself: a file made for another map is treated as absent, and the views say so. **The six
+images, `figures.json` and the four bundled files are the output of one run, and are committed
+together**: a layout drawn again by DrL on another machine is not the one the images show.
+
 ## When to run it, and what it refuses
 
 Run it after a release has relaid the map and regenerated the edge index: the release runbook's
@@ -66,6 +105,13 @@ a `REVIEW:` line for each thing to read (they are also in `figures.json`'s `warn
   it must still carry. The run refuses when a named document is gone or its heading changed. A
   document cited more than the least of them and not named is reported.
 
+**A document dated backwards is reported too.** #1326's rule takes each end of a range from its
+own `<date>`, so a start moved to the editors' day can pass an end left on the attribute's −05:00
+day. The run counts such a range as its two days in order, a span, as the app's other counts of
+range-dated documents take it, and prints a `REVIEW:` line; the app's own index keeps the range as
+it is. At corpus `216cdb76` there is one: `frus1981-88v13` d322, dated 1982-06-04 to 1982-06-03
+(found by `SeriesMapsGenerator`'s refusal on the first run for the app, #2119).
+
 ## How it agrees with the app
 
 `maps_corpus.py` ports the app's rules rather than inventing its own:
@@ -77,7 +123,7 @@ a `REVIEW:` line for each thing to read (they are also in `figures.json`'s `warn
 
 At corpus `216cdb76` the port reproduces the app's own counts exactly. It finds 314,616 documents
 and 2,714,106 references, 181,907 of them inside documents. Of those, 77,898 cite a document and
-69,261 stay in their volume. Two departures:
+69,261 stay in their volume. Three departures:
 
 - **A page of the same volume** cites the document that begins on it, else the first printed on
   it (#1503). The app's tie-break by what the footnote names (#1509) is not ported, so a page that
@@ -85,6 +131,8 @@ and 2,714,106 references, 181,907 of them inside documents. Of those, 77,898 cit
   55,000 such references. This run resolved 54,870 and left 179.
 - **A page of another volume** is not resolved here. Those pairs come from
   `resolved-edge-index.json`, which the app resolved itself.
+- **A range that ends before it starts** is put in order (above). The app's index keeps the one
+  at `216cdb76` as it is, and counts it as range-dated, as this run does.
 
 A link is one source and one target, however often the source cites it, and a self-citation (a
 reference to a footnote in the same document) is no link.

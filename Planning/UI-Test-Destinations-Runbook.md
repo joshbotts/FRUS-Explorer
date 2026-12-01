@@ -2289,3 +2289,25 @@ xcodebuild test \
   -only-testing FRUSExplorerUITests/VolumeDownloadFailureAnnouncementTests \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
+
+**`SeriesMapsViewsTests` (row L76 of the plan of record from 2026-11-25, #2119) runs on an iPad and an iPhone, and each skips the other's case, so one device alone is not the guard.** It reads the bundled series maps (`series-dates.bin`, `series-links.bin`, `series-layout.bin` and `series-maps-index.json`), which draw the whole series with no volume and no index, so it seeds nothing. It launches on Browse and opens Semantic Analytics from Analysis Tools, or finds it in a window iPadOS restored; the iPad is turned to landscape first.
+- `testTheViewsBesideTheMap` (iPad): the window's segmented control, `seriesMaps.viewPicker`; *Chronology*, and the line under it by its shape, *… documents placed on the day each is dated. Not drawn: ….*; *Cross-References*, and its line, *… links between … documents; … of the links stand in footnotes.*; then *Administration* ▸ *John F. Kennedy*, chosen while the graph is shown, after which both lines begin *In scope:*; and back on *Map*, the map's own scope line (`semanticMap.scope.caption`). The lines are read by their shape and not their numbers, which a release changes. Five screenshots are kept: the map, each view whole and each under Kennedy.
+- `testTheIPhoneKeepsTheMapAlone` (iPhone): no picker and no *Chronology* in the map's window (decision 368).
+
+The Mac's half has no UI test, since no UI suite runs on the Mac: it is walked in the check copy, ⌘+, ⌘− and ⌘0 on the graph among it. The suite has no control: on `v2` the map's window offers the map alone, which the iPad's case asserts first, at the picker.
+
+**Run the iPad's case on a simulator shut down and booted before it.** On 2026-12-01 a run of both cases after other runs on the same boot lost it to the simulator: `backboardd` aborted in Metal (`MetalContext::create_surface_with_properties`, as in #1620) while the graph's surface was being made, and the run ended with status 65. Alone, on a fresh boot, it passed.
+
+**Measured** on 2026-12-01 under iOS 27.0, each run under the heavy-job lock, at `68b99989`, on series maps made from synthetic data in the map's real row order (the tool's export on a dry run, packed by `SeriesMapsGenerator`) and bundled for those runs only: **iPhone 17 (`80CF0F18…`): 2 tests, 1 passed (51 s) and the iPad's skipped**; **iPad Pro 13-inch (M5) (`9AB3A0C9…`), the iPad's case alone on a fresh boot: 1 of 1 (152 s)**. On the files of the tool's run, at `d8032b3d`, the same day and the same way: **iPhone 17: 2 tests, 1 passed (52 s) and the iPad's skipped; iPad Pro 13-inch (M5), the iPad's case alone on a fresh boot: 1 of 1 (157 s).**
+```bash
+# the iPad's case alone, on a simulator shut down and booted before it
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.0" \
+  -only-testing FRUSExplorerUITests/SeriesMapsViewsTests/testTheViewsBesideTheMap \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/SeriesMapsViewsTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+```

@@ -1,0 +1,262 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import CoreGraphics
+import Foundation
+import Metal
+import Testing
+@testable import FRUSExplorer
+
+/// Whether this host has a GPU, as `SemanticMapOffscreenTests` asks.
+private let seriesOffscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
+
+/// The series views' pictures, read pixel by pixel (#2119, row L76): the graph's link layer through
+/// the map's renderer, offscreen as a figure renders it, and the chronology's strips.
+///
+/// Each failure here would draw a plausible picture: a link layer that never draws leaves the points;
+/// a scope that does not reach the links draws every line bright; a strip on the wrong scale is
+/// still a chart. So each test reads the pixels where the claim lives, as
+/// `SemanticMapOffscreenTests` does for the map.
+///
+/// **Every test line is sloped, and that is a measurement.** A line lying exactly on a pixel boundary draws no
+/// fragment at all under the rasterizer's diamond-exit rule, and the first version of these tests drew every line
+/// horizontally at a grid y that lands on one (y 30 is pixel row 70.0 on a 200-pixel plate): all four read the
+/// ground, and one passed by doing so. A line rising 6 grid units across 120 crosses each column once, so the
+/// column a test reads holds one of its fragments.
+///
+/// Version history:
+///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+@Suite("Series views — the graph's links and the chronology's strips, read by pixel", .serialized)
+struct SeriesViewsOffscreenTests {
+
+    // MARK: - Fixtures
+
+    /// A renderer with points at the given places, framed, and a palette of one dim grey, so a lit
+    /// pixel between two points is a link's.
+    @MainActor
+    private func renderer(points: [SIMD2<Int16>], flags: [UInt8]? = nil) -> SemanticMapRenderer? {
+        guard let device = MTLCreateSystemDefaultDevice(),
+              let renderer = SemanticMapRenderer(device: device) else { return nil }
+        renderer.setPalette([SIMD4<Float>(0.3, 0.3, 0.3, 1)])
+        renderer.setPoints(points.map { SemanticMapRenderer.MapPoint(position: $0, colourIndex: 0, flags: 0) })
+        if let flags { renderer.setScopeFlags(flags) }
+        renderer.pointSize = 4
+        renderer.frameAll(extent: 100)
+        return renderer
+    }
+
+    /// Uploads links given as (citing, cited) rows.
+    @MainActor
+    private func setLinks(_ renderer: SemanticMapRenderer, _ links: [(UInt32, UInt32)], footnotes: Int) {
+        var flat: [UInt32] = []
+        for (citing, cited) in links {
+            flat.append(citing.littleEndian)
+            flat.append(cited.littleEndian)
+        }
+        // A pair of zeros backs an empty list, so the pointer is never nil; the count says there are none.
+        if flat.isEmpty { flat = [0, 0] }
+        flat.withUnsafeBytes { raw in
+            renderer.setLinks(pairs: raw.baseAddress!, count: links.count, footnotes: footnotes)
+        }
+    }
+
+    /// Reads an image back as RGBA8.
+    private func pixels(of image: CGImage) -> (data: [UInt8], width: Int, height: Int)? {
+        let width = image.width, height = image.height
+        var data = [UInt8](repeating: 0, count: width * height * 4)
+        guard let context = CGContext(
+            data: &data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return (data, width, height)
+    }
+
+    /// The brightest red, green and blue along a column's band of rows, where a horizontal line
+    /// crosses it.
+    private func peak(_ image: CGImage, x: Int, rows: ClosedRange<Int>) -> SIMD3<Int>? {
+        guard let (data, width, height) = pixels(of: image) else { return nil }
+        var best = SIMD3<Int>(0, 0, 0)
+        for y in rows where y >= 0 && y < height {
+            let i = (y * width + x) * 4
+            let here = SIMD3<Int>(Int(data[i]), Int(data[i + 1]), Int(data[i + 2]))
+            if here.x + here.y + here.z > best.x + best.y + best.z { best = here }
+        }
+        return best
+    }
+
+    /// The ground's colour, in bytes.
+    private static let ground = SIMD3<Int>(15, 18, 23)
+
+    // MARK: - The graph's links
+
+    @Test("A link is drawn between its two documents: blue-grey in a footnote, amber in the text",
+          .enabled(if: seriesOffscreenHasMetal))
+    @MainActor
+    func linksAreDrawnInTheirKindsColour() throws {
+        let plate = CGSize(width: 400, height: 200)
+        // Rows 0 and 1 on one line, rows 2 and 3 on another, each sloped (the suite's note).
+        let renderer = try #require(renderer(points: [.init(-60, 27), .init(60, 33), .init(-60, -33), .init(60, -27)]))
+        setLinks(renderer, [(0, 1), (2, 3)], footnotes: 1)
+        #expect(renderer.uploadedLinkCount == 2)
+        let image = try #require(renderer.renderOffscreen(pixelSize: plate, supersample: 1))
+        // Midway, where no point is drawn: y 30 is row 70, y -30 is row 130.
+        let footnote = try #require(peak(image, x: 200, rows: 66...74))
+        let text = try #require(peak(image, x: 200, rows: 126...134))
+        #expect(footnote.z > Self.ground.z + 10, "footnote \(footnote)")
+        #expect(footnote.z > footnote.x, "a footnote's line is blue-grey: \(footnote)")
+        #expect(text.x > 120 && text.x > text.z, "a text line is amber: \(text)")
+        #expect(text.x > footnote.x, "the text's line is the brighter")
+    }
+
+    @Test("Under a scope a link inside it is bright, one leaving it dimmer, and one outside it ground",
+          .enabled(if: seriesOffscreenHasMetal))
+    @MainActor
+    func aScopeReachesTheLinks() throws {
+        let plate = CGSize(width: 400, height: 200)
+        // Three text links on three lines: both ends in scope, the citing end alone, neither.
+        let renderer = try #require(renderer(
+            points: [.init(-60, 47), .init(60, 53), .init(-60, -3), .init(60, 3), .init(-60, -53), .init(60, -47)],
+            flags: [0, 0, 0, 1, 1, 1]))
+        setLinks(renderer, [(0, 1), (2, 3), (4, 5)], footnotes: 0)
+        let image = try #require(renderer.renderOffscreen(pixelSize: plate, supersample: 1))
+        let inside = try #require(peak(image, x: 200, rows: 46...54))
+        let leaving = try #require(peak(image, x: 200, rows: 96...104))
+        let outside = try #require(peak(image, x: 200, rows: 146...154))
+        #expect(inside.x > leaving.x + 20, "inside \(inside), leaving \(leaving)")
+        #expect(leaving.x > outside.x + 10, "leaving \(leaving), outside \(outside)")
+        #expect(outside.x > Self.ground.x, "outside is ground, not gone: \(outside)")
+        // Ground is grey: no amber left in it.
+        #expect(abs(outside.x - outside.z) < 12, "outside \(outside)")
+        // The scope cleared, every line is the same again.
+        renderer.setScopeFlags([])
+        let cleared = try #require(renderer.renderOffscreen(pixelSize: plate, supersample: 1))
+        let clearedOutside = try #require(peak(cleared, x: 200, rows: 146...154))
+        #expect(abs(clearedOutside.x - inside.x) <= 2, "cleared \(clearedOutside), inside \(inside)")
+    }
+
+    @Test("A figure's supersampled plate draws a link as bright as the screen's",
+          .enabled(if: seriesOffscreenHasMetal))
+    @MainActor
+    func supersamplingKeepsALinksWeight() throws {
+        let renderer = try #require(renderer(points: [.init(-60, -3), .init(60, 3)]))
+        setLinks(renderer, [(0, 1)], footnotes: 0)
+        let plate = CGSize(width: 400, height: 200)
+        let once = try #require(renderer.renderOffscreen(pixelSize: plate, supersample: 1))
+        let twice = try #require(renderer.renderOffscreen(pixelSize: plate, supersample: 2))
+        let a = try #require(peak(once, x: 200, rows: 96...104))
+        let b = try #require(peak(twice, x: 200, rows: 96...104))
+        // The supersampled line covers part of a pixel once downsampled; its weight is raised to match.
+        #expect(Double(b.x) > Double(a.x) * 0.6, "screen \(a), figure \(b)")
+    }
+
+    @Test("The map sets no links, and a renderer given none draws none",
+          .enabled(if: seriesOffscreenHasMetal))
+    @MainActor
+    func theMapDrawsNoLinks() throws {
+        let renderer = try #require(renderer(points: [.init(-60, -3), .init(60, 3)]))
+        #expect(renderer.uploadedLinkCount == 0)
+        setLinks(renderer, [], footnotes: 0)
+        #expect(renderer.uploadedLinkCount == 0)
+        let image = try #require(renderer.renderOffscreen(pixelSize: CGSize(width: 400, height: 200), supersample: 1))
+        let mid = try #require(peak(image, x: 200, rows: 96...104))
+        #expect(abs(mid.x - Self.ground.x) <= 3 && abs(mid.y - Self.ground.y) <= 3 && abs(mid.z - Self.ground.z) <= 3,
+                "nothing between the points: \(mid)")
+    }
+
+    @Test("A graph label sits above its document and inside the frame, and a document out of frame is not named")
+    func labelsStayInFrame() throws {
+        let size = CGSize(width: 600, height: 400)
+        let half = SeriesGraphLabels.maximumWidth / 2
+        // In the middle: centred above the document.
+        #expect(SeriesGraphLabels.place(anchor: CGPoint(x: 300, y: 200), in: size) == CGPoint(x: 300, y: 182))
+        // At the right and top edges: drawn inside them.
+        let corner = try #require(SeriesGraphLabels.place(anchor: CGPoint(x: 595, y: 4), in: size))
+        #expect(corner.x == size.width - half && corner.y == 16, "\(corner)")
+        // At the left edge, too.
+        #expect(SeriesGraphLabels.place(anchor: CGPoint(x: 2, y: 200), in: size)?.x == half)
+        // Out of frame: no label.
+        #expect(SeriesGraphLabels.place(anchor: CGPoint(x: -1, y: 200), in: size) == nil)
+        #expect(SeriesGraphLabels.place(anchor: CGPoint(x: 300, y: 401), in: size) == nil)
+    }
+
+    // MARK: - The chronology's strips
+
+    /// A day's number.
+    private static func day(_ year: Int, _ month: Int, _ day: Int) -> Int32 {
+        SeriesMapArtifacts.day(year: year, month: month, day: day)
+    }
+
+    /// 90 rows in the 1940s: 81 on 21 July 1945, the busiest day, and 9 on 2 August 1945.
+    private static func dates() throws -> SeriesDates {
+        let potsdam = day(1945, 7, 21), later = day(1945, 8, 2)
+        let ranges = Array(repeating: SeriesMapArtifacts.DayRange(first: potsdam, last: potsdam), count: 81)
+            + Array(repeating: SeriesMapArtifacts.DayRange(first: later, last: later), count: 9)
+        return try SeriesDates(data: SeriesMapArtifacts.datesBinary(ranges: ranges,
+                                                                     rowKeysDigest: Data(repeating: 1, count: 32)))
+    }
+
+    /// One opaque red for slot 0.
+    private static let palette = [SIMD4<Float>(1, 0, 0, 1)]
+
+    /// Rows of a column that are not ground, counted up from the baseline.
+    private func columnHeight(_ image: CGImage, x: Int) -> (coloured: Int, grey: Int)? {
+        guard let (data, width, height) = pixels(of: image) else { return nil }
+        var coloured = 0, grey = 0
+        for y in 0..<(height - 1) {
+            let i = (y * width + x) * 4
+            let (r, g, b) = (Int(data[i]), Int(data[i + 1]), Int(data[i + 2]))
+            if r > 150 && g < 80 { coloured += 1 } else if r > 45 && abs(r - g) < 8 && abs(g - b) < 8 { grey += 1 }
+        }
+        return (coloured, grey)
+    }
+
+    @Test("A day's column rises with the square root of its documents against the series' busiest day")
+    func columnsAreOnTheSquareRootScale() throws {
+        let chronology = SeriesChronology(dates: try Self.dates(), colours: nil, scope: nil)
+        let forties = try #require(chronology.rows.firstIndex { $0.decade == 1940 })
+        let strips = SeriesChronologyRaster.strips(whole: chronology, scoped: nil, palette: Self.palette)
+        #expect(strips.images.count == chronology.rows.count)
+        let image = strips.images[forties]
+        #expect(image.width == SeriesChronologyRaster.stripWidth && image.height == SeriesChronologyRaster.stripHeight)
+        let first = chronology.rows[forties].firstDay
+        let busiest = try #require(columnHeight(image, x: Int(Self.day(1945, 7, 21) - first)))
+        let quieter = try #require(columnHeight(image, x: Int(Self.day(1945, 8, 2) - first)))
+        let full = SeriesChronologyRaster.stripHeight - 1
+        #expect(busiest.coloured == full)
+        // 9 of 81 is a third of the height on the square-root scale.
+        #expect(abs(quieter.coloured - full / 3) <= 1, "\(quieter.coloured) of \(full)")
+    }
+
+    @Test("Under a scope the series' column stands as grey ground and the scope's documents on it, at one scale")
+    func aScopeStandsOnTheSeries() throws {
+        let dates = try Self.dates()
+        var scope = [UInt8](repeating: 1, count: 90)
+        scope[0] = 0  // one of the 81 on the busiest day
+        let whole = SeriesChronology(dates: dates, colours: nil, scope: nil)
+        let scoped = SeriesChronology(dates: dates, colours: nil, scope: scope)
+        let forties = try #require(whole.rows.firstIndex { $0.decade == 1940 })
+        let strips = SeriesChronologyRaster.strips(whole: whole, scoped: scoped, palette: Self.palette)
+        let x = Int(Self.day(1945, 7, 21) - whole.rows[forties].firstDay)
+        let column = try #require(columnHeight(strips.images[forties], x: x))
+        let full = SeriesChronologyRaster.stripHeight - 1
+        // One of 81 is a ninth of the height; the rest of the series' column is ground.
+        #expect(abs(column.coloured - Int((Double(full) / 9).rounded())) <= 1, "\(column)")
+        #expect(column.coloured + column.grey == full, "\(column)")
+        // The day out of scope is all ground.
+        let other = try #require(columnHeight(strips.images[forties], x: Int(Self.day(1945, 8, 2)
+                                                                              - whole.rows[forties].firstDay)))
+        #expect(other.coloured == 0 && other.grey == Int((Double(full) / 3).rounded()), "\(other)")
+    }
+}

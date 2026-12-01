@@ -209,6 +209,17 @@ final class SemanticMapModel {
     /// nothing rendered a sequence on another lens, and silently wrong the moment something did.
     private(set) var appliedLens: SemanticMapLens = .cluster
 
+    /// Each row's palette slot under ``appliedLens``, as last applied, which the series' chronology
+    /// and graph colour their documents by (L76): one lens for the three views. Empty until the map
+    /// has loaded.
+    private(set) var colourIndices: [UInt8] = []
+    /// Counts the lens's applications, so a view beside the map recolours when it changes without
+    /// comparing 314,616 bytes.
+    private(set) var colourGeneration = 0
+    /// Counts the scope's applications, for the same reason: a view beside the map counts again
+    /// when it changes.
+    private(set) var scopeGeneration = 0
+
     /// The vector index, for the volume row ranges every lens but `cluster` fills.
     private var index: SemanticVectorIndex?
     /// Whether the points have been uploaded.
@@ -282,6 +293,7 @@ final class SemanticMapModel {
         requestedScope = request
         guard let map = BundledSemanticMap.vectors, let index else { return }
         scope = Self.mask(for: request, map: map, index: index)
+        scopeGeneration += 1
         // A selection or a lasso made before the scope may name documents the scope excludes. Both
         // are dropped rather than filtered: a card that survived a scope change would be showing a
         // document the map has stopped drawing, and a lasso whose count no longer matches what a
@@ -359,6 +371,7 @@ final class SemanticMapModel {
         // a few lines later in the view's `.task`, for the same reason and after the same race.
         if let requestedScope {
             scope = Self.mask(for: requestedScope, map: map, index: vectorIndex)
+            scopeGeneration += 1
         }
         renderer.setScopeFlags(scope?.flags ?? [])
         renderer.frameAll(extent: Float(map.gridExtent))
@@ -976,6 +989,9 @@ final class SemanticMapModel {
             renderer.setColourIndices(colours)
         }
         appliedLens = lens
+        // The views beside the map take the lens at once; only the map's own points dip.
+        colourIndices = colours
+        colourGeneration += 1
         guard let duration = lensDipDuration else { return recolour() }
         dip(over: duration, at: recolour)
     }
@@ -1122,6 +1138,10 @@ struct SemanticMapSpikeView: View {
     @State private var zoom: Double = 1.0
     @State private var pan = CGSize.zero
     @State private var pointSize: Double = 2.0
+    /// The series' chronology and cross-reference graph, beside the map (L76).
+    @State private var seriesModel = SeriesViewsModel()
+    /// Which of the map, the chronology and the graph the window shows (L76).
+    @State private var shownView: SeriesViewsModel.Kind = .map
     /// The surface's size, which picking needs and a gesture does not carry.
     @State private var surfaceSize = CGSize.zero
     /// Whether a drag draws a lasso instead of panning.
@@ -1237,6 +1257,11 @@ struct SemanticMapSpikeView: View {
             // fix, not a preference. As an overlay it sat inside the view the tap/drag gestures are
             // attached to, so the surface's `SpatialTapGesture` swallowed the Open button: the
             // button highlighted and nothing opened. A sibling in the ZStack gets its own hits.
+            // L76: the series' chronology and its cross-reference graph take the map's place, under its scope and lens,
+            // when the reader picks one, on an iPad and the Mac; the controls below serve the three.
+            if showsSeriesView {
+                seriesArea
+            } else {
             ZStack(alignment: .bottomLeading) {
                 SemanticMapSurface(model: model)
                     .overlay { labelOverlay }
@@ -1308,6 +1333,7 @@ struct SemanticMapSpikeView: View {
                 revealFailureNotice
             }
             provenanceCaveat
+            }
             controls
         }
         // Matches the window, the menu item and the toolbar row. It used to say "Semantic Map",
@@ -1330,31 +1356,51 @@ struct SemanticMapSpikeView: View {
         // #1565, so the toggle was drawn but could not be tapped — the drag kept panning. A mode
         // switch has to be reachable whatever transient chrome the app is showing.
         .toolbar {
+            // L76: which of the three the window shows, on an iPad and the Mac (decisions 367 and 368).
+            if offersSeriesViews {
+                ToolbarItem(placement: .principal) {
+                    Picker(String(localized: "seriesMaps.kind.picker", defaultValue: "Show"),
+                           selection: $shownView) {
+                        ForEach(SeriesViewsModel.Kind.allCases) { kind in
+                            Text(kind.title).tag(kind)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                    .accessibilityIdentifier(Self.seriesViewPickerIdentifier)
+                }
+            }
             #if os(macOS)
             // ⌘+/⌘−/⌘0 with clickable buttons (MR-12): the keyboard equivalents a Mac window is
             // expected to carry, and — being buttons — a zoom a mouse can reach without any
-            // gesture. They drive the same camera as pinch and scroll.
+            // gesture. They drive the same camera as pinch and scroll: the graph's while it is shown (L76).
             ToolbarItemGroup {
                 Button {
-                    model.zoom(by: 1.4)
+                    if showsSeriesGraph { seriesModel.zoom(by: 1.4) } else { model.zoom(by: 1.4) }
                 } label: {
                     Label(String(localized: "semanticMap.zoomIn", defaultValue: "Zoom In"),
                           systemImage: "plus.magnifyingglass")
                 }
+                // The chronology has no camera (L76).
+                .disabled(showsSeriesView && !showsSeriesGraph)
                 .keyboardShortcut("+", modifiers: .command)
                 Button {
-                    model.zoom(by: 1 / 1.4)
+                    if showsSeriesGraph { seriesModel.zoom(by: 1 / 1.4) } else { model.zoom(by: 1 / 1.4) }
                 } label: {
                     Label(String(localized: "semanticMap.zoomOut", defaultValue: "Zoom Out"),
                           systemImage: "minus.magnifyingglass")
                 }
+                // The chronology has no camera (L76).
+                .disabled(showsSeriesView && !showsSeriesGraph)
                 .keyboardShortcut("-", modifiers: .command)
                 Button {
-                    model.frameAll()
+                    if showsSeriesGraph { seriesModel.frameAll() } else { model.frameAll() }
                 } label: {
                     Label(String(localized: "semanticMap.zoomFit", defaultValue: "Fit the Map"),
                           systemImage: "arrow.down.left.and.arrow.up.right")
                 }
+                // The chronology has no camera (L76).
+                .disabled(showsSeriesView && !showsSeriesGraph)
                 .keyboardShortcut("0", modifiers: .command)
             }
             #endif
@@ -1370,16 +1416,33 @@ struct SemanticMapSpikeView: View {
                     model.clearLasso()
                     savedCorpusName = nil
                 }
+                // The lasso captures from the map alone (L76).
+                .disabled(showsSeriesView)
             }
             // UI review M-20 / F-28: the map's exit. CSV only, and the control renders exactly
             // that — and since W-3 the figure half too: `exportMapFigure` composites the
             // offscreen Metal point layer with the label layer at export geometry. See
-            // `SemanticMapExport`'s header for how the figure is assembled.
+            // `SemanticMapExport`'s header for how the figure is assembled. L76: the chronology's
+            // and the graph's while either is shown.
             ToolbarItem {
                 AnalyticsSectionExportControl(
-                    isEnabled: BundledSemanticMap.index != nil && !model.clusters.isEmpty,
-                    exportCSV: exportRegionsCSV,
-                    exportFigure: exportMapFigure)
+                    isEnabled: showsSeriesView
+                        ? seriesModel.maps != nil && BundledSemanticVectors.index != nil
+                        : BundledSemanticMap.index != nil && !model.clusters.isEmpty,
+                    exportCSV: {
+                        switch shownSeriesKind {
+                        case .chronology: exportChronologyCSV()
+                        case .crossReferences: exportGraphCSV()
+                        case .map: exportRegionsCSV()
+                        }
+                    },
+                    exportFigure: { format in
+                        switch shownSeriesKind {
+                        case .chronology: exportChronologyFigure(format)
+                        case .crossReferences: exportGraphFigure(format)
+                        case .map: exportMapFigure(format)
+                        }
+                    })
                     .accessibilityLabel(String(localized: "semanticMap.export.a11y",
                                                defaultValue: "Export map data"))
             }
@@ -1462,6 +1525,75 @@ struct SemanticMapSpikeView: View {
         // L77: a saved search, or a collection linked to one, read for the map. A new choice changes the id, which
         // cancels the search before it.
         .task(id: pendingSetSearch) { await runPendingSetSearch() }
+        // L76: the series maps load when one of their views is first shown, and take the map's lens and scope then and
+        // at every change; the graph takes the point size the reader set.
+        .task(id: shownSeriesKind) {
+            guard showsSeriesView else { return }
+            await seriesModel.prepare()
+            seriesModel.graphRenderer?.pointSize = Float(pointSize)
+            syncSeriesViews()
+        }
+        .onChange(of: model.colourGeneration) { _, _ in syncSeriesViews() }
+        .onChange(of: model.scopeGeneration) { _, _ in syncSeriesViews() }
+    }
+
+    // MARK: - The series' chronology and cross-reference graph (L76)
+
+    /// The identifier of the picker that chooses among the map, the chronology and the graph.
+    static let seriesViewPickerIdentifier = "seriesMaps.viewPicker"
+
+    /// Whether this window offers the chronology and the graph: on an iPad at a regular width and on
+    /// the Mac, never on an iPhone (decision 368). The idiom and the width together, as
+    /// Browse's own iPad layouts gate theirs, since an iPhone held wide reports a regular width too.
+    private var offersSeriesViews: Bool {
+        #if os(macOS)
+        return true
+        #else
+        return UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
+        #endif
+    }
+
+    /// What the window shows: the reader's choice where the views are offered, else the map.
+    private var shownSeriesKind: SeriesViewsModel.Kind {
+        offersSeriesViews ? shownView : .map
+    }
+
+    /// Whether the chronology or the graph is shown in the map's place.
+    private var showsSeriesView: Bool { shownSeriesKind != .map }
+
+    /// Whether the graph is shown, whose camera the Mac's zoom commands then drive.
+    private var showsSeriesGraph: Bool { shownSeriesKind == .crossReferences }
+
+    /// The chronology or the graph, in the map's place.
+    @ViewBuilder
+    private var seriesArea: some View {
+        switch shownSeriesKind {
+        case .chronology:
+            SeriesChronologyView(model: seriesModel)
+        case .crossReferences:
+            SeriesGraphView(model: seriesModel, volumeLabel: volumeLabel)
+        case .map:
+            EmptyView()
+        }
+    }
+
+    /// A volume's concise label for the graph's names, its topic and its tag (`VolumeLabels.distilledVolumeLabel`), as
+    /// Chronology's legend names a volume: the full title, which the exports keep, truncated on a label to its words
+    /// common to every volume.
+    private func volumeLabel(_ volumeID: String) -> String? {
+        appState.manifestStore.entry(forVolumeId: volumeID).map {
+            VolumeLabels.distilledVolumeLabel(volumeId: volumeID, subseries: $0.subseries, title: $0.title)
+        }
+    }
+
+    /// Hands the map's lens and scope to the chronology and the graph, once the series maps have
+    /// loaded and the map has coloured its rows. Before the map has loaded there is nothing to hand
+    /// over, and the map's load calls this again through its generations. A map with no Metal
+    /// renderer never colours its rows, and the chronology, which needs none, takes the series
+    /// uncoloured rather than waiting for them.
+    private func syncSeriesViews() {
+        guard seriesModel.maps != nil, !model.colourIndices.isEmpty || model.renderer == nil else { return }
+        seriesModel.update(colours: model.colourIndices, lens: model.appliedLens, scope: model.scope?.flags)
     }
 
     /// Reveals a document the map could not place when it was first asked.
@@ -3026,6 +3158,92 @@ struct SemanticMapSpikeView: View {
         }
     }
 
+    // MARK: - The series maps' exports (L76)
+
+    /// The chronology's methods statement, for its table or its figure: the map's scope, named and
+    /// counted as the map's own exports name it, and a set's line (L77) after the count.
+    private func chronologyProvenance(_ chronology: SeriesChronology, index: SeriesMapArtifacts.Index,
+                                      figureTitle: String? = nil) -> AnalyticsProvenance {
+        SeriesMapsExport.chronologyProvenance(
+            index: index, chronology: chronology, scopeLabel: scopeLabel,
+            scopedDocumentCount: model.scope?.documentCount, lens: lens.displayName,
+            scopeDescription: readerSetScopeSentence, figureTitle: figureTitle)
+    }
+
+    /// The graph's methods statement, for its table or its figure.
+    private func graphProvenance(_ maps: SeriesBundledMaps, figureTitle: String? = nil,
+                                 labelledDocumentCount: Int? = nil) -> AnalyticsProvenance {
+        SeriesMapsExport.graphProvenance(
+            index: maps.index, mask: seriesModel.linkMask,
+            linkedDocuments: seriesModel.groups?.linkedDocuments ?? 0, links: maps.links,
+            scopeLabel: scopeLabel, scopedDocumentCount: model.scope?.documentCount, lens: lens.displayName,
+            scopeDescription: readerSetScopeSentence, figureTitle: figureTitle,
+            labelledDocumentCount: labelledDocumentCount)
+    }
+
+    /// Writes the chronology's table, a row a decade, with its methods statement.
+    private func exportChronologyCSV() {
+        guard let maps = seriesModel.maps, let chronology = seriesModel.chronology else { return }
+        exportBox.deliver(SeriesMapsExport.chronologyTable(chronology),
+                          chronologyProvenance(chronology, index: maps.index))
+    }
+
+    /// Renders the chronology as a figure: the strips and their labels as the view draws them, on the
+    /// map's dark ground, inset in the light figure canvas as the map's figure is.
+    private func exportChronologyFigure(_ format: AnalyticsFigureFormat) {
+        guard let maps = seriesModel.maps, let chronology = seriesModel.chronology,
+              let strips = seriesModel.strips else { return }
+        let width = AnalyticsFigureExporter.defaultWidth - 56
+        let height = SeriesChronologyRows.height(rows: chronology.rows.count) + 24
+        let ground = SeriesChronologyRaster.ground
+        let provenance = chronologyProvenance(
+            chronology, index: maps.index,
+            figureTitle: String(localized: "seriesMaps.chronology.export.title",
+                                defaultValue: "The series’ chronology"))
+        exportBox.deliverFigure(format, provenance: provenance, chartHeight: height) {
+            SeriesChronologyRows(strips: strips, chronology: chronology,
+                                 stripWidth: SeriesChronologyRows.stripWidth(forRowsWidth: width - 24))
+                .padding(12)
+                .frame(width: width, height: height, alignment: .topLeading)
+                .background(Color(red: Double(ground.x), green: Double(ground.y), blue: Double(ground.z)))
+        }
+    }
+
+    /// Writes the most-cited documents in scope, a hundred at most, with the graph's methods statement.
+    private func exportGraphCSV() {
+        guard let maps = seriesModel.maps, let index = BundledSemanticVectors.index else { return }
+        let rows = SeriesGraph.mostCited(citedBy: seriesModel.citedBy, scope: seriesModel.scopeFlags, limit: 100)
+        let table = SeriesMapsExport.mostCitedTable(
+            rows: rows, citedBy: seriesModel.citedBy,
+            document: { row in index.document(at: row).map { (volumeID: $0.volumeID, documentID: $0.documentID) } },
+            volumeTitle: { appState.manifestStore.entry(forVolumeId: $0)?.title })
+        exportBox.deliver(table, graphProvenance(maps))
+    }
+
+    /// Renders the graph as a figure: the offscreen Metal plate, its links and points through the
+    /// pipeline the screen uses, with the most-cited documents named over it at the plate's geometry,
+    /// as the map's figure is assembled (`exportMapFigure`).
+    private func exportGraphFigure(_ format: AnalyticsFigureFormat) {
+        guard let maps = seriesModel.maps, let renderer = seriesModel.graphRenderer else { return }
+        let plateSize = CGSize(width: AnalyticsFigureExporter.defaultWidth - 56, height: 900)
+        let scale = AnalyticsFigureExporter.scale
+        guard let plate = renderer.renderOffscreen(
+            pixelSize: CGSize(width: plateSize.width * scale, height: plateSize.height * scale),
+            supersample: 2) else {
+            exportBox.error = String(localized: "analytics.export.error.render",
+                                     defaultValue: "The figure could not be rendered.")
+            return
+        }
+        let labels = SeriesGraphLabels.labels(model: seriesModel, size: plateSize, volumeLabel: volumeLabel)
+        let provenance = graphProvenance(
+            maps, figureTitle: String(localized: "seriesMaps.graph.export.title",
+                                      defaultValue: "The series’ cross-references"),
+            labelledDocumentCount: labels.count)
+        exportBox.deliverFigure(format, provenance: provenance, chartHeight: plateSize.height) {
+            SeriesGraphFigureContent(plate: plate, plateScale: scale, size: plateSize, labels: labels)
+        }
+    }
+
     // MARK: - Accessibility (UI review F-30)
 
     /// The map's content as a list, for VoiceOver.
@@ -3276,6 +3494,7 @@ struct SemanticMapSpikeView: View {
                         Slider(value: $pointSize, in: 1...8, step: 0.5)
                             .onChange(of: pointSize) { _, size in
                                 model.renderer?.pointSize = Float(size)
+                                seriesModel.graphRenderer?.pointSize = Float(size)
                             }
                     }
                 }
@@ -3288,6 +3507,7 @@ struct SemanticMapSpikeView: View {
                     Slider(value: $pointSize, in: 1...8, step: 0.5)
                         .onChange(of: pointSize) { _, size in
                             model.renderer?.pointSize = Float(size)
+                            seriesModel.graphRenderer?.pointSize = Float(size)
                         }
                 }
             }

@@ -908,6 +908,46 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
 
+        // MARK: - SeriesMapsGenerator
+
+        /// The series maps' packer (#2119, row L76): turns the data `tools/series-maps/` writes on
+        /// the run that draws the website's images, each document's days, the series' links and the
+        /// cross-reference graph's layout in the semantic map's row order, into the four bundled
+        /// files the app's chronology and graph read, through `SemanticVectorsKit`'s declarations.
+        /// It refuses data in another row order than the bundled vector index, or made for another
+        /// map. Beside `SemanticVectorsGeneratorCore`, whose map pack it follows.
+        .target(
+            name: "SeriesMapsGeneratorCore",
+            dependencies: [
+                .target(name: "GeneratorKit"),
+                .target(name: "SemanticVectorsKit"),
+            ],
+            path: "SeriesMapsGeneratorCore",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+
+        /// Thin entry point — calls SeriesMapsRunner.run() and exits.
+        .executableTarget(
+            name: "SeriesMapsGenerator",
+            dependencies: [.target(name: "SeriesMapsGeneratorCore")],
+            path: "SeriesMapsGenerator",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+
+        /// Unit tests: the packer's round trip through the kit's readers and its refusals, and the
+        /// committed files held to the bundled map, the tool's figures and the kit's own counts.
+        .testTarget(
+            name: "SeriesMapsGeneratorTests",
+            dependencies: [
+                .target(name: "SeriesMapsGeneratorCore"),
+                .target(name: "SemanticVectorsKit"),
+                // The committed files' counts are recounted by the app's own rules over them.
+                .target(name: "FRUSCoreKit"),
+            ],
+            path: "SeriesMapsGeneratorTests",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+
         // MARK: - RetrievalEvalHarness
 
         /// The W-17 session 3 / V-5 §6 shared evaluation harness: runs the owner-written query set

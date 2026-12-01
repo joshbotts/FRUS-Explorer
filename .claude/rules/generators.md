@@ -59,7 +59,8 @@ measured failure).
 | `SemanticVectorsGenerator` | `semantic-vectors-*`, the shards and their manifest, `semantic-map*` | the chunk-vector store, `tools/semantic-map/build_layout.py`'s layout |
 | `CloudVectorsGenerator` | `cloud-vectors-core.json`, `cloud-vectors-volumes.json`, `keyness-baseline.json`, `keyness-baseline-printed.json` | the lexicon and stopword payloads |
 | `EarlyEraNERControl`, `tools/semantic-harvest/*.py` | the #234 detector stores and scores | the R-0 text layer |
-| `tools/series-maps/build_series_maps.py` | `Planning/series-maps/`: the series maps' six images and `figures.json`, for the website and slides | `CORPUS_COMMIT` (required); `semantic-map.bin` and `resolved-edge-index.json`, which it refuses unless they were made from the corpus it reads |
+| `tools/series-maps/build_series_maps.py` | `Planning/series-maps/`: the series maps' six images and `figures.json`, for the website and slides; and `WORK_DIR/data/`, each document's days, the links and the graph's layout in the semantic map's row order, which `SeriesMapsGenerator` packs | `CORPUS_COMMIT` (required); `semantic-map.bin` and `resolved-edge-index.json`, which it refuses unless they were made from the corpus it reads |
+| `SeriesMapsGenerator` | `series-dates.bin`, `series-links.bin`, `series-layout.bin` and `series-maps-index.json`, which the chronology and the graph beside the semantic map draw (#2119) | the tool's data (`SERIES_MAPS_DATA`), and the bundled vectors' index and map index, whose rows and identity it refuses data without |
 
 Rules that span entries:
 
@@ -77,7 +78,10 @@ Rules that span entries:
   `external-citation-index.json`'s vocabulary digest: regenerate it in the same commit.
 - **Files that come out of one run are committed together**: `CloudVectorsGenerator`'s four, and
   `SemanticVectorsGenerator`'s index, binary and shard manifest. Run the second with `EXPECT_DIGEST`
-  set to the shipped family's digest.
+  set to the shipped family's digest. The series maps tool's six images and `figures.json`, and the
+  four files `SeriesMapsGenerator` packs from that run's data, are one run's too: DrL lays the graph
+  out again on another machine, so a layout from another run is not the one the images show, and
+  `SeriesMapsCommittedTests` fails when `figures.json` and `series-maps-index.json` name two runs.
 - **A keyed NARA harvest spends a metered quota**: confirm the invocation first. A
   `CloudVectorsGenerator` run takes about 21 minutes on the M5 MacBook, and about 52 of processor
   time with `VERIFY_PRINTED_WALK=1` (measured 2026-10-12; a run was 50 to 60 on the Mac it was

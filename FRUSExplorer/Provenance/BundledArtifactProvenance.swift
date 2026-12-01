@@ -88,6 +88,8 @@ enum BundledArtifactProvenance {
         "DOCUMENT_SUBJECTS",
         "PEOPLE_DATA_DIR", "PERSONS_COMPLETE", "MERGE_AUDIT_CSV", "POCOM_DIR", "AUTHORITY_INDEX",
         "LEXICONS", "STOPWORDS", "STORE", "LAYOUT_DIR",
+        // The series maps tool's data, which SeriesMapsGenerator packs (#2119, row L76).
+        "SERIES_MAPS_DATA",
     ]
 
     /// The inputs that keep a derivation in Tier 1.
@@ -225,6 +227,18 @@ enum BundledArtifactProvenance {
         "semantic-map-index.json": .init(
             generator: "SemanticVectors",
             inputs: ["STORE", "MANIFEST", "LEXICONS", "STOPWORDS", "LAYOUT_DIR"], source: .appModel),
+        // #2119 (row L76): the series maps' index, which covers its three binaries as the map's index
+        // covers `semantic-map.bin`. The tool's data reaches the packer as a directory of its own,
+        // so the row names that input and says why its values are the volumes'.
+        "series-maps-index.json": .init(
+            generator: "SeriesMaps", inputs: ["SERIES_MAPS_DATA"], source: .frusText,
+            readsOnlyFRUSFields: """
+                tools/series-maps reads each document's days and every link from the volumes alone, \
+                and a page of another volume from resolved-edge-index.json, itself read from the \
+                volumes; the layout is drawn from those links and days. The semantic map's regions \
+                colour only the tool's images: its indexes give the files their row order and their \
+                pin, and put no value of their own into them.
+                """),
     ]
 
     /// **No bundled artifact carries a hand-curated archival identifier, and this is where that

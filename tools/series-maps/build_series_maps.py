@@ -15,7 +15,8 @@ Environment:
   CORPUS_COMMIT   the corpus clone's commit, stamped on every image (REQUIRED, no default)
   VOLUMES_DIR     the TEI volumes                      (default ~/Development/frus/volumes)
   OUT_DIR         where the images and figures.json go (default Planning/series-maps)
-  WORK_DIR        the central web's cached layout      (default .cache/series-maps)
+  WORK_DIR        the central web's cached layout, and the app's data in its data/ folder for
+                  SeriesMapsGenerator to pack          (default .cache/series-maps)
   GENERATED_DATE  the date stamped on the images        (default today, UTC)
   ONLY            chronology, cross-references or linked, comma-separated (default all three)
   JPEG=1          also write JPEGs
@@ -46,6 +47,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import maps_chronology  # noqa: E402
 import maps_corpus  # noqa: E402
 import maps_data  # noqa: E402
+import maps_export  # noqa: E402
 import maps_graph  # noqa: E402
 import maps_style  # noqa: E402
 
@@ -106,14 +108,22 @@ def main():
                                     regions=series["mapClusters"]),
                    resolvedEdgeIndexGenerated=series["bundledEdgeIndexGenerated"], funnel=funnel,
                    python=platform.python_version(), font=str(maps_style.font_file("Regular").name))
-    warnings, written = [], []
+    # A range the app's rule leaves ending before it starts is counted as its two days in order (maps_data).
+    warnings = [f"{vol} {did} is dated {mn} to {mx} by the app's rule, whose #1326 step took each end "
+                f"from a different <date>. Its two days are counted in order, a span; the app's index "
+                "stores the range as it is." for vol, did, mn, mx in series["reversedRanges"]]
+    written = []
+    full_positions = None
     for kind in only:
         print(f"drawing the {kind} map", flush=True)
         if kind == "chronology":
             fig, warn, files = maps_chronology.render(series, out_dir, ICON, stamp_line, len(volume_ids), jpeg)
         else:
-            fig, warn, files = maps_graph.render(series, out_dir, work_dir, ICON, stamp_line, len(volume_ids),
-                                                 linked_only=kind == "linked", jpeg=jpeg)
+            fig, warn, files, positions = maps_graph.render(
+                series, out_dir, work_dir, ICON, stamp_line, len(volume_ids),
+                linked_only=kind == "linked", jpeg=jpeg)
+            if kind == "cross-references":
+                full_positions = positions
         figures[kind] = fig
         warnings += warn
         written += files
@@ -123,6 +133,10 @@ def main():
         (out_dir / "figures.json").write_text(json.dumps(figures, indent=1, ensure_ascii=False) + "\n",
                                               encoding="utf-8")
         written.append(out_dir / "figures.json")
+        # The app's data, from the same run as the images (#2119): SeriesMapsGenerator packs it into
+        # the four bundled files, and the files of one run are committed together.
+        written += maps_export.write(series, full_positions, figures["cross-references"],
+                                     work_dir / "data", generated, commit, maps_graph.SEED)
     for path in written:
         print(f"  wrote {path}")
     for w in warnings:
