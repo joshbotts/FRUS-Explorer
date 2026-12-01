@@ -99,6 +99,9 @@ private final class NotificationlessMTKView: MTKView {
 ///         the same through `tickYears(for:)` as through `tickYears(min:max:)`
 ///   1.9 — 2026-11-30: row L77 of the plan of record from 2026-11-25 (#2120) — a scope of documents asked for
 ///         before the map loads (`documentScopeRequestedBeforeLoadIsApplied`)
+///   2.0 — 2026-12-01: row L80 of the plan of record from 2026-11-25 (decision 376) — a set's frame on the map
+///         and on the series graph: made when the set is chosen, owed while a search runs or the map loads, dropped
+///         by a move first, and left alone by a scope of volumes (`aSetIsFramedWhenItIsChosen` and the three after it)
 @Suite("Semantic map surface", .serialized)
 struct SemanticMapSurfaceTests {
 
@@ -1265,6 +1268,158 @@ struct SemanticMapSurfaceTests {
         #expect(renderer.uploadedFlags(at: first) == 1)
         model.setScope(volumeIDs: nil)
         #expect(model.scope == nil)
+    }
+
+    /// Three documents of one volume, as a reader's tag of them is keyed: the set the frame tests choose.
+    private func threeDocumentKeys(_ index: SemanticVectorIndex) throws -> [String] {
+        let volumeID = "frus1961-63v06"
+        let ids = try #require(index.documentIDs(forVolume: volumeID))
+        return ids.prefix(3).map { "\(volumeID)/\($0)" }
+    }
+
+    /// L80 (decision 376): choosing one of the reader's own sets frames its documents by the kit's rule
+    /// (`SemanticMapFraming`), renderer and mirror together; then a scope of volumes, and the whole corpus, leave the
+    /// camera where the set put it, so its neighbourhood shows in colour.
+    @MainActor
+    @Test("A set of documents is framed when it is chosen, and a scope of volumes leaves the camera",
+          .enabled(if: semanticMapHasMetal))
+    func aSetIsFramedWhenItIsChosen() async throws {
+        await BundledSemanticMap.prepare()
+        let map = try #require(BundledSemanticMap.vectors)
+        let index = try #require(BundledSemanticVectors.index)
+        let model = SemanticMapModel()
+        await model.prepare(lens: .cluster, eraForVolume: { _ in nil }, isDownloaded: { _ in false })
+        let renderer = try #require(model.renderer)
+        let whole = SemanticMapCamera(centre: SIMD2(0, 0), halfExtent: Float(map.gridExtent))
+        #expect(model.camera == whole, "the map opens on its whole grid")
+
+        model.setScope(documentKeys: try threeDocumentKeys(index))
+        model.requestScopeFrame()
+        let scope = try #require(model.scope)
+        let framed = try #require(SemanticMapFraming.camera(positions: model.positions, scopeFlags: scope.flags,
+                                                            wholeExtent: Float(map.gridExtent)))
+        try #require(framed != whole, "these three documents frame as the whole map: choose three closer together")
+        #expect(model.camera == framed)
+        #expect(renderer.camera == model.camera, "the renderer and its mirror moved together")
+        #expect(model.owesScopeFrame == false)
+
+        // A scope of volumes, and the whole corpus, never move the camera.
+        model.setScope(volumeIDs: ["frus1961-63v06"])
+        #expect(model.camera == framed)
+        model.setScope(volumeIDs: nil)
+        #expect(model.camera == framed)
+
+        // A set none of whose documents has a point leaves the camera where it is.
+        model.setScope(documentKeys: ["frus-no-such-volume/d1"])
+        model.requestScopeFrame()
+        #expect(model.camera == framed)
+    }
+
+    /// L80: a saved search scopes the map to nothing while it runs. The frame its choice owed waits for its results;
+    /// a zoom while it runs, or a reveal, takes the frame's place, and the results then leave the camera where it is.
+    @MainActor
+    @Test("A search's frame waits for its results, and a move or a reveal while it runs takes its place",
+          .enabled(if: semanticMapHasMetal))
+    func aSearchsFrameWaitsForItsResults() async throws {
+        await BundledSemanticMap.prepare()
+        let map = try #require(BundledSemanticMap.vectors)
+        let index = try #require(BundledSemanticVectors.index)
+        let model = SemanticMapModel()
+        await model.prepare(lens: .cluster, eraForVolume: { _ in nil }, isDownloaded: { _ in false })
+        let whole = SemanticMapCamera(centre: SIMD2(0, 0), halfExtent: Float(map.gridExtent))
+        let keys = try threeDocumentKeys(index)
+
+        // The search's placeholder, then its results.
+        model.setScope(documentKeys: [])
+        model.requestScopeFrame()
+        #expect(model.camera == whole, "nothing is framed while the search runs")
+        #expect(model.owesScopeFrame)
+        model.setScope(documentKeys: keys)
+        #expect(model.camera != whole, "the results were not framed")
+        #expect(model.owesScopeFrame == false)
+
+        // A zoom while it runs.
+        model.frameAll()
+        model.setScope(documentKeys: [])
+        model.requestScopeFrame()
+        model.zoom(by: 2)
+        let zoomed = model.camera
+        #expect(model.owesScopeFrame == false, "the reader's zoom takes the frame's place")
+        model.setScope(documentKeys: keys)
+        #expect(model.camera == zoomed, "the results moved a camera the reader had moved")
+
+        // A reveal while it runs: the finer ask.
+        model.frameAll()
+        model.setScope(documentKeys: [])
+        model.requestScopeFrame()
+        #expect(model.reveal(documentKey: "frus1969-76v12/d5", isReadable: { _ in false }) == .revealed)
+        let revealed = model.camera
+        model.setScope(documentKeys: keys)
+        #expect(model.camera == revealed, "the results took the camera from the reveal")
+    }
+
+    /// L80: a set chosen while the map loads is framed when it arrives, after the whole map `prepare()` frames.
+    @MainActor
+    @Test("A set chosen before the map loads is framed when the map arrives", .enabled(if: semanticMapHasMetal))
+    func aSetChosenBeforeTheMapLoadsIsFramedWhenItArrives() async throws {
+        await BundledSemanticMap.prepare()
+        let map = try #require(BundledSemanticMap.vectors)
+        let index = try #require(BundledSemanticVectors.index)
+        let model = SemanticMapModel()
+        model.setScope(documentKeys: try threeDocumentKeys(index))
+        model.requestScopeFrame()
+        #expect(model.owesScopeFrame, "nothing can be framed before the artifact is read")
+
+        await model.prepare(lens: .cluster, eraForVolume: { _ in nil }, isDownloaded: { _ in false })
+        let scope = try #require(model.scope)
+        let framed = try #require(SemanticMapFraming.camera(positions: model.positions, scopeFlags: scope.flags,
+                                                            wholeExtent: Float(map.gridExtent)))
+        #expect(model.camera == framed)
+        #expect(model.owesScopeFrame == false)
+    }
+
+    /// L80: the series' cross-reference graph frames the set in its own layout, whose rows are the map's, when it is
+    /// given the set's scope: here a set chosen before the graph was ever shown. It waits through a scope with no
+    /// document of the set (a search's placeholder), and a zoom of the graph first takes the frame's place.
+    @MainActor
+    @Test("The series graph frames a set in its own layout when it is given the set's scope",
+          .enabled(if: semanticMapHasMetal))
+    func theSeriesGraphFramesASetWhenItIsGivenItsScope() async throws {
+        await BundledSemanticMap.prepare()
+        let map = try #require(BundledSemanticMap.vectors)
+        let index = try #require(BundledSemanticVectors.index)
+        let set = SemanticMapColouring.scopeMask(documentKeys: try threeDocumentKeys(index), map: map, index: index)
+        let nothing = [UInt8](repeating: 1, count: map.documentCount)
+
+        let graph = SeriesViewsModel()
+        graph.requestScopeFrame()
+        await graph.prepare()
+        let maps = try #require(graph.maps, "the bundled series maps did not load")
+        let whole = SemanticMapCamera(centre: SIMD2(0, 0), halfExtent: Float(maps.layout.gridExtent))
+        #expect(graph.graphCamera == whole, "the graph opens on its whole grid")
+
+        graph.update(colours: [], lens: .cluster, scope: nothing)
+        #expect(graph.graphCamera == whole, "nothing of the set to frame yet")
+        #expect(graph.owesScopeFrame)
+        graph.update(colours: [], lens: .cluster, scope: set.flags)
+        let framed = try #require(SemanticMapFraming.camera(positions: graph.graphPositions, scopeFlags: set.flags,
+                                                            wholeExtent: Float(maps.layout.gridExtent)))
+        #expect(graph.graphCamera == framed)
+        #expect(graph.graphRenderer?.camera == graph.graphCamera, "the renderer and its mirror moved together")
+        #expect(graph.owesScopeFrame == false)
+
+        // A zoom of the graph before the scope reaches it.
+        graph.frameAll()
+        graph.requestScopeFrame()
+        graph.zoom(by: 2)
+        let zoomed = graph.graphCamera
+        graph.update(colours: [], lens: .cluster, scope: set.flags)
+        #expect(graph.graphCamera == zoomed, "the scope moved a graph the reader had moved")
+        // And a scope of volumes drops a frame still owed.
+        graph.requestScopeFrame()
+        graph.dropScopeFrame()
+        graph.update(colours: [], lens: .cluster, scope: set.flags)
+        #expect(graph.graphCamera == zoomed)
     }
 
     /// The pole twin of the scope deferral above (W-2). Before it, `setPole` during the load

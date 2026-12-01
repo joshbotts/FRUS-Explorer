@@ -34,10 +34,16 @@ import simd
 /// nearest the tap (``selectGraphDocument(at:size:)``), whose first hop its card lists. The rules
 /// are the kit's (`SeriesSelection`); the cards and their doors out of the map are the window's.
 ///
+/// **A set of the reader's own frames the graph too** (row L80, decision 376): its documents are brought into view
+/// in the graph's own layout, by the map's rule (`SemanticMapFraming`), the first time the graph is given the set's
+/// scope (``requestScopeFrame()``), unless the reader has moved the graph since the set was chosen.
+///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-01 (row L79): the selected day and its documents, and the selected document on the
 ///          graph and its first hop
+///   1.2 — 2026-12-01 (row L80): a set's frame on the graph, owed from the set's choice until the graph is given
+///          its documents, and the map's camera transit for it
 @MainActor
 @Observable
 final class SeriesViewsModel {
@@ -176,6 +182,8 @@ final class SeriesViewsModel {
         applyToGraph()
         recountChronology()
         recountDay()
+        // L80: a set's documents, given to the graph, are framed if the set's choice owed them a frame.
+        payOwedScopeFrame()
     }
 
     // MARK: - Selection (row L79)
@@ -325,6 +333,7 @@ final class SeriesViewsModel {
     /// Pans the graph by a gesture's translation in points.
     func pan(by translation: CGSize) {
         guard let graphRenderer else { return }
+        cancelCameraMove()
         graphRenderer.pan(by: translation)
         graphCamera = graphRenderer.camera
     }
@@ -332,6 +341,7 @@ final class SeriesViewsModel {
     /// Zooms the graph about its centre; >1 magnifies.
     func zoom(by factor: Float) {
         guard let graphRenderer else { return }
+        cancelCameraMove()
         graphRenderer.zoom(by: factor)
         graphCamera = graphRenderer.camera
     }
@@ -339,8 +349,82 @@ final class SeriesViewsModel {
     /// Frames the whole graph.
     func frameAll() {
         guard let graphRenderer, let maps else { return }
+        cancelCameraMove()
         graphRenderer.frameAll(extent: Float(maps.layout.gridExtent))
         graphCamera = graphRenderer.camera
+    }
+
+    // MARK: - A set's frame (row L80, decision 376)
+
+    /// Whether the scope's documents are owed a frame on the graph: the map's rule
+    /// (`SemanticMapModel.owesScopeFrame`), for the graph's own camera and layout.
+    ///
+    /// **Paid when the graph is given the set's scope** (``update(colours:lens:scope:)``), never at the request:
+    /// the window asks for the frame as it applies the set to the map, and the map's scope reaches the graph after
+    /// that, by the map's scope generation, so the flags the graph holds at the request are the scope before the set.
+    /// A graph not yet loaded is given the scope when it is first shown, and frames the set then. A pan, a zoom or
+    /// *Fit the Map* of the graph first, or a scope of volumes (``dropScopeFrame()``), takes the frame's place.
+    private(set) var owesScopeFrame = false
+
+    /// How long a frame takes to travel, or `nil` to land at once: the map's motion contract
+    /// (`SemanticMapSpikeView.cameraTransit`, `nil` under Reduce Motion), which the window sets.
+    var cameraTransitDuration: Duration?
+
+    /// The frame's transit in flight, so a reader's gesture stops it rather than fighting it.
+    private var transitTask: Task<Void, Never>?
+
+    /// One frame of a transit, as the map's: 60 Hz.
+    private static let transitFrame: Duration = .milliseconds(16)
+
+    /// Asks for the scope's documents to be framed on the graph when it is next given the scope (row L80).
+    func requestScopeFrame() {
+        owesScopeFrame = true
+    }
+
+    /// Drops a frame still owed, when the reader leaves the set for a scope of volumes or the whole corpus.
+    func dropScopeFrame() {
+        owesScopeFrame = false
+    }
+
+    /// Frames the scope's documents in the graph's layout, when a frame is owed and they have a place in it; a scope
+    /// with none leaves the camera, and the frame owed.
+    private func payOwedScopeFrame() {
+        guard owesScopeFrame, let maps, graphRenderer != nil, let scopeFlags,
+              let framed = SemanticMapFraming.camera(positions: graphPositions, scopeFlags: scopeFlags,
+                                                     wholeExtent: Float(maps.layout.gridExtent)) else { return }
+        owesScopeFrame = false
+        moveCamera(to: framed)
+    }
+
+    /// Moves the graph's camera to `target`, over ``cameraTransitDuration`` or at once: the map's transit
+    /// (`SemanticMapCameraTransit`), its zoom in log space, driving the renderer and its mirror at every step.
+    private func moveCamera(to target: SemanticMapCamera) {
+        transitTask?.cancel()
+        transitTask = nil
+        let transit = SemanticMapCameraTransit(from: graphCamera, to: target)
+        guard let duration = cameraTransitDuration, transit.isWorthAnimating else { return applyCamera(target) }
+        let steps = max(1, Int(duration / Self.transitFrame))
+        transitTask = Task { @MainActor [weak self] in
+            for step in 1...steps {
+                try? await Task.sleep(for: Self.transitFrame)
+                guard !Task.isCancelled, let self else { return }
+                self.applyCamera(transit.camera(at: Double(step) / Double(steps)))
+            }
+        }
+    }
+
+    /// Writes the camera to the renderer, then mirrors it for the labels and the ring.
+    private func applyCamera(_ target: SemanticMapCamera) {
+        guard let graphRenderer else { return }
+        graphRenderer.focus(on: target.centre, halfExtent: target.halfExtent)
+        graphCamera = graphRenderer.camera
+    }
+
+    /// Stops a frame's transit and drops a frame still owed: the reader's own move comes first.
+    private func cancelCameraMove() {
+        transitTask?.cancel()
+        transitTask = nil
+        owesScopeFrame = false
     }
 
     /// The reader's words for why the series maps cannot be drawn.

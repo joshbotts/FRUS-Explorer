@@ -1,0 +1,145 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import Foundation
+
+// MARK: - SemanticMapFraming
+
+/// The camera that brings every document of a scope into view: what the map does when the reader chooses one of
+/// their own sets (row L80 of the plan of record from 2026-11-25, the owner's decision 376).
+///
+/// A scope greys what it leaves out and keeps its own documents in the lens's colours, which shows a subseries'
+/// thousands at the whole map's zoom and a tag's three hardly at all: L77 measured a tag of three documents as 3
+/// coloured pixels on an iPad's whole map (§5, *Found by L77*). So the map frames a set's documents when it is
+/// chosen, as a reveal frames a document and Browse's *See on the semantic map* a region.
+///
+/// **A rule over positions and a mask, and nothing else**, so that every layout the app draws frames by it: the map's
+/// plane, a slice (`SemanticMapSlice`), which lays the same rows out again, and the series' cross-reference graph,
+/// whose layout is its own but whose rows are the map's, so the map's mask applies to it as it stands.
+///
+/// ## The frame
+///
+/// - **Every document of the scope stays in view.** The camera centres on the box that holds them all (the box's
+///   centre, not their mean, which a far document would leave off the screen), at the half-extent that fits the box
+///   with ``margin`` to spare.
+/// - **It fits the square every view contains.** A camera's `halfExtent` is half the shorter side of whatever view
+///   draws it (`SemanticMapCamera.scale(aspect:)`), so a frame that fits the box's longer half-size within it holds
+///   the set in a window of any shape: turned, resized, or exported as a figure, whose plate is not the window's
+///   shape. Fitting the window's own shape would zoom a little closer on a wide window, and then cut a tall set's
+///   ends off when an iPad turns or a figure is exported, so it is not done.
+/// - **No closer than a reveal** (``closestHalfExtent``): one document, or a few at one place, are framed as the
+///   reader's rail's *On the Map* frames a document, close enough to read the neighbourhood.
+/// - **No wider than the whole map.** A frame that would reach the layout's own half-extent is the whole map, centred
+///   on the grid's origin, which is how `frameAll` frames every layout the app draws (⌘0, *Fit the Map*): a set spread
+///   across the series is shown as the series.
+/// - **Nothing in scope, nothing to frame**: a scope none of whose documents has a place in the layout gives `nil`,
+///   and the camera stays where it is. The line under the map says why (`scopeSummary(reading:mask:indexedVolumeIDs:locale:)`).
+///
+/// The pinch has no limits of its own; ``closestHalfExtent`` and the whole map are the two frames the app already
+/// brings the camera to by itself, and a frame stays between them.
+///
+/// Version history:
+///   1.0 — 2026-12-01: row L80 of the plan of record from 2026-11-25 (decision 376): initial implementation
+public enum SemanticMapFraming {
+
+    /// The room left around a set, as a share of its box: the frame's half-extent is the box's longer half-size times
+    /// `1 + margin`, so the box spans four fifths of the view's shorter side, a tenth of it left on either side.
+    public static let margin: Float = 0.25
+
+    /// The closest a frame brings the camera, in grid units: a document reveal's
+    /// (`SemanticMapReveal.documentHalfExtent`), "close enough to read the neighbourhood, not so close the surrounding
+    /// language is off screen". A set of one document is framed exactly as a reveal frames it.
+    public static let closestHalfExtent: Float = SemanticMapReveal.documentHalfExtent
+
+    /// Where a scope's documents lie in a layout: the box that holds every one of them, in grid units.
+    public struct Bounds: Equatable, Sendable {
+        /// The box's lower corner: the least x and the least y of any document in it.
+        public let minimum: SIMD2<Float>
+        /// The box's upper corner: the greatest x and the greatest y.
+        public let maximum: SIMD2<Float>
+        /// How many documents it holds.
+        public let documentCount: Int
+
+        /// Creates a box.
+        /// - Parameters:
+        ///   - minimum: The lower corner.
+        ///   - maximum: The upper corner.
+        ///   - documentCount: How many documents it holds.
+        public init(minimum: SIMD2<Float>, maximum: SIMD2<Float>, documentCount: Int) {
+            self.minimum = minimum
+            self.maximum = maximum
+            self.documentCount = documentCount
+        }
+
+        /// The box's centre, where a frame looks.
+        public var centre: SIMD2<Float> { (minimum + maximum) / 2 }
+
+        /// Half the box's width and half its height.
+        public var halfSize: SIMD2<Float> { (maximum - minimum) / 2 }
+    }
+
+    /// The box that holds a scope's documents in a layout.
+    ///
+    /// - Parameters:
+    ///   - positions: Each row's place in the layout drawn, one per row: the map's plane or a slice
+    ///     (`SemanticMapModel.positions`), or the series graph's layout.
+    ///   - scopeFlags: The scope's mask, one byte per row, `0` in scope (`SemanticMapColouring.ScopeMask.flags`).
+    /// - Returns: The box, or `nil` when no row is in scope, or when the mask is not one byte per row of this layout,
+    ///   since a mask made for other rows names other documents.
+    public static func bounds(positions: [SIMD2<Int16>], scopeFlags: [UInt8]) -> Bounds? {
+        guard !positions.isEmpty, positions.count == scopeFlags.count else { return nil }
+        var minX = Int16.max, minY = Int16.max, maxX = Int16.min, maxY = Int16.min
+        var count = 0
+        for row in positions.indices where scopeFlags[row] == 0 {
+            let place = positions[row]
+            minX = min(minX, place.x)
+            minY = min(minY, place.y)
+            maxX = max(maxX, place.x)
+            maxY = max(maxY, place.y)
+            count += 1
+        }
+        guard count > 0 else { return nil }
+        return Bounds(minimum: SIMD2(Float(minX), Float(minY)), maximum: SIMD2(Float(maxX), Float(maxY)),
+                      documentCount: count)
+    }
+
+    /// The camera that frames a box: centred on it, fitting its longer half-size with ``margin`` to spare, no closer
+    /// than ``closestHalfExtent``, and the whole map once it would reach the layout's own half-extent.
+    ///
+    /// - Parameters:
+    ///   - bounds: The box.
+    ///   - wholeExtent: The layout's half-extent, the one `frameAll` frames it at: the map's grid, a slice's plane or
+    ///     the series graph's grid.
+    /// - Returns: The camera.
+    public static func camera(framing bounds: Bounds, wholeExtent: Float) -> SemanticMapCamera {
+        let whole = wholeExtent.isFinite && wholeExtent > 0 ? wholeExtent : closestHalfExtent
+        let fitted = max(bounds.halfSize.x, bounds.halfSize.y) * (1 + margin)
+        guard fitted < whole, closestHalfExtent < whole else {
+            return SemanticMapCamera(centre: SIMD2<Float>(0, 0), halfExtent: whole)
+        }
+        return SemanticMapCamera(centre: bounds.centre, halfExtent: max(fitted, closestHalfExtent))
+    }
+
+    /// The camera that frames a scope's documents in a layout, or `nil` when none of them has a place in it.
+    ///
+    /// - Parameters:
+    ///   - positions: Each row's place in the layout drawn.
+    ///   - scopeFlags: The scope's mask, one byte per row, `0` in scope.
+    ///   - wholeExtent: The layout's half-extent.
+    /// - Returns: The camera, or `nil`, and then the camera stays where it is.
+    public static func camera(positions: [SIMD2<Int16>], scopeFlags: [UInt8],
+                              wholeExtent: Float) -> SemanticMapCamera? {
+        bounds(positions: positions, scopeFlags: scopeFlags).map { camera(framing: $0, wholeExtent: wholeExtent) }
+    }
+}

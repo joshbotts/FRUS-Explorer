@@ -80,6 +80,9 @@ import simd
 ///          answers of 2026-11-27, a selection's ring follows every re-layout (`placeSelectionInLayout`)
 ///          and a region focus that arrives on a slice returns the map to its plane first
 ///          (`focusRegion(id:digest:reapplyLens:)`)
+///   1.3 — 2026-12-01: row L80 (decision 376) — a set of the reader's own documents is framed when it is chosen
+///          (`requestScopeFrame()`, the kit's `SemanticMapFraming`): owed until its documents are on the loaded map, a
+///          saved search's when it returns, and dropped when the camera moves first or a scope of volumes is chosen
 @MainActor
 @Observable
 final class SemanticMapModel {
@@ -291,6 +294,8 @@ final class SemanticMapModel {
         // the load — or on a build where the map is dead — was thrown away while the chip went on
         // showing its name. That is the sixth control on this surface to render and do nothing.
         requestedScope = request
+        // L80: a scope of volumes never moves the camera, and takes the place of a set's frame still owed.
+        if case .volumes = request { owesScopeFrame = false }
         guard let map = BundledSemanticMap.vectors, let index else { return }
         scope = Self.mask(for: request, map: map, index: index)
         scopeGeneration += 1
@@ -301,6 +306,8 @@ final class SemanticMapModel {
         selection = nil
         lassoResult = nil
         renderer?.setScopeFlags(scope?.flags ?? [])
+        // L80: a set's documents, arriving, are given the frame its choice owed them: a saved search's when it returns.
+        payOwedScopeFrame()
     }
 
     /// The mask a scope request comes to over the loaded map: the kit's, by volumes or by documents.
@@ -381,6 +388,8 @@ final class SemanticMapModel {
         isLoaded = true
         apply(lens: lens, eraForVolume: eraForVolume, isDownloaded: isDownloaded,
               provenanceForVolume: provenanceForVolume)
+        // L80: a set chosen while the map loaded is framed now, from the whole map just framed above.
+        payOwedScopeFrame()
     }
 
     /// Selects the document nearest a tap, or clears the selection when the tap found nothing.
@@ -526,6 +535,8 @@ final class SemanticMapModel {
         // the other, exactly as `select(at:)` does.
         selectedRegion = nil
         selection = revealed.selection
+        // L80: a reveal is the finer ask, and takes the place of a set's frame still owed.
+        owesScopeFrame = false
         moveCamera(to: revealed.camera)
         return .revealed
     }
@@ -593,6 +604,8 @@ final class SemanticMapModel {
         // `select(at:)` swaps the two — and a FAILED one must not clear anything.
         selection = nil
         selectedRegion = focused.region
+        // L80: as a reveal does, a region's focus takes the place of a set's frame still owed.
+        owesScopeFrame = false
         moveCamera(to: focused.camera)
         return .revealed
     }
@@ -780,6 +793,8 @@ final class SemanticMapModel {
                   reapplyLens: (() -> Void)? = nil) {
         slice = axis
         defer { reapplyLens?() }
+        // L80: a re-layout frames its own plane, and takes the place of a set's frame still owed.
+        owesScopeFrame = false
         guard let renderer, let map = BundledSemanticMap.vectors else { return }
         guard let axis else {
             sliceScale = nil
@@ -928,7 +943,9 @@ final class SemanticMapModel {
     /// before `applyScope`; **that premise is false of the shipped code** — `setScope` rebuilds the
     /// scope mask and drops the selection, and never touches the camera. The real race is with the
     /// writes that DO move it: `frameAll`, a pan and a zoom. A tween still running through a
-    /// reader's own gesture would drag the map out from under their finger.
+    /// reader's own gesture would drag the map out from under their finger. (L80: a set's frame,
+    /// owed by its choice and paid when its documents arrive, is a move of its own through
+    /// ``moveCamera(to:)``, and these three take its place when they come first.)
     private func cancelTransit() {
         transitTask?.cancel()
         transitTask = nil
@@ -939,6 +956,7 @@ final class SemanticMapModel {
     func pan(by translation: CGSize) {
         guard let renderer else { return }
         cancelTransit()
+        owesScopeFrame = false
         renderer.pan(by: translation)
         camera = renderer.camera
     }
@@ -948,6 +966,7 @@ final class SemanticMapModel {
     func zoom(by factor: Float) {
         guard let renderer else { return }
         cancelTransit()
+        owesScopeFrame = false
         renderer.zoom(by: factor)
         camera = renderer.camera
     }
@@ -959,11 +978,53 @@ final class SemanticMapModel {
     func frameAll() {
         guard let renderer else { return }
         cancelTransit()
-        let extent = slice == nil
+        owesScopeFrame = false
+        renderer.frameAll(extent: layoutExtent)
+        camera = renderer.camera
+    }
+
+    /// The half-extent of the layout drawn, at which ``frameAll()`` frames it: the map's own grid, or
+    /// a slice's synthetic plane.
+    private var layoutExtent: Float {
+        slice == nil
             ? Float(BundledSemanticMap.vectors?.gridExtent ?? SemanticAxis.sliceExtent)
             : Float(SemanticAxis.sliceExtent)
-        renderer.frameAll(extent: extent)
-        camera = renderer.camera
+    }
+
+    // MARK: - A set's frame (row L80, decision 376)
+
+    /// Whether the scope's documents are owed a frame: set when the reader chooses one of their own sets
+    /// (``requestScopeFrame()``), and paid when its documents are on the loaded map.
+    ///
+    /// **Owed rather than made at once, because the documents can come after the choice.** A saved
+    /// search scopes the map to nothing while it runs, and a set chosen while the map loads waits for
+    /// ``prepare(lens:eraForVolume:isDownloaded:provenanceForVolume:)``: a frame made at the choice
+    /// would frame nothing, and a frame made whenever the documents came would take the camera from a
+    /// reader who had moved it while they waited. So the frame waits for the documents, and anything
+    /// that moves the camera first takes its place: a pan, a zoom, *Fit the Map*, a reveal, a
+    /// region's focus or a slice's layout; so does a scope of volumes, which never moves it. A set none
+    /// of whose documents has a place on the map leaves the camera where it is, and its frame owed
+    /// until one of those comes.
+    private(set) var owesScopeFrame = false
+
+    /// Frames the scope's documents (row L80): now, if they are on the map, or as soon as they are.
+    ///
+    /// The frame is the kit's (`SemanticMapFraming`): every document of the set in view, in a window of
+    /// any shape, no closer than a reveal and no wider than the whole map. Called after the set's scope
+    /// is applied (``setScope(documentKeys:)``), so that what it frames is the set's.
+    func requestScopeFrame() {
+        owesScopeFrame = true
+        payOwedScopeFrame()
+    }
+
+    /// Moves the camera to frame the scope's documents in the layout drawn, the plane or a slice, when
+    /// a frame is owed and they have a place there.
+    private func payOwedScopeFrame() {
+        guard owesScopeFrame, isLoaded, let flags = scope?.flags,
+              let framed = SemanticMapFraming.camera(positions: positions, scopeFlags: flags,
+                                                     wholeExtent: layoutExtent) else { return }
+        owesScopeFrame = false
+        moveCamera(to: framed)
     }
 
     /// Recolours the map for a lens.
@@ -1099,6 +1160,10 @@ final class SemanticMapModel {
 ///         views' cards' doors (`seriesCardActions`): a document opened as the card opens one,
 ///         Analytics' Chronology around a day, a document's cross-reference graph; `onHandOff`
 ///         carries a door's hand-off out of an iPad sheet or window
+///   1.6 — 2026-12-01: row L80 (decision 376) — choosing one of the reader's own sets frames its
+///         documents on the map and on the series' cross-reference graph (`requestSetFrame()`); a
+///         continuation frames its set after its axis and before its reveal; and, in DEBUG, the
+///         camera's place under the frame counter, which the UI test reads
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -1106,8 +1171,10 @@ struct SemanticMapSpikeView: View {
     /// Under Reduce Motion both become `nil`, which is not a special path but the behaviour that
     /// shipped for this surface's whole life: the camera lands, the lens swaps. Nothing is removed
     /// from what the reader can see or do; only the journey between two identical states goes.
+    /// L80: the series graph's camera takes the same transit, for a set's frame.
     private func applyMotionContract() {
         model.cameraTransitDuration = reduceMotion ? nil : Self.cameraTransit
+        seriesModel.cameraTransitDuration = reduceMotion ? nil : Self.cameraTransit
         model.lensDipDuration = reduceMotion
             ? nil
             : .milliseconds(Int(FRUSTheme.semanticLensDipDuration * 1000))
@@ -1792,10 +1859,11 @@ struct SemanticMapSpikeView: View {
         }
         // L77: a set is read from this device's own records, named as they name it now; a record that has gone keeps
         // the name it was sent under, and reads as no documents. A kind this build does not have opens the map as
-        // a request without a set would.
+        // a request without a set would. L80: its frame is asked for below, after the axis.
+        let framesASet = continued.scopeRecord?.kind != nil
         if let record = continued.scopeRecord, let kind = record.kind {
             applyRecord(record, label: scopeReader.name(of: kind, id: record.id)
-                        ?? continued.scopeLabel ?? SemanticMapScopeReader.kindName(kind))
+                        ?? continued.scopeLabel ?? SemanticMapScopeReader.kindName(kind), frames: false)
         } else {
             applyScope(continued.volumeIDs, label: continued.scopeLabel)
         }
@@ -1810,8 +1878,12 @@ struct SemanticMapSpikeView: View {
             model.setPole(volumeID: positive, isPositive: true,
                           yearForVolume: yearForVolume, reapplyLens: applyLens)
         }
-        // The reveal comes last, and after the scope on purpose: `applyScope` moves the camera to
-        // frame the scope, so revealing first would centre the document and then be overruled.
+        // L80: a set's frame after the axis, whose slice frames its own plane and would take the frame's place,
+        // so the set is framed where the slice draws it.
+        if framesASet { requestSetFrame() }
+        // The reveal comes last, and after the scope on purpose: a set's frame (L80) moves the camera,
+        // so revealing first would centre the document and then be overruled. A scope of volumes
+        // never moves it.
         var outcome: SemanticMapModel.RevealOutcome?
         if let key = continued.focusDocumentKey {
             outcome = model.reveal(documentKey: key, isReadable: isReadable)
@@ -2020,11 +2092,27 @@ struct SemanticMapSpikeView: View {
             // from one that drew thirty frames and stopped — which is exactly the ambiguity the
             // blank macOS map hid behind.
             Text(verbatim: "\(model.stats.presentedFrames) frames presented")
+            // L80: where the camera looks, which a UI test cannot read from the Metal surface: a set's
+            // frame is checked by it (`SemanticMapReaderSetScopeTests`).
+            Text(verbatim: Self.cameraReadout(model.camera))
+                .accessibilityIdentifier(Self.cameraReadoutIdentifier)
         }
         .font(.caption2.monospacedDigit())
         .padding(8)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 6))
         .padding(8)
+    }
+
+    /// The camera readout's identifier, which the UI tests find it by (L80).
+    static let cameraReadoutIdentifier = "semanticMap.debug.camera"
+
+    /// A camera's place, in grid units, as the DEBUG readouts give it (L80): its centre and half-extent, rounded,
+    /// as *camera -21952, -1478 · 2802*.
+    /// - Parameter camera: The camera.
+    /// - Returns: The line.
+    static func cameraReadout(_ camera: SemanticMapCamera) -> String {
+        "camera \(Int(camera.centre.x.rounded())), \(Int(camera.centre.y.rounded()))"
+            + " · \(Int(camera.halfExtent.rounded()))"
     }
 
     /// Renders a frame time to two places.
@@ -3120,10 +3208,15 @@ struct SemanticMapSpikeView: View {
     /// The scope bar reads the set's name as its scope's (`scopeBar(_:)`), and any choice there, or in *Administration*,
     /// leaves the set (`applyScope(_:label:)`).
     ///
+    /// **L80: the set is framed** (decision 376): its documents are brought into view on the map, and on the series'
+    /// cross-reference graph in its own layout (``requestSetFrame()``), at once for a set read from its record and
+    /// when a search's results arrive, unless the reader has moved that view first.
+    ///
     /// - Parameters:
     ///   - record: The set, by its record's kind and id.
     ///   - label: Its name.
-    private func applyRecord(_ record: SemanticMapScopeRecord, label: String) {
+    ///   - frames: Whether to frame it here: a continuation asks for the frame itself, after its axis.
+    private func applyRecord(_ record: SemanticMapScopeRecord, label: String, frames: Bool = true) {
         // A kind this build does not have, from a newer build's request, cannot be read: the map keeps its scope.
         guard let kind = record.kind else { return }
         scopeRecord = record
@@ -3134,12 +3227,26 @@ struct SemanticMapSpikeView: View {
             pendingSetSearch = nil
             scopeReading = reading
             model.setScope(documentKeys: reading.documentKeys)
+            if frames { requestSetFrame() }
             return
         }
         scopeReading = nil
         model.setScope(documentKeys: [])
+        // L80: owed while the search runs, and given when its results are applied (`runPendingSetSearch()`).
+        if frames { requestSetFrame() }
         // `.task(id:)` runs it, and stops the one before.
         pendingSetSearch = PendingSetSearch(record: record, kind: kind, nonce: UUID())
+    }
+
+    /// Frames the reader's set on each view with a camera (row L80, decision 376): the map's, and the series'
+    /// cross-reference graph's in its own layout, whose rows are the map's. The chronology has no camera.
+    ///
+    /// Each view keeps the frame owed until the set's documents are on it: the map at once, or when a saved search
+    /// returns; the graph when it is next given the map's scope, which is the first time it is shown if it has not
+    /// been. A move of that view first, or a scope of volumes, takes the frame's place (`SemanticMapModel.owesScopeFrame`).
+    private func requestSetFrame() {
+        model.requestScopeFrame()
+        seriesModel.requestScopeFrame()
     }
 
     /// A set read by a search, waiting for it: the record, its kind, and a nonce, so that choosing the same set again
@@ -3493,13 +3600,15 @@ struct SemanticMapSpikeView: View {
         // them redundant. The label still updates either way.
         //
         // L77: leaving one of the reader's own sets is always a change, whatever the volumes were, and it stops a
-        // search still reading the set.
+        // search still reading the set. L80: it leaves the camera where the set put it, so the set's neighbourhood
+        // shows in colour, and drops a frame the graph still owed the set; the map's model drops its own.
         let leavesASet = scopeRecord != nil
         let changed = leavesASet || ids.map(Set.init) != scopeVolumeIds.map(Set.init)
         if leavesASet {
             scopeRecord = nil
             scopeReading = nil
             pendingSetSearch = nil
+            seriesModel.dropScopeFrame()
         }
         scopeVolumeIds = ids
         scopeLabel = label
