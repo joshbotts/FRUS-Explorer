@@ -2636,6 +2636,10 @@ struct FRUSExplorerApp: App {
         // L65: a working corpus over the fixture's documents and one no device holds, for WorkingCorpusCloudUITests.
         // Beside the scope seeder for the reason given above. Inert without FRUS_UI_TEST_SEED_CORPUS.
         UITestCorpusSeeder.seedIfRequested(context: modelContainer.mainContext)
+        // L77: a tag over two of the fixture's documents, one of a volume no simulator holds and one the map does not
+        // place, for SemanticMapReaderSetScopeTests. Beside the scope seeder for the reason given above. Inert without
+        // FRUS_UI_TEST_SEED_TAG.
+        UITestTagSeeder.seedIfRequested(context: modelContainer.mainContext)
         // W-9 step 1's evaluation seam — inert unless FRUS_CSQUERY_EVAL names a query
         // file. Detached; queries the app's own Spotlight donations via CSUserQuery.
         CSUserQueryEvalRunner.runIfRequested()
@@ -3581,6 +3585,9 @@ struct FRUSExplorerApp: App {
             // Poles are part of the map's identity (W-2): without them here, a sliced and an
             // unsliced continuation of the same scope would dedupe to one.
             + "|\(request.axisNegativeVolumeID ?? "-")>\(request.axisPositiveVolumeID ?? "-")"
+            // So is one of the reader's own sets (L77): two tags' maps carry no volumes, and without the record here
+            // they would dedupe to one.
+            + "|\(request.scopeRecord.map { "\($0.kindRawValue):\($0.id.uuidString)" } ?? "-")"
         guard appState.claimContinuation(key) else { return }
         appState.openSemanticMap(request, from: sceneID)
     }
