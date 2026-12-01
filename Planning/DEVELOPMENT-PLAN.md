@@ -6794,3 +6794,45 @@ On the owner's word ("This orchestration session worked well. Can you generalize
 - `planOfRecordMatchesTheVisualMarketingPlan`'s two conditions, recomputed in Python over the new tree: one live plan of record, and its *§7 struck* line equal to the Visual Marketing Plan's strikes.
 - The plan against itself, by a script of the session's that is not committed: the decisions from 145 on, each once and in order; every table's column count; a row in the rows' table, a row in what each touches and a brief for each of L76 to L78, and a row and a brief for R8c and R9c, each after R9b's and before R10's; no place left where R11 or the freeze waits without Wave 8; every path the new texts name; and each line the new texts cite, read back in the tree for the words it is cited for.
 - `Scripts/check_repo_hygiene.py`: six checks passed.
+
+## Session 2026-11-30 — L78, a volume's Editors’ Annotations, Tags and Top subjects fold, and start folded, so its page in Browse opens on the volume's contents (#2121)
+
+Row L78 of the plan of record from 2026-11-25 (Wave 8, decision 351), started by the orchestrator on the evening of 2026-11-30 beside L77, from `v2` at `9e31afc7`, and built through the night under L77's critical flag and its landing. The owner's own issue: in Browse a volume's annotations, tags and top subjects stood open above its contents, so a reader scrolled before reaching the volume's own parts.
+
+**Shown first** (decision 183; `00a90ab0`). `VolumeAnnotationsSectionTests.testTheContentsShowWithoutAScroll` walks to the seeded volume's page and requires, with no scroll, the fixture's compilation on the screen and above the tab shell's banner. On the code before the row, on the iPhone 17 under iOS 27.0, it failed: "The volume's contents are below the fold as its page opens" (113 s). The screenshot shows the details card and Editors’ Annotations' first three rows filling the screen above the banner.
+
+**What changed.**
+- **iPhone and iPad** (`VolumeView`, `VolumeAnnotationsSection`): each of the three sections folds under Browse's collapsible header, the Archives lists' `ArchivesSectionHeader`, and starts folded. A header names its section and how many it holds (*13 layers*, *30 tags*, *15 subjects* for `frus1961-63v06`), and reads *Collapsed* or *Expanded* as its value.
+- **At the accessibility text sizes** the count stands under the name, in the Archives lists too: beside it, on an iPhone 17 at AX5, both broke mid-word (*Anno-tations*, *lay-ers*).
+- **The spacing:** the volume's details and the three folds stand together at the list's compact section spacing (`volumeDescriptionSpacing()`).
+  - At the default, each folded header took 58 pt on the iPhone 17, and the first Contents row ran 21 pt under the banner.
+  - Compact, the headers are 46 pt apart and the row is whole above the banner.
+- **The Mac** (`CorpusVolumeDetailView`): Top subjects is a disclosure, as Editors’ Annotations has been since 2026-11-06, collapsed until opened and remembered.
+  - Both titles say how much their block holds (`VolumeColumnFoldTitle`), and a click anywhere on a title opens it.
+  - The subject caption stays outside the disclosure, shown while it is open, where it compresses with the column.
+- **What is kept** (`VolumeSectionFolds`): three `UserDefaults` keys, the Mac's existing annotations key among them, and no synced field.
+  - A UI test's launch forgets them, so every launch opens the page folded.
+  - A launch argument cannot pin them: measured with a scratch binary, the argument domain masks the app's own writes.
+
+**The owner's answers** (draft decisions 354 and 355, from the orchestrator's answers 92 and 93 of 2026-12-01): a section the reader opened stays open, on the device; a folded header gives a count, read with the name by VoiceOver. **The row's own choices** (356 and 357): the Mac's titles carry the count too, and the compact spacing. All four are renumbered at the row's head, after L77's.
+
+**What the runs taught.**
+- **The first iPhone run's 5-s wait** for a header's value timed out with the section open on the screen. The run's recording, whose last frame shows it open, said so, since one read of the page's tree took 4 to 6 s on the loaded Mac. The wait is 20 s, and on a timeout the test keeps the tree. That run was stopped, not finished, since L77's critical job was waiting on the lock.
+- **At AX5,** walked back up from the third header, the first sat under the banner, reported unhittable, and the next swipes carried it out of the tree. So the AX5 test is two, and a test lifts a header above the banner before it taps it.
+- **A freshly booted iPad's first launch** restarted the runner twice, before a test's body. The VoiceOver test there ran after a test that reads no speech, on the same boot.
+
+**Checks** (each through `Scripts/heavy.sh` in the side-row loop, iOS 27.0):
+- The unit target's `VolumeSectionFoldsTests` and `VolumeAnnotationsPresentationTests`: 12 tests in 2 suites passed.
+- `VolumeAnnotationsSectionTests`: 6 of 6 on the iPad Pro 13-inch (M5), and each of the six on the iPhone 17.
+- `AnnotationsAxisBrowseTests`' volume-row test on each.
+- `VolumeSectionFoldVoiceOverTests` alone on each: VoiceOver said *Editors’ Annotations , 13 layers Collapsed Button Heading*, and so for Tags and Top subjects.
+- The Mac check copy's build at `9a27d171`, the known residues alone.
+- `Scripts/check_repo_hygiene.py`, 6 of 6.
+- **Owed:** the Mac's column walked in the check copy set up for it (`~/Library/Caches/FRUS-Explorer/l78/mac`), since the screen was locked from about 04:38 UTC. The full unit target and the `FRUSExplorerMac` build are the landing set's.
+
+**Records.**
+- The plan's decisions 354 to 357, and §4's L78 bullet, with the walk owed.
+- L78's record under its brief.
+- Both manuals (iOS 6.1a, 6.2 and 6.2b; the Mac's 6.1), and their figures' captions, which now say the sections are opened; T3 retakes the figures.
+- EditableContent §19.5, nine blocks, and seven ranges re-pointed.
+- The UI-test rules' rows and the runbook's entries.
