@@ -24,6 +24,8 @@ import Foundation
 ///         `AppSourceTree`, since `SeriesAnalyticsExport`'s four builders moved there (`../FRUSCoreKit/…`)
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S24c): `ArchivalAnalyticsExport`'s five builders are read
 ///         where they moved, `../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift`
+///   1.3 — 2026-12-01 (row L76, #2119): `SeriesMapsExport`'s two builders, the series' chronology and graph,
+///         classified with the volumes and this app's model, as the map's is: 16 builders in all
 @Suite("Provenance statements in exports")
 struct ProvenanceStatementTests {
 
@@ -320,6 +322,9 @@ struct AnalyticsExportSourcesTests {
         "Analytics/WordCloud/WordCloudView.swift": ["[.frusText, .appWordLists]"],
         // S28a: the map's export moved into the kit with the map's rules.
         "../FRUSCoreKit/Semantic/SemanticMapExport.swift": ["[.frusText, .appModel]"],
+        // L76: the series' chronology and cross-reference graph beside the map, drawn from the volumes, coloured by the
+        // map's lens and laid out by the series maps tool, so the volumes and this app's model.
+        "../FRUSCoreKit/Semantic/SeriesMapsExport.swift": ["[.frusText, .appModel]", "[.frusText, .appModel]"],
         "../FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift": [nil, "[.frusText, .ohSubjects]", nil, nil],
         "../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift": [
             "rankingSources(lens: lens, weight: weight, glossesWritten: glossesWritten)", nil, nil, nil, nil],
@@ -362,7 +367,7 @@ struct AnalyticsExportSourcesTests {
             }
         }
         #expect(calls > 0, "read no AnalyticsProvenance( call at all: the scan is broken, not the tree clean")
-        #expect(calls == 14, "the app has \(calls) analytics provenance builders, not 14: classify the new one here")
+        #expect(calls == 16, "the app has \(calls) analytics provenance builders, not 16: classify the new one here")
         for file in Set(found.keys).union(Self.expectedSources.keys).sorted() {
             #expect(found[file] == Self.expectedSources[file],
                     "\(file) passes sources \(found[file] ?? []), expected \(Self.expectedSources[file] ?? [])")

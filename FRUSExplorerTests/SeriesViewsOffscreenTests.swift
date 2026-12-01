@@ -29,6 +29,12 @@ private let seriesOffscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 /// still a chart. So each test reads the pixels where the claim lives, as
 /// `SemanticMapOffscreenTests` does for the map.
 ///
+/// **Every test line is sloped, and that is a measurement.** A line lying exactly on a pixel boundary draws no
+/// fragment at all under the rasterizer's diamond-exit rule, and the first version of these tests drew every line
+/// horizontally at a grid y that lands on one (y 30 is pixel row 70.0 on a 200-pixel plate): all four read the
+/// ground, and one passed by doing so. A line rising 6 grid units across 120 crosses each column once, so the
+/// column a test reads holds one of its fragments.
+///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 @Suite("Series views — the graph's links and the chronology's strips, read by pixel", .serialized)
@@ -53,8 +59,13 @@ struct SeriesViewsOffscreenTests {
     /// Uploads links given as (citing, cited) rows.
     @MainActor
     private func setLinks(_ renderer: SemanticMapRenderer, _ links: [(UInt32, UInt32)], footnotes: Int) {
+        var flat: [UInt32] = []
+        for (citing, cited) in links {
+            flat.append(citing.littleEndian)
+            flat.append(cited.littleEndian)
+        }
         // A pair of zeros backs an empty list, so the pointer is never nil; the count says there are none.
-        let flat = links.isEmpty ? [UInt32(0), 0] : links.flatMap { [$0.0.littleEndian, $0.1.littleEndian] }
+        if flat.isEmpty { flat = [0, 0] }
         flat.withUnsafeBytes { raw in
             renderer.setLinks(pairs: raw.baseAddress!, count: links.count, footnotes: footnotes)
         }
@@ -95,8 +106,8 @@ struct SeriesViewsOffscreenTests {
     @MainActor
     func linksAreDrawnInTheirKindsColour() throws {
         let plate = CGSize(width: 400, height: 200)
-        // Rows 0 and 1 on one line, rows 2 and 3 on another.
-        let renderer = try #require(renderer(points: [.init(-60, 30), .init(60, 30), .init(-60, -30), .init(60, -30)]))
+        // Rows 0 and 1 on one line, rows 2 and 3 on another, each sloped (the suite's note).
+        let renderer = try #require(renderer(points: [.init(-60, 27), .init(60, 33), .init(-60, -33), .init(60, -27)]))
         setLinks(renderer, [(0, 1), (2, 3)], footnotes: 1)
         #expect(renderer.uploadedLinkCount == 2)
         let image = try #require(renderer.renderOffscreen(pixelSize: plate, supersample: 1))
@@ -116,7 +127,7 @@ struct SeriesViewsOffscreenTests {
         let plate = CGSize(width: 400, height: 200)
         // Three text links on three lines: both ends in scope, the citing end alone, neither.
         let renderer = try #require(renderer(
-            points: [.init(-60, 50), .init(60, 50), .init(-60, 0), .init(60, 0), .init(-60, -50), .init(60, -50)],
+            points: [.init(-60, 47), .init(60, 53), .init(-60, -3), .init(60, 3), .init(-60, -53), .init(60, -47)],
             flags: [0, 0, 0, 1, 1, 1]))
         setLinks(renderer, [(0, 1), (2, 3), (4, 5)], footnotes: 0)
         let image = try #require(renderer.renderOffscreen(pixelSize: plate, supersample: 1))
@@ -139,7 +150,7 @@ struct SeriesViewsOffscreenTests {
           .enabled(if: seriesOffscreenHasMetal))
     @MainActor
     func supersamplingKeepsALinksWeight() throws {
-        let renderer = try #require(renderer(points: [.init(-60, 0), .init(60, 0)]))
+        let renderer = try #require(renderer(points: [.init(-60, -3), .init(60, 3)]))
         setLinks(renderer, [(0, 1)], footnotes: 0)
         let plate = CGSize(width: 400, height: 200)
         let once = try #require(renderer.renderOffscreen(pixelSize: plate, supersample: 1))
@@ -154,7 +165,7 @@ struct SeriesViewsOffscreenTests {
           .enabled(if: seriesOffscreenHasMetal))
     @MainActor
     func theMapDrawsNoLinks() throws {
-        let renderer = try #require(renderer(points: [.init(-60, 0), .init(60, 0)]))
+        let renderer = try #require(renderer(points: [.init(-60, -3), .init(60, 3)]))
         #expect(renderer.uploadedLinkCount == 0)
         setLinks(renderer, [], footnotes: 0)
         #expect(renderer.uploadedLinkCount == 0)
