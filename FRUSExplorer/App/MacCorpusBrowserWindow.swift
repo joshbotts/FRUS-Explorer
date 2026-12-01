@@ -1133,6 +1133,14 @@ private struct BoundedSubjectsBlock: View {
     @AppStorage(VolumeSectionFolds.subjectsKey) private var isExpanded = false
 
     var body: some View {
+        // The caption is drawn outside the cap (#1905): inside it, a profile taller than the cap hid
+        // it below the groups until the reader scrolled the block (measured on frus1961-63v01). And
+        // outside the disclosure, while it is open (L78): the disclosure would lay it out at its
+        // ideal size, as a fixed-size caption is.
+        // Never `.fixedSize(horizontal: false, vertical: true)` on it: this column does not scroll,
+        // and a caption that may not compress gave the window a minimum height of the caption
+        // wrapped at no width, which left the whole volume page blank (the check copy,
+        // 2026-11-15). It wraps at the column's width and may shorten only where the column is.
         VStack(alignment: .leading, spacing: 6) {
             // The chips in a `ScrollView` of explicit height, as Editors’ Annotations' rows are: the
             // Mac's `DisclosureGroup` lays its content out at its ideal size, so a flexible height
@@ -1156,14 +1164,7 @@ private struct BoundedSubjectsBlock: View {
                     identifier: "volume.subjects.header")
                     .togglesDisclosure($isExpanded)
             }
-            // The caption outside the cap (#1905): inside it, a profile taller than the cap hid it
-            // below the groups until the reader scrolled the block (measured on frus1961-63v01).
-            // And outside the disclosure, shown while it is open (L78): the disclosure would lay it
-            // out at its ideal size, as a fixed-size caption is.
-            // Never `.fixedSize(horizontal: false, vertical: true)` here: this column does not
-            // scroll, and a caption that may not compress gave the window a minimum height of the
-            // caption wrapped at no width, which left the whole volume page blank (the check copy,
-            // 2026-11-15). It wraps at the column's width and may shorten only where the column is.
+            // Below the cap and outside the disclosure, as the note above the stack says.
             if isExpanded {
                 Text(SubjectDataCaption.text)
                     .font(.caption)
