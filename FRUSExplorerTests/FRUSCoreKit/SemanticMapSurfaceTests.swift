@@ -97,6 +97,8 @@ private final class NotificationlessMTKView: MTKView {
 ///         is Xcode's
 ///   1.8 — 2026-11-27: row L32 of the plan of record from 2026-11-25 (#1986) — a dated scale's ticks are
 ///         the same through `tickYears(for:)` as through `tickYears(min:max:)`
+///   1.9 — 2026-11-30: row L77 of the plan of record from 2026-11-25 (#2120) — a scope of documents asked for
+///         before the map loads (`documentScopeRequestedBeforeLoadIsApplied`)
 @Suite("Semantic map surface", .serialized)
 struct SemanticMapSurfaceTests {
 
@@ -1228,6 +1230,41 @@ struct SemanticMapSurfaceTests {
         #expect(model.hasUnappliedScope == false)
         let renderer = try #require(model.renderer)
         #expect(renderer.isScoped)
+    }
+
+    /// The documents' twin of the deferral above (L77, #2120): a scope of the reader's own documents asked for before
+    /// the artifact loads is applied when it arrives, lights its documents and not their volumes, and a scope of no
+    /// documents greys every row rather than reading as the whole series. In this serialized suite because it reads
+    /// the app's shared loaders, which `bundledMapLoads` resets.
+    @MainActor
+    @Test("A scope of documents asked for before the map loads is applied, and no documents greys every row",
+          .enabled(if: semanticMapHasMetal))
+    func documentScopeRequestedBeforeLoadIsApplied() async throws {
+        await BundledSemanticMap.prepare()
+        let index = try #require(BundledSemanticVectors.index)
+        let volumeID = try #require(index.volumes.first?.volumeID)
+        let ids = try #require(index.documentIDs(forVolume: volumeID))
+
+        let model = SemanticMapModel()
+        model.setScope(documentKeys: ["\(volumeID)/\(ids[0])", "frus-no-such-volume/d1"])
+        #expect(model.scope == nil, "nothing can be masked before the artifact is read")
+        #expect(model.hasUnappliedScope, "the surface must be able to say the scope is not applied")
+
+        await model.prepare(lens: .cluster, eraForVolume: { _ in nil }, isDownloaded: { _ in false })
+        let scope = try #require(model.scope, "the pending scope of documents was dropped rather than applied")
+        #expect(scope.documentCount == 1 && scope.unplacedDocumentCount == 1)
+        #expect(model.hasUnappliedScope == false)
+        let renderer = try #require(model.renderer)
+        #expect(renderer.isScoped)
+        let first = try #require(index.row(documentID: ids[0], volumeID: volumeID))
+        #expect(renderer.uploadedFlags(at: first) == 0)
+        #expect(renderer.uploadedFlags(at: first + 1) == 1, "the document's volume was lit whole")
+
+        model.setScope(documentKeys: [])
+        #expect(model.scope?.documentCount == 0, "no documents must be a scope, not the whole series")
+        #expect(renderer.uploadedFlags(at: first) == 1)
+        model.setScope(volumeIDs: nil)
+        #expect(model.scope == nil)
     }
 
     /// The pole twin of the scope deferral above (W-2). Before it, `setPole` during the load

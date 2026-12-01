@@ -484,6 +484,62 @@ enum UITestCorpusSeeder {
     }
 }
 
+/// Seeds one tag for `SemanticMapReaderSetScopeTests` (L77): two of the fixture volume's documents, one document of a
+/// volume no simulator is asked to hold, and one key the semantic map does not place.
+///
+/// ## Why these four
+/// The map draws the whole series from its bundled artifact, whatever the device holds, so a tag's scope lights a
+/// document of a volume that is not on the device (`frus1969-76v12` d5) as it lights the fixture's (`d1` and `d2` of
+/// `FRUS_UI_TEST_SEED_VOLUME`); and a key whose volume is in no manifest (``absentKey``) has no point on the map, which
+/// the scope's sentence must say rather than drop. With the fixture indexed and `frus1969-76v12` not, a word cloud of the
+/// tag counts two documents where the map draws three, and the line says why (decision 355): *In scope: the tag's 3
+/// documents on the map, in 2 volumes. One of them is in a volume not indexed on this device, so a word cloud does not
+/// count it. One of its documents has no point on the map.*
+///
+/// ## Contract — the other seeders' own
+/// `#if DEBUG`, and inert unless `FRUS_UI_TEST_SEED_TAG` is `1`. Runs at the top of the boot path, beside
+/// ``UITestScopeSeeder``, for the reason given at that call site. Launch with `FRUS_UI_TEST_MODE`, so the tag lives in
+/// the in-memory store and goes with the process.
+///
+/// Version history:
+///   1.0 — 2026-11-30 (L77): initial implementation
+enum UITestTagSeeder {
+
+    /// The launch-environment key a UI test sets to request the seed.
+    static let environmentKey = "FRUS_UI_TEST_SEED_TAG"
+
+    /// The seeded tag's name, which the map's menu lists. `SemanticMapReaderSetScopeTests` repeats it, because a UI-test
+    /// target cannot import the app.
+    static let tagName = "UI Test Tag"
+
+    /// The document of a volume no simulator is asked to hold, which the map places.
+    static let elsewhereKey = (volumeId: "frus1969-76v12", documentId: "d5")
+
+    /// The key the map does not place: its volume is in no manifest.
+    static let absentKey = (volumeId: "frus-uitest-absent", documentId: "d1")
+
+    /// Seeds the tag and its four assignments, once per store.
+    @MainActor
+    static func seedIfRequested(context: ModelContext) {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment[environmentKey] == "1" else { return }
+        let name = tagName
+        let existing = (try? context.fetchCount(FetchDescriptor<UserTag>(
+            predicate: #Predicate { $0.name == name }))) ?? 0
+        guard existing == 0 else { return }
+        let volumeId = environment[UITestVolumeSeeder.environmentKey] ?? "frus1961-63v06"
+        let tag = UserTag(name: tagName)
+        context.insert(tag)
+        let keys = [(volumeId, "d1"), (volumeId, "d2"), (elsewhereKey.volumeId, elsewhereKey.documentId),
+                    (absentKey.volumeId, absentKey.documentId)]
+        for (volume, document) in keys {
+            context.insert(DocumentTagAssignment(volumeId: volume, documentId: document, tagId: tag.id))
+        }
+        try? context.save()
+        print("[UITestTagSeeder] Seeded tag \"\(tagName)\" on \(keys.count) documents")
+    }
+}
+
 /// Imports a colleague's collection file for UI tests (L69), through Import Collection…'s own path, so a suite can read
 /// what a document's settings say of a headnote the reader did not write.
 ///
