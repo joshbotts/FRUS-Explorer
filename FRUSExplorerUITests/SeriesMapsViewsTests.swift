@@ -17,7 +17,7 @@ import XCTest
 /// The series' chronology and cross-reference graph beside the semantic map (row L76 of the plan of record from
 /// 2026-11-25, #2119): on an iPad the map's window offers *Map*, *Chronology* and *Cross-References*, each view says
 /// under it what it draws, and one choice of scope serves the three; on an iPhone the map stays as it is (decision
-/// 364).
+/// 368).
 ///
 /// ## What it reads
 /// The bundled series maps, which draw the whole series with nothing downloaded, so no volume is seeded. The lines under

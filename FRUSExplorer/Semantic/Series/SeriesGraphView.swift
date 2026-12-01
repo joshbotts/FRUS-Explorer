@@ -26,7 +26,7 @@ import SwiftUI
 /// the editors' footnotes brighten where they gather (`SemanticMapRenderer.setLinks`).
 ///
 /// The labels name the most-cited documents in scope, as the map's selection card names a document,
-/// by their volume's title and their id (decision 366).
+/// by their volume's title and their id (decision 370).
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation

@@ -27,7 +27,7 @@ import SemanticVectorsKit
 /// (`tools/series-maps/maps_chronology.py`'s `SUBJECTS`, `maps_graph.py`'s `HUBS`), which fit the
 /// whole series and no scope a reader picks. These name what the counts give: a decade's densest
 /// month and its busiest day, and a document by its volume's title and its id, as the semantic
-/// map's selection card names one (the owner's answer, decision 366).
+/// map's selection card names one (the owner's answer, decision 370).
 ///
 /// **A day is the corpus's own**, never a moment: the files count days since 1970 on the
 /// proleptic Gregorian calendar, so a day is named in UTC on that calendar, and no time zone can
@@ -216,7 +216,7 @@ public enum SeriesMapsExport {
 
     /// A document's name, as the graph's labels and its table give it, and as the semantic map's
     /// selection card does: its volume's title and its id, or the volume's id where the title is
-    /// unknown. The files carry no document's heading (decision 366).
+    /// unknown. The files carry no document's heading (decision 370).
     /// - Parameters:
     ///   - volumeTitle: The volume's title, when the host knows it.
     ///   - volumeID: The volume's id.

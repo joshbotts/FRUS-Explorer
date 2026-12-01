@@ -19,7 +19,7 @@ import SwiftUI
 ///
 /// It is what `tools/series-maps/` draws for the website, drawn in the app for any scope the map
 /// takes: each row names its densest month, shaded in the strip, and its busiest day, marked above
-/// it, both computed from the counts (decision 366: no subject written by hand). The
+/// it, both computed from the counts (decision 370: no subject written by hand). The
 /// line under it says what it places and what it counts and does not draw.
 ///
 /// Version history:

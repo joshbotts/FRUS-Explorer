@@ -1356,7 +1356,7 @@ struct SemanticMapSpikeView: View {
         // #1565, so the toggle was drawn but could not be tapped — the drag kept panning. A mode
         // switch has to be reachable whatever transient chrome the app is showing.
         .toolbar {
-            // L76: which of the three the window shows, on an iPad and the Mac (decisions 363 and 364).
+            // L76: which of the three the window shows, on an iPad and the Mac (decisions 367 and 368).
             if offersSeriesViews {
                 ToolbarItem(placement: .principal) {
                     Picker(String(localized: "seriesMaps.kind.picker", defaultValue: "Show"),
@@ -1543,7 +1543,7 @@ struct SemanticMapSpikeView: View {
     static let seriesViewPickerIdentifier = "seriesMaps.viewPicker"
 
     /// Whether this window offers the chronology and the graph: on an iPad at a regular width and on
-    /// the Mac, never on an iPhone (decision 364). The idiom and the width together, as
+    /// the Mac, never on an iPhone (decision 368). The idiom and the width together, as
     /// Browse's own iPad layouts gate theirs, since an iPhone held wide reports a regular width too.
     private var offersSeriesViews: Bool {
         #if os(macOS)

@@ -19,7 +19,7 @@ import simd
 /// The state of the two views beside the semantic map (#2119, row L76): the series' chronology and
 /// its cross-reference graph, drawn from the bundled series maps under the map's own scope and lens.
 ///
-/// **One scope and one lens serve the three views** (the owner's answer, decision 363): the
+/// **One scope and one lens serve the three views** (the owner's answer, decision 367): the
 /// map's model keeps them, as it always has, and this reads them from it —
 /// ``update(colours:lens:scope:)`` — so a choice in the map's scope bar, its *Administration*
 /// menu or *Your Research* (L77) is the chronology's and the graph's at once. The series maps are in
