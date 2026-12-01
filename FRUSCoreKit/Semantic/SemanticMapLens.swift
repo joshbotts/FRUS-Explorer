@@ -270,7 +270,7 @@ public enum SemanticMapColouring {
         public let unplacedDocumentCount: Int
         /// For a scope of documents, how many of its documents on the map fall in each volume (L77): what the line
         /// reads to say how many are in volumes the device has not indexed, which a count over the device's index, as
-        /// the word cloud's, leaves out (decision 356). Kept with the mask, which is made once for a scope, so that the
+        /// the word cloud's, leaves out (decision 355). Kept with the mask, which is made once for a scope, so that the
         /// line, drawn again at every move of the camera, sums a few volumes rather than walking the rows. Empty for a
         /// scope of volumes, whose volumes are in scope whole.
         public let documentsByVolume: [String: Int]
@@ -422,7 +422,7 @@ public enum SemanticMapColouring {
     /// **It must not say "whole volumes"**, which the volumes' sentence must: the map lights only the set's own
     /// documents, so it names them as the set's. In order, it says the set's documents on the map and the volumes they
     /// fall in; how many of those are in volumes the device has not indexed, which a word cloud does not count, so that
-    /// where the map's count differs from the set's word cloud's the line says why (decision 356); how many of its
+    /// where the map's count differs from the set's word cloud's the line says why (decision 355); how many of its
     /// documents have no point on the map, where any has none (``ScopeMask/unplacedDocumentCount``); and, for a set read
     /// by a search, how many volumes the search ran over, since a search reaches only the volumes indexed on the device,
     /// and that only its first results are in scope where it stopped there. A set that has gone, or whose search could
@@ -456,7 +456,7 @@ public enum SemanticMapColouring {
                                     CountCopy.documents(mask.documentCount, locale: locale),
                                     CountCopy.volumes(mask.volumeCount, locale: locale)))
             // Of those, the ones a word cloud of the same set does not count: it counts the text of what the device has
-            // indexed, and the map draws the whole series (decision 356).
+            // indexed, and the map draws the whole series (decision 355).
             let notIndexed = indexedVolumeIDs.map { indexed in
                 mask.documentsByVolume.reduce(0) { $0 + (indexed.contains($1.key) ? 0 : $1.value) }
             } ?? 0

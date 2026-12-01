@@ -2322,10 +2322,10 @@ My Semantic Match Feedback verdicts from FRUS Explorer \(version) are attached.
 
 ### 13.7 Your Research — the map scoped to your own documents (L77)
 
-*New in row L77 of the plan of record from 2026-11-25 (#2120). The map takes one of the reader's own sets of documents as its scope — a tag, a collection, a working corpus or a saved search — from a menu of its own beside **Administration**, and only the set's own documents keep their color. The menu's name and its lists are the owner's (decision 355): *Your Research*, holding *Tag*, *Collection*, *Working Corpus* and *Saved Search*, as the Word Cloud names them. The line's sentences are the row's proposal, the owner's to keep or change (§4), and they say why a word cloud of the same set can count fewer (decision 356). The line names the set's documents and never says "whole volumes", which the volume scopes' line must (§13.1's caveat stands beside it).*
+*New in row L77 of the plan of record from 2026-11-25 (#2120). The map takes one of the reader's own sets of documents as its scope — a tag, a collection, a working corpus or a saved search — from a menu of its own beside **Administration**, and only the set's own documents keep their color. The menu's name and its lists are the owner's (decision 354): *Your Research*, holding *Tag*, *Collection*, *Working Corpus* and *Saved Search*, as the Word Cloud names them. The line's sentences are the row's proposal, the owner's to keep or change (§4), and they say why a word cloud of the same set can count fewer (decision 355). The line names the set's documents and never says "whole volumes", which the volume scopes' line must (§13.1's caveat stands beside it).*
 
 #### The menu beside Administration
-*The owner's name (decision 355). Its lists are titled by the four kinds' names, below.*
+*The owner's name (decision 354). Its lists are titled by the four kinds' names, below.*
 
 <!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 3374–3374 | key: semanticMap.scope.research | shared: iOS+macOS (single edit point) -->
 
@@ -2358,7 +2358,7 @@ Untitled
 <!-- END SOURCE: semanticMap.scope.set.tag/.collection/.workingCorpus/.savedSearch -->
 
 #### Its documents a word cloud does not count
-*After the first sentence: the set's documents on the map that are in volumes this device has not indexed. The map draws them; a word cloud of the same set counts the text of what is indexed here, so where its count is smaller this says why (decision 356). `%@` is the count.*
+*After the first sentence: the set's documents on the map that are in volumes this device has not indexed. The map draws them; a word cloud of the same set counts the text of what is indexed here, so where its count is smaller this says why (decision 355). `%@` is the count.*
 
 <!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:indexedVolumeIDs:locale:) | lines: 464–468 | keys: semanticMap.scope.set.notIndexed.one, semanticMap.scope.set.notIndexed.many %@ | shared: iOS+macOS (single edit point) -->
 
@@ -2426,7 +2426,7 @@ Running the saved search…
 <!-- END SOURCE: semanticMap.scope.set.linkedSearchGone/.searchFailed -->
 
 #### The four kinds: the menu's lists, and a set's name when its record has gone
-*The titles of the four lists under *Your Research*, as the Word Cloud's scope menu names them (decision 355), each shown when the reader has a set of its kind; and the scope chip's name for a map continued from another device whose set this device no longer holds, when the other device sent no name.*
+*The titles of the four lists under *Your Research*, as the Word Cloud's scope menu names them (decision 354), each shown when the reader has a set of its kind; and the scope chip's name for a map continued from another device whose set this device no longer holds, when the other device sent no name.*
 
 <!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift | SemanticMapScopeReader.kindName | lines: 427–431 | keys: semanticMap.scope.set.kind.tag, semanticMap.scope.set.kind.collection, semanticMap.scope.set.kind.workingCorpus, semanticMap.scope.set.kind.savedSearch | shared: iOS+macOS (single edit point) -->
 

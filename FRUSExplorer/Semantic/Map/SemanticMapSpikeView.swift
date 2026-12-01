@@ -2798,7 +2798,7 @@ struct SemanticMapSpikeView: View {
 
     /// The sentence a scope of the reader's own documents comes to, once it is read and the map is loaded; the caption
     /// and both exports read this one value. It is told which volumes this device has indexed, so that it says how many
-    /// of the set's documents on the map a word cloud of the same set does not count (decision 356).
+    /// of the set's documents on the map a word cloud of the same set does not count (decision 355).
     private var readerSetScopeSentence: String? {
         guard scopeRecord != nil, let scopeReading, let scope = model.scope else { return nil }
         return SemanticMapColouring.scopeSummary(reading: scopeReading, mask: scope,
@@ -3302,7 +3302,7 @@ struct SemanticMapSpikeView: View {
 // MARK: - The reader's own sets (L77)
 
 /// The map's menu of the reader's own sets, *Your Research* (row L77 of the plan of record from 2026-11-25, #2120; the
-/// owner's answer, decision 355): their tags, collections, working corpora and saved searches, beside *Administration*,
+/// owner's answer, decision 354): their tags, collections, working corpora and saved searches, beside *Administration*,
 /// shown when the reader has any of them.
 ///
 /// **A menu of its own, not rows of `AnalyticsScopeBar`**, which four charts share and which count by volume (decision

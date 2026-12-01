@@ -542,7 +542,7 @@ struct SemanticMapReaderSetTests {
     @Test("Where some of a set's documents on the map are in volumes not indexed here, the line says a word cloud does not count them")
     func theLineSaysWhyAWordCloudCountsFewer() {
         // Two of the tag's documents on the map are in vA, indexed here, and one in vB, which is not: a word cloud of
-        // the tag counts two where the map draws three (decision 356).
+        // the tag counts two where the map draws three (decision 355).
         let mask = Self.mask(3, in: 2, byVolume: ["vA": 2, "vB": 1])
         #expect(Self.sentence(.tag, .record, mask, indexed: ["vA"])
                 == "In scope: the tag’s 3 documents on the map, in 2 volumes. "

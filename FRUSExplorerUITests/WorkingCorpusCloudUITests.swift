@@ -220,8 +220,8 @@ final class WorkingCorpusCloudUITests: XCTestCase {
 // MARK: - SemanticMapReaderSetScopeTests (L77)
 
 /// The semantic map scoped to one of the reader's own sets (row L77 of the plan of record from 2026-11-25, #2120): a tag,
-/// chosen from the map's *Your Research* menu beside *Administration* (decision 355), lights the tag's documents, and the
-/// line under the controls says what the scope holds, and why a word cloud of the tag counts fewer (decision 356).
+/// chosen from the map's *Your Research* menu beside *Administration* (decision 354), lights the tag's documents, and the
+/// line under the controls says what the scope holds, and why a word cloud of the tag counts fewer (decision 355).
 ///
 /// ## What it reads
 /// The app seeds one tag (`UITestTagSeeder`, `FRUS_UI_TEST_SEED_TAG`): `d1` and `d2` of the fixture volume, which the

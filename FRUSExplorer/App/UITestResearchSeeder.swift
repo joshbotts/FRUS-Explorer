@@ -492,7 +492,7 @@ enum UITestCorpusSeeder {
 /// document of a volume that is not on the device (`frus1969-76v12` d5) as it lights the fixture's (`d1` and `d2` of
 /// `FRUS_UI_TEST_SEED_VOLUME`); and a key whose volume is in no manifest (``absentKey``) has no point on the map, which
 /// the scope's sentence must say rather than drop. With the fixture indexed and `frus1969-76v12` not, a word cloud of the
-/// tag counts two documents where the map draws three, and the line says why (decision 356): *In scope: the tag's 3
+/// tag counts two documents where the map draws three, and the line says why (decision 355): *In scope: the tag's 3
 /// documents on the map, in 2 volumes. One of them is in a volume not indexed on this device, so a word cloud does not
 /// count it. One of its documents has no point on the map.*
 ///
