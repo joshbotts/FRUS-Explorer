@@ -81,6 +81,9 @@ import simd
 ///         sets and the map never does — `setLinks(pairs:count:footnotes:)`, drawn under the points
 ///         in the same pass, additively, each link's brightness read from its two documents' scope
 ///         flags. The shader is compiled once per process for both pipelines (`library(for:)`).
+///   1.5 — 2026-12-01 (row L81, decision 383): a small scope's markers — `setMarkers(rows:)`,
+///         drawn last in the same pass by an indexed draw over the marked rows, a ring, a gap and a
+///         core in the lens's colour at `markerDiameter` points, scaled in an export as the points are
 @MainActor
 final class SemanticMapRenderer: NSObject, MTKViewDelegate {
 
@@ -228,6 +231,55 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
     /// Links in the link layer, for tests: `0` until ``setLinks(pairs:count:footnotes:)`` has
     /// uploaded them, and `0` when the pipeline could not be built, since nothing would draw them.
     var uploadedLinkCount: Int { linkBuffer == nil || linkPipeline == nil ? 0 : linkCount }
+
+    /// The rows a small scope's markers stand on (L81), as a `UInt32` index buffer into the point
+    /// buffer, or `nil` with none; see ``setMarkers(rows:)``.
+    private var markerBuffer: MTLBuffer?
+    /// The rows in ``markerBuffer``, kept to check them against the points and for tests.
+    private(set) var markerRows: [UInt32] = []
+    /// The marker pipeline, built once a renderer is given markers: a renderer never given any
+    /// never builds it.
+    private var markerPipeline: MTLRenderPipelineState?
+
+    /// Markers the marker pass draws, for tests and the DEBUG readout: `0` with none, and `0` when
+    /// the pipeline could not be built, since nothing would draw them.
+    var uploadedMarkerCount: Int { markerBuffer == nil || markerPipeline == nil ? 0 : markerRows.count }
+
+    /// A marker's diameter in points (`SemanticMapMarkers.diameter`), drawn at that size whatever
+    /// the zoom and the point size.
+    var markerDiameter: Float = SemanticMapMarkers.diameter { didSet { setNeedsRedraw() } }
+
+    /// Drawable pixels a point spans: the screen's scale, from the drawable and the viewport the
+    /// view last reported, and `1` for a renderer no view has attached to (tests).
+    var pixelsPerPoint: Float {
+        Float(drawablePixelSize.height / max(1, viewportPoints.height))
+    }
+
+    /// Draws a small scope's documents as markers (L81, decision 383): each again over the map, last,
+    /// at ``markerDiameter`` points, as a light ring, a gap and a core in the lens's colour at full
+    /// opacity, so that each one can be seen at any zoom.
+    ///
+    /// The rows index the points already uploaded, so a marker follows its document into whatever
+    /// layout the points have, a slice's or the series graph's, and takes its colour from the lens
+    /// as the point does: nothing but the rows is kept. Which rows is the kit's rule
+    /// (`SemanticMapMarkers.rows(scopeFlags:limit:)`).
+    ///
+    /// - Parameter rows: The marked rows, or none to clear them. A row past the points clears them
+    ///   all, since it would index past the vertex buffer.
+    func setMarkers(rows: [UInt32]) {
+        defer { setNeedsRedraw() }
+        guard !rows.isEmpty, rows.allSatisfy({ Int($0) < pointCount }),
+              let pipeline = Self.markerPipeline(for: device) else {
+            markerBuffer = nil
+            markerRows = []
+            return
+        }
+        markerPipeline = pipeline
+        markerBuffer = rows.withUnsafeBytes { raw in
+            device.makeBuffer(bytes: raw.baseAddress!, length: raw.count, options: .storageModeShared)
+        }
+        markerRows = markerBuffer == nil ? [] : rows
+    }
 
     /// Documents actually in the vertex buffer — what `draw(in:)` gates on.
     ///
@@ -511,6 +563,37 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
         return built
     }
 
+    /// Compiled marker pipelines, keyed by device (L81).
+    private static var markerPipelineCache: [ObjectIdentifier: MTLRenderPipelineState] = [:]
+
+    /// The marker pipeline for a device, built once per process from the shared library: the point
+    /// pipeline's source-over blending, so a marker composites as a point does, over the points.
+    ///
+    /// - Parameter device: The device to build for.
+    /// - Returns: The pipeline, or `nil` when the shader will not compile or link.
+    static func markerPipeline(for device: MTLDevice) -> MTLRenderPipelineState? {
+        let key = ObjectIdentifier(device)
+        if let cached = markerPipelineCache[key] { return cached }
+        guard let library = library(for: device),
+              let vertexFunction = library.makeFunction(name: "semanticMapMarkerVertex"),
+              let fragmentFunction = library.makeFunction(name: "semanticMapMarkerFragment")
+        else { return nil }
+        let descriptor = MTLRenderPipelineDescriptor()
+        descriptor.vertexFunction = vertexFunction
+        descriptor.fragmentFunction = fragmentFunction
+        descriptor.colorAttachments[0].pixelFormat = pixelFormat
+        descriptor.colorAttachments[0].isBlendingEnabled = true
+        descriptor.colorAttachments[0].rgbBlendOperation = .add
+        descriptor.colorAttachments[0].alphaBlendOperation = .add
+        descriptor.colorAttachments[0].sourceRGBBlendFactor = .sourceAlpha
+        descriptor.colorAttachments[0].sourceAlphaBlendFactor = .one
+        descriptor.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
+        descriptor.colorAttachments[0].destinationAlphaBlendFactor = .oneMinusSourceAlpha
+        guard let built = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
+        markerPipelineCache[key] = built
+        return built
+    }
+
     /// Compiles and links the point-sprite pipeline.
     ///
     /// - Parameter device: The device to build for.
@@ -600,6 +683,13 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
         // A fresh buffer carries `flags: 0` for every row, so the scope is gone until the caller
         // re-asserts it. Saying so here is what keeps `isScoped` from describing the previous upload.
         isScoped = false
+        // L81: the markers name rows, which a re-layout keeps (a slice draws the same documents
+        // elsewhere), so they stay; a row past the new points would index past the buffer, so then
+        // they go.
+        if markerRows.contains(where: { Int($0) >= points.count }) {
+            markerBuffer = nil
+            markerRows = []
+        }
         defer { setNeedsRedraw() }
         guard !points.isEmpty else { pointBuffer = nil; return }
         pointBuffer = points.withUnsafeBytes { raw in
@@ -803,7 +893,8 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
             centre: centre, scale: scale, pointSize: pointSize, alpha: layerAlpha,
             scopeActive: isScoped ? 1 : 0)
 
-        encode(into: descriptor, buffer: buffer, uniforms: &uniforms)
+        encode(into: descriptor, buffer: buffer, uniforms: &uniforms,
+               markerPixels: markerDiameter * pixelsPerPoint)
 
         // GPU timestamps, not wall time around `commit`: the command buffer has barely begun when
         // `commit` returns, so a CPU-side measurement here would report the encode cost and call it
@@ -841,10 +932,15 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
     /// `linkScale` multiplies its weights, which the offscreen export raises by its supersampling
     /// factor, since a line one pixel wide in the oversized texture covers a fraction of a pixel once
     /// it is downsampled, and would otherwise come out fainter than the screen drew it.
+    ///
+    /// A small scope's markers, when set (L81), are drawn last, over the points, in the same pass,
+    /// at `markerPixels` wide: the screen's ``markerDiameter`` in its pixels, which the export scales
+    /// as it scales the point size, so a marker is the same share of a figure as of the screen.
     private func encode(into descriptor: MTLRenderPassDescriptor,
                         buffer: MTLCommandBuffer,
                         uniforms: inout Uniforms,
-                        linkScale: Float = 1) {
+                        linkScale: Float = 1,
+                        markerPixels: Float) {
         if let encoder = buffer.makeRenderCommandEncoder(descriptor: descriptor) {
             if let pointBuffer, pointCount > 0, let linkBuffer, let linkPipeline, linkCount > 0 {
                 var linkUniforms = LinkUniforms(
@@ -868,6 +964,19 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
                 // ONE draw call for the entire corpus. If this is fast enough, the design's
                 // level-of-detail machinery becomes an optimisation rather than a prerequisite.
                 encoder.drawPrimitives(type: .point, vertexStart: 0, vertexCount: pointCount)
+            }
+            if let pointBuffer, pointCount > 0, let markerBuffer, let markerPipeline, !markerRows.isEmpty {
+                // The marked rows again, over everything: an indexed draw hands the vertex function
+                // each row as its `vertex_id`, so it reads the row's place and colour from the same
+                // buffer the points were drawn from. The size is this pass's own, through `pointSize`.
+                var markerUniforms = uniforms
+                markerUniforms.pointSize = markerPixels
+                encoder.setRenderPipelineState(markerPipeline)
+                encoder.setVertexBuffer(pointBuffer, offset: 0, index: 0)
+                encoder.setVertexBytes(&markerUniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                encoder.setVertexBuffer(paletteBuffer, offset: 0, index: 2)
+                encoder.drawIndexedPrimitives(type: .point, indexCount: markerRows.count, indexType: .uint32,
+                                              indexBuffer: markerBuffer, indexBufferOffset: 0)
             }
             encoder.endEncoding()
         }
@@ -934,7 +1043,11 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
             scopeActive: isScoped ? 1 : 0)
 
         guard let buffer = queue.makeCommandBuffer() else { return nil }
-        encode(into: pass, buffer: buffer, uniforms: &uniforms, linkScale: Float(factor))
+        // L81: a marker is scaled as the point size is (Trap 1), the same share of the plate as of the
+        // screen.
+        encode(into: pass, buffer: buffer, uniforms: &uniforms, linkScale: Float(factor),
+               markerPixels: markerDiameter * pixelsPerPoint * Float(height)
+                   / Float(max(1, drawablePixelSize.height)))
 
         // Blit into a shared buffer with 256-byte-aligned rows (the safe row alignment for a
         // texture→buffer copy on every device family this app runs on).
@@ -1116,6 +1229,46 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
         if (d > 0.5) { discard_fragment(); }
         half edge = half(smoothstep(0.5, 0.35, d));
         return half4(in.colour.rgb, in.colour.a * edge);
+    }
+
+    // A small scope's documents as markers (L81), drawn after the points over the rows the marker
+    // buffer names, which an indexed draw hands in as `vertex_id`. The place is the point's; the size
+    // is this pass's, passed as `pointSize`; the colour is the lens's at FULL opacity, under the
+    // layer's alpha alone, since the cluster lens's slot between regions is 0.30 and would leave a
+    // marked document as dim as the ground.
+    vertex RasterPoint semanticMapMarkerVertex(
+        uint vertexID [[vertex_id]],
+        const device MapPoint *points [[buffer(0)]],
+        constant MapUniforms &uniforms [[buffer(1)]],
+        constant float4 *palette [[buffer(2)]]
+    ) {
+        MapPoint p = points[vertexID];
+        float2 grid = float2(p.position);
+        float2 view = (grid - uniforms.centre) / uniforms.scale;
+        RasterPoint out;
+        out.position = float4(view, 0.0, 1.0);
+        out.pointSize = uniforms.pointSize;
+        float4 colour = palette[p.colourIndex];
+        out.colour = half4(half3(colour.rgb), half(uniforms.alpha));
+        return out;
+    }
+
+    // The marker: a light ring at the rim, a gap that shows the map, and a core in the lens's colour,
+    // so that the ring says where a document is whatever its colour and the core keeps what the lens
+    // says of it. In the sprite's own units, its radius 0.5: the ring from 0.40, the core to 0.29,
+    // each edge smoothed over about a pixel of a 24-pixel marker.
+    fragment half4 semanticMapMarkerFragment(
+        RasterPoint in [[stage_in]],
+        float2 coordinate [[point_coord]]
+    ) {
+        float d = length(coordinate - float2(0.5));
+        if (d > 0.5) { discard_fragment(); }
+        half ring = half(smoothstep(0.38, 0.41, d) * smoothstep(0.5, 0.47, d));
+        half core = half(smoothstep(0.30, 0.27, d));
+        half cover = max(ring, core);
+        if (cover <= 0.0h) { discard_fragment(); }
+        half3 rgb = ring > core ? half3(0.97h, 0.97h, 0.98h) : in.colour.rgb;
+        return half4(rgb, cover * in.colour.a);
     }
 
     // The series' cross-reference graph's links (L76). `LinkUniforms` must match the Swift struct.

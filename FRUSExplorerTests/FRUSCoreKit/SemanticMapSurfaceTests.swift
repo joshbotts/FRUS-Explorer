@@ -102,6 +102,8 @@ private final class NotificationlessMTKView: MTKView {
 ///   2.0 — 2026-12-01: row L80 of the plan of record from 2026-11-25 (decision 376) — a set's frame on the map
 ///         and on the series graph: made when the set is chosen, owed while a search runs or the map loads, dropped
 ///         by a move first, and left alone by a scope of volumes (`aSetIsFramedWhenItIsChosen` and the three after it)
+///   2.1 — 2026-12-01: row L81 of the plan of record from 2026-11-25 (decision 383) — a small scope's documents
+///         marked on the map and the graph, through a slice, and a large scope's not (`aSmallScopesDocumentsAreMarked`)
 @Suite("Semantic map surface", .serialized)
 struct SemanticMapSurfaceTests {
 
@@ -1420,6 +1422,43 @@ struct SemanticMapSurfaceTests {
         graph.dropScopeFrame()
         graph.update(colours: [], lens: .cluster, scope: set.flags)
         #expect(graph.graphCamera == zoomed)
+    }
+
+    /// L81 (decision 383): a small scope's documents are drawn as markers, on the map and on the series graph, the same
+    /// rows in each, and they follow the map into a slice's layout; a scope of hundreds, and no scope, have none.
+    @MainActor
+    @Test("A small scope's documents are marked on the map and the graph, and a large scope's are not",
+          .enabled(if: semanticMapHasMetal))
+    func aSmallScopesDocumentsAreMarked() async throws {
+        await BundledSemanticMap.prepare()
+        let map = try #require(BundledSemanticMap.vectors)
+        let index = try #require(BundledSemanticVectors.index)
+        let model = SemanticMapModel()
+        await model.prepare(lens: .cluster, eraForVolume: { _ in nil }, isDownloaded: { _ in false })
+        let renderer = try #require(model.renderer)
+
+        model.setScope(documentKeys: try threeDocumentKeys(index))
+        let scope = try #require(model.scope)
+        let expected = SemanticMapMarkers.rows(scopeFlags: scope.flags)
+        #expect(expected.count == 3)
+        #expect(renderer.markerRows == expected && model.markedDocumentCount == 3)
+        // A slice lays the same rows out again: the markers are rows, so they stay.
+        model.setSlice(axis: nil, yearForVolume: { _ in nil })
+        #expect(renderer.markerRows == expected && model.markedDocumentCount == 3)
+
+        let graph = SeriesViewsModel()
+        await graph.prepare()
+        graph.update(colours: [], lens: .cluster, scope: scope.flags)
+        #expect(graph.graphRenderer?.markerRows == expected && graph.markedDocumentCount == 3)
+
+        // A whole volume holds hundreds: no markers. No scope: none.
+        model.setScope(volumeIDs: ["frus1961-63v06"])
+        #expect(model.markedDocumentCount == 0 && renderer.uploadedMarkerCount == 0)
+        model.setScope(volumeIDs: nil)
+        #expect(model.markedDocumentCount == 0)
+        graph.update(colours: [], lens: .cluster, scope: nil)
+        #expect(graph.markedDocumentCount == 0)
+        #expect(map.documentCount > SemanticMapMarkers.documentLimit)
     }
 
     /// The pole twin of the scope deferral above (W-2). Before it, `setPole` during the load

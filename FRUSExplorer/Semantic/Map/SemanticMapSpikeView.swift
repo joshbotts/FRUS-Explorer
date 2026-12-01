@@ -83,6 +83,8 @@ import simd
 ///   1.3 — 2026-12-01: row L80 (decision 376) — a set of the reader's own documents is framed when it is chosen
 ///          (`requestScopeFrame()`, the kit's `SemanticMapFraming`): owed until its documents are on the loaded map, a
 ///          saved search's when it returns, and dropped when the camera moves first or a scope of volumes is chosen
+///   1.4 — 2026-12-01: row L81 (decision 383) — a small scope's documents drawn as markers (`applyMarkers()`, the
+///          kit's `SemanticMapMarkers`), and `markedDocumentCount`, which a figure's sentence reads
 @MainActor
 @Observable
 final class SemanticMapModel {
@@ -306,8 +308,22 @@ final class SemanticMapModel {
         selection = nil
         lassoResult = nil
         renderer?.setScopeFlags(scope?.flags ?? [])
+        applyMarkers()
         // L80: a set's documents, arriving, are given the frame its choice owed them: a saved search's when it returns.
         payOwedScopeFrame()
+    }
+
+    /// How many of the scope's documents the map draws as markers (row L81): all of a scope of a
+    /// hundred documents on the map or fewer (`SemanticMapMarkers`), else none. What the renderer
+    /// draws, so a figure's sentence and the DEBUG readout say what the plate shows.
+    private(set) var markedDocumentCount = 0
+
+    /// Draws a small scope's documents as markers, and clears them for a larger scope or none (row
+    /// L81): the kit's rule over the scope's mask, the rows handed to the renderer, which draws each
+    /// where the layout on screen puts it.
+    private func applyMarkers() {
+        renderer?.setMarkers(rows: SemanticMapMarkers.rows(scopeFlags: scope?.flags ?? []))
+        markedDocumentCount = renderer?.uploadedMarkerCount ?? 0
     }
 
     /// The mask a scope request comes to over the loaded map: the kit's, by volumes or by documents.
@@ -381,6 +397,7 @@ final class SemanticMapModel {
             scopeGeneration += 1
         }
         renderer.setScopeFlags(scope?.flags ?? [])
+        applyMarkers()
         renderer.frameAll(extent: Float(map.gridExtent))
         camera = renderer.camera
         clusters = BundledSemanticMap.index?.clusters ?? []
@@ -1164,6 +1181,9 @@ final class SemanticMapModel {
 ///         documents on the map and on the series' cross-reference graph (`requestSetFrame()`); a
 ///         continuation frames its set after its axis and before its reveal; and, in DEBUG, the
 ///         camera's place under the frame counter, which the UI test reads
+///   1.7 — 2026-12-01: row L81 (decision 383) — a figure of the map or the graph says when it draws a
+///         small scope's documents as markers (`SemanticMapMarkers.figureCaveat`); and, in DEBUG, how
+///         many the map marks, under the camera's place
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -2096,6 +2116,9 @@ struct SemanticMapSpikeView: View {
             // frame is checked by it (`SemanticMapReaderSetScopeTests`).
             Text(verbatim: Self.cameraReadout(model.camera))
                 .accessibilityIdentifier(Self.cameraReadoutIdentifier)
+            // L81: how many documents the map draws as markers, which the UI test reads beside the frame.
+            Text(verbatim: Self.markersReadout(model.markedDocumentCount))
+                .accessibilityIdentifier(Self.markersReadoutIdentifier)
         }
         .font(.caption2.monospacedDigit())
         .padding(8)
@@ -2113,6 +2136,16 @@ struct SemanticMapSpikeView: View {
     static func cameraReadout(_ camera: SemanticMapCamera) -> String {
         "camera \(Int(camera.centre.x.rounded())), \(Int(camera.centre.y.rounded()))"
             + " · \(Int(camera.halfExtent.rounded()))"
+    }
+
+    /// The marker readout's identifier, which the UI tests find it by (L81).
+    static let markersReadoutIdentifier = "semanticMap.debug.markers"
+
+    /// How many documents a view draws as markers, as the DEBUG readouts give it (L81): *3 marked*.
+    /// - Parameter count: The marked documents.
+    /// - Returns: The line.
+    static func markersReadout(_ count: Int) -> String {
+        "\(count) marked"
     }
 
     /// Renders a frame time to two places.
@@ -3402,7 +3435,7 @@ struct SemanticMapSpikeView: View {
                 defaultValue: "This figure shows a SLICE (%1$@ → %2$@), not a map: the horizontal axis is the slice projection and the vertical axis is time. The map’s region labels are omitted because a slice offers a totally different illustration of the series’s semantic space."),
                 axis.negativeLabel, axis.positiveLabel)
         }
-        let provenance = SemanticMapExport.provenance(
+        var provenance = SemanticMapExport.provenance(
             index: index,
             scopeLabel: scopeLabel,
             scopedDocumentCount: model.scope?.documentCount,
@@ -3418,6 +3451,10 @@ struct SemanticMapSpikeView: View {
                                                  size: mapPoints,
                                                  labelledRegionCount: labels.count),
             scopeDescription: readerSetScopeSentence)
+        // L81: a small scope's markers are drawn larger than the map's points, and the figure says so.
+        if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: model.markedDocumentCount) {
+            provenance.extraCaveats.append(markers)
+        }
         exportBox.deliverFigure(format, provenance: provenance, chartHeight: mapPoints.height) {
             SemanticMapFigureContent(plate: plate, plateScale: scale,
                                      size: mapPoints, labels: labels)
@@ -3501,10 +3538,14 @@ struct SemanticMapSpikeView: View {
             return
         }
         let labels = SeriesGraphLabels.labels(model: seriesModel, size: plateSize, volumeLabel: volumeLabel)
-        let provenance = graphProvenance(
+        var provenance = graphProvenance(
             maps, figureTitle: String(localized: "seriesMaps.graph.export.title",
                                       defaultValue: "The series’ cross-references"),
             labelledDocumentCount: labels.count)
+        // L81: the graph's markers, as the map's figure says of its own.
+        if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: seriesModel.markedDocumentCount) {
+            provenance.extraCaveats.append(markers)
+        }
         exportBox.deliverFigure(format, provenance: provenance, chartHeight: plateSize.height) {
             SeriesGraphFigureContent(plate: plate, plateScale: scale, size: plateSize, labels: labels)
         }

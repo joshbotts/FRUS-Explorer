@@ -32,6 +32,7 @@ private let offscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 ///
 /// Version history:
 ///   1.0 — W-3 (#1007): initial implementation
+///   1.1 — 2026-12-01 (row L81): a small scope's marker, read at its ring, its gap and its core
 @Suite("Semantic map offscreen export", .serialized)
 struct SemanticMapOffscreenTests {
 
@@ -254,6 +255,47 @@ struct SemanticMapOffscreenTests {
         let image = try #require(renderer.renderOffscreen(
             pixelSize: CGSize(width: 320, height: 240), supersample: 2))
         #expect(image.width == 320 && image.height == 240)
+    }
+
+    // MARK: - A small scope's markers (row L81)
+
+    /// A marker is a light ring, a gap that shows the map, and a core in the lens's colour at full opacity,
+    /// drawn over the points at its own size: read pixel by pixel at the ring, the gap and the centre, with and
+    /// without the marker. The plate is twice the renderer's 600-pixel reference, so a 12-point marker spans 24
+    /// pixels, its ring from 9.6 to 12 pixels out and its core to 7: the samples are the pixels whose centres stand
+    /// 10.5, 8.5 and 3.5 pixels from the marker's.
+    @Test("A small scope's marker renders a light ring, a gap and a core in the lens's colour",
+          .enabled(if: offscreenHasMetal))
+    @MainActor
+    func aMarkerRendersARingAndACore() throws {
+        let renderer = try #require(makeRenderer(points: [point(0, 0), point(60, 60)]))
+        // A dim lens colour, as the cluster lens's slot between regions is: the core must draw it opaque.
+        renderer.setPalette([SIMD4<Float>(0.9, 0.1, 0.1, 0.3)])
+        renderer.setScopeFlags([0, 1])
+        let plate = CGSize(width: 1200, height: 1200)
+        func pixel(_ image: CGImage, _ x: Int, _ y: Int) -> (r: UInt8, g: UInt8, b: UInt8)? {
+            guard let (data, width, _) = pixels(of: image) else { return nil }
+            let i = (y * width + x) * 4
+            return (data[i], data[i + 1], data[i + 2])
+        }
+
+        let unmarked = try #require(renderer.renderOffscreen(pixelSize: plate, supersample: 1))
+        let ringBefore = try #require(pixel(unmarked, 610, 600))
+        #expect(ringBefore.r < 60 && ringBefore.g < 60 && ringBefore.b < 60, "no ring before markers: \(ringBefore)")
+
+        renderer.setMarkers(rows: [0])
+        #expect(renderer.uploadedMarkerCount == 1)
+        let marked = try #require(renderer.renderOffscreen(pixelSize: plate, supersample: 1))
+        let ring = try #require(pixel(marked, 610, 600))
+        #expect(ring.r > 200 && ring.g > 200 && ring.b > 200, "the ring is light: \(ring)")
+        let gap = try #require(pixel(marked, 608, 600))
+        #expect(gap.r < 60 && gap.g < 60 && gap.b < 60, "the gap shows the map: \(gap)")
+        let core = try #require(pixel(marked, 603, 600))
+        #expect(core.r > 180 && core.g < 60 && core.b < 60, "the core is the lens's colour, opaque: \(core)")
+
+        // A row past the points clears the markers rather than indexing past the buffer.
+        renderer.setMarkers(rows: [0, 2])
+        #expect(renderer.uploadedMarkerCount == 0)
     }
 
     // MARK: - Phase 2: the figure composite

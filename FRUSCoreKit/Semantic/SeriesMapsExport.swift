@@ -35,6 +35,8 @@ import SemanticVectorsKit
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-01 (row L81): the line's sentence for the links crossing a scope agrees with its counts
+///          (`crossingFormat(leaving:entering:)`), where *1 link leave the scope* was §5's *Found by L80*
 public enum SeriesMapsExport {
 
     // MARK: - Days and months
@@ -206,12 +208,36 @@ public enum SeriesMapsExport {
                                 Self.links(mask.inScope, locale: locale),
                                 mask.footnotesInScope.formatted(.number.locale(locale)))]
         if mask.leaving > 0 || mask.entering > 0 {
-            sentences.append(String(format: String(localized: "seriesMaps.graph.summary.crossing %@ %@",
-                                                   defaultValue: "%1$@ leave the scope and %2$@ enter it, drawn dimmer."),
+            sentences.append(String(format: crossingFormat(leaving: mask.leaving, entering: mask.entering),
                                     Self.links(mask.leaving, locale: locale),
                                     mask.entering.formatted(.number.locale(locale))))
         }
         return sentences.joined(separator: " ")
+    }
+
+    /// The sentence for the links crossing a scope, its verbs agreeing with its two counts (row L81): *1 link leaves
+    /// the scope and 1 enters it*, where L76's one sentence said *1 link leave the scope and 1 enter it*. A sentence a
+    /// count, as `CountCopy` makes a noun, so that each reads whole where the owner edits it.
+    ///
+    /// - Parameters:
+    ///   - leaving: Links leaving the scope.
+    ///   - entering: Links entering it.
+    /// - Returns: A format taking the leaving links' phrase (``links(_:locale:)``) and the entering count.
+    static func crossingFormat(leaving: Int, entering: Int) -> String {
+        switch (leaving == 1, entering == 1) {
+        case (true, true):
+            return String(localized: "seriesMaps.graph.summary.crossing.one %@ %@",
+                          defaultValue: "%1$@ leaves the scope and %2$@ enters it, drawn dimmer.")
+        case (true, false):
+            return String(localized: "seriesMaps.graph.summary.crossing.oneLeaves %@ %@",
+                          defaultValue: "%1$@ leaves the scope and %2$@ enter it, drawn dimmer.")
+        case (false, true):
+            return String(localized: "seriesMaps.graph.summary.crossing.oneEnters %@ %@",
+                          defaultValue: "%1$@ leave the scope and %2$@ enters it, drawn dimmer.")
+        case (false, false):
+            return String(localized: "seriesMaps.graph.summary.crossing %@ %@",
+                          defaultValue: "%1$@ leave the scope and %2$@ enter it, drawn dimmer.")
+        }
     }
 
     /// A document's name, as the graph's labels and its table give it, and as the semantic map's

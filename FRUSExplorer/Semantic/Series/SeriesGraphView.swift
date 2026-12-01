@@ -37,6 +37,7 @@ import SwiftUI
 ///          sibling of the surface, as the map's is
 ///   1.2 — 2026-12-01 (row L80): in DEBUG, the graph camera's place at the top trailing corner, which the UI test
 ///          reads for a set's frame on the graph
+///   1.3 — 2026-12-01 (row L81): in DEBUG, how many documents the graph marks, under the camera's place
 struct SeriesGraphView: View {
 
     /// The views' model, which holds the graph's renderer.
@@ -61,6 +62,8 @@ struct SeriesGraphView: View {
     #if DEBUG
     /// The DEBUG readout of the graph camera's place, which the UI tests find it by (row L80).
     static let cameraReadoutIdentifier = "seriesMaps.debug.graphCamera"
+    /// The DEBUG readout of how many documents the graph marks (row L81).
+    static let markersReadoutIdentifier = "seriesMaps.debug.graphMarkers"
     #endif
 
     var body: some View {
@@ -101,14 +104,19 @@ struct SeriesGraphView: View {
                 #if DEBUG
                 // L80: where the graph's camera looks, which a UI test cannot read from the Metal surface: a set's
                 // frame on the graph is checked by it (`SemanticMapReaderSetScopeTests`), as the map's by its own.
-                Text(verbatim: SemanticMapSpikeView.cameraReadout(model.graphCamera))
-                    .font(.caption2.monospacedDigit())
-                    .padding(6)
-                    .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 6))
-                    .padding(8)
-                    .frame(maxWidth: .infinity, alignment: .topTrailing)
-                    .allowsHitTesting(false)
-                    .accessibilityIdentifier(Self.cameraReadoutIdentifier)
+                // L81: and how many documents the graph marks.
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(verbatim: SemanticMapSpikeView.cameraReadout(model.graphCamera))
+                        .accessibilityIdentifier(Self.cameraReadoutIdentifier)
+                    Text(verbatim: SemanticMapSpikeView.markersReadout(model.markedDocumentCount))
+                        .accessibilityIdentifier(Self.markersReadoutIdentifier)
+                }
+                .font(.caption2.monospacedDigit())
+                .padding(6)
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 6))
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .topTrailing)
+                .allowsHitTesting(false)
                 #endif
                 // A SIBLING of the gestured surface, as the map's card is, so its buttons take their own
                 // taps: as an overlay on the surface the map's Open highlighted and opened nothing.
