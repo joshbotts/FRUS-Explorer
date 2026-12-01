@@ -263,7 +263,8 @@ struct ArchivesGroupingMenu: View {
 ///
 /// Version history:
 ///   1.0 — 2026-09-10: initial implementation
-///   1.1 — L78 (#2121): heads a volume page's Editors’ Annotations, Tags and Top subjects too
+///   1.1 — L78 (#2121): heads a volume page's Editors’ Annotations, Tags and Top subjects too; at the
+///          accessibility text sizes the size stands under the title, not beside it
 struct ArchivesSectionHeader: View {
     /// The section's title.
     let title: String
@@ -276,18 +277,19 @@ struct ArchivesSectionHeader: View {
     /// Flips the section.
     let onToggle: () -> Void
 
+    /// The text size, which decides whether the size stands beside the title or under it.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         if isCollapsible {
             Button(action: onToggle) {
-                HStack(spacing: 6) {
+                HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .firstTextBaseline : .center,
+                       spacing: 6) {
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                         .accessibilityHidden(true)
-                    Text(verbatim: title)
-                    Spacer(minLength: 8)
-                    Text(verbatim: detail)
-                        .monospacedDigit()
+                    titleAndSize
                 }
                 // Both modifiers, in this order — the #312 full-row tap-target idiom.
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -304,14 +306,32 @@ struct ArchivesSectionHeader: View {
                          defaultValue: "Shows this group’s rows"))
             .accessibilityAddTraits(.isHeader)
         } else {
+            titleAndSize
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    /// The title and the section's size: side by side, the size at the trailing edge, and at the
+    /// accessibility text sizes the size under the title. Side by side there, the two shared the row
+    /// and each broke mid-word on an iPhone 17 at AX5 (*Anno-tations*, *lay-ers*: L78's run of
+    /// 2026-12-01, on a volume page's folded *Editors’ Annotations*).
+    @ViewBuilder
+    private var titleAndSize: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title)
+                Text(verbatim: detail)
+                    .monospacedDigit()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
             HStack(spacing: 6) {
                 Text(verbatim: title)
                 Spacer(minLength: 8)
                 Text(verbatim: detail)
                     .monospacedDigit()
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
         }
     }
 }

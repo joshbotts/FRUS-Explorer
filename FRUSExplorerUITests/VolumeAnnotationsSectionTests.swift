@@ -158,12 +158,14 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.8)
     }
 
-    /// Opens the section whose header is `identifier`: brings the header on screen, taps it unless
-    /// it is open already, and waits for it to say it is open. Every launch opens the page folded.
+    /// Opens the section whose header is `identifier`: brings the header on screen and above the tab
+    /// shell's banner, where a tap could land on the banner instead, taps it unless it is open
+    /// already, and waits for it to say it is open. Every launch opens the page folded.
     private func open(_ identifier: String) {
         let header = element(identifier)
         scrollUntilHittable(header, attempts: 8)
         XCTAssertTrue(header.exists, "The volume's page has no \(identifier) header to open.")
+        liftAboveTheBanner(header)
         if header.value as? String != Self.expanded { header.tap() }
         XCTAssertTrue(wait(for: header, toRead: Self.expanded), """
             A tap on \(identifier) did not open its section: the header reads "\(header.label)", value \
@@ -276,8 +278,10 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
     }
 
     /// At AX5 the three headers, folded, wrap inside the window and still say what they hold and that
-    /// they are folded (L78, #2121); open, the annotations' People row wraps inside it too.
-    func testRowsWrapInsideTheWindowAtTheLargestTextSize() throws {
+    /// they are folded (L78, #2121), with a screenshot of each. Apart from the rows' test, which opens
+    /// a section from the page's top: walked back up from the third header, the first sat under the
+    /// banner, reported unhittable, and the next swipes carried it out of the tree (the first run).
+    func testFoldedHeadersWrapInsideTheWindowAtTheLargestTextSize() throws {
         launch(contentSizeCategory: "UICTContentSizeCategoryAccessibilityXXXL")
         openSeededVolume()
         let window = app.windows.firstMatch.frame
@@ -297,10 +301,13 @@ final class VolumeAnnotationsSectionTests: XCTestCase {
             liftAboveTheBanner(header)
             keepScreenshot(named: "\(fold.name), folded, at AX5")
         }
+    }
 
-        // Back up to the first header, which the walk down to the third may have left above the list.
-        let annotations = element("volume.annotations.header")
-        for _ in 0..<8 where !(annotations.exists && annotations.isHittable) { app.swipeDown(velocity: .slow) }
+    /// At AX5, open, the annotations' People row wraps inside the window.
+    func testRowsWrapInsideTheWindowAtTheLargestTextSize() throws {
+        launch(contentSizeCategory: "UICTContentSizeCategoryAccessibilityXXXL")
+        openSeededVolume()
+        let window = app.windows.firstMatch.frame
         open("volume.annotations.header")
         let people = element("volume.annotations.people")
         scrollUntilHittable(people, attempts: 12)
