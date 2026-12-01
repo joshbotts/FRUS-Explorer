@@ -25,6 +25,7 @@ import Foundation
 ///   1.1 — 2026-11-06: lane C — the rows are `AnnotationLayer`'s, the table the Browse axis reads
 ///          too, and each row and absent row names the layer it opens on the axis
 ///   1.2 — 2026-11-08: Marked editorial omissions, the sixteenth row (Lane 1 of the follow-ups plan)
+///   1.3 — L78 (#2121): `layerCount`, for the folded section's header
 struct VolumeAnnotationsPresentation: Equatable {
 
     /// One layer the volume carries.
@@ -85,6 +86,10 @@ struct VolumeAnnotationsPresentation: Equatable {
     let groups: [Group]
     /// The standard layers the volume lacks, in order.
     let absent: [AbsentRow]
+
+    /// How many layers the volume carries: the groups' rows, which the section's header counts
+    /// while it is folded (L78, #2121).
+    var layerCount: Int { groups.reduce(0) { $0 + $1.rows.count } }
 
     /// What joins the parts of a row's counts.
     static let separator = " · "

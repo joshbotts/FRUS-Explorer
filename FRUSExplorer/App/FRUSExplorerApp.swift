@@ -893,6 +893,9 @@ struct FRUSExplorerApp: App {
         LanguageAnalysisLifecycle.install()
         Self.configureTipKit()
         Self.configureUITestAnimations()
+        // A UI test's launch opens a volume's page as a new reader's does, its described sections
+        // folded, whatever an earlier test opened (L78, #2121). Nothing outside a UI test.
+        VolumeSectionFolds.forgetForUITest(environment: ProcessInfo.processInfo.environment)
         // One AppState for the scenes and the handler (L11): made here, never read from `appState`.
         let state = AppState()
         _appState = State(initialValue: state)

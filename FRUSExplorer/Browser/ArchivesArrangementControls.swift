@@ -258,8 +258,12 @@ struct ArchivesGroupingMenu: View {
 /// A Button rather than `Section(isExpanded:)`: the system's collapsible sections draw their
 /// disclosure only in sidebar-style lists, and these lists are inset on both platforms.
 ///
+/// Browse's one collapsible header: the Archives lists' groups and eras, and, since L78 (#2121), the
+/// three sections of an iPhone or iPad volume page that describe the volume (`VolumeSectionFolds`).
+///
 /// Version history:
 ///   1.0 — 2026-09-10: initial implementation
+///   1.1 — L78 (#2121): heads a volume page's Editors’ Annotations, Tags and Top subjects too
 struct ArchivesSectionHeader: View {
     /// The section's title.
     let title: String

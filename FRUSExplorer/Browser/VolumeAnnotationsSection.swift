@@ -16,21 +16,28 @@ import SwiftUI
 ///
 /// One view, mounted by both volume pages, as `SemanticStorageSection` is by both storage hubs:
 /// the two pages are hand-maintained twins, and a section written twice is two places to drift.
-/// - **`.list`:** a `Section` in iPhone and iPad's `VolumeView`, right after the metadata header.
+/// - **`.list`:** a `Section` in iPhone and iPad's `VolumeView`, right after the metadata header,
+///   folded under its header until the reader opens it, as the page's Tags and Top subjects are
+///   (L78, #2121). The header is Browse's collapsible one (`ArchivesSectionHeader`), with how many
+///   layers the volume carries.
 /// - **`.column`:** a block in the Mac's `CorpusVolumeDetailView`, below Top subjects. That column
 ///   does not scroll, and within its 440 pt minimum window it already holds a title of up to 120 pt
-///   and Top subjects of up to 180 pt, so here the section is a disclosure, collapsed until the
-///   reader opens it (which it then remembers). Open, its rows share the room left below Top
-///   subjects with the volume's structure (`BoundedVolumeAnnotationsBlock`).
+///   and Top subjects, so here the section is a disclosure, collapsed until the reader opens it.
+///   Open, its rows share the room left below Top subjects with the volume's structure
+///   (`BoundedVolumeAnnotationsBlock`).
 ///
-/// It renders for every volume the bundled file holds, downloaded or not, and nothing for one it
-/// does not. Each row is one accessibility element; the group headings are headers. Given `onOpen`,
-/// a row, and an absent row too, opens its layer's page on the Editors’ Annotations axis (§5.4).
+/// On both, the section stays as the reader left it, for the next volume, on the device
+/// (``VolumeSectionFolds``). It renders for every volume the bundled file holds, downloaded or not,
+/// and nothing for one it does not. Each row is one accessibility element; the group headings are
+/// headers. Given `onOpen`, a row, and an absent row too, opens its layer's page on the Editors’
+/// Annotations axis (§5.4).
 ///
 /// Version history:
 ///   1.0 — 2026-11-06: the editors' annotations design, lane B
 ///   1.1 — 2026-11-08: sixteen rows; `text.badge.minus` (21 pt at 17) is narrower than `person.3`
 ///   1.1 — 2026-11-06: lane C — `onOpen`: each row opens its layer's page on the axis
+///   1.2 — L78 (#2121): on iPhone and iPad the section folds from its header and starts folded; both
+///          hosts read one remembered state, and both headers say how many layers the volume carries
 struct VolumeAnnotationsSection: View {
 
     /// Where the section is mounted.
@@ -49,20 +56,145 @@ struct VolumeAnnotationsSection: View {
     /// Opens a layer's page on the axis; `nil` leaves the rows still.
     var onOpen: (@MainActor (AnnotationLayer) -> Void)? = nil
 
+    /// Whether the reader has opened the section: folded until they do, then as they left it, for
+    /// the next volume too, on this device (L78, #2121).
+    @AppStorage(VolumeSectionFolds.annotationsKey) private var isExpanded = false
+
     var body: some View {
         if let presentation = VolumeAnnotationsPresentation(volumeId: volumeId) {
             switch host {
             case .list:
                 Section {
-                    VolumeAnnotationsRows(presentation: presentation, onOpen: onOpen)
+                    if isExpanded {
+                        VolumeAnnotationsRows(presentation: presentation, onOpen: onOpen)
+                    }
                 } header: {
-                    Text(VolumeAnnotationsPresentation.title)
-                        .accessibilityAddTraits(.isHeader)
+                    ArchivesSectionHeader(
+                        title: VolumeAnnotationsPresentation.title,
+                        detail: VolumeSectionFolds.layers(presentation.layerCount),
+                        isExpanded: isExpanded,
+                        onToggle: { withAnimation { isExpanded.toggle() } })
                         .accessibilityIdentifier("volume.annotations.header")
                 }
             case .column(let room):
-                BoundedVolumeAnnotationsBlock(presentation: presentation, room: room, onOpen: onOpen)
+                BoundedVolumeAnnotationsBlock(presentation: presentation, room: room,
+                                              isExpanded: $isExpanded, onOpen: onOpen)
             }
+        }
+    }
+}
+
+// MARK: - VolumeSectionFolds
+
+/// What a volume's page keeps of the sections that describe the volume: *Editors’ Annotations*,
+/// *Tags* and *Top subjects* on iPhone and iPad, and *Top subjects* and *Editors’ Annotations* in the
+/// Mac's Corpus Browser (L78, #2121). Each folds from its header and starts folded, so that the page
+/// opens on the volume's own contents; each then stays as the reader left it, for the next volume.
+///
+/// The owner asked for the three "collapsible, and collapsed by default" (#2121), since this
+/// description of the volume pushed its contents down the page. What is kept is the device's own:
+/// three `UserDefaults` keys, read through `@AppStorage`, and no field of `SyncedPreferences`, which
+/// would be a CloudKit identifier. The Mac's *Editors’ Annotations* has kept its key since the
+/// editors' annotations design (2026-11-06), and iPhone and iPad read the same one.
+///
+/// A header says what opening it gives, as a count: how many layers, tags or subjects. The counts go
+/// through `CountCopy`, singular at one.
+///
+/// Version history:
+///   1.0 — L78 (#2121): initial implementation
+enum VolumeSectionFolds {
+
+    /// Whether *Editors’ Annotations* is open, on every platform.
+    static let annotationsKey = "frus.browser.volumeAnnotations.expanded"
+    /// Whether *Tags* is open (iPhone and iPad; the Mac's column has no Tags block).
+    static let tagsKey = "frus.browser.volumeTags.expanded"
+    /// Whether *Top subjects* is open, on every platform.
+    static let subjectsKey = "frus.browser.volumeSubjects.expanded"
+
+    /// The three keys.
+    static let keys = [annotationsKey, tagsKey, subjectsKey]
+
+    /// Forgets every fold at a UI test's launch, so that each launch opens on the folded page a new
+    /// reader sees, whatever an earlier test opened. A launch argument cannot pin them: the argument
+    /// domain outranks the app's own, so a section a test opened would still read as folded. Nothing
+    /// happens outside a UI test (`FRUS_UI_TEST_MODE`).
+    ///
+    /// - Parameters:
+    ///   - environment: The process's environment.
+    ///   - defaults: Where the folds are kept.
+    static func forgetForUITest(environment: [String: String], defaults: UserDefaults = .standard) {
+        guard environment["FRUS_UI_TEST_MODE"] == "1" else { return }
+        for key in keys { defaults.removeObject(forKey: key) }
+    }
+
+    /// "1 layer" / "13 layers": how many layers of annotation the volume carries.
+    ///
+    /// - Parameter count: How many layers.
+    /// - Returns: The phrase.
+    static func layers(_ count: Int) -> String {
+        CountCopy.phrase(count,
+                         one: String(localized: "browser.volume.fold.layers.one", defaultValue: "%@ layer"),
+                         many: String(localized: "browser.volume.fold.layers.many", defaultValue: "%@ layers"))
+    }
+
+    /// "1 tag" / "30 tags": how many tags the volume carries.
+    ///
+    /// - Parameter count: How many tags.
+    /// - Returns: The phrase.
+    static func tags(_ count: Int) -> String {
+        CountCopy.phrase(count,
+                         one: String(localized: "browser.volume.fold.tags.one", defaultValue: "%@ tag"),
+                         many: String(localized: "browser.volume.fold.tags.many", defaultValue: "%@ tags"))
+    }
+
+    /// "1 subject" / "15 subjects": how many top subjects the volume has.
+    ///
+    /// - Parameter count: How many subjects.
+    /// - Returns: The phrase.
+    static func subjects(_ count: Int) -> String {
+        CountCopy.phrase(count,
+                         one: String(localized: "browser.volume.fold.subjects.one", defaultValue: "%@ subject"),
+                         many: String(localized: "browser.volume.fold.subjects.many", defaultValue: "%@ subjects"))
+    }
+
+    /// How many subjects `VolumeSubjectsChips` draws for `volumeId`: its top subjects in the bundled
+    /// aggregate, or none for the one volume the aggregate does not cover.
+    ///
+    /// - Parameter volumeId: The manifest volume id.
+    /// - Returns: The count.
+    static func subjectCount(forVolumeId volumeId: String) -> Int {
+        VolumeSubjectProfilesStore.shared?.topSubjects(forVolumeId: volumeId)?.count ?? 0
+    }
+}
+
+// MARK: - VolumeColumnFoldTitle
+
+/// The title of a disclosure in the Mac's volume column: the section's name as a heading, and how
+/// much it holds, so a collapsed block still says what opening it gives (L78, #2121). *Top subjects*
+/// and *Editors’ Annotations* each draw one. A click anywhere on it opens and closes its block
+/// (`togglesDisclosure(_:)`, which the caller applies).
+///
+/// Version history:
+///   1.0 — L78 (#2121): initial implementation
+struct VolumeColumnFoldTitle: View {
+    /// The section's name.
+    let title: String
+    /// How much it holds — `15 subjects`.
+    let detail: String
+    /// The heading's accessibility identifier.
+    let identifier: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(title)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(identifier)
+            Spacer(minLength: 8)
+            Text(detail)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
         }
     }
 }
@@ -206,9 +338,10 @@ struct VolumeAnnotationsRowView: View {
 
 // MARK: - BoundedVolumeAnnotationsBlock
 
-/// The section in a column that does not scroll: a disclosure headed "Editors’ Annotations",
-/// collapsed until the reader opens it and remembered once they have, whose rows can never crowd the
-/// volume's structure out of the Mac's `CorpusVolumeDetailView`.
+/// The section in a column that does not scroll: a disclosure headed "Editors’ Annotations" and how
+/// many layers the volume carries, collapsed until the reader opens it and as they left it after
+/// (``VolumeSectionFolds``), whose rows can never crowd the volume's structure out of the Mac's
+/// `CorpusVolumeDetailView`.
 ///
 /// Open, the rows hug a short section and scroll inside a tall one, as `BoundedSubjectsBlock`'s
 /// chips do, but their cap is not fixed: they take at most half the room the column has below Top
@@ -218,17 +351,24 @@ struct VolumeAnnotationsRowView: View {
 /// check copy on 2026-11-06, Front Matter and Contents fell below the window's edge. Nor could the
 /// column's `VStack` share the room by itself: given a flexible height, the rows still took their
 /// full 200 inside the Mac's `DisclosureGroup`, which lays its content out at its ideal size.
+///
+/// Version history:
+///   1.0 — 2026-11-06: the editors' annotations design, lane B
+///   1.1 — L78 (#2121): the open state is `VolumeAnnotationsSection`'s, which iPhone and iPad read too,
+///          and the title says how many layers the volume carries (`VolumeColumnFoldTitle`)
 struct BoundedVolumeAnnotationsBlock: View {
     /// What the rows say.
     let presentation: VolumeAnnotationsPresentation
 
     /// The column's height below the blocks above this one, shared with the volume's structure.
     let room: CGFloat
+
+    /// Whether the reader has opened the section, kept by `VolumeAnnotationsSection` under
+    /// ``VolumeSectionFolds/annotationsKey``: it stays as they left it for the next volume.
+    @Binding var isExpanded: Bool
+
     /// Opens a layer's page on the axis; `nil` leaves the rows still.
     var onOpen: (@MainActor (AnnotationLayer) -> Void)? = nil
-
-    /// Whether the reader has opened the section; it stays open for the next volume.
-    @AppStorage("frus.browser.volumeAnnotations.expanded") private var isExpanded = false
 
     /// The tallest the open rows may grow before they scroll internally.
     @ScaledMetric(relativeTo: .body) private var maxHeight: CGFloat = 200
@@ -263,10 +403,9 @@ struct BoundedVolumeAnnotationsBlock: View {
             .frame(height: min(naturalHeight, rowsCap))
             .scrollDisabled(naturalHeight <= rowsCap)
         } label: {
-            Text(VolumeAnnotationsPresentation.title)
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("volume.annotations.header")
+            VolumeColumnFoldTitle(title: VolumeAnnotationsPresentation.title,
+                                  detail: VolumeSectionFolds.layers(presentation.layerCount),
+                                  identifier: "volume.annotations.header")
                 .togglesDisclosure($isExpanded)
         }
         .padding(.horizontal)
@@ -276,11 +415,15 @@ struct BoundedVolumeAnnotationsBlock: View {
 
 // MARK: - Disclosure titles
 
-private extension View {
+extension View {
     /// On the Mac, a click on a disclosure's title opens and closes it, as one on its triangle does.
     /// A Mac `DisclosureGroup` toggles from the triangle alone, a target a few points wide, and the
     /// walk of the check copy on 2026-11-06 clicked "Editors’ Annotations" first, to no effect.
-    /// iOS toggles from the whole row already, so there this changes nothing.
+    /// iOS toggles from the whole row already, so there this changes nothing. The Mac's Top subjects
+    /// block uses it too, since L78 (#2121).
+    ///
+    /// - Parameter isExpanded: The disclosure's open state.
+    /// - Returns: The title, which a click opens and closes on the Mac.
     func togglesDisclosure(_ isExpanded: Binding<Bool>) -> some View {
         #if os(macOS)
         contentShape(Rectangle())

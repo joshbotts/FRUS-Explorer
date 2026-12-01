@@ -2415,7 +2415,7 @@ Search tips
 <!-- END SOURCE: search.tips.link -->
 
 ##### Find menu item (iPadOS and macOS)
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4421–4421, 4973–4973 | key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4424–4424, 4976–4976 | key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
 
 *On iPad it switches to the Search tab and opens the sheet; on the Mac it brings the Search window forward with the Tips panel open. The key appears twice in the file with the same text — keep them the same.*
 
@@ -3289,14 +3289,14 @@ The model could not be downloaded. You can try again from the button above, or f
 *Coverage captions and empty states on the Browse axes that §16 does not carry, and the Browse root's tile tooltips.*
 
 #### You can browse this volume’s contents now. Re-index it to…
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1600–1601 | key: corpus.volume.indexInterrupted.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1625–1626 | key: corpus.volume.indexInterrupted.detail | shared: macOS only -->
 
 You can browse this volume’s contents now. Re-index it to restore full search coverage and document text.
 
 <!-- END SOURCE: corpus.volume.indexInterrupted.detail -->
 
 #### You can browse this volume’s contents now. Index it to…
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1602–1603 | key: corpus.volume.indexRequired.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1627–1628 | key: corpus.volume.indexRequired.detail | shared: macOS only -->
 
 You can browse this volume’s contents now. Index it to search inside it and open its documents.
 
@@ -3997,6 +3997,64 @@ Index
 Errata
 
 <!-- END SOURCE: browser.volume.annotations.aid.errata -->
+
+### 19.5 What a folded section's header says it holds (L78)
+
+*A volume's page folds the three sections that describe the volume, Editors’ Annotations, Tags and Top subjects, each under a header that says how much it holds (#2121): on iPhone and iPad all three, after the section's name; in the Mac's Corpus Browser, Top subjects and Editors’ Annotations, after the disclosure's title. The first three blocks are the names (Editors’ Annotations' is §19.1's), the rest the counts. A count's `%@` is the number, written by `CountCopy` (“1 layer”, “13 layers”): keep it.*
+
+<!-- SOURCE: FRUSExplorer/Browser/VolumeView.swift | VolumeView.body | key: browser.volume.tags.header | shared: iOS (the Mac's column has no Tags block) -->
+
+Tags
+
+<!-- END SOURCE: browser.volume.tags.header -->
+
+<!-- SOURCE: FRUSExplorer/Browser/VolumeView.swift | VolumeView.body | key: browser.volume.subjects.header | shared: iOS (the Mac's is corpus.volume.subjects.header, the next block) -->
+
+Top subjects
+
+<!-- END SOURCE: browser.volume.subjects.header -->
+
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | BoundedSubjectsBlock.body | key: corpus.volume.subjects.header | shared: macOS -->
+
+Top subjects
+
+<!-- END SOURCE: corpus.volume.subjects.header -->
+
+<!-- SOURCE: FRUSExplorer/Browser/VolumeAnnotationsSection.swift | VolumeSectionFolds.layers | key: browser.volume.fold.layers.one -->
+
+%@ layer
+
+<!-- END SOURCE: browser.volume.fold.layers.one -->
+
+<!-- SOURCE: FRUSExplorer/Browser/VolumeAnnotationsSection.swift | VolumeSectionFolds.layers | key: browser.volume.fold.layers.many -->
+
+%@ layers
+
+<!-- END SOURCE: browser.volume.fold.layers.many -->
+
+<!-- SOURCE: FRUSExplorer/Browser/VolumeAnnotationsSection.swift | VolumeSectionFolds.tags | key: browser.volume.fold.tags.one | shared: iOS (the Mac's column has no Tags block) -->
+
+%@ tag
+
+<!-- END SOURCE: browser.volume.fold.tags.one -->
+
+<!-- SOURCE: FRUSExplorer/Browser/VolumeAnnotationsSection.swift | VolumeSectionFolds.tags | key: browser.volume.fold.tags.many | shared: iOS (the Mac's column has no Tags block) -->
+
+%@ tags
+
+<!-- END SOURCE: browser.volume.fold.tags.many -->
+
+<!-- SOURCE: FRUSExplorer/Browser/VolumeAnnotationsSection.swift | VolumeSectionFolds.subjects | key: browser.volume.fold.subjects.one -->
+
+%@ subject
+
+<!-- END SOURCE: browser.volume.fold.subjects.one -->
+
+<!-- SOURCE: FRUSExplorer/Browser/VolumeAnnotationsSection.swift | VolumeSectionFolds.subjects | key: browser.volume.fold.subjects.many -->
+
+%@ subjects
+
+<!-- END SOURCE: browser.volume.fold.subjects.many -->
 
 ## 20. Browse — the Editors’ Annotations axis (the editors' annotations design, lane C, 2026-11-06)
 

@@ -72,6 +72,9 @@ import SwiftUI
 ///   2.12 — L20 (#1920, HCD-3): a download that failed with its retries spent shows its failure in
 ///          Keeping Current's words with Retry, in Download Volume's place, and VoiceOver hears it
 ///          (`DownloadFailureNotice`)
+///   2.13 — L78 (#2121): Editors’ Annotations, Tags and Top subjects each fold from a header that says
+///          how many it holds, and start folded, so the page opens on the volume's contents; each
+///          stays as the reader left it, for the next volume, on the device (`VolumeSectionFolds`)
 struct VolumeView: View {
 
     let vm: BrowserViewModel
@@ -86,11 +89,19 @@ struct VolumeView: View {
     /// download re-offers the button.
     @State private var downloadRequested = false
 
+    /// Whether the reader has opened Tags: folded until they do, then as they left it, for the next
+    /// volume too, on this device (L78, #2121).
+    @AppStorage(VolumeSectionFolds.tagsKey) private var tagsExpanded = false
+    /// Whether the reader has opened Top subjects, kept the same way (L78, #2121).
+    @AppStorage(VolumeSectionFolds.subjectsKey) private var subjectsExpanded = false
+
     /// Whether a page link opened this page because the volume is not on the device (#1766): its
     /// not-downloaded section then comes first. On an iPhone the volume's details, tags and topics
-    /// fill the screen above it, so in its usual place the reader arrived to no word of why there
+    /// filled the screen above it, so in its usual place the reader arrived to no word of why there
     /// was no page to show (measured on an iPhone 17 under iOS 27.0: Paris Peace Conference vol. II's
     /// section began below the fold). Once the volume is downloaded the page is laid out as usual.
+    /// L78 (#2121) folded the tags, the topics and Editors’ Annotations, which came after; the
+    /// section still comes first here, ahead of the details.
     private var followedHere: Bool {
         appState.followedPageLink?.volumeId == volume.volumeId && !vm.isDownloaded(volume.volumeId)
     }
@@ -121,7 +132,10 @@ struct VolumeView: View {
 
             // Editors’ Annotations: what the volume's editors annotated, from the bundled
             // `volume-annotations-index.json`, so it renders before download too. A row opens its
-            // layer's page on the axis, with this volume marked in its lists.
+            // layer's page on the axis, with this volume marked in its lists. It, Tags and Top
+            // subjects describe the volume, and each folds under a header that says how many it
+            // holds, folded until the reader opens it (L78, #2121): open, the three filled an
+            // iPhone's screen above the volume's contents.
             VolumeAnnotationsSection(volumeId: volume.volumeId, host: .list, onOpen: { [vm, volume] layer in
                 vm.navigationPath.append(.annotationCategory(id: layer.rawValue, fromVolume: volume.volumeId))
             })
@@ -129,18 +143,35 @@ struct VolumeView: View {
             // Tag chips
             let chips = vm.tagChips(for: volume)
             if !chips.isEmpty {
-                Section(header: Text(String(localized: "browser.volume.tags.header",
-                                            defaultValue: "Tags"))) {
-                    VolumeTagChipsView(vm: vm, volume: volume, chips: chips)
+                Section {
+                    if tagsExpanded {
+                        VolumeTagChipsView(vm: vm, volume: volume, chips: chips)
+                    }
+                } header: {
+                    ArchivesSectionHeader(
+                        title: String(localized: "browser.volume.tags.header", defaultValue: "Tags"),
+                        detail: VolumeSectionFolds.tags(chips.count),
+                        isExpanded: tagsExpanded,
+                        onToggle: { withAnimation { tagsExpanded.toggle() } })
+                        .accessibilityIdentifier("volume.tags.header")
                 }
             }
 
             // Top subjects (#236 / Session 9): the volume's most characteristic subjects
             // from the bundled aggregate. Renders even for undownloaded/unindexed volumes.
             if VolumeSubjectsChips.hasContent(forVolumeId: volume.volumeId) {
-                Section(header: Text(String(localized: "browser.volume.subjects.header",
-                                            defaultValue: "Top subjects"))) {
-                    VolumeSubjectsChips(volume: volume)
+                Section {
+                    if subjectsExpanded {
+                        VolumeSubjectsChips(volume: volume)
+                    }
+                } header: {
+                    ArchivesSectionHeader(
+                        title: String(localized: "browser.volume.subjects.header", defaultValue: "Top subjects"),
+                        detail: VolumeSectionFolds.subjects(
+                            VolumeSectionFolds.subjectCount(forVolumeId: volume.volumeId)),
+                        isExpanded: subjectsExpanded,
+                        onToggle: { withAnimation { subjectsExpanded.toggle() } })
+                        .accessibilityIdentifier("volume.subjects.header")
                 }
             }
 
