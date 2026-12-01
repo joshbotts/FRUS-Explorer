@@ -42,9 +42,12 @@ import Foundation
 ///   1.1 — CW-9a: `Hashable`, so it can key the iPad/macOS map window scene
 ///   1.2 — 2026-11-24: FRUS Explorer Light's S28a — moved into FRUSCoreKit out of `AppActivityTypes.swift`,
 ///         public, so a host builds and reads the links that name a document or a region as the app does
+///   1.3 — 2026-11-30: row L77 of the plan of record from 2026-11-25 (#2120) — ``scopeRecord``, one of the reader's
+///         own sets the map is scoped to, by its record's kind and id, in both encodings
 public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
 
-    /// The volumes the map is scoped to, or `nil` for the whole series.
+    /// The volumes the map is scoped to, or `nil` for the whole series, or for a map scoped to one of the reader's own
+    /// sets (``scopeRecord``), which names documents and no volumes.
     public var volumeIDs: [String]?
 
     /// What to call the scope on screen, or `nil` when unscoped.
@@ -98,15 +101,28 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
     /// because a lone pole draws a half-finished axis card and no slice.
     public var axisPositiveVolumeID: String?
 
+    /// One of the reader's own sets the map is scoped to, by its record's kind and id (L77, #2120), or `nil`.
+    ///
+    /// **A reference, never a copy of the set's documents**, as `WordCloudScope` names a collection or a working corpus:
+    /// the device that opens the map reads the set from its own records, so a tag's map handed to another device draws
+    /// that device's copy of the tag, and a record deleted on either reads as a scope of no documents. A map scoped to
+    /// a set carries no ``volumeIDs``, since a set names documents and no volume is in scope whole.
+    ///
+    /// Part of the window identity, as every other field is: two maps scoped to two tags are two windows. Optional, and
+    /// absent from every payload written before L77, which decodes with `nil` and opens the map as it opened before.
+    public var scopeRecord: SemanticMapScopeRecord?
+
     /// Creates a request.
     /// - Parameters:
     ///   - volumeIDs: Scope, or `nil` for the whole series.
     ///   - scopeLabel: The scope's name.
     ///   - lensRawValue: The colour lens's raw value.
+    ///   - scopeRecord: One of the reader's own sets the map is scoped to (L77), or `nil`.
     public init(volumeIDs: [String]?, scopeLabel: String?, lensRawValue: String,
                 focusDocumentKey: String? = nil,
                 focusClusterID: Int? = nil, focusClusterDigest: String? = nil,
-                axisNegativeVolumeID: String? = nil, axisPositiveVolumeID: String? = nil) {
+                axisNegativeVolumeID: String? = nil, axisPositiveVolumeID: String? = nil,
+                scopeRecord: SemanticMapScopeRecord? = nil) {
         self.volumeIDs = volumeIDs
         self.scopeLabel = scopeLabel
         self.lensRawValue = lensRawValue
@@ -115,6 +131,7 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
         self.focusClusterDigest = focusClusterDigest
         self.axisNegativeVolumeID = axisNegativeVolumeID
         self.axisPositiveVolumeID = axisPositiveVolumeID
+        self.scopeRecord = scopeRecord
     }
 
     /// The unscoped whole-series map at the default lens — what the Browse menu's Semantic
@@ -141,13 +158,16 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
         static let lens = "lens"
         static let axisNegative = "axisNegative"
         static let axisPositive = "axisPositive"
+        static let scopeRecordKind = "scopeRecordKind"
+        static let scopeRecordID = "scopeRecordId"
     }
 
     /// The payload to hand to `NSUserActivity.userInfo`.
     ///
     /// Plist-safe types only — `[String]` and `String`. A `nil` scope is expressed by omitting the
     /// key rather than by encoding `NSNull`, because the receiver reads with `as?` and an absent
-    /// key and a null both have to mean "whole series" anyway.
+    /// key and a null both have to mean "whole series" anyway. A set's record travels as two
+    /// strings, its kind and its id, both or neither.
     public var userInfo: [String: Any] {
         var info: [String: Any] = [Key.lens: lensRawValue]
         if let volumeIDs { info[Key.volumeIDs] = volumeIDs }
@@ -157,6 +177,10 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
             info[Key.axisNegative] = axisNegativeVolumeID
             info[Key.axisPositive] = axisPositiveVolumeID
         }
+        if let scopeRecord {
+            info[Key.scopeRecordKind] = scopeRecord.kindRawValue
+            info[Key.scopeRecordID] = scopeRecord.id.uuidString
+        }
         return info
     }
 
@@ -165,17 +189,87 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
     /// Returns `nil` only when the lens is missing, which is the one field with no sensible
     /// default: everything else legitimately absent means "whole series". An unknown lens string
     /// is kept rather than rejected — resolving it is the receiver's job, and a build that does
-    /// not know the lens should still open the scoped map.
+    /// not know the lens should still open the scoped map. A set's kind is kept the same way; a
+    /// record without a kind, or whose id is not a UUID, is not read.
     ///
     /// - Parameter userInfo: The activity's payload.
     /// - Returns: The request, or `nil` if it carries no lens.
     public static func from(userInfo: [AnyHashable: Any]?) -> SemanticMapRequest? {
         guard let lens = userInfo?[Key.lens] as? String else { return nil }
+        var record: SemanticMapScopeRecord?
+        if let kind = userInfo?[Key.scopeRecordKind] as? String,
+           let id = (userInfo?[Key.scopeRecordID] as? String).flatMap(UUID.init(uuidString:)) {
+            record = SemanticMapScopeRecord(kindRawValue: kind, id: id)
+        }
         return SemanticMapRequest(
             volumeIDs: userInfo?[Key.volumeIDs] as? [String],
             scopeLabel: userInfo?[Key.scopeLabel] as? String,
             lensRawValue: lens,
             axisNegativeVolumeID: userInfo?[Key.axisNegative] as? String,
-            axisPositiveVolumeID: userInfo?[Key.axisPositive] as? String)
+            axisPositiveVolumeID: userInfo?[Key.axisPositive] as? String,
+            scopeRecord: record)
+    }
+}
+
+// MARK: - SemanticMapScopeRecord
+
+/// One of the reader's own sets, named by its record's kind and id: what a map scoped to it carries in its request
+/// (row L77 of the plan of record from 2026-11-25, #2120).
+///
+/// A tag, a collection, a working corpus and a saved search are records of the reader's research, which sync, so an id
+/// names the same set on every device, and each device reads the set from its own records. A record deleted here or on
+/// another device is read as a scope of no documents, never as the whole series
+/// (``SemanticMapScopeReading/Source/gone``).
+///
+/// The kind is kept as its raw string, as ``SemanticMapRequest/lensRawValue`` keeps the lens: a build that meets a kind
+/// it does not have still decodes the request, with a record whose ``kind`` is `nil`, rather than failing to decode it.
+///
+/// Version history:
+///   1.0 — 2026-11-30: L77 — initial implementation
+public struct SemanticMapScopeRecord: Codable, Hashable, Sendable {
+
+    /// The four kinds of set the map can be scoped to.
+    public enum Kind: String, CaseIterable, Sendable {
+        /// A tag: the documents the reader has given it.
+        case tag
+        /// A collection: the documents its entries name, or, for one linked to a saved search, that search's results.
+        case collection
+        /// A working corpus: the documents it holds.
+        case workingCorpus
+        /// A saved search: its results on this device.
+        case savedSearch
+    }
+
+    /// The kind's raw value, which the request's JSON writes as `kind`.
+    public var kindRawValue: String
+    /// The record's id.
+    public var id: UUID
+
+    /// The kind, or `nil` for one this build does not have.
+    public var kind: Kind? { Kind(rawValue: kindRawValue) }
+
+    /// A record of a kind this build has.
+    ///
+    /// - Parameters:
+    ///   - kind: The kind of set.
+    ///   - id: The record's id.
+    public init(kind: Kind, id: UUID) {
+        self.init(kindRawValue: kind.rawValue, id: id)
+    }
+
+    /// A record as a payload names it, whose kind this build may not have.
+    ///
+    /// - Parameters:
+    ///   - kindRawValue: The kind's raw value.
+    ///   - id: The record's id.
+    init(kindRawValue: String, id: UUID) {
+        self.kindRawValue = kindRawValue
+        self.id = id
+    }
+
+    /// The JSON's keys: `kind` and `id`.
+    private enum CodingKeys: String, CodingKey {
+        case kindRawValue = "kind"
+        case id
     }
 }
