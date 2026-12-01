@@ -167,6 +167,9 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
 ///   1.1 — 2026-11-24: FRUS Explorer Light's S28a — moved into FRUSCoreKit with the lens, public;
 ///          ``scopeSummary(documents:volumes:ofVolumes:)``, the scope's sentence, out of
 ///          `SemanticMapSpikeView`
+///   1.2 — 2026-11-30: row L77 of the plan of record from 2026-11-25 (#2120) — a scope of the reader's own documents:
+///          ``scopeMask(documentKeys:map:index:)``, ``ScopeMask/unplacedDocumentCount``, ``ScopeMask/documentsByVolume``
+///          and ``scopeSummary(reading:mask:indexedVolumeIDs:locale:)``
 public enum SemanticMapColouring {
 
     /// How many palette slots the renderer holds.
@@ -260,6 +263,17 @@ public enum SemanticMapColouring {
         /// the region the scope actually fills goes unnamed. A region with nothing in scope is absent
         /// entirely rather than present with zero.
         public let regionCounts: [UInt16: Int]
+        /// The scope's documents that have no point on the map (L77, #2120): for a scope of documents, each distinct
+        /// key with no row — a chapter's division, front matter or an appendix, which carry no vector, a document of a
+        /// volume the artifact does not place, or a key that names no document. **Counted so the scope's sentence can
+        /// say it, never dropped in silence.** Always 0 for a scope of volumes, which names no document.
+        public let unplacedDocumentCount: Int
+        /// For a scope of documents, how many of its documents on the map fall in each volume (L77): what the line
+        /// reads to say how many are in volumes the device has not indexed, which a count over the device's index, as
+        /// the word cloud's, leaves out (decision 355). Kept with the mask, which is made once for a scope, so that the
+        /// line, drawn again at every move of the camera, sums a few volumes rather than walking the rows. Empty for a
+        /// scope of volumes, whose volumes are in scope whole.
+        public let documentsByVolume: [String: Int]
     }
 
     /// Builds the scope mask for a set of volumes.
@@ -290,6 +304,73 @@ public enum SemanticMapColouring {
                 documents += 1
             }
         }
+        return ScopeMask(flags: flags, documentCount: documents, volumeCount: volumes,
+                         regionCounts: regionCounts(inScope: flags, map: map), unplacedDocumentCount: 0,
+                         documentsByVolume: [:])
+    }
+
+    /// Builds the scope mask for a set of documents (L77, #2120): one of the reader's own sets — a tag, a collection,
+    /// a working corpus or a saved search — by its documents' `"volumeId/documentId"` keys.
+    ///
+    /// **The flags are filled another way, and nothing that counts them changes.** Each key goes to its row as a
+    /// reveal's does (`SemanticVectorIndex.row(documentID:volumeID:)`), split at its first `/`, and the documents, the
+    /// volumes and the regions in scope are counted from the flags as a scope of volumes is: a volume is in scope when
+    /// one of its documents is.
+    ///
+    /// **A key with no row is counted, never dropped in silence** (``ScopeMask/unplacedDocumentCount``): a chapter's
+    /// division, front matter and an appendix carry no vector, a volume newer than the artifact has no rows, and a key
+    /// with no `/` names no document. A key given twice counts once.
+    ///
+    /// **No documents is a scope, never the whole series**: an empty list, or one none of whose keys has a row, masks
+    /// every row out, so a set that has gone or holds nothing draws the map as ground, and its sentence says why. So the
+    /// mask is never `nil`, which is the volumes' answer for an unscoped map.
+    ///
+    /// - Parameters:
+    ///   - documentKeys: The documents in scope, as `"volumeId/documentId"` keys.
+    ///   - map: The mapped placements, for cluster membership.
+    ///   - index: The vector index that keys the rows.
+    /// - Returns: The mask.
+    public static func scopeMask(
+        documentKeys: [String],
+        map: SemanticMapVectors,
+        index: SemanticVectorIndex
+    ) -> ScopeMask {
+        var flags = [UInt8](repeating: 1, count: map.documentCount)
+        var documents = 0
+        var byVolume: [String: Int] = [:]
+        var unplaced = 0
+        var seen = Set<String>()
+        for key in documentKeys where seen.insert(key).inserted {
+            guard let slash = key.firstIndex(of: "/") else {
+                unplaced += 1
+                continue
+            }
+            let volumeID = String(key[..<slash])
+            let documentID = String(key[key.index(after: slash)...])
+            guard let row = index.row(documentID: documentID, volumeID: volumeID), row >= 0, row < flags.count
+            else {
+                unplaced += 1
+                continue
+            }
+            // Two spellings of one document reach one row: the row is in scope once, and neither key is unplaced.
+            if flags[row] == 1 {
+                flags[row] = 0
+                documents += 1
+                byVolume[volumeID, default: 0] += 1
+            }
+        }
+        return ScopeMask(flags: flags, documentCount: documents, volumeCount: byVolume.count,
+                         regionCounts: regionCounts(inScope: flags, map: map), unplacedDocumentCount: unplaced,
+                         documentsByVolume: byVolume)
+    }
+
+    /// The documents in scope in each region, from the flags: one pass over the placements, which both masks share.
+    ///
+    /// - Parameters:
+    ///   - flags: One byte per document, `0` in scope.
+    ///   - map: The mapped placements, for cluster membership.
+    /// - Returns: Each region with anything in scope, and how much.
+    private static func regionCounts(inScope flags: [UInt8], map: SemanticMapVectors) -> [UInt16: Int] {
         var regionCounts: [UInt16: Int] = [:]
         map.withPlacements { base, count in
             for row in 0..<min(count, flags.count) where flags[row] == 0 {
@@ -301,8 +382,7 @@ public enum SemanticMapColouring {
                 }
             }
         }
-        return ScopeMask(flags: flags, documentCount: documents,
-                         volumeCount: volumes, regionCounts: regionCounts)
+        return regionCounts
     }
 
     /// How much of the corpus a scope holds, and at what grain.
@@ -334,6 +414,130 @@ public enum SemanticMapColouring {
             localized: "semanticMap.scope.summary.v3 %@ %lld %lld",
             defaultValue: "In scope: %@ mapped documents — whole volumes, %lld of %lld."),
             documents.formatted(.number), Int64(volumes), Int64(ofVolumes))
+    }
+
+    /// How much of the map a scope of the reader's own documents holds (L77, #2120): the sentence under the controls
+    /// for a tag, a collection, a working corpus or a saved search, beside ``scopeSummary(documents:volumes:ofVolumes:)``.
+    ///
+    /// **It must not say "whole volumes"**, which the volumes' sentence must: the map lights only the set's own
+    /// documents, so it names them as the set's. In order, it says the set's documents on the map and the volumes they
+    /// fall in; how many of those are in volumes the device has not indexed, which a word cloud does not count, so that
+    /// where the map's count differs from the set's word cloud's the line says why (decision 355); how many of its
+    /// documents have no point on the map, where any has none (``ScopeMask/unplacedDocumentCount``); and, for a set read
+    /// by a search, how many volumes the search ran over, since a search reaches only the volumes indexed on the device,
+    /// and that only its first results are in scope where it stopped there. A set that has gone, or whose search could
+    /// not run, has a sentence of its own and no count: nothing is in scope, and the map is not the whole series.
+    ///
+    /// - Parameters:
+    ///   - reading: What the set came to when it was read.
+    ///   - mask: The mask its documents made (``scopeMask(documentKeys:map:index:)``).
+    ///   - indexedVolumeIDs: The volumes the device has indexed, which a word cloud counts, or `nil` for a host that
+    ///     counts no word cloud, whose line then says nothing of them.
+    ///   - locale: The locale that groups the counts; the reader's own unless a test passes one.
+    /// - Returns: The sentence, or the sentences, one after another.
+    public static func scopeSummary(reading: SemanticMapScopeReading, mask: ScopeMask,
+                                    indexedVolumeIDs: Set<String>?,
+                                    locale: Locale = .autoupdatingCurrent) -> String {
+        switch reading.source {
+        case .gone:
+            return goneSentence(reading.kind)
+        case .linkedSearchGone:
+            return String(localized: "semanticMap.scope.set.linkedSearchGone",
+                          defaultValue: "The saved search this collection follows has been deleted, so nothing is in scope.")
+        case .searchFailed:
+            return String(localized: "semanticMap.scope.set.searchFailed",
+                          defaultValue: "The saved search could not run on this device, so nothing is in scope.")
+        case .record, .search:
+            break
+        }
+        var sentences: [String] = []
+        if mask.documentCount > 0 {
+            sentences.append(String(format: inScopeFormat(reading.kind),
+                                    CountCopy.documents(mask.documentCount, locale: locale),
+                                    CountCopy.volumes(mask.volumeCount, locale: locale)))
+            // Of those, the ones a word cloud of the same set does not count: it counts the text of what the device has
+            // indexed, and the map draws the whole series (decision 355).
+            let notIndexed = indexedVolumeIDs.map { indexed in
+                mask.documentsByVolume.reduce(0) { $0 + (indexed.contains($1.key) ? 0 : $1.value) }
+            } ?? 0
+            if notIndexed == 1 {
+                sentences.append(String(localized: "semanticMap.scope.set.notIndexed.one",
+                                        defaultValue: "One of them is in a volume not indexed on this device, so a word cloud does not count it."))
+            } else if notIndexed > 1 {
+                sentences.append(String(format: String(localized: "semanticMap.scope.set.notIndexed.many %@",
+                                                       defaultValue: "%@ of them are in volumes not indexed on this device, so a word cloud does not count them."),
+                                        notIndexed.formatted(.number.locale(locale))))
+            }
+        } else {
+            sentences.append(String(localized: "semanticMap.scope.empty",
+                                    defaultValue: "No mapped documents in this scope."))
+        }
+        if mask.unplacedDocumentCount == 1 {
+            sentences.append(String(localized: "semanticMap.scope.set.unplaced.one",
+                                    defaultValue: "One of its documents has no point on the map."))
+        } else if mask.unplacedDocumentCount > 1 {
+            sentences.append(String(format: String(localized: "semanticMap.scope.set.unplaced.many %@",
+                                                   defaultValue: "%@ of its documents have no point on the map."),
+                                    mask.unplacedDocumentCount.formatted(.number.locale(locale))))
+        }
+        if case let .search(searchedVolumes, keptFirst) = reading.source {
+            if searchedVolumes == 0 {
+                sentences.append(String(localized: "semanticMap.scope.set.searchedNone",
+                                        defaultValue: "No volume is indexed on this device, so the search found nothing."))
+            } else {
+                sentences.append(String(format: String(localized: "semanticMap.scope.set.searched %@",
+                                                       defaultValue: "The search ran over the %@ indexed on this device."),
+                                        CountCopy.volumes(searchedVolumes, locale: locale)))
+            }
+            if let keptFirst {
+                sentences.append(String(format: String(localized: "semanticMap.scope.set.keptFirst %@",
+                                                       defaultValue: "Only its first %@ results are in scope."),
+                                        keptFirst.formatted(.number.locale(locale))))
+            }
+        }
+        return sentences.joined(separator: " ")
+    }
+
+    /// The first sentence for a set with documents on the map: the set's documents, by its kind, and their volumes.
+    ///
+    /// - Parameter kind: The kind of set.
+    /// - Returns: A format taking the documents' phrase and the volumes' phrase (`CountCopy`).
+    private static func inScopeFormat(_ kind: SemanticMapScopeRecord.Kind) -> String {
+        switch kind {
+        case .tag:
+            return String(localized: "semanticMap.scope.set.tag %@ %@",
+                          defaultValue: "In scope: the tag’s %1$@ on the map, in %2$@.")
+        case .collection:
+            return String(localized: "semanticMap.scope.set.collection %@ %@",
+                          defaultValue: "In scope: the collection’s %1$@ on the map, in %2$@.")
+        case .workingCorpus:
+            return String(localized: "semanticMap.scope.set.workingCorpus %@ %@",
+                          defaultValue: "In scope: the working corpus’s %1$@ on the map, in %2$@.")
+        case .savedSearch:
+            return String(localized: "semanticMap.scope.set.savedSearch %@ %@",
+                          defaultValue: "In scope: the saved search’s %1$@ on the map, in %2$@.")
+        }
+    }
+
+    /// The sentence for a set whose record has gone: deleted here or on another device, so nothing is in scope.
+    ///
+    /// - Parameter kind: The kind of set.
+    /// - Returns: The sentence.
+    private static func goneSentence(_ kind: SemanticMapScopeRecord.Kind) -> String {
+        switch kind {
+        case .tag:
+            return String(localized: "semanticMap.scope.set.gone.tag",
+                          defaultValue: "This tag has been deleted, here or on another device, so nothing is in scope.")
+        case .collection:
+            return String(localized: "semanticMap.scope.set.gone.collection",
+                          defaultValue: "This collection has been deleted, here or on another device, so nothing is in scope.")
+        case .workingCorpus:
+            return String(localized: "semanticMap.scope.set.gone.workingCorpus",
+                          defaultValue: "This working corpus has been deleted, here or on another device, so nothing is in scope.")
+        case .savedSearch:
+            return String(localized: "semanticMap.scope.set.gone.savedSearch",
+                          defaultValue: "This saved search has been deleted, here or on another device, so nothing is in scope.")
+        }
     }
 
     /// The palette a lens draws with.
@@ -481,5 +685,59 @@ public enum SemanticMapColouring {
         case 4: return SIMD4(t, p, brightness, alpha)
         default: return SIMD4(brightness, p, q, alpha)
         }
+    }
+}
+
+// MARK: - SemanticMapScopeReading
+
+/// What one of the reader's own sets came to when it was read for the map (row L77 of the plan of record from
+/// 2026-11-25, #2120): its documents' keys, and how they were read, which the scope's sentence says.
+///
+/// A host reads the set from its own records and hands the map this value: the keys go to
+/// ``SemanticMapColouring/scopeMask(documentKeys:map:index:)``, and the reading with the mask to
+/// ``SemanticMapColouring/scopeSummary(reading:mask:indexedVolumeIDs:locale:)``. The map reads no text, so a set's keys are every
+/// document its record names, those of volumes the device does not hold among them; only a search is bounded by the
+/// device, since it runs over the volumes indexed there.
+///
+/// Version history:
+///   1.0 — 2026-11-30: L77 — initial implementation
+public struct SemanticMapScopeReading: Equatable, Sendable {
+
+    /// How a set's documents were read.
+    public enum Source: Equatable, Sendable {
+        /// From the record itself: a tag's assignments, a collection's entries, a working corpus's keys.
+        case record
+        /// By a search on this device: a saved search, or the one a collection is linked to.
+        ///
+        /// `searchedVolumes` is how many volumes were indexed on the device when it ran, which is all a search reaches;
+        /// `keptFirst` is the most results a search keeps, where it found that many and stopped there, and `nil` where
+        /// it found fewer.
+        case search(searchedVolumes: Int, keptFirst: Int?)
+        /// The record has gone, deleted here or on another device: no documents, never the whole series.
+        case gone
+        /// The collection is there and the saved search it is linked to has gone: no documents.
+        case linkedSearchGone
+        /// The search could not run on this device: no documents.
+        case searchFailed
+    }
+
+    /// The kind of set read.
+    public let kind: SemanticMapScopeRecord.Kind
+    /// Its documents, as `"volumeId/documentId"` keys: empty where it has none, and for a record that has gone or a
+    /// search that could not run.
+    public let documentKeys: [String]
+    /// How they were read.
+    public let source: Source
+
+    /// A reading of a set.
+    ///
+    /// - Parameters:
+    ///   - kind: The kind of set read.
+    ///   - documentKeys: Its documents, as `"volumeId/documentId"` keys.
+    ///   - source: How they were read.
+    public init(kind: SemanticMapScopeRecord.Kind, documentKeys: [String], source: Source) {
+        self.kind = kind
+        self.documentKeys = documentKeys
+        self.source = source
     }
 }

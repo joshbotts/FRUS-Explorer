@@ -274,3 +274,173 @@ struct WorkingCorpusCloudChoice: Equatable {
                   coverage: WorkingCorpusResolver(indexedVolumeIds: indexedVolumeIds).resolve(corpus))
     }
 }
+
+// MARK: - SemanticMapScopeReader (L77)
+
+/// Reads one of the reader's own sets for the semantic map (row L77 of the plan of record from 2026-11-25, #2120): the
+/// documents a tag, a collection, a working corpus or a saved search names, as `"volumeId/documentId"` keys, and how
+/// they were read (`SemanticMapScopeReading`, the kit's), which the map's sentence says.
+///
+/// **Beside the word cloud's resolver, reading the same four records another way, on purpose.** The cloud counts its
+/// documents' text, so it keeps only the documents this device has indexed: a working corpus's indexed keys, and a tag's
+/// documents from the index's copy of its assignments (`document_cache.user_tag_ids`), which holds only volumes indexed
+/// here. The map reads no text and draws the whole series from its bundled artifact, so it keeps every document a
+/// record names, and a document of a volume not on this device is drawn where the map places it:
+/// - **a tag**: its assignments (`DocumentTagAssignment`), which sync with the reader's research (the owner's to choose,
+///   against the index's copy: the plan of record's §4);
+/// - **a collection**: the distinct documents its document and passage entries name
+///   (`ResearchDocumentAggregation.distinctDocumentKeys`), never a heading, a note block or a generated block; or, for a
+///   collection linked to a saved search, that search's results, which are what it prints (`SmartCollectionRule`);
+/// - **a working corpus**: its keys.
+///
+/// A saved search can only be run, and a search reaches only the volumes indexed on this device, to Search's own limit,
+/// as the cloud runs it; the reading says how many volumes that was, and whether the limit was reached.
+///
+/// **A record that has gone**, deleted here or on another device, reads as no documents, never as the whole series, as
+/// the cloud reads a collection or a corpus that has gone.
+///
+/// Version history:
+///   1.0 — 2026-11-30: L77 — initial implementation
+@MainActor
+struct SemanticMapScopeReader {
+
+    /// SwiftData context for the four records.
+    let modelContext: ModelContext
+    /// The search service that runs a saved search, or `nil` before this device has one.
+    let searchService: SearchService?
+    /// How many volumes this device has indexed (`AppState.indexedVolumeIds`), which is all a search reaches.
+    let indexedVolumeCount: Int
+
+    /// Reads a set from its record alone: a tag, a working corpus, a collection not linked to a saved search, or any
+    /// set whose record has gone.
+    ///
+    /// - Parameters:
+    ///   - kind: The kind of set.
+    ///   - id: Its record's id.
+    /// - Returns: The reading, or `nil` for a set that must be searched, which ``read(_:id:)`` runs.
+    func readWithoutSearching(_ kind: SemanticMapScopeRecord.Kind, id: UUID) -> SemanticMapScopeReading? {
+        switch kind {
+        case .tag:
+            guard let tag = fetch(UserTag.self, #Predicate<UserTag> { $0.id == id }) else { return gone(kind) }
+            let tagId = tag.id
+            let assignments = (try? modelContext.fetch(FetchDescriptor<DocumentTagAssignment>(
+                predicate: #Predicate { $0.tagId == tagId }))) ?? []
+            let keys = Set(assignments.map { "\($0.volumeId)/\($0.documentId)" })
+            return SemanticMapScopeReading(kind: kind, documentKeys: keys.sorted(), source: .record)
+        case .collection:
+            guard let collection = fetch(Collection.self, #Predicate<Collection> { $0.id == id }) else { return gone(kind) }
+            guard collection.savedSearchId == nil else { return nil }
+            let keys = ResearchDocumentAggregation.distinctDocumentKeys(in: collection.documentEntries ?? [])
+            return SemanticMapScopeReading(kind: kind, documentKeys: keys.sorted(), source: .record)
+        case .workingCorpus:
+            guard let corpus = fetch(WorkingCorpus.self, #Predicate<WorkingCorpus> { $0.id == id }) else { return gone(kind) }
+            return SemanticMapScopeReading(kind: kind, documentKeys: corpus.documentKeys, source: .record)
+        case .savedSearch:
+            guard fetch(SavedSearch.self, #Predicate<SavedSearch> { $0.id == id }) != nil else { return gone(kind) }
+            return nil
+        }
+    }
+
+    /// Reads a set, running its search where it has one.
+    ///
+    /// - Parameters:
+    ///   - kind: The kind of set.
+    ///   - id: Its record's id.
+    /// - Returns: The reading.
+    func read(_ kind: SemanticMapScopeRecord.Kind, id: UUID) async -> SemanticMapScopeReading {
+        if let reading = readWithoutSearching(kind, id: id) { return reading }
+        let searchId: UUID
+        switch kind {
+        case .collection:
+            // `readWithoutSearching` answered every collection but one linked to a saved search.
+            guard let linked = fetch(Collection.self, #Predicate<Collection> { $0.id == id })?.savedSearchId else {
+                return gone(kind)
+            }
+            searchId = linked
+        case .savedSearch:
+            searchId = id
+        case .tag, .workingCorpus:
+            return gone(kind)
+        }
+        guard let saved = fetch(SavedSearch.self, #Predicate<SavedSearch> { $0.id == searchId }) else {
+            return SemanticMapScopeReading(kind: kind, documentKeys: [],
+                                           source: kind == .collection ? .linkedSearchGone : .gone)
+        }
+        guard let searchService else {
+            return SemanticMapScopeReading(kind: kind, documentKeys: [], source: .searchFailed)
+        }
+        let limit = SearchViewModel.searchHardLimit
+        do {
+            let results = try await searchService.search(parameters: saved.searchParameters, limit: limit)
+            return SemanticMapScopeReading(
+                kind: kind, documentKeys: results.map { "\($0.volumeId)/\($0.documentId)" },
+                source: .search(searchedVolumes: indexedVolumeCount,
+                                keptFirst: results.count >= limit ? limit : nil))
+        } catch {
+            #if DEBUG
+            print("[SemanticMapScopeReader] the saved search could not run: \(error)")
+            #endif
+            return SemanticMapScopeReading(kind: kind, documentKeys: [], source: .searchFailed)
+        }
+    }
+
+    /// A set's name as its item in the map's menu reads it, or `nil` for one whose record has gone.
+    ///
+    /// - Parameters:
+    ///   - kind: The kind of set.
+    ///   - id: Its record's id.
+    /// - Returns: The name.
+    func name(of kind: SemanticMapScopeRecord.Kind, id: UUID) -> String? {
+        switch kind {
+        case .tag: return fetch(UserTag.self, #Predicate<UserTag> { $0.id == id }).map(Self.name(of:))
+        case .collection: return fetch(Collection.self, #Predicate<Collection> { $0.id == id }).map(Self.name(of:))
+        case .workingCorpus: return fetch(WorkingCorpus.self, #Predicate<WorkingCorpus> { $0.id == id }).map(Self.name(of:))
+        case .savedSearch: return fetch(SavedSearch.self, #Predicate<SavedSearch> { $0.id == id }).map(Self.name(of:))
+        }
+    }
+
+    /// A tag's name in the menu.
+    static func name(of tag: UserTag) -> String { tag.name }
+
+    /// A collection's name in the menu: the name its rows print, "Untitled Collection" for one with none.
+    static func name(of collection: Collection) -> String {
+        CollectionEditorNaming.listName(savedName: collection.name)
+    }
+
+    /// A working corpus's name in the menu, as its rows read it.
+    static func name(of corpus: WorkingCorpus) -> String { CorporaAxis.displayName(corpus) }
+
+    /// A saved search's name in the menu, "Untitled" for one with none, as the word cloud's scope menu names one.
+    static func name(of search: SavedSearch) -> String {
+        search.name.isEmpty
+            ? String(localized: "semanticMap.scope.research.untitled", defaultValue: "Untitled")
+            : search.name
+    }
+
+    /// The kind's own name, as the word cloud's scope menu names it: the title of its list in *Your Research*, and the
+    /// name of a set whose record has gone and whose request carried none.
+    ///
+    /// - Parameter kind: The kind of set.
+    /// - Returns: The name.
+    static func kindName(_ kind: SemanticMapScopeRecord.Kind) -> String {
+        switch kind {
+        case .tag: return String(localized: "semanticMap.scope.set.kind.tag", defaultValue: "Tag")
+        case .collection: return String(localized: "semanticMap.scope.set.kind.collection", defaultValue: "Collection")
+        case .workingCorpus:
+            return String(localized: "semanticMap.scope.set.kind.workingCorpus", defaultValue: "Working Corpus")
+        case .savedSearch: return String(localized: "semanticMap.scope.set.kind.savedSearch", defaultValue: "Saved Search")
+        }
+    }
+
+    /// A set whose record has gone: no documents.
+    private func gone(_ kind: SemanticMapScopeRecord.Kind) -> SemanticMapScopeReading {
+        SemanticMapScopeReading(kind: kind, documentKeys: [], source: .gone)
+    }
+
+    /// The first record of a type that matches, or `nil`.
+    private func fetch<Model: PersistentModel>(_ type: Model.Type, _ predicate: Predicate<Model>) -> Model? {
+        var descriptor = FetchDescriptor<Model>(predicate: predicate)
+        descriptor.fetchLimit = 1
+        return try? modelContext.fetch(descriptor).first
+    }
+}

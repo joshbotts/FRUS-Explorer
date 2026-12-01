@@ -340,3 +340,317 @@ struct SemanticMapHostTests {
         #expect(SemanticMapPicking.regionName(ofRow: between, map: loaded.map, clusters: clusters) == nil)
     }
 }
+
+// MARK: - SemanticMapScopeRecordGapTests (L77, shown first)
+
+/// A map scoped to one of the reader's own sets keeps that set in its request (row L77 of the plan of record from
+/// 2026-11-25, #2120): the gap, shown first (decision 183).
+///
+/// The request is Handoff's payload and the identity of the map's window on iPad (`WindowGroup(for:)`), so a scope
+/// that is not in it does not travel: a tag's map handed to another device, or restored with its window, comes back
+/// as the whole series. Both tests read the request's two encodings alone, its JSON and Handoff's `userInfo`, so they
+/// compile on the code before L77, where each fails at the set it drops; and two maps scoped to two tags were one
+/// window there, since the two requests were equal.
+///
+/// Version history:
+///   1.0 — 2026-11-30: L77 — initial implementation, committed before the change
+@Suite("Semantic map — a reader's set travels in the map's request (L77, shown first)")
+struct SemanticMapScopeRecordGapTests {
+
+    /// A tag's id, as `UUID.uuidString` writes it.
+    private static let tagID = "6F1C2B9E-4A7D-4E2B-9C1F-0D3A5B7E8C21"
+    /// Another tag's id.
+    private static let otherTagID = "0B9D4E2A-71C3-4F8E-A6D5-2C4E6F8A0B13"
+
+    /// A map scoped to a tag, in the request's JSON, as a window's restoration stores it.
+    private static func payload(tagID: String) -> Data {
+        Data("""
+        {"lensRawValue":"cluster","scopeLabel":"Berlin crisis","scopeRecord":{"kind":"tag","id":"\(tagID)"}}
+        """.utf8)
+    }
+
+    @Test("The request's JSON keeps the tag it is scoped to, and two tags' maps are two requests")
+    func theJSONKeepsTheSet() throws {
+        let request = try JSONDecoder().decode(SemanticMapRequest.self, from: Self.payload(tagID: Self.tagID))
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any]
+        let record = try #require(encoded?["scopeRecord"] as? [String: Any],
+                                  "the request dropped the tag its map is scoped to")
+        #expect(record["kind"] as? String == "tag")
+        #expect(record["id"] as? String == Self.tagID)
+        let other = try JSONDecoder().decode(SemanticMapRequest.self, from: Self.payload(tagID: Self.otherTagID))
+        #expect(request != other, "two maps scoped to two tags are one window")
+    }
+
+    @Test("Handoff's payload keeps the tag the map is scoped to")
+    func theHandoffPayloadKeepsTheSet() throws {
+        let sent: [AnyHashable: Any] = ["lens": "cluster", "scopeLabel": "Berlin crisis",
+                                        "scopeRecordKind": "tag", "scopeRecordId": Self.tagID]
+        let request = try #require(SemanticMapRequest.from(userInfo: sent))
+        #expect(request.userInfo["scopeRecordKind"] as? String == "tag",
+                "the continued map lost the kind of set it was scoped to")
+        #expect(request.userInfo["scopeRecordId"] as? String == Self.tagID,
+                "the continued map lost the set it was scoped to")
+    }
+}
+
+// MARK: - SemanticMapReaderSetTests (L77)
+
+/// A scope of the reader's own documents (row L77 of the plan of record from 2026-11-25, #2120): the kit's mask from
+/// documents' keys, the scope's sentence for each kind of set, the request that carries the set, and the exports.
+///
+/// Version history:
+///   1.0 — 2026-11-30: L77 — initial implementation
+@Suite("Semantic map — a scope of the reader's own documents (L77)")
+struct SemanticMapReaderSetTests {
+
+    /// The locale the sentences are pinned in.
+    private static let locale = Locale(identifier: "en_US")
+
+    /// A document's key, by its volume and its place among the volume's documents.
+    private static func key(_ loaded: SemanticMapFixture.Loaded, volume: Int, document: Int) throws -> String {
+        let volumeID = loaded.index.volumes[volume].volumeID
+        let ids = try #require(loaded.index.documentIDs(forVolume: volumeID))
+        return "\(volumeID)/\(ids[document])"
+    }
+
+    /// A key's row, through the index as a reveal reads it.
+    private static func row(_ loaded: SemanticMapFixture.Loaded, _ key: String) throws -> Int {
+        let parts = key.split(separator: "/", maxSplits: 1).map(String.init)
+        return try #require(loaded.index.row(documentID: parts[1], volumeID: parts[0]), "\(key) has no row")
+    }
+
+    // MARK: The mask
+
+    @Test("A mask from keys lights exactly their rows, not their volumes, and counts from its flags")
+    func maskLightsExactlyItsDocuments() throws {
+        let loaded = try SemanticMapFixture.load()
+        let keys = [try Self.key(loaded, volume: 3, document: 0), try Self.key(loaded, volume: 3, document: 2),
+                    try Self.key(loaded, volume: 40, document: 1)]
+        let rows = try keys.map { try Self.row(loaded, $0) }
+        let mask = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index)
+        #expect(mask.flags.count == loaded.map.documentCount)
+        #expect(mask.flags.indices.filter { mask.flags[$0] == 0 } == rows.sorted(),
+                "the rows in scope are not exactly the keys' rows")
+        #expect(mask.documentCount == 3)
+        #expect(mask.volumeCount == 2)
+        #expect(mask.unplacedDocumentCount == 0)
+        #expect(mask.documentsByVolume == [loaded.index.volumes[3].volumeID: 2, loaded.index.volumes[40].volumeID: 1])
+
+        // The grain is the document: the rest of each volume stays out, where a scope of its volume lights it all.
+        let firstVolume = try #require(loaded.index.rows(forVolume: loaded.index.volumes[3].volumeID))
+        #expect(firstVolume.filter { mask.flags[$0] == 0 }.count == 2)
+        let wholeVolume = try #require(SemanticMapColouring.scopeMask(
+            volumeIDs: [loaded.index.volumes[3].volumeID], map: loaded.map, index: loaded.index))
+        #expect(wholeVolume.documentCount == firstVolume.count)
+        #expect(wholeVolume.documentsByVolume.isEmpty, "a scope of volumes keeps no count by volume")
+
+        // The regions' counts, rebuilt from the placements by hand rather than read back from the mask.
+        var expected: [UInt16: Int] = [:]
+        for row in rows {
+            let cluster = try #require(loaded.map.placement(at: row)).cluster
+            if cluster != SemanticMapArtifacts.unclustered { expected[cluster, default: 0] += 1 }
+        }
+        #expect(mask.regionCounts == expected)
+    }
+
+    @Test("A key with no row is counted, never dropped and never widening the scope; a key twice counts once")
+    func keysWithNoRowAreCounted() throws {
+        let loaded = try SemanticMapFixture.load()
+        let placed = try Self.key(loaded, volume: 7, document: 0)
+        let volumeID = loaded.index.volumes[7].volumeID
+        let keys = [placed, placed,
+                    "frus-no-such-volume/d1",   // a volume the artifact does not place
+                    "\(volumeID)/d999999",      // a document past the volume's rows
+                    "no-slash",                 // names no document
+                    ""]
+        let mask = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index)
+        #expect(mask.documentCount == 1)
+        #expect(mask.volumeCount == 1)
+        #expect(mask.unplacedDocumentCount == 4)
+        #expect(mask.flags.filter { $0 == 0 }.count == 1)
+        #expect(mask.documentsByVolume == [volumeID: 1], "a key given twice counted twice in its volume")
+    }
+
+    @Test("No documents is a scope of nothing, never the whole series")
+    func noDocumentsIsAScope() throws {
+        let loaded = try SemanticMapFixture.load()
+        for keys in [[], ["frus-no-such-volume/d1"]] {
+            let mask = SemanticMapColouring.scopeMask(documentKeys: keys, map: loaded.map, index: loaded.index)
+            #expect(mask.flags.count == loaded.map.documentCount)
+            #expect(mask.flags.allSatisfy { $0 == 1 }, "\(keys): a set with nothing on the map lit a row")
+            #expect(mask.documentCount == 0 && mask.volumeCount == 0 && mask.regionCounts.isEmpty)
+            #expect(mask.unplacedDocumentCount == keys.count)
+        }
+        // A scope of volumes names no document, so none is unplaced.
+        let volumes = try #require(SemanticMapColouring.scopeMask(
+            volumeIDs: [loaded.index.volumes[0].volumeID, "frus-no-such-volume"], map: loaded.map, index: loaded.index))
+        #expect(volumes.unplacedDocumentCount == 0)
+    }
+
+    // MARK: The sentence
+
+    /// A mask of `documents` in `volumes`, `unplaced` of the set's documents having no point, `byVolume` its documents
+    /// on the map by volume.
+    private static func mask(_ documents: Int, in volumes: Int, unplaced: Int = 0,
+                             byVolume: [String: Int] = [:]) -> SemanticMapColouring.ScopeMask {
+        SemanticMapColouring.ScopeMask(flags: [], documentCount: documents, volumeCount: volumes,
+                                       regionCounts: [:], unplacedDocumentCount: unplaced, documentsByVolume: byVolume)
+    }
+
+    /// The sentence for `kind` read from `source`, over `mask`, on a device that has indexed `indexed`.
+    private static func sentence(_ kind: SemanticMapScopeRecord.Kind, _ source: SemanticMapScopeReading.Source,
+                                 _ mask: SemanticMapColouring.ScopeMask, indexed: Set<String>? = nil) -> String {
+        SemanticMapColouring.scopeSummary(reading: SemanticMapScopeReading(kind: kind, documentKeys: [], source: source),
+                                          mask: mask, indexedVolumeIDs: indexed, locale: locale)
+    }
+
+    @Test("Each kind of set names its own documents, never whole volumes, and says what has no point")
+    func eachKindsSentence() {
+        #expect(Self.sentence(.tag, .record, Self.mask(12, in: 3))
+                == "In scope: the tag’s 12 documents on the map, in 3 volumes.")
+        #expect(Self.sentence(.collection, .record, Self.mask(1, in: 1))
+                == "In scope: the collection’s 1 document on the map, in 1 volume.")
+        #expect(Self.sentence(.workingCorpus, .record, Self.mask(1_234, in: 40, unplaced: 2))
+                == "In scope: the working corpus’s 1,234 documents on the map, in 40 volumes. "
+                + "2 of its documents have no point on the map.")
+        #expect(Self.sentence(.tag, .record, Self.mask(3, in: 2, unplaced: 1))
+                == "In scope: the tag’s 3 documents on the map, in 2 volumes. One of its documents has no point on the map.")
+        #expect(Self.sentence(.tag, .record, Self.mask(0, in: 0, unplaced: 2))
+                == "No mapped documents in this scope. 2 of its documents have no point on the map.")
+        #expect(Self.sentence(.collection, .record, Self.mask(0, in: 0)) == "No mapped documents in this scope.")
+        for kind in SemanticMapScopeRecord.Kind.allCases {
+            #expect(!Self.sentence(kind, .record, Self.mask(5, in: 2)).contains("whole volumes"), "\(kind)")
+        }
+    }
+
+    @Test("A search says how many volumes it ran over, and that only its first results are in scope where it stopped")
+    func aSearchsSentence() {
+        #expect(Self.sentence(.savedSearch, .search(searchedVolumes: 40, keptFirst: nil), Self.mask(5, in: 2))
+                == "In scope: the saved search’s 5 documents on the map, in 2 volumes. "
+                + "The search ran over the 40 volumes indexed on this device.")
+        #expect(Self.sentence(.savedSearch, .search(searchedVolumes: 1, keptFirst: 1_000), Self.mask(1_000, in: 1))
+                == "In scope: the saved search’s 1,000 documents on the map, in 1 volume. "
+                + "The search ran over the 1 volume indexed on this device. Only its first 1,000 results are in scope.")
+        #expect(Self.sentence(.savedSearch, .search(searchedVolumes: 0, keptFirst: nil), Self.mask(0, in: 0))
+                == "No mapped documents in this scope. No volume is indexed on this device, so the search found nothing.")
+        // A collection linked to a saved search is read by its search, and named as a collection.
+        #expect(Self.sentence(.collection, .search(searchedVolumes: 2, keptFirst: nil), Self.mask(3, in: 1))
+                == "In scope: the collection’s 3 documents on the map, in 1 volume. "
+                + "The search ran over the 2 volumes indexed on this device.")
+    }
+
+    @Test("Where some of a set's documents on the map are in volumes not indexed here, the line says a word cloud does not count them")
+    func theLineSaysWhyAWordCloudCountsFewer() {
+        // Two of the tag's documents on the map are in vA, indexed here, and one in vB, which is not: a word cloud of
+        // the tag counts two where the map draws three (decision 355).
+        let mask = Self.mask(3, in: 2, byVolume: ["vA": 2, "vB": 1])
+        #expect(Self.sentence(.tag, .record, mask, indexed: ["vA"])
+                == "In scope: the tag’s 3 documents on the map, in 2 volumes. "
+                + "One of them is in a volume not indexed on this device, so a word cloud does not count it.")
+        #expect(Self.sentence(.tag, .record, mask, indexed: [])
+                == "In scope: the tag’s 3 documents on the map, in 2 volumes. "
+                + "3 of them are in volumes not indexed on this device, so a word cloud does not count them.")
+        // Every volume indexed, or a host that counts no word cloud: nothing to say.
+        #expect(Self.sentence(.tag, .record, mask, indexed: ["vA", "vB"])
+                == "In scope: the tag’s 3 documents on the map, in 2 volumes.")
+        #expect(Self.sentence(.tag, .record, mask) == "In scope: the tag’s 3 documents on the map, in 2 volumes.")
+        // After the first sentence and before the documents with no point, and grouped for the locale.
+        #expect(Self.sentence(.workingCorpus, .record,
+                              Self.mask(2_000, in: 9, unplaced: 1, byVolume: ["vA": 766, "vB": 1_234]), indexed: ["vA"])
+                == "In scope: the working corpus’s 2,000 documents on the map, in 9 volumes. "
+                + "1,234 of them are in volumes not indexed on this device, so a word cloud does not count them. "
+                + "One of its documents has no point on the map.")
+    }
+
+    @Test("A set that has gone, or whose search could not run, says so, and gives no count")
+    func goneAndFailedSentences() {
+        let none = Self.mask(0, in: 0)
+        #expect(Self.sentence(.tag, .gone, none)
+                == "This tag has been deleted, here or on another device, so nothing is in scope.")
+        #expect(Self.sentence(.collection, .gone, none)
+                == "This collection has been deleted, here or on another device, so nothing is in scope.")
+        #expect(Self.sentence(.workingCorpus, .gone, none)
+                == "This working corpus has been deleted, here or on another device, so nothing is in scope.")
+        #expect(Self.sentence(.savedSearch, .gone, none)
+                == "This saved search has been deleted, here or on another device, so nothing is in scope.")
+        #expect(Self.sentence(.collection, .linkedSearchGone, none)
+                == "The saved search this collection follows has been deleted, so nothing is in scope.")
+        #expect(Self.sentence(.savedSearch, .searchFailed, none)
+                == "The saved search could not run on this device, so nothing is in scope.")
+    }
+
+    // MARK: The request
+
+    @Test("The request carries the set by its record in both encodings, and an older payload reads without it")
+    func theRequestCarriesTheRecord() throws {
+        let record = SemanticMapScopeRecord(kind: .workingCorpus, id: UUID())
+        let request = SemanticMapRequest(volumeIDs: nil, scopeLabel: "Berlin, 1961", lensRawValue: "era",
+                                         scopeRecord: record)
+        let decoded = try JSONDecoder().decode(SemanticMapRequest.self, from: JSONEncoder().encode(request))
+        #expect(decoded == request)
+        #expect(decoded.scopeRecord?.kind == .workingCorpus)
+        let continued = try #require(SemanticMapRequest.from(userInfo: request.userInfo))
+        #expect(continued == request)
+        #expect(request.userInfo["scopeRecordKind"] as? String == "workingCorpus")
+
+        // A payload written before L77 decodes with no record, and opens the map it opened.
+        let older = try JSONDecoder().decode(SemanticMapRequest.self, from: Data(
+            #"{"lensRawValue":"cluster","volumeIDs":["frus1861"],"scopeLabel":"One volume"}"#.utf8))
+        #expect(older.scopeRecord == nil)
+        #expect(older == SemanticMapRequest(volumeIDs: ["frus1861"], scopeLabel: "One volume", lensRawValue: "cluster"))
+        let olderInfo = try #require(SemanticMapRequest.from(userInfo: ["lens": "cluster", "volumeIds": ["frus1861"]]))
+        #expect(olderInfo.scopeRecord == nil)
+
+        // The record is part of the window's identity: another set, or another kind, is another map.
+        #expect(request != SemanticMapRequest(volumeIDs: nil, scopeLabel: "Berlin, 1961", lensRawValue: "era",
+                                              scopeRecord: SemanticMapScopeRecord(kind: .workingCorpus, id: UUID())))
+        #expect(request != SemanticMapRequest(volumeIDs: nil, scopeLabel: "Berlin, 1961", lensRawValue: "era",
+                                              scopeRecord: SemanticMapScopeRecord(kind: .tag, id: record.id)))
+    }
+
+    @Test("A kind this build does not have still decodes, and a record with a broken id is not read")
+    func unknownKindsAndBrokenIDs() throws {
+        let id = UUID().uuidString
+        let newer = try JSONDecoder().decode(SemanticMapRequest.self, from: Data(
+            #"{"lensRawValue":"cluster","scopeRecord":{"kind":"subjectSet","id":"\#(id)"}}"#.utf8))
+        let record = try #require(newer.scopeRecord)
+        #expect(record.kind == nil)
+        #expect(record.kindRawValue == "subjectSet")
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(newer)) as? [String: Any]
+        #expect((encoded?["scopeRecord"] as? [String: Any])?["kind"] as? String == "subjectSet",
+                "the kind was not written back as it was read")
+        let continued = try #require(SemanticMapRequest.from(userInfo: [
+            "lens": "cluster", "scopeRecordKind": "subjectSet", "scopeRecordId": id]))
+        #expect(continued.scopeRecord?.kindRawValue == "subjectSet")
+
+        for broken: [AnyHashable: Any] in [["lens": "cluster", "scopeRecordKind": "tag", "scopeRecordId": "not-a-uuid"],
+                                            ["lens": "cluster", "scopeRecordKind": "tag"],
+                                            ["lens": "cluster", "scopeRecordId": id]] {
+            #expect(SemanticMapRequest.from(userInfo: broken)?.scopeRecord == nil, "\(broken)")
+        }
+    }
+
+    // MARK: The exports
+
+    @Test("Both exports carry a set's sentence after the scope's count; a scope of volumes adds none")
+    func exportsCarryTheSentence() throws {
+        let loaded = try SemanticMapFixture.load()
+        let sentence = "In scope: the tag’s 3 documents on the map, in 2 volumes."
+        let table = SemanticMapExport.provenance(index: loaded.mapIndex, scopeLabel: "Berlin crisis",
+                                                 scopedDocumentCount: 3, lens: .cluster, indexedVolumeCount: 4,
+                                                 scopeDescription: sentence)
+        // The map supplies its own corpus statement, which the caveat prints in place of the device-limited default.
+        let statement = try #require(table.corpusStatement)
+        #expect(statement.hasSuffix(
+            "The current scope covers 3 of those documents; every count in this export is taken inside that scope. "
+            + sentence))
+        #expect(table.scopeLabel == "Berlin crisis")
+        let figure = SemanticMapExport.provenance(index: loaded.mapIndex, scopeLabel: "Berlin crisis",
+                                                  scopedDocumentCount: 3, lens: .cluster, indexedVolumeCount: 4,
+                                                  figureTitle: "Semantic map", scopeDescription: sentence)
+        #expect(figure.corpusStatement?.hasSuffix(sentence) == true)
+        let volumes = SemanticMapExport.provenance(index: loaded.mapIndex, scopeLabel: "Nixon",
+                                                   scopedDocumentCount: 3, lens: .cluster, indexedVolumeCount: 4)
+        #expect(volumes.corpusStatement?.hasSuffix("every count in this export is taken inside that scope.") == true)
+    }
+}

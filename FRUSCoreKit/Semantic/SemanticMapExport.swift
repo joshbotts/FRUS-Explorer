@@ -64,6 +64,8 @@ import SemanticVectorsKit
 ///         and the refusal section above rewritten as the assembly description
 ///   1.4 — 2026-11-24: FRUS Explorer Light's S28a — moved into FRUSCoreKit with the region card's rows,
 ///         public, CoreGraphics behind `canImport`; `FigureFrame`'s initialiser spelt out for a host
+///   1.5 — 2026-11-30: row L77 of the plan of record from 2026-11-25 (#2120) — `scopeDescription`, the sentence of
+///         a scope of the reader's own documents, which the corpus statement carries after the scope's count
 public enum SemanticMapExport {
 
     // MARK: - The figure's frame
@@ -133,6 +135,10 @@ public enum SemanticMapExport {
     ///     plane, not the slice) and without this sentence the reader has no way to know why.
     ///   - frame: Non-nil for a FIGURE. Adds the frame and label-selection caveats — see
     ///     ``FigureFrame``.
+    ///   - scopeDescription: Non-nil for a scope of the reader's own documents (L77): the sentence under the map,
+    ///     ``SemanticMapColouring/scopeSummary(reading:mask:indexedVolumeIDs:locale:)``, which says the scope is a set's own documents
+    ///     and not whole volumes, how many of them have no point on the map, and, for a search, the volumes it ran
+    ///     over. The corpus statement carries it after the scope's count, so a file says what the screen said.
     public static func provenance(index: SemanticMapArtifacts.MapIndex,
                                   scopeLabel: String?,
                                   scopedDocumentCount: Int?,
@@ -140,7 +146,8 @@ public enum SemanticMapExport {
                                   indexedVolumeCount: Int?,
                                   figureTitle: String? = nil,
                                   sliceDescription: String? = nil,
-                                  frame: FigureFrame? = nil) -> AnalyticsProvenance {
+                                  frame: FigureFrame? = nil,
+                                  scopeDescription: String? = nil) -> AnalyticsProvenance {
         AnalyticsProvenance(
             figureTitle: figureTitle ?? String(localized: "semanticMap.export.title",
                                 defaultValue: "Semantic map regions"),
@@ -157,7 +164,8 @@ public enum SemanticMapExport {
             countingUnit: String(localized: "semanticMap.export.unit", defaultValue: "Documents"),
             corpusStatement: corpusStatement(index: index,
                                              scopedDocumentCount: scopedDocumentCount,
-                                             indexedVolumeCount: indexedVolumeCount),
+                                             indexedVolumeCount: indexedVolumeCount,
+                                             scopeDescription: scopeDescription),
             extraCaveats: (sliceDescription.map { [$0] } ?? [])
                 + caveats(index: index, lens: lens)
                 + frameCaveats(index: index, frame: frame),
@@ -170,7 +178,8 @@ public enum SemanticMapExport {
     /// volumes actually indexed here).
     private static func corpusStatement(index: SemanticMapArtifacts.MapIndex,
                                         scopedDocumentCount: Int?,
-                                        indexedVolumeCount: Int?) -> String {
+                                        indexedVolumeCount: Int?,
+                                        scopeDescription: String?) -> String {
         let whole = String(format: String(
             localized: "semanticMap.export.caveat.corpus.whole %lld",
             defaultValue: "Corpus: the map is a bundled artifact covering all %1$lld documents in the published series, and draws them whether or not a volume has been downloaded."),
@@ -184,10 +193,13 @@ public enum SemanticMapExport {
                 CountCopy.volumes(count))
         } ?? whole
         guard let scopedDocumentCount else { return base }
-        return base + " " + String(format: String(
+        let scoped = base + " " + String(format: String(
             localized: "semanticMap.export.caveat.scoped %lld",
             defaultValue: "The current scope covers %1$lld of those documents; every count in this export is taken inside that scope."),
             Int64(scopedDocumentCount))
+        // A scope of the reader's own documents says what the screen said of it (L77): the set's documents and not
+        // whole volumes, those with no point, and a search's reach.
+        return scopeDescription.map { scoped + " " + $0 } ?? scoped
     }
 
     /// The caveats, every one of which is a fact the reader can otherwise only get off the screen.
