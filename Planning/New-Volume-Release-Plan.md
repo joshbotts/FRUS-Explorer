@@ -31,12 +31,13 @@ to 20c (an update's version page, *What's New*, the website's figures and the do
 them), §8's CI, D-1's line for decision 148 in §11, and §12's costs, measured.
 
 **What this document is for.** When OH publishes a volume, the work is not "add a row to the
-manifest". It is a **release**: 41 bundled data resources, 51.7 MB of them (51,706,045 bytes,
-counted 2026-11-26; 36 when this was written — `accession-series-index.json`,
-`subject-numeric-labels.json`, `keyness-baseline-printed.json`, `cited-page-map.json` and
-`volume-annotations-index.json` have joined), of which 21 are derived from the corpus and rebuilt
-every release; one owner-run neural harvest on a second machine;
-one Python layout stage; a shard published to a *different repository*; a set of artifact-pinned
+manifest". It is a **release**: 45 bundled data resources, 56.7 MB of them (56,657,409 bytes,
+counted 2026-12-01; 36 when this was written — `accession-series-index.json`,
+`subject-numeric-labels.json`, `keyness-baseline-printed.json`, `cited-page-map.json`,
+`volume-annotations-index.json` and the series maps' four have joined), of which 25 are derived
+from the corpus and rebuilt every release; one owner-run neural harvest on a second machine;
+two Python layout stages (the semantic map's, and since #2119 the series maps', whose run the
+app's bundle now carries); a shard published to a *different repository*; a set of artifact-pinned
 tests that will fail by design; and — when this was written — ten strings of user-visible copy
 that hard-coded `552` (§7.1: all nine that would have gone false now derive their numbers). This plan enumerates all of it, in the order it has to happen, with the
 traps found by reading the code rather than by assuming.

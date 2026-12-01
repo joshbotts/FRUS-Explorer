@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29",
+ "generated": "2026-12-01",
  "corpusCommit": "216cdb7649a8e29504377d4f2858351dc46331a8",
  "volumes": 553,
  "documents": 314616,
@@ -17,7 +17,7 @@
   "documentEdges": 77898,
   "sameVolumeEdges": 69261
  },
- "python": "3.9.25",
+ "python": "3.9.6",
  "font": "Inter-Regular.otf",
  "chronology": {
   "placedDocuments": 303030,
@@ -183,9 +183,9 @@
   "smallerGroups": 16325,
   "smallerGroupDocuments": 51825,
   "unlinkedDocuments": 192071,
-  "eraAlignment": 0.413,
+  "eraAlignment": 0.415,
   "mirrored": false,
-  "turnDegrees": -122.3,
+  "turnDegrees": -122.2,
   "hubs": [
    {
     "volume": "frus1941v01",
@@ -261,9 +261,9 @@
   "smallerGroups": 16325,
   "smallerGroupDocuments": 51825,
   "unlinkedDocuments": 192071,
-  "eraAlignment": 0.413,
+  "eraAlignment": 0.415,
   "mirrored": false,
-  "turnDegrees": -122.3,
+  "turnDegrees": -122.2,
   "hubs": [
    {
     "volume": "frus1941v01",
@@ -327,5 +327,7 @@
    }
   ]
  },
- "warnings": []
+ "warnings": [
+  "frus1981-88v13 d322 is dated 1982-06-04 to 1982-06-03 by the app's rule, whose #1326 step took each end from a different <date>. Its two days are counted in order, a span; the app's index stores the range as it is."
+ ]
 }

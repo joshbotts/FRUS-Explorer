@@ -136,6 +136,7 @@
 		1027A7A4F3E05A6AEDCF8195 /* SearchLayerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18DE1EDE80586BD1A7C54506 /* SearchLayerViews.swift */; };
 		1062B081D75D091CAFE41FD3 /* SkippedMidnightDayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEC475ABBD9EE5D2361F8E0A /* SkippedMidnightDayTests.swift */; };
 		10872DCBD734C9E24C8FD507 /* SemanticMapCameraTransitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFDDE209DAD2E7773CA00763 /* SemanticMapCameraTransitTests.swift */; };
+		10BAFDC92674FDC12FE5C2A4 /* series-layout.bin in Resources */ = {isa = PBXBuildFile; fileRef = A3ADECBA4F6731394A7288D4 /* series-layout.bin */; };
 		10D92CE429EFE5A390CF06F1 /* ChronologyRangeSave.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E6D2B45D1E46B75DA17284A /* ChronologyRangeSave.swift */; };
 		10F1643A2D389A0F380B0352 /* IndexingCloudStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E2A375E1B8AF4727A9F9305 /* IndexingCloudStrip.swift */; };
 		10F92E00C393A1E7ADA5B245 /* SeriesAxisRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85F11BAC467F3FC6637E1A3F /* SeriesAxisRange.swift */; };
@@ -912,6 +913,7 @@
 		774A79569A849587D6FF4C1D /* SmartCollectionSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 293EBA718973407DF9CD5988 /* SmartCollectionSnapshot.swift */; };
 		774DB97E1193392DF4CC7B70 /* TopCollectionsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD6268EF1887D2F42698EA93 /* TopCollectionsCard.swift */; };
 		774F0DF5CE48C225422D4CFD /* CollectionGeneratedBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = F55A198A0FD0C481E966C3CB /* CollectionGeneratedBlocks.swift */; };
+		775972AA46961FBEBA076A2E /* series-links.bin in Resources */ = {isa = PBXBuildFile; fileRef = 41F132F49ABF05FD7DCC2A18 /* series-links.bin */; };
 		77C7C4C5CA02B67AE0280B6F /* ResearchDataExportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A3F68E6417D30946C5FAABE /* ResearchDataExportView.swift */; };
 		77CD718E7779BCA4A3E30111 /* BundledSemanticMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7630C7DA36E2FF9092BCA9DD /* BundledSemanticMap.swift */; };
 		77CFEC020D25D68962DA3E14 /* SemanticSimilarityGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76C295C0F56482C3990CFBAA /* SemanticSimilarityGenerator.swift */; };
@@ -1101,6 +1103,7 @@
 		8EA026D1ED11D5A4489B3E63 /* DocumentTagAssignment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F8FA0DEEA5CAD1582FFE3DC /* DocumentTagAssignment.swift */; };
 		8EB8821A88C136C869D604AB /* CaptureStateSeederTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A78976F81BB724FDB704425 /* CaptureStateSeederTests.swift */; };
 		8EC2BB98B96223F86E34483F /* VolumeLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D6176E4E8EF71F49B4B566 /* VolumeLabels.swift */; };
+		8ECFDCFAC1E2361228965617 /* series-maps-index.json in Resources */ = {isa = PBXBuildFile; fileRef = 89FFF1B1CDCA546A17292310 /* series-maps-index.json */; };
 		8EFB545F3319B1899D81C0D3 /* TwoPaneDocumentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5801BA86B99454226BB89290 /* TwoPaneDocumentTests.swift */; };
 		8F3C4F228F78E743F3C8701F /* ResultSelectionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 162C9ADF16BEA59BEFAF2769 /* ResultSelectionViews.swift */; };
 		8F3D9F3C141FC7964A2CFA28 /* AppActivityTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4822CCAB395C9147304BB90 /* AppActivityTypes.swift */; };
@@ -1289,6 +1292,7 @@
 		A3270FBE49715FAA71069918 /* presidential-library-catalog.json in Resources */ = {isa = PBXBuildFile; fileRef = 0BB1F192DD9480ED0133BF10 /* presidential-library-catalog.json */; };
 		A32C3F8F1FEB933CD70E7F75 /* AnalyticsSearchHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFE3F128400CFAF4D57E90BC /* AnalyticsSearchHandoff.swift */; };
 		A33815CD803E53A6E41A8B1B /* SeriesProductionDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 789A26FD3AE2917B1AAF1CA9 /* SeriesProductionDashboard.swift */; };
+		A3968057B3705774919F623A /* series-layout.bin in Resources */ = {isa = PBXBuildFile; fileRef = A3ADECBA4F6731394A7288D4 /* series-layout.bin */; };
 		A396C0BD6FF0AC63D26FC5F5 /* UITestResearchSeeder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14C1980C243666975E7FF6AE /* UITestResearchSeeder.swift */; };
 		A3C763EA60A9CA354C445A8C /* SourceOutlineExpansionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6FBB4DFD28C2048CB584912 /* SourceOutlineExpansionTests.swift */; };
 		A3DF51FEDE81F8A3807DBCE0 /* IndexingQueueBannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD78F8E282DB8E257A3895F6 /* IndexingQueueBannerTests.swift */; };
@@ -1311,6 +1315,7 @@
 		A68ADD4A6777A0EFBDB70DAC /* PersonCoMentionGraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC6E67AA63034BBFBF7B7098 /* PersonCoMentionGraphView.swift */; };
 		A6B7C198B3D1FD1AAF235D5F /* SemanticSearchBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED23DBD373A975F72E34F513 /* SemanticSearchBackend.swift */; };
 		A6F6188AB97952C7BBA50D34 /* AnalyticsSourceColoring.swift in Sources */ = {isa = PBXBuildFile; fileRef = 773EA7D7480C355A60E3964E /* AnalyticsSourceColoring.swift */; };
+		A6FFD04EE56E22658F8A7510 /* series-dates.bin in Resources */ = {isa = PBXBuildFile; fileRef = 749F467FC4BB7D98A13C450A /* series-dates.bin */; };
 		A703F7DCF8D5C9B4D8124C86 /* SemanticMapReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14F23E171427878AB36A2FF2 /* SemanticMapReader.swift */; };
 		A7116E9882C7EE6908549B69 /* PersonClusterOverride.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43502C5AB149D9A03A1673AB /* PersonClusterOverride.swift */; };
 		A71863D244E6248DCD3895E3 /* ExcerptVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = B38CFFB8E0E79CB4041E1E1A /* ExcerptVerifier.swift */; };
@@ -1727,6 +1732,7 @@
 		D6DFC821F6BCCE3A022DA7B6 /* keyness-baseline-printed.json in Resources */ = {isa = PBXBuildFile; fileRef = 367369BC0084422206E4C87F /* keyness-baseline-printed.json */; };
 		D6F068D35CA668B6454CE337 /* CollectionDocumentPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 749138EF246E6A72A5E48962 /* CollectionDocumentPlanTests.swift */; };
 		D743447280928BB78F3A3F51 /* IndexingStageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CF52ACF763DD7A46AB72090 /* IndexingStageTests.swift */; };
+		D758E2F93AFD7AF93C03678D /* series-dates.bin in Resources */ = {isa = PBXBuildFile; fileRef = 749F467FC4BB7D98A13C450A /* series-dates.bin */; };
 		D76920C559576687EDFB547D /* ResearchSessionsSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 962ABB0A381BEFD120413449 /* ResearchSessionsSummary.swift */; };
 		D7857D728A18ECB56ED8E99D /* TopicIndexArrivalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10ADB02A899867B743047F2 /* TopicIndexArrivalTests.swift */; };
 		D7A017A69D6EFCA295AB71CA /* SourceExplorerView+Panels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EA5151C630E488D3A0DC37C /* SourceExplorerView+Panels.swift */; };
@@ -1853,6 +1859,7 @@
 		E5684A6BD24B4A5BCA2636B7 /* SearchRefusalMessageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 209AD6C89ADE581D8989A656 /* SearchRefusalMessageTests.swift */; };
 		E5E0B030848906118A981082 /* SourceExplorerIndexLoadingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 838CCC77D95AFA4296192479 /* SourceExplorerIndexLoadingTests.swift */; };
 		E5FAFAFD35125C07270E56DD /* AnalyticsFigureExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA68BE5B1301B47853D393FE /* AnalyticsFigureExport.swift */; };
+		E5FE3CFF8724FFC71F7C50F9 /* series-links.bin in Resources */ = {isa = PBXBuildFile; fileRef = 41F132F49ABF05FD7DCC2A18 /* series-links.bin */; };
 		E699FC38450732AD2B3AF1A9 /* PresidentialLibraryOutcome+App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36A285A605B3EBE05F2E9E29 /* PresidentialLibraryOutcome+App.swift */; };
 		E69E1D10C09ABA8D2058E992 /* KeychainStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9948E709929FAB592E9B615E /* KeychainStoreTests.swift */; };
 		E6AB6D6575ABE06CB7F5D9DA /* VolumesStorageHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 667389952E46E73E4D594A7A /* VolumesStorageHubView.swift */; };
@@ -1984,6 +1991,7 @@
 		F7AB757081F5186F8CFABBD6 /* BibtexExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D0664DC1FE21422EA030AE2 /* BibtexExporter.swift */; };
 		F7BEAA24ADEAC5270E7565F6 /* KeywordSnippetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79E399AA0A1687DC86F5CA2E /* KeywordSnippetTests.swift */; };
 		F7DE5FD7C26F257F67804E6C /* MacArchiveVisitManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AAA2F3A944F8B353BCE3B9D /* MacArchiveVisitManagerView.swift */; };
+		F7DFA459060854BF08014A77 /* series-maps-index.json in Resources */ = {isa = PBXBuildFile; fileRef = 89FFF1B1CDCA546A17292310 /* series-maps-index.json */; };
 		F7FFA4ED1B9855544F010BBC /* CountCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC2842D94F84CF08AB0B9869 /* CountCopyTests.swift */; };
 		F84CE0985E081E567F742C51 /* AdministrationIndexView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F34273EB0038A273F9448F13 /* AdministrationIndexView.swift */; };
 		F84DD03C6DC0FDC92EA5402E /* CodingStandardsAuditTests+CopyScans.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50EA1CB80EADF80287830721 /* CodingStandardsAuditTests+CopyScans.swift */; };
@@ -2406,6 +2414,7 @@
 		419A3DF66DE3924BF0584956 /* VolumeAnnotationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeAnnotationsTests.swift; sourceTree = "<group>"; };
 		41C0E5A67BA73B412B58D281 /* ArchivesArrangement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchivesArrangement.swift; sourceTree = "<group>"; };
 		41E9FE76D58EF9AD9FB35065 /* ScopeChipTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScopeChipTests.swift; sourceTree = "<group>"; };
+		41F132F49ABF05FD7DCC2A18 /* series-links.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = "series-links.bin"; sourceTree = "<group>"; };
 		41FF86F85E006135A7B3C8B5 /* AnalyticsProvenance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsProvenance.swift; sourceTree = "<group>"; };
 		4252F1E49501344009D78758 /* ResearchFacility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResearchFacility.swift; sourceTree = "<group>"; };
 		42552F375F72BE7AC849572B /* CollectionExporter+App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CollectionExporter+App.swift"; sourceTree = "<group>"; };
@@ -2685,6 +2694,7 @@
 		744548673CC29A325DA83356 /* BundledKeynessBaselineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledKeynessBaselineTests.swift; sourceTree = "<group>"; };
 		749138EF246E6A72A5E48962 /* CollectionDocumentPlanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionDocumentPlanTests.swift; sourceTree = "<group>"; };
 		7493530A4C1DF09F9B10A046 /* ToolbarOverflowAccessibilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolbarOverflowAccessibilityTests.swift; sourceTree = "<group>"; };
+		749F467FC4BB7D98A13C450A /* series-dates.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = "series-dates.bin"; sourceTree = "<group>"; };
 		74A30A6A1986B600047646A7 /* FTS5Vocabulary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FTS5Vocabulary.swift; sourceTree = "<group>"; };
 		74A677FF173087AB7F5F8172 /* DecimalClassLabelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecimalClassLabelTests.swift; sourceTree = "<group>"; };
 		75314267E56A9E9C5D0356F4 /* RankingLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RankingLabels.swift; sourceTree = "<group>"; };
@@ -2815,6 +2825,7 @@
 		8927AFD7F65221657E7459A4 /* EducationDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EducationDashboardView.swift; sourceTree = "<group>"; };
 		897AC38C8548DC76D4555FCB /* CloudKitErrorInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitErrorInspector.swift; sourceTree = "<group>"; };
 		89C14E9DBC9063DE4763B77B /* AnalyticsRotationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsRotationTests.swift; sourceTree = "<group>"; };
+		89FFF1B1CDCA546A17292310 /* series-maps-index.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "series-maps-index.json"; sourceTree = "<group>"; };
 		8A388E3B7D6A38E1C7D41FE1 /* ArchivalAnalyticsAxes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchivalAnalyticsAxes.swift; sourceTree = "<group>"; };
 		8A4AAD7E4FE38F74E632C58C /* CIAJobKeyingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CIAJobKeyingTests.swift; sourceTree = "<group>"; };
 		8A7FB0841A57A543AB0859B5 /* IndexingSeamsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndexingSeamsTests.swift; sourceTree = "<group>"; };
@@ -2945,6 +2956,7 @@
 		A364FA04305F32B1651686AF /* RelatedDocumentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelatedDocumentsView.swift; sourceTree = "<group>"; };
 		A38D4270D7AB300395C5D7F0 /* AdministrationProfilesDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdministrationProfilesDashboard.swift; sourceTree = "<group>"; };
 		A3982E8F6C672B26197CAD31 /* LotClaimantsIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LotClaimantsIndex.swift; sourceTree = "<group>"; };
+		A3ADECBA4F6731394A7288D4 /* series-layout.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = "series-layout.bin"; sourceTree = "<group>"; };
 		A3AF690D733B6DE45CB72086 /* ManuscriptRepositoryBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManuscriptRepositoryBridgeTests.swift; sourceTree = "<group>"; };
 		A3B0A5D91DA258E9E03B06E6 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A3C47F6740B2EBDAD0B2DC52 /* CollocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollocationService.swift; sourceTree = "<group>"; };
@@ -4900,7 +4912,11 @@
 				20D2BFC7D56840E42449E62E /* semantic-shards-manifest.json */,
 				522ECA5FE116B33376C7F6C5 /* semantic-vectors-binary.bin */,
 				993F87F7B11C384040667129 /* semantic-vectors-index.json */,
+				749F467FC4BB7D98A13C450A /* series-dates.bin */,
 				52F9BA4CF041AA29FA5F41C3 /* series-facts-index.json */,
+				A3ADECBA4F6731394A7288D4 /* series-layout.bin */,
+				41F132F49ABF05FD7DCC2A18 /* series-links.bin */,
+				89FFF1B1CDCA546A17292310 /* series-maps-index.json */,
 				91C3D7D7C865E52E2876AF0C /* source-provenance-index.json */,
 				836897BD11B28D3B525888EC /* subject-numeric-labels.json */,
 				CE0B7952D7FBA7573F73C83D /* tei-rendering-config.json */,
@@ -5551,7 +5567,11 @@
 				A59654116208254803247D5D /* semantic-shards-manifest.json in Resources */,
 				8A3AF542DF87902F35374ADB /* semantic-vectors-binary.bin in Resources */,
 				FAB6A7F9CE5D34D8970A6A07 /* semantic-vectors-index.json in Resources */,
+				A6FFD04EE56E22658F8A7510 /* series-dates.bin in Resources */,
 				CECD8932AA765C287CF4299E /* series-facts-index.json in Resources */,
+				A3968057B3705774919F623A /* series-layout.bin in Resources */,
+				775972AA46961FBEBA076A2E /* series-links.bin in Resources */,
+				F7DFA459060854BF08014A77 /* series-maps-index.json in Resources */,
 				AEC0C13A0AE3C68E22145609 /* source-provenance-index.json in Resources */,
 				67082129F584AE4FACF85E63 /* subject-numeric-labels.json in Resources */,
 				B5D098DE0C404DF13282B1A2 /* tei-rendering-config.json in Resources */,
@@ -5604,7 +5624,11 @@
 				F6D82127CD1F52C7CDF5414F /* semantic-shards-manifest.json in Resources */,
 				8D0539BDB19C37853F03CDB1 /* semantic-vectors-binary.bin in Resources */,
 				3748523402A1D58D854A439B /* semantic-vectors-index.json in Resources */,
+				D758E2F93AFD7AF93C03678D /* series-dates.bin in Resources */,
 				A8BD335008954A4FBB89D7EA /* series-facts-index.json in Resources */,
+				10BAFDC92674FDC12FE5C2A4 /* series-layout.bin in Resources */,
+				E5FE3CFF8724FFC71F7C50F9 /* series-links.bin in Resources */,
+				8ECFDCFAC1E2361228965617 /* series-maps-index.json in Resources */,
 				D36445897D232B7D91E81EDC /* source-provenance-index.json in Resources */,
 				B1C1A6053F4675D759230C25 /* subject-numeric-labels.json in Resources */,
 				DA08A8C0BF8FE6E727A1DF46 /* tei-rendering-config.json in Resources */,
