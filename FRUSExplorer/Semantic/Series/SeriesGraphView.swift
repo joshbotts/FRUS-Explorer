@@ -34,8 +34,9 @@ struct SeriesGraphView: View {
 
     /// The views' model, which holds the graph's renderer.
     let model: SeriesViewsModel
-    /// A volume's title, when the manifest knows it.
-    let volumeTitle: (String) -> String?
+    /// A volume's concise label, its topic and its tag (`VolumeLabels.distilledVolumeLabel`), when the manifest knows
+    /// the volume: the full title is the export's, and on a label it truncated to "Foreign Relations o…".
+    let volumeLabel: (String) -> String?
 
     /// The surface's size, which places the labels.
     @State private var surfaceSize = CGSize.zero
@@ -96,7 +97,7 @@ struct SeriesGraphView: View {
     /// The most-cited documents' names, where the graph draws them.
     private var labelOverlay: some View {
         GeometryReader { proxy in
-            ForEach(SeriesGraphLabels.labels(model: model, size: proxy.size, volumeTitle: volumeTitle)) { label in
+            ForEach(SeriesGraphLabels.labels(model: model, size: proxy.size, volumeLabel: volumeLabel)) { label in
                 SeriesGraphLabelText(label: label)
                     .position(label.position)
             }
@@ -131,7 +132,7 @@ struct SeriesGraphView: View {
                     links: maps.links, linkedDocuments: model.groups?.linkedDocuments ?? 0, mask: model.linkMask))
                     .accessibilityAddTraits(.isHeader)
             }
-            ForEach(SeriesGraphLabels.named(model: model, volumeTitle: volumeTitle), id: \.row) { named in
+            ForEach(SeriesGraphLabels.named(model: model, volumeLabel: volumeLabel), id: \.row) { named in
                 Text(verbatim: named.name + ". " + named.citedBy)
             }
         }
@@ -214,7 +215,7 @@ struct SeriesGraphLabelText: View {
 enum SeriesGraphLabels {
 
     /// A label's widest, in points.
-    static let maximumWidth: CGFloat = 220
+    nonisolated static let maximumWidth: CGFloat = 260
     /// How near two labels may sit before the less cited one is left out.
     static let spacing = CGSize(width: 150, height: 30)
 
@@ -235,13 +236,13 @@ enum SeriesGraphLabels {
     /// The documents the graph names, most cited first, with their names.
     /// - Parameters:
     ///   - model: The views' model.
-    ///   - volumeTitle: A volume's title, when known.
+    ///   - volumeLabel: A volume's concise label, when known.
     /// - Returns: The named documents.
-    static func named(model: SeriesViewsModel, volumeTitle: (String) -> String?) -> [Named] {
+    static func named(model: SeriesViewsModel, volumeLabel: (String) -> String?) -> [Named] {
         guard let index = BundledSemanticVectors.index else { return [] }
         return model.mostCited.compactMap { row -> Named? in
             guard let document = index.document(at: row), row < model.citedBy.count else { return nil }
-            let title = volumeTitle(document.volumeID).map(collapsed) ?? document.volumeID
+            let title = volumeLabel(document.volumeID).map(collapsed) ?? document.volumeID
             return Named(
                 row: row,
                 name: SeriesMapsExport.documentName(volumeTitle: title, volumeID: document.volumeID,
@@ -259,19 +260,17 @@ enum SeriesGraphLabels {
     ///   - model: The views' model.
     ///   - size: The frame, in points.
     ///   - camera: The camera, or the model's when `nil`.
-    ///   - volumeTitle: A volume's title, when known.
+    ///   - volumeLabel: A volume's concise label, when known.
     /// - Returns: The labels to draw.
     static func labels(model: SeriesViewsModel, size: CGSize, camera: SemanticMapCamera? = nil,
-                       volumeTitle: (String) -> String?) -> [SeriesGraphLabel] {
+                       volumeLabel: (String) -> String?) -> [SeriesGraphLabel] {
         guard size.width > 0, size.height > 0 else { return [] }
         var placed: [SeriesGraphLabel] = []
-        for named in named(model: model, volumeTitle: volumeTitle) where named.row < model.graphPositions.count {
+        for named in named(model: model, volumeLabel: volumeLabel) where named.row < model.graphPositions.count {
             let grid = model.graphPositions[named.row]
-            // Above the document, so the point it names stays visible.
-            var point = SemanticMapLabelLayout.project(SIMD2<Float>(Float(grid.x), Float(grid.y)),
-                                                       camera: camera ?? model.graphCamera, size: size)
-            point.y -= 18
-            guard point.x >= 0, point.x <= size.width, point.y >= 0, point.y <= size.height else { continue }
+            let anchor = SemanticMapLabelLayout.project(SIMD2<Float>(Float(grid.x), Float(grid.y)),
+                                                        camera: camera ?? model.graphCamera, size: size)
+            guard let point = place(anchor: anchor, in: size) else { continue }
             let crowded = placed.contains {
                 abs($0.position.x - point.x) < spacing.width && abs($0.position.y - point.y) < spacing.height
             }
@@ -281,6 +280,20 @@ enum SeriesGraphLabels {
                 detail: named.documentID + " · " + named.citedBy))
         }
         return placed
+    }
+
+    /// Where a label goes for a document drawn at `anchor`: above it, so the point it names stays visible, and inside
+    /// the frame, as the map nudges its names into an inset, since a label near an edge ran off it, its words cut by
+    /// the view's bounds. A document out of frame is not named.
+    /// - Parameters:
+    ///   - anchor: Where the document is drawn, in points.
+    ///   - size: The frame.
+    /// - Returns: The label's centre, or `nil` for a document out of frame.
+    nonisolated static func place(anchor: CGPoint, in size: CGSize) -> CGPoint? {
+        guard anchor.x >= 0, anchor.x <= size.width, anchor.y >= 0, anchor.y <= size.height else { return nil }
+        let half = maximumWidth / 2
+        return CGPoint(x: min(max(anchor.x, min(half, size.width / 2)), max(size.width - half, size.width / 2)),
+                       y: min(max(anchor.y - 18, 16), max(size.height - 16, 16)))
     }
 
     /// A title with its runs of white space, the manifest's line breaks among them, made single

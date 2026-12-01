@@ -175,6 +175,22 @@ struct SeriesViewsOffscreenTests {
                 "nothing between the points: \(mid)")
     }
 
+    @Test("A graph label sits above its document and inside the frame, and a document out of frame is not named")
+    func labelsStayInFrame() throws {
+        let size = CGSize(width: 600, height: 400)
+        let half = SeriesGraphLabels.maximumWidth / 2
+        // In the middle: centred above the document.
+        #expect(SeriesGraphLabels.place(anchor: CGPoint(x: 300, y: 200), in: size) == CGPoint(x: 300, y: 182))
+        // At the right and top edges: drawn inside them.
+        let corner = try #require(SeriesGraphLabels.place(anchor: CGPoint(x: 595, y: 4), in: size))
+        #expect(corner.x == size.width - half && corner.y == 16, "\(corner)")
+        // At the left edge, too.
+        #expect(SeriesGraphLabels.place(anchor: CGPoint(x: 2, y: 200), in: size)?.x == half)
+        // Out of frame: no label.
+        #expect(SeriesGraphLabels.place(anchor: CGPoint(x: -1, y: 200), in: size) == nil)
+        #expect(SeriesGraphLabels.place(anchor: CGPoint(x: 300, y: 401), in: size) == nil)
+    }
+
     // MARK: - The chronology's strips
 
     /// A day's number.

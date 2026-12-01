@@ -328,7 +328,7 @@ public enum SeriesMapsExport {
         if let labelledDocumentCount, labelledDocumentCount > 0 {
             caveats.append(String(format: String(
                 localized: "seriesMaps.graph.export.labels %@",
-                defaultValue: "Labels name the %@ most cited in the scope, by the documents anywhere in the series that cite each, and by their volume’s title and their id: the files carry no document’s heading."),
+                defaultValue: "Labels name the %@ most cited in the scope, by the documents anywhere in the series that cite each, and by a short form of their volume’s title, its subject, years and number, and their id: the files carry no document’s heading."),
                 labelledDocumentCount.formatted(.number.locale(locale))))
         }
         return AnalyticsProvenance(

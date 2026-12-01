@@ -1571,10 +1571,18 @@ struct SemanticMapSpikeView: View {
         case .chronology:
             SeriesChronologyView(model: seriesModel)
         case .crossReferences:
-            SeriesGraphView(model: seriesModel,
-                            volumeTitle: { appState.manifestStore.entry(forVolumeId: $0)?.title })
+            SeriesGraphView(model: seriesModel, volumeLabel: volumeLabel)
         case .map:
             EmptyView()
+        }
+    }
+
+    /// A volume's concise label for the graph's names, its topic and its tag (`VolumeLabels.distilledVolumeLabel`), as
+    /// Chronology's legend names a volume: the full title, which the exports keep, truncated on a label to its words
+    /// common to every volume.
+    private func volumeLabel(_ volumeID: String) -> String? {
+        appState.manifestStore.entry(forVolumeId: volumeID).map {
+            VolumeLabels.distilledVolumeLabel(volumeId: volumeID, subseries: $0.subseries, title: $0.title)
         }
     }
 
@@ -3226,8 +3234,7 @@ struct SemanticMapSpikeView: View {
                                      defaultValue: "The figure could not be rendered.")
             return
         }
-        let labels = SeriesGraphLabels.labels(model: seriesModel, size: plateSize,
-                                              volumeTitle: { appState.manifestStore.entry(forVolumeId: $0)?.title })
+        let labels = SeriesGraphLabels.labels(model: seriesModel, size: plateSize, volumeLabel: volumeLabel)
         let provenance = graphProvenance(
             maps, figureTitle: String(localized: "seriesMaps.graph.export.title",
                                       defaultValue: "The series’ cross-references"),
