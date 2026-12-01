@@ -244,6 +244,12 @@ final class WorkingCorpusCloudUITests: XCTestCase {
 /// camera where the tag put it. The numbers a release's map moves are not pinned: only that the frame closes in, and
 /// that leaving the tag does not move it.
 ///
+/// ## The markers (row L81, decision 383)
+/// A scope of a hundred documents on the map or fewer draws each as a ringed marker. The DEBUG readouts under the
+/// cameras say how many each view marks (`semanticMap.debug.markers`, `seriesMaps.debug.graphMarkers`): *3 marked* for
+/// the tag on the map and on an iPad's graph, and *0 marked* once *Whole corpus* has left it. What a marker looks like
+/// is read pixel by pixel in `SemanticMapOffscreenTests`, and on this suite's screenshots in L81's record.
+///
 /// ## Devices
 /// iPad Pro 13-inch (M5), where the map is a window of its own (CW-9a); L77 ran it under `OS=27.0`, and L80 under
 /// `OS=27.2` on a fresh boot, as `SeriesMapsViewsTests`' iPad cases run, since under 27.0 `backboardd` aborted as the
@@ -254,6 +260,7 @@ final class WorkingCorpusCloudUITests: XCTestCase {
 ///   1.0 — 2026-11-30 (L77): initial implementation
 ///   1.1 — 2026-12-01 (L80): the tag's frame on the map, and on an iPad on the graph, and *Whole corpus* leaving the
 ///          camera where it is
+///   1.2 — 2026-12-01 (L81): the tag's three documents marked on the map and the graph, and none after *Whole corpus*
 @MainActor
 final class SemanticMapReaderSetScopeTests: XCTestCase {
 
@@ -270,6 +277,10 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
     /// readouts of the map's camera and the graph's (L80).
     private static let mapCameraIdentifier = "semanticMap.debug.camera"
     private static let graphCameraIdentifier = "seriesMaps.debug.graphCamera"
+    /// `SemanticMapSpikeView.markersReadoutIdentifier` and `SeriesGraphView.markersReadoutIdentifier`: how many documents
+    /// each view draws as markers (L81).
+    private static let mapMarkersIdentifier = "semanticMap.debug.markers"
+    private static let graphMarkersIdentifier = "seriesMaps.debug.graphMarkers"
     /// `SemanticMapSpikeView.seriesViewPickerIdentifier`, on an iPad and the Mac.
     private static let pickerIdentifier = "seriesMaps.viewPicker"
     /// The whole map's half-extent, the map's grid (`semantic-map-index.json`'s `gridExtent`) and the graph's.
@@ -342,6 +353,9 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
         _ = XCTWaiter().wait(for: [fullLine], timeout: Self.patience)
         keepScreenshot(named: "The map, scoped to the tag")
         XCTAssertEqual(line.label, Self.caption, "The tag's scope line")
+        // L81: a scope this small draws each of its documents as a marker.
+        XCTAssertEqual(app.staticTexts[Self.mapMarkersIdentifier].firstMatch.label, "3 marked",
+                       "The map does not mark the tag's three documents")
 
         // L80: on an iPad the graph frames the tag in its own layout when it is first shown, and the map keeps its frame.
         let picker = app.segmentedControls[Self.pickerIdentifier].firstMatch
@@ -352,6 +366,8 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
                           + "screen. Texts: \(texts())")
             XCTAssertNotNil(settledCamera(graphCamera, below: Self.wholeExtent / 3),
                             "The graph did not frame the tag: \(graphCamera.label)")
+            XCTAssertEqual(app.staticTexts[Self.graphMarkersIdentifier].firstMatch.label, "3 marked",
+                           "The graph does not mark the tag's three documents")
             keepScreenshot(named: "The graph, scoped to the tag")
             try choose("Map", in: picker)
             XCTAssertTrue(mapCamera.waitForExistence(timeout: Self.patience))
@@ -372,6 +388,9 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
         keepScreenshot(named: "The map, unscoped again")
         // L80: leaving the tag leaves the camera where the tag put it, so its neighbourhood shows in colour.
         XCTAssertEqual(mapCamera.label, framed, "Whole corpus moved the camera")
+        // L81: and with no scope nothing is marked.
+        XCTAssertEqual(app.staticTexts[Self.mapMarkersIdentifier].firstMatch.label, "0 marked",
+                       "The whole corpus kept the tag's markers")
     }
 
     /// A camera readout's line once it has settled under `limit`: read until two readings a second apart agree and

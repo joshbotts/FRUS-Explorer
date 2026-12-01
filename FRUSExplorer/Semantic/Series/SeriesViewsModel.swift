@@ -44,6 +44,7 @@ import simd
 ///          graph and its first hop
 ///   1.2 — 2026-12-01 (row L80): a set's frame on the graph, owed from the set's choice until the graph is given
 ///          its documents, and the map's camera transit for it
+///   1.3 — 2026-12-01 (row L81): a small scope's documents drawn as markers on the graph, as on the map
 @MainActor
 @Observable
 final class SeriesViewsModel {
@@ -288,13 +289,21 @@ final class SeriesViewsModel {
         return SIMD2<Float>(Float(graphPositions[row].x), Float(graphPositions[row].y))
     }
 
+    /// How many of the scope's documents the graph draws as markers (row L81): the map's rule
+    /// (`SemanticMapMarkers`) over the same rows, so the graph marks the documents the map marks.
+    private(set) var markedDocumentCount = 0
+
     /// Colours and scopes the graph, and counts its links and names again.
     private func applyToGraph() {
         guard let maps else { return }
         if let graphRenderer {
             graphRenderer.setPalette(SemanticMapColouring.palette(for: lens))
             if colours.count == graphPositions.count { graphRenderer.setColourIndices(colours) }
-            graphRenderer.setScopeFlags(scopeFlags?.count == graphPositions.count ? scopeFlags ?? [] : [])
+            let flags = scopeFlags?.count == graphPositions.count ? scopeFlags ?? [] : []
+            graphRenderer.setScopeFlags(flags)
+            // L81: a small scope's documents as markers, in the graph's own layout.
+            graphRenderer.setMarkers(rows: SemanticMapMarkers.rows(scopeFlags: flags))
+            markedDocumentCount = graphRenderer.uploadedMarkerCount
         }
         linkMask = SeriesGraph.linkMask(links: maps.links, scope: scopeFlags)
         mostCited = SeriesGraph.mostCited(citedBy: citedBy, scope: scopeFlags, limit: Self.labelledDocumentLimit)
