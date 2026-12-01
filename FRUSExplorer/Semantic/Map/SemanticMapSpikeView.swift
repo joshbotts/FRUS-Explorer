@@ -116,19 +116,32 @@ final class SemanticMapModel {
     /// The active slice's scale, or `nil` on the map's own plane.
     private(set) var sliceScale: SliceScale?
 
+    /// What a scope can be asked for as (L77): a set of volumes, or the whole series as `nil`; or a set of documents, by
+    /// their `"volumeId/documentId"` keys, which one of the reader's own sets gives.
+    enum ScopeRequest: Equatable {
+        /// The volumes in scope, or `nil` for the whole series.
+        case volumes(Set<String>?)
+        /// The documents in scope. An empty list is a scope of no documents, never the whole series.
+        case documents([String])
+    }
+
     /// The scope the reader asked for, whether or not it could be applied yet.
     ///
     /// Distinct from `scope`, which is the *resolved* mask: the two differ exactly while the artifact
     /// is loading or absent, which is the window the first version dropped the request in.
-    private(set) var requestedScope: Set<String>??
+    private(set) var requestedScope: ScopeRequest?
 
     /// Whether a scope was asked for but could not be applied.
     ///
     /// The chip has no way to know on its own — it is driven by view state that is written whatever
-    /// the model does — so the surface asks.
+    /// the model does — so the surface asks. A scope of documents counts even when it names none: it is still a scope,
+    /// whose sentence the map cannot give until it has loaded.
     var hasUnappliedScope: Bool {
-        guard let requestedScope, let ids = requestedScope else { return false }
-        return scope == nil && !ids.isEmpty
+        guard let requestedScope, scope == nil else { return false }
+        switch requestedScope {
+        case .volumes(let ids): return !(ids?.isEmpty ?? true)
+        case .documents: return true
+        }
     }
 
     /// Poles asked for before the artifact was ready (W-2, the F-28 slice-poles deferral).
@@ -242,15 +255,33 @@ final class SemanticMapModel {
     ///
     /// - Parameter volumeIDs: The volumes in scope, or `nil` for the whole series.
     func setScope(volumeIDs: Set<String>?) {
+        setScope(.volumes(volumeIDs))
+    }
+
+    /// Narrows the map to a set of documents (L77, #2120): one of the reader's own sets, read for its documents' keys.
+    ///
+    /// The mask is the kit's (`SemanticMapColouring.scopeMask(documentKeys:map:index:)`), so the renderer, picking, the
+    /// lasso, the labels and the exports read it as they read a scope of volumes. No keys is a scope of no documents,
+    /// which draws the map as ground, never the whole series.
+    ///
+    /// - Parameter documentKeys: The documents in scope, as `"volumeId/documentId"` keys.
+    func setScope(documentKeys: [String]) {
+        setScope(.documents(documentKeys))
+    }
+
+    /// Applies a scope of either grain, remembering it first.
+    ///
+    /// - Parameter request: The scope.
+    private func setScope(_ request: ScopeRequest) {
         // **Remembered before it is applied, and that ordering is the fix.** The scope chip is gated
         // on `BundledSemanticVectors`, which loads at app start; the mask needs `BundledSemanticMap`,
         // which loads lazily and may never load at all (a provenance mismatch, a build with no map,
         // a device with no Metal). The first version returned early here, so a scope picked during
         // the load — or on a build where the map is dead — was thrown away while the chip went on
         // showing its name. That is the sixth control on this surface to render and do nothing.
-        requestedScope = volumeIDs
+        requestedScope = request
         guard let map = BundledSemanticMap.vectors, let index else { return }
-        scope = SemanticMapColouring.scopeMask(volumeIDs: volumeIDs, map: map, index: index)
+        scope = Self.mask(for: request, map: map, index: index)
         // A selection or a lasso made before the scope may name documents the scope excludes. Both
         // are dropped rather than filtered: a card that survived a scope change would be showing a
         // document the map has stopped drawing, and a lasso whose count no longer matches what a
@@ -258,6 +289,23 @@ final class SemanticMapModel {
         selection = nil
         lassoResult = nil
         renderer?.setScopeFlags(scope?.flags ?? [])
+    }
+
+    /// The mask a scope request comes to over the loaded map: the kit's, by volumes or by documents.
+    ///
+    /// - Parameters:
+    ///   - request: The scope.
+    ///   - map: The mapped placements.
+    ///   - index: The vector index that keys the rows.
+    /// - Returns: The mask, or `nil` for the whole series.
+    private static func mask(for request: ScopeRequest, map: SemanticMapVectors,
+                             index: SemanticVectorIndex) -> SemanticMapColouring.ScopeMask? {
+        switch request {
+        case .volumes(let volumeIDs):
+            return SemanticMapColouring.scopeMask(volumeIDs: volumeIDs, map: map, index: index)
+        case .documents(let keys):
+            return SemanticMapColouring.scopeMask(documentKeys: keys, map: map, index: index)
+        }
     }
 
     /// Loads the bundled map into the renderer. Idempotent.
@@ -310,8 +358,7 @@ final class SemanticMapModel {
         // Apply whatever the reader asked for while this was loading. The lens does the same thing
         // a few lines later in the view's `.task`, for the same reason and after the same race.
         if let requestedScope {
-            scope = SemanticMapColouring.scopeMask(
-                volumeIDs: requestedScope, map: map, index: vectorIndex)
+            scope = Self.mask(for: requestedScope, map: map, index: vectorIndex)
         }
         renderer.setScopeFlags(scope?.flags ?? [])
         renderer.frameAll(extent: Float(map.gridExtent))
@@ -1164,6 +1211,13 @@ struct SemanticMapSpikeView: View {
     @State private var neighboursAnchor: Int?
     /// What to call the active scope, in the reader's terms.
     @State private var scopeLabel: String?
+    /// The reader's own set the map is scoped to (L77, #2120): a tag, a collection, a working corpus or a saved search,
+    /// by its record's kind and id; `nil` for a scope of volumes, or none. Its request carries this, never its documents.
+    @State private var scopeRecord: SemanticMapScopeRecord?
+    /// What that set came to when it was read, which the caption and the exports say; `nil` while a search reads it.
+    @State private var scopeReading: SemanticMapScopeReading?
+    /// A set whose search is running, which the body's `.task(id:)` waits on.
+    @State private var pendingSetSearch: PendingSetSearch?
     @Environment(\.modelContext) private var modelContext
     #if os(iOS)
     /// The document to push, when the reader opens one.
@@ -1347,7 +1401,9 @@ struct SemanticMapSpikeView: View {
                                                   axisNegativeVolumeID: model.slice != nil
                                                       ? model.poles.negative : nil,
                                                   axisPositiveVolumeID: model.slice != nil
-                                                      ? model.poles.positive : nil)) { request, activity in
+                                                      ? model.poles.positive : nil,
+                                                  // L77: a set travels as its record, never as its documents.
+                                                  scopeRecord: scopeRecord)) { request, activity in
             activity.title = request.scopeLabel
                 ?? String(localized: "semanticAnalytics.title", defaultValue: "Semantic Analytics")
             activity.userInfo = request.userInfo
@@ -1403,6 +1459,9 @@ struct SemanticMapSpikeView: View {
         // `.task` above has already run and will not run again. Without this the first "On the Map"
         // worked and every later one silently did nothing.
         .onChange(of: continued) { _, _ in applyContinuedRequestIfNeeded() }
+        // L77: a saved search, or a collection linked to one, read for the map. A new choice changes the id, which
+        // cancels the search before it.
+        .task(id: pendingSetSearch) { await runPendingSetSearch() }
     }
 
     /// Reveals a document the map could not place when it was first asked.
@@ -1450,7 +1509,15 @@ struct SemanticMapSpikeView: View {
         if let restored = SemanticMapLens(rawValue: continued.lensRawValue) {
             lens = restored
         }
-        applyScope(continued.volumeIDs, label: continued.scopeLabel)
+        // L77: a set is read from this device's own records, named as they name it now; a record that has gone keeps
+        // the name it was sent under, and reads as no documents. A kind this build does not have opens the map as
+        // a request without a set would.
+        if let record = continued.scopeRecord, let kind = record.kind {
+            applyRecord(record, label: scopeReader.name(of: kind, id: record.id)
+                        ?? continued.scopeLabel ?? SemanticMapScopeReader.kindName(kind))
+        } else {
+            applyScope(continued.volumeIDs, label: continued.scopeLabel)
+        }
         // The sender's axis, before any reveal: a slice re-lays every point, so a document
         // centred first would move. Both poles or nothing — see the request's own doc. Arriving
         // before `prepare()` is safe: `setPole` now defers to `requestedPoles` and the `.task`
@@ -2654,11 +2721,23 @@ struct SemanticMapSpikeView: View {
     private var scopeControls: some View {
         let scopable = scopableVolumeIds
         if !scopable.isEmpty {
+            // L77: the reader's own sets beside *Administration*. Three layouts, widest first: one row; the bar above the
+            // two menus; and, at the largest text sizes, each on a row of its own.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { scopeBar(scopable); administrationMenu(scopable); Spacer(minLength: 0) }
-                VStack(alignment: .leading, spacing: 8) { scopeBar(scopable); administrationMenu(scopable) }
+                HStack(spacing: 8) {
+                    scopeBar(scopable); administrationMenu(scopable); readerSetsMenu; Spacer(minLength: 0)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    scopeBar(scopable)
+                    HStack(spacing: 8) { administrationMenu(scopable); readerSetsMenu }
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    scopeBar(scopable); administrationMenu(scopable); readerSetsMenu
+                }
             }
-            if let scope = model.scope {
+            if scopeRecord != nil {
+                readerSetCaption
+            } else if let scope = model.scope {
                 // The denominator, always. A reader looking at a scoped map is looking at a subset
                 // whose size they cannot see — most of the screen is still the corpus — and "12
                 // volumes" alone would let a scope that resolved to almost nothing look the same as
@@ -2669,17 +2748,127 @@ struct SemanticMapSpikeView: View {
                     .font(.caption2)
                     .foregroundStyle(scope.documentCount == 0 ? Color.orange : Color.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier(Self.scopeCaptionIdentifier)
             } else if model.hasUnappliedScope {
-                // The chip is driven by view state and will show the scope's name whatever the model
-                // did with it. When the map is not there to be masked, say so rather than letting the
-                // name imply a map that is filtered.
-                Text(String(localized: "semanticMap.scope.notApplied",
-                            defaultValue: "The map is not loaded, so this scope is not applied yet."))
-                    .font(.caption2)
-                    .foregroundStyle(.orange)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                notAppliedCaption
             }
         }
+    }
+
+    /// The identifier of the line under the controls that says what a scope holds, for either grain (L77's UI test).
+    static let scopeCaptionIdentifier = "semanticMap.scope.caption"
+
+    /// What the map shows while a scope is asked for and cannot be applied: the map has not loaded.
+    ///
+    /// The chip is driven by view state and will show the scope's name whatever the model did with it. When the map is
+    /// not there to be masked, say so rather than letting the name imply a map that is filtered.
+    private var notAppliedCaption: some View {
+        Text(String(localized: "semanticMap.scope.notApplied",
+                    defaultValue: "The map is not loaded, so this scope is not applied yet."))
+            .font(.caption2)
+            .foregroundStyle(.orange)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The line under the controls for a scope of the reader's own documents (L77): the kit's sentence
+    /// (`SemanticMapColouring.scopeSummary(reading:mask:locale:)`), which names the set's documents and not whole volumes,
+    /// says how many have no point on the map, and for a search the volumes it ran over; or, while a search reads the
+    /// set, that it is running.
+    @ViewBuilder
+    private var readerSetCaption: some View {
+        if let sentence = readerSetScopeSentence {
+            Text(verbatim: sentence)
+                .font(.caption2)
+                .foregroundStyle((model.scope?.documentCount ?? 0) == 0 ? Color.orange : Color.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier(Self.scopeCaptionIdentifier)
+        } else if scopeReading == nil {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.mini)
+                Text(String(localized: "semanticMap.scope.set.searching",
+                            defaultValue: "Running the saved search…"))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else if model.hasUnappliedScope {
+            notAppliedCaption
+        }
+    }
+
+    /// The sentence a scope of the reader's own documents comes to, once it is read and the map is loaded; the caption
+    /// and both exports read this one value.
+    private var readerSetScopeSentence: String? {
+        guard scopeRecord != nil, let scopeReading, let scope = model.scope else { return nil }
+        return SemanticMapColouring.scopeSummary(reading: scopeReading, mask: scope)
+    }
+
+    /// The menu of the reader's own sets, beside *Administration* (L77): their tags, collections, working corpora and
+    /// saved searches. A choice scopes the map to the set's documents.
+    private var readerSetsMenu: some View {
+        SemanticMapReaderSetsMenu(chosen: scopeRecord) { record, name in
+            applyRecord(record, label: name)
+        }
+    }
+
+    /// Reads the reader's sets for the map, from this view's context and the app's search.
+    private var scopeReader: SemanticMapScopeReader {
+        SemanticMapScopeReader(modelContext: modelContext, searchService: appState.searchService,
+                               indexedVolumeCount: appState.indexedVolumeIds.count)
+    }
+
+    /// Scopes the map to one of the reader's own sets (L77, #2120), under the name the menu gives it.
+    ///
+    /// The set is read for its documents' keys at once, from its record, or by its search, which runs while the map
+    /// shows nothing in scope and the caption says the search is running: nothing is known to be in scope until it
+    /// returns. A later choice stops it, and a reading that arrives after another choice is dropped. Choosing the same
+    /// set again reads it again, which is how a tag tagged since is brought up to date.
+    ///
+    /// The scope bar reads the set's name as its scope's (`scopeBar(_:)`), and any choice there, or in *Administration*,
+    /// leaves the set (`applyScope(_:label:)`).
+    ///
+    /// - Parameters:
+    ///   - record: The set, by its record's kind and id.
+    ///   - label: Its name.
+    private func applyRecord(_ record: SemanticMapScopeRecord, label: String) {
+        // A kind this build does not have, from a newer build's request, cannot be read: the map keeps its scope.
+        guard let kind = record.kind else { return }
+        scopeRecord = record
+        scopeVolumeIds = nil
+        scopeLabel = label
+        savedCorpusName = nil
+        if let reading = scopeReader.readWithoutSearching(kind, id: record.id) {
+            pendingSetSearch = nil
+            scopeReading = reading
+            model.setScope(documentKeys: reading.documentKeys)
+            return
+        }
+        scopeReading = nil
+        model.setScope(documentKeys: [])
+        // `.task(id:)` runs it, and stops the one before.
+        pendingSetSearch = PendingSetSearch(record: record, kind: kind, nonce: UUID())
+    }
+
+    /// A set read by a search, waiting for it: the record, its kind, and a nonce, so that choosing the same set again
+    /// runs the search again.
+    struct PendingSetSearch: Equatable {
+        /// The set.
+        let record: SemanticMapScopeRecord
+        /// Its kind.
+        let kind: SemanticMapScopeRecord.Kind
+        /// Tells two choices of one set apart.
+        let nonce: UUID
+    }
+
+    /// Runs the pending set's search and scopes the map to what it found, unless the reader has chosen again since: the
+    /// body's `.task(id:)`, which SwiftUI cancels when ``pendingSetSearch`` changes.
+    private func runPendingSetSearch() async {
+        guard let pending = pendingSetSearch else { return }
+        let reading = await scopeReader.read(pending.kind, id: pending.record.id)
+        guard !Task.isCancelled, pendingSetSearch == pending else { return }
+        scopeReading = reading
+        model.setScope(documentKeys: reading.documentKeys)
+        pendingSetSearch = nil
     }
 
     /// The volumes a scope may name — those the artifact actually places.
@@ -2697,7 +2886,11 @@ struct SemanticMapSpikeView: View {
             // Both halves go through `applyScope`, so a selection cannot change the label without
             // re-masking the map — the shape Archival Analytics arrived at after a scope change left
             // its chart untouched.
-            scopeVolumeIds: Binding(get: { scopeVolumeIds },
+            //
+            // L77: under one of the reader's own sets the bar is handed no volumes rather than none, so its chip
+            // names the set (`scopeLabel`) where it would otherwise say *Whole corpus* beside a scoped map; a set
+            // names documents, and no volume is in scope whole. Any choice in the bar leaves the set.
+            scopeVolumeIds: Binding(get: { scopeRecord != nil ? [] : scopeVolumeIds },
                                     set: { applyScope($0, label: scopeLabel) }),
             scopeLabel: Binding(get: { scopeLabel },
                                 set: { applyScope(scopeVolumeIds, label: $0) }),
@@ -2769,7 +2962,9 @@ struct SemanticMapSpikeView: View {
             scopeLabel: scopeLabel,
             scopedDocumentCount: model.scope?.documentCount,
             lens: lens,
-            indexedVolumeCount: appState.indexedVolumeIds.count)
+            indexedVolumeCount: appState.indexedVolumeIds.count,
+            // L77: a set's scope says in the file what its caption says on screen.
+            scopeDescription: readerSetScopeSentence)
         exportBox.deliver(table, provenance)
     }
 
@@ -2821,7 +3016,8 @@ struct SemanticMapSpikeView: View {
             // offered — and it is 0 for a slice, which suppresses the label sentence.
             frame: SemanticMapExport.FigureFrame(camera: model.camera,
                                                  size: mapPoints,
-                                                 labelledRegionCount: labels.count))
+                                                 labelledRegionCount: labels.count),
+            scopeDescription: readerSetScopeSentence)
         exportBox.deliverFigure(format, provenance: provenance, chartHeight: mapPoints.height) {
             SemanticMapFigureContent(plate: plate, plateScale: scale,
                                      size: mapPoints, labels: labels)
@@ -2916,7 +3112,16 @@ struct SemanticMapSpikeView: View {
         // two bindings separately: one menu tap calls this twice, once for the ids and once for the
         // label. Rebuilding on both meant two passes over 314,616 rows per selection, the second of
         // them redundant. The label still updates either way.
-        let changed = ids.map(Set.init) != scopeVolumeIds.map(Set.init)
+        //
+        // L77: leaving one of the reader's own sets is always a change, whatever the volumes were, and it stops a
+        // search still reading the set.
+        let leavesASet = scopeRecord != nil
+        let changed = leavesASet || ids.map(Set.init) != scopeVolumeIds.map(Set.init)
+        if leavesASet {
+            scopeRecord = nil
+            scopeReading = nil
+            pendingSetSearch = nil
+        }
         scopeVolumeIds = ids
         scopeLabel = label
         guard changed else { return }
@@ -3090,6 +3295,104 @@ struct SemanticMapSpikeView: View {
         .background(.bar)
     }
 
+}
+
+// MARK: - The reader's own sets (L77)
+
+/// The map's menu of the reader's own sets (row L77 of the plan of record from 2026-11-25, #2120): their tags,
+/// collections, working corpora and saved searches, beside *Administration*, shown when the reader has any of them.
+///
+/// **A menu of its own, not rows of `AnalyticsScopeBar`**, which four charts share and which count by volume (decision
+/// 266): *Administration* set the precedent beside it, "a second menu rather than a row inside the bar". The map can
+/// take a set of documents where the charts cannot, because its scope is a flag for each document already
+/// (`SemanticMapColouring.scopeMask(documentKeys:map:index:)`).
+///
+/// A view of its own, so that its four queries draw this menu again when the reader's research changes, and not the
+/// map's whole body. Each list is named and ordered as the word cloud's scope menu names and orders it: collections by
+/// the name their rows print (`CollectionEditorNaming`), working corpora by `CorporaAxis.displayName`, and each saved
+/// search once, however many copies sync under its id (`SavedSearch.oneCopyEach`).
+///
+/// Version history:
+///   1.0 — 2026-11-30: L77 — initial implementation
+struct SemanticMapReaderSetsMenu: View {
+
+    /// The set the map is scoped to, which its item marks.
+    let chosen: SemanticMapScopeRecord?
+    /// Scopes the map to a set, under the name its item shows.
+    let choose: (SemanticMapScopeRecord, String) -> Void
+
+    @Query(sort: \UserTag.name) private var tags: [UserTag]
+    @Query(sort: \Collection.name) private var collections: [Collection]
+    @Query(sort: \WorkingCorpus.name) private var corpora: [WorkingCorpus]
+    @Query(sort: \SavedSearch.createdAt, order: .reverse) private var savedSearchCopies: [SavedSearch]
+
+    /// The menu's identifier, which the UI test finds it by.
+    static let identifier = "semanticMap.scope.setsMenu"
+
+    var body: some View {
+        let savedSearches = SavedSearch.oneCopyEach(savedSearchCopies)
+        if !(tags.isEmpty && collections.isEmpty && corpora.isEmpty && savedSearches.isEmpty) {
+            Menu {
+                if !tags.isEmpty {
+                    Menu(String(localized: "semanticMap.scope.sets.tags", defaultValue: "Tags")) {
+                        ForEach(tags) { tag in
+                            item(SemanticMapScopeRecord(kind: .tag, id: tag.id),
+                                 name: SemanticMapScopeReader.name(of: tag))
+                        }
+                    }
+                }
+                if !collections.isEmpty {
+                    Menu(String(localized: "semanticMap.scope.sets.collections", defaultValue: "Collections")) {
+                        ForEach(CollectionEditorNaming.sortedByListName(collections)) { collection in
+                            item(SemanticMapScopeRecord(kind: .collection, id: collection.id),
+                                 name: SemanticMapScopeReader.name(of: collection))
+                        }
+                    }
+                }
+                if !corpora.isEmpty {
+                    Menu(String(localized: "semanticMap.scope.sets.workingCorpora", defaultValue: "Working Corpora")) {
+                        ForEach(corpora) { corpus in
+                            item(SemanticMapScopeRecord(kind: .workingCorpus, id: corpus.id),
+                                 name: SemanticMapScopeReader.name(of: corpus))
+                        }
+                    }
+                }
+                if !savedSearches.isEmpty {
+                    Menu(String(localized: "semanticMap.scope.sets.savedSearches", defaultValue: "Saved Searches")) {
+                        ForEach(savedSearches) { search in
+                            item(SemanticMapScopeRecord(kind: .savedSearch, id: search.id),
+                                 name: SemanticMapScopeReader.name(of: search))
+                        }
+                    }
+                }
+            } label: {
+                Label(String(localized: "semanticMap.scope.sets", defaultValue: "Your Sets"),
+                      systemImage: "rectangle.stack")
+                    .font(.caption)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .accessibilityIdentifier(Self.identifier)
+        }
+    }
+
+    /// One set's item: its name, marked when the map is scoped to it.
+    ///
+    /// - Parameters:
+    ///   - record: The set.
+    ///   - name: Its name.
+    /// - Returns: The item.
+    private func item(_ record: SemanticMapScopeRecord, name: String) -> some View {
+        Button {
+            choose(record, name)
+        } label: {
+            if record == chosen {
+                Label(name, systemImage: "checkmark")
+            } else {
+                Text(verbatim: name)
+            }
+        }
+    }
 }
 
 /// Bridges `MTKView` into SwiftUI on both platforms.

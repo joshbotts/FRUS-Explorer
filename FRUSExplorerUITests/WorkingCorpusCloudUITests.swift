@@ -216,3 +216,121 @@ final class WorkingCorpusCloudUITests: XCTestCase {
         add(attachment)
     }
 }
+
+// MARK: - SemanticMapReaderSetScopeTests (L77)
+
+/// The semantic map scoped to one of the reader's own sets (row L77 of the plan of record from 2026-11-25, #2120): a tag,
+/// chosen from the map's *Your Sets* menu beside *Administration*, lights the tag's documents, and the line under the
+/// controls says what the scope holds.
+///
+/// ## What it reads
+/// The app seeds one tag (`UITestTagSeeder`, `FRUS_UI_TEST_SEED_TAG`): `d1` and `d2` of the fixture volume, `d5` of a
+/// volume no simulator is asked to hold, and a key in a volume in no manifest. The map reads no text and draws the whole
+/// series from its bundled artifact, so nothing need be downloaded or indexed: the line reads *In scope: the tag’s 3
+/// documents on the map, in 2 volumes. One of its documents has no point on the map.* on any simulator, whatever library
+/// it holds. Then the scope bar's *Whole corpus* leaves the tag, and the line goes: the bar knew the map was scoped,
+/// since it offers *Whole corpus* to leave a scope (its chip reads *Analysis scope* to VoiceOver, so the chip's name for
+/// the tag is not read here).
+///
+/// ## Devices
+/// iPad Pro 13-inch (M5), `OS=27.0`, where the map is a window of its own (CW-9a); nothing skips, so an iPhone runs it
+/// too, in the map's sheet. The Mac's half is walked in the check copy, since no UI suite runs on the Mac.
+///
+/// Version history:
+///   1.0 — 2026-11-30 (L77): initial implementation
+@MainActor
+final class SemanticMapReaderSetScopeTests: XCTestCase {
+
+    /// `UITestTagSeeder.tagName`, repeated because a UI-test target cannot import the app.
+    private static let tagName = "UI Test Tag"
+    /// What the line under the controls says of the seeded tag.
+    private static let caption = "In scope: the tag’s 3 documents on the map, in 2 volumes. "
+        + "One of its documents has no point on the map."
+    /// `SemanticMapReaderSetsMenu.identifier` and `SemanticMapSpikeView.scopeCaptionIdentifier`.
+    private static let menuIdentifier = "semanticMap.scope.setsMenu"
+    private static let captionIdentifier = "semanticMap.scope.caption"
+    /// Long: the map loads its 314,616 points lazily, and this Mac is not always quiet.
+    private static let patience: TimeInterval = 60
+
+    private var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() async throws {
+        // The map is a window on the iPad, which iPadOS restores at the next launch unless it is closed.
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+    }
+
+    /// *Your Sets* ▸ *Tags* ▸ the tag: the map's line says the tag's documents and the one with no point; the bar's
+    /// *Whole corpus* leaves the tag.
+    func testATagScopesTheMapToItsDocuments() throws {
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_TAG"] = "1"
+        app.launchArguments = UITestLaunch.arguments(startingOn: .browse)
+            + ["-frus.semantic.autoDownloadShards", "<false/>"]
+        app.launch()
+
+        // iPadOS may restore the map's window from an earlier run; otherwise Browse ▸ Analysis Tools opens it.
+        let menu = app.buttons[Self.menuIdentifier].firstMatch
+        if !menu.waitForExistence(timeout: 5) {
+            try AnalysisToolsMenu.open("Semantic Analytics", in: app, through: navigator)
+        }
+        XCTAssertTrue(menu.waitForExistence(timeout: Self.patience), """
+            The map has no Your Sets menu beside Administration. Buttons on screen: \(buttonLabels())
+            """)
+        keepScreenshot(named: "The map, unscoped")
+        menu.tap()
+        let tags = app.buttons["Tags"].firstMatch
+        XCTAssertTrue(tags.waitForExistence(timeout: 10), "Your Sets has no Tags. Buttons on screen: \(buttonLabels())")
+        tags.tap()
+        let tag = app.buttons[Self.tagName].firstMatch
+        XCTAssertTrue(tag.waitForExistence(timeout: 10), "Tags does not list the seeded tag. Buttons: \(buttonLabels())")
+        tag.tap()
+
+        let line = app.staticTexts[Self.captionIdentifier].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: Self.patience), """
+            No line under the controls says what the tag's scope holds. Texts on screen: \(texts())
+            """)
+        keepScreenshot(named: "The map, scoped to the tag")
+        XCTAssertEqual(line.label, Self.caption, "The tag's scope line")
+
+        // The bar's chip offers Whole corpus, which leaves the tag: the line goes with it.
+        let chip = app.buttons["Analysis scope"].firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 10), "The scope bar's chip is not on screen")
+        chip.tap()
+        let whole = app.buttons["Whole corpus"].firstMatch
+        XCTAssertTrue(whole.waitForExistence(timeout: 10), "The chip's menu has no Whole corpus. Buttons: \(buttonLabels())")
+        whole.tap()
+        let gone = NSPredicate(format: "exists == false")
+        let wait = expectation(for: gone, evaluatedWith: app.staticTexts[Self.captionIdentifier].firstMatch)
+        XCTAssertEqual(XCTWaiter().wait(for: [wait], timeout: 15), .completed,
+                       "Whole corpus left the line under the map: \(texts())")
+        keepScreenshot(named: "The map, unscoped again")
+    }
+
+    /// The labels of the static texts on screen, for a failure's message.
+    private func texts() -> String {
+        app.staticTexts.allElementsBoundByIndex.prefix(40).map(\.label).filter { !$0.isEmpty }.joined(separator: " | ")
+    }
+
+    /// The labels of the buttons on screen, for a failure's message.
+    private func buttonLabels() -> String {
+        app.buttons.allElementsBoundByIndex.prefix(60).map(\.label).filter { !$0.isEmpty }.joined(separator: " | ")
+    }
+
+    /// Keeps a screenshot with the test's result.
+    private func keepScreenshot(named name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

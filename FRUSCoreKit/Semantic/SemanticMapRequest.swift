@@ -21,7 +21,8 @@ import Foundation
 /// The map's own state is mostly not portable — the camera is a live projection, the lasso path is
 /// view points at the sender's surface size, and `SemanticAxis` carries a 256-float direction that
 /// is rebuilt from two volume centroids anyway. What survives a trip between devices is the part
-/// the reader chose: **which volumes are in scope, what to call that scope, and the colour lens.**
+/// the reader chose: **which volumes are in scope, or which of the reader's own sets (L77), what
+/// to call that scope, and the colour lens.**
 ///
 /// `Codable` so it can round-trip through `NSUserActivity.userInfo`, which the app's other
 /// analytics request types are not — none of `AnalyticsParameters`, `ChronologyParameters`,

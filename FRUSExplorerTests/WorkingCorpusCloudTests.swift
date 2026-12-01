@@ -23,6 +23,7 @@ import Testing
 //
 // Version history:
 //   1.0 — 2026-11-29 (L65): initial implementation, the gap first (decision 183)
+//   1.1 — 2026-11-30 (L77): the semantic map's reading of the same four sets (`SemanticMapScopeReaderTests`)
 
 // MARK: - The gap, shown first
 
@@ -324,5 +325,147 @@ struct WorkingCorpusCloudLoadTests {
             #expect(after.coverage?.coverageDescription == "0 of 3 documents indexed on this device")
             withExtendedLifetime(container) {}
         }
+    }
+}
+
+// MARK: - The semantic map's reading of the reader's sets (L77)
+
+/// `SemanticMapScopeReader` (row L77 of the plan of record from 2026-11-25, #2120), beside the word cloud's resolver: the
+/// documents of a tag, a collection, a working corpus and a saved search, read for the map, and a record that has gone.
+///
+/// The map reads no text, so where the cloud keeps only what this device has indexed, the map keeps every document a
+/// record names; only a search is bounded by the device. The saved-search cases run a real search over
+/// ``PrintedFormFixture``'s index of three documents, where *admirals* is in `d2` and `d3`.
+@Suite("L77 — the semantic map's reading of the reader's sets")
+@MainActor
+struct SemanticMapScopeReaderTests {
+
+    private func reader(_ context: ModelContext, search: SearchService? = nil,
+                        indexed: Int = 0) -> SemanticMapScopeReader {
+        SemanticMapScopeReader(modelContext: context, searchService: search, indexedVolumeCount: indexed)
+    }
+
+    @Test("A tag reads its assignments, those of volumes not on this device among them, each document once")
+    func aTagReadsItsAssignments() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let tag = UserTag(name: "Berlin crisis")
+        context.insert(tag)
+        for (volume, document) in [("frus1961-63v14", "d2"), ("frus1961-63v14", "d1"), ("frus1961-63v14", "d1"),
+                                   ("frus1969-76v12", "d5")] {
+            context.insert(DocumentTagAssignment(volumeId: volume, documentId: document, tagId: tag.id))
+        }
+        context.insert(DocumentTagAssignment(volumeId: "frus1961-63v14", documentId: "d9", tagId: UUID()))
+        try context.save()
+
+        let reading = try #require(reader(context).readWithoutSearching(.tag, id: tag.id))
+        #expect(reading == SemanticMapScopeReading(
+            kind: .tag, documentKeys: ["frus1961-63v14/d1", "frus1961-63v14/d2", "frus1969-76v12/d5"], source: .record))
+        #expect(reader(context).name(of: .tag, id: tag.id) == "Berlin crisis")
+        withExtendedLifetime(container) {}
+    }
+
+    @Test("A collection reads the documents its document and passage entries name, once each, and nothing else")
+    func aCollectionReadsItsDocuments() throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let collection = Collection(name: "")
+        context.insert(collection)
+        let entries: [(CollectionEntryKind, String, String)] = [
+            (.heading, "", ""), (.document, "frus1961-63v14", "d3"), (.prose, "", ""),
+            (.excerpt, "frus1961-63v14", "d3"), (.excerpt, "frus1946v06", "d660"), (.generated, "", ""),
+            (.document, "frus1969-76v12", "d5")]
+        for (order, (kind, volume, document)) in entries.enumerated() {
+            let entry = CollectionEntry(collectionId: collection.id, documentId: document, volumeId: volume,
+                                        sortOrder: order)
+            entry.entryKind = kind
+            entry.collection = collection
+            context.insert(entry)
+        }
+        try context.save()
+
+        let reading = try #require(reader(context).readWithoutSearching(.collection, id: collection.id))
+        #expect(reading.documentKeys == ["frus1946v06/d660", "frus1961-63v14/d3", "frus1969-76v12/d5"])
+        #expect(reading.source == .record)
+        #expect(reader(context).name(of: .collection, id: collection.id) == "Untitled Collection")
+        withExtendedLifetime(container) {}
+    }
+
+    @Test("A working corpus reads every key it holds, where the word cloud keeps the indexed ones")
+    func aCorpusReadsEveryKey() async throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let corpus = WorkingCorpus(name: "Berlin, 1961",
+                                   documentKeys: ["frus1961-63v14/d1", "frus1961-63v15/d9", "frus1961-63v14/d2"])
+        context.insert(corpus)
+        try context.save()
+
+        let reading = try #require(reader(context).readWithoutSearching(.workingCorpus, id: corpus.id))
+        #expect(reading.documentKeys == corpus.documentKeys)
+        #expect(reading.source == .record)
+        // The control: the cloud's resolver, beside it, keeps only the documents this device has indexed.
+        let cloud = try await WordCloudScopeResolver(manifestStore: ManifestStore(bundledEntries: []), pipeline: nil,
+                                                     searchService: nil, modelContext: context,
+                                                     indexedVolumeIds: ["frus1961-63v14"])
+            .resolve(.workingCorpus(id: corpus.id))
+        #expect(cloud.keys.count == 2)
+        #expect(reader(context).name(of: .workingCorpus, id: corpus.id) == "Berlin, 1961")
+        withExtendedLifetime(container) {}
+    }
+
+    @Test("A saved search, and a collection linked to one, are read by the search, over this device's index")
+    func aSearchReadsItsResults() async throws {
+        try await PrintedFormFixture.withIndex { pipeline, search in
+            let container = try ModelContainer.makeTestContainer()
+            let context = container.mainContext
+            let saved = SavedSearch(name: "Admirals", parameters: SearchParameters(keywords: "admirals"))
+            context.insert(saved)
+            let smart = Collection(name: "Admirals, linked")
+            smart.savedSearchId = saved.id
+            context.insert(smart)
+            // An entry from before the link, which a linked collection does not print, and which the map does not read.
+            let earlier = CollectionEntry(collectionId: smart.id, documentId: "d1", volumeId: "vol1", sortOrder: 0)
+            earlier.collection = smart
+            context.insert(earlier)
+            try context.save()
+            let reader = self.reader(context, search: search, indexed: 1)
+
+            #expect(reader.readWithoutSearching(.savedSearch, id: saved.id) == nil, "a saved search is never read unsearched")
+            #expect(reader.readWithoutSearching(.collection, id: smart.id) == nil, "a linked collection is searched")
+            let bySearch = await reader.read(.savedSearch, id: saved.id)
+            #expect(Set(bySearch.documentKeys) == ["vol1/d2", "vol1/d3"])
+            #expect(bySearch.source == .search(searchedVolumes: 1, keptFirst: nil))
+            let byCollection = await reader.read(.collection, id: smart.id)
+            #expect(Set(byCollection.documentKeys) == ["vol1/d2", "vol1/d3"], "the entry from before the link was read")
+            #expect(byCollection.kind == .collection)
+            #expect(byCollection.source == .search(searchedVolumes: 1, keptFirst: nil))
+            withExtendedLifetime(container) {}
+            _ = pipeline
+        }
+    }
+
+    @Test("A record that has gone reads as no documents, never the whole series; a search that cannot run says so")
+    func goneRecordsReadAsNothing() async throws {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let reader = self.reader(context)
+        for kind in SemanticMapScopeRecord.Kind.allCases {
+            let reading = await reader.read(kind, id: UUID())
+            #expect(reading == SemanticMapScopeReading(kind: kind, documentKeys: [], source: .gone), "\(kind)")
+            #expect(reader.name(of: kind, id: UUID()) == nil)
+        }
+        // A collection whose saved search has gone.
+        let orphan = Collection(name: "Orphan")
+        orphan.savedSearchId = UUID()
+        context.insert(orphan)
+        // A saved search with no search service to run it.
+        let saved = SavedSearch(name: "", parameters: SearchParameters(keywords: "treaty"))
+        context.insert(saved)
+        try context.save()
+        #expect(await reader.read(.collection, id: orphan.id).source == .linkedSearchGone)
+        let unrun = await reader.read(.savedSearch, id: saved.id)
+        #expect(unrun == SemanticMapScopeReading(kind: .savedSearch, documentKeys: [], source: .searchFailed))
+        #expect(reader.name(of: .savedSearch, id: saved.id) == "Untitled Search")
+        withExtendedLifetime(container) {}
     }
 }
