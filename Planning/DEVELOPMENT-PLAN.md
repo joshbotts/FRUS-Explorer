@@ -6908,3 +6908,44 @@ Row L78 of the plan of record from 2026-11-25 (Wave 8, decision 351), started by
 - Both manuals (iOS 6.1a, 6.2 and 6.2b; the Mac's 6.1), and their figures' captions, which now say the sections are opened; T3 retakes the figures.
 - EditableContent §19.5, nine blocks, and seven ranges re-pointed.
 - The UI-test rules' rows and the runbook's entries.
+
+## Session 2026-12-01 — L76, the series' chronology and its cross-reference graph, drawn in the app beside the semantic map, on an iPad and the Mac, from four bundled files (#2119)
+
+Row L76 of the plan of record from 2026-11-25 (Wave 8, decision 351), started by the orchestrator at 03:50 UTC on 2026-12-01 from `v2` at `9e31afc7`, beside L77 and L78, on the owner's word to start its data half at once (decision 358). The views were built on L77's merge (`3eecce7f`), and L78's (`ed77dc03`) was taken in before the tool's run. #2119: `tools/series-maps/` drew the series' chronology and cross-reference graph outside the app, for the website (#2116), and the app could not, since it knows a document's date, and its links inside a volume, only for volumes the device has indexed.
+
+**Shown first** (decision 183): a feature, whose claims of absence hold at `v2`. No bundled file carries a document's day or the series' links (`SemanticMapSlice.swift:30-31`; `ResolvedEdgeIndex.swift:111-112`), and the map's window offers the map alone, which the iPad's UI case asserts first, at the picker.
+
+**What changed.**
+- **The tool** (`tools/series-maps/maps_export.py`) writes what the app needs on the run that draws the website's images: each row's first and last day, each link as its two rows with the footnotes first, and each row's place in the whole series' layout, in the semantic map's row order, with the run's figures and the map's identity.
+- **The packer** (`SeriesMapsGenerator`, with its core and tests) writes four bundled files, `series-dates.bin`, `series-links.bin`, `series-layout.bin` and `series-maps-index.json`, pinned to the map's digest and row count. It refuses another row order and another map.
+- **Shared code, new files only:** the files' contract and readers in SemanticVectorsKit (`SeriesMapArtifacts`, `SeriesBundledMaps`), and the rules over values and their words in FRUSCoreKit (`SeriesChronology`, `SeriesGraph`, `SeriesMapsExport`).
+- **The app** (`Semantic/Series/`, `Semantic/Map/`): *Map*, *Chronology* and *Cross-References* at the top of the map's window, on an iPad at a regular width and on the Mac, over the map's scope controls and lens.
+  - **The chronology:** a bitmap a decade, a pixel a day, each column on the square-root scale against the series' busiest day and stacked in the lens's colours. Each row names its densest month and its busiest day, counted under the scope. Under a scope the series stays as grey ground.
+  - **The graph:** the map's own Metal renderer with a link layer, the links drawn first and added together, blue-grey in a footnote and amber in the text. A link leaving or entering the scope is drawn at four tenths, and one outside it grey at three tenths. The ten most-cited documents in scope are named by a short form of their volume's title, their id and how many documents cite each, inside the frame.
+  - **The exports:** each view's figure and table, each with its methods statement. The graph's says how many of its links stand in footnotes, and that they chart the editors' annotation practice.
+
+**The owner's answers** (decisions 367 to 370, the orchestrator's answers 94 to 97): beside the map; an iPad and the Mac only; the bundle's size accepted; and a document named by its volume's title and its id. **The row's own choices** (in 367, 368 and 370): the picker and the window opening on the map; an iPad at a compact width showing the map alone; the grey ground and the dimmer links under a scope; and the short form of a volume's title on the graph's labels. Drafted as 363 to 366, they were renumbered after L78's.
+
+**The run** (the owner's word at 11:36 UTC: "Download the packages and fonts"): `requirements-lock.txt`'s seven wheels from PyPI into `.cache/series-maps-venv`, 50.7 MB, and Inter 4.1's release zip from github.com/rsms/inter, 33,707,794 bytes (not the 12 MB first estimated), its SHA-256 the one Homebrew's `font-inter` cask pins. The tool at corpus `216cdb76`, then `SeriesMapsGenerator`, each under the heavy-job lock: `series-dates.bin` 2,516,992 bytes, `series-links.bin` 1,173,656, `series-layout.bin` 1,258,528 and `series-maps-index.json` 2,188, 4,951,364 in all. The images and `figures.json` are #2116's but for the stamp, Python's version and DrL's layout on this Mac.
+
+**What the runs taught.**
+- **The packer refused the first real run, and was right to.** Row 312620, `frus1981-88v13` d322, ended on 1982-06-03 before it started on 1982-06-04: #1326's rule takes each end from its own `<date>`, the start from a dateline naming the attribute's instant (the editors' day) and the end from another dateline's `@notAfter` (the attribute's −05:00 day). The tool mirrors the app, whose index stores the range as it is: in a kept full index it is the only backwards range of 321,749, and no date filter in Search can match it. The tool now puts such a range in order, a span, as `administration-profiles-index.json` counts it, with a `REVIEW:` line; the app's own range is a follow-up, an index version.
+- **Metal draws no fragment for a line lying exactly on a pixel's edge** (its diamond-exit rule), so the offscreen tests' horizontal links read as ground. The tests' lines are sloped, the renderer unchanged, and they pass.
+- **A test file made after `xcodegen generate` is not compiled,** and `-only-testing` then ran no test and reported green. Regenerated, the offscreen suite ran.
+- **The iPad simulator's `backboardd` aborted in Metal** (as in #1620) while the graph's surface was being made, on a boot that had run other tests. Alone, on a fresh boot, the case passed.
+- **The graph's labels first gave the volume's full title,** which a label's width cut to *Foreign Relations o…6, 1956, Volume XV*, and they ran off the frame's edge. They give the short form now, and are kept inside the frame (`labelsStayInFrame`).
+
+**Checks** (each through `Scripts/heavy.sh` in the side-row loop, iOS 27.0):
+- **The landing set** at `d8032b3d`, `v2` at `ed77dc03` in it, under one lock: the kit's own build; `swift test`, 40 targets, 5,712 tests in 684 suites passed (164 s), `SeriesMapsCommittedTests` and `bundledCountsAreTheTools` among them; build-for-testing (141 s), the known `GeneratedSummary` residue its only warning; the unit target on the iPhone 17, 8,976 tests in 1,129 suites, 8,937 passed, 38 skipped (each gated on the corpus, the query encoder's model or a render job's switch) and the one expected failure, none failed (774 s); the iPad's UI case alone on a fresh boot, 1 of 1 (157 s); the iPhone's run, 2 tests, 1 passed (52 s) and the iPad's skipped; and the `FRUSExplorerMac` build.
+- **The tool and the packer**: the first run 81 s from nothing and refused by the packer (d322); the second 32 s with the layout cached, packed in about a second.
+- **The symbol diff** against `ed77dc03` (`swift-symbolgraph-extract -minimum-access-level public`): FRUSCoreKit 8,190 → 8,264 (74 added), SemanticVectorsKit 233 → 389 (156 added), none removed.
+- **Before the files**: the kit build and 29 series tests; build-for-testing from empty in 189 s and 173 tests, the bundled one skipped; the 36 suites the row reaches and the Mac build, whose two failures the next run fixed; the UI suite on synthetic files, the iPhone's case passed and the iPad's lost to `backboardd` on a used boot, then 1 of 1 alone on a fresh one (152 s); the labels' run with the audits and the Mac build.
+- `Scripts/check_repo_hygiene.py`, 6 of 6.
+- **Owed:** the Mac walk in the check copy, since the screen was locked from 11:41 to 12:21 UTC at least; its steps are in the pull request.
+
+**Records.**
+- The plan's decisions 367 to 370, §4's L76 bullet, L76's record under its brief, §5's *Found by L76, unfiled* (d322's range), and #2125's Merged line at the end of L78's record.
+- Both manuals' Semantic Analytics section; EditableContent §13.9 of `05-Analytics.md`, 57 blocks, and 17 ranges re-pointed, with the Amendment Log's bullet.
+- The tool's README, its rules row and runbook entry, and the packer's; the release plan's step 12a and its count of bundled files.
+- The UI-test rules' row and the runbook's entry; `CLAUDE.md`'s package counts.
+- The orchestrator's notes: the hand-over for FRUS Explorer Light with the symbol diff, and L76's choices for the owner.

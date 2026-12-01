@@ -2298,7 +2298,7 @@ The Mac's half has no UI test, since no UI suite runs on the Mac: it is walked i
 
 **Run the iPad's case on a simulator shut down and booted before it.** On 2026-12-01 a run of both cases after other runs on the same boot lost it to the simulator: `backboardd` aborted in Metal (`MetalContext::create_surface_with_properties`, as in #1620) while the graph's surface was being made, and the run ended with status 65. Alone, on a fresh boot, it passed.
 
-**Measured** on 2026-12-01 under iOS 27.0, each run under the heavy-job lock, at `68b99989`, on series maps made from synthetic data in the map's real row order (the tool's export on a dry run, packed by `SeriesMapsGenerator`) and bundled for those runs only: **iPhone 17 (`80CF0F18…`): 2 tests, 1 passed (51 s) and the iPad's skipped**; **iPad Pro 13-inch (M5) (`9AB3A0C9…`), the iPad's case alone on a fresh boot: 1 of 1 (152 s)**. On the files of the tool's run: [TO FILL from the run].
+**Measured** on 2026-12-01 under iOS 27.0, each run under the heavy-job lock, at `68b99989`, on series maps made from synthetic data in the map's real row order (the tool's export on a dry run, packed by `SeriesMapsGenerator`) and bundled for those runs only: **iPhone 17 (`80CF0F18…`): 2 tests, 1 passed (51 s) and the iPad's skipped**; **iPad Pro 13-inch (M5) (`9AB3A0C9…`), the iPad's case alone on a fresh boot: 1 of 1 (152 s)**. On the files of the tool's run, at `d8032b3d`, the same day and the same way: **iPhone 17: 2 tests, 1 passed (52 s) and the iPad's skipped; iPad Pro 13-inch (M5), the iPad's case alone on a fresh boot: 1 of 1 (157 s).**
 ```bash
 # the iPad's case alone, on a simulator shut down and booted before it
 Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
