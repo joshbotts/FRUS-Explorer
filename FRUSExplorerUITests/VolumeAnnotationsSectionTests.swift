@@ -484,6 +484,12 @@ final class VolumeSectionFoldVoiceOverTests: XCTestCase {
             if heard.last != spoken { heard.append(spoken) }
         }
         try voiceOver.disable()
+        // Kept for a reader of the result bundle: what VoiceOver said, element by element, which a pass
+        // does not print.
+        let speech = XCTAttachment(string: heard.joined(separator: "\n"))
+        speech.name = "What VoiceOver said, in order"
+        speech.lifetime = .keepAlways
+        add(speech)
 
         for (name, count) in Self.headers {
             let said = try XCTUnwrap(heard.first { $0.hasPrefix(name) },
