@@ -2721,8 +2721,8 @@ struct SemanticMapSpikeView: View {
     private var scopeControls: some View {
         let scopable = scopableVolumeIds
         if !scopable.isEmpty {
-            // L77: the reader's own sets beside *Administration*. Three layouts, widest first: one row; the bar above the
-            // two menus; and, at the largest text sizes, each on a row of its own.
+            // L77: the reader's own sets, *Your Research*, beside *Administration*. Three layouts, widest first: one row;
+            // the bar above the two menus; and, at the largest text sizes, each on a row of its own.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
                     scopeBar(scopable); administrationMenu(scopable); readerSetsMenu; Spacer(minLength: 0)
@@ -2771,7 +2771,7 @@ struct SemanticMapSpikeView: View {
     }
 
     /// The line under the controls for a scope of the reader's own documents (L77): the kit's sentence
-    /// (`SemanticMapColouring.scopeSummary(reading:mask:locale:)`), which names the set's documents and not whole volumes,
+    /// (`SemanticMapColouring.scopeSummary(reading:mask:indexedVolumeIDs:locale:)`), which names the set's documents and not whole volumes,
     /// says how many have no point on the map, and for a search the volumes it ran over; or, while a search reads the
     /// set, that it is running.
     @ViewBuilder
@@ -2797,10 +2797,12 @@ struct SemanticMapSpikeView: View {
     }
 
     /// The sentence a scope of the reader's own documents comes to, once it is read and the map is loaded; the caption
-    /// and both exports read this one value.
+    /// and both exports read this one value. It is told which volumes this device has indexed, so that it says how many
+    /// of the set's documents on the map a word cloud of the same set does not count (decision 356).
     private var readerSetScopeSentence: String? {
         guard scopeRecord != nil, let scopeReading, let scope = model.scope else { return nil }
-        return SemanticMapColouring.scopeSummary(reading: scopeReading, mask: scope)
+        return SemanticMapColouring.scopeSummary(reading: scopeReading, mask: scope,
+                                                 indexedVolumeIDs: appState.indexedVolumeIds)
     }
 
     /// The menu of the reader's own sets, beside *Administration* (L77): their tags, collections, working corpora and
@@ -3299,18 +3301,21 @@ struct SemanticMapSpikeView: View {
 
 // MARK: - The reader's own sets (L77)
 
-/// The map's menu of the reader's own sets (row L77 of the plan of record from 2026-11-25, #2120): their tags,
-/// collections, working corpora and saved searches, beside *Administration*, shown when the reader has any of them.
+/// The map's menu of the reader's own sets, *Your Research* (row L77 of the plan of record from 2026-11-25, #2120; the
+/// owner's answer, decision 355): their tags, collections, working corpora and saved searches, beside *Administration*,
+/// shown when the reader has any of them.
 ///
 /// **A menu of its own, not rows of `AnalyticsScopeBar`**, which four charts share and which count by volume (decision
-/// 266): *Administration* set the precedent beside it, "a second menu rather than a row inside the bar". The map can
-/// take a set of documents where the charts cannot, because its scope is a flag for each document already
-/// (`SemanticMapColouring.scopeMask(documentKeys:map:index:)`).
+/// 266): *Administration* set the precedent beside it, "a second menu rather than a row inside the bar", and the owner
+/// kept the shared bar as it is. The map can take a set of documents where the charts cannot, because its scope is a
+/// flag for each document already (`SemanticMapColouring.scopeMask(documentKeys:map:index:)`).
 ///
 /// A view of its own, so that its four queries draw this menu again when the reader's research changes, and not the
-/// map's whole body. Each list is named and ordered as the word cloud's scope menu names and orders it: collections by
-/// the name their rows print (`CollectionEditorNaming`), working corpora by `CorporaAxis.displayName`, and each saved
-/// search once, however many copies sync under its id (`SavedSearch.oneCopyEach`).
+/// map's whole body. Its lists are named as the word cloud's scope menu names them, *Tag*, *Collection*, *Working
+/// Corpus* and *Saved Search* (`SemanticMapScopeReader.kindName(_:)`), in the order the owner's answer gives them, and
+/// each list's sets are named and ordered as the word cloud's are: collections by the name their rows print
+/// (`CollectionEditorNaming`), working corpora by `CorporaAxis.displayName`, and each saved search once, however many
+/// copies sync under its id (`SavedSearch.oneCopyEach`).
 ///
 /// Version history:
 ///   1.0 — 2026-11-30: L77 — initial implementation
@@ -3327,14 +3332,14 @@ struct SemanticMapReaderSetsMenu: View {
     @Query(sort: \SavedSearch.createdAt, order: .reverse) private var savedSearchCopies: [SavedSearch]
 
     /// The menu's identifier, which the UI test finds it by.
-    static let identifier = "semanticMap.scope.setsMenu"
+    static let identifier = "semanticMap.scope.researchMenu"
 
     var body: some View {
         let savedSearches = SavedSearch.oneCopyEach(savedSearchCopies)
         if !(tags.isEmpty && collections.isEmpty && corpora.isEmpty && savedSearches.isEmpty) {
             Menu {
                 if !tags.isEmpty {
-                    Menu(String(localized: "semanticMap.scope.sets.tags", defaultValue: "Tags")) {
+                    Menu(SemanticMapScopeReader.kindName(.tag)) {
                         ForEach(tags) { tag in
                             item(SemanticMapScopeRecord(kind: .tag, id: tag.id),
                                  name: SemanticMapScopeReader.name(of: tag))
@@ -3342,7 +3347,7 @@ struct SemanticMapReaderSetsMenu: View {
                     }
                 }
                 if !collections.isEmpty {
-                    Menu(String(localized: "semanticMap.scope.sets.collections", defaultValue: "Collections")) {
+                    Menu(SemanticMapScopeReader.kindName(.collection)) {
                         ForEach(CollectionEditorNaming.sortedByListName(collections)) { collection in
                             item(SemanticMapScopeRecord(kind: .collection, id: collection.id),
                                  name: SemanticMapScopeReader.name(of: collection))
@@ -3350,7 +3355,7 @@ struct SemanticMapReaderSetsMenu: View {
                     }
                 }
                 if !corpora.isEmpty {
-                    Menu(String(localized: "semanticMap.scope.sets.workingCorpora", defaultValue: "Working Corpora")) {
+                    Menu(SemanticMapScopeReader.kindName(.workingCorpus)) {
                         ForEach(corpora) { corpus in
                             item(SemanticMapScopeRecord(kind: .workingCorpus, id: corpus.id),
                                  name: SemanticMapScopeReader.name(of: corpus))
@@ -3358,7 +3363,7 @@ struct SemanticMapReaderSetsMenu: View {
                     }
                 }
                 if !savedSearches.isEmpty {
-                    Menu(String(localized: "semanticMap.scope.sets.savedSearches", defaultValue: "Saved Searches")) {
+                    Menu(SemanticMapScopeReader.kindName(.savedSearch)) {
                         ForEach(savedSearches) { search in
                             item(SemanticMapScopeRecord(kind: .savedSearch, id: search.id),
                                  name: SemanticMapScopeReader.name(of: search))
@@ -3366,7 +3371,7 @@ struct SemanticMapReaderSetsMenu: View {
                     }
                 }
             } label: {
-                Label(String(localized: "semanticMap.scope.sets", defaultValue: "Your Sets"),
+                Label(String(localized: "semanticMap.scope.research", defaultValue: "Your Research"),
                       systemImage: "rectangle.stack")
                     .font(.caption)
             }

@@ -2248,7 +2248,7 @@ Each frame lights every mapped document in the volumes published so far — whol
 #### The slice figure's caveat
 <!-- Placeholder note: `%1$@` and `%2$@` are the slice's two pole labels. Keep them, positional
      numbers included. The capitalized SLICE is deliberate emphasis in a plain-text stamp. -->
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3001–3002 | key: semanticMap.export.caveat.slice %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3003–3004 | key: semanticMap.export.caveat.slice %@ %@ -->
 
 This figure shows a SLICE (%1$@ → %2$@), not a map: the horizontal axis is the slice projection and the vertical axis is time. The map’s region labels are omitted because a slice offers a totally different illustration of the series’s semantic space.
 
@@ -2320,43 +2320,32 @@ My Semantic Match Feedback verdicts from FRUS Explorer \(version) are attached.
 
 <!-- END SOURCE: settings.semanticFeedback.mail.body -->
 
-### 13.7 Your Sets — the map scoped to your own documents (L77)
+### 13.7 Your Research — the map scoped to your own documents (L77)
 
-*New in row L77 of the plan of record from 2026-11-25 (#2120). The map takes one of the reader's own sets of documents as its scope — a tag, a collection, a working corpus or a saved search — from a menu of its own beside **Administration**, and only the set's own documents keep their color. Every string here is the row's proposal: the menu's name and the line's sentences are the owner's to keep or change (the plan of record's §4). The line names the set's documents and never says "whole volumes", which the volume scopes' line must (§13.1's caveat stands beside it).*
+*New in row L77 of the plan of record from 2026-11-25 (#2120). The map takes one of the reader's own sets of documents as its scope — a tag, a collection, a working corpus or a saved search — from a menu of its own beside **Administration**, and only the set's own documents keep their color. The menu's name and its lists are the owner's (decision 355): *Your Research*, holding *Tag*, *Collection*, *Working Corpus* and *Saved Search*, as the Word Cloud names them. The line's sentences are the row's proposal, the owner's to keep or change (§4), and they say why a word cloud of the same set can count fewer (decision 356). The line names the set's documents and never says "whole volumes", which the volume scopes' line must (§13.1's caveat stands beside it).*
 
 #### The menu beside Administration
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 3369–3369 | key: semanticMap.scope.sets | shared: iOS+macOS (single edit point) -->
+*The owner's name (decision 355). Its lists are titled by the four kinds' names, below.*
 
-Your Sets
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 3374–3374 | key: semanticMap.scope.research | shared: iOS+macOS (single edit point) -->
 
-<!-- END SOURCE: semanticMap.scope.sets -->
+Your Research
 
-#### Its four lists
-*Each is shown when the reader has a set of its kind; the menu itself when the reader has any.*
+<!-- END SOURCE: semanticMap.scope.research -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 3337–3361 | keys: semanticMap.scope.sets.tags, semanticMap.scope.sets.collections, semanticMap.scope.sets.workingCorpora, semanticMap.scope.sets.savedSearches | shared: iOS+macOS (single edit point) -->
+#### A saved search with no name, in its list
+*As the Word Cloud's scope menu names one.*
 
-**The tags:** Tags
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift | SemanticMapScopeReader.name(of:) | lines: 416–416 | key: semanticMap.scope.research.untitled | shared: iOS+macOS (single edit point) -->
 
-**The collections:** Collections
+Untitled
 
-**The working corpora:** Working Corpora
-
-**The saved searches:** Saved Searches
-
-<!-- END SOURCE: semanticMap.scope.sets.tags/.collections/.workingCorpora/.savedSearches -->
-
-#### A saved search with no name, in the list
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift | SemanticMapScopeReader.name(of:) | lines: 416–416 | key: semanticMap.scope.sets.untitledSearch | shared: iOS+macOS (single edit point) -->
-
-Untitled Search
-
-<!-- END SOURCE: semanticMap.scope.sets.untitledSearch -->
+<!-- END SOURCE: semanticMap.scope.research.untitled -->
 
 #### The line under the controls, by kind of set
 *The first sentence of the line when the set has documents on the map. `%1$@` is its documents and `%2$@` the volumes they fall in, each a count with its noun: “12 documents”, “1 volume”.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.inScopeFormat | lines: 483–493 | keys: semanticMap.scope.set.tag %@ %@, semanticMap.scope.set.collection %@ %@, semanticMap.scope.set.workingCorpus %@ %@, semanticMap.scope.set.savedSearch %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.inScopeFormat | lines: 508–518 | keys: semanticMap.scope.set.tag %@ %@, semanticMap.scope.set.collection %@ %@, semanticMap.scope.set.workingCorpus %@ %@, semanticMap.scope.set.savedSearch %@ %@ | shared: iOS+macOS (single edit point) -->
 
 **A tag:** In scope: the tag’s %1$@ on the map, in %2$@.
 
@@ -2368,10 +2357,21 @@ Untitled Search
 
 <!-- END SOURCE: semanticMap.scope.set.tag/.collection/.workingCorpus/.savedSearch -->
 
+#### Its documents a word cloud does not count
+*After the first sentence: the set's documents on the map that are in volumes this device has not indexed. The map draws them; a word cloud of the same set counts the text of what is indexed here, so where its count is smaller this says why (decision 356). `%@` is the count.*
+
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:indexedVolumeIDs:locale:) | lines: 464–468 | keys: semanticMap.scope.set.notIndexed.one, semanticMap.scope.set.notIndexed.many %@ | shared: iOS+macOS (single edit point) -->
+
+**One:** One of them is in a volume not indexed on this device, so a word cloud does not count it.
+
+**More:** %@ of them are in volumes not indexed on this device, so a word cloud does not count them.
+
+<!-- END SOURCE: semanticMap.scope.set.notIndexed.one/.many -->
+
 #### Its documents with no point on the map
 *After the first sentence, or after* No mapped documents in this scope. *when none has a point. A chapter's opening, front matter and an appendix carry no point, nor does a volume newer than the map. `%@` is the count.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 451–455 | keys: semanticMap.scope.set.unplaced.one, semanticMap.scope.set.unplaced.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 476–480 | keys: semanticMap.scope.set.unplaced.one, semanticMap.scope.set.unplaced.many %@ | shared: iOS+macOS (single edit point) -->
 
 **One:** One of its documents has no point on the map.
 
@@ -2382,7 +2382,7 @@ Untitled Search
 #### What a search reached
 *For a saved search, and a collection linked to one, which run on the device over the volumes indexed there. `%@` in the second is a count of volumes with its noun, and in the third a number of results, 1,000, Search's own limit.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 460–469 | keys: semanticMap.scope.set.searchedNone, semanticMap.scope.set.searched %@, semanticMap.scope.set.keptFirst %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 485–494 | keys: semanticMap.scope.set.searchedNone, semanticMap.scope.set.searched %@, semanticMap.scope.set.keptFirst %@ | shared: iOS+macOS (single edit point) -->
 
 **No volume indexed:** No volume is indexed on this device, so the search found nothing.
 
@@ -2402,7 +2402,7 @@ Running the saved search…
 #### A set that has gone
 *The whole line, with no count: a set deleted here or on another device scopes the map to nothing, never to the whole series.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.goneSentence | lines: 504–514 | keys: semanticMap.scope.set.gone.tag, semanticMap.scope.set.gone.collection, semanticMap.scope.set.gone.workingCorpus, semanticMap.scope.set.gone.savedSearch | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.goneSentence | lines: 529–539 | keys: semanticMap.scope.set.gone.tag, semanticMap.scope.set.gone.collection, semanticMap.scope.set.gone.workingCorpus, semanticMap.scope.set.gone.savedSearch | shared: iOS+macOS (single edit point) -->
 
 **A tag:** This tag has been deleted, here or on another device, so nothing is in scope.
 
@@ -2417,7 +2417,7 @@ Running the saved search…
 #### A search that cannot give documents
 *The whole line, with no count. The first is a collection linked to a saved search that has gone; the second a search the device could not run.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 433–437 | keys: semanticMap.scope.set.linkedSearchGone, semanticMap.scope.set.searchFailed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapColouring.scopeSummary(reading:mask:locale:) | lines: 445–449 | keys: semanticMap.scope.set.linkedSearchGone, semanticMap.scope.set.searchFailed | shared: iOS+macOS (single edit point) -->
 
 **Its saved search gone:** The saved search this collection follows has been deleted, so nothing is in scope.
 
@@ -2425,10 +2425,10 @@ Running the saved search…
 
 <!-- END SOURCE: semanticMap.scope.set.linkedSearchGone/.searchFailed -->
 
-#### A set's kind, for its name when the record has gone
-*The scope chip's name for a map continued from another device whose set this device no longer holds, when the other device sent no name.*
+#### The four kinds: the menu's lists, and a set's name when its record has gone
+*The titles of the four lists under *Your Research*, as the Word Cloud's scope menu names them (decision 355), each shown when the reader has a set of its kind; and the scope chip's name for a map continued from another device whose set this device no longer holds, when the other device sent no name.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift | SemanticMapScopeReader.kindName | lines: 426–430 | keys: semanticMap.scope.set.kind.tag, semanticMap.scope.set.kind.collection, semanticMap.scope.set.kind.workingCorpus, semanticMap.scope.set.kind.savedSearch | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift | SemanticMapScopeReader.kindName | lines: 427–431 | keys: semanticMap.scope.set.kind.tag, semanticMap.scope.set.kind.collection, semanticMap.scope.set.kind.workingCorpus, semanticMap.scope.set.kind.savedSearch | shared: iOS+macOS (single edit point) -->
 
 **A tag:** Tag
 
@@ -2729,7 +2729,7 @@ Everything you enclosed is outside the current scope. Widen the scope, or draw a
 <!-- END SOURCE: semanticMap.lasso.emptyInScope.detail -->
 
 #### Semantic map: %1$lld regions covering %2$lld documents.…
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.accessibilitySummary | lines: 3080–3081 | key: semanticMap.a11y.summary %lld %lld %lld -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.accessibilitySummary | lines: 3082–3083 | key: semanticMap.a11y.summary %lld %lld %lld -->
 
 Semantic map: %1$lld regions covering %2$lld documents. %3$lld more sit between regions and are not listed. Position shows similarity, not time — distances between far-apart regions are not meaningful.
 

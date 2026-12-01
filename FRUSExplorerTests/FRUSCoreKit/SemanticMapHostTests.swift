@@ -434,6 +434,7 @@ struct SemanticMapReaderSetTests {
         #expect(mask.documentCount == 3)
         #expect(mask.volumeCount == 2)
         #expect(mask.unplacedDocumentCount == 0)
+        #expect(mask.documentsByVolume == [loaded.index.volumes[3].volumeID: 2, loaded.index.volumes[40].volumeID: 1])
 
         // The grain is the document: the rest of each volume stays out, where a scope of its volume lights it all.
         let firstVolume = try #require(loaded.index.rows(forVolume: loaded.index.volumes[3].volumeID))
@@ -441,6 +442,7 @@ struct SemanticMapReaderSetTests {
         let wholeVolume = try #require(SemanticMapColouring.scopeMask(
             volumeIDs: [loaded.index.volumes[3].volumeID], map: loaded.map, index: loaded.index))
         #expect(wholeVolume.documentCount == firstVolume.count)
+        #expect(wholeVolume.documentsByVolume.isEmpty, "a scope of volumes keeps no count by volume")
 
         // The regions' counts, rebuilt from the placements by hand rather than read back from the mask.
         var expected: [UInt16: Int] = [:]
@@ -466,6 +468,7 @@ struct SemanticMapReaderSetTests {
         #expect(mask.volumeCount == 1)
         #expect(mask.unplacedDocumentCount == 4)
         #expect(mask.flags.filter { $0 == 0 }.count == 1)
+        #expect(mask.documentsByVolume == [volumeID: 1], "a key given twice counted twice in its volume")
     }
 
     @Test("No documents is a scope of nothing, never the whole series")
@@ -486,17 +489,19 @@ struct SemanticMapReaderSetTests {
 
     // MARK: The sentence
 
-    /// A mask of `documents` in `volumes`, `unplaced` of the set's documents having no point.
-    private static func mask(_ documents: Int, in volumes: Int, unplaced: Int = 0) -> SemanticMapColouring.ScopeMask {
+    /// A mask of `documents` in `volumes`, `unplaced` of the set's documents having no point, `byVolume` its documents
+    /// on the map by volume.
+    private static func mask(_ documents: Int, in volumes: Int, unplaced: Int = 0,
+                             byVolume: [String: Int] = [:]) -> SemanticMapColouring.ScopeMask {
         SemanticMapColouring.ScopeMask(flags: [], documentCount: documents, volumeCount: volumes,
-                                       regionCounts: [:], unplacedDocumentCount: unplaced)
+                                       regionCounts: [:], unplacedDocumentCount: unplaced, documentsByVolume: byVolume)
     }
 
-    /// The sentence for `kind` read from `source`, over `mask`.
+    /// The sentence for `kind` read from `source`, over `mask`, on a device that has indexed `indexed`.
     private static func sentence(_ kind: SemanticMapScopeRecord.Kind, _ source: SemanticMapScopeReading.Source,
-                                 _ mask: SemanticMapColouring.ScopeMask) -> String {
+                                 _ mask: SemanticMapColouring.ScopeMask, indexed: Set<String>? = nil) -> String {
         SemanticMapColouring.scopeSummary(reading: SemanticMapScopeReading(kind: kind, documentKeys: [], source: source),
-                                          mask: mask, locale: locale)
+                                          mask: mask, indexedVolumeIDs: indexed, locale: locale)
     }
 
     @Test("Each kind of set names its own documents, never whole volumes, and says what has no point")
@@ -532,6 +537,29 @@ struct SemanticMapReaderSetTests {
         #expect(Self.sentence(.collection, .search(searchedVolumes: 2, keptFirst: nil), Self.mask(3, in: 1))
                 == "In scope: the collection’s 3 documents on the map, in 1 volume. "
                 + "The search ran over the 2 volumes indexed on this device.")
+    }
+
+    @Test("Where some of a set's documents on the map are in volumes not indexed here, the line says a word cloud does not count them")
+    func theLineSaysWhyAWordCloudCountsFewer() {
+        // Two of the tag's documents on the map are in vA, indexed here, and one in vB, which is not: a word cloud of
+        // the tag counts two where the map draws three (decision 356).
+        let mask = Self.mask(3, in: 2, byVolume: ["vA": 2, "vB": 1])
+        #expect(Self.sentence(.tag, .record, mask, indexed: ["vA"])
+                == "In scope: the tag’s 3 documents on the map, in 2 volumes. "
+                + "One of them is in a volume not indexed on this device, so a word cloud does not count it.")
+        #expect(Self.sentence(.tag, .record, mask, indexed: [])
+                == "In scope: the tag’s 3 documents on the map, in 2 volumes. "
+                + "3 of them are in volumes not indexed on this device, so a word cloud does not count them.")
+        // Every volume indexed, or a host that counts no word cloud: nothing to say.
+        #expect(Self.sentence(.tag, .record, mask, indexed: ["vA", "vB"])
+                == "In scope: the tag’s 3 documents on the map, in 2 volumes.")
+        #expect(Self.sentence(.tag, .record, mask) == "In scope: the tag’s 3 documents on the map, in 2 volumes.")
+        // After the first sentence and before the documents with no point, and grouped for the locale.
+        #expect(Self.sentence(.workingCorpus, .record,
+                              Self.mask(2_000, in: 9, unplaced: 1, byVolume: ["vA": 766, "vB": 1_234]), indexed: ["vA"])
+                == "In scope: the working corpus’s 2,000 documents on the map, in 9 volumes. "
+                + "1,234 of them are in volumes not indexed on this device, so a word cloud does not count them. "
+                + "One of its documents has no point on the map.")
     }
 
     @Test("A set that has gone, or whose search could not run, says so, and gives no count")

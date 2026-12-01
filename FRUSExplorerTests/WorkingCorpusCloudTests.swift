@@ -465,7 +465,7 @@ struct SemanticMapScopeReaderTests {
         #expect(await reader.read(.collection, id: orphan.id).source == .linkedSearchGone)
         let unrun = await reader.read(.savedSearch, id: saved.id)
         #expect(unrun == SemanticMapScopeReading(kind: .savedSearch, documentKeys: [], source: .searchFailed))
-        #expect(reader.name(of: .savedSearch, id: saved.id) == "Untitled Search")
+        #expect(reader.name(of: .savedSearch, id: saved.id) == "Untitled")
         withExtendedLifetime(container) {}
     }
 }

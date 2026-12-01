@@ -136,7 +136,7 @@ public enum SemanticMapExport {
     ///   - frame: Non-nil for a FIGURE. Adds the frame and label-selection caveats — see
     ///     ``FigureFrame``.
     ///   - scopeDescription: Non-nil for a scope of the reader's own documents (L77): the sentence under the map,
-    ///     ``SemanticMapColouring/scopeSummary(reading:mask:locale:)``, which says the scope is a set's own documents
+    ///     ``SemanticMapColouring/scopeSummary(reading:mask:indexedVolumeIDs:locale:)``, which says the scope is a set's own documents
     ///     and not whole volumes, how many of them have no point on the map, and, for a search, the volumes it ran
     ///     over. The corpus statement carries it after the scope's count, so a file says what the screen said.
     public static func provenance(index: SemanticMapArtifacts.MapIndex,

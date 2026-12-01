@@ -410,14 +410,15 @@ struct SemanticMapScopeReader {
     /// A working corpus's name in the menu, as its rows read it.
     static func name(of corpus: WorkingCorpus) -> String { CorporaAxis.displayName(corpus) }
 
-    /// A saved search's name in the menu, "Untitled Search" for one with none.
+    /// A saved search's name in the menu, "Untitled" for one with none, as the word cloud's scope menu names one.
     static func name(of search: SavedSearch) -> String {
         search.name.isEmpty
-            ? String(localized: "semanticMap.scope.sets.untitledSearch", defaultValue: "Untitled Search")
+            ? String(localized: "semanticMap.scope.research.untitled", defaultValue: "Untitled")
             : search.name
     }
 
-    /// The kind's own name, for a set whose record has gone and whose request carried no name.
+    /// The kind's own name, as the word cloud's scope menu names it: the title of its list in *Your Research*, and the
+    /// name of a set whose record has gone and whose request carried none.
     ///
     /// - Parameter kind: The kind of set.
     /// - Returns: The name.

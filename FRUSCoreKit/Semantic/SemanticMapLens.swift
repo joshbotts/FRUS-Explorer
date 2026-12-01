@@ -168,8 +168,8 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
 ///          ``scopeSummary(documents:volumes:ofVolumes:)``, the scope's sentence, out of
 ///          `SemanticMapSpikeView`
 ///   1.2 — 2026-11-30: row L77 of the plan of record from 2026-11-25 (#2120) — a scope of the reader's own documents:
-///          ``scopeMask(documentKeys:map:index:)``, ``ScopeMask/unplacedDocumentCount`` and
-///          ``scopeSummary(reading:mask:locale:)``
+///          ``scopeMask(documentKeys:map:index:)``, ``ScopeMask/unplacedDocumentCount``, ``ScopeMask/documentsByVolume``
+///          and ``scopeSummary(reading:mask:indexedVolumeIDs:locale:)``
 public enum SemanticMapColouring {
 
     /// How many palette slots the renderer holds.
@@ -268,6 +268,12 @@ public enum SemanticMapColouring {
         /// volume the artifact does not place, or a key that names no document. **Counted so the scope's sentence can
         /// say it, never dropped in silence.** Always 0 for a scope of volumes, which names no document.
         public let unplacedDocumentCount: Int
+        /// For a scope of documents, how many of its documents on the map fall in each volume (L77): what the line
+        /// reads to say how many are in volumes the device has not indexed, which a count over the device's index, as
+        /// the word cloud's, leaves out (decision 356). Kept with the mask, which is made once for a scope, so that the
+        /// line, drawn again at every move of the camera, sums a few volumes rather than walking the rows. Empty for a
+        /// scope of volumes, whose volumes are in scope whole.
+        public let documentsByVolume: [String: Int]
     }
 
     /// Builds the scope mask for a set of volumes.
@@ -299,7 +305,8 @@ public enum SemanticMapColouring {
             }
         }
         return ScopeMask(flags: flags, documentCount: documents, volumeCount: volumes,
-                         regionCounts: regionCounts(inScope: flags, map: map), unplacedDocumentCount: 0)
+                         regionCounts: regionCounts(inScope: flags, map: map), unplacedDocumentCount: 0,
+                         documentsByVolume: [:])
     }
 
     /// Builds the scope mask for a set of documents (L77, #2120): one of the reader's own sets — a tag, a collection,
@@ -330,7 +337,7 @@ public enum SemanticMapColouring {
     ) -> ScopeMask {
         var flags = [UInt8](repeating: 1, count: map.documentCount)
         var documents = 0
-        var volumes = Set<String>()
+        var byVolume: [String: Int] = [:]
         var unplaced = 0
         var seen = Set<String>()
         for key in documentKeys where seen.insert(key).inserted {
@@ -349,11 +356,12 @@ public enum SemanticMapColouring {
             if flags[row] == 1 {
                 flags[row] = 0
                 documents += 1
+                byVolume[volumeID, default: 0] += 1
             }
-            volumes.insert(volumeID)
         }
-        return ScopeMask(flags: flags, documentCount: documents, volumeCount: volumes.count,
-                         regionCounts: regionCounts(inScope: flags, map: map), unplacedDocumentCount: unplaced)
+        return ScopeMask(flags: flags, documentCount: documents, volumeCount: byVolume.count,
+                         regionCounts: regionCounts(inScope: flags, map: map), unplacedDocumentCount: unplaced,
+                         documentsByVolume: byVolume)
     }
 
     /// The documents in scope in each region, from the flags: one pass over the placements, which both masks share.
@@ -413,18 +421,22 @@ public enum SemanticMapColouring {
     ///
     /// **It must not say "whole volumes"**, which the volumes' sentence must: the map lights only the set's own
     /// documents, so it names them as the set's. In order, it says the set's documents on the map and the volumes they
-    /// fall in; how many of its documents have no point on the map, where any has none
-    /// (``ScopeMask/unplacedDocumentCount``); and, for a set read by a search, how many volumes the search ran over,
-    /// since a search reaches only the volumes indexed on the device, and that only its first results are in scope where
-    /// it stopped there. A set that has gone, or whose search could not run, has a sentence of its own and no count:
-    /// nothing is in scope, and the map is not the whole series.
+    /// fall in; how many of those are in volumes the device has not indexed, which a word cloud does not count, so that
+    /// where the map's count differs from the set's word cloud's the line says why (decision 356); how many of its
+    /// documents have no point on the map, where any has none (``ScopeMask/unplacedDocumentCount``); and, for a set read
+    /// by a search, how many volumes the search ran over, since a search reaches only the volumes indexed on the device,
+    /// and that only its first results are in scope where it stopped there. A set that has gone, or whose search could
+    /// not run, has a sentence of its own and no count: nothing is in scope, and the map is not the whole series.
     ///
     /// - Parameters:
     ///   - reading: What the set came to when it was read.
     ///   - mask: The mask its documents made (``scopeMask(documentKeys:map:index:)``).
+    ///   - indexedVolumeIDs: The volumes the device has indexed, which a word cloud counts, or `nil` for a host that
+    ///     counts no word cloud, whose line then says nothing of them.
     ///   - locale: The locale that groups the counts; the reader's own unless a test passes one.
     /// - Returns: The sentence, or the sentences, one after another.
     public static func scopeSummary(reading: SemanticMapScopeReading, mask: ScopeMask,
+                                    indexedVolumeIDs: Set<String>?,
                                     locale: Locale = .autoupdatingCurrent) -> String {
         switch reading.source {
         case .gone:
@@ -443,6 +455,19 @@ public enum SemanticMapColouring {
             sentences.append(String(format: inScopeFormat(reading.kind),
                                     CountCopy.documents(mask.documentCount, locale: locale),
                                     CountCopy.volumes(mask.volumeCount, locale: locale)))
+            // Of those, the ones a word cloud of the same set does not count: it counts the text of what the device has
+            // indexed, and the map draws the whole series (decision 356).
+            let notIndexed = indexedVolumeIDs.map { indexed in
+                mask.documentsByVolume.reduce(0) { $0 + (indexed.contains($1.key) ? 0 : $1.value) }
+            } ?? 0
+            if notIndexed == 1 {
+                sentences.append(String(localized: "semanticMap.scope.set.notIndexed.one",
+                                        defaultValue: "One of them is in a volume not indexed on this device, so a word cloud does not count it."))
+            } else if notIndexed > 1 {
+                sentences.append(String(format: String(localized: "semanticMap.scope.set.notIndexed.many %@",
+                                                       defaultValue: "%@ of them are in volumes not indexed on this device, so a word cloud does not count them."),
+                                        notIndexed.formatted(.number.locale(locale))))
+            }
         } else {
             sentences.append(String(localized: "semanticMap.scope.empty",
                                     defaultValue: "No mapped documents in this scope."))
@@ -670,7 +695,7 @@ public enum SemanticMapColouring {
 ///
 /// A host reads the set from its own records and hands the map this value: the keys go to
 /// ``SemanticMapColouring/scopeMask(documentKeys:map:index:)``, and the reading with the mask to
-/// ``SemanticMapColouring/scopeSummary(reading:mask:locale:)``. The map reads no text, so a set's keys are every
+/// ``SemanticMapColouring/scopeSummary(reading:mask:indexedVolumeIDs:locale:)``. The map reads no text, so a set's keys are every
 /// document its record names, those of volumes the device does not hold among them; only a search is bounded by the
 /// device, since it runs over the volumes indexed there.
 ///

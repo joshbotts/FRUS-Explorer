@@ -220,17 +220,20 @@ final class WorkingCorpusCloudUITests: XCTestCase {
 // MARK: - SemanticMapReaderSetScopeTests (L77)
 
 /// The semantic map scoped to one of the reader's own sets (row L77 of the plan of record from 2026-11-25, #2120): a tag,
-/// chosen from the map's *Your Sets* menu beside *Administration*, lights the tag's documents, and the line under the
-/// controls says what the scope holds.
+/// chosen from the map's *Your Research* menu beside *Administration* (decision 355), lights the tag's documents, and the
+/// line under the controls says what the scope holds, and why a word cloud of the tag counts fewer (decision 356).
 ///
 /// ## What it reads
-/// The app seeds one tag (`UITestTagSeeder`, `FRUS_UI_TEST_SEED_TAG`): `d1` and `d2` of the fixture volume, `d5` of a
-/// volume no simulator is asked to hold, and a key in a volume in no manifest. The map reads no text and draws the whole
-/// series from its bundled artifact, so nothing need be downloaded or indexed: the line reads *In scope: the tag’s 3
-/// documents on the map, in 2 volumes. One of its documents has no point on the map.* on any simulator, whatever library
-/// it holds. Then the scope bar's *Whole corpus* leaves the tag, and the line goes: the bar knew the map was scoped,
-/// since it offers *Whole corpus* to leave a scope (its chip reads *Analysis scope* to VoiceOver, so the chip's name for
-/// the tag is not read here).
+/// The app seeds one tag (`UITestTagSeeder`, `FRUS_UI_TEST_SEED_TAG`): `d1` and `d2` of the fixture volume, which the
+/// launch seeds and indexes (`FRUS_UI_TEST_SEED_VOLUME`), `d5` of `frus1969-76v12`, which must not be indexed on the
+/// simulator, and a key in a volume in no manifest. The map reads no text and draws the whole series from its bundled
+/// artifact, so it draws the three it places, `d5` among them; a word cloud of the tag counts the two indexed here. The
+/// line says both: *In scope: the tag’s 3 documents on the map, in 2 volumes. One of them is in a volume not indexed on
+/// this device, so a word cloud does not count it. One of its documents has no point on the map.* The test waits for it
+/// whole, since the fixture is indexed as the app boots and the line follows the device's indexed volumes. Then the scope
+/// bar's *Whole corpus* leaves the tag, and the line goes: the bar knew the map was scoped, since it offers *Whole
+/// corpus* to leave a scope (its chip reads *Analysis scope* to VoiceOver, so the chip's name for the tag is not read
+/// here).
 ///
 /// ## Devices
 /// iPad Pro 13-inch (M5), `OS=27.0`, where the map is a window of its own (CW-9a); nothing skips, so an iPhone runs it
@@ -243,11 +246,12 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
 
     /// `UITestTagSeeder.tagName`, repeated because a UI-test target cannot import the app.
     private static let tagName = "UI Test Tag"
-    /// What the line under the controls says of the seeded tag.
+    /// What the line under the controls says of the seeded tag, once the fixture is indexed.
     private static let caption = "In scope: the tag’s 3 documents on the map, in 2 volumes. "
+        + "One of them is in a volume not indexed on this device, so a word cloud does not count it. "
         + "One of its documents has no point on the map."
     /// `SemanticMapReaderSetsMenu.identifier` and `SemanticMapSpikeView.scopeCaptionIdentifier`.
-    private static let menuIdentifier = "semanticMap.scope.setsMenu"
+    private static let menuIdentifier = "semanticMap.scope.researchMenu"
     private static let captionIdentifier = "semanticMap.scope.caption"
     /// Long: the map loads its 314,616 points lazily, and this Mac is not always quiet.
     private static let patience: TimeInterval = 60
@@ -267,16 +271,18 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
         app = nil
     }
 
-    /// *Your Sets* ▸ *Tags* ▸ the tag: the map's line says the tag's documents and the one with no point; the bar's
-    /// *Whole corpus* leaves the tag.
+    /// *Your Research* ▸ *Tag* ▸ the tag: the map's line says the tag's documents, the one a word cloud does not count
+    /// and the one with no point; the bar's *Whole corpus* leaves the tag.
     func testATagScopesTheMapToItsDocuments() throws {
         app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_SEED_TAG"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = ChronologyRangeFixture.seededVolumeId
         app.launchArguments = UITestLaunch.arguments(startingOn: .browse)
             + ["-frus.semantic.autoDownloadShards", "<false/>"]
         app.launch()
+        ChronologyRangeFixture.closeTheIndexingGuideIfItOpens(in: app)
 
         // iPadOS may restore the map's window from an earlier run; otherwise Browse ▸ Analysis Tools opens it.
         let menu = app.buttons[Self.menuIdentifier].firstMatch
@@ -284,21 +290,24 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
             try AnalysisToolsMenu.open("Semantic Analytics", in: app, through: navigator)
         }
         XCTAssertTrue(menu.waitForExistence(timeout: Self.patience), """
-            The map has no Your Sets menu beside Administration. Buttons on screen: \(buttonLabels())
+            The map has no Your Research menu beside Administration. Buttons on screen: \(buttonLabels())
             """)
         keepScreenshot(named: "The map, unscoped")
         menu.tap()
-        let tags = app.buttons["Tags"].firstMatch
-        XCTAssertTrue(tags.waitForExistence(timeout: 10), "Your Sets has no Tags. Buttons on screen: \(buttonLabels())")
+        let tags = app.buttons["Tag"].firstMatch
+        XCTAssertTrue(tags.waitForExistence(timeout: 10), "Your Research has no Tag. Buttons on screen: \(buttonLabels())")
         tags.tap()
         let tag = app.buttons[Self.tagName].firstMatch
-        XCTAssertTrue(tag.waitForExistence(timeout: 10), "Tags does not list the seeded tag. Buttons: \(buttonLabels())")
+        XCTAssertTrue(tag.waitForExistence(timeout: 10), "Tag does not list the seeded tag. Buttons: \(buttonLabels())")
         tag.tap()
 
         let line = app.staticTexts[Self.captionIdentifier].firstMatch
         XCTAssertTrue(line.waitForExistence(timeout: Self.patience), """
             No line under the controls says what the tag's scope holds. Texts on screen: \(texts())
             """)
+        // The fixture is indexed as the app boots, and the line follows the device's indexed volumes: wait for it whole.
+        let fullLine = expectation(for: NSPredicate(format: "label == %@", Self.caption), evaluatedWith: line)
+        _ = XCTWaiter().wait(for: [fullLine], timeout: Self.patience)
         keepScreenshot(named: "The map, scoped to the tag")
         XCTAssertEqual(line.label, Self.caption, "The tag's scope line")
 
