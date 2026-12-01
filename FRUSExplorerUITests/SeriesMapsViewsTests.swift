@@ -26,21 +26,25 @@ import XCTest
 /// ▸ *John F. Kennedy* scopes the map, and both lines begin *In scope:*: the scope is the map's, read by the two views.
 ///
 /// ## What a tap selects (row L79)
-/// A tap on the 1940s' strip opens the day's card, and a tap at the graph's centre the document's card with its first
-/// hop; at the end the day's card opens Analytics' Chronology, found by its two compact date pickers. On both devices a
-/// tap on the map opens its card, whose *Show Cluster in Browse* opens the document's cluster on Browse's Semantic
-/// Clusters axis, found by its page's identifier, after the map closes.
+/// A tap on the strip of the latest decade wholly on screen opens the day's card, and a tap at the graph's centre the
+/// document's card with its first hop; at the end the day's card opens Analytics' Chronology, found by its two compact
+/// date pickers. On both devices the map opens on the card of a document in a cluster, revealed by the seam
+/// `FRUS_UI_TEST_SEMANTIC_MAP_FOCUS`, whose *Show Cluster in Browse* opens the document's cluster on Browse's Semantic
+/// Clusters axis, found by its page's identifier, after the map closes. A view is chosen by its segment, and the
+/// segment's selection is waited for, since a tap as the map draws its first frames can be lost.
 ///
 /// ## Devices
-/// iPad Pro 13-inch (M5), `OS=27.0`, where the map is a window of its own (CW-9a): `testTheViewsBesideTheMap` runs and
-/// `testTheIPhoneKeepsTheMapAlone` skips. iPhone 17, `OS=27.0`: the reverse. So one device alone is not the guard.
-/// `testTheMapCardOpensItsClusterInBrowse` runs on both. The Mac's half is walked in the check copy, since no UI suite
-/// runs on the Mac.
+/// iPad Pro 13-inch (M5), `OS=27.2`, where the map is a window of its own (CW-9a): `testTheViewsBesideTheMap` runs and
+/// `testTheIPhoneKeepsTheMapAlone` skips; under 27.0 `backboardd` aborted as the map's window opened (#1620). iPhone
+/// 17, `OS=27.0`: the reverse. So one device alone is not the guard. `testTheMapCardOpensItsClusterInBrowse` runs on
+/// both. The Mac's half is walked in the check copy, since no UI suite runs on the Mac.
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-01 (row L79): the day's card and the document's card, Chronology from the day's card, and the map
 ///          card's way to the document's cluster in Browse
+///   1.2 — 2026-12-01 (row L79): a view's segment is tapped until it is selected, three times at most, after a tap
+///          lost in L79's landing set; the head says where each tap goes and which iPad runtime the suite needs
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -218,7 +222,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         keepScreenshot(named: "The iPhone's map")
     }
 
-    /// Picks one of the three in the window's segmented control.
+    /// Picks one of the three in the window's segmented control, and waits until its segment is selected.
     private func choose(_ name: String) throws {
         let picker = app.segmentedControls[Self.pickerIdentifier].firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: Self.patience), """
@@ -226,15 +230,35 @@ final class SeriesMapsViewsTests: XCTestCase {
             """)
         let segment = picker.buttons[name].firstMatch
         XCTAssertTrue(segment.waitForExistence(timeout: 10), "The picker has no \(name). Buttons: \(buttonLabels())")
-        segment.tap()
+        // A tap as the map draws its first frames can be lost. In L79's landing set (the iPad under iOS 27.2,
+        // 2026-12-01) the tap on Chronology landed as the map's regions took their colours, and Map stayed selected
+        // until the wait for the chronology's line ran out; the run's recording shows both. So the segment's selection
+        // is the signal, and a lost tap is tapped again, three times at most, as `VolumeAnnotationsSectionTests` does.
+        var taps = 0
+        while !segment.isSelected && taps < 3 {
+            segment.tap()
+            taps += 1
+            _ = waitUntil(timeout: 10) { segment.isSelected }
+        }
+        XCTAssertTrue(segment.isSelected, "\(name) is not selected after \(taps) taps on it. Buttons: \(buttonLabels())")
     }
 
-    /// Whether a label matches a pattern whole.
+    /// Polls `condition` every quarter second for up to `timeout` seconds, as `AuxWindowCloseTests` waits.
+    private func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if condition() { return true }
+            Thread.sleep(forTimeInterval: 0.25)
+        } while Date() < deadline
+        return condition()
+    }
+
     /// The element with an identifier, of any type.
     private func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
+    /// Whether a label matches a pattern whole.
     private func matches(_ label: String, _ pattern: String) -> Bool {
         label.range(of: pattern, options: .regularExpression) != nil
     }
