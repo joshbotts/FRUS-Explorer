@@ -6825,3 +6825,41 @@ The orchestrator session ("Development session orchestration") started row L77 o
 - `Scripts/check_repo_hygiene.py`: six checks passed.
 
 **The rest**: both manuals' §15.6 (*Your Research*, the grain of each control, a lasso inside a set, the exports' line); `Docs/EditableContent/05-Analytics.md` §13.7, ten blocks for the new strings, all the row's proposal, and 31 ranges re-pointed in four files (`59b03008`); `v2` at `6cfcdb58` (#2122) taken in (`535b4ef0`); the plan's decisions 353 to 362 (353 and 358 to 362 owed by the first of Wave 8's rows to land), 347 marked kept, L77's record, its row in what each row touches, its §4 item and §5's *Found by L77*. FRUS Explorer Light: public kit API added; the hand-over, with the symbol diff, goes on the PR after the merge.
+
+## Session 2026-12-01 — CI fix, the `.loading` test's read: `loadingIsObservableWhileTheLoadRuns` reads the state from a task queued on the main actor behind the load's first job, so a busy pool no longer lets the load's return overtake it
+
+The CI fix session, on the orchestrator's seventh case: push run 46575339956 at `6cfcdb58` (#2122) failed C on one test, `CompilationDocumentLoadingTests/loadingIsObservableWhileTheLoadRuns()` (#1301, round 2): "The load reached `.loaded` without ever passing through it". The rerun step refused it as not one of the runner's kinds. On `claude/v2-ci-fix-loading-reader` from `v2` at `6cfcdb58`, with L77's pushed head (`ae05d839`) merged in for the landing set; the orchestrator agreed to the finding and the fix before it was built. It closes no issue.
+
+**The app was right**
+- `loadDocuments` writes `.loading` at `BrowserViewModel.swift:814`, before its hop to the pipeline's actor, and `.loaded` only after it. The run's second expectation, "and it still finishes", held.
+- What the test missed was the moment between the two writes, not a write. A load that ends within one frame never draws its spinner, by design.
+- In the 33 C runs whose logs were read, from 45893620155 to 46575339956, the test passed 32 times, in 0.079 to 0.920 s, and failed once, in 0.294 s.
+- Every one of those runs used Xcode 27.2: `ci.yml` pins `DEVELOPER_DIR` for B and C.
+
+**Why the poll was not ordered**
+- The test polled `await Task.yield()` up to 200 times. `yield()` is a plain `nonisolated` function (the iOS 27.0 SDK's `_Concurrency` interface), so each poll left the main actor for the cooperative pool and came back through a new enqueue.
+- The load's return from `IndexingPipeline`, an actor, comes back through the same pool. With the pool busy it could reach the main actor first, and the poll's first read was `.loaded`. The comment's "this task's continuation is enqueued behind the write" did not hold.
+- A model with the load's shape, built with `swiftc`: with the pool idle the poll saw `.loading` in all 500 tries; with the pool held busy it read `.loaded` first in 188 of 500. A read made as the fix makes it saw `.loading` in all 500, either way.
+- The other 19 `Task.yield()` loops in the unit tests wait for a state that a stand or engine holds until the test lets it go, so none can miss its window.
+
+**What changed**
+- `b88b58e1`: the test creates the load's task and then a reader task, both `Task { @MainActor in … }`, and expects the reader to see `.loading`.
+- SE-0431 starts tasks whose closures are explicitly isolated on that actor, in the order they are created; a plain `Task {}` is only implicitly isolated, and Swift may start it elsewhere. So the reader runs right after the load's first job, which writes `.loading` and suspends at the hop, and the load's return can be queued only behind it.
+- The reader returns a `(Bool, String)`, since `BrowserDocumentLoadState` is not `Sendable`. The comment says all this, with the run, and the suite's version history has 1.5.
+- The test file alone; the app is unchanged.
+- Not taken: a retry of the poll, which is still a race; the DEBUG delay seam, which is driven by the process environment and timed; a gate in the app.
+
+**Checks,** in two `Scripts/heavy.sh` calls, on the iPhone 17 under iOS 27.0:
+- The check, through the side-row loop, from 05:48:47 to 05:52:45 UTC, with `-only-testing:FRUSExplorerTests/CompilationDocumentLoadingTests`:
+  - `6cfcdb58`'s test file: 20 tests in 1 suite passed in 1.04 s, the `.loading` test in 0.069 s.
+  - The fix, with a scratch test in the same file, run against the real `BrowserViewModel` and `IndexingPipeline`, 200 alternating tries of each read, with the pool held busy by 30 spinners of 2 to 10 ms: the old poll read `.loading` 192 times and `.loaded` first 8; the reader read `.loading` all 200. 21 tests passed in 14.4 s.
+  - The fix with the `.loading` write removed (`BrowserViewModel.swift:814`, by a script asserting one match): one issue in 20 tests, the fixed test's, "the state was `notStarted`".
+  - Both files were restored to `b88b58e1`, and the simulator shut down.
+- **The landing set,** under the orchestrator's flag *landing CI fix*, in one `Scripts/heavy.sh` call from 06:16:15 to 06:33:59 UTC at `8f19b321` (the fix merged with L77's pushed head `ae05d839`), clean:
+  - build-for-testing on the iPhone 17 (iOS 27.0), with no warning but the two residues;
+  - then the unit target (`-only-testing:FRUSExplorerTests`), with the app removed first and the TEI mirror: 8,951 tests in 1,126 suites, 8,933 passed, none failed, 17 skipped, and the one test with its six known issues (an expected failure), in 834 s. These are L77's set's counts.
+  - The fixed test passed in 0.046 s, and the host never restarted. The simulator was shut down after.
+- **At the head** (after #2123 merged as `3eecce7f`): `v2` taken in (`9dd51ec6`). Its tree, `e84e5d63`, is `8f19b321`'s, so the landing set's run holds for it. L77's Merged line is written in its record.
+- No `swift test`: the change is in `FRUSExplorerTests/`, outside its `FRUSCoreKit/` folder, which no package target compiles.
+- This entry and L77's Merged line were written after the landing run. No unit test reads the session log. One reads the plan of record (`planOfRecordMatchesTheVisualMarketingPlan`, for its status line and its `§7 struck:` line), and the Merged line touches neither.
+- `Scripts/check_repo_hygiene.py`: all 6 checks passed.
