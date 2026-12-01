@@ -41,6 +41,45 @@ digest of the web's own links, so a changed web is laid out again. A run with th
 one from nothing wrote the same seven files byte for byte (2026-11-29). DrL is seeded, and the
 groups' layouts are seeded again after it, so the cache cannot change what they draw.
 
+## What a run writes for the app
+
+Since #2119 (row L76) the app draws the same two pictures beside the semantic map, on an iPad and
+the Mac, for any scope the map takes. It cannot compute them: it knows a document's date, and its
+links inside a volume, only for volumes the device has indexed, and it has no DrL. So a run also
+writes, after the images, what the app needs, in the semantic map's row order (the segments of
+`semantic-vectors-index.json`), to `WORK_DIR/data/`:
+
+| file | what | bytes at corpus `216cdb76` |
+|---|---|---|
+| `dates.i32` | each row's first and last day, as days since 1970-01-01 on the proleptic Gregorian calendar, `-2**31` for none | 2,516,928 |
+| `links.u32` | each link as its citing row, its cited row and its kind (0 a footnote, 1 an editorial note or the text) | 1,760,388 |
+| `positions.f64` | each row's place in the cross-reference image's layout, in its pixels | 5,033,856 |
+| `series-data.json` | the counts and the files' SHA-256, written last, so a run cut short leaves none | |
+
+Then `SeriesMapsGenerator` packs them into four bundled files, with
+`FRUSExplorer/Resources/` (`RESOURCES_DIR`) as it stands:
+
+```bash
+SERIES_MAPS_DATA=.cache/series-maps/data swift run -c release SeriesMapsGenerator
+```
+
+| file | layout | bytes |
+|---|---|---|
+| `series-dates.bin` | `FRSD`: two `Int32` a row, the first and last day | 2,516,992 |
+| `series-links.bin` | `FRSL`: two `UInt32` a link, the citing and the cited row, the footnotes first, each block in row order | 1,173,656 |
+| `series-layout.bin` | `FRSG`: two `Int16` a row, the place in the semantic map's grid of ±30,000, the rim's outer edge at 30,000 and y growing up | 1,258,528 |
+| `series-maps-index.json` | the counts, the files' lengths and SHA-256, and the map they were made for | about 3 KB |
+
+Each binary has the map's 64-byte header: its magic, version, rows, records, one detail (the
+footnotes; the grid's extent) and the SHA-256 of the rows' keys, `volume\tdocument\n` a row in row
+order. **The packer refuses** data in another row order or made for another map (the map's
+`layoutIdentity`), a file whose length or SHA-256 is not the one `series-data.json` records, a day
+range dated at one end only or backwards, a link to a row past the rows, a document citing itself, a
+pair listed twice, and any count it makes that is not the tool's. The app refuses the set as the map
+refuses itself: a file made for another map is treated as absent, and the views say so. **The six
+images, `figures.json` and the four bundled files are the output of one run, and are committed
+together**: a layout drawn again by DrL on another machine is not the one the images show.
+
 ## When to run it, and what it refuses
 
 Run it after a release has relaid the map and regenerated the edge index: the release runbook's

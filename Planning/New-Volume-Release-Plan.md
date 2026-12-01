@@ -105,12 +105,13 @@ not a discovery. See D-4.
 
 ## 3. The artifact inventory
 
-41 bundled data resources (39 `.json`, 2 `.bin`; counted in `FRUSExplorer/Resources` on
+45 bundled data resources (40 `.json`, 5 `.bin`) since #2119 (row L76, 2026-12-01) added the
+series maps' four; 41 (39 `.json`, 2 `.bin`) when counted in `FRUSExplorer/Resources` on
 2026-11-26, where the count of 2026-10-01 was 38: `keyness-baseline-printed.json`,
-`cited-page-map.json` and `volume-annotations-index.json` joined after it). Classified by what a
-new volume does to them: 21 in Tier 1, 5 in Tier 2, 11 in Tier 3 and 4 in Tier 4.
+`cited-page-map.json` and `volume-annotations-index.json` joined after it. Classified by what a
+new volume does to them: 25 in Tier 1, 5 in Tier 2, 11 in Tier 3 and 4 in Tier 4.
 
-### Tier 1 — corpus-derived, must be regenerated (21 artifacts, 13 generator runs)
+### Tier 1 — corpus-derived, must be regenerated (25 artifacts, 14 generator runs)
 
 | Artifact | Generator | Notes / cost |
 |---|---|---|
@@ -127,6 +128,7 @@ new volume does to them: 21 in Tier 1, 5 in Tier 2, 11 in Tier 3 and 4 in Tier 4
 | `administration-profiles-index.json` | `AdministrationProfilesIndexGenerator -c release` | `administrations.json` already runs through Trump-2, so no table edit is needed for any volume OH could plausibly publish. |
 | `cloud-vectors-core.json`, `cloud-vectors-volumes.json`, `keyness-baseline.json`, `keyness-baseline-printed.json` | `CloudVectorsGenerator -c release` | **One run, four files — regenerating one alone is a mistake the artifact tests catch.** The fourth, since #1608, is the keyness reference counted as printed. ~50–60 min measured in August 2026; about 21 min on the M5 MacBook on 2026-10-12, and about 52 of processor time with `VERIFY_PRINTED_WALK=1`. |
 | `semantic-vectors-index.json`, `semantic-vectors-binary.bin`, `semantic-shards-manifest.json`, `semantic-map.bin`, `semantic-map-index.json` | `SemanticVectorsGenerator -c release` | §4 and §5. The long pole. |
+| `series-dates.bin`, `series-links.bin`, `series-layout.bin`, `series-maps-index.json` | `tools/series-maps/build_series_maps.py`, then `SeriesMapsGenerator -c release` (step 12a) | The series' chronology and cross-reference graph beside the semantic map (#2119). **In the map's row order and pinned to its `layoutIdentity`**, so every relayout of the map makes them again, and the app treats a set made for another map as absent. One run writes the website's images, `figures.json` and the data the packer reads, and the four files are committed with the images. 4,949,176 bytes of binaries at corpus `216cdb76`, beside an index of about 3 KB. |
 
 ### Tier 2 — gated on an upstream drop we do not control (5)
 
@@ -672,8 +674,13 @@ L26's measured changes alone (§10a).
     `ResolvedEdgeIndexGenerator` has run: it refuses to draw until both describe the corpus it reads.
     Read each `REVIEW:` line it prints. A decade's new densest month may want a subject in its
     `SUBJECTS`, and a newly most-cited document a name in its `HUBS` (`tools/series-maps/README.md`).
-    Commit the six images and `figures.json` in `Planning/series-maps/` together; a copy on the
-    website or in a deck is replaced when it is next pasted.
+    Then pack what the same run wrote for the app (row L76, #2119): `SERIES_MAPS_DATA=.cache/series-maps/data
+    swift run -c release SeriesMapsGenerator`, which writes `series-dates.bin`, `series-links.bin`,
+    `series-layout.bin` and `series-maps-index.json` into `FRUSExplorer/Resources/`, and refuses data
+    in another row order than the map's, made for another map, or whose counts are not the tool's.
+    Commit the six images, `figures.json` in `Planning/series-maps/` and the four packed files
+    together: they are one run's, and `SeriesMapsCommittedTests` fails when they name two. A copy on
+    the website or in a deck is replaced when it is next pasted.
 13. **[owner]** Push the new `.vec` shard(s) to `joshbotts/frus-semantic-vectors`, `main`,
     `generations/89481b18/shards/` (since B4; `shards/` is the 300m's). **Before** the app build
     ships.
