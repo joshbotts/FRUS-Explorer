@@ -134,6 +134,8 @@ import SwiftData
 ///          and where the reader keeps its rail through that
 ///   2.23 — L56: the Chronology sheet takes the shared container, since its range's save writes a
 ///          working corpus
+///   2.24 — L79: consumes `AppState.pendingBrowseCluster`, the semantic map's card opening its document's
+///          cluster on the Semantic Clusters axis
 struct BrowserView: View {
 
     @Environment(AppState.self) private var appState
@@ -268,6 +270,9 @@ struct BrowserView: View {
         .onChange(of: appState.pendingBrowseAnnotationLayer) { _, _ in
             consumePendingAnnotationLayer()
         }
+        .onChange(of: appState.pendingBrowseCluster) { _, _ in
+            consumePendingBrowseCluster()
+        }
         .onChange(of: appState.filterDownloadedOnly) { _, flag in
             viewModel?.filterDownloadedOnly = flag
         }
@@ -384,6 +389,7 @@ struct BrowserView: View {
             consumePendingChronology()
             consumePendingSubjectExplorer()   // #1023 — see the function's doc for why both paths
             consumePendingAnnotationLayer()   // lane D: Person analytics pairs it with openTab(.browse)
+            consumePendingBrowseCluster()     // L79: the semantic map's card pairs it with openTab(.browse)
         }
         // #324: under FRUS_UI_TEST_MODE the browse stack can render before AppState
         // finishes booting the download manager, so the view model would capture nil
@@ -1325,6 +1331,20 @@ struct BrowserView: View {
         vm.navigationPath.append(.annotationCategory(id: id, fromVolume: nil))
         #if DEBUG
         print("[BrowserView] pendingBrowseAnnotationLayer consumed: \(id)")
+        #endif
+    }
+
+    /// Opens the Semantic Clusters axis with a cluster's page above it (row L79): the semantic map's
+    /// card, for the cluster its document falls in. Selects the axis, then pushes the page, for the
+    /// reason ``consumePendingAnnotationLayer()`` gives: the page is a level of the axis.
+    private func consumePendingBrowseCluster() {
+        guard let sceneID, let vm = viewModel,
+              let cluster = appState.consumeHandoff(\.pendingBrowseCluster, for: sceneID,
+                                                    orAnyWindow: true) else { return }
+        vm.select(.clusters)
+        vm.navigationPath.append(.clusterDocuments(id: cluster.id, label: cluster.label))
+        #if DEBUG
+        print("[BrowserView] pendingBrowseCluster consumed: \(cluster.id)")
         #endif
     }
 

@@ -28,8 +28,13 @@ import SwiftUI
 /// The labels name the most-cited documents in scope, as the map's selection card names a document,
 /// by their volume's title and their id (decision 370).
 ///
+/// **A tap selects the document nearest it** (row L79), as a tap on the map does, and its card lists
+/// the documents it cites and that cite it (`SeriesDocumentCard`).
+///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-01 (row L79): a tap selects a document, ringed where it is drawn, and its card is a
+///          sibling of the surface, as the map's is
 struct SeriesGraphView: View {
 
     /// The views' model, which holds the graph's renderer.
@@ -37,6 +42,8 @@ struct SeriesGraphView: View {
     /// A volume's concise label, its topic and its tag (`VolumeLabels.distilledVolumeLabel`), when the manifest knows
     /// the volume: the full title is the export's, and on a label it truncated to "Foreign Relations o…".
     let volumeLabel: (String) -> String?
+    /// The window's doors, which the selection card opens.
+    let actions: SeriesCardActions
 
     /// The surface's size, which places the labels.
     @State private var surfaceSize = CGSize.zero
@@ -55,11 +62,18 @@ struct SeriesGraphView: View {
             ZStack(alignment: .topLeading) {
                 SeriesGraphSurface(model: model)
                     .overlay { labelOverlay }
+                    .overlay { selectionMarker }
                     // Before the unavailable overlay, as the map places its own: the representation replaces what it
                     // wraps, and wrapping the overlay would leave VoiceOver no word that the graph cannot be drawn.
                     .accessibilityRepresentation { accessibilityList }
                     .overlay { unavailableOverlay }
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { surfaceSize = $0 }
+                    // L79: before the drag, so a tap is a tap and a drag is still a pan, as on the map.
+                    .gesture(
+                        SpatialTapGesture()
+                            .onEnded { value in
+                                model.selectGraphDocument(at: value.location, size: surfaceSize)
+                            })
                     .gesture(
                         DragGesture(minimumDistance: 1)
                             .onChanged { value in
@@ -78,6 +92,10 @@ struct SeriesGraphView: View {
                 SeriesGraphKey()
                     .padding(12)
                     .allowsHitTesting(false)
+                // A SIBLING of the gestured surface, as the map's card is, so its buttons take their own
+                // taps: as an overlay on the surface the map's Open highlighted and opened nothing.
+                SeriesDocumentCard(model: model, actions: actions)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             }
             if let maps = model.maps {
                 Text(verbatim: SeriesMapsExport.graphSummary(
@@ -92,6 +110,21 @@ struct SeriesGraphView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(Self.identifier)
+    }
+
+    /// A ring on the selected document, drawn where the document is, as the map draws its own.
+    @ViewBuilder
+    private var selectionMarker: some View {
+        if let position = model.selectedGraphPosition {
+            GeometryReader { proxy in
+                Circle()
+                    .strokeBorder(.white, lineWidth: 2)
+                    .frame(width: 18, height: 18)
+                    .shadow(color: .black.opacity(0.8), radius: 3)
+                    .position(SemanticMapLabelLayout.project(position, camera: model.graphCamera, size: proxy.size))
+            }
+            .allowsHitTesting(false)
+        }
     }
 
     /// The most-cited documents' names, where the graph draws them.
@@ -143,14 +176,26 @@ struct SeriesGraphView: View {
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-01 (row L79): the two colours and their words as constants, which the selection
+///          card's lists mark each link with
 struct SeriesGraphKey: View {
+    /// A footnote's link.
+    static let footnoteColour = Color(red: 0.55, green: 0.62, blue: 0.78)
+    /// A link in an editorial note or the text.
+    static let textColour = Color(red: 1.00, green: 0.74, blue: 0.30)
+    /// What a footnote's colour means.
+    static var footnoteText: String {
+        String(localized: "seriesMaps.graph.key.footnote", defaultValue: "In a footnote")
+    }
+    /// What the text's colour means.
+    static var textText: String {
+        String(localized: "seriesMaps.graph.key.text", defaultValue: "In an editorial note or other text")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            entry(colour: Color(red: 0.55, green: 0.62, blue: 0.78),
-                  text: String(localized: "seriesMaps.graph.key.footnote", defaultValue: "In a footnote"))
-            entry(colour: Color(red: 1.00, green: 0.74, blue: 0.30),
-                  text: String(localized: "seriesMaps.graph.key.text",
-                               defaultValue: "In an editorial note or other text"))
+            entry(colour: Self.footnoteColour, text: Self.footnoteText)
+            entry(colour: Self.textColour, text: Self.textText)
         }
         .padding(8)
         .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))

@@ -1,0 +1,314 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import SwiftUI
+
+/// What the series views' cards ask of the window they sit in (row L79): a row's document, named,
+/// and the doors out of the map, which the map's window owns (`SemanticMapSpikeView`), as it owns its
+/// own card's Open.
+///
+/// Version history:
+///   1.0 — 2026-12-01 (row L79): initial implementation
+struct SeriesCardActions {
+    /// A row's document, named, or `nil` for a row the bundled index cannot name.
+    var document: (Int) -> SeriesCardDocument?
+    /// Opens a document in the reader, where the map's own card opens one.
+    var open: (SeriesCardDocument) -> Void
+    /// Opens Analytics' Chronology on the widest range it still draws by day around a day.
+    var openChronology: (Int32) -> Void
+    /// Opens a document's cross-reference graph.
+    var openGraph: (SeriesCardDocument) -> Void
+}
+
+/// A document as a series card names it: by its volume and its id (decision 370), as the map's card
+/// names one, since the files carry no document's heading.
+///
+/// Version history:
+///   1.0 — 2026-12-01 (row L79): initial implementation
+struct SeriesCardDocument: Identifiable, Equatable {
+    /// The document's row in the series maps.
+    let row: Int
+    /// Its volume.
+    let volumeID: String
+    /// Its id within the volume.
+    let documentID: String
+    /// A list's name for it: the volume's short label and the id (`VolumeLabels.distilledVolumeLabel`),
+    /// as the graph's labels name a document.
+    let label: String
+    /// A card's headline for it: the volume's title and the id, as the map's card heads one.
+    let headline: String
+    /// Whether its volume is on this device, so the reader opens it.
+    let isOnDevice: Bool
+
+    /// The row.
+    var id: Int { row }
+
+    /// The entry the reader opens, as the map's card builds one.
+    var entry: DocumentBrowserEntry {
+        DocumentBrowserEntry(documentId: documentID, volumeId: volumeID, documentNumber: nil,
+                             header: headline, dateline: nil, sourceNote: nil)
+    }
+}
+
+// MARK: - The chronology's card
+
+/// The chronology's card (row L79): the day a tap picked, the documents dated to it, the scope's
+/// first, each opened from the list, and Analytics' Chronology around the day.
+///
+/// **A tap picks a day, not a document** (the owner's answer of 2026-12-01): a column counts a day's
+/// documents, so the card lists them. A strip gives a day less than a point, so the card steps to the
+/// day before or after that carries a document, and the reader lands on the day meant.
+///
+/// Version history:
+///   1.0 — 2026-12-01 (row L79): initial implementation
+struct SeriesDayCard: View {
+
+    /// The views' model, which holds the selected day.
+    let model: SeriesViewsModel
+    /// The window's doors.
+    let actions: SeriesCardActions
+
+    /// The card's identifier, which the UI tests find it by.
+    static let identifier = "seriesMaps.dayCard"
+    /// Its Chronology button's.
+    static let chronologyIdentifier = "seriesMaps.dayCard.chronology"
+
+    var body: some View {
+        if let day = model.selectedDay, let documents = model.dayDocuments {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: SeriesMapsExport.dayName(day))
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Button { model.stepDay(forward: false) } label: { Image(systemName: "chevron.left") }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(String(localized: "seriesMaps.card.day.previous",
+                                                   defaultValue: "Previous day with documents"))
+                    Button { model.stepDay(forward: true) } label: { Image(systemName: "chevron.right") }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(String(localized: "seriesMaps.card.day.next",
+                                                   defaultValue: "Next day with documents"))
+                    Button { model.clearDay() } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "semanticMap.selection.dismiss", defaultValue: "Dismiss"))
+                }
+                Text(verbatim: countLine(documents))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 4) {
+                        ForEach(documents.inScope, id: \.self) { row in documentRow(row) }
+                        if !documents.others.isEmpty {
+                            Text(String(localized: "seriesMaps.card.day.outside", defaultValue: "Outside the scope"))
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .padding(.top, 4)
+                            ForEach(documents.others, id: \.self) { row in documentRow(row) }
+                        }
+                    }
+                }
+                .frame(maxHeight: 200)
+                Button(String(localized: "seriesMaps.card.day.openChronology", defaultValue: "Open in Chronology")) {
+                    actions.openChronology(day)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityIdentifier(Self.chronologyIdentifier)
+                Text(String(localized: "seriesMaps.card.day.chronologyNote",
+                            defaultValue: "Chronology lists the documents in the volumes on this device, by day, around this one."))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+            .frame(maxWidth: 340)
+            .padding(12)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(Self.identifier)
+        }
+    }
+
+    /// How many documents the day holds, and how many of them the scope does.
+    private func countLine(_ documents: SeriesSelection.DayDocuments) -> String {
+        let total = String(format: String(localized: "seriesMaps.card.day.count %@",
+                                          defaultValue: "%@ dated to this day"),
+                           CountCopy.documents(documents.all.count))
+        guard model.scopeFlags != nil else { return total }
+        return total + " · " + String(format: String(localized: "seriesMaps.card.day.inScope %@",
+                                                     defaultValue: "%@ in scope"),
+                                      documents.inScope.count.formatted())
+    }
+
+    /// One of the day's documents: its name, and Open when its volume is on this device.
+    @ViewBuilder
+    private func documentRow(_ row: Int) -> some View {
+        if let document = actions.document(row) {
+            SeriesCardDocumentRow(document: document, open: actions.open)
+        }
+    }
+}
+
+// MARK: - The graph's card
+
+/// The cross-reference graph's card (row L79): the document a tap picked, Open, its own
+/// cross-reference graph, and the documents it cites and that cite it at the first hop, each of which
+/// a tap selects in turn.
+///
+/// **The lists are the series', and the graph they open is the device's.** The first hop comes from
+/// the bundled links, which name every document, downloaded or not. The cross-reference graph reads
+/// a document's own citations from the device's index, and completes only the citations from other
+/// volumes from the bundled edge index (#262), so for a volume not on this device it shows fewer
+/// links than these lists, and the card says so.
+///
+/// Version history:
+///   1.0 — 2026-12-01 (row L79): initial implementation
+struct SeriesDocumentCard: View {
+
+    /// The views' model, which holds the selected document.
+    let model: SeriesViewsModel
+    /// The window's doors.
+    let actions: SeriesCardActions
+
+    /// The card's identifier, which the UI tests find it by.
+    static let identifier = "seriesMaps.documentCard"
+    /// Its graph button's.
+    static let graphIdentifier = "seriesMaps.documentCard.graph"
+
+    var body: some View {
+        if let row = model.selectedGraphRow, let document = actions.document(row), let hop = model.firstHop {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(verbatim: document.headline)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(2)
+                    Spacer(minLength: 12)
+                    Button { model.clearGraphSelection() } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "semanticMap.selection.dismiss", defaultValue: "Dismiss"))
+                }
+                Text(verbatim: "\(document.volumeID) · \(document.documentID)")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                HStack(spacing: 8) {
+                    if document.isOnDevice {
+                        Button(String(localized: "semanticMap.selection.open", defaultValue: "Open Document")) {
+                            actions.open(document)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                    }
+                    Button(String(localized: "seriesMaps.card.graph.open", defaultValue: "Cross-Reference Graph")) {
+                        actions.openGraph(document)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityIdentifier(Self.graphIdentifier)
+                }
+                if !document.isOnDevice {
+                    Text(String(localized: "seriesMaps.card.graph.notOnDevice",
+                                defaultValue: "This volume is not on this device, so its cross-reference graph shows only the documents in other volumes that cite it."))
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 4) {
+                        hopSection(title: String(format: String(localized: "seriesMaps.card.graph.cites %@",
+                                                                defaultValue: "Cites %@"),
+                                                 CountCopy.documents(hop.cites.count)),
+                                   neighbours: hop.cites)
+                        hopSection(title: String(format: String(localized: "seriesMaps.card.graph.citedBy %@",
+                                                                defaultValue: "Cited by %@"),
+                                                 CountCopy.documents(hop.citedBy.count)),
+                                   neighbours: hop.citedBy)
+                    }
+                }
+                .frame(maxHeight: 240)
+            }
+            .padding(12)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+            .frame(maxWidth: 340)
+            .padding(12)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(Self.identifier)
+        }
+    }
+
+    /// One direction of the first hop: its title, and its documents, each a tap away from selection.
+    @ViewBuilder
+    private func hopSection(title: String, neighbours: [SeriesSelection.Neighbour]) -> some View {
+        Text(verbatim: title)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.top, 4)
+        ForEach(neighbours, id: \.self) { neighbour in
+            if let document = actions.document(neighbour.row) {
+                Button {
+                    model.selectGraphRow(neighbour.row)
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Rectangle()
+                            .fill(neighbour.kind == .footnote ? SeriesGraphKey.footnoteColour : SeriesGraphKey.textColour)
+                            .frame(width: 10, height: 2)
+                            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+                        Text(verbatim: document.label)
+                            .font(.caption)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(neighbour.kind == .footnote ? SeriesGraphKey.footnoteText : SeriesGraphKey.textText)
+            }
+        }
+    }
+}
+
+// MARK: - A document's row
+
+/// A document in a card's list: its name, and Open when its volume is on this device, or that it is not.
+///
+/// Version history:
+///   1.0 — 2026-12-01 (row L79): initial implementation
+struct SeriesCardDocumentRow: View {
+    /// The document.
+    let document: SeriesCardDocument
+    /// The window's Open.
+    let open: (SeriesCardDocument) -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(verbatim: document.label)
+                .font(.caption)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 4)
+            if document.isOnDevice {
+                Button(String(localized: "seriesMaps.card.row.open", defaultValue: "Open")) { open(document) }
+                    .buttonStyle(.borderless)
+                    .controlSize(.small)
+            } else {
+                Text(String(localized: "seriesMaps.card.row.notOnDevice", defaultValue: "Not on this device"))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}

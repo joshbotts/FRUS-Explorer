@@ -29,8 +29,15 @@ import simd
 /// renderer is built in `init`, as the map's is (`SemanticMapModel`), so its surface can never be
 /// made before it.
 ///
+/// **A tap selects, as on the map** (row L79, decision 371): on the chronology a day, whose
+/// documents its card lists (``selectDay(decade:x:stripWidth:)``); on the graph the document
+/// nearest the tap (``selectGraphDocument(at:size:)``), whose first hop its card lists. The rules
+/// are the kit's (`SeriesSelection`); the cards and their doors out of the map are the window's.
+///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-01 (row L79): the selected day and its documents, and the selected document on the
+///          graph and its first hop
 @MainActor
 @Observable
 final class SeriesViewsModel {
@@ -168,6 +175,109 @@ final class SeriesViewsModel {
         self.scopeFlags = scope
         applyToGraph()
         recountChronology()
+        recountDay()
+    }
+
+    // MARK: - Selection (row L79)
+
+    /// The day a tap picked on the chronology, as days since 1970-01-01, or `nil`.
+    private(set) var selectedDay: Int32?
+    /// The documents dated to the selected day alone, the scope's first.
+    private(set) var dayDocuments: SeriesSelection.DayDocuments?
+    /// The document a tap picked on the graph, by row, or `nil`.
+    private(set) var selectedGraphRow: Int?
+    /// The selected document's links at the first hop.
+    private(set) var firstHop: SeriesSelection.FirstHop?
+
+    /// How far a tap may miss, in points: the map's own reach for a fingertip
+    /// (`SemanticMapPicking.tapRadius`). On a strip a day is narrower than a point, so on the chronology
+    /// it is a reach of many days.
+    static let tapRadius = SemanticMapPicking.tapRadius
+
+    /// Selects the day nearest a tap on a decade's strip that carries a document, in or out of the
+    /// scope, since the strip draws both; a tap with none within reach clears the selection.
+    ///
+    /// - Parameters:
+    ///   - decade: The strip's decade.
+    ///   - x: Where the tap landed across the strip, in points from its left edge.
+    ///   - stripWidth: The strip's width in points: it draws `SeriesChronologyRaster.stripWidth`
+    ///     columns, a day each, so it turns the tap and its reach into days.
+    func selectDay(decade: Int, x: CGFloat, stripWidth: CGFloat) {
+        guard stripWidth > 0, let chronology = wholeChronology ?? chronology,
+              let row = chronology.rows.first(where: { $0.decade == decade }) else { return }
+        let columnsPerPoint = CGFloat(SeriesChronologyRaster.stripWidth) / stripWidth
+        let day = SeriesSelection.day(atColumn: Int((x * columnsPerPoint).rounded(.down)), of: row)
+        let reach = Int((Self.tapRadius * columnsPerPoint).rounded(.up))
+        if let picked = SeriesSelection.nearestDay(to: day, within: reach, in: row) {
+            selectDay(picked)
+        } else {
+            clearDay()
+        }
+    }
+
+    /// Selects a day.
+    /// - Parameter day: The day, as days since 1970-01-01.
+    func selectDay(_ day: Int32) {
+        selectedDay = day
+        recountDay()
+    }
+
+    /// Moves the selection to the next (or previous) day that carries a document, across decades.
+    /// - Parameter forward: `true` for the next day.
+    func stepDay(forward: Bool) {
+        guard let day = selectedDay, let chronology = wholeChronology ?? chronology,
+              let next = SeriesSelection.step(from: day, forward: forward, in: chronology) else { return }
+        selectDay(next)
+    }
+
+    /// Clears the chronology's selection.
+    func clearDay() {
+        selectedDay = nil
+        dayDocuments = nil
+    }
+
+    /// Lists the selected day's documents again, under the scope as it now stands.
+    private func recountDay() {
+        guard let maps, let selectedDay else {
+            dayDocuments = nil
+            return
+        }
+        dayDocuments = SeriesSelection.documents(onDay: selectedDay, dates: maps.dates, scope: scopeFlags)
+    }
+
+    /// Selects the document nearest a tap on the graph, within the map's reach, among the scope's
+    /// documents when there is a scope, as the map selects; a tap on empty ground clears it.
+    ///
+    /// - Parameters:
+    ///   - point: Where the tap landed, in the surface's points.
+    ///   - size: The surface's size.
+    func selectGraphDocument(at point: CGPoint, size: CGSize) {
+        guard let hit = SemanticMapPicking.hit(at: point, positions: graphPositions, camera: graphCamera,
+                                               size: size, scopeMask: scopeFlags) else {
+            clearGraphSelection()
+            return
+        }
+        selectGraphRow(hit.row)
+    }
+
+    /// Selects a document on the graph by its row, as a row of the card's lists does.
+    /// - Parameter row: The document's row.
+    func selectGraphRow(_ row: Int) {
+        guard let maps, row >= 0, row < graphPositions.count else { return }
+        selectedGraphRow = row
+        firstHop = SeriesSelection.firstHop(of: row, links: maps.links)
+    }
+
+    /// Clears the graph's selection.
+    func clearGraphSelection() {
+        selectedGraphRow = nil
+        firstHop = nil
+    }
+
+    /// Where the selected document is drawn, in grid units, for the ring the graph draws on it.
+    var selectedGraphPosition: SIMD2<Float>? {
+        guard let row = selectedGraphRow, row < graphPositions.count else { return nil }
+        return SIMD2<Float>(Float(graphPositions[row].x), Float(graphPositions[row].y))
     }
 
     /// Colours and scopes the graph, and counts its links and names again.

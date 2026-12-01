@@ -195,6 +195,8 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          last failed download, in memory, for its page's notice with Retry
 ///   4.28 — L40 (D1, decision 179): `AuxWindowGate`, the one answer every gate between a window and a
 ///          sheet reads: `\.supportsMultipleWindows`, except on a phone idiom, where it is false
+///   4.29 — L79 (decision 371): `pendingBrowseCluster` and `openBrowseCluster(_:from:)`, the semantic map's
+///          card opening its document's cluster on Browse's Semantic Clusters axis
 
 // MARK: - CloudKitSyncState
 
@@ -2030,6 +2032,16 @@ final class AppState {
     /// the axis, not of wherever Browse stood, as ``pendingSubjectExplorer``'s index is not.
     var pendingBrowseAnnotationLayer: Handoff<String>? = nil
 
+    /// A cluster's page on the Semantic Clusters axis to open in Browse, set by
+    /// ``openBrowseCluster(_:from:)`` (row L79): the semantic map's selection card, for the document's
+    /// cluster.
+    ///
+    /// Consumed as ``pendingBrowseAnnotationLayer`` is: on macOS by `CorpusBrowserWindowView`, which
+    /// selects the axis in its sidebar and, once the split view shows it, pushes the cluster; on iOS by
+    /// `BrowserView`, which opens the axis with the cluster above it. The id is the bundled map's, which
+    /// the axis reads too, so the consumers take a cluster the map they read still lists.
+    var pendingBrowseCluster: Handoff<BrowseClusterTarget>? = nil
+
     /// The page a link was to when it opened its volume's page in Browse because the volume is not on
     /// the device and the bundled page map does not list that page (#1766, `PageLink.volume`).
     ///
@@ -3575,6 +3587,21 @@ struct Handoff<Payload: Equatable & Sendable>: Equatable, Sendable, Identifiable
     }
 }
 
+/// A cluster on Browse's Semantic Clusters axis, as the semantic map's card hands it over (row L79):
+/// the bundled map's cluster id, which the axis's drill is keyed by, and the label its breadcrumb shows.
+///
+/// In memory only, as the drill's own level is: cluster ids re-mint with every map, so neither is
+/// ever persisted (`ClustersAxis`).
+///
+/// Version history:
+///   1.0 — 2026-12-01 (row L79): initial implementation
+struct BrowseClusterTarget: Equatable, Sendable {
+    /// The bundled map's cluster id.
+    let id: Int
+    /// The cluster's row label on the axis (`ClustersAxis.rowLabel(_:)`), for the breadcrumb.
+    let label: String
+}
+
 extension AppState {
     /// Returns the payload of the hand-off at `keyPath` **iff** it is addressed to `sceneID`,
     /// clearing the slot as it does so (consume-once). A scene that is not the target gets `nil` and
@@ -3834,6 +3861,22 @@ extension AppState {
         pendingBrowseAnnotationLayer = Handoff(target: .macCorpusBrowser, payload: layer.rawValue)
         #else
         pendingBrowseAnnotationLayer = Handoff(target: sceneID ?? .anyWindow, payload: layer.rawValue)
+        #endif
+    }
+
+    /// Opens a cluster's page on the Semantic Clusters axis in Browse, as a scene-addressed hand-off
+    /// (``pendingBrowseCluster``), as ``openAnnotationLayer(_:from:)`` opens a layer's: on macOS the
+    /// singleton corpus-browser window, which the producer then fronts; on iPad the window the hand-off
+    /// is addressed to, which an iOS producer pairs with `openTab(.browse, from:)`.
+    ///
+    /// - Parameters:
+    ///   - cluster: The cluster, by the bundled map's id, with the label its breadcrumb shows.
+    ///   - sceneID: The scene to address on iPad.
+    func openBrowseCluster(_ cluster: BrowseClusterTarget, from sceneID: SceneID?) {
+        #if os(macOS)
+        pendingBrowseCluster = Handoff(target: .macCorpusBrowser, payload: cluster)
+        #else
+        pendingBrowseCluster = Handoff(target: sceneID ?? .anyWindow, payload: cluster)
         #endif
     }
 

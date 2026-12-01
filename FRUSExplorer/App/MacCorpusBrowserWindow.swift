@@ -143,6 +143,8 @@ enum CorpusSidebarItem: Hashable {
 ///          the page once the split view shows it, as a volume hand-off waits for its subseries
 ///   1.14 — 2026-11-15: #1918 (L18, HCD-4 with MAC-12) — with Show downloaded only on and nothing downloaded, the
 ///          Subseries section says so, with Download Volumes… and Show All Volumes, where it stood empty
+///   1.15 — L79: consumes `AppState.pendingBrowseCluster` (`consumePendingBrowseCluster`): the semantic map's card
+///          selects the Semantic Clusters axis and pushes its document's cluster once the split view shows it
 struct CorpusBrowserWindowView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
@@ -165,6 +167,9 @@ struct CorpusBrowserWindowView: View {
     /// The layer whose page a hand-off opens on the Editors’ Annotations axis, until the page is
     /// pushed (`consumePendingAnnotationLayer`): it waits for the split view as a volume does.
     @State private var pendingLayerPush: String? = nil
+    /// The cluster whose page a hand-off opens on the Semantic Clusters axis, until the page is pushed
+    /// (`consumePendingBrowseCluster`, row L79): it waits for the split view as a layer's page does.
+    @State private var pendingClusterPush: BrowseClusterTarget? = nil
     /// Which selection's root the detail stack shows, as AppKit has it: how the deferred push
     /// knows that the split view has finished with a change of subseries
     /// (`DetailStackRootPresence`).
@@ -467,6 +472,14 @@ struct CorpusBrowserWindowView: View {
                     pendingLayerPush = nil    // another row was chosen before the page was pushed
                 }
             }
+            // A cluster's page waits for the Semantic Clusters axis's root in the same way (L79).
+            if pendingClusterPush != nil {
+                if selection == .clusters {
+                    stackRoot.onceShowing(.clusters) { pushPendingCluster() }
+                } else {
+                    pendingClusterPush = nil    // another row was chosen before the page was pushed
+                }
+            }
             guard let volumeId = pendingVolumePush else { return }
             guard let target = selection, target == subseriesSelection(ofVolume: volumeId) else {
                 pendingVolumePush = nil    // another row was chosen before the page was pushed
@@ -481,6 +494,7 @@ struct CorpusBrowserWindowView: View {
         .task {
             consumePendingVolume()
             consumePendingAnnotationLayer()
+            consumePendingBrowseCluster()
             // Warm the lazy volume-subject-profiles decode off the main thread while
             // the user is at the subseries/volume lists (see BrowserView's twin note).
             Task.detached(priority: .utility) { _ = VolumeSubjectProfilesStore.shared }
@@ -492,6 +506,10 @@ struct CorpusBrowserWindowView: View {
         .onChange(of: appState.pendingBrowseAnnotationLayer) { _, handoff in
             guard handoff != nil else { return }
             consumePendingAnnotationLayer()
+        }
+        .onChange(of: appState.pendingBrowseCluster) { _, handoff in
+            guard handoff != nil else { return }
+            consumePendingBrowseCluster()
         }
         .frame(minWidth: 540, minHeight: 440)
     }
@@ -519,6 +537,35 @@ struct CorpusBrowserWindowView: View {
 
     /// Pushes the hand-off's layer page once the split view shows the axis (see the selection
     /// observer), unless another row has been chosen since.
+    /// Applies (and clears) `AppState.pendingBrowseCluster` (row L79): selects the Semantic Clusters
+    /// axis in the sidebar and pushes the cluster's page, waiting for the split view as
+    /// `consumePendingAnnotationLayer` does a layer's.
+    private func consumePendingBrowseCluster() {
+        guard let handoff = appState.pendingBrowseCluster, handoff.target == .macCorpusBrowser else { return }
+        appState.pendingBrowseCluster = nil
+        if selection != .clusters {
+            pendingClusterPush = handoff.payload
+            selection = .clusters
+        } else if pendingClusterPush != nil {
+            // An earlier hand-off's push is still waiting for the split view: it opens this one.
+            pendingClusterPush = handoff.payload
+        } else {
+            detailPath = [.clusterDocuments(id: handoff.payload.id, label: handoff.payload.label)]
+        }
+        #if DEBUG
+        print("[CorpusBrowserWindowView] pendingBrowseCluster consumed: \(handoff.payload.id)")
+        #endif
+    }
+
+    /// Pushes the hand-off's cluster page once the split view shows the axis, unless another row has
+    /// been chosen since.
+    private func pushPendingCluster() {
+        guard let cluster = pendingClusterPush else { return }
+        pendingClusterPush = nil
+        guard selection == .clusters else { return }
+        detailPath = [.clusterDocuments(id: cluster.id, label: cluster.label)]
+    }
+
     private func pushPendingLayer() {
         guard let id = pendingLayerPush else { return }
         pendingLayerPush = nil

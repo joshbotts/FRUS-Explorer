@@ -44,10 +44,15 @@ import SwiftUI
 ///         navigates out of — and only the sheet; every window still passes nil
 ///   1.3 — #1368: Done closes through `AuxWindowClose`, so on iPad it brings a main window forward
 ///         instead of leaving the reader on the Home Screen
+///   1.4 — row L79: `handOff(_:)`, which the map's doors to Browse and to Chronology leave through on
+///         iOS: a sheet closes first, a window after, and Browse shows the hand-off
 struct SemanticAnalyticsView: View {
 
     /// The app state the map's lenses and open actions need.
     let appState: AppState
+
+    /// The window this view is in, which an iOS hand-off from a sheet addresses.
+    @Environment(\.sceneID) private var sceneID
 
     /// The toolbar Done's close: the sheet's dismissal, or — at the root of the iPad map window —
     /// the window's close, which brings a main window forward first (#1368). Unused on macOS,
@@ -86,7 +91,8 @@ struct SemanticAnalyticsView: View {
             VStack(spacing: 0) {
                 if showsAbout { about } else { collapsedAbout }
                 SemanticMapSpikeView(appState: appState, continued: continued,
-                                     onNavigateAway: onNavigate)
+                                     onNavigateAway: onNavigate,
+                                     onHandOff: { send in handOff(send) })
             }
             // Done button — iOS only; on macOS this view is a Window scene and the close button is
             // the exit. Where it is a sheet it closes the sheet. On an iPad it is a WINDOW's root, and
@@ -110,6 +116,33 @@ struct SemanticAnalyticsView: View {
         }
         #if os(macOS)
         .frame(minWidth: 640, minHeight: 520)
+        #endif
+    }
+
+    /// Leaves the map for Browse with a hand-off, on iOS (row L79): the map's *Show Cluster in Browse*
+    /// and the day card's *Open in Chronology*, which Browse presents.
+    ///
+    /// - **A sheet** (the host passed ``onNavigate``) closes first, so its dismissal does not race the
+    ///   push it makes way for (#1274), and the hand-off goes to this window, which shows Browse.
+    /// - **A window** — the iPad's map, which borrows its launcher's identity — sends the hand-off to the
+    ///   window that comes forward when it closes, shows Browse there and closes, as the word cloud's
+    ///   *View in Chronology* does: only a closing window brings another forward (#1368), and a door
+    ///   that switched the launcher's tab behind this window would change a window the reader cannot
+    ///   see (#752).
+    ///
+    /// - Parameter send: Makes the hand-off, to the scene it is given.
+    private func handOff(_ send: (SceneID?) -> Void) {
+        #if os(iOS)
+        if let onNavigate {
+            onNavigate()
+            send(sceneID)
+            appState.openTab(.browse, from: sceneID)
+        } else {
+            let target = closeWindow.handOffTarget(from: sceneID)
+            send(target)
+            appState.openTab(.browse, from: target)
+            closeWindow(frontingHandOffTo: target)
+        }
         #endif
     }
 
