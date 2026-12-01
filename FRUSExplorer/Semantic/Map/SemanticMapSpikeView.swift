@@ -1095,6 +1095,10 @@ final class SemanticMapModel {
 ///         region's card on a slice rather than hit-testing it; the slice's ticks are the kit's for its
 ///         scale (`tickYears(for:)`), none without a dated volume; its two region focuses pass the lens,
 ///         which a return to the plane re-applies
+///   1.5 — 2026-12-01: row L79 (decision 371) — the card's *Show Cluster in Browse*, and the series
+///         views' cards' doors (`seriesCardActions`): a document opened as the card opens one,
+///         Analytics' Chronology around a day, a document's cross-reference graph; `onHandOff`
+///         carries a door's hand-off out of an iPad sheet or window
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -1132,6 +1136,14 @@ struct SemanticMapSpikeView: View {
     /// Threaded from `SemanticAnalyticsView`, which is the presentation; this view never reads
     /// `\.dismiss` itself, because on macOS the same chain is a window.
     var onNavigateAway: (() -> Void)? = nil
+
+    /// Hands a door's hand-off out of the map on iOS (row L79): *Show Cluster in Browse* and the day
+    /// card's *Open in Chronology*. The host addresses the hand-off to the window Browse is in, closes
+    /// a sheet before it (#1274) or a window after it (#1368), and shows Browse; the closure it is
+    /// given makes the hand-off to the scene it names. Threaded from `SemanticAnalyticsView`, which
+    /// owns the presentation, as ``onNavigateAway`` is. Unused on macOS, where each door fronts its
+    /// own window.
+    var onHandOff: ((@escaping (SceneID?) -> Void) -> Void)? = nil
 
     @State private var model = SemanticMapModel()
     @State private var lens: SemanticMapLens = .cluster
@@ -1243,9 +1255,9 @@ struct SemanticMapSpikeView: View {
     /// The document to push, when the reader opens one.
     @State private var openedDocument: DocumentBrowserEntry?
     #endif
-    #if os(macOS)
+    /// Opens windows: the Mac's document and tool windows, and on both platforms a document's
+    /// cross-reference graph (`GraphWindowRequest`, row L79).
     @Environment(\.openWindow) private var openWindow
-    #endif
 
     var body: some View {
         VStack(spacing: 0) {
@@ -1569,12 +1581,133 @@ struct SemanticMapSpikeView: View {
     private var seriesArea: some View {
         switch shownSeriesKind {
         case .chronology:
-            SeriesChronologyView(model: seriesModel)
+            SeriesChronologyView(model: seriesModel, actions: seriesCardActions)
         case .crossReferences:
-            SeriesGraphView(model: seriesModel, volumeLabel: volumeLabel)
+            SeriesGraphView(model: seriesModel, volumeLabel: volumeLabel, actions: seriesCardActions)
         case .map:
             EmptyView()
         }
+    }
+
+    // MARK: - The series cards' doors (row L79)
+
+    /// What the series views' cards ask of this window (row L79): a row's document, named as this
+    /// window's own card names one, and the doors out of the map, which this window owns as it owns
+    /// its card's Open.
+    private var seriesCardActions: SeriesCardActions {
+        SeriesCardActions(
+            document: { row in seriesCardDocument(row: row) },
+            open: { document in openSeriesDocument(document) },
+            openChronology: { day in openChronology(around: day) },
+            openGraph: { document in openCrossReferenceGraph(for: document) })
+    }
+
+    /// A row's document: by the bundled vectors' index, which orders the series maps' rows as it
+    /// orders the map's, named by its volume's short label (a list's) and full title (a headline's).
+    private func seriesCardDocument(row: Int) -> SeriesCardDocument? {
+        guard let key = BundledSemanticVectors.index?.document(at: row) else { return nil }
+        let title = appState.manifestStore.entry(forVolumeId: key.volumeID)?.title
+        return SeriesCardDocument(
+            row: row, volumeID: key.volumeID, documentID: key.documentID,
+            label: SeriesMapsExport.documentName(volumeTitle: volumeLabel(key.volumeID),
+                                                 volumeID: key.volumeID, documentID: key.documentID),
+            headline: SeriesMapsExport.documentName(volumeTitle: title,
+                                                    volumeID: key.volumeID, documentID: key.documentID),
+            isOnDevice: isReadable(key.volumeID))
+    }
+
+    /// Opens a series card's document where this window's own card opens one: routed on the Mac, and
+    /// pushed onto the map's own stack on iOS.
+    private func openSeriesDocument(_ document: SeriesCardDocument) {
+        #if os(macOS)
+        appState.openDocument(document.entry, from: .tool(.semanticAnalytics), using: openWindow)
+        #else
+        openedDocument = document.entry
+        #endif
+    }
+
+    /// Opens Analytics' Chronology on the widest range around `day` that it groups by day and lists
+    /// whole (row L79; `SeriesSelection.chronologyRange(around:overlapping:)`). The window is read as the
+    /// Chronology reads a range, from this device's index (`documentDatesInDateRange`), so it narrows only
+    /// where the documents this device holds would pass the Chronology's list's limit; with no index it
+    /// is the whole 366 days.
+    private func openChronology(around day: Int32) {
+        Task {
+            let whole = SeriesSelection.wholeChronologyWindow(around: day)
+            var window = whole
+            if let pipeline = appState.indexingPipeline {
+                let iso = SeriesSelection.isoDays(whole)
+                if let entries = try? await pipeline.documentDatesInDateRange(
+                    DateRange(earliest: iso.start, latest: iso.end)) {
+                    let rows = entries.compactMap { entry -> (first: Int32, last: Int32)? in
+                        guard let first = SeriesSelection.dayNumber(fromISO: entry.dateISO) else { return nil }
+                        return (first, entry.dateISOMax.flatMap(SeriesSelection.dayNumber(fromISO:)) ?? first)
+                    }
+                    window = SeriesSelection.chronologyRange(around: day, overlapping: rows)
+                }
+            }
+            let iso = SeriesSelection.isoDays(window)
+            let parameters = ChronologyParameters(rangeStart: WordCloudScope.day(fromISO: iso.start),
+                                                  rangeEnd: WordCloudScope.day(fromISO: iso.end))
+            #if DEBUG
+            print("[SemanticMapSpikeView] Handoff to Chronology — \(iso.start)…\(iso.end) around "
+                  + SeriesMapArtifacts.isoDay(day))
+            #endif
+            #if os(macOS)
+            // Chronology inherits the map's provenance, as it inherits the word cloud's.
+            appState.bindTool(.chronology, to: appState.provenance(of: .semanticAnalytics))
+            appState.openChronology(parameters, from: nil)
+            openWindow.fronting(id: "frus.chronology")
+            #else
+            onHandOff?({ target in appState.openChronology(parameters, from: target) })
+            #endif
+        }
+    }
+
+    /// Opens a document's cross-reference graph in a window of its own, as the Research rail's Graph
+    /// tile does, on both platforms.
+    private func openCrossReferenceGraph(for document: SeriesCardDocument) {
+        appState.currentGraphEntry = document.entry
+        appState.bindTool(.graph, to: appState.provenance(of: .semanticAnalytics))
+        openWindow(value: GraphWindowRequest(entry: document.entry))
+    }
+
+    // MARK: - The map card's door to Browse (row L79)
+
+    /// The card's *Show Cluster in Browse* button's identifier, which the UI tests find it by.
+    static let showClusterInBrowseIdentifier = "semanticMap.selection.clusterInBrowse"
+
+    /// Whether a door out of the map can hand off: always on the Mac, where it fronts a window, and on
+    /// iOS when the host passed ``onHandOff``, which every host of the map does.
+    private var canHandOff: Bool {
+        #if os(macOS)
+        return true
+        #else
+        return onHandOff != nil
+        #endif
+    }
+
+    /// The selected document's cluster on Browse's Semantic Clusters axis, or `nil` between regions
+    /// (28% of the corpus) or for a cluster the map's index does not list.
+    ///
+    /// By the selection's ROW, as its region's name is (`SemanticMapPicking.regionName`): a slice lays
+    /// the same documents out again, and a row still means the same document and cluster.
+    private func browseCluster(for selection: SemanticMapPicking.Selection) -> BrowseClusterTarget? {
+        guard let id = BundledSemanticMap.vectors?.placement(at: selection.row)?.cluster,
+              id != SemanticMapArtifacts.unclustered,
+              let cluster = model.clusters.first(where: { $0.id == Int(id) }) else { return nil }
+        return BrowseClusterTarget(id: cluster.id, label: ClustersAxis.rowLabel(cluster))
+    }
+
+    /// Opens a cluster's page in Browse: the Mac's corpus browser, fronted; on iOS, through the host,
+    /// which leaves the map for Browse (``onHandOff``).
+    private func openBrowseCluster(_ cluster: BrowseClusterTarget) {
+        #if os(macOS)
+        appState.openBrowseCluster(cluster, from: nil)
+        openWindow.fronting(id: "frus.corpusBrowser")
+        #else
+        onHandOff?({ target in appState.openBrowseCluster(cluster, from: target) })
+        #endif
     }
 
     /// A volume's concise label for the graph's names, its topic and its tag (`VolumeLabels.distilledVolumeLabel`), as
@@ -1624,6 +1757,22 @@ struct SemanticMapSpikeView: View {
         SemanticMapReveal.continuationIsSettled(outcome)
     }
 
+    /// The continuation to apply: the host's, or, in a UI test that arms `UITestBrowseSeams.semanticMapFocusKey`, the
+    /// host's request revealing the seam's document (row L79), which takes the same path a document's rail takes. The
+    /// host's own request is kept, since an iPad's map is a window opened with one: measured, a seam that waited for
+    /// no request revealed nothing there.
+    private var continuedOrSeam: SemanticMapRequest? {
+        #if DEBUG
+        if let key = UITestBrowseSeams.semanticMapFocus {
+            var request = continued
+                ?? SemanticMapRequest(volumeIDs: nil, scopeLabel: nil, lensRawValue: SemanticMapLens.cluster.rawValue)
+            if request.focusDocumentKey == nil { request.focusDocumentKey = key }
+            return request
+        }
+        #endif
+        return continued
+    }
+
     /// Applies a Handoff continuation's scope and lens, once (UI review F-28).
     ///
     /// **After `prepare()` has returned, deliberately.** `setScope` would in fact tolerate arriving
@@ -1635,7 +1784,7 @@ struct SemanticMapSpikeView: View {
     /// is a `let`-shaped input from the host: the view is re-created on any host re-render, and a
     /// continuation that re-applied on every rebuild would fight the reader's own scope changes.
     private func applyContinuedRequestIfNeeded() {
-        guard let continued, continued != appliedContinuation else { return }
+        guard let continued = continuedOrSeam, continued != appliedContinuation else { return }
         // An unknown lens string is ignored rather than rejected — an older build receiving a lens
         // it does not have should still open the scoped map.
         if let restored = SemanticMapLens(rawValue: continued.lensRawValue) {
@@ -2501,6 +2650,16 @@ struct SemanticMapSpikeView: View {
                     Text(verbatim: region)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    // L79: the region is a cluster on Browse's Semantic Clusters axis, which lists its documents.
+                    if canHandOff, let cluster = browseCluster(for: selection) {
+                        Button(String(localized: "semanticMap.selection.showInBrowse",
+                                      defaultValue: "Show Cluster in Browse")) {
+                            openBrowseCluster(cluster)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .accessibilityIdentifier(Self.showClusterInBrowseIdentifier)
+                    }
                 } else {
                     Text(String(localized: "semanticMap.selection.betweenRegions",
                                 defaultValue: "Between regions"))

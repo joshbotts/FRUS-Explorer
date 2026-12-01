@@ -25,13 +25,26 @@ import XCTest
 /// each is dated.*, the graph's *… links between … documents; … of the links stand in footnotes.* Then *Administration*
 /// ▸ *John F. Kennedy* scopes the map, and both lines begin *In scope:*: the scope is the map's, read by the two views.
 ///
+/// ## What a tap selects (row L79)
+/// A tap on the strip of the latest decade wholly on screen opens the day's card, and a tap at the graph's centre the
+/// document's card with its first hop; at the end the day's card opens Analytics' Chronology, found by its two compact
+/// date pickers. On both devices the map opens on the card of a document in a cluster, revealed by the seam
+/// `FRUS_UI_TEST_SEMANTIC_MAP_FOCUS`, whose *Show Cluster in Browse* opens the document's cluster on Browse's Semantic
+/// Clusters axis, found by its page's identifier, after the map closes. A view is chosen by its segment, and the
+/// segment's selection is waited for, since a tap as the map draws its first frames can be lost.
+///
 /// ## Devices
-/// iPad Pro 13-inch (M5), `OS=27.0`, where the map is a window of its own (CW-9a): `testTheViewsBesideTheMap` runs and
-/// `testTheIPhoneKeepsTheMapAlone` skips. iPhone 17, `OS=27.0`: the reverse. So one device alone is not the guard. The
-/// Mac's half is walked in the check copy, since no UI suite runs on the Mac.
+/// iPad Pro 13-inch (M5), `OS=27.2`, where the map is a window of its own (CW-9a): `testTheViewsBesideTheMap` runs and
+/// `testTheIPhoneKeepsTheMapAlone` skips; under 27.0 `backboardd` aborted as the map's window opened (#1620). iPhone
+/// 17, `OS=27.0`: the reverse. So one device alone is not the guard. `testTheMapCardOpensItsClusterInBrowse` runs on
+/// both. The Mac's half is walked in the check copy, since no UI suite runs on the Mac.
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-01 (row L79): the day's card and the document's card, Chronology from the day's card, and the map
+///          card's way to the document's cluster in Browse
+///   1.2 — 2026-12-01 (row L79): a view's segment is tapped until it is selected, three times at most, after a tap
+///          lost in L79's landing set; the head says where each tap goes and which iPad runtime the suite needs
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -40,6 +53,18 @@ final class SeriesMapsViewsTests: XCTestCase {
     private static let pickerIdentifier = "seriesMaps.viewPicker"
     private static let chronologyCaption = "seriesMaps.chronology.caption"
     private static let graphCaption = "seriesMaps.graph.caption"
+    /// `SeriesGraphView.identifier`, `SeriesDayCard`'s and `SeriesDocumentCard`'s, and `SeriesDayCard.chronologyIdentifier`.
+    private static let graph = "seriesMaps.graph"
+    /// `SeriesChronologyView.identifier`.
+    private static let chronology = "seriesMaps.chronology"
+    /// `UITestBrowseSeams.semanticMapFocusKey`: the map opens revealing the first document in a cluster.
+    private static let mapFocusSeam = "FRUS_UI_TEST_SEMANTIC_MAP_FOCUS"
+    private static let dayCard = "seriesMaps.dayCard"
+    private static let documentCard = "seriesMaps.documentCard"
+    private static let dayCardChronology = "seriesMaps.dayCard.chronology"
+    /// `SemanticMapSpikeView.showClusterInBrowseIdentifier` and `ClusterDocumentsView.identifier`.
+    private static let showClusterInBrowse = "semanticMap.selection.clusterInBrowse"
+    private static let clusterPage = "browser.clusters.documents"
     /// `SemanticMapReaderSetsMenu.identifier`'s neighbour, which shows on every map.
     private static let administration = "Administration"
     /// An administration with mapped volumes, as *Administration* names it (`administration-profiles-index.json`).
@@ -64,10 +89,11 @@ final class SeriesMapsViewsTests: XCTestCase {
     }
 
     /// Opens Semantic Analytics, from a restored window or from Browse's Analysis Tools.
-    private func openTheMap() throws {
+    private func openTheMap(environment: [String: String] = [:]) throws {
         app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
         app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        for (key, value) in environment { app.launchEnvironment[key] = value }
         app.launchArguments = UITestLaunch.arguments(startingOn: .browse)
             + ["-frus.semantic.autoDownloadShards", "<false/>"]
         app.launch()
@@ -96,6 +122,18 @@ final class SeriesMapsViewsTests: XCTestCase {
                       "The chronology's line: \(chronologyLine.label)")
         keepScreenshot(named: "The chronology, the whole series")
 
+        // L79: a tap on a decade's strip picks a day. The strips scroll, and a row below the view's edge is in the tree
+        // where a tap does not reach it (measured: the 1940s' row at y 866 under a view ending at 823), so the tap goes
+        // to the latest decade wholly on screen, a later decade being busier, two thirds along its strip.
+        let area = element(Self.chronology).frame
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{4}s: .*"))
+        let shown = rows.allElementsBoundByIndex.filter { $0.frame.minY >= area.minY && $0.frame.maxY <= area.maxY - 24 }
+        let decade = try XCTUnwrap(shown.last, "No decade's row is wholly on screen. Texts: \(texts())")
+        decade.coordinate(withNormalizedOffset: CGVector(dx: 0.66, dy: 0.8)).tap()
+        XCTAssertTrue(element(Self.dayCard).waitForExistence(timeout: 30), "A tap on \(decade.label) opened no day's card.")
+        XCTAssertTrue(element(Self.dayCardChronology).exists, "The day's card offers no Chronology.")
+        keepScreenshot(named: "The chronology's day card")
+
         try choose("Cross-References")
         let graphLine = app.staticTexts[Self.graphCaption].firstMatch
         XCTAssertTrue(graphLine.waitForExistence(timeout: Self.patience), "The graph has no line under it. Texts: \(texts())")
@@ -103,6 +141,16 @@ final class SeriesMapsViewsTests: XCTestCase {
                               #"^[0-9,]+ links between [0-9,]+ documents; [0-9,]+ of the links stand in footnotes\.$"#),
                       "The graph's line: \(graphLine.label)")
         keepScreenshot(named: "The graph, the whole series")
+
+        // L79: a tap at the graph's centre, the central web, picks a document, and its card lists its first hop.
+        let graph = element(Self.graph)
+        XCTAssertTrue(graph.waitForExistence(timeout: 10))
+        graph.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+        XCTAssertTrue(element(Self.documentCard).waitForExistence(timeout: 30), "A tap on the graph opened no card.")
+        let cites = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Cites ")).firstMatch
+        let citedBy = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Cited by ")).firstMatch
+        XCTAssertTrue(cites.exists && citedBy.exists, "The document's card lists no first hop. Texts: \(texts())")
+        keepScreenshot(named: "The graph's document card")
 
         // One scope for the three: Administration ▸ Kennedy, chosen while the graph is shown.
         let menu = app.buttons[Self.administration].firstMatch
@@ -127,6 +175,41 @@ final class SeriesMapsViewsTests: XCTestCase {
         try choose("Map")
         XCTAssertTrue(app.staticTexts["semanticMap.scope.caption"].firstMatch.waitForExistence(timeout: Self.patience),
                       "The map lost the scope the views were given. Texts: \(texts())")
+
+        // L79: the day's card is the chronology's still, and opens Analytics' Chronology around its day; the map's window
+        // closes for it, and Chronology shows its range in its two compact date pickers.
+        try choose("Chronology")
+        let chronology = element(Self.dayCardChronology)
+        XCTAssertTrue(chronology.waitForExistence(timeout: 30), "The day's card did not stay. Texts: \(texts())")
+        chronology.tap()
+        // Chronology's From and To: a second date picker is on screen only once it has opened.
+        XCTAssertTrue(app.datePickers.element(boundBy: 1).waitForExistence(timeout: Self.patience),
+                      "Chronology did not open from the day's card. Buttons: \(buttonLabels())")
+        keepScreenshot(named: "Chronology around the day")
+    }
+
+    /// The map's card opens its document's cluster on Browse's Semantic Clusters axis (row L79), on an iPad, where the
+    /// map is a window and closes for it, and on an iPhone, where it is a sheet.
+    func testTheMapCardOpensItsClusterInBrowse() throws {
+        // On an iPhone in landscape the map's header and controls fill the screen's height and the canvas draws no
+        // frame (measured: "0 frames presented"), so the iPhone stands upright, where the card has room.
+        if UIDevice.current.userInterfaceIdiom == .phone { XCUIDevice.shared.orientation = .portrait }
+        // The seam reveals the first document the bundled map places in a cluster, as a document's rail reveals one: a
+        // tap selects the nearest document, and nine taps across the map's middle all found one between regions.
+        try openTheMap(environment: [Self.mapFocusSeam: "clustered"])
+        // Typed queries: on the iPad, with the map's window and the main one, an any-typed query of the whole app took
+        // 16 s a check and timed out evaluating (measured).
+        let button = app.buttons[Self.showClusterInBrowse].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: Self.patience), """
+            The revealed document's card offers no cluster. A document's card shown: \
+            \(app.buttons["Axis: from here"].exists). Texts: \(texts())
+            """)
+        keepScreenshot(named: "The map's card, with its cluster")
+        button.tap()
+        XCTAssertTrue(app.collectionViews[Self.clusterPage].firstMatch.waitForExistence(timeout: Self.patience), """
+            Browse did not open the cluster's page. Bars: \(app.navigationBars.allElementsBoundByIndex.map(\.identifier))
+            """)
+        keepScreenshot(named: "The cluster's page in Browse")
     }
 
     /// On an iPhone the map's window offers no other view.
@@ -139,7 +222,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         keepScreenshot(named: "The iPhone's map")
     }
 
-    /// Picks one of the three in the window's segmented control.
+    /// Picks one of the three in the window's segmented control, and waits until its segment is selected.
     private func choose(_ name: String) throws {
         let picker = app.segmentedControls[Self.pickerIdentifier].firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: Self.patience), """
@@ -147,7 +230,32 @@ final class SeriesMapsViewsTests: XCTestCase {
             """)
         let segment = picker.buttons[name].firstMatch
         XCTAssertTrue(segment.waitForExistence(timeout: 10), "The picker has no \(name). Buttons: \(buttonLabels())")
-        segment.tap()
+        // A tap as the map draws its first frames can be lost. In L79's landing set (the iPad under iOS 27.2,
+        // 2026-12-01) the tap on Chronology landed as the map's regions took their colours, and Map stayed selected
+        // until the wait for the chronology's line ran out; the run's recording shows both. So the segment's selection
+        // is the signal, and a lost tap is tapped again, three times at most, as `VolumeAnnotationsSectionTests` does.
+        var taps = 0
+        while !segment.isSelected && taps < 3 {
+            segment.tap()
+            taps += 1
+            _ = waitUntil(timeout: 10) { segment.isSelected }
+        }
+        XCTAssertTrue(segment.isSelected, "\(name) is not selected after \(taps) taps on it. Buttons: \(buttonLabels())")
+    }
+
+    /// Polls `condition` every quarter second for up to `timeout` seconds, as `AuxWindowCloseTests` waits.
+    private func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if condition() { return true }
+            Thread.sleep(forTimeInterval: 0.25)
+        } while Date() < deadline
+        return condition()
+    }
+
+    /// The element with an identifier, of any type.
+    private func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
     /// Whether a label matches a pattern whole.

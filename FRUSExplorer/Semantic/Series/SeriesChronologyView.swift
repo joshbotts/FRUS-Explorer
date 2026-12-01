@@ -22,12 +22,20 @@ import SwiftUI
 /// it, both computed from the counts (decision 370: no subject written by hand). The
 /// line under it says what it places and what it counts and does not draw.
 ///
+/// **A tap picks a day** (row L79; the owner's answer of 2026-12-01), the nearest day within a
+/// fingertip's reach that carries a document, marked on its strip, and its card lists the day's
+/// documents and opens Analytics' Chronology around it (`SeriesDayCard`).
+///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-01 (row L79): a tap picks a day, marked on its strip, and its card is a sibling of
+///          the strips, as the map's card is of the map
 struct SeriesChronologyView: View {
 
     /// The views' model, which holds the strips.
     let model: SeriesViewsModel
+    /// The window's doors, which the day's card opens.
+    let actions: SeriesCardActions
 
     /// The strips' width on screen, which places the busiest day's marker.
     @State private var stripWidth: CGFloat = 0
@@ -44,13 +52,21 @@ struct SeriesChronologyView: View {
                       blue: Double(SeriesChronologyRaster.ground.z))
                 if let strips = model.strips, let chronology = model.chronology {
                     ScrollView(.vertical) {
-                        SeriesChronologyRows(strips: strips, chronology: chronology, stripWidth: stripWidth)
+                        SeriesChronologyRows(
+                            strips: strips, chronology: chronology, stripWidth: stripWidth,
+                            selectedDay: model.selectedDay,
+                            onTap: { decade, x in model.selectDay(decade: decade, x: x, stripWidth: stripWidth) },
+                            onSelectDay: { model.selectDay($0) })
                             .padding(.horizontal, 16)
                             .padding(.vertical, 12)
                             .onGeometryChange(for: CGFloat.self) { proxy in
                                 SeriesChronologyRows.stripWidth(forRowsWidth: proxy.size.width - 32)
                             } action: { stripWidth = $0 }
                     }
+                    // A sibling of the strips, as the map's card is of the map, so its buttons take
+                    // their own taps.
+                    SeriesDayCard(model: model, actions: actions)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 } else if let message = model.unavailable {
                     ContentUnavailableView(
                         String(localized: "seriesMaps.unavailable", defaultValue: "Series maps unavailable"),
@@ -83,10 +99,12 @@ struct SeriesChronologyView: View {
 
 /// The chronology's rows: a decade's name, the line naming its densest month and busiest day, and
 /// its strip, with the busiest day marked. Shared by the view and the figure, so the figure is a
-/// picture of what the reader saw.
+/// picture of what the reader saw; the figure passes no selection and no taps.
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-01 (row L79): the selected day's mark, a strip's tap, and VoiceOver's way to a
+///          decade's busiest day
 struct SeriesChronologyRows: View {
 
     /// The decades' strips.
@@ -95,6 +113,13 @@ struct SeriesChronologyRows: View {
     let chronology: SeriesChronology
     /// A strip's width in points, for the busiest day's marker; `0` before it is measured.
     let stripWidth: CGFloat
+    /// The selected day, marked on its strip, or `nil`.
+    var selectedDay: Int32? = nil
+    /// A tap on a strip: its decade, and where the tap landed in points from the strip's left edge.
+    var onTap: ((Int, CGFloat) -> Void)? = nil
+    /// Selects a day directly: VoiceOver's way to a decade's busiest day, since a column is narrower
+    /// than a point and cannot be found by touch.
+    var onSelectDay: ((Int32) -> Void)? = nil
 
     /// The decade names' column.
     nonisolated static let labelColumn: CGFloat = 52
@@ -150,10 +175,33 @@ struct SeriesChronologyRows: View {
                     .interpolation(.medium)
                     .frame(height: Self.stripHeight)
                     .overlay(alignment: .topLeading) { busiestDayMarkers(row) }
+                    .overlay(alignment: .topLeading) { selectedDayMarker(row) }
+                    .contentShape(Rectangle())
+                    .onTapGesture(coordinateSpace: .local) { location in onTap?(row.decade, location.x) }
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel(row))
+        .accessibilityActions {
+            if let onSelectDay, let day = row.busiestDays.first {
+                Button(String(localized: "seriesMaps.chronology.a11y.busiestDay",
+                              defaultValue: "Show the busiest day")) { onSelectDay(day) }
+            }
+        }
+    }
+
+    /// A line through the selected day's column, when the day is in this decade.
+    @ViewBuilder
+    private func selectedDayMarker(_ row: SeriesChronology.DecadeRow) -> some View {
+        if stripWidth > 0, let day = selectedDay, day >= row.firstDay, Int(day - row.firstDay) < row.dayCount {
+            let offset = CGFloat(day - row.firstDay) + 0.5
+            Rectangle()
+                .fill(Color.white)
+                .frame(width: 1.5, height: Self.stripHeight + 6)
+                .shadow(color: .black.opacity(0.8), radius: 2)
+                .position(x: offset / CGFloat(SeriesChronologyRaster.stripWidth) * stripWidth, y: Self.stripHeight / 2)
+                .allowsHitTesting(false)
+        }
     }
 
     /// The row's labels: its densest month and its busiest day, or that it has none.

@@ -6949,3 +6949,41 @@ Row L76 of the plan of record from 2026-11-25 (Wave 8, decision 351), started by
 - The tool's README, its rules row and runbook entry, and the packer's; the release plan's step 12a and its count of bundled files.
 - The UI-test rules' row and the runbook's entry; `CLAUDE.md`'s package counts.
 - The orchestrator's notes: the hand-over for FRUS Explorer Light with the symbol diff, and L76's choices for the owner.
+
+## Session 2026-12-01 — L79, a selection card on each of the series views beside the semantic map, Analytics' Chronology around a day, a document's first hop, and the map card's way to its cluster in Browse
+
+Row L79 of the plan of record from 2026-11-25 (Wave 8), the owner's request of 2026-12-01 typed in L76's session (decision 371; the orchestrator's answers 103 and 104), built by L76's session on the orchestrator's word after #2126 merged (`7eaf4582`), on `claude/l79-selection-cards` from `v2` at that merge. The owner asked, after L76's PR was up, what the new maps present when a reader selects a document's dot: nothing, since neither view had any tap.
+
+**Shown first** (decision 183): a feature, whose claims of absence hold at `7eaf4582`. `SeriesGraphView`'s surface takes a drag and a pinch and nothing else, `SeriesChronologyView` a vertical scroll, and the map's card has no way to Browse (`SemanticMapSpikeView.selectionCard`).
+
+**What changed.**
+- **The kit** (`FRUSCoreKit/Semantic/SeriesSelection.swift`, a new file): a tap's day by its column, the nearest day with a document within a reach, the next and previous such day, the documents dated to a day with the scope's first, a document's first hop from the bundled links, and Analytics' Chronology's range around a day, the whole 366 days or the widest centred window whose rows stay under its 5,000-document list.
+- **The app:** the model's selected day and document; the day's card and the document's card (`SeriesSelectionCards.swift`), siblings of their surfaces as the map's card is; the strip's mark and the graph's ring; the window's doors (`SeriesCardActions`): Open as the map's card opens, Chronology by `openChronology` with the range read from the device's index as Chronology reads one, and a document's cross-reference graph in its window; `AppState.pendingBrowseCluster`, consumed by `BrowserView` and the Mac's Corpus Browser as a layer's page is; and the map card's *Show Cluster in Browse*. On iOS the doors to Browse leave the map through `SemanticAnalyticsView.handOff(_:)`: a sheet closes first, a window after.
+- **The UI suite** (`SeriesMapsViewsTests` 1.2): the day's card, the document's card and Chronology from the day's card on the iPad, and the map card's way to its cluster on both devices; a view's segment is tapped until it is selected.
+
+**The owner's answers** (decision 371): the request; the chronology's door opens Analytics' Chronology; a tap picks a day; 1.1 waits for L79. **The row's own choices** (372 to 375): the reach and the day steps; Chronology's range read as day-level precision under its own two limits; the iPad's doors closing the map; the graph card's bundled first hop and the note on the document graph's gap.
+
+**What the runs taught.**
+- **Measured before building:** over a full index at version 77, 82% of the days a document is dated to keep Chronology's whole 366 days, and the narrowest window is 119 days, around 23 July 1945; 72.0% of the map's documents have a cluster for the Browse door.
+- **A localization key and an accessibility identifier must differ.** The map card's button shared one string for both, and the EditableContent generator ranged the block on the identifier's line, where there is no default text.
+- **On an iPhone in landscape the map's canvas draws no frame:** the header and controls fill the height. The UI case stands the iPhone upright.
+- **A tap near the map's centre often selects a document between regions**, whose card rightly offers no cluster. Nine taps across the map's middle all found one, which the bundled map confirmed, so a seam reveals the map's first document in a cluster, by the path a document's rail takes, on the host's own request, since an iPad's map is a window opened with one.
+- **The iPad's `backboardd` aborted twice more under iOS 27.0** in #1620's Metal frames as the map's window opened (13:52 and 15:00 UTC), each on a fresh boot. Under 27.2 both iPad cases passed, each alone on a fresh boot, so the suite's iPad runs moved there, as several iPad suites already run.
+- **An any-typed query of the whole app took 16 s a check on the iPad** with the map's window and the main one, and timed out evaluating; the cluster case's queries are typed.
+- **A tap on the map window's picker can be lost while the map finishes its first load.** In the landing set, under 27.2, the tap on *Chronology* landed as the map's regions took their colours, and *Map* stayed selected until the 90-s wait ran out; the run's recording shows both, and no crash report was written. In the run after it the first tap was lost again and the second took. Two of the seven runs that reached the picker lost it, both under 27.2. The suite now waits for the segment's selection and taps again, three times at most; whether a reader's own tap is lost is §5's *Found by L79, unfiled*.
+- **A passing UI run keeps its screenshots alone:** the recording and the taps' snapshots go with a pass, so a retry is read from the log's `Tap` lines.
+- **The Mac walk did not run:** the screen was unlocked at 15:05 UTC and the check copy built at `91d4003a`, but the access card timed out unanswered. The copy's one launch moved `frusExplorer.dateIndexVersion` and `personRollupDateIndexVersion` from 76 to 77.
+
+**Checks** (each through `Scripts/heavy.sh` in the side-row loop; the iPhone under iOS 27.0, the iPad under 27.2):
+- **The landing set** at `91223389`, `v2` at `7eaf4582` in it, under one lock: the kit's own build and the public symbol graphs; `swift test`, 40 targets, 5,721 tests in 685 suites passed (169 s), `SeriesSelectionTests`' 9 among them; build-for-testing; the unit target on the iPhone 17, 8,985 tests in 1,130 suites, 8,946 passed, 38 skipped and the one expected failure with its six known issues, none failed (884 s); the iPad's cluster case alone on a fresh boot, 1 of 1 (154 s); the iPhone's run, 3 tests, 2 passed (51 s and 55 s) and the iPad's case skipped; the Mac build, the residue alone. **The iPad's views case failed** (267 s), on the lost tap.
+- **The UI suite again** at `35f1e306`, under one lock: build-for-testing, the suite recompiled with no warning; the iPad's views case alone on a fresh boot, 1 of 1 (301 s), its first tap on *Chronology* lost and retried; the cluster case, 1 of 1 (148 s); the iPhone's run, 3 tests, 2 passed (63 s and 57 s) and the iPad's case skipped. The rest stands from the landing set: `35f1e306` changes the UI suite alone.
+- **The symbol diff** against `7eaf4582` (`swift-symbolgraph-extract -minimum-access-level public`): FRUSCoreKit 8,264 → 8,291 (27 added, all under `SeriesSelection`), SemanticVectorsKit 389, none removed.
+- **Before the commits** (at `7eaf4582` with the row's change in the tree): a build of 1,138 files, the residue alone; the kit's suite, whose one wrong expectation was fixed; the UI suite's iterations, above.
+- `Scripts/check_repo_hygiene.py`, 6 of 6.
+- **Owed:** the Mac walk, L79's four steps with L76's six, in the check copy; its steps are in the pull request.
+
+**Records.**
+- The plan's row L79 under Wave 8, its brief answering the owner's two questions from measurement, decisions 371 to 375, §4's line, the head's count of rows and the schedule, L79's record under its brief, §5's *Found by L79, unfiled* (the lost tap), and #2126's Merged line at the end of L76's record.
+- Both manuals' series section and the map's card; EditableContent §13.10 of `05-Analytics.md`, 15 blocks, and the 41 ranges the row's edits moved re-pointed, with the Amendment Log's bullet.
+- The UI-test rules' row and the runbook's entry for `SeriesMapsViewsTests`, with the lost tap and the iPad's runtime; the entry's two abort times put in UTC (13:52 and 15:00), since the reports' names give the Mac's local time.
+- The orchestrator's notes: L79's measurements, and the hand-over for FRUS Explorer Light with the symbol diff.

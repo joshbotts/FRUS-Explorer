@@ -101,6 +101,8 @@ import notify
 ///          Search in this range hands them
 ///   1.9 — #2012 (L56): Chronology can open on a range a test names (``chronologyRange``), which its date
 ///          pickers cannot be set to in a test
+///   1.10 — row L79: the semantic map can open revealing a document a test names, or the first one in a cluster
+///          (``semanticMapFocus``), which a tap cannot be aimed at
 enum UITestBrowseSeams {
 
     // MARK: - 0. A signal from the test
@@ -595,6 +597,28 @@ enum UITestBrowseSeams {
     static let chronologyRangeKey = "FRUS_UI_TEST_CHRONOLOGY_RANGE"
 
     /// The armed range as Chronology's parameters, or `nil` when the seam is not armed.
+    /// The document the semantic map opens revealing, as a document opened from its rail does (row L79): `clustered` for
+    /// the first document the bundled map places in a cluster, or a `volumeId/documentId` key.
+    ///
+    /// A tap selects the nearest document, and measured on the iPad nine taps across the map's middle all found one of
+    /// the 28% between regions, whose card rightly offers no cluster. `SeriesMapsViewsTests` arms `clustered`, so the map
+    /// card's *Show Cluster in Browse* is on screen however the map is laid out next.
+    static let semanticMapFocusKey = "FRUS_UI_TEST_SEMANTIC_MAP_FOCUS"
+
+    /// The armed document's key once the map's artifacts have loaded, or `nil` when the seam is not armed or they have
+    /// not.
+    @MainActor
+    static var semanticMapFocus: String? {
+        guard let value = ProcessInfo.processInfo.environment[semanticMapFocusKey] else { return nil }
+        guard value == "clustered" else { return value.contains("/") ? value : nil }
+        guard let map = BundledSemanticMap.vectors, let index = BundledSemanticVectors.index else { return nil }
+        for row in 0..<map.documentCount
+        where (map.placement(at: row)?.cluster ?? SemanticMapArtifacts.unclustered) != SemanticMapArtifacts.unclustered {
+            if let key = index.document(at: row) { return key.volumeID + "/" + key.documentID }
+        }
+        return nil
+    }
+
     static var chronologyRange: ChronologyParameters? {
         ProcessInfo.processInfo.environment[chronologyRangeKey].flatMap(chronologyParameters(from:))
     }

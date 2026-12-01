@@ -434,7 +434,12 @@ struct ClusterDrillState {
 ///   1.5 — 2026-11-24: FRUS Explorer Light's S28a — its save's capture, name and description are
 ///          FRUSCoreKit's (`ClustersAxis.capture(keys:cluster:)`, `SemanticMapCapture.corpusName`,
 ///          `ClustersAxis.corpusSourceDescription`), with `ClustersAxis` itself, which moved there
+///   1.6 — row L79: an accessibility identifier, `identifier`, which the semantic map's card's UI test finds
+///          the cluster's page by, since its title is the cluster's label and a test cannot know it
 struct ClusterDocumentsView: View {
+
+    /// The page's identifier, which `SeriesMapsViewsTests` finds it by (row L79).
+    static let identifier = "browser.clusters.documents"
 
     /// The artifact's cluster id — valid only against the loaded generation, which is
     /// why it never outlives this navigation stack.
@@ -495,6 +500,7 @@ struct ClusterDocumentsView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .accessibilityIdentifier(Self.identifier)
         .navigationTitle(label)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
