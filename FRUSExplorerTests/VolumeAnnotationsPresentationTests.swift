@@ -202,3 +202,111 @@ struct VolumeAnnotationsPresentationTests {
         #expect(!conferences.groups.flatMap(\.rows).contains { $0.id == "people" })
     }
 }
+
+// MARK: - VolumeSectionFoldsTests
+
+/// What a volume page's folded sections say and keep (L78, #2121): each header's count, singular at
+/// one; the seeded volume's three counts, which `VolumeAnnotationsSectionTests` reads on its headers;
+/// that a UI test's launch forgets every fold and no other launch does; and, read from the source,
+/// that each section starts folded on every platform, the Mac's Top subjects block among them, which
+/// no test can run (the unit target is iOS's), and that nothing of it is a synced field.
+///
+/// Version history:
+///   1.0 — L78 (#2121): initial implementation
+@Suite("A volume page's folds — what their headers count, and what is kept")
+struct VolumeSectionFoldsTests {
+
+    @Test("Each header's count is singular at one and plural otherwise")
+    func countsAreSingularAtOne() {
+        #expect(VolumeSectionFolds.layers(1) == "1 layer")
+        #expect(VolumeSectionFolds.layers(13) == "13 layers")
+        #expect(VolumeSectionFolds.tags(1) == "1 tag")
+        #expect(VolumeSectionFolds.tags(30) == "30 tags")
+        #expect(VolumeSectionFolds.subjects(1) == "1 subject")
+        #expect(VolumeSectionFolds.subjects(15) == "15 subjects")
+        // The one volume the subject aggregate does not cover says so inside its section; its header
+        // counts none.
+        #expect(VolumeSectionFolds.subjects(0) == "0 subjects")
+    }
+
+    /// `frus1961-63v06`, the volume the UI suites seed: of the sixteen layers it carries thirteen, by
+    /// the kit's thresholds over the shipped file's counts (no excisions, despatch numbers or marginal
+    /// notes); the manifest gives it 30 tags, every one in the taxonomy, and the subject aggregate 15
+    /// subjects.
+    @Test("The seeded volume's headers count what its sections hold")
+    func seededVolumeCounts() throws {
+        let kennedy = try #require(VolumeAnnotationsPresentation(volumeId: "frus1961-63v06",
+                                                                 locale: Locale(identifier: "en_US")))
+        #expect(kennedy.layerCount == kennedy.groups.flatMap(\.rows).count)
+        #expect(VolumeSectionFolds.layers(kennedy.layerCount) == "13 layers")
+        #expect(VolumeSectionFolds.subjectCount(forVolumeId: "frus1961-63v06") == 15)
+        #expect(VolumeSectionFolds.subjectCount(forVolumeId: "frus-no-such-volume") == 0)
+    }
+
+    @Test("A UI test's launch forgets every fold, and no other launch does")
+    func uiTestLaunchForgetsTheFolds() throws {
+        let suiteName = "VolumeSectionFoldsTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        for key in VolumeSectionFolds.keys { defaults.set(true, forKey: key) }
+
+        VolumeSectionFolds.forgetForUITest(environment: [:], defaults: defaults)
+        VolumeSectionFolds.forgetForUITest(environment: ["FRUS_UI_TEST_MODE": "0"], defaults: defaults)
+        for key in VolumeSectionFolds.keys {
+            #expect(defaults.object(forKey: key) as? Bool == true, "a launch outside a UI test forgot \(key)")
+        }
+
+        VolumeSectionFolds.forgetForUITest(environment: ["FRUS_UI_TEST_MODE": "1"], defaults: defaults)
+        for key in VolumeSectionFolds.keys {
+            #expect(defaults.object(forKey: key) == nil, "a UI test's launch kept \(key)")
+        }
+    }
+
+    @Test("Three folds under three keys, the Mac's Editors’ Annotations key among them")
+    func threeKeys() {
+        #expect(Set(VolumeSectionFolds.keys).count == 3)
+        // The Mac's block has kept this key since the editors' annotations design (2026-11-06), so a
+        // Mac reader's open section stays open across the update.
+        #expect(VolumeSectionFolds.annotationsKey == "frus.browser.volumeAnnotations.expanded")
+    }
+
+    /// Read from the source, because the Mac's half cannot be run here: the unit target is iOS's,
+    /// and `BoundedSubjectsBlock` is Mac code. The check copy walks it (`Planning/DEVELOPMENT-PLAN.md`,
+    /// L78's entry).
+    @Test("Each section starts folded on every platform, and nothing of it syncs")
+    func eachSectionStartsFolded() throws {
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSExplorer")
+        func source(_ path: String) throws -> String {
+            try String(contentsOf: app.appendingPathComponent(path), encoding: .utf8)
+        }
+
+        let section = try source("Browser/VolumeAnnotationsSection.swift")
+        #expect(section.contains("@AppStorage(VolumeSectionFolds.annotationsKey) private var isExpanded = false"))
+        #expect(section.contains("@Binding var isExpanded: Bool"),
+                "the Mac's annotations block must read the section's one remembered state")
+
+        let page = try source("Browser/VolumeView.swift")
+        #expect(page.contains("@AppStorage(VolumeSectionFolds.tagsKey) private var tagsExpanded = false"))
+        #expect(page.contains("@AppStorage(VolumeSectionFolds.subjectsKey) private var subjectsExpanded = false"))
+
+        let mac = try source("App/MacCorpusBrowserWindow.swift")
+        let block = try #require(mac.range(of: "private struct BoundedSubjectsBlock: View {"))
+        let body = String(mac[block.upperBound...].prefix(4_000))
+        #expect(body.contains("@AppStorage(VolumeSectionFolds.subjectsKey) private var isExpanded = false"),
+                "the Mac's Top subjects block must start collapsed and keep the reader's choice")
+        #expect(body.contains("DisclosureGroup(isExpanded: $isExpanded)"))
+        #expect(body.contains(".togglesDisclosure($isExpanded)"),
+                "a click on the Mac block's title must open it, as one on Editors’ Annotations' does")
+
+        let boot = try source("App/FRUSExplorerApp.swift")
+        #expect(boot.contains("VolumeSectionFolds.forgetForUITest(environment: ProcessInfo.processInfo.environment)"),
+                "a UI test's launch must open the page folded, whatever an earlier test opened")
+
+        // A field of `SyncedPreferences` is a CloudKit identifier; the folds are the device's own.
+        let synced = try source("Models/SyncedPreferences.swift")
+        for name in ["volumeAnnotations", "volumeTags", "volumeSubjects", "VolumeSectionFolds"] {
+            #expect(!synced.contains(name), "SyncedPreferences names \(name): the folds must not sync")
+        }
+    }
+}
