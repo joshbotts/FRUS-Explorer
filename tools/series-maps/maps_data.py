@@ -46,6 +46,7 @@ def join(results, resources):
     map_count = struct.unpack("<I", raw[8:12])[0]
     for d in docs:
         d["cluster"] = 0xFFFF
+        d["row"] = None
     matched = 0
     for v in vindex["volumes"]:
         for k, did in enumerate(_decode_segments(v["seg"])):
@@ -54,6 +55,7 @@ def join(results, resources):
             i = key_index.get((v["v"], did))
             if i is not None:
                 docs[i]["cluster"] = cluster
+                docs[i]["row"] = row             # the map's row: the app's data is in this order
                 matched += 1
     for d in docs:
         d["slot"] = 0 if d["cluster"] == 0xFFFF else 1 + d["cluster"] % 15
@@ -112,5 +114,6 @@ def join(results, resources):
         bundledCoverage=rei["coverage"], bundledEdgeIndexGenerated=rei.get("generated"),
         mapDocumentCount=map_count, mapMatched=matched,
         mapGenerated=mindex.get("generated"), mapProvenanceDigest=mindex.get("provenanceDigest"),
+        mapIndexDocumentCount=mindex.get("documentCount"),
         mapClusters=len(mindex.get("clusters", [])),
     )

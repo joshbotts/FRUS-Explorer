@@ -61,7 +61,11 @@ def _polar(theta, r):
 
 
 def render(series, out_dir, work_dir, icon, stamp_line, volume_count, linked_only=False, jpeg=False):
-    """Draws and saves one of the two graphs; returns (figures, warnings, written)."""
+    """Draws and saves one of the two graphs; returns (figures, warnings, written, positions).
+
+    `positions` is every document's place in this image's pixels, in `series["docs"]`'s order, with
+    the geometry they were placed in: `(X, Y, centre, outer radius)`. The full map's is what the app
+    draws (`maps_export.py`)."""
     geo = LINKED if linked_only else FULL
     docs, src, tgt, note = series["docs"], series["src"], series["tgt"], series["note"]
     n = len(docs)
@@ -249,7 +253,8 @@ def render(series, out_dir, work_dir, icon, stamp_line, volume_count, linked_onl
     written = style.save(img, stem, out_dir, jpeg)
     figures = dict(counts, eraAlignment=round(alignment, 3), mirrored=mirror == -1,
                    turnDegrees=round(math.degrees(phi), 1), hubs=hubs)
-    return figures, warnings, written
+    outer = geo["rim"][1] if "rim" in geo else geo["band"][1]
+    return figures, warnings, written, (X, Y, (CX, CY), outer)
 
 
 def _draw_hubs(d, docs, X, Y, indeg):
