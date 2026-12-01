@@ -1,0 +1,88 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import Foundation
+
+// MARK: - SemanticMapMarkers
+
+/// A small scope's documents drawn as markers, so that each one can be seen (row L81 of the plan of record from
+/// 2026-11-25, the owner's decision 383).
+///
+/// **Framing a set does not make its documents visible** (§5, *Found by L80*). The map draws every point at the
+/// reader's *Point size*, two drawable pixels by default at any zoom, so L80's frame brought L77's tag of three
+/// documents to the middle of the view and left it 6 coloured pixels on an iPad and 5 on an iPhone; and a document
+/// between regions keeps the *Regions* lens's dim slot, as dim as the ground. So a scope of a few documents is drawn
+/// again over the map, each document as a marker: a light ring, a gap, and a core in the lens's colour at full
+/// opacity, at ``diameter`` points whatever the zoom or the point size. The ring says where a document is whatever
+/// its colour; the core keeps what the lens says of it.
+///
+/// **A rule over a scope's mask, and nothing else,** so the map's plane, a slice and the series' cross-reference graph
+/// all mark through it: the rows stay the same documents in every layout, and the host draws each where its layout
+/// puts it.
+///
+/// - **Small is a hundred documents on the map or fewer** (``documentLimit``). A scope of more is drawn as it was, a
+///   field of points in the lens's colours; markers over hundreds would bury the map under rings. It is the scope's
+///   count on the map, whatever its kind: a tag, a collection, a working corpus or a saved search, and a scope of
+///   volumes, of which 18 of the 553 hold a hundred mapped documents or fewer.
+/// - **No scope, or a scope with nothing on the map, has no markers.**
+///
+/// Version history:
+///   1.0 — 2026-12-01: row L81 of the plan of record from 2026-11-25 (decision 383): initial implementation
+public enum SemanticMapMarkers {
+
+    /// The most documents on the map a scope may hold and still be drawn as markers.
+    public static let documentLimit = 100
+
+    /// A marker's diameter, in points, at any zoom: two thirds of the selection's ring (18 points), so that a selected
+    /// document still stands out among the markers.
+    public static let diameter: Float = 12
+
+    /// The rows a scope's markers stand on: its documents on the map, in row order, when there are at least one and at
+    /// most `limit`; otherwise none.
+    ///
+    /// - Parameters:
+    ///   - scopeFlags: The scope's mask, one byte per row, `0` in scope (`SemanticMapColouring.ScopeMask.flags`); empty
+    ///     for no scope.
+    ///   - limit: The most documents a scope may hold and be marked.
+    /// - Returns: The rows, or an empty array.
+    public static func rows(scopeFlags: [UInt8], limit: Int = documentLimit) -> [UInt32] {
+        guard limit > 0 else { return [] }
+        var rows: [UInt32] = []
+        for row in scopeFlags.indices where scopeFlags[row] == 0 {
+            // One past the limit is a scope too large to mark: none of it is.
+            guard rows.count < limit else { return [] }
+            rows.append(UInt32(row))
+        }
+        return rows
+    }
+
+    /// What a figure says of its markers, among its caveats: that they are drawn larger than the map's points so that
+    /// each can be seen, and that their size says nothing about their documents.
+    ///
+    /// - Parameters:
+    ///   - markedDocumentCount: How many documents the figure draws as markers.
+    ///   - locale: The locale that groups the count; the reader's own unless a test passes one.
+    /// - Returns: The sentence, or `nil` when the figure marks none.
+    public static func figureCaveat(markedDocumentCount: Int,
+                                    locale: Locale = .autoupdatingCurrent) -> String? {
+        guard markedDocumentCount > 0 else { return nil }
+        if markedDocumentCount == 1 {
+            return String(localized: "semanticMap.export.caveat.markers.one",
+                          defaultValue: "The scope’s one document on the map is drawn as a ringed marker, larger than the map’s points, so that it can be seen; the marker’s size says nothing about the document.")
+        }
+        return String(format: String(localized: "semanticMap.export.caveat.markers.many %@",
+                                     defaultValue: "The scope’s %@ documents on the map are each drawn as a ringed marker, larger than the map’s points, so that each can be seen; a marker’s size says nothing about its document."),
+                      markedDocumentCount.formatted(.number.locale(locale)))
+    }
+}

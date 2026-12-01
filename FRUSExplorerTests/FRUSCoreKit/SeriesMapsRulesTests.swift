@@ -29,6 +29,7 @@ import SemanticVectorsKit
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-01 (row L81): the links crossing a scope, their verbs agreeing with their counts (`crossingAgrees`)
 @Suite("Series maps — the chronology and the graph under a scope")
 struct SeriesMapsRulesTests {
 
@@ -223,6 +224,29 @@ struct SeriesMapsRulesTests {
         let mask = try #require(SeriesGraph.linkMask(links: links, scope: Self.scope))
         #expect(SeriesMapsExport.graphSummary(links: links, linkedDocuments: 8, mask: mask, locale: Self.english)
                 == "In scope: 1 link between its documents, 1 in footnotes. 2 links leave the scope and 2 enter it, drawn dimmer.")
+    }
+
+    /// The links crossing a scope, their verbs agreeing with their counts (row L81): L76's one sentence said *1 link
+    /// leave the scope and 1 enter it* on the graph of L77's tag (§5, *Found by L80*). Each scope here is a row or two
+    /// of the fixture, chosen for the counts it gives.
+    @Test("The links crossing a scope: one leaves, one enters, and many leave and enter")
+    func crossingAgrees() throws {
+        let links = try Self.links()
+        func crossing(_ rows: [Int]) throws -> String {
+            var scope = [UInt8](repeating: 1, count: 9)
+            for row in rows { scope[row] = 0 }
+            let mask = try #require(SeriesGraph.linkMask(links: links, scope: scope))
+            return SeriesMapsExport.graphSummary(links: links, linkedDocuments: 8, mask: mask, locale: Self.english)
+        }
+        // Row 0 cites row 1 and is cited by row 2: one each way.
+        #expect(try crossing([0])
+                == "In scope: 0 links between its documents, 0 in footnotes. 1 link leaves the scope and 1 enters it, drawn dimmer.")
+        // Row 1 cites row 2, and is cited by rows 0 and 5.
+        #expect(try crossing([1]).hasSuffix(" 1 link leaves the scope and 2 enter it, drawn dimmer."))
+        // Rows 0 and 3 cite rows 1 and 4, and row 0 is cited by row 2.
+        #expect(try crossing([0, 3]).hasSuffix(" 2 links leave the scope and 1 enters it, drawn dimmer."))
+        // Row 4 is cited by row 3 and cites nothing.
+        #expect(try crossing([4]).hasSuffix(" 0 links leave the scope and 1 enters it, drawn dimmer."))
     }
 
     @Test("A document is named by its volume's title and its id, or its volume's id")
