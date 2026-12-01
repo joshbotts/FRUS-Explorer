@@ -1,0 +1,456 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import Foundation
+// SemanticVectorsKit is a module of its own in a package; Xcode compiles its sources into the app
+// target (project.yml), where its types are already in this module and the import is compiled out.
+#if canImport(SemanticVectorsKit)
+import SemanticVectorsKit
+#endif
+
+/// The series' chronology and cross-reference graph in words (#2119, row L76): the labels the two
+/// views draw, the line under each, and the methods statement each export carries.
+///
+/// **The labels are computed, never chosen.** The tool that draws the website's images names a
+/// decade's subject and the most-cited documents from two tables written by hand
+/// (`tools/series-maps/maps_chronology.py`'s `SUBJECTS`, `maps_graph.py`'s `HUBS`), which fit the
+/// whole series and no scope a reader picks. These name what the counts give: a decade's densest
+/// month and its busiest day, and a document by its volume's title and its id, as the semantic
+/// map's selection card names one (the owner's answer, decision 366).
+///
+/// **A day is the corpus's own**, never a moment: the files count days since 1970 on the
+/// proleptic Gregorian calendar, so a day is named in UTC on that calendar, and no time zone can
+/// move it, as #1326 found a zone moving the index's days.
+///
+/// Version history:
+///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+public enum SeriesMapsExport {
+
+    // MARK: - Days and months
+
+    /// The calendar a file's days are counted on: Gregorian, in UTC.
+    private static var dayCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? TimeZone(secondsFromGMT: 0)!
+        return calendar
+    }
+
+    /// The moment a day starts, in UTC.
+    /// - Parameter day: Days since 1 January 1970.
+    /// - Returns: Midnight UTC of that day.
+    private static func midnight(_ day: Int32) -> Date {
+        Date(timeIntervalSince1970: TimeInterval(day) * 86_400)
+    }
+
+    /// A day in words: "22 October 1962", in the reader's locale.
+    /// - Parameters:
+    ///   - day: Days since 1 January 1970.
+    ///   - locale: The locale that names it.
+    /// - Returns: The day's name.
+    public static func dayName(_ day: Int32, locale: Locale = .autoupdatingCurrent) -> String {
+        midnight(day).formatted(Date.FormatStyle(locale: locale, calendar: dayCalendar,
+                                                 timeZone: dayCalendar.timeZone)
+            .day().month(.wide).year())
+    }
+
+    /// A month in words: "October 1962", in the reader's locale.
+    /// - Parameters:
+    ///   - year: The year.
+    ///   - month: The month, 1 to 12.
+    ///   - locale: The locale that names it.
+    /// - Returns: The month's name.
+    public static func monthName(year: Int, month: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        midnight(SeriesMapArtifacts.day(year: year, month: month, day: 1))
+            .formatted(Date.FormatStyle(locale: locale, calendar: dayCalendar,
+                                        timeZone: dayCalendar.timeZone)
+                .month(.wide).year())
+    }
+
+    // MARK: - The chronology's labels
+
+    /// The label of a decade's densest month: "Densest month: October 1962, 3,180 documents".
+    /// - Parameters:
+    ///   - month: The month, ``SeriesChronology/DecadeRow/densestMonth``.
+    ///   - locale: The locale that names it and groups its count.
+    /// - Returns: The label.
+    public static func densestMonthLabel(_ month: SeriesChronology.Month,
+                                         locale: Locale = .autoupdatingCurrent) -> String {
+        String(format: String(localized: "seriesMaps.chronology.densestMonth %@ %@",
+                              defaultValue: "Densest month: %1$@, %2$@"),
+               monthName(year: month.year, month: month.month, locale: locale),
+               CountCopy.documents(month.documents, locale: locale))
+    }
+
+    /// The label of a decade's busiest day, or of the days that tie for it, earliest first:
+    /// "Busiest day: 22 October 1962, 81 documents".
+    /// - Parameters:
+    ///   - days: ``SeriesChronology/DecadeRow/busiestDays``.
+    ///   - documents: The documents on each.
+    ///   - locale: The locale that names them and groups the count.
+    /// - Returns: The label, or `nil` for a decade with no document placed.
+    public static func busiestDayLabel(days: [Int32], documents: Int,
+                                       locale: Locale = .autoupdatingCurrent) -> String? {
+        guard let first = days.first, documents > 0 else { return nil }
+        guard days.count > 1 else {
+            return String(format: String(localized: "seriesMaps.chronology.busiestDay %@ %@",
+                                         defaultValue: "Busiest day: %1$@, %2$@"),
+                          dayName(first, locale: locale), CountCopy.documents(documents, locale: locale))
+        }
+        let names = days.map { dayName($0, locale: locale) }
+            .formatted(.list(type: .and).locale(locale))
+        return String(format: String(localized: "seriesMaps.chronology.busiestDays %@ %@",
+                                     defaultValue: "Busiest days: %1$@, each with %2$@"),
+                      names, CountCopy.documents(documents, locale: locale))
+    }
+
+    /// A decade's name, as the row's own label: "1960s". A year, never a count: no grouping.
+    /// - Parameter decade: The decade's first year.
+    /// - Returns: The name.
+    public static func decadeName(_ decade: Int) -> String {
+        String(format: String(localized: "seriesMaps.chronology.decade %@", defaultValue: "%@s"),
+               String(decade))
+    }
+
+    // MARK: - The lines under the views
+
+    /// The line under the chronology: what it draws, and what it counts and does not draw.
+    ///
+    /// "303,030 documents are placed on the day each is dated. Not drawn: 11,166 dated to a span of
+    /// days, months or years and 420 dated before 1860."
+    /// - Parameters:
+    ///   - chronology: The chronology, under the scope or of the whole series.
+    ///   - isScoped: Whether a scope is applied, so the line says the counts are the scope's.
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: The line.
+    public static func chronologySummary(_ chronology: SeriesChronology, isScoped: Bool,
+                                         locale: Locale = .autoupdatingCurrent) -> String {
+        let placed = CountCopy.documents(chronology.placed, locale: locale)
+        var sentences = [isScoped
+            ? String(format: String(localized: "seriesMaps.chronology.summary.scoped %@",
+                                    defaultValue: "In scope: %@ placed on the day each is dated."),
+                     placed)
+            : String(format: String(localized: "seriesMaps.chronology.summary.whole %@",
+                                    defaultValue: "%@ placed on the day each is dated."),
+                     placed)]
+        var unplaced: [String] = []
+        if chronology.span > 0 {
+            unplaced.append(String(format: String(localized: "seriesMaps.chronology.unplaced.span %@",
+                                                  defaultValue: "%@ dated to a span of days, months or years"),
+                                   chronology.span.formatted(.number.locale(locale))))
+        }
+        if chronology.beforeFirstDecade > 0 {
+            unplaced.append(String(format: String(localized: "seriesMaps.chronology.unplaced.early %@ %@",
+                                                  defaultValue: "%1$@ dated before %2$@"),
+                                   chronology.beforeFirstDecade.formatted(.number.locale(locale)),
+                                   String(SeriesChronology.firstDecade)))
+        }
+        if chronology.undated > 0 {
+            unplaced.append(String(format: String(localized: "seriesMaps.chronology.unplaced.undated %@",
+                                                  defaultValue: "%@ with no date"),
+                                   chronology.undated.formatted(.number.locale(locale))))
+        }
+        if !unplaced.isEmpty {
+            sentences.append(String(format: String(localized: "seriesMaps.chronology.unplaced %@",
+                                                   defaultValue: "Not drawn: %@."),
+                                    unplaced.formatted(.list(type: .and).locale(locale))))
+        }
+        return sentences.joined(separator: " ")
+    }
+
+    /// A count of links with its noun: "1 link", "146,699 links".
+    /// - Parameters:
+    ///   - count: How many links.
+    ///   - locale: The locale that groups the number.
+    /// - Returns: The phrase.
+    public static func links(_ count: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        CountCopy.phrase(count,
+                         one: String(localized: "seriesMaps.count.links.one", defaultValue: "%@ link"),
+                         many: String(localized: "seriesMaps.count.links.many", defaultValue: "%@ links"),
+                         locale: locale)
+    }
+
+    /// The line under the graph: its links, how many stand in footnotes, and, under a scope, how
+    /// many stay inside it and how many leave it or enter it.
+    ///
+    /// Whole series: "146,699 links between 122,545 documents; 139,285 of the links stand in
+    /// footnotes." Under a scope: "In scope: 1,204 links between its documents, 1,150 in footnotes.
+    /// 310 links leave the scope and 95 enter it, drawn dimmer."
+    /// - Parameters:
+    ///   - links: The series' links.
+    ///   - linkedDocuments: Documents with a link, ``SeriesGraph/Groups/linkedDocuments``.
+    ///   - mask: The links' states under the scope, or `nil` for the whole series.
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: The line.
+    public static func graphSummary(links: SeriesLinks, linkedDocuments: Int, mask: SeriesGraph.LinkMask?,
+                                    locale: Locale = .autoupdatingCurrent) -> String {
+        guard let mask else {
+            return String(format: String(localized: "seriesMaps.graph.summary.whole %@ %@ %@",
+                                         defaultValue: "%1$@ between %2$@; %3$@ of the links stand in footnotes."),
+                          Self.links(links.linkCount, locale: locale),
+                          CountCopy.documents(linkedDocuments, locale: locale),
+                          links.footnoteCount.formatted(.number.locale(locale)))
+        }
+        var sentences = [String(format: String(localized: "seriesMaps.graph.summary.scoped %@ %@",
+                                               defaultValue: "In scope: %1$@ between its documents, %2$@ in footnotes."),
+                                Self.links(mask.inScope, locale: locale),
+                                mask.footnotesInScope.formatted(.number.locale(locale)))]
+        if mask.leaving > 0 || mask.entering > 0 {
+            sentences.append(String(format: String(localized: "seriesMaps.graph.summary.crossing %@ %@",
+                                                   defaultValue: "%1$@ leave the scope and %2$@ enter it, drawn dimmer."),
+                                    Self.links(mask.leaving, locale: locale),
+                                    mask.entering.formatted(.number.locale(locale))))
+        }
+        return sentences.joined(separator: " ")
+    }
+
+    /// A document's name, as the graph's labels and its table give it, and as the semantic map's
+    /// selection card does: its volume's title and its id, or the volume's id where the title is
+    /// unknown. The files carry no document's heading (decision 366).
+    /// - Parameters:
+    ///   - volumeTitle: The volume's title, when the host knows it.
+    ///   - volumeID: The volume's id.
+    ///   - documentID: The document's id.
+    /// - Returns: "Volume title · d45".
+    public static func documentName(volumeTitle: String?, volumeID: String, documentID: String) -> String {
+        guard let volumeTitle, !volumeTitle.isEmpty else { return "\(volumeID) · \(documentID)" }
+        return "\(volumeTitle) · \(documentID)"
+    }
+
+    // MARK: - Provenance
+
+    /// The methods statement of the chronology's export, figure or table.
+    ///
+    /// The corpus is the whole series, from the bundle, so the statement says so in place of the
+    /// default "indexed on this device", as the semantic map's does.
+    /// - Parameters:
+    ///   - index: The bundled series maps' index.
+    ///   - chronology: The chronology exported.
+    ///   - scopeLabel: The scope's name, or `nil` for the whole series.
+    ///   - scopedDocumentCount: Documents in the scope on the map, or `nil` with no scope.
+    ///   - lens: The colour lens's name.
+    ///   - scopeDescription: The line the map's caption gives a scope of the reader's own documents
+    ///     (L77), carried after the scope's count; `nil` for any other scope.
+    ///   - figureTitle: The title, which a figure and a table share.
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: The statement.
+    public static func chronologyProvenance(index: SeriesMapArtifacts.Index,
+                                            chronology: SeriesChronology,
+                                            scopeLabel: String?,
+                                            scopedDocumentCount: Int?,
+                                            lens: String,
+                                            scopeDescription: String? = nil,
+                                            figureTitle: String? = nil,
+                                            locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
+        // The series' last single day closes the range; the last decade's end where the index's day cannot be read.
+        let lastYear = dayNumber(index.dates.lastDay).map { SeriesMapArtifacts.civil($0).year }
+            ?? (chronology.rows.last.map { $0.decade + 9 } ?? SeriesChronology.firstDecade)
+        return AnalyticsProvenance(
+            figureTitle: figureTitle ?? String(localized: "seriesMaps.chronology.export.title",
+                                               defaultValue: "The series’ chronology"),
+            axisLabel: String(localized: "seriesMaps.chronology.export.axis",
+                              defaultValue: "By day, a row a decade"),
+            scopeLabel: scopeLabel,
+            indexedVolumeCount: 0,
+            yearRange: SeriesChronology.firstDecade...max(SeriesChronology.firstDecade, lastYear),
+            appliesDocumentDating: true,
+            countingUnit: String(localized: "seriesMaps.export.unit", defaultValue: "Documents"),
+            datingRule: String(format: String(
+                localized: "seriesMaps.chronology.export.dating %@",
+                defaultValue: "Dating: each document is drawn on the day it is dated, read from its frus:doc-dateTime-min and -max by the app’s own rule for a day, and only when both name one day on or after 1 January %@. A document dated to a span of days, months or years is counted and not drawn, and so is one dated earlier."),
+                String(SeriesChronology.firstDecade)),
+            corpusStatement: corpusStatement(rowCount: index.rowCount, scopedDocumentCount: scopedDocumentCount,
+                                             scopeDescription: scopeDescription, locale: locale),
+            extraCaveats: [
+                chronologySummary(chronology, isScoped: scopedDocumentCount != nil, locale: locale),
+                String(localized: "seriesMaps.chronology.export.reading",
+                       defaultValue: "How to read it: each row is a decade and each column a day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so a quiet decade still shows its texture; its colours stack the documents by the color lens. Each row names its densest month, shaded, and marks its busiest day."),
+                lensSentence(lens),
+                artifactSentence(index),
+            ],
+            sources: [.frusText, .appModel])
+    }
+
+    /// The methods statement of the graph's export, figure or table.
+    ///
+    /// Says how many links stand in footnotes, and that those chart the editors' annotation
+    /// practice and not a relation between the documents, as the website's image says.
+    /// - Parameters:
+    ///   - index: The bundled series maps' index.
+    ///   - mask: The links' states under the scope, or `nil` for the whole series.
+    ///   - linkedDocuments: Documents with a link.
+    ///   - links: The series' links.
+    ///   - scopeLabel: The scope's name, or `nil` for the whole series.
+    ///   - scopedDocumentCount: Documents in the scope on the map, or `nil` with no scope.
+    ///   - lens: The colour lens's name.
+    ///   - scopeDescription: The map's line for a scope of the reader's own documents (L77), or `nil`.
+    ///   - figureTitle: The title, which a figure and a table share.
+    ///   - labelledDocumentCount: For a figure, how many documents it names; `nil` for a table.
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: The statement.
+    public static func graphProvenance(index: SeriesMapArtifacts.Index,
+                                       mask: SeriesGraph.LinkMask?,
+                                       linkedDocuments: Int,
+                                       links: SeriesLinks,
+                                       scopeLabel: String?,
+                                       scopedDocumentCount: Int?,
+                                       lens: String,
+                                       scopeDescription: String? = nil,
+                                       figureTitle: String? = nil,
+                                       labelledDocumentCount: Int? = nil,
+                                       locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
+        var caveats = [
+            graphSummary(links: links, linkedDocuments: linkedDocuments, mask: mask, locale: locale),
+            String(format: String(
+                localized: "seriesMaps.graph.export.footnotes %@ %@",
+                defaultValue: "%1$@ of the %2$@ stand in footnotes: they chart the editors’ annotation practice, not a relation between the documents themselves."),
+                links.footnoteCount.formatted(.number.locale(locale)),
+                Self.links(links.linkCount, locale: locale)),
+            String(format: String(
+                localized: "seriesMaps.graph.export.layout %@ %@",
+                defaultValue: "How to read position: the documents of the largest connected group, the central web, are laid out by %1$@ with seed %2$@, so the same files always draw the same graph; smaller groups are placed around it, and the documents with no link around the rim, by date. A scope keeps the layout of the whole series and fades what it leaves out."),
+                index.layout.method, String(index.layout.seed)),
+            String(localized: "seriesMaps.graph.export.links",
+                   defaultValue: "Every line is a citation from one printed document to another: blue-grey in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it."),
+            lensSentence(lens),
+            artifactSentence(index),
+        ]
+        if let labelledDocumentCount, labelledDocumentCount > 0 {
+            caveats.append(String(format: String(
+                localized: "seriesMaps.graph.export.labels %@",
+                defaultValue: "Labels name the %@ most cited in the scope, by the documents anywhere in the series that cite each, and by their volume’s title and their id: the files carry no document’s heading."),
+                labelledDocumentCount.formatted(.number.locale(locale))))
+        }
+        return AnalyticsProvenance(
+            figureTitle: figureTitle ?? String(localized: "seriesMaps.graph.export.title",
+                                               defaultValue: "The series’ cross-references"),
+            axisLabel: String(localized: "seriesMaps.graph.export.axis",
+                              defaultValue: "Documents and the links between them"),
+            scopeLabel: scopeLabel,
+            indexedVolumeCount: 0,
+            appliesDocumentDating: false,
+            countingUnit: String(localized: "seriesMaps.graph.export.unit", defaultValue: "Links"),
+            corpusStatement: corpusStatement(rowCount: index.rowCount, scopedDocumentCount: scopedDocumentCount,
+                                             scopeDescription: scopeDescription, locale: locale),
+            extraCaveats: caveats,
+            sources: [.frusText, .appModel])
+    }
+
+    /// The corpus sentence both exports share: the whole series from the bundle, and the scope.
+    private static func corpusStatement(rowCount: Int, scopedDocumentCount: Int?, scopeDescription: String?,
+                                        locale: Locale) -> String {
+        let whole = String(format: String(
+            localized: "seriesMaps.export.corpus %@",
+            defaultValue: "Corpus: the series maps are bundled files covering the %@ of the published series that the semantic map draws, and are drawn whether or not a volume has been downloaded."),
+            CountCopy.documents(rowCount, locale: locale))
+        guard let scopedDocumentCount else { return whole }
+        let scoped = whole + " " + String(format: String(
+            localized: "seriesMaps.export.scoped %@",
+            defaultValue: "The current scope covers %@ of them; every count in this export is taken inside that scope."),
+            scopedDocumentCount.formatted(.number.locale(locale)))
+        return scopeDescription.map { scoped + " " + $0 } ?? scoped
+    }
+
+    /// The colour lens's sentence.
+    private static func lensSentence(_ lens: String) -> String {
+        String(format: String(
+            localized: "seriesMaps.export.lens %@",
+            defaultValue: "Color lens in effect when this export was taken: %@, the semantic map’s. The lens changes only what the documents are colored by."),
+            lens)
+    }
+
+    /// The files' own sentence: when they were made, from which corpus, and for which map.
+    private static func artifactSentence(_ index: SeriesMapArtifacts.Index) -> String {
+        String(format: String(
+            localized: "seriesMaps.export.artifact %@ %@ %@",
+            defaultValue: "Files: generated %1$@ from corpus %2$@, in the row order of the semantic map %3$@."),
+            index.generated, String(index.corpusCommit.prefix(8)), index.mapLayoutIdentity)
+    }
+
+    /// A day's number from its ISO form, "1991-11-20".
+    private static func dayNumber(_ iso: String) -> Int32? {
+        let parts = iso.split(separator: "-")
+        guard parts.count == 3, let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]) else {
+            return nil
+        }
+        return SeriesMapArtifacts.day(year: year, month: month, day: day)
+    }
+
+    // MARK: - Tables
+
+    /// The chronology as a table, a row a decade: its documents, its densest month and its busiest
+    /// day or days.
+    /// - Parameters:
+    ///   - chronology: The chronology exported.
+    ///   - locale: The locale that names the months and days.
+    /// - Returns: The table.
+    public static func chronologyTable(_ chronology: SeriesChronology,
+                                       locale: Locale = .autoupdatingCurrent) -> ChartInspectorData {
+        let columns = [
+            String(localized: "seriesMaps.chronology.column.decade", defaultValue: "Decade"),
+            String(localized: "seriesMaps.chronology.column.documents", defaultValue: "Documents"),
+            String(localized: "seriesMaps.chronology.column.month", defaultValue: "Densest month"),
+            String(localized: "seriesMaps.chronology.column.monthDocuments", defaultValue: "Its documents"),
+            String(localized: "seriesMaps.chronology.column.days", defaultValue: "Busiest day"),
+            String(localized: "seriesMaps.chronology.column.dayDocuments", defaultValue: "Its documents"),
+        ]
+        let rows = chronology.rows.map { row -> [String] in
+            [
+                String(row.decade),
+                String(row.documents),
+                row.densestMonth.map { String(format: "%04d-%02d", $0.year, $0.month) } ?? "",
+                row.densestMonth.map { String($0.documents) } ?? "",
+                row.busiestDays.map(SeriesMapArtifacts.isoDay).joined(separator: " "),
+                row.busiestDays.isEmpty ? "" : String(row.busiestDayDocuments),
+            ]
+        }
+        return ChartInspectorData(
+            id: "seriesMaps.chronology",
+            title: String(localized: "seriesMaps.chronology.table.title",
+                          defaultValue: "The series’ chronology, by decade"),
+            columns: columns,
+            rowCells: rows)
+    }
+
+    /// The most-cited documents as a table, most cited first.
+    /// - Parameters:
+    ///   - rows: The documents' rows, ``SeriesGraph/mostCited(citedBy:scope:limit:)``.
+    ///   - citedBy: ``SeriesGraph/citedBy(links:)``.
+    ///   - document: A row's volume and document ids, or `nil` for a row the index cannot name.
+    ///   - volumeTitle: A volume's title, when the host knows it.
+    /// - Returns: The table.
+    public static func mostCitedTable(rows: [Int], citedBy: [UInt32],
+                                      document: (Int) -> (volumeID: String, documentID: String)?,
+                                      volumeTitle: (String) -> String?) -> ChartInspectorData {
+        let columns = [
+            String(localized: "seriesMaps.graph.column.rank", defaultValue: "Rank"),
+            String(localized: "seriesMaps.graph.column.volume", defaultValue: "Volume"),
+            String(localized: "seriesMaps.graph.column.document", defaultValue: "Document"),
+            String(localized: "seriesMaps.graph.column.name", defaultValue: "Name"),
+            String(localized: "seriesMaps.graph.column.citedBy", defaultValue: "Cited by"),
+        ]
+        let cells = rows.enumerated().compactMap { rank, row -> [String]? in
+            guard let ids = document(row), row < citedBy.count else { return nil }
+            return [String(rank + 1), ids.volumeID, ids.documentID,
+                    documentName(volumeTitle: volumeTitle(ids.volumeID), volumeID: ids.volumeID,
+                                 documentID: ids.documentID),
+                    String(citedBy[row])]
+        }
+        return ChartInspectorData(
+            id: "seriesMaps.graph.mostCited",
+            title: String(localized: "seriesMaps.graph.table.title",
+                          defaultValue: "The series’ most-cited documents"),
+            columns: columns,
+            rowCells: cells)
+    }
+}
