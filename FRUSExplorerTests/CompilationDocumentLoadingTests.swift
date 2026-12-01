@@ -67,6 +67,10 @@ import SQLite3
 ///          held for a different reason; and one comment still named a pin with a capital L
 ///   1.4 — FRUSCoreKit, part 1: text only. `VolumeStructure.swift` moved to `FRUSCoreKit/Browser/`
 ///          and lost four lines, so the vacuous-scan measurement is cited at line 196
+///   1.5 — CI fix, 2026-12-01: `loadingIsObservableWhileTheLoadRuns` reads the state from a task
+///          queued on the main actor behind the load's first job. It used to poll `Task.yield()`,
+///          and each poll came back to the main actor through the cooperative pool. With the pool
+///          busy, the load's return could arrive first, and C failed so once (push run 46575339956)
 @Suite("Compilation document loading — per-section state and the render rule")
 @MainActor
 struct CompilationDocumentLoadingTests {
@@ -333,25 +337,35 @@ struct CompilationDocumentLoadingTests {
         // would be satisfied from the wrong side. `loadDocuments` holds the ONLY write of
         // `.loading` in the tree, so this is the test that says the state is real.
         //
-        // The observation is deterministic rather than timed: `documents(forVolume:)` is a method
-        // on a different actor, so the load always suspends at that hop with `.loading` already
-        // written, and this task's continuation is enqueued behind the write.
-        let task = Task { await vm.loadDocuments(for: fixture.subchapter, volumeId: Self.volumeId) }
-        var sawLoading = false
-        var terminatedFirst = false
-        for _ in 0..<200 {
-            await Task.yield()
-            if case .loading = vm.documentLoadState(forKey: key) { sawLoading = true; break }
-            if vm.documentLoadState(forKey: key).isLoaded { terminatedFirst = true; break }
+        // The observation is ordered, not timed. Both tasks below are explicitly `@MainActor`, so
+        // they start on the main actor in the order they are created (SE-0431). The reader
+        // therefore runs right after the load's first job, which writes `.loading` and then
+        // suspends at the hop to the pipeline's actor: `documents(forVolume:)` is a method on that
+        // actor. The load's return to the main actor can be queued only once that job has ended,
+        // so it comes behind the reader.
+        //
+        // Until 2026-12-01 this polled `await Task.yield()` up to 200 times, which is not ordered.
+        // `yield()` is a plain `nonisolated` function, so each poll left the main actor for the
+        // cooperative pool and came back through a new enqueue, and the load's return comes back
+        // through that pool too. With the pool busy, the return could reach the main actor first
+        // and the poll read `.loaded`. C failed that way once in 33 runs (push run 46575339956, at
+        // `6cfcdb58`). In a model of this load, with the pool held busy, the poll read `.loaded`
+        // first in 188 of 500 tries, and a read made this way saw `.loading` in all 500.
+        let load = Task { @MainActor in
+            await vm.loadDocuments(for: fixture.subchapter, volumeId: Self.volumeId)
         }
-        await task.value
+        let reader = Task { @MainActor () -> (sawLoading: Bool, state: String) in
+            let state = vm.documentLoadState(forKey: key)
+            if case .loading = state { return (true, "\(state)") }
+            return (false, "\(state)")
+        }
+        let inFlight = await reader.value
+        await load.value
 
-        let observed = terminatedFirst
-            ? "The load reached `.loaded` without ever passing through it"
-            : "The state never left `.notStarted`"
-        #expect(sawLoading, """
-            A load in flight must be observable as `.loading`. \(observed) — so nothing in the \
-            app produces `.loading`, and the rule's sweep is pinning a dead value.
+        #expect(inFlight.sawLoading, """
+            A load in flight must be observable as `.loading`. Between the load's first job and \
+            its return the state was `\(inFlight.state)`, so the app never holds `.loading` while \
+            a load runs, and the rule's sweep is pinning a dead value.
             """)
         #expect(vm.documentLoadState(forKey: key).isLoaded, "and it still finishes")
     }
