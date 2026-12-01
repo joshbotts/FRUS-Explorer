@@ -1937,7 +1937,7 @@ Experimental. This is an AI model’s reading of the language, not an editorial 
 <!-- END SOURCE: semanticAnalytics.about.experimental -->
 
 #### Layout caveat, under the map
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 1856–1860 | key: semanticMap.caveat.map | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 1928–1932 | key: semanticMap.caveat.map | shared: iOS+macOS (single edit point) -->
 
 Layout preserves local similarity; distances between far regions are not meaningful.
 
@@ -1950,7 +1950,7 @@ Layout preserves local similarity; distances between far regions are not meaning
 #### What a region is
 <!-- New in build 42. The second sentence is load-bearing: the names are the most distinctive words in a SAMPLE (c-TF-IDF over up to 300 documents), not subject headings, and a reader who takes them for topic labels over-reads every region. -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2435–2436 | key: semanticMap.region.whatItIs | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2523–2524 | key: semanticMap.region.whatItIs | shared: iOS+macOS (single edit point) -->
 
 A region is a group the corpus fell into on its own — documents whose meaning an AI model detected to be alike, found by mathematical clustering rather than chosen by a human editor. Its name reflects the most distinctive words in a sample of those documents. It is NOT a subject heading, so read it as a hint at what the group is about rather than a claim about every document in it.
 
@@ -1959,14 +1959,14 @@ A region is a group the corpus fell into on its own — documents whose meaning 
 #### Save the region as a working corpus
 <!-- New in build 42. The lasso could carry a set off the map and a region could not. -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2466–2467 | key: semanticMap.region.save | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2554–2555 | key: semanticMap.region.save | shared: iOS+macOS (single edit point) -->
 
 Save as Working Corpus
 
 <!-- END SOURCE: semanticMap.region.save -->
 
 #### Confirmation after saving
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2459–2460 | key: semanticMap.region.saved %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2547–2548 | key: semanticMap.region.saved %@ | shared: iOS+macOS (single edit point) -->
 
 Saved as “%@”. Find it under Working Corpora, where it can scope a search.
 
@@ -1979,14 +1979,14 @@ Saved as “%@”. Find it under Working Corpora, where it can scope a search.
 #### What a slice adds, on the selection card
 <!-- New in build 42, and the complement of §13.2. The last sentence is the one that keeps it honest: ANY two differing volumes produce a spread, so a tidy picture is not evidence. Removing it would leave the text selling the feature. -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2686–2687 | key: semanticMap.axis.whatItAdds | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2774–2775 | key: semanticMap.axis.whatItAdds | shared: iOS+macOS (single edit point) -->
 
 On the map no direction has a meaning. A slice gives one that does: left to right becomes how far each document “leans” between two volumes you pick, with time running up the side. Any two volumes should produce a spread, so read it as a contrast you are interested in investigating — not one the corpus found.
 
 <!-- END SOURCE: semanticMap.axis.whatItAdds -->
 
 #### After one pole is set
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2349–2350 | key: semanticMap.axis.needsSecondPole.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2437–2438 | key: semanticMap.axis.needsSecondPole.v2 | shared: iOS+macOS (single edit point) -->
 
 Select a document in a different volume and choose “…to here”. The map will then display every document in the series by where it falls between your chosen documents’ enclosing volumes.
 
@@ -2052,7 +2052,7 @@ Show where this document sits on the semantic map, among the documents whose lan
 <!-- END SOURCE: researchRail.tile.semanticMap.help -->
 
 #### Nearest-documents heading
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2552–2553 | key: semanticMap.nearest.header | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2640–2641 | key: semanticMap.nearest.header | shared: iOS+macOS (single edit point) -->
 
 Nearest in language
 
@@ -2061,7 +2061,7 @@ Nearest in language
 #### What the nearest list is drawn from
 <!-- The map draws all 553 volumes; this list can only score documents whose vectors are on the device. Saying so is not optional — without it the ten rows read as the ten nearest in the corpus. -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2576–2577 | key: semanticMap.nearest.fence | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2664–2665 | key: semanticMap.nearest.fence | shared: iOS+macOS (single edit point) -->
 
 Drawn only from volumes downloaded on this device — the map shows the whole series, so there may be nearer documents it cannot score yet.
 
@@ -2070,14 +2070,14 @@ Drawn only from volumes downloaded on this device — the map shows the whole se
 #### When the anchor's own volume is absent
 <!-- The anchor's own vectors ARE the query, so this is a harder limit than the one above: no vectors for this volume means no comparison at all. -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2587–2588 | key: semanticMap.nearest.needsVolume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2675–2676 | key: semanticMap.nearest.needsVolume | shared: iOS+macOS (single edit point) -->
 
 Finding nearest documents needs this volume on the device. Download it to compare this document with others.
 
 <!-- END SOURCE: semanticMap.nearest.needsVolume -->
 
 #### A document with no place on the map
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2200–2201 | key: semanticMap.reveal.notOnMap | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2288–2289 | key: semanticMap.reveal.notOnMap | shared: iOS+macOS (single edit point) -->
 
 This document has no place on the map
 
@@ -2086,7 +2086,7 @@ This document has no place on the map
 #### …and why
 <!-- About 2,356 display rows — chapter openers, front matter, appendix structure — were never embedded. Ordinary, not a fault, and the wording carries that. -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2204–2205 | key: semanticMap.reveal.notOnMap.detail %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 2292–2293 | key: semanticMap.reveal.notOnMap.detail %@ | shared: iOS+macOS (single edit point) -->
 
 Chapter openers, front matter and appendix material were not included when the map was built, so %@ has no point to show. The rest of the series is here.
 
@@ -2248,7 +2248,7 @@ Each frame lights every mapped document in the volumes published so far — whol
 #### The slice figure's caveat
 <!-- Placeholder note: `%1$@` and `%2$@` are the slice's two pole labels. Keep them, positional
      numbers included. The capitalized SLICE is deliberate emphasis in a plain-text stamp. -->
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3294–3295 | key: semanticMap.export.caveat.slice %@ %@ -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | lines: 3401–3402 | key: semanticMap.export.caveat.slice %@ %@ -->
 
 This figure shows a SLICE (%1$@ → %2$@), not a map: the horizontal axis is the slice projection and the vertical axis is time. The map’s region labels are omitted because a slice offers a totally different illustration of the series’s semantic space.
 
@@ -2327,7 +2327,7 @@ My Semantic Match Feedback verdicts from FRUS Explorer \(version) are attached.
 #### The menu beside Administration
 *The owner's name (decision 354). Its lists are titled by the four kinds' names, below.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 3753–3753 | key: semanticMap.scope.research | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 3862–3862 | key: semanticMap.scope.research | shared: iOS+macOS (single edit point) -->
 
 Your Research
 
@@ -2393,7 +2393,7 @@ Untitled
 <!-- END SOURCE: semanticMap.scope.set.searchedNone/.searched/.keptFirst -->
 
 #### While a search runs
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.readerSetCaption | lines: 3079–3080 | key: semanticMap.scope.set.searching | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.readerSetCaption | lines: 3167–3168 | key: semanticMap.scope.set.searching | shared: iOS+macOS (single edit point) -->
 
 Running the saved search…
 
@@ -2447,35 +2447,35 @@ Running the saved search…
 **Choosing the view.** *On an iPad and the Mac only; an iPhone's window shows the map alone (decision 368).*
 
 #### Choosing the view: the picker's name, which VoiceOver reads
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.toolbar | lines: 1374–1374 | key: seriesMaps.kind.picker | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.toolbar | lines: 1441–1441 | key: seriesMaps.kind.picker | shared: iOS+macOS (single edit point) -->
 
 Show
 
 <!-- END SOURCE: seriesMaps.kind.picker -->
 
 #### Choosing the view: the map
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.Kind.title | lines: 60–60 | key: seriesMaps.kind.map | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.Kind.title | lines: 66–66 | key: seriesMaps.kind.map | shared: iOS+macOS (single edit point) -->
 
 Map
 
 <!-- END SOURCE: seriesMaps.kind.map -->
 
 #### Choosing the view: the chronology
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.Kind.title | lines: 62–62 | key: seriesMaps.kind.chronology | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.Kind.title | lines: 68–68 | key: seriesMaps.kind.chronology | shared: iOS+macOS (single edit point) -->
 
 Chronology
 
 <!-- END SOURCE: seriesMaps.kind.chronology -->
 
 #### Choosing the view: the graph
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.Kind.title | lines: 64–64 | key: seriesMaps.kind.crossReferences | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.Kind.title | lines: 70–70 | key: seriesMaps.kind.crossReferences | shared: iOS+macOS (single edit point) -->
 
 Cross-References
 
 <!-- END SOURCE: seriesMaps.kind.crossReferences -->
 
 #### While the series maps load, or when they cannot: loading
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.describe(_:) | lines: 352–352 | key: seriesMaps.pending | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.describe(_:) | lines: 436–436 | key: seriesMaps.pending | shared: iOS+macOS (single edit point) -->
 
 Loading the series maps…
 
@@ -2489,21 +2489,21 @@ Series maps unavailable
 <!-- END SOURCE: seriesMaps.unavailable -->
 
 #### While the series maps load, or when they cannot: a build without the files
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.describe(_:) | lines: 354–355 | key: seriesMaps.noArtifact | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.describe(_:) | lines: 438–439 | key: seriesMaps.noArtifact | shared: iOS+macOS (single edit point) -->
 
 This build does not carry the series maps.
 
 <!-- END SOURCE: seriesMaps.noArtifact -->
 
 #### While the series maps load, or when they cannot: files made for another map
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.describe(_:) | lines: 357–358 | key: seriesMaps.mismatch | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.describe(_:) | lines: 441–442 | key: seriesMaps.mismatch | shared: iOS+macOS (single edit point) -->
 
 The series maps were made for another semantic map, so they are not being drawn.
 
 <!-- END SOURCE: seriesMaps.mismatch -->
 
 #### While the series maps load, or when they cannot: files that cannot be read
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.describe(_:) | lines: 360–361 | key: seriesMaps.malformed | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.describe(_:) | lines: 444–445 | key: seriesMaps.malformed | shared: iOS+macOS (single edit point) -->
 
 The series maps could not be read.
 
@@ -2593,21 +2593,21 @@ Not drawn: %@.
 **The graph's key, labels and line.** *A label names a document as the map's selection card does, by its volume's title and its id (decision 370).*
 
 #### The graph's key, labels and line: the key: a footnote's line
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesGraphView.swift | SeriesGraphKey.body | lines: 188–188 | key: seriesMaps.graph.key.footnote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesGraphView.swift | SeriesGraphKey.body | lines: 206–206 | key: seriesMaps.graph.key.footnote | shared: iOS+macOS (single edit point) -->
 
 In a footnote
 
 <!-- END SOURCE: seriesMaps.graph.key.footnote -->
 
 #### The graph's key, labels and line: the key: a line of an editorial note or the text
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesGraphView.swift | SeriesGraphKey.body | lines: 192–193 | key: seriesMaps.graph.key.text | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesGraphView.swift | SeriesGraphKey.body | lines: 210–211 | key: seriesMaps.graph.key.text | shared: iOS+macOS (single edit point) -->
 
 In an editorial note or other text
 
 <!-- END SOURCE: seriesMaps.graph.key.text -->
 
 #### The graph's key, labels and line: under a label
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesGraphView.swift | SeriesGraphLabels.named(model:volumeTitle:) | lines: 296–297 | key: seriesMaps.graph.citedBy %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesGraphView.swift | SeriesGraphLabels.named(model:volumeTitle:) | lines: 314–315 | key: seriesMaps.graph.citedBy %@ | shared: iOS+macOS (single edit point) -->
 
 Cited by %@
 
@@ -2964,7 +2964,7 @@ Not on this device
 **The map's card.** *A document's region is a cluster on Browse's Semantic Clusters axis, which lists its documents; a document between regions has none.*
 
 #### The map's card: the door to the document's cluster in Browse
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.selectionCard | lines: 2655–2656 | key: semanticMap.selection.showInBrowse | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.selectionCard | lines: 2743–2744 | key: semanticMap.selection.showInBrowse | shared: iOS+macOS (single edit point) -->
 
 Show Cluster in Browse
 
@@ -3245,21 +3245,21 @@ Left to right is how far each document leans from %1$@ toward %2$@. The reading 
 <!-- END SOURCE: semanticMap.caveat.slice.position.nobits.v2 %@ %@ -->
 
 #### No nearest documents yet. The vectors for this volume may…
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.nearestSection | lines: 2585–2586 | key: semanticMap.nearest.none -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.nearestSection | lines: 2673–2674 | key: semanticMap.nearest.none -->
 
 No nearest documents yet. The vectors for this volume may still be downloading — try again in a moment.
 
 <!-- END SOURCE: semanticMap.nearest.none -->
 
 #### Everything you enclosed is outside the current scope. Widen…
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.lassoCard | lines: 2873–2877 | key: semanticMap.lasso.emptyInScope.detail -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.lassoCard | lines: 2961–2965 | key: semanticMap.lasso.emptyInScope.detail -->
 
 Everything you enclosed is outside the current scope. Widen the scope, or draw around the coloured documents.
 
 <!-- END SOURCE: semanticMap.lasso.emptyInScope.detail -->
 
 #### Semantic map: %1$lld regions covering %2$lld documents.…
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.accessibilitySummary | lines: 3459–3460 | key: semanticMap.a11y.summary %lld %lld %lld -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.accessibilitySummary | lines: 3566–3567 | key: semanticMap.a11y.summary %lld %lld %lld -->
 
 Semantic map: %1$lld regions covering %2$lld documents. %3$lld more sit between regions and are not listed. Position shows similarity, not time — distances between far-apart regions are not meaningful.
 
