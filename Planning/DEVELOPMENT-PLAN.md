@@ -6864,6 +6864,8 @@ The CI fix session, on the orchestrator's seventh case: push run 46575339956 at 
 - This entry and L77's Merged line were written after the landing run. No unit test reads the session log. One reads the plan of record (`planOfRecordMatchesTheVisualMarketingPlan`, for its status line and its `§7 struck:` line), and the Merged line touches neither.
 - `Scripts/check_repo_hygiene.py`: all 6 checks passed.
 
+**#2124's merge** (written by L78, at its head): merged as #2124, `b2cf3f82`, a squash onto `3eecce7f` (L77, #2123) at 07:24:35 UTC on 2026-12-01, from its head `4261e433`, whose tree, `eb608146`, it keeps; auto-merge was off, and it closed no issue.
+
 ## Session 2026-11-30 — L78, a volume's Editors’ Annotations, Tags and Top subjects fold, and start folded, so its page in Browse opens on the volume's contents (#2121)
 
 Row L78 of the plan of record from 2026-11-25 (Wave 8, decision 351), started by the orchestrator on the evening of 2026-11-30 beside L77, from `v2` at `9e31afc7`, and built through the night under L77's critical flag and its landing. The owner's own issue: in Browse a volume's annotations, tags and top subjects stood open above its contents, so a reader scrolled before reaching the volume's own parts.
@@ -6897,7 +6899,8 @@ Row L78 of the plan of record from 2026-11-25 (Wave 8, decision 351), started by
 - `VolumeSectionFoldVoiceOverTests` alone on each: VoiceOver said *Editors’ Annotations , 13 layers Collapsed Button Heading*, and so for Tags and Top subjects.
 - The Mac check copy's build at `9a27d171`, the known residues alone.
 - `Scripts/check_repo_hygiene.py`, 6 of 6.
-- **Owed:** the Mac's column walked in the check copy set up for it (`~/Library/Caches/FRUS-Explorer/l78/mac`), since the screen was locked from about 04:38 UTC. The full unit target and the `FRUSExplorerMac` build are the landing set's.
+- **The landing set** on `aa82e057`, `v2` at L77's merge and the CI fix's head taken in, its second run (the first failed `SubjectFacetScopeTests`' caption window, which a comment's length had pushed the Mac caption past): the unit target, 8,956 tests in 1,127 suites, 8,938 passed, 17 skipped and the one expected failure, none failed; the `FRUSExplorerMac` build; hygiene six of six.
+- **Owed:** the Mac's column walked in the check copy set up for it (`~/Library/Caches/FRUS-Explorer/l78/mac`), since the screen was locked from about 04:38 UTC.
 
 **Records.**
 - The plan's decisions 363 to 366, and §4's L78 bullet, with the walk owed.
