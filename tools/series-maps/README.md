@@ -51,7 +51,7 @@ writes, after the images, what the app needs, in the semantic map's row order (t
 
 | file | what | bytes at corpus `216cdb76` |
 |---|---|---|
-| `dates.i32` | each row's first and last day, as days since 1970-01-01 on the proleptic Gregorian calendar, `-2**31` for none | 2,516,928 |
+| `dates.i32` | each row's first and last day, the earlier first, as days since 1970-01-01 on the proleptic Gregorian calendar, `-2**31` for none | 2,516,928 |
 | `links.u32` | each link as its citing row, its cited row and its kind (0 a footnote, 1 an editorial note or the text) | 1,760,388 |
 | `positions.f64` | each row's place in the cross-reference image's layout, in its pixels | 5,033,856 |
 | `series-data.json` | the counts and the files' SHA-256, written last, so a run cut short leaves none | |
@@ -105,6 +105,13 @@ a `REVIEW:` line for each thing to read (they are also in `figures.json`'s `warn
   it must still carry. The run refuses when a named document is gone or its heading changed. A
   document cited more than the least of them and not named is reported.
 
+**A document dated backwards is reported too.** #1326's rule takes each end of a range from its
+own `<date>`, so a start moved to the editors' day can pass an end left on the attribute's −05:00
+day. The run counts such a range as its two days in order, a span, as the app's other counts of
+range-dated documents take it, and prints a `REVIEW:` line; the app's own index keeps the range as
+it is. At corpus `216cdb76` there is one: `frus1981-88v13` d322, dated 1982-06-04 to 1982-06-03
+(found by `SeriesMapsGenerator`'s refusal on the first run for the app, #2119).
+
 ## How it agrees with the app
 
 `maps_corpus.py` ports the app's rules rather than inventing its own:
@@ -116,7 +123,7 @@ a `REVIEW:` line for each thing to read (they are also in `figures.json`'s `warn
 
 At corpus `216cdb76` the port reproduces the app's own counts exactly. It finds 314,616 documents
 and 2,714,106 references, 181,907 of them inside documents. Of those, 77,898 cite a document and
-69,261 stay in their volume. Two departures:
+69,261 stay in their volume. Three departures:
 
 - **A page of the same volume** cites the document that begins on it, else the first printed on
   it (#1503). The app's tie-break by what the footnote names (#1509) is not ported, so a page that
@@ -124,6 +131,8 @@ and 2,714,106 references, 181,907 of them inside documents. Of those, 77,898 cit
   55,000 such references. This run resolved 54,870 and left 179.
 - **A page of another volume** is not resolved here. Those pairs come from
   `resolved-edge-index.json`, which the app resolved itself.
+- **A range that ends before it starts** is put in order (above). The app's index keeps the one
+  at `216cdb76` as it is, and counts it as range-dated, as this run does.
 
 A link is one source and one target, however often the source cites it, and a self-citation (a
 reference to a footnote in the same document) is no link.

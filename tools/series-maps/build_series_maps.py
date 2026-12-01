@@ -108,7 +108,11 @@ def main():
                                     regions=series["mapClusters"]),
                    resolvedEdgeIndexGenerated=series["bundledEdgeIndexGenerated"], funnel=funnel,
                    python=platform.python_version(), font=str(maps_style.font_file("Regular").name))
-    warnings, written = [], []
+    # A range the app's rule leaves ending before it starts is counted as its two days in order (maps_data).
+    warnings = [f"{vol} {did} is dated {mn} to {mx} by the app's rule, whose #1326 step took each end "
+                f"from a different <date>. Its two days are counted in order, a span; the app's index "
+                "stores the range as it is." for vol, did, mn, mx in series["reversedRanges"]]
+    written = []
     full_positions = None
     for kind in only:
         print(f"drawing the {kind} map", flush=True)

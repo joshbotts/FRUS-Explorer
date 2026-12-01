@@ -31,8 +31,17 @@ def join(results, resources):
     """The documents (with region slots) and the deduplicated links, plus what the join measured."""
     key_index = {}
     docs = []
+    reversed_ranges = []
     for r in results:
         for did, n, subtype, mn, mx, head in r["docs"]:
+            if mn is not None and mx is not None and mx < mn:
+                # The reader dates as IndexingPipeline does, and #1326's rule takes each end from its
+                # own <date>: a start moved to the editors' day can pass an end left on the
+                # attribute's -05:00 day. The app's index keeps such a range as it is (one at corpus
+                # 216cdb76, frus1981-88v13 d322); here its two days are put in order, a span, as the
+                # app's other counts of range-dated documents take it (#2119).
+                reversed_ranges.append((r["vol"], did, mn, mx))
+                mn, mx = mx, mn
             key_index[(r["vol"], did)] = len(docs)
             docs.append(dict(vol=r["vol"], id=did, n=n, editorial=subtype == "editorial-note",
                              min=mn, max=mx, head=head))
@@ -116,4 +125,5 @@ def join(results, resources):
         mapGenerated=mindex.get("generated"), mapProvenanceDigest=mindex.get("provenanceDigest"),
         mapIndexDocumentCount=mindex.get("documentCount"),
         mapClusters=len(mindex.get("clusters", [])),
+        reversedRanges=reversed_ranges,
     )

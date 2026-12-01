@@ -14,7 +14,8 @@ packs the map from `build_layout.py`'s layout. This writes its input, into `WORK
 
   series-data.json  the run: its stamp and corpus, the map it read, the rows' keys digest, the
                     image's geometry, each file's length and SHA-256, and the counts it measured
-  dates.i32         per row, two little-endian int32: the first and last day, days since
+  dates.i32         per row, two little-endian int32: the first and last day, the earlier first
+                    (a range the app's rule leaves backwards is put in order), days since
                     1970-01-01 (proleptic Gregorian, as `date.toordinal()` counts); an undated row
                     holds -2**31 in both
   links.u32         per link, three little-endian uint32: the citing row, the cited row, and 0 for
@@ -37,7 +38,8 @@ SCHEMA = 1
 EPOCH = date(1970, 1, 1).toordinal()
 UNDATED = -2 ** 31
 DATES_RULE = ("IndexingPipeline.extractDateRange over frus:doc-dateTime-min and -max, with #1326's "
-              "same-instant rule: the editors' own <date> day where it names the same instant")
+              "same-instant rule: the editors' own <date> day where it names the same instant; a range "
+              "that rule leaves ending before it starts is put in order")
 LINKS_RULE = ("A link is one printed document citing another, once however often: every <ref target> "
               "inside a document (RefHarvester), resolved by CrossRefGrammar; a page of the same volume "
               "to the document that begins on it, else the first printed on it (#1503); a page of "
