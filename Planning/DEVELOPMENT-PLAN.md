@@ -6751,3 +6751,46 @@ On the owner's word ("This orchestration session worked well. Can you generalize
 - `gh-watch.sh` was run once against this repository to its first snapshot.
 - `Scripts/check_repo_hygiene.py`: six checks passed.
 - No app, kit or test file changed, so no `swift test`, unit target or Mac build is owed.
+
+## Session 2026-11-30 — Wave 8 added to the plan of record: the semantic map scoped to the reader's own sets (L77, #2120), the series' chronology and cross-reference graph drawn in the app (L76, #2119), and a volume's Editors’ Annotations, Tags and Top subjects folded in Browse (L78, #2121), after R9b; and a third early build, 1.1 (1864), with its device pass (R8c and R9c), before the Office's release
+
+**What was asked.** The owner's words, typed in a cloud session at 02:56 UTC on 2026-12-01, the evening of 2026-11-30 where the owner is: "Add rows in the Plan of Record to implement 2119, 2120, and 2121 after R9b. Also add another TestFlight build (1864) following those rows and before the office of the historian release." They are the plan's decisions 351 and 352. A cloud session, on `claude/plan-of-record-wave-8`; documents only. The branch is one commit on `v2` at `9e31afc7` (#2117's merge, the newest pull request among the repository's refs).
+
+**What changed** (documents only; no source, test, resource or manual):
+- **`Planning/Plan-Of-Record-2026-11-25.md`, the live plan.**
+  - Decisions 351 and 352: the request, and how each part of it was read.
+  - Three rows, L76 to L78, as a wave of their own, Wave 8, after R9b: in the rows' table, in what each row touches, in where two rows meet, in the calendar, in §1a's table of issues, and a brief for each. The plan has fifty-two rows in eight waves, where it had forty-nine in seven.
+  - R8c, the third early build, 1.1 (1864), and R9c, its device pass, after the wave and before R10: in the rows' table and the calendar, and a brief for each.
+  - The freeze and R11 wait for Wave 8 and R8c as well as for what they waited for. R11's notes and sitting and R12's pass name what the wave adds. §2 has the builds, the passes and the words that are the owner's; §3 has what the wave offers and does not take, and says that L77 takes the map's half of what Wave 7 left; §4 has what waits on the owner.
+- **This log:** this entry.
+
+**How it was read.**
+- **The issues.** #2121 whole on GitHub. #2119 and #2120 in the words their session filed on 2026-11-30, from that session's record, and on GitHub for their state, their headings and their comments. All three were open, and none had a comment. GitHub's pages refused this session's first reads and answered later, one page at a time.
+- **The code,** at `v2` `9e31afc7`, the commit the two proposals cite their lines at. Each line the briefs cite was read back there for the words it is cited for:
+  - the volume's page on iPhone and iPad, its three sections and its note on what an iPhone shows above the fold; the Editors’ Annotations section in its two hosts; and the Mac's volume column, with the block that bounds Top subjects;
+  - the semantic map's scope in its model, its controls and its caption; the kit's mask and summary; the map's request, with where the map's window and Handoff read it; and the word cloud's resolver, for a collection, a tag, a saved search and a working corpus;
+  - the series maps tool and its README; the map's packer; the bundled edge index's own account of what it holds; the table of bundled files' provenance and its test; the release runbook's steps 11 and 12a and its count of bundled data; and the generators' rules.
+- **The precedents:** how Wave 7 was added on 2026-11-28 (decisions 263 to 266) and R8b with R9b (348 to 350), for where a wave and a build are written into the plan.
+- **Nothing was built or run.** The session's container has no Xcode and no Swift toolchain.
+
+**What the reading found that was not asked.**
+- **The bundled edge index holds the citations that cross volumes, by a document's id and by page, and leaves out those inside a volume.** #2119 has it listing the cross-volume page links alone, and calls its 69,261 "same-volume page links". By the index's own note they are the 69,261 of the 77,898 citations by id whose ends share a volume, left out because a device that has the volume holds them (`FRUSCoreKit/CrossReference/ResolvedEdgeIndex.swift:111-112`). The proposal stands either way: no bundled file lists the links inside a volume. L76's brief has it as the code reads.
+- **The word cloud's resolver hands on every key of a collection, and only the indexed keys of a working corpus** (`WordCloudScopeResolver.swift:101-112`, `:171-173`). #2120 says the cloud keeps only indexed documents for both. A reader sees no difference, since the count reads the index; L77's brief says which the resolver does.
+- **The Mac's volume column has no *Tags* block** (`App/MacCorpusBrowserWindow.swift:1247-1272`), and its *Editors’ Annotations* folds already. So of #2121's three sections the Mac's column has one left to fold, *Top subjects*. L78's brief offers a *Tags* block there and does not take it.
+- **A field of `SyncedPreferences` is a CloudKit identifier** (`Models/SyncedPreferences.swift:36`). So what L78 remembers of a folded section stays on the device, as the Mac's block already keeps its own (`Browser/VolumeAnnotationsSection.swift:231`), and Wave 8 adds nothing to the promotion.
+
+**The readings that are the plan's, and the owner's to change.**
+- **The rows' numbers** follow the order the owner named the issues. They land in another order: L77, then L76 on its merge, with L78 beside them.
+- **R9c.** The owner asked for the build and named no device pass. The plan gives R8c one, as R8 and R8b each have one.
+- **The freeze waits for Wave 8 and R8c,** as it waited for Wave 7. If E comes before L76 has merged, the new volume waits for it too, unless the owner starts the freeze sooner. L76 is as large as any row of the plan.
+- **R8c's notes** keep decision 350's baseline, 1.0 (1861).
+- **Where L76's views live:** the brief proposes beside the semantic map, where the issue lists three places and prefers none.
+
+**What is still the owner's** (the plan's §4): for L77, which sets the map offers, where their control sits and what it is called, and where a tag's and a collection's documents are read from; for L76, where the views live, whether the iPhone has them, the bundle's added size, and how the most-cited documents are named; for L78, whether an opened section stays open, and what a folded header says; and for the wave and its build, the order, whether 1.1 waits for L76, R8c's notes' baseline, and R9c. None was asked in this session.
+
+**The decisions' numbers** are taken from `v2` as it stood, where R8b's 348 to 350 were the last. If another change lands first with numbers of its own, these are numbered again at the head, in the plan and in this entry.
+
+**Checked:**
+- `planOfRecordMatchesTheVisualMarketingPlan`'s two conditions, recomputed in Python over the new tree: one live plan of record, and its *§7 struck* line equal to the Visual Marketing Plan's strikes.
+- The plan against itself, by a script of the session's that is not committed: the decisions from 145 on, each once and in order; every table's column count; a row in the rows' table, a row in what each touches and a brief for each of L76 to L78, and a row and a brief for R8c and R9c, each after R9b's and before R10's; no place left where R11 or the freeze waits without Wave 8; every path the new texts name; and each line the new texts cite, read back in the tree for the words it is cited for.
+- `Scripts/check_repo_hygiene.py`: six checks passed.
