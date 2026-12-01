@@ -7018,3 +7018,29 @@ Row L80 of the plan of record from 2026-11-25 (Wave 8, before R8c), the owner's 
 - The plan: L80's row in the tables, its brief and record under Wave 8, decisions 376 to 382, the sixteen kept choices marked where they stand (354 to 357, 365 to 368, 370 and 372 to 375), §4's lists cleared and L80's added, §5's *Found by L77* (the small set taken, the lasso's finding added and left) and *Found by L80*, R8c's notes and R9c's pass naming the frame, the head's count of rows, and #2127's Merged line at the end of L79's record (records owed after 1863, item 11).
 - Both manuals' *Your Research* and *Export* bullets; the UI suite's runbook entry and rules row; the 29 EditableContent ranges re-pointed, with the Amendment Log's bullet.
 - The orchestrator's notes: the two measuring scripts and their output, the screenshots, and the pull request's draft.
+
+## Session 2026-12-01 — L81, a small scope's documents drawn as ringed markers on the semantic map and the series graph, and the graph line's verbs agreeing with its counts
+
+Row L81 of the plan of record from 2026-11-25 (Wave 8, before R8c), the owner's answer of 2026-12-01 after L80's measurement (decision 383; the orchestrator's answer 122): "Add L81 before 1864", over "Leave it in §5". Built by L80's session on `claude/l81-small-set-points`, from `v2` at `d2233b54` (#2128), the branch made at 19:33:01 UTC.
+
+**Shown first** (decision 183): L80's own measurement, in §5. Framed, L77's tag of three documents left 6 coloured pixels of the iPad's map area and 5 of the iPhone's, since every point is 2 drawable pixels at any zoom; and the graph's line under it read *1 link leave the scope and 1 enter it*.
+
+**What changed.**
+- **The kit** (`FRUSCoreKit/Semantic/SemanticMapMarkers.swift`, a new file, Foundation only): the rows a scope's markers stand on, all of a scope of a hundred documents on the map or fewer and none of a larger one; the marker's diameter, 12 points; a figure's sentence. And four sentences for the links crossing a scope, by their counts (`SeriesMapsExport.crossingFormat(leaving:entering:)`).
+- **The renderer:** a marker pass, drawn last by an indexed draw over the marked rows: a light ring, a gap and a core in the lens's colour at full opacity, the same size at any zoom and scaled in an export with the plate.
+- **The map and the graph** mark the same documents; a figure that draws markers says so; DEBUG readouts of each view's count.
+- **Tests:** the kit's suite and the crossing sentences; the marker read pixel by pixel offscreen; the model's markers through a slice and on the graph; the UI suite's counts.
+
+**The owner's answer** (decision 383) and **the row's own choices** (384 to 388): a marker larger and ringed both; a small scope as a hundred documents on the map or fewer, of any kind, all or none; the graph marking too; a figure saying so; four sentences for the crossing links. L76's and L79's other count sentences were read: two put a verb after a count, both of the whole series' 139,285 footnote links, which is never one.
+
+**What the runs taught.**
+- **The markers make each document visible.** On the same screenshots as L80's, the iPad's map area has 240 coloured pixels and 341 light ones (the rings) where it had 6 and none, and the iPhone's 416 and 750 where it had 5 and none.
+- **A regular expression that wants a field after `key:` skips a block that ends there**: a recount by key read 15 of the 19 blocks citing the map's view, where the re-point script, which splits on `" | "`, read all 19.
+
+**Checks** (each through `Scripts/heavy.sh`; the iPhone 17 under iOS 27.0, the iPad Pro 13-inch (M5) under 27.2):
+- **A development run** at `d2233b54` with the change in the tree: the kit's own build, no warning; its three suites, 28 tests passed; build-for-testing, the two known residues alone; nine suites on the iPhone, 140 tests passed; `SemanticMapReaderSetScopeTests` on the iPhone, 1 of 1 (170 s), and on the iPad alone on a fresh boot, 1 of 1 (223 s).
+
+**Records.**
+- The plan: L81's row in the tables, its brief and record under Wave 8, decisions 383 to 388, §4's line, §5's *Found by L80* taken, R8c's notes and R9c's pass naming the markers, the head's count of rows, and #2128's Merged line at the end of L80's record (records owed after 1863, item 12).
+- Both manuals' sub-bullet on the markers; EditableContent §13.11 of `05-Analytics.md`, 5 blocks, and 73 ranges re-pointed, with the Amendment Log's bullet; the UI suite's runbook entry and rules row.
+- The orchestrator's notes: the measuring script and the screenshots, and the pull request's draft.
