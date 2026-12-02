@@ -888,6 +888,81 @@ struct CollectionPartMarkTests {
     }
 }
 
+// MARK: - CollectionFrontMatterPartGapTests (L84)
+
+/// L84, shown first (decision 183): *Show Parts* marks each line of a document's plan and nothing of the collection's own
+/// (#2131, R9b's finding on an iPad): its title, subtitle, author line and note on the title page, and its introduction,
+/// which the assembly puts before every other item (`CollectionContentAssembly.introductionItems(_:)`). The page is drawn
+/// as the pointed preview draws it, the iPad's and the Mac's, its parts marked, over a collection that sets all five and
+/// holds one document after a note block of its author's.
+///
+/// Written against the code before L84 and run on it, where both tests fail at each of their marks: the page marks the
+/// document's lines and no line of the title page, and the introduction is a prose block like any other.
+///
+/// Version history:
+///   1.0 — L84: initial implementation
+@MainActor
+@Suite("L84, shown first: Show Parts marks the collection's own parts, on its title page and its introduction")
+struct CollectionFrontMatterPartGapTests {
+
+    /// A collection that sets every line of its title page.
+    static let metadata = CollectionExportMetadata(name: "R9b check", note: "Read beside the Long Telegram.",
+                                                   subtitle: "Kennan and the Soviet outlook", authorLine: "Jane Doe")
+
+    /// A paragraph of prose, as the host decodes it.
+    static func prose(_ text: String) -> [[ProseFormattedSpan]] {
+        [[ProseFormattedSpan(text: text, bold: false, italic: false, underline: false, colorHex: nil, linkURL: nil)]]
+    }
+
+    /// The collection's introduction.
+    static let introduction = prose("These telegrams set out the Soviet outlook in February 1946.")
+
+    /// The pointed preview's page: the introduction, a note block of the author's, then d475, its parts marked.
+    static func page() async throws -> String {
+        let doc = try await CollectionPartMarkTests.document(PlanFixtures.early, id: "d475",
+                                                             sourceNote: PlanFixtures.earlySource)
+        var renderer = CollectionItemHTMLRenderer()
+        renderer.showsSummaryPlaceholders = true
+        renderer.marksParts = true
+        let items = CollectionContentAssembly.introductionItems(introduction)
+            + [.prose(prose("A note block of the author's, between the introduction and the document.")), .document(doc)]
+        return renderer.pageHTML(metadata: metadata, items: items)
+    }
+
+    /// The opening tag that begins with `start`, the `occurrence`th on the page.
+    static func openingTag(_ start: String, occurrence: Int = 1, in html: String) throws -> String {
+        var found = try #require(html.range(of: start), "the page has no \(start)")
+        for _ in 1..<max(occurrence, 1) {
+            found = try #require(html.range(of: start, range: found.upperBound..<html.endIndex),
+                                 "the page has fewer than \(occurrence) of \(start)")
+        }
+        let end = try #require(html.range(of: ">", range: found.lowerBound..<html.endIndex))
+        return String(html[found.lowerBound..<end.upperBound])
+    }
+
+    @Test("Each line of the title page is marked as a part, with a name, on the title page")
+    func titlePageLines() async throws {
+        let html = try await Self.page()
+        let header = try #require(html.range(of: "</header>"), "the page has no title page")
+        let titlePage = String(html[..<header.lowerBound])
+        let starts = ["<h1", "<p class=\"collection-subtitle\"", "<p class=\"collection-author\"",
+                      "<p class=\"collection-note\""]
+        for start in starts {
+            let tag = try Self.openingTag(start, in: titlePage)
+            #expect(tag.contains(" data-part=\"") && tag.contains(" data-part-name=\""), "unmarked: \(tag)")
+        }
+    }
+
+    @Test("The introduction is marked as a part, and the author's note block after it is not")
+    func introduction() async throws {
+        let html = try await Self.page()
+        let first = try Self.openingTag("<div class=\"prose-block\"", in: html)
+        #expect(first.contains(" data-part=\"") && first.contains(" data-part-name=\""), "unmarked: \(first)")
+        let second = try Self.openingTag("<div class=\"prose-block\"", occurrence: 2, in: html)
+        #expect(second == "<div class=\"prose-block\">", "the note block is marked: \(second)")
+    }
+}
+
 // MARK: - CollectionTemplateStepRulesTests (L44)
 
 /// The two steps' rules over values (L44; the Collections design's §4.3): what step 1's row says of a collection's

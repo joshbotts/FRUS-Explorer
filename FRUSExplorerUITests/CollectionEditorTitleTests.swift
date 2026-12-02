@@ -1835,6 +1835,8 @@ final class CollectionInspectorOpenDocumentTests: XCTestCase {
 ///   With the parts hidden the same tap opens the link in Safari, which says the tap was a link's.
 /// - `testATapOnAPartOpensItsControlInTheSheetWhereTheColumnDoesNotFit`: in portrait the same tap on the text opens the
 ///   document's settings in the sheet, with *Body depth* in view.
+/// - `testATapOnTheCollectionsTitleOpensItsSettings` (L84): a tap on the collection's own title, on its title page, opens
+///   the collection's settings, the ⚙ sheet, with its name in view. Until L84 the tap opened nothing (#2131).
 /// - `testTheSettingsAreASheetWhereTheColumnDoesNotFit`: in portrait, too narrow for three columns, a sheet, as before.
 /// - `testTheSettingsAreASheetAtAX3` and `…AtAX5`: in landscape at an accessibility text size, a sheet, each measured as
 ///   it opens (its width, and how many of the settings' eight choices are in view), which is the row's showing of what a
@@ -1857,6 +1859,7 @@ final class CollectionInspectorOpenDocumentTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — L59: initial implementation
+///   1.1 — L84: `testATapOnTheCollectionsTitleOpensItsSettings`
 @MainActor
 final class CollectionSettingsColumnTests: XCTestCase {
 
@@ -1990,6 +1993,31 @@ final class CollectionSettingsColumnTests: XCTestCase {
             """)
         XCTAssertFalse(driver.element("collection.settingsColumn.done").exists, "The settings opened as a column in portrait")
         attachScreenshot("L59 pointing in portrait: the sheet, Body depth in view")
+    }
+
+    /// L84, shown first (decision 183; #2131, R9b's A4.10): with *Show Parts* on, a tap on the collection's own title in
+    /// the preview opens the collection's settings with its name in view. On the code before L84 the tap opened nothing:
+    /// the page marked no part of the collection's own, and its script acted only inside a document's section.
+    func testATapOnTheCollectionsTitleOpensItsSettings() throws {
+        try openSeededCollection(.landscapeLeft)
+        let showParts = driver.element("collection.preview.showParts")
+        XCTAssertTrue(showParts.waitForExistence(timeout: Self.patience), "The iPad's preview offers no Show Parts")
+        if (showParts.value as? String) != "1" { flip(showParts) }
+        XCTAssertTrue(driver.waitUntil { (showParts.value as? String) == "1" }, "Show Parts did not turn on")
+        XCTAssertTrue(previewText().waitForExistence(timeout: Self.patience), "The preview does not print the document's text")
+        // The title as the page prints it, inside the preview: the editor's bar carries the same words.
+        let preview = app.webViews.containing(NSPredicate(format: "label CONTAINS %@", Self.documentText)).firstMatch
+        let title = preview.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", Self.collectionName)).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: Self.patience), "The preview prints no title")
+        title.tap()
+        let name = driver.element("collection.editor.name.field")
+        XCTAssertTrue(driver.waitUntil { name.exists && name.isHittable }, """
+            A tap on the collection's title opened no settings with its name in view; a sheet's Done: \
+            \(app.navigationBars.buttons["Done"].exists)
+            """)
+        XCTAssertTrue(app.navigationBars[CollectionSettingsDriver.settingsTitle].exists,
+                      "The settings that opened are not the collection's")
+        attachScreenshot("L84 pointing: the collection's title, and its name in view")
     }
 
     func testTheSettingsAreASheetWhereTheColumnDoesNotFit() throws {

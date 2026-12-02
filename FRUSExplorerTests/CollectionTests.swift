@@ -16110,6 +16110,60 @@ struct CollectionPreviewPartsWebKitTests {
         #expect(abs(after - before) < 2, "the source note moved from \(before) to \(after) when the view narrowed")
     }
 }
+
+// MARK: - The collection's own parts, in WebKit (L84)
+
+/// L84, shown first (decision 183): with *Show Parts* on, a pointer's click on one of the collection's own parts, its
+/// title, subtitle, author line and note on the title page and its introduction, points at nothing (#2131, R9b's
+/// finding). The page marks none of them, and the parts script acts only inside a document's section
+/// (`section[id^="doc-"]`). The page is `CollectionFrontMatterPartGapTests`' (the kit's), loaded through the coordinator
+/// and the web view the preview builds, with the parts shown.
+///
+/// Written against the code before L84 and run on it, where every click is the page's: none is stopped, and the page
+/// reports none.
+///
+/// Version history:
+///   1.0 — L84: initial implementation
+@MainActor
+@Suite("L84, shown first: a pointer's click on the collection's own parts points at them, in WebKit", .serialized)
+struct CollectionFrontMatterPointingGapTests {
+
+    private typealias Place = CollectionPreviewPlaceWebKitTests
+    private typealias Parts = CollectionPreviewPartsWebKitTests
+
+    /// The title page's four lines and the introduction, the page's first prose block, by the selector that finds each.
+    static let selectors = ["header h1", "header .collection-subtitle", "header .collection-author",
+                            "header .collection-note", ".prose-block"]
+
+    /// Clicks the first element `selector` names, as the pointer does (`detail` 1), and answers whether the click was
+    /// stopped.
+    static func click(_ selector: String, in webView: WKWebView) async throws -> Bool {
+        try await Parts.bool("""
+        (function () {
+          var target = document.querySelector('\(selector)');
+          if (!target) { return null; }
+          var event = new MouseEvent('click', { bubbles: true, cancelable: true, view: window, detail: 1 });
+          target.dispatchEvent(event);
+          return event.defaultPrevented;
+        })()
+        """, in: webView)
+    }
+
+    @Test("With the parts shown, a pointer's click on each of the collection's own parts is stopped, and each is reported")
+    func eachClickPoints() async throws {
+        let (coordinator, webView) = Place.preview(CollectionPreviewPlace())
+        let reports = Parts.Reports()
+        coordinator.onPoint = { reports.points.append($0) }
+        coordinator.show(try await CollectionFrontMatterPartGapTests.page(), collectionId: UUID(), reveal: nil,
+                         parts: .init(shown: true), in: webView)
+        try await Place.landed(coordinator, 1)
+        for selector in Self.selectors {
+            #expect(try await Self.click(selector, in: webView), "a click on \(selector) was the page's")
+        }
+        await Parts.reported(reports, Self.selectors.count)
+        #expect(reports.points.count == Self.selectors.count, "the page reported \(reports.points.count) clicks")
+    }
+}
 #endif
 
 // MARK: - L50: the line of coverage in the app
