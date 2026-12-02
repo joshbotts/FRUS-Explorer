@@ -571,7 +571,7 @@ struct BackgroundTaskIndexWorkTests {
             try #require(WindowTargetingTests.balancedBlock(in: source, from: start.lowerBound),
                          "A task started through the count has no body")
         }
-        for call in ["await appState.indexAllVolumes(with: pipeline)",
+        for call in ["await appState.runLaunchReindex(with: pipeline)",
                      "try? await pipeline.rebuildSearchIndexFromCache()",
                      "await pipeline.runPostIndexPasses(overrides: overrides)",
                      "await pipeline.finishIndexing(of: waiting)"] {
@@ -617,14 +617,15 @@ struct BackgroundTaskIndexWorkTests {
         // Calls the count holds through their callers: the file, the call, how often, and why.
         let heldByCallers: [(file: String, call: String, count: Int, why: String)] = [
             ("App/AppState.swift", "try? await pipeline.indexAllVolumes()", 1,
-             "`indexAllVolumes(with:)`, called from the boot's counted re-index and from Rebuild Index, which counts itself"),
+             "`indexAllVolumes(with:)`, called through `runLaunchReindex(with:)` from the boot's counted re-index, and from Rebuild Index, which counts itself"),
             ("Browser/BrowserViewModel.swift", "try await pipeline.indexVolume(volume.volumeId)", 1,
              "`indexVolume(_:)`, which Index Now starts through the count"),
             ("App/FRUSExplorerApp.swift", "try? await pipeline.indexVolume(volumeId)", 2,
              "the run's own passes, which it awaits"),
         ]
+        // `.runLaunchReindex(` since L82: the launch's whole-library pass, through its own entry point.
         let passes = [".indexVolume(", ".indexAllVolumes(", ".rebuildSearchIndex(", ".finishIndexing(",
-                      ".rebuildSearchIndexFromCache("]
+                      ".rebuildSearchIndexFromCache(", ".runLaunchReindex("]
         let files = try #require(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil))
         var checked = 0
         var seenHeld: [String: Int] = [:]

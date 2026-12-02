@@ -2893,7 +2893,7 @@ struct FRUSExplorerApp: App {
                     #endif
                     // The pass, then a re-read of which volumes the index holds (#1526): the pass
                     // reports no volume as it finishes it, and ended by storing an empty id.
-                    await appState.indexAllVolumes(with: pipeline)
+                    await appState.runLaunchReindex(with: pipeline)
                     #if os(iOS)
                     appState.launchIndexPassDidEnd()
                     #endif

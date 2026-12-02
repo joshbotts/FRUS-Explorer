@@ -2675,6 +2675,14 @@ final class AppState {
         await reseedIndexedVolumeIds(pipeline: pipeline)
     }
 
+    /// The launch's whole-library re-index, the pass a new index version asks for at the first
+    /// launch after an update: ``indexAllVolumes(with:)``, which re-reads the set after it (#1526).
+    /// The boot's one whole-library call; Settings ▸ Rebuild Index calls ``indexAllVolumes(with:)``
+    /// itself.
+    func runLaunchReindex(with pipeline: IndexingPipeline) async {
+        await indexAllVolumes(with: pipeline)
+    }
+
     /// Settings ▸ Rebuild Index: wipes the search index, rebuilds it from every downloaded volume,
     /// and re-reads which volumes it now holds. Both hubs call this.
     ///

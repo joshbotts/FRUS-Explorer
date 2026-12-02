@@ -10,6 +10,7 @@ import Testing
 import Foundation
 import ActivityKit
 import os
+import UIKit
 @testable import FRUSExplorer
 
 // MARK: - IndexingSummaryCardTests
@@ -1078,7 +1079,7 @@ struct LiveActivityQueueTests {
     // MARK: A queue, through AppState's own progress path
 
     /// Writes a volume of `documentCount` small documents into `directory`.
-    private static func writeVolume(_ volumeId: String, in directory: URL, documentCount: Int = 3) throws {
+    fileprivate static func writeVolume(_ volumeId: String, in directory: URL, documentCount: Int = 3) throws {
         let documents = (1...documentCount).map {
             "<div type=\"document\" xml:id=\"d\($0)\"><head>Document \($0)</head><p>Body \($0).</p></div>"
         }.joined()
@@ -1340,6 +1341,64 @@ struct LiveActivityQueueTests {
             #expect(!host.shown.contains { $0.volumeTitle.isEmpty }, "an untitled state was shown")
             #expect(host.grantedIDs.count == 1 && host.ends.count == 1)
         }
+    }
+}
+
+// MARK: - LaunchReindexWakeTests
+
+/// The launch's whole-library re-index keeps the device awake while it runs (L82, #2118).
+///
+/// R9b's devices auto-locked during 1.1 (1863)'s first-launch re-index, and an app whose device has
+/// locked is suspended, so the pass stopped until the reader woke the device: 9 min 34 s of the
+/// iPhone's 29 minutes, and 8 min 23 s of the iPad's 36, read from their own logs. No build held
+/// Auto-Lock off while it re-indexed. These tests drive the launch's entry point,
+/// `AppState.runLaunchReindex(with:)`, which the boot calls, over a real pipeline indexing small
+/// volumes.
+///
+/// Version history:
+///   1.0 — L82 (#2118): initial implementation
+@Suite("The launch's whole-library re-index keeps the device awake while it runs (L82, #2118)")
+@MainActor
+struct LaunchReindexWakeTests {
+
+    /// `volumeIds` on disk, written as `LiveActivityQueueTests` writes them, with a pipeline over them
+    /// and an `AppState`.
+    private static func withLibrary(
+        _ volumeIds: [String],
+        _ body: (IndexingPipeline, AppState, URL) async throws -> Void
+    ) async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("frus-launch-reindex-wake-\(UUID().uuidString)")
+        let volumes = directory.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        for volumeId in volumeIds { try LiveActivityQueueTests.writeVolume(volumeId, in: volumes) }
+        let databaseURL = directory.appendingPathComponent("test.db")
+        let pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: databaseURL),
+                                            databaseURL: databaseURL, volumesDirectory: volumes)
+        try await body(pipeline, AppState(), volumes)
+    }
+
+    /// The gap, shown first (decision 183): on `v2` @ `911658f9` the launch's pass left the idle
+    /// timer alone, so this read `false` at both volumes. It drives the system's own idle timer, the
+    /// switch the app sets on a device, so it asks first that the test's host is in front, where the
+    /// timer is the app's.
+    @Test("Auto-Lock is held off while the launch's whole-library pass runs, and given back when it ends")
+    func theLaunchPassHoldsTheIdleTimer() async throws {
+        try #require(UIApplication.shared.applicationState != .background,
+                     "The test's host is in the background, where the idle timer is not the app's")
+        #expect(!UIApplication.shared.isIdleTimerDisabled, "Auto-Lock was held off before the pass began")
+        let seen = OSAllocatedUnfairLock<[Bool]>(initialState: [])
+        try await Self.withLibrary(["frus1969-76v01", "frus1969-76v02"]) { pipeline, appState, _ in
+            await pipeline.setVolumeStoredTestHook { _ in
+                let held = await MainActor.run { UIApplication.shared.isIdleTimerDisabled }
+                seen.withLock { $0.append(held) }
+            }
+            await appState.runLaunchReindex(with: pipeline)
+        }
+        #expect(seen.withLock { $0 } == [true, true],
+                "Auto-Lock was not held off as each volume was stored: \(seen.withLock { $0 })")
+        #expect(!UIApplication.shared.isIdleTimerDisabled, "The pass ended and left Auto-Lock held off")
     }
 }
 
