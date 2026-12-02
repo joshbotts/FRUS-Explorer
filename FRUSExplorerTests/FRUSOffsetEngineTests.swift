@@ -740,15 +740,24 @@ struct ListLabelSelectionTests {
         return (harness, buildFlatText(from: model))
     }
 
-    @Test("A selection starting on a footnote marker is still a footnote selection")
-    func aFootnoteMarkerStillMapsToNothing() async throws {
-        let (harness, _) = try await loadedScopeFixture()
+    /// #1371 kept a footnote marker outside every list part unmapped, so this selection, which ends
+    /// on the body paragraph's marker, was a footnote selection, and this test pinned that. #2132
+    /// found the cost: a reader who selects a sentence with its note's mark loses Highlight and
+    /// Excerpt. The marker is now a drawn part, and the end maps where it stands, after "Body text
+    /// with a note." (`FootnoteMarkSelectionTests` holds the rest). A popover and the Footnotes list
+    /// stay unmapped, below.
+    @Test("A selection ending on a footnote marker in the body ends where the marker stands (#2132)")
+    func aFootnoteMarkerInTheBodyEndsWhereItStands() async throws {
+        let (harness, flat) = try await loadedScopeFixture()
         let (report, payload) = try await drag(harness, selectScript(
             start: Self.bodyParagraph, startOffset: 5,
             end: "document.querySelector('.frus-document button.fn-marker')", endOffset: 0))
         #expect(report.error == nil, "\(report.error ?? "")")
         let selection = try #require(payload, "the selection bridge posted nothing")
-        #expect(!selection.hasOffsets, "a marker endpoint must stay unmapped: start \(selection.start), end \(selection.end)")
+        #expect(selection.hasOffsets, "a marker endpoint in the body must map: start \(selection.start), end \(selection.end)")
+        let base = try offset(of: "Body text with a note.", in: flat)
+        #expect(selection.start == base + 5)
+        #expect(selection.end == base + "Body text with a note.".utf16.count)
     }
 
     /// The body paragraph the next two tests start in: its first text node is mapped.
@@ -829,8 +838,10 @@ struct ListLabelSelectionTests {
 
     /// A footnote marker drawn inside a list part — a note in a label, as 87 labels in 51
     /// documents carry, or in a head — is part of that part, so an endpoint on it moves with the
-    /// part to the item's first letter rather than mapping to −1. (Only a marker outside every
-    /// list part stays unmapped: `aFootnoteMarkerStillMapsToNothing`.)
+    /// part to the item's first letter rather than mapping to −1. Since #2132 the marker is a drawn
+    /// part of its own, and the first mapped character after it is still the item's first letter,
+    /// since the rest of the label is skipped. (A marker outside every list part maps where it
+    /// stands: `aFootnoteMarkerInTheBodyEndsWhereItStands`.)
     @Test("A selection starting on a footnote marker inside a label moves to that label's item, highlightably")
     func aFootnoteMarkerInsideALabelMovesWithIt() async throws {
         let (harness, flat) = try await loadedEveryChild()
@@ -1843,6 +1854,346 @@ struct TextNodeEndSelectionTests {
         let selection = try #require(payload, "the selection bridge posted nothing")
         #expect(!selection.hasOffsets,
                 "a footnote endpoint must stay unmapped: start \(selection.start), end \(selection.end)")
+    }
+}
+
+// MARK: - FootnoteMarkSelectionTests (#2132)
+
+/// A selection that starts or ends on a footnote mark in the document's text keeps its offsets, and
+/// with them Highlight and Excerpt (#2132, row L85 of the plan of record from 2026-11-25).
+///
+/// A mark prints none of the flat text: it is drawn as `<button class="fn-marker" data-skip="1">`, so
+/// an endpoint inside it had no offset of its own, and `kSelectionJS` posted the selection as one
+/// inside a footnote. On the iPhone and the iPad the edit menu then kept Look Up in NARA and Note
+/// alone, and the Mac's selection bar dimmed the colours and Excerpt. R9b found it on an iPad in
+/// `frus1946v06` d470, selecting the second paragraph to its end with note 34's mark; the same
+/// selection stopped at "Jan 20),", before the mark, offered all seven verbs, by #1540's rule for an
+/// end at a text node's end (`TextNodeEndSelectionTests`).
+///
+/// An endpoint on a mark in the document's text maps to where the mark stands: after the text before
+/// it, where an end just before it maps, and before the text after it, where a start just after it
+/// maps. The mark adds nothing to the flat text, so the two are one offset, and a highlight made this
+/// way holds the words up to the mark and not its number. A mark's popover and the Footnotes list
+/// stay outside the map, as #1371 left them.
+///
+/// The fixture is d470's first three paragraphs as the volume prints them, with note 34's page link
+/// kept as its text. The drags hit-test the page as `ListLabelSelectionTests`' do; the placed
+/// selections put an end at each position in or on a mark that a range can name.
+///
+/// Version history:
+///   1.0 — L85 (#2132): initial implementation
+@Suite("A selection that takes in a footnote mark keeps Highlight and Excerpt (#2132)")
+@MainActor
+struct FootnoteMarkSelectionTests {
+
+    /// `frus1946v06` d470's first three paragraphs: note 32's mark inside a sentence, after
+    /// "Benton.", two marks numbered 33, and note 34's mark, the last thing in the second paragraph.
+    private static let fixture = """
+    <div type="document" xml:id="d470">
+      <p>351. Confidential for Benton.<note n="32" xml:id="d470fn1">William Benton, Assistant Secretary of State for Public Affairs.</note> Questions re broadcasting to USSR raised in <gloss target="#t_Dept1">Dept</gloss>’s 199, Feb 1.<note n="33" xml:id="d470fn2">Not printed.</note> Embassy’s 315, Feb 1<note n="33" xml:id="d470fn3">Not printed.</note> which crossed <gloss target="#t_Dept1">Dept</gloss>’s 199 made recommendations on programming. If you wish further details please let us know.</p>
+      <p>Only evidence we can advance that risks of repercussions to Russian language broadcast would not be great is fact that before war German radio broadcasted to USSR without encountering Soviet interference. An American correspondent who has lived long in USSR and is intimately acquainted with Russians expresses view that Soviet authorities would not directly manifest objections to American broadcasts in Russian provided programs did not include irresponsible criticism of Soviet Govt, policies or personalities. He said that straight news statements by US Govt and moderate press comment would cause no serious repercussions. We are inclined to agree with this estimate and would add that for reasons of domestic prestige Govt would hesitate to admit concern over effects of moderate and reasonable American broadcasts. (See also paragraphs 8 and 10 of Embassy’s 120[<hi rend="italic">187</hi>], Jan 20),<note n="34" xml:id="d470fn4">See the seventh and ninth paragraph of this telegram as printed, p. 676.</note></p>
+      <p>In this connection, it should be borne in mind that while USSR has no hesitation in attacking views of private enterprises and individuals in USA, (Hearst, Scripps Howard, Kent Cooper, Constantino Brown, Hanson Baldwin) it would probably be less quick to criticize a Govt undertaking.</p>
+    </div>
+    """
+
+    /// What a drag's two carets hit, so a failure names it.
+    private struct Carets: Decodable {
+        /// Why the script could not run the drag, when it could not.
+        let error: String?
+        /// Where the start caret landed: its container, the element holding it, and the offset.
+        let start: String?
+        /// Where the end caret landed, described the same way.
+        let end: String?
+    }
+
+    /// Loads the fixture and returns the harness, the Swift flat text its offsets index, and the
+    /// model a highlight's words are taken from (`flatTextExcerpt(from:start:end:)`).
+    private func loaded() async throws -> (OffsetEngineTestHarness, String, FRUSDocumentRenderModel) {
+        let model = try await ListShapeFixtures.renderModel(Self.fixture)
+        let harness = OffsetEngineTestHarness()
+        try await harness.load(HTMLTemplate.build(model: model, colorScheme: .light))
+        return (harness, buildFlatText(from: model), model)
+    }
+
+    /// The UTF-16 offset of `needle` in `flat`.
+    private func offset(of needle: String, in flat: String) throws -> Int {
+        let range = try #require(flat.range(of: needle), "\"\(needle)\" is not in the flat text")
+        return flat.utf16.distance(from: flat.utf16.startIndex, to: range.lowerBound)
+    }
+
+    /// The offset where note 34's mark stands: just after "Jan 20),", the second paragraph's last
+    /// words, which is where the third paragraph begins, since the mark adds nothing.
+    private func whereMarkThirtyFourStands(in flat: String) throws -> Int {
+        let stands = try offset(of: "Jan 20),", in: flat) + "Jan 20),".utf16.count
+        #expect(stands == (try offset(of: "In this connection", in: flat)),
+                "note 34's mark must add nothing to the flat text")
+        return stands
+    }
+
+    /// A JS expression: the mark numbered `number` in the document's text (the first, for 33).
+    private func mark(_ number: String) -> String {
+        "Array.from(document.querySelectorAll('.frus-document button.fn-marker')).find(b => b.textContent.trim() === '\(number)')"
+    }
+
+    /// A JS expression: the first text node in the document's text holding `needle`, outside any
+    /// `data-skip` element.
+    private func text(_ needle: String) -> String {
+        """
+        (() => {
+          const walker = document.createTreeWalker(document.querySelector('.frus-document'), NodeFilter.SHOW_TEXT,
+            { acceptNode: t => t.parentElement.closest('[data-skip="1"]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+          let t = walker.nextNode();
+          while (t && !t.nodeValue.includes('\(needle)')) t = walker.nextNode();
+          return t;
+        })()
+        """
+    }
+
+    /// A JS expression: the point over the left half of character `n` of `needle`, where a caret
+    /// lands before that character.
+    private func point(in needle: String, at n: Int) -> String {
+        """
+        (() => {
+          const t = \(text(needle));
+          if (!t) return null;
+          const at = t.nodeValue.indexOf('\(needle)') + \(n);
+          const r = document.createRange(); r.setStart(t, at); r.setEnd(t, at + 1);
+          const b = r.getBoundingClientRect();
+          return { x: b.left + 0.5, y: b.top + b.height / 2 };
+        })()
+        """
+    }
+
+    /// A JS expression: a point on mark `number`'s drawn number, at its centre or just inside its
+    /// right edge.
+    private func point(onMark number: String, rightEdge: Bool = false) -> String {
+        """
+        (() => {
+          const m = \(mark(number));
+          if (!m) return null;
+          const r = document.createRange(); r.selectNodeContents(m);
+          const b = r.getBoundingClientRect();
+          return { x: \(rightEdge ? "b.right - 1" : "b.left + b.width / 2"), y: b.top + b.height / 2 };
+        })()
+        """
+    }
+
+    /// A JS expression: a point past the end of the line that ends with `needle`, at the height of
+    /// its last character, where a handle dragged to a paragraph's end is let go.
+    private func point(pastTheLineEnding needle: String) -> String {
+        """
+        (() => {
+          const t = \(text(needle));
+          if (!t) return null;
+          const at = t.nodeValue.indexOf('\(needle)') + \(needle.utf16.count) - 1;
+          const r = document.createRange(); r.setStart(t, at); r.setEnd(t, at + 1);
+          const b = r.getBoundingClientRect();
+          return { x: document.documentElement.clientWidth - 4, y: b.top + b.height / 2 };
+        })()
+        """
+    }
+
+    /// Drags between two points as a pointer or a selection handle does: each is hit-tested with
+    /// `document.caretRangeFromPoint`, the selection is set between the two carets, and the payload
+    /// the bridge posts is returned with what the carets hit. `scrollTo` is brought to the middle of
+    /// the viewport first, since only what is on screen can be hit-tested.
+    private func drag(_ harness: OffsetEngineTestHarness, scrollTo: String,
+                      from: String, to: String) async throws -> (Carets, SelectionPayload?) {
+        var carets: Carets?
+        let payload = try await harness.selectionPayload {
+            let raw = try await harness.evaluateString("""
+                (() => {
+                  const target = \(scrollTo);
+                  if (!target) return JSON.stringify({ error: 'the element to drag over is not on the page' });
+                  target.scrollIntoView({ block: 'center' });
+                  const from = \(from);
+                  const to = \(to);
+                  if (!from || !to) return JSON.stringify({ error: 'a drag endpoint could not be placed' });
+                  const a = document.caretRangeFromPoint(from.x, from.y);
+                  const b = document.caretRangeFromPoint(to.x, to.y);
+                  if (!a || !b) return JSON.stringify({ error: 'caretRangeFromPoint returned no caret' });
+                  const describe = (c) => {
+                    const n = c.startContainer;
+                    const el = n.nodeType === Node.ELEMENT_NODE ? n : n.parentElement;
+                    const what = n.nodeType === Node.TEXT_NODE ? '#text "' + n.nodeValue.slice(0, 16) + '"' : n.nodeName;
+                    return what + ' in ' + el.tagName.toLowerCase() + (el.className ? '.' + el.className : '') + ' @' + c.startOffset;
+                  };
+                  getSelection().removeAllRanges();
+                  getSelection().setBaseAndExtent(a.startContainer, a.startOffset, b.startContainer, b.startOffset);
+                  return JSON.stringify({ error: null, start: describe(a), end: describe(b) });
+                })()
+                """)
+            carets = try JSONDecoder().decode(Carets.self, from: Data((raw ?? "{\"error\":\"no result\"}").utf8))
+        }
+        return (try #require(carets), payload)
+    }
+
+    /// Selects from `startOffset` in the node `start` names to `endOffset` in the node `end` names,
+    /// placed directly rather than hit-tested, and returns the payload the bridge posts. The offsets
+    /// are JS expressions, in which `a` and `b` are the two nodes. `prepare` runs first.
+    private func select(_ harness: OffsetEngineTestHarness, prepare: String = "",
+                        from start: String, _ startOffset: String,
+                        to end: String, _ endOffset: String) async throws -> SelectionPayload? {
+        try await harness.selectionPayload {
+            let result = try await harness.evaluateString("""
+                (() => {
+                  \(prepare);
+                  const a = \(start);
+                  const b = \(end);
+                  if (!a || !b) return 'an endpoint node is not on the page';
+                  getSelection().removeAllRanges();
+                  getSelection().setBaseAndExtent(a, \(startOffset), b, \(endOffset));
+                  return 'ok';
+                })()
+                """)
+            #expect(result == "ok", "\(result ?? "the script returned nothing")")
+        }
+    }
+
+    /// What each item of the edit menu's group is called aloud: its title, or for an untitled colour
+    /// dot its image's label (`SelectionEditMenuItemTests` reads them the same way).
+    private func spokenNames(_ group: UIMenu) -> [String] {
+        group.children.compactMap { $0 as? UIAction }.map { action in
+            action.title.isEmpty ? (action.image?.accessibilityLabel ?? "") : action.title
+        }
+    }
+
+    /// R9b's selection: from a point in the second paragraph's last sentence to note 34's mark, drawn
+    /// as the paragraph's last thing. The end is let go on the mark's centre, just inside its right
+    /// edge, and past the end of its line, where a handle dragged to a paragraph's end comes to rest.
+    /// Each drag starts one character further on, so a payload left over from the one before cannot
+    /// pass for its own. Measured before the fix, on the iPhone 17 under iOS 27.0, WebKit put the
+    /// three ends inside the mark's number after its first digit, after its second, and on the mark
+    /// itself after its number (`BUTTON … @1`): each mapped to −1, and the edit menu offered Look Up
+    /// in NARA and Note alone.
+    @Test("R9b's selection to the end of d470's second paragraph, with note 34's mark, keeps its offsets and the edit menu's seven verbs")
+    func aSelectionEndingOnMarkThirtyFourKeepsItsOffsets() async throws {
+        let (harness, flat, model) = try await loaded()
+        harness.webView.onSelectionVerb = { _ in }
+        let stands = try whereMarkThirtyFourStands(in: flat)
+        let sentence = try offset(of: "(See also", in: flat)
+        let sevenVerbs = SelectionVerb.allInOrder.map { $0.title }
+        let ends: [(name: String, point: String)] = [
+            ("the mark's centre", point(onMark: "34")),
+            ("just inside the mark's right edge", point(onMark: "34", rightEdge: true)),
+            ("past the end of the mark's line", point(pastTheLineEnding: "Jan 20),")),
+        ]
+        for (step, end) in ends.enumerated() {
+            let (carets, payload) = try await drag(
+                harness, scrollTo: mark("34"), from: point(in: "(See also", at: 5 + step), to: end.point)
+            #expect(carets.error == nil, "\(end.name): \(carets.error ?? "")")
+            let selection = try #require(payload, "\(end.name): the selection bridge posted nothing")
+            #expect(selection.hasOffsets,
+                    "\(end.name): the bridge posted start \(selection.start), end \(selection.end) for \"\(selection.text)\"; carets \(carets.start ?? "?") → \(carets.end ?? "?")")
+            #expect(selection.start == sentence + 5 + step, "\(end.name): carets \(carets.start ?? "?") → \(carets.end ?? "?")")
+            #expect(selection.end == stands,
+                    "\(end.name): the selection must end where note 34's mark stands; carets \(carets.start ?? "?") → \(carets.end ?? "?")")
+            if step == 0 {
+                // The iPhone's and the iPad's edit menu, as the web view builds it for this selection.
+                let group = try #require(harness.webView.selectionGroup(), "the web view added no items")
+                #expect(spokenNames(group) == sevenVerbs,
+                        "the edit menu offered \(spokenNames(group)), not the four colours and Excerpt beside Look Up in NARA and Note")
+                if selection.hasOffsets {
+                    // What `createHighlight` and an Excerpt store: the words up to the mark, not its number.
+                    #expect(flatTextExcerpt(from: model, start: selection.start, end: selection.end)
+                            == "also paragraphs 8 and 10 of Embassy’s 120[187], Jan 20),")
+                }
+            }
+        }
+    }
+
+    /// An end placed at each position in or on a mark that a range can name: the start and the end of
+    /// its number's text, and the mark itself before and after that text. Each maps where the mark
+    /// stands. Each selection starts one character further on, as the drags above do.
+    @Test("An end placed in or on a mark, at each position a range can name, maps where the mark stands")
+    func anEndInOrOnAMarkMapsWhereItStands() async throws {
+        let (harness, flat, _) = try await loaded()
+        let stands = try whereMarkThirtyFourStands(in: flat)
+        let sentence = try offset(of: "(See also", in: flat)
+        let ends: [(name: String, node: String, offset: String)] = [
+            ("the start of the mark's number", "\(mark("34")).firstChild", "0"),
+            ("the end of the mark's number", "\(mark("34")).firstChild", "b.length"),
+            ("the mark, before its number", mark("34"), "0"),
+            ("the mark, after its number", mark("34"), "b.childNodes.length"),
+        ]
+        for (step, end) in ends.enumerated() {
+            let payload = try await select(harness, from: text("(See also"), "a.nodeValue.indexOf('(See also') + \(1 + step)",
+                                           to: end.node, end.offset)
+            let selection = try #require(payload, "\(end.name): the selection bridge posted nothing")
+            #expect(selection.hasOffsets,
+                    "\(end.name): start \(selection.start), end \(selection.end) for \"\(selection.text)\": took the footnote branch")
+            #expect(selection.start == sentence + 1 + step, "\(end.name)")
+            #expect(selection.end == stands, "\(end.name): the selection must end where the mark stands")
+        }
+    }
+
+    /// Note 32's mark stands inside the first paragraph's text, after "Benton.", so a selection that
+    /// starts on it starts at the first character after it: the space before "Questions". Dragged
+    /// from the mark's centre, and placed at the start of its number.
+    @Test("A selection that starts on a mark inside a sentence starts at the first character after it")
+    func aSelectionStartingOnAMarkStartsAfterIt() async throws {
+        let (harness, flat, _) = try await loaded()
+        let after = try offset(of: " Questions re", in: flat)
+        #expect(after == (try offset(of: "Benton.", in: flat)) + "Benton.".utf16.count,
+                "note 32's mark must add nothing to the flat text")
+
+        let (carets, dragged) = try await drag(
+            harness, scrollTo: mark("32"), from: point(onMark: "32"), to: point(in: " Questions re", at: 13))
+        #expect(carets.error == nil, "\(carets.error ?? "")")
+        let selection = try #require(dragged, "the selection bridge posted nothing")
+        #expect(selection.hasOffsets,
+                "the bridge posted start \(selection.start), end \(selection.end) for \"\(selection.text)\"; carets \(carets.start ?? "?") → \(carets.end ?? "?")")
+        #expect(selection.start == after, "carets \(carets.start ?? "?") → \(carets.end ?? "?")")
+        #expect(selection.end == after + 13)
+
+        let placedPayload = try await select(
+            harness, from: "\(mark("32")).firstChild", "0", to: text(" Questions re"), "12")
+        let placed = try #require(placedPayload, "the selection bridge posted nothing")
+        #expect(placed.hasOffsets, "start \(placed.start), end \(placed.end) for \"\(placed.text)\": took the footnote branch")
+        #expect(placed.start == after)
+        #expect(placed.end == after + 12)
+    }
+
+    /// A selection of a mark's number alone holds none of the document's text: both ends map where the
+    /// mark stands, so it is empty, and it is posted as the footnote branch posts one, its number for
+    /// Look Up in NARA and Note. This was so before #2132, when both ends mapped to −1.
+    @Test("A selection of a mark's number alone is still no highlight")
+    func aMarkAloneIsStillNoHighlight() async throws {
+        let (harness, _, _) = try await loaded()
+        let payload = try await select(harness, from: "\(mark("34")).firstChild", "0",
+                                       to: "\(mark("34")).firstChild", "b.length")
+        let selection = try #require(payload, "the selection bridge posted nothing")
+        #expect(!selection.hasOffsets, "start \(selection.start), end \(selection.end): an empty selection is no highlight")
+        #expect(selection.text == "34")
+    }
+
+    /// A drag from the text into the popover of the mark it passes ends inside the note's own text,
+    /// which the offset engine does not map: it stays a footnote selection, as before.
+    @Test("A selection ending inside a mark's open popover is still a footnote selection")
+    func aSelectionIntoAMarksPopoverIsStillAFootnoteSelection() async throws {
+        let (harness, _, _) = try await loaded()
+        let popover = "document.getElementById(\(mark("34")).getAttribute('popovertarget'))"
+        let payload = try await select(
+            harness, prepare: "\(popover).showPopover()",
+            from: text("(See also"), "a.nodeValue.indexOf('(See also') + 5",
+            to: "document.createTreeWalker(\(popover), NodeFilter.SHOW_TEXT).nextNode()", "3")
+        let selection = try #require(payload, "the selection bridge posted nothing")
+        #expect(!selection.hasOffsets, "a popover endpoint must stay unmapped: start \(selection.start), end \(selection.end)")
+    }
+
+    /// The Footnotes list prints each note's number beside it, outside `.frus-document`; an end on
+    /// note 34's number there stays unmapped, as the list's text does.
+    @Test("A selection ending on a note's number in the Footnotes list is still a footnote selection")
+    func aSelectionEndingOnTheFootnotesListsNumberIsStillAFootnoteSelection() async throws {
+        let (harness, _, _) = try await loaded()
+        let number = """
+            document.createTreeWalker(Array.from(document.querySelectorAll('.footnotes-section li.fn-list-item'))
+              .find(li => li.textContent.includes('seventh and ninth')).querySelector('.fn-list-label'), NodeFilter.SHOW_TEXT).nextNode()
+            """
+        let payload = try await select(harness, from: text("(See also"), "a.nodeValue.indexOf('(See also') + 5",
+                                       to: number, "1")
+        let selection = try #require(payload, "the selection bridge posted nothing")
+        #expect(!selection.hasOffsets, "a Footnotes-list endpoint must stay unmapped: start \(selection.start), end \(selection.end)")
     }
 }
 

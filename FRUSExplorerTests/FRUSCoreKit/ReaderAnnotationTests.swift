@@ -40,6 +40,8 @@ import Crypto
 ///   1.2 — Session 2026-10-25: `kHighlightsJS`'s pin re-taken, and
 ///          `aHighlightThatCannotBeBuiltIsSkippedAlone`, when `buildRanges` came to build no range
 ///          from a negative start and `render` to skip a highlight whose range throws
+///   1.3 — L85 (#2132): `kSelectionJS`'s pin re-taken, when `drawnPartHolding` came to take a
+///          footnote mark in the document's text as a drawn part
 @Suite("The reader's annotation scripts, as both hosts load them")
 struct ReaderAnnotationScriptTests {
 
@@ -55,13 +57,20 @@ struct ReaderAnnotationScriptTests {
     /// re-taken again on 2026-10-25, to 3,557 bytes, when `buildRanges` came to build no range from
     /// a negative start and `render` to skip a highlight whose range throws, where one such
     /// highlight left the reader drawing none of the document's (`aHighlightThatCannotBeBuiltIsSkippedAlone`).
+    ///
+    /// `kSelectionJS`'s was re-taken on 2026-12-02 (L85, #2132), from 8,549 bytes to 8,993, when
+    /// `drawnPartHolding` came to take a footnote mark in the document's text as a drawn part: an
+    /// endpoint on a mark had mapped to -1, so a selection that started or ended on one lost
+    /// Highlight and Excerpt, and it now maps where the mark stands (`FootnoteMarkSelectionTests`, in
+    /// WebKit, in Xcode). The engine's and the renderer's pins did not move, so the flat text and
+    /// every stored highlight's place in it are as they were.
     static let pins: [(name: String, script: String, sha256: String, bytes: Int)] = [
         ("kOffsetEngineJS", kOffsetEngineJS,
          "a5899b4968614a86cc50b8faf3e5d1ddcf7a9f93f1c21f6b87a861fc23f0ef3b", 805),
         ("kHighlightsJS", kHighlightsJS,
          "21c2f36e9b9652904cee90177897387e0cd6c7e4dc5ad35bb429dc7915e083de", 3_557),
         ("kSelectionJS", kSelectionJS,
-         "0b99ea2a17a4f24f84465f5967acd4a14a968bbb753d5accc3aeb42e42477012", 8_549),
+         "a91e45273e5d3c29ffffd41fc981233d9b052d4e03393939fc2f3bd9cdd29c6c", 8_993),
     ]
 
     private static func sha256(_ text: String) -> String {

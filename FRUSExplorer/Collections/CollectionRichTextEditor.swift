@@ -215,6 +215,10 @@ enum ProseRichText {
 ///          less a legacy scroller; a block goes back to rest once focus has moved, not inside
 ///          `resignFirstResponder`; and ``plainText``, a mode for a plain-text field — no formatting bar, no
 ///          formatting — which the ⚙ Collection popover's Note uses.
+///   1.8 — L86 (#2133), macOS: Tab and Shift-Tab move keyboard focus to the next and the previous control, as
+///          Control-Tab and Control-Shift-Tab do, and Option-Tab types a tab (``RichTextTabKey``). Tab used to type a
+///          tab into the ⚙ Collection popover's Note and Introduction, saved and printed on the title page, and
+///          Shift-Tab did nothing. ``tabTypesTab`` keeps Tab for typing, as a research note's body does.
 struct RichTextEditor: View {
     /// The entry's current RTF body (loaded once), or `nil` for an empty/plain prose block.
     let initialRTF: Data?
@@ -229,6 +233,12 @@ struct RichTextEditor: View {
     /// For a field whose model is a `String`, such as a collection's note, which a stored rich-text property would turn
     /// into a CloudKit schema change.
     var plainText: Bool = false
+    /// Whether Tab types a tab character on the Mac, as in a page of writing, rather than moving keyboard focus to the
+    /// next control (L86, #2133; ``RichTextTabKey``). Off for a field of a form or a list — a collection's note,
+    /// introduction and prose blocks, where a tab prints as nothing reliable — so Tab and Shift-Tab move on and
+    /// Option-Tab types a tab. On for a research note's body, which a writer may indent and which types a tab in its
+    /// plain mode too; Control-Tab moves on from it, as from any Mac text view. iOS reads it nowhere.
+    var tabTypesTab: Bool = false
     /// Called on every edit with the new RTF and its plain-text projection.
     let onChange: (Data?, String) -> Void
 
@@ -248,7 +258,7 @@ struct RichTextEditor: View {
             RichTextPlatformEditor(initialRTF: initialRTF, plainFallback: plainFallback,
                                    restingCap: restingCap, plainText: plainText, sizingRevision: sizingRevision,
                                    invalidateSizing: invalidateSizing,
-                                   onChange: onChange, controller: controller)
+                                   onChange: onChange, controller: controller, tabTypesTab: tabTypesTab)
         }
     }
     #else
@@ -433,6 +443,51 @@ enum RichTextRestingText {
         let copy = NSMutableAttributedString(attributedString: text)
         restoreBreaks(in: copy)
         return copy
+    }
+}
+
+// MARK: - RichTextTabKey
+
+/// What the Tab keys do in a ``RichTextEditor`` on the Mac (L86, #2133): the rule the macOS text view's coordinator
+/// answers them by, in a type both platforms compile, so that the unit target, which runs on iOS, tests it.
+///
+/// **Why.** A text view takes Tab as text and ignores Shift-Tab. In the ⚙ Collection popover's Note and Introduction Tab
+/// typed a tab character — saved with the collection and printed on its title page — and Shift-Tab did nothing; only
+/// Control-Tab left (R9b, 2026-12-02). A collection's note, introduction and prose blocks are fields of a form or a
+/// list, and a tab in them prints as nothing reliable: the HTML export collapses it to a space, and the Word export
+/// writes it as a bare character in its run, never as a tab (`<w:tab/>`). So there Tab and Shift-Tab move to the next
+/// and the previous control, as Control-Tab and Control-Shift-Tab do, and Option-Tab — AppKit's own key for a tab where
+/// Tab moves focus — types one. An editor that keeps Tab for typing (``RichTextEditor/tabTypesTab``), a research note's
+/// body, is left to the text view, as it was.
+///
+/// **The commands.** The text view's delegate hears each key as the text system's command, a selector's name: Tab is
+/// `insertTab:`, Shift-Tab `insertBacktab:`, Option-Tab `insertTabIgnoringFieldEditor:`, and Control-Tab and
+/// Control-Shift-Tab `selectNextKeyView:` and `selectPreviousKeyView:`, which the editor leaves to the text view and
+/// sends itself to move focus, so that Tab lands where Control-Tab lands. Measured on macOS 27.2 in a scratch app hosting
+/// this editor; there AppKit typed a LINE BREAK for Option-Tab in a rich text view (a plain one typed a tab), so the
+/// editor types the tab itself.
+///
+/// Version history:
+///   1.0 — L86 (#2133): initial implementation
+enum RichTextTabKey: Equatable, Sendable {
+    /// Move keyboard focus to the next control, as Control-Tab does.
+    case nextControl
+    /// Move keyboard focus to the previous control, as Control-Shift-Tab does.
+    case previousControl
+    /// Type a tab character.
+    case typeTab
+
+    /// What an editor does for the text system's command `command`, a selector's name such as `insertTab:`, or `nil` to
+    /// leave the command to the text view: every command of an editor whose Tab types a tab (`tabTypesTab`), and every
+    /// command but the three Tab keys' of any other.
+    static func action(for command: String, tabTypesTab: Bool) -> RichTextTabKey? {
+        guard !tabTypesTab else { return nil }
+        switch command {
+        case "insertTab:": return .nextControl
+        case "insertBacktab:": return .previousControl
+        case "insertTabIgnoringFieldEditor:": return .typeTab
+        default: return nil
+        }
     }
 }
 
@@ -717,6 +772,8 @@ private struct RichTextPlatformEditor {
     #if os(macOS)
     /// The toolbar bridge — given the live text view once it exists.
     let controller: RichTextEditorController
+    /// Whether Tab types a tab rather than moving focus (``RichTextEditor/tabTypesTab``, L86).
+    let tabTypesTab: Bool
     #endif
 
     /// The initial attributed content — from RTF, else a legacy Phase 3b JSON blob (converted
@@ -1163,6 +1220,7 @@ extension RichTextPlatformEditor: NSViewRepresentable {
         context.coordinator.controller = controller
         context.coordinator.restingCap = restingCap
         context.coordinator.invalidateSizing = invalidateSizing
+        context.coordinator.tabTypesTab = tabTypesTab
     }
 
     /// The size of an editor that opts into a resting cap (#1360) — see ``RichTextRestingLayout``. `nil`, SwiftUI's
@@ -1175,7 +1233,7 @@ extension RichTextPlatformEditor: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator {
         Coordinator(report: report, controller: controller, restingCap: restingCap,
-                    invalidateSizing: invalidateSizing)
+                    invalidateSizing: invalidateSizing, tabTypesTab: tabTypesTab)
     }
 
     static func dismantleNSView(_ nsView: NSScrollView, coordinator: Coordinator) {
@@ -1189,8 +1247,9 @@ extension RichTextPlatformEditor: NSViewRepresentable {
     /// since #1447 undo and redo — and selection changes to the toolbar,
     /// and hands the shared colour panel to this editor whenever it gains focus (v1.2). For an
     /// editor with a resting cap it also lifts the cap on focus and restores it when focus goes
-    /// (#1360). Main-actor isolated, as every call into it is: `NSTextViewDelegate` isolates its
-    /// requirements but not a conformer's own methods, and the focus handler reaches the text view.
+    /// (#1360). Since L86 it answers the Tab keys (``textView(_:doCommandBy:)``). Main-actor isolated, as every call into
+    /// it is: `NSTextViewDelegate` isolates its requirements but not a conformer's own methods, and the focus handler
+    /// reaches the text view.
     @MainActor
     final class Coordinator: NSObject, NSTextViewDelegate {
         /// Hands the editor's text to `onChange` (``RichTextPlatformEditor/report(_:)``).
@@ -1209,15 +1268,39 @@ extension RichTextPlatformEditor: NSViewRepresentable {
         private weak var textView: NSTextView?
         /// Whether an undo or a redo has edited this editor's text storage since the editor last reported (#1447).
         private var textChangedByUndo = false
+        /// Whether Tab types a tab rather than moving focus (``RichTextEditor/tabTypesTab``, L86).
+        fileprivate var tabTypesTab: Bool
 
         init(report: @escaping (NSAttributedString) -> Void,
              controller: RichTextEditorController,
              restingCap: RichTextRestingCap?,
-             invalidateSizing: @escaping () -> Void) {
+             invalidateSizing: @escaping () -> Void,
+             tabTypesTab: Bool) {
             self.report = report
             self.controller = controller
             self.restingCap = restingCap
             self.invalidateSizing = invalidateSizing
+            self.tabTypesTab = tabTypesTab
+        }
+
+        /// Answers the Tab keys by ``RichTextTabKey``'s rule (L86, #2133): Tab and Shift-Tab move keyboard focus to the
+        /// next and the previous control, and Option-Tab types a tab — unless the editor keeps Tab for typing
+        /// (``RichTextEditor/tabTypesTab``). Every other command, and every command of such an editor, is the text
+        /// view's: `false` hands it back.
+        ///
+        /// Focus moves by Control-Tab's own command: the text view performs `selectNextKeyView:` (or
+        /// `selectPreviousKeyView:`, Control-Shift-Tab's) up its responder chain to the window, so Tab lands where
+        /// Control-Tab landed before L86, whatever SwiftUI puts in that chain. The tab Option-Tab types is the one Tab
+        /// typed before, through the text view's own `insertTab:`, so it is undoable and reported like any keystroke.
+        func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+            guard let action = RichTextTabKey.action(for: NSStringFromSelector(commandSelector), tabTypesTab: tabTypesTab)
+            else { return false }
+            switch action {
+            case .nextControl: textView.doCommand(by: #selector(NSWindow.selectNextKeyView(_:)))
+            case .previousControl: textView.doCommand(by: #selector(NSWindow.selectPreviousKeyView(_:)))
+            case .typeTab: textView.insertTab(nil)
+            }
+            return true
         }
 
         /// Lifts the cap when the text view takes focus, and restores it, scrolled to the top, once focus has gone
