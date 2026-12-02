@@ -14237,26 +14237,27 @@ struct RichTextRestingCapTests {
 /// for typing, as it was.
 ///
 /// ## Where it can fail
-/// These are source scans: no test target runs on macOS, so none of them can press Tab in the Mac's text view. What the
-/// text view does was measured in a scratch app that hosts the real editor in the popover's form, in a window and in a
-/// popover, and sends it real key events (the row's record in the plan of record); R9c walks it on a Mac.
+/// The rule (``RichTextTabKey``) is tested as a value here, on the platform the unit target runs on. That the Mac's text
+/// view answers by it, and which editor keeps Tab, are source scans: no test target runs on macOS, so none of these can
+/// press Tab in the Mac's text view. What the text view does was measured in a scratch app that hosts the real editor in
+/// the popover's form, in a window and in a popover, and sends it real key events (the row's record in the plan of
+/// record); R9c walks it on a Mac. The two scans, committed first, failed on `v2`'s code at `911658f9`.
 ///
 /// Version history:
 ///   1.0 — L86 (#2133): initial implementation
 @Suite("On the Mac, Tab and Shift-Tab leave a collection's rich-text editor; a research note keeps Tab (L86)")
 struct RichTextTabKeyTests {
 
-    /// The app's source root, found from this file.
-    private static let appRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        .appending(path: "FRUSExplorer")
+    /// The repository's root, found from this file.
+    private static let repoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 
     /// The one file whose editor keeps Tab for typing: a research note's body, a page a writer may indent.
-    static let keepsTab = "ResearchNoteEditor/ResearchNoteEditorView.swift"
+    static let keepsTab = "FRUSExplorer/ResearchNoteEditor/ResearchNoteEditorView.swift"
 
-    /// One `RichTextEditor(` call in the app: its file from the app's root, its line, and its argument list with the
-    /// whitespace collapsed.
+    /// One `RichTextEditor(` call in the app: its file from the repository's root, its line, and its argument list with
+    /// the whitespace collapsed.
     struct EditorCall {
-        /// The file, from the app's source root.
+        /// The file, from the repository's root.
         let file: String
         /// The 1-based line of the call.
         let line: Int
@@ -14264,13 +14265,37 @@ struct RichTextTabKeyTests {
         let arguments: String
     }
 
+    /// The rule the Mac's coordinator answers by (``RichTextTabKey``), over the commands the text view's delegate hears,
+    /// each measured in a scratch app on macOS 27.2: where Tab moves on, Tab and Shift-Tab move focus and Option-Tab types
+    /// a tab; where it types a tab, a research note's body, the editor answers nothing and the text view does as it did
+    /// before L86. Control-Tab's and Control-Shift-Tab's own commands, Return, Option-Return and the rest are always the
+    /// text view's.
+    @Test("Tab and Shift-Tab move focus and Option-Tab types a tab; an editor that keeps Tab leaves every key to the text view")
+    func theRule() {
+        #expect(RichTextTabKey.action(for: "insertTab:", tabTypesTab: false) == .nextControl)
+        #expect(RichTextTabKey.action(for: "insertBacktab:", tabTypesTab: false) == .previousControl)
+        #expect(RichTextTabKey.action(for: "insertTabIgnoringFieldEditor:", tabTypesTab: false) == .typeTab)
+        for command in ["insertTab:", "insertBacktab:", "insertTabIgnoringFieldEditor:"] {
+            #expect(RichTextTabKey.action(for: command, tabTypesTab: true) == nil,
+                    "an editor that keeps Tab for typing answers \(command) itself")
+        }
+        for command in ["selectNextKeyView:", "selectPreviousKeyView:", "insertNewline:",
+                        "insertNewlineIgnoringFieldEditor:", "insertLineBreak:", "deleteBackward:", "moveDown:",
+                        "cancelOperation:", "insertTab"] {
+            for keepsTab in [false, true] {
+                #expect(RichTextTabKey.action(for: command, tabTypesTab: keepsTab) == nil,
+                        "the editor answers \(command) itself (tabTypesTab: \(keepsTab)); it is the text view's")
+            }
+        }
+    }
+
     /// The Mac's text view hears each key as the text system's command, and its coordinator answers the three Tab
     /// commands. Before L86 nothing answered them: Tab typed a tab character into the Note — saved with the collection
     /// and printed on its title page — and Shift-Tab did nothing; only Control-Tab left (#2133).
     @Test("On the Mac the editor's text view answers Tab, Shift-Tab and Option-Tab, moving focus as Control-Tab does")
     func theMacTextViewAnswersTheTabKeys() throws {
-        let code = try String(contentsOf: Self.appRoot.appending(path: "Collections/CollectionRichTextEditor.swift"),
-                              encoding: .utf8)
+        let path = "FRUSExplorer/Collections/CollectionRichTextEditor.swift"
+        let code = try String(contentsOf: Self.repoRoot.appending(path: path), encoding: .utf8)
         let header = "func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool"
         let answers = code.components(separatedBy: header).count - 1
         try #require(answers == 1, """
@@ -14298,7 +14323,7 @@ struct RichTextTabKeyTests {
         let calls = try Self.editorCalls()
         // Five on 2026-12-02: the popover's Note and Introduction, the introduction in Collection settings, a prose
         // block, and a research note's body.
-        #expect(calls.count >= 5, "the scan read \(calls.count) RichTextEditor calls in \(Self.appRoot.path)")
+        #expect(calls.count >= 5, "the scan read \(calls.count) RichTextEditor calls")
         let keeping = calls.filter { $0.arguments.contains("tabTypesTab: true") }
         #expect(keeping.map(\.file) == [Self.keepsTab], """
             The editors that keep Tab for typing are \(keeping.map { "\($0.file):\($0.line)" }), not the research \
@@ -14308,15 +14333,14 @@ struct RichTextTabKeyTests {
         #expect(other.isEmpty, "\(other.map { "\($0.file):\($0.line)" }) pass tabTypesTab other than true; leave the default")
     }
 
-    /// Every `RichTextEditor(` call under the app's source root, `//` comments cut: `RichTextEditor(` with no identifier
-    /// character or `.` before it, so neither `RichTextPlatformEditor(` nor a member named so counts.
+    /// Every `RichTextEditor(` call in the two trees the app compiles (`AppSourceTree`, #1604), `//` comments cut:
+    /// `RichTextEditor(` with no identifier character or `.` before it, so neither `RichTextPlatformEditor(` nor a member
+    /// named so counts. The kit can name no SwiftUI view, so its files hold none; they are read all the same.
     static func editorCalls() throws -> [EditorCall] {
-        let files = try #require(FileManager.default.enumerator(at: Self.appRoot, includingPropertiesForKeys: nil),
-                                 "cannot list \(Self.appRoot.path)")
         var calls: [EditorCall] = []
-        for case let url as URL in files where url.pathExtension == "swift" {
+        for url in AppSourceTree.swiftFiles(in: Self.repoRoot) {
             let code = Self.uncommented(try String(contentsOf: url, encoding: .utf8))
-            let file = String(url.path.dropFirst(Self.appRoot.path.count + 1))
+            let file = String(url.path.dropFirst(Self.repoRoot.path.count + 1))
             var searchStart = code.startIndex
             while let range = code.range(of: "RichTextEditor(", range: searchStart..<code.endIndex) {
                 searchStart = range.upperBound
