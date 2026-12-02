@@ -7087,7 +7087,8 @@ Row L85 of the plan of record from 2026-11-25 (Wave 9, before R8c): R9b's findin
 **Checks** (each through `Scripts/heavy.sh`):
 - **The gap run** at `36eb948f` (22:15 to 22:23 UTC), above.
 - **A development run** at `bb4facf3` (22:29 to 22:41 UTC): the same 21 suites, 114 of 114, and three scans, 198 tests in 24 suites passed; the Mac check in macOS WebKit, a throwaway executable of the kit's, v2's script failing the nine selections on a mark and this one passing all twelve; the kit's own build, with no warning; its three suites in the package, 13 tests passed.
+- **The landing set** at `9e1c258e` (tree `370f8c05`), `v2` at `99ab634b` in it, under one lock (22:47 to 23:07 UTC): the kit's own build, no warning; `swift test`, 40 targets, 5,736 tests in 687 suites passed; build-for-testing; the unit target on the iPhone 17 under iOS 27.0, the app removed first and the TEI mirror set, 9,012 tests in 1,133 suites, 8,994 passed, 17 skipped and the one expected failure with its six known issues, none failed (847 s); the Mac build, the residues alone; `Scripts/check_repo_hygiene.py`, 6 of 6.
 
 **Records.**
-- The plan: L85's record under its brief, decisions 395 and 396, the head's sentence, §4's line, and §5's *Found by L85* (a dead cross-reference's dagger takes the footnote branch, as a mark did).
+- The plan: L85's record under its brief, decisions 395 and 396, the head's sentence, §4's line, §5's *Found by L85* (a dead cross-reference's dagger takes the footnote branch, as a mark did), and #2138's Merged line at the end of R9b's record, as the first of Wave 9 to land.
 - The orchestrator's notes: the pull request's draft and the hand-over.
