@@ -7063,6 +7063,8 @@ Row R9b of the plan of record from 2026-11-25 (decision 348), the owner's pass, 
 
 **Choices** (decisions 391 to 393): the VoiceOver walks skipped and owed; 7f and 7g carried; L57's evening pick left owed.
 
+**Then the owner had all nine fixed before 1864** (decision 394; the orchestrator's answer 135, at 21:18:41 UTC): "Fix all nine first", over "Start R8c now (Recommended)". Wave 9, rows L82 to L90, one for each finding, in both of the plan's tables, each with a brief before R8c's: what happens and where the code starts, what done looks like, and the check from this pass it must meet. L82 reports its cause and a fix's cost before any code changes. R8c follows L90, and R9c checks the nine by hand.
+
 **Records.**
-- The plan: R9b's record under its row; decisions 389 to 393; §4's R9b line; §5's *Found by R9b*; the status paragraph; and #2024's line in L27's record.
+- The plan: R9b's record under its row; decisions 389 to 394; Wave 9's nine rows, L82 to L90, in the rows' table and the files' table, with their briefs before R8c's, and R8c's and R9c's entries after them; §4's lines; §5's *Found by R9b*, each with its row; the status paragraph and the head's count of rows (sixty-four); and #2024's line in L27's record.
 - The records owed after 1863: R8b's uploads and tag in R8b's record (item 2), #2129's Merged line at the end of L81's record (item 13), and the owner's answers 123 to 133, L80's and L81's eleven choices kept, each marked in place, with §4's two lines cleared (item 14).
