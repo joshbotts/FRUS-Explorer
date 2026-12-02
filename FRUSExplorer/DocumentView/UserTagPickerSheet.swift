@@ -55,6 +55,10 @@ import SwiftData
 ///          Its Done adds the tags switched on and takes none off: the writer that replaces a
 ///          document's tag set takes the one document as its argument, and the adding mode has
 ///          none to give it.
+///   1.5 — L90 (#2137), macOS: the New Tag field sits above the list, whose selection the arrow keys move and whose
+///          selected tag Space switches on or off, as a click on its checkbox does; Return is still Done. In the list,
+///          the field kept Tab for its own editing, and Tab reached no tag's checkbox, so no tag could be chosen
+///          without a mouse.
 struct UserTagPickerSheet: View {
 
     /// What the sheet writes on Done.
@@ -93,6 +97,9 @@ struct UserTagPickerSheet: View {
     @State private var carriedCounts: [UUID: Int] = [:]
     /// Adding mode: why Done added nothing, shown as an alert; `nil` otherwise.
     @State private var addFailure: String?
+    /// The tag the Mac list's selection is on (L90), which Space switches on or off; `nil` until the arrow keys or a
+    /// click put it on one. Not ``selectedTagIds``, the tags switched on.
+    @State private var listSelection: UUID?
     /// Whether Done or Cancel has already closed the sheet. One of the two, once, to a
     /// presentation: the sheet stays up for a moment after it is dismissed, and a second Return or
     /// Esc in that moment would run the other. Cancel after a Done deletes the tags made in the
@@ -181,7 +188,21 @@ struct UserTagPickerSheet: View {
         return newlyCreatedTags.reversed() + ordered.filter { !pinned.contains($0.id) }
     }
 
-    /// The toggle rows and the new-tag field — identical content on both platforms.
+    /// The new-tag field and its Add button: a section of the list on iOS, and on the Mac a row above the list (L90).
+    private var newTagField: some View {
+        HStack {
+            TextField(String(localized: "tags.picker.newTag.placeholder",
+                             defaultValue: "Tag name…"), text: $newTagName)
+                .accessibilityLabel(String(localized: "tags.picker.newTag.field.a11y",
+                                           defaultValue: "New tag name"))
+                .onSubmit { createTag() }
+            Button(String(localized: "tags.picker.newTag.add",
+                          defaultValue: "Add"), action: createTag)
+                .disabled(newTagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+    }
+
+    /// The New Tag section over the tags' rows: the whole of iOS's list. The Mac puts the field above its list (L90).
     ///
     /// The New Tag field sits at the *top* so creation and the freshly-pinned tag are
     /// co-located: a tag created here jumps to the head of "Your Tags" directly below,
@@ -189,18 +210,16 @@ struct UserTagPickerSheet: View {
     private var tagListContent: some View {
         Group {
             Section(String(localized: "tags.picker.section.newTag", defaultValue: "New Tag")) {
-                HStack {
-                    TextField(String(localized: "tags.picker.newTag.placeholder",
-                                     defaultValue: "Tag name…"), text: $newTagName)
-                        .accessibilityLabel(String(localized: "tags.picker.newTag.field.a11y",
-                                                   defaultValue: "New tag name"))
-                        .onSubmit { createTag() }
-                    Button(String(localized: "tags.picker.newTag.add",
-                                  defaultValue: "Add"), action: createTag)
-                        .disabled(newTagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
+                newTagField
             }
+            tagRows
+        }
+    }
 
+    /// The tags' rows, or the line that there are none: under the new-tag field on iOS, and on the Mac the whole list
+    /// (L90), whose rows a selection moves over.
+    private var tagRows: some View {
+        Group {
             if displayTags.isEmpty {
                 Section {
                     // New key (not tags.picker.empty): the field moved above this message,
@@ -324,10 +343,23 @@ struct UserTagPickerSheet: View {
 
             Divider()
 
-            List {
-                tagListContent
+            // L90 (#2137): the field above the list, as the collection picker's search field is, so Tab goes from it
+            // to the list; inside the list the field kept Tab for its own editing. The list's selection moves over
+            // the tags' rows, and Space switches the selected tag, as a click on its checkbox does. Return is Done.
+            // Measured in a scratch app: in the list, Tab stayed in the field; above it, Tab reached the list, the
+            // arrows moved over the tags, and Space switched them on and off, while a space typed in the field stayed
+            // a space.
+            newTagField
+                .padding(.horizontal, 20)
+                .padding(.vertical, 10)
+
+            Divider()
+
+            List(selection: $listSelection) {
+                tagRows
             }
             .listStyle(.inset)
+            .onKeyPress(.space) { switchListSelection() }
 
             Divider()
 
@@ -349,6 +381,14 @@ struct UserTagPickerSheet: View {
             .padding(.vertical, 14)
         }
         .frame(minWidth: 340, minHeight: 300)
+    }
+
+    /// Switches on or off the tag the Mac list's selection is on (L90), as a click on its checkbox does; ignored, so the
+    /// key goes on, while the selection is on no tag.
+    private func switchListSelection() -> KeyPress.Result {
+        guard let id = listSelection, displayTags.contains(where: { $0.id == id }) else { return .ignored }
+        if selectedTagIds.contains(id) { selectedTagIds.remove(id) } else { selectedTagIds.insert(id) }
+        return .handled
     }
     #endif
 
