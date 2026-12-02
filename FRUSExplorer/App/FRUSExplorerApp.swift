@@ -324,6 +324,8 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///          the rule Import from JSON runs too; what it writes is unchanged
 ///   4.42 — L69: a colleague's collection file imported for a UI test (`UITestColleagueCollectionSeeder`), once the
 ///          pipeline is built; DEBUG only
+///   4.43 — L82 (#2118): the date re-index goes through `AppState.runLaunchReindex(with:)`, which keeps the
+///          device awake while it runs
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
