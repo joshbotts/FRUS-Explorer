@@ -7068,3 +7068,27 @@ Row R9b of the plan of record from 2026-11-25 (decision 348), the owner's pass, 
 **Records.**
 - The plan: R9b's record under its row; decisions 389 to 394; Wave 9's nine rows, L82 to L90, in the rows' table and the files' table, with their briefs before R8c's, and R8c's and R9c's entries after them; §4's lines; §5's *Found by R9b*, each with its row; the status paragraph and the head's count of rows (sixty-four); and #2024's line in L27's record.
 - The records owed after 1863: R8b's uploads and tag in R8b's record (item 2), #2129's Merged line at the end of L81's record (item 13), and the owner's answers 123 to 133, L80's and L81's eleven choices kept, each marked in place, with §4's two lines cleared (item 14).
+
+## Session 2026-12-02 — L85, a selection that starts or ends on a footnote mark keeps Highlight and Excerpt
+
+Row L85 of the plan of record from 2026-11-25 (Wave 9, before R8c): R9b's finding F4, filed as #2132, which the owner had fixed before 1864 (decision 394: "Fix all nine first"). Built on `claude/l85-footnote-selection`, from `v2` at `911658f9`, the branch made at 21:37:09 UTC; `v2` at `99ab634b` (R9b's records, #2138) merged in at 22:42 UTC.
+
+**Shown first** (decision 183): the new suite over `911658f9`, before the script changed, on the iPhone 17 under iOS 27.0: 114 tests in 21 suites, 3 failed with 28 issues, all three of them the suite's gap tests. WebKit's hit test put R9b's end inside note 34's number, or on the mark itself past the end of its line; each mapped to −1, and the edit menu offered Look Up in NARA and Note alone.
+
+**What changed.**
+- **The script** (`kSelectionJS`, and `frus-selection.js`, its byte-for-byte body): `drawnPartHolding` takes a footnote mark in the document's text as a drawn part, so an endpoint on one maps to the first character after it, where it stands (decision 395). A popover and the Footnotes list still map to −1, and a selection of a mark's number alone stays a footnote selection (decision 396). The offset engine and the renderer are unchanged, so no stored highlight moves.
+- **Tests:** `FootnoteMarkSelectionTests` (6), over d470's first three paragraphs; #1371's test that pinned a body marker at −1, inverted in place; `kSelectionJS`'s pin re-taken, 8,549 → 8,993 bytes.
+- **Both manuals:** a sentence on a selection across a note's mark.
+
+**What the runs taught.**
+- **WebKit's hit test reaches into a footnote mark.** On the iPhone under iOS 27.0 and on macOS 27.2.1 alike, a point on the mark's number puts the caret inside its text, after either digit, and a point past the end of its line puts it on the mark element itself, after its number (`BUTTON … @1`): an element, not a text node. A rule for a drawn part has to take both, which `drawnPartHolding` does by reading the element that holds the node.
+- **A mark adds nothing to the flat text, so where it stands is one offset:** the end of the text before it and the start of the text after it. So one rule, the first mapped character after the mark, serves a start and an end.
+
+**Checks** (each through `Scripts/heavy.sh`):
+- **The gap run** at `36eb948f` (22:15 to 22:23 UTC), above.
+- **A development run** at `bb4facf3` (22:29 to 22:41 UTC): the same 21 suites, 114 of 114, and three scans, 198 tests in 24 suites passed; the Mac check in macOS WebKit, a throwaway executable of the kit's, v2's script failing the nine selections on a mark and this one passing all twelve; the kit's own build, with no warning; its three suites in the package, 13 tests passed.
+- **The landing set** at `9e1c258e` (tree `370f8c05`), `v2` at `99ab634b` in it, under one lock (22:47 to 23:07 UTC): the kit's own build, no warning; `swift test`, 40 targets, 5,736 tests in 687 suites passed; build-for-testing; the unit target on the iPhone 17 under iOS 27.0, the app removed first and the TEI mirror set, 9,012 tests in 1,133 suites, 8,994 passed, 17 skipped and the one expected failure with its six known issues, none failed (847 s); the Mac build, the residues alone; `Scripts/check_repo_hygiene.py`, 6 of 6.
+
+**Records.**
+- The plan: L85's record under its brief, decisions 395 and 396, the head's sentence, §4's line, §5's *Found by L85* (a dead cross-reference's dagger takes the footnote branch, as a mark did), and #2138's Merged line at the end of R9b's record, as the first of Wave 9 to land.
+- The orchestrator's notes: the pull request's draft and the hand-over.
