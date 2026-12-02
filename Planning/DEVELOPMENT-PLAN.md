@@ -7047,3 +7047,22 @@ Row L81 of the plan of record from 2026-11-25 (Wave 8, before R8c), the owner's 
 - The plan: L81's row in the tables, its brief and record under Wave 8, decisions 383 to 388, §4's line, §5's *Found by L80* taken, R8c's notes and R9c's pass naming the markers, the head's count of rows, and #2128's Merged line at the end of L80's record (records owed after 1863, item 12).
 - Both manuals' sub-bullet on the markers; EditableContent §13.11 of `05-Analytics.md`, 5 blocks, and 73 ranges re-pointed, with the Amendment Log's bullet; the UI suite's runbook entry and rules row.
 - The orchestrator's notes: the measuring script and the screenshots, and the pull request's draft.
+
+## Session 2026-12-02 — R9b, the device pass of 1.1 (1863), on an iPad, two iPhones and the Mac: nine findings filed, and the records owed after 1863
+
+Row R9b of the plan of record from 2026-11-25 (decision 348), the owner's pass, a check at a time, on 2026-11-30 (03:32 to 04:22 UTC) and 2026-12-02 (13:57 to 21:15 UTC), guided by its session from `v2` at `9e31afc7`. The guide and its log are in the orchestrator's notes (`R9b-device-pass-guide.md`), each result with the clock's time and the owner's words. This entry and the plan's record are its records pull request, from `v2` at `911658f9`.
+
+**What the pass covered.** The re-index to 77 on the three devices, read from their logs; the kit against 1.0 (1861) on a second iPhone; each row's own check since 1862 (L26, L32, L34, L36, L38, L43 to L46, L48, L49, L52 to L55, L57 to L60, L64, L66, L68); the new facts on Production between the iPad and the Mac, both ways; and the sitting carried from the plan of 2026-11-15. Its record is under R9b's row in the plan.
+
+**What it found, filed on the owner's word** (decision 389): #2118 (the first-launch re-index, 29 and 36 minutes), #2130 (a headnote written over an AI summary captioned as an AI draft), #2131 (*Show Parts* and the collection's own parts), #2132 (a selection taking in a footnote mark), #2133 (Tab in the Mac popover's Note), #2134 (Tab out of sight in *Wording* and the Research rail), #2135 (the Word export's tables without a column grid), #2136 (a document opened from a collection titled by its override or its id) and #2137 (the Mac's Add to Collection sheet and tag picker by keyboard). #2024 is closed, not planned (decision 390).
+
+**What the runs taught.**
+- **Files' preview on an iPad draws no Word footnote.** The app's Word files hold theirs, read from the files; Apple's own renderer (`qlmanage -t` on the Mac) drew none for one-page files numbered by Word's count, by a custom mark, or with Word's own `settings.xml`. A Word file's notes are checked in Word or Pages.
+- **An export can be checked from iCloud Drive, read-only**: the web page's tables, Word's `document.xml` and `footnotes.xml`, and the PDF's text and link annotations through PDFKit, a short `swift` script. The word cloud's tables were compared row for row with L55's sample this way, and the difference traced to the owner's *Minimum word length*.
+- **The Mac's library answers what Browse cannot show**: L26's order read from its `document_cache`, read-only.
+
+**Choices** (decisions 391 to 393): the VoiceOver walks skipped and owed; 7f and 7g carried; L57's evening pick left owed.
+
+**Records.**
+- The plan: R9b's record under its row; decisions 389 to 393; §4's R9b line; §5's *Found by R9b*; the status paragraph; and #2024's line in L27's record.
+- The records owed after 1863: R8b's uploads and tag in R8b's record (item 2), #2129's Merged line at the end of L81's record (item 13), and the owner's answers 123 to 133, L80's and L81's eleven choices kept, each marked in place, with §4's two lines cleared (item 14).
