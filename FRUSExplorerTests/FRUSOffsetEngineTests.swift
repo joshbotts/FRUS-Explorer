@@ -740,15 +740,24 @@ struct ListLabelSelectionTests {
         return (harness, buildFlatText(from: model))
     }
 
-    @Test("A selection starting on a footnote marker is still a footnote selection")
-    func aFootnoteMarkerStillMapsToNothing() async throws {
-        let (harness, _) = try await loadedScopeFixture()
+    /// #1371 kept a footnote marker outside every list part unmapped, so this selection, which ends
+    /// on the body paragraph's marker, was a footnote selection, and this test pinned that. #2132
+    /// found the cost: a reader who selects a sentence with its note's mark loses Highlight and
+    /// Excerpt. The marker is now a drawn part, and the end maps where it stands, after "Body text
+    /// with a note." (`FootnoteMarkSelectionTests` holds the rest). A popover and the Footnotes list
+    /// stay unmapped, below.
+    @Test("A selection ending on a footnote marker in the body ends where the marker stands (#2132)")
+    func aFootnoteMarkerInTheBodyEndsWhereItStands() async throws {
+        let (harness, flat) = try await loadedScopeFixture()
         let (report, payload) = try await drag(harness, selectScript(
             start: Self.bodyParagraph, startOffset: 5,
             end: "document.querySelector('.frus-document button.fn-marker')", endOffset: 0))
         #expect(report.error == nil, "\(report.error ?? "")")
         let selection = try #require(payload, "the selection bridge posted nothing")
-        #expect(!selection.hasOffsets, "a marker endpoint must stay unmapped: start \(selection.start), end \(selection.end)")
+        #expect(selection.hasOffsets, "a marker endpoint in the body must map: start \(selection.start), end \(selection.end)")
+        let base = try offset(of: "Body text with a note.", in: flat)
+        #expect(selection.start == base + 5)
+        #expect(selection.end == base + "Body text with a note.".utf16.count)
     }
 
     /// The body paragraph the next two tests start in: its first text node is mapped.
@@ -829,8 +838,10 @@ struct ListLabelSelectionTests {
 
     /// A footnote marker drawn inside a list part — a note in a label, as 87 labels in 51
     /// documents carry, or in a head — is part of that part, so an endpoint on it moves with the
-    /// part to the item's first letter rather than mapping to −1. (Only a marker outside every
-    /// list part stays unmapped: `aFootnoteMarkerStillMapsToNothing`.)
+    /// part to the item's first letter rather than mapping to −1. Since #2132 the marker is a drawn
+    /// part of its own, and the first mapped character after it is still the item's first letter,
+    /// since the rest of the label is skipped. (A marker outside every list part maps where it
+    /// stands: `aFootnoteMarkerInTheBodyEndsWhereItStands`.)
     @Test("A selection starting on a footnote marker inside a label moves to that label's item, highlightably")
     func aFootnoteMarkerInsideALabelMovesWithIt() async throws {
         let (harness, flat) = try await loadedEveryChild()
@@ -2051,7 +2062,10 @@ struct FootnoteMarkSelectionTests {
     /// as the paragraph's last thing. The end is let go on the mark's centre, just inside its right
     /// edge, and past the end of its line, where a handle dragged to a paragraph's end comes to rest.
     /// Each drag starts one character further on, so a payload left over from the one before cannot
-    /// pass for its own.
+    /// pass for its own. Measured before the fix, on the iPhone 17 under iOS 27.0, WebKit put the
+    /// three ends inside the mark's number after its first digit, after its second, and on the mark
+    /// itself after its number (`BUTTON … @1`): each mapped to −1, and the edit menu offered Look Up
+    /// in NARA and Note alone.
     @Test("R9b's selection to the end of d470's second paragraph, with note 34's mark, keeps its offsets and the edit menu's seven verbs")
     func aSelectionEndingOnMarkThirtyFourKeepsItsOffsets() async throws {
         let (harness, flat, model) = try await loaded()
