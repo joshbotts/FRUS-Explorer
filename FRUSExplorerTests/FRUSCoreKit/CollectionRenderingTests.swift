@@ -872,10 +872,10 @@ struct CollectionWordCloudTableTests {
         let tables = String(package[drawing.upperBound..<pageBreak.lowerBound])
         let header = "<w:tc><w:p><w:pPr><w:spacing w:after=\"0\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr>"
             + "<w:t xml:space=\"preserve\">Term</w:t></w:r></w:p></w:tc>"
-        // L88: the table's grid follows its properties, before its header row (the term's 10 characters and the
-        // count's header, 11, share Letter's 9,360 twips of text).
+        // L88: the table's grid follows its properties, before its header row, each column set for its longest text
+        // (the term's 10 characters and the count's header, 11) at 120 twips a character, with 216 of margins.
         #expect(tables.contains("<w:tblCaption w:val=\"Terms in the word cloud\"/></w:tblPr>\n"
-                                + "      <w:tblGrid><w:gridCol w:w=\"4457\"/><w:gridCol w:w=\"4903\"/></w:tblGrid>\n"
+                                + "      <w:tblGrid><w:gridCol w:w=\"1416\"/><w:gridCol w:w=\"1536\"/></w:tblGrid>\n"
                                 + "      <w:tr><w:trPr><w:tblHeader/></w:trPr>" + header))
         #expect(tables.contains("<w:tc><w:p><w:pPr><w:spacing w:after=\"0\"/><w:jc w:val=\"right\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr>"
                                 + "<w:t xml:space=\"preserve\">Occurrences</w:t></w:r></w:p></w:tc></w:tr>"),
@@ -972,8 +972,8 @@ struct CollectionWordCloudTableTests {
 ///
 /// Version history:
 ///   1.0 — L88: initial implementation, shown first (decision 183)
-///   1.1 — L88: the fix's values: the width the text's, the grid's share by each column's text, and Word's layout
-///          left to it; and the scan reads the package's last table, which it left out where no table followed it
+///   1.1 — L88: the fix's values: the width Word's own, the grid each column's content fit, and Word's layout left to
+///          it; and the scan reads the package's last table, which it left out where no table followed it
 @Suite("L88: each table in the Word package names a width and a grid of its columns")
 struct DocxTableGridTests {
 
@@ -1048,25 +1048,29 @@ struct DocxTableGridTests {
         }
     }
 
-    @Test("Each table is as wide as the text, and its grid shares the text's width among its columns")
-    func eachTableIsTheTextsWidth() async throws {
+    @Test("Each table's width is Word's own, auto, first in its properties, and its grid fits the text's width")
+    func eachTableKeepsWordsWidth() async throws {
         let textWidth = DocxCollectionExporter.textWidthInTwips(paperSize: nil)
         #expect(textWidth == 9_360 && DocxCollectionExporter.textWidthInTwips(paperSize: .a4) == 9_026)
         for (index, table) in Self.tables(in: try await Self.everythingPackage()).enumerated() {
-            #expect(table.properties.hasPrefix("<w:tblW w:w=\"5000\" w:type=\"pct\"/><w:tblBorders>"),
-                    "table \(index + 1)'s width is not the text's, first in its properties")
-            #expect(table.gridWidths?.reduce(0, +) == textWidth, "table \(index + 1)'s grid is not the text's width")
+            #expect(table.properties.hasPrefix("<w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblBorders>"),
+                    "table \(index + 1)'s width is not Word's own, first in its properties")
+            #expect((table.gridWidths?.reduce(0, +) ?? .max) <= textWidth, "table \(index + 1)'s grid passes the text")
         }
     }
 
-    @Test("The grid shares the width by each column's longest text, counted from the floor to the ceiling")
-    func theGridSharesTheWidthByText() {
+    @Test("The grid sets each column for its longest text, from the floor to the ceiling, within the text's width")
+    func theGridFitsEachColumnsText() {
         typealias D = DocxCollectionExporter
+        // 10 and 11 characters at 120 twips each, with 216 of margins.
         #expect(D.tableWidthAndGridXML(columnLengths: [10, 11], textWidth: 9_360).grid
-                == "<w:tblGrid><w:gridCol w:w=\"4457\"/><w:gridCol w:w=\"4903\"/></w:tblGrid>")
-        // A column of one-digit numbers counts as the floor, 4, and a paragraph as the ceiling, 40.
+                == "<w:tblGrid><w:gridCol w:w=\"1416\"/><w:gridCol w:w=\"1536\"/></w:tblGrid>")
+        // A column of one-digit numbers is set for the floor, 4 characters, and a paragraph for the ceiling, 40.
         #expect(D.tableWidthAndGridXML(columnLengths: [1, 400], textWidth: 9_360).grid
-                == "<w:tblGrid><w:gridCol w:w=\"850\"/><w:gridCol w:w=\"8510\"/></w:tblGrid>")
+                == "<w:tblGrid><w:gridCol w:w=\"696\"/><w:gridCol w:w=\"5016\"/></w:tblGrid>")
+        // Columns that would pass the text's width are scaled together to it.
+        #expect(D.tableWidthAndGridXML(columnLengths: [40, 40, 40], textWidth: 9_360).grid
+                == "<w:tblGrid><w:gridCol w:w=\"3120\"/><w:gridCol w:w=\"3120\"/><w:gridCol w:w=\"3120\"/></w:tblGrid>")
         #expect(D.tableWidthAndGridXML(columnLengths: [], textWidth: 9_360).grid == "<w:tblGrid/>")
         // A cell spanning columns counts for none of them, and a column only spanned counts nothing.
         let cell = { (text: String, span: Int) in TableCell(colSpan: span, children: [.plainText(text)]) }

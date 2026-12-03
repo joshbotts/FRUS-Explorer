@@ -226,11 +226,11 @@ import Foundation
 ///          paragraph or a note that opens on a reference still opens on its first word: the trim of 1.18 reads through
 ///          the hyperlink to the first run inside it (`trimmingLeadingSpace(ofFirstRun:)`)
 ///   1.33 — L88 (#2135, R9b's B3): every table names a width and a grid of its columns, which the schema asks of a
-///          `w:tbl` and Pages needs: given neither, Pages drew each column at its narrowest. The width is the
-///          text's, 100 per cent (`w:tblW`), and the grid shares the text's width among the columns by each one's
-///          longest text (`tableWidthAndGridXML(columnLengths:textWidth:)`), for a volume's own tables
-///          (`tableToDocxXML`) and the word cloud's (`cloudTablesXML(_:)`). Word still lays a table out to fit its
-///          contents: its layout stays autofit, and no cell names a width
+///          `w:tbl` and Pages needs: given neither, Pages drew each column at its narrowest. The width is Word's own,
+///          `auto`, so Word lays the table out to fit its contents as it did, and the grid sets each column at what
+///          that fit comes to (`tableWidthAndGridXML(columnLengths:textWidth:)`), for a volume's own tables
+///          (`tableToDocxXML`) and the word cloud's (`cloudTablesXML(_:)`). The layout stays autofit, and no cell names
+///          a width
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -272,8 +272,8 @@ public final class DocxCollectionExporter: CollectionExporter {
     /// from, and the one whose notes may carry a bookmark. `nil` outside a document's text.
     private var citingDocument: (volumeId: String, documentId: String, number: Int)?
 
-    /// The width of the text on the body's page, in twentieths of a point (L88): what a table's grid shares among its
-    /// columns. Set for the length of `buildDocx`, from the paper the device chose.
+    /// The width of the text on the body's page, in twentieths of a point (L88): the most a table's grid may take. Set
+    /// for the length of `buildDocx`, from the paper the device chose.
     private var tableTextWidth = DocxCollectionExporter.textWidthInTwips(paperSize: nil)
 
     /// Creates an exporter.
@@ -521,32 +521,44 @@ public final class DocxCollectionExporter: CollectionExporter {
         (paperSize ?? .letter).widthInTwips - 2 * 1440
     }
 
-    /// The fewest characters by which a column's share of a table's grid is counted (L88): a column of short numbers
-    /// keeps room for its header.
+    /// The fewest characters a column of a table's grid is set for (L88): a column of short numbers keeps room for a
+    /// short header.
     static let gridColumnFloor = 4
 
-    /// The most characters by which a column's share of a table's grid is counted (L88): a column holding a paragraph
-    /// does not take the others' room.
+    /// The most characters a column of a table's grid is set for (L88): a column holding a paragraph wraps it, as
+    /// Word's fit does, rather than taking the others' room.
     static let gridColumnCeiling = 40
 
+    /// The twentieths of a point a character takes in a table's grid (L88): half an em of the body's 12-point Times New
+    /// Roman (`styles.xml`'s defaults), so a column's longest text fits its line as Word's own fit sets it.
+    static let gridTwipsPerCharacter = 120
+
+    /// The twentieths of a point Word leaves around a cell's text, left and right (L88): its default cell margins, 108
+    /// each, which the exporter does not change.
+    static let gridCellMargins = 216
+
     /// A table's width and grid (L88; #2135, R9b's B3), which the schema asks of every `w:tbl` and Pages needs: given
-    /// neither, Pages drew each column at its narrowest. The width is the text's, 100 per cent (`w:tblW`), so it holds
-    /// on any paper; the grid has a `w:gridCol` for each column, sharing `textWidth` among them by each one's longest
-    /// text, counted from `gridColumnFloor` to `gridColumnCeiling` characters, the last column taking what the
-    /// division leaves. Word still lays a table out to fit its contents: its layout stays autofit, the default, and no
-    /// cell names a width, so the grid is where Word's layout starts, as it is where Pages' ends.
+    /// neither, Pages drew each column at its narrowest. The width is Word's own, `auto`, the width Word takes where
+    /// none is written, so Word lays the table out to fit its contents as it did (its layout stays autofit, and no cell
+    /// names a width). The grid sets each column at what that fit comes to: its longest text, counted from
+    /// `gridColumnFloor` to `gridColumnCeiling` characters at `gridTwipsPerCharacter`, with `gridCellMargins`, the
+    /// columns scaled together to `textWidth` where they would pass it, the last taking what the division leaves.
     ///
     /// - Parameters:
     ///   - columnLengths: Each column's longest text, in characters.
-    ///   - textWidth: The text's width, in twentieths of a point.
+    ///   - textWidth: The text's width, in twentieths of a point: the most the grid takes.
     /// - Returns: The `w:tblW` that opens the table's properties, and the `w:tblGrid` that follows them.
     static func tableWidthAndGridXML(columnLengths: [Int], textWidth: Int) -> (width: String, grid: String) {
-        let width = "<w:tblW w:w=\"5000\" w:type=\"pct\"/>"
+        let width = "<w:tblW w:w=\"0\" w:type=\"auto\"/>"
         guard !columnLengths.isEmpty else { return (width, "<w:tblGrid/>") }
-        let weights = columnLengths.map { min(max($0, gridColumnFloor), gridColumnCeiling) }
-        let total = weights.reduce(0, +)
-        var widths = weights.map { textWidth * $0 / total }
-        widths[widths.count - 1] += textWidth - widths.reduce(0, +)
+        var widths = columnLengths.map {
+            min(max($0, gridColumnFloor), gridColumnCeiling) * gridTwipsPerCharacter + gridCellMargins
+        }
+        let total = widths.reduce(0, +)
+        if total > textWidth {
+            widths = widths.map { $0 * textWidth / total }
+            widths[widths.count - 1] += textWidth - widths.reduce(0, +)
+        }
         return (width, "<w:tblGrid>" + widths.map { "<w:gridCol w:w=\"\($0)\"/>" }.joined() + "</w:tblGrid>")
     }
 
