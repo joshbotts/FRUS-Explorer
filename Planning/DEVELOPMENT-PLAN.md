@@ -7402,7 +7402,17 @@ Row L94 of the plan of record from 2026-11-25, from the owner's Mac sitting of 2
 - **A layout priority, not a fixed size, lets a Mac column's prose wrap whole:** a `VStack` shares its height by each child's flexibility, so the one compressible caption gave up its lines to a greedy list with room to spare; a priority on the header gives it its height first, and a floor under the list says where the caption may still give way.
 - **A test's own parse needs the tag whole:** splitting rows at `<w:tr` split each at its `<w:trPr>` too.
 
-**Checks:** TO FILL.
+**Checks.**
+- **Development 1** (the fixes' tree, 14:59 to 15:09 UTC): the kit built. One test's own row parse failed, 18 issues in the package and the unit run, and one new warning appeared, 8 lines. Both were fixed in `11a1f848`.
+- **Development 2** (`f4bfffb8`, 16:24 to 16:54 UTC):
+  - `swift test`, filtered: 69 tests in 15 suites.
+  - The symbol diff: 6 added and 3 removed, each removed one the same function with one fewer defaulted parameter.
+  - Build-for-testing, with the two known residues alone.
+  - Seven unit suites by type: 111 tests.
+  - `CollectionHeadnoteWriteYourOwnTests` on the iPhone 17 under 27.0: 3 of 3.
+- **Developments 3 and 4** (the iPad Pro 13-inch (M5) under 27.2): 3 of 3, two of them in a second run. The first run passed only the maximum allowance flag, and the default 600 s cut those two at their last tap.
+- **Hygiene:** 6 of 6.
+- **The landing set:** in the plan's record.
 
 **Records.**
 - The plan: L94's row, brief and record, decisions 425 to 432 (419, answer 145, is L92's record of it for the three rows), the Status line and the touch table.
