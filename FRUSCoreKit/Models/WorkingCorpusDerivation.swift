@@ -86,7 +86,10 @@ public struct WorkingCorpusSource: Equatable, Sendable, Identifiable {
 /// **The two truncation fields say of the new corpus what its sources say of themselves** (``truncation(of:)``): cut
 /// short where any source was, not recorded where one records nothing and none was cut short, and whole only where
 /// every source was. A capture's own rule records *whole* unless the budget cut it, which written over a source that
-/// was not whole is the statement the fields were made optional to prevent.
+/// was not whole is the statement the fields were made optional to prevent. Since L94 a Meaning search's closest
+/// matches count as whole, since nothing was cut from them, and *Subtract…* takes the kept corpus's state alone. A list
+/// says of a corpus made from others that it was made from a capture cut short, not that its own capture was
+/// (``isDerivation(_:)``; `CorpusCaptureTruncation.line(documentCount:isMeaningCapture:isDerived:locale:)`).
 ///
 /// **Over the record's budget a derivation is refused**, saying both numbers (the owner's answer of 2026-11-29: "Refuse,
 /// say both numbers"). A union has no order of its own, so a cut at the budget would keep an arbitrary part of its
@@ -96,6 +99,10 @@ public struct WorkingCorpusSource: Equatable, Sendable, Identifiable {
 ///
 /// Version history:
 ///   1.0 — 2026-11-29 (L66): initial implementation
+///   1.1 — 2026-12-03 (L94; D7 and D9 of the owner's Mac sitting): a Meaning search's closest matches leave a corpus
+///          made from them whole, a subtraction takes its truncation from the corpus it keeps, a corpus made from others
+///          is told by its description (``isDerivation(_:)``), and a part chosen by hand names a volume as a reader
+///          cites it, "FRUS, 1961–1963, vol. VI", where it named its id (``volumeName(_:)``)
 public enum WorkingCorpusDerivation {
 
     /// Which side of a choice a part keeps.
@@ -183,8 +190,7 @@ public enum WorkingCorpusDerivation {
         var union = Set<String>()
         for source in sources { union.formUnion(source.documentKeys) }
         guard union.count <= limit else { return .overBudget(count: union.count, limit: limit) }
-        let description = String(format: String(localized: "workingCorpus.derive.combine.source %@ %@",
-                                                 defaultValue: "Combined from %1$@ working corpora, each document once: %2$@"),
+        let description = String(format: DescriptionFormat.combine,
                                  sources.count.formatted(.number.locale(locale)),
                                  phrases(sources, locale: locale, timeZone: timeZone))
         let subject = String(format: String(localized: "workingCorpus.derive.combine.name %@",
@@ -213,8 +219,7 @@ public enum WorkingCorpusDerivation {
         for source in sources.dropFirst() { shared.formIntersection(source.documentKeys) }
         guard !shared.isEmpty else { return .nothingInCommon(names: sources.map(\.name)) }
         guard shared.count <= limit else { return .overBudget(count: shared.count, limit: limit) }
-        let description = String(format: String(localized: "workingCorpus.derive.inCommon.source %@ %@",
-                                                 defaultValue: "In common to %1$@ working corpora, the documents that each of them holds: %2$@"),
+        let description = String(format: DescriptionFormat.inCommon,
                                  sources.count.formatted(.number.locale(locale)),
                                  phrases(sources, locale: locale, timeZone: timeZone))
         let subject = String(format: String(localized: "workingCorpus.derive.inCommon.name %@",
@@ -240,20 +245,22 @@ public enum WorkingCorpusDerivation {
         let left = Set(kept.documentKeys).subtracting(removed.documentKeys)
         guard !left.isEmpty else { return .nothingLeft(kept: kept.name, removed: removed.name) }
         guard left.count <= limit else { return .overBudget(count: left.count, limit: limit) }
-        let description = String(format: String(localized: "workingCorpus.derive.subtract.source %@ %@",
-                                                 defaultValue: "Subtracted: the documents of %1$@ that %2$@ does not hold"),
+        let description = String(format: DescriptionFormat.subtract,
                                  sourcePhrase(kept, locale: locale, timeZone: timeZone),
                                  sourcePhrase(removed, locale: locale, timeZone: timeZone))
         let subject = String(format: String(localized: "workingCorpus.derive.subtract.name %@ %@",
                                              defaultValue: "%1$@ without %2$@"), kept.name, removed.name)
+        // L94: the kept corpus's truncation alone. A removed corpus cut short takes away fewer documents than a whole
+        // capture would, so what is left can only hold more, and its phrase says it was cut short.
         return outcome(keys: left, subject: subject, stamp: stamp, description: description,
-                       truncation: truncation(of: [kept, removed]), sameAs: [kept])
+                       truncation: truncation(of: [kept]), sameAs: [kept])
     }
 
     /// A part of `source` chosen by hand, or the rest of it.
     ///
     /// Where the choice takes every document the corpus holds in a volume, the description names the volume: the
-    /// screen lists a corpus by volume, and a volume's whole run is chosen at once.
+    /// screen lists a corpus by volume, and a volume's whole run is chosen at once. It names it as a reader cites it,
+    /// by `volumeNames` (``volumeName(_:)``), and by its id only where the host knows no name for it (L94).
     ///
     /// - Parameters:
     ///   - source: The corpus the documents are chosen in.
@@ -261,11 +268,14 @@ public enum WorkingCorpusDerivation {
     ///   - kept: Whether the new corpus holds the chosen documents or the rest.
     ///   - stamp: When the corpus is made.
     ///   - limit: The record's budget.
+    ///   - volumeNames: Each volume's name as the description gives it, by its id (``volumeName(_:)``): the host's
+    ///     catalogue, which the kit does not read. A volume it leaves out is named by its id.
     ///   - locale: The reader's locale.
     ///   - timeZone: The reader's time zone.
     /// - Returns: The corpus to save, or ``Outcome/nothingChosen`` or ``Outcome/allChosen(name:)``.
     public static func part(of source: WorkingCorpusSource, chosenKeys: Set<String>, kept: PartKept, stamp: String,
                             limit: Int = SemanticMapPicking.corpusCaptureLimit,
+                            volumeNames: [String: String] = [:],
                             locale: Locale = .autoupdatingCurrent,
                             timeZone: TimeZone = .autoupdatingCurrent) -> Outcome {
         let all = Set(source.documentKeys)
@@ -274,13 +284,9 @@ public enum WorkingCorpusDerivation {
         let keys = kept == .chosen ? chosen : all.subtracting(chosen)
         guard !keys.isEmpty else { return .allChosen(name: source.name) }
         guard keys.count <= limit else { return .overBudget(count: keys.count, limit: limit) }
-        let choice = choicePhrase(chosen: chosen, in: source, locale: locale)
+        let choice = choicePhrase(chosen: chosen, in: source, volumeNames: volumeNames, locale: locale)
         let description = String(
-            format: kept == .chosen
-                ? String(localized: "workingCorpus.derive.part.chosen.source %@ %@",
-                         defaultValue: "Chosen by hand from %1$@: %2$@")
-                : String(localized: "workingCorpus.derive.part.rest.source %@ %@",
-                         defaultValue: "Chosen by hand from %1$@: all but %2$@"),
+            format: kept == .chosen ? DescriptionFormat.chosen : DescriptionFormat.rest,
             sourcePhrase(source, locale: locale, timeZone: timeZone), choice)
         let subject = CountCopy.phrase(
             chosen.count,
@@ -353,10 +359,20 @@ public enum WorkingCorpusDerivation {
     /// A corpus cut short records the whole count of its own capture's match where it had one. No such count exists
     /// for a set made from such a corpus, so the new one records none.
     ///
-    /// - Parameter sources: The corpora it is made from.
+    /// **A Meaning search's closest matches count as whole** (L94; D7 of the owner's Mac sitting of 2026-12-03). They
+    /// are recorded as cut short, which every reader of the flag treats with care, but nothing was cut from them: a
+    /// ranking has no "every match" (`CorpusCaptureTruncation.line(documentCount:isMeaningCapture:isDerived:locale:)`),
+    /// and they are the whole of what their corpus is, as ``sourcePhrase(_:locale:timeZone:)`` already said. Until L94
+    /// a combination with one was recorded as cut short, and its row read *The capture stopped short of every match*
+    /// where it held exactly its other source's documents. *Subtract…* passes the kept corpus alone
+    /// (``subtract(_:from:stamp:limit:locale:timeZone:)``).
+    ///
+    /// - Parameter sources: The corpora whose truncation the new one takes.
     /// - Returns: The truncation.
     public static func truncation(of sources: [WorkingCorpusSource]) -> CorpusCaptureTruncation {
-        if sources.contains(where: { if case .truncated = $0.truncation { true } else { false } }) {
+        if sources.contains(where: { source in
+            if case .truncated = source.truncation { !source.isMeaningCapture } else { false }
+        }) {
             return .truncated(total: nil)
         }
         if sources.contains(where: { $0.truncation == .unrecorded }) { return .unrecorded }
@@ -390,6 +406,70 @@ public enum WorkingCorpusDerivation {
                               defaultValue: "It holds the same documents as %@."), quoted(name))
     }
 
+    /// Whether `description` is one this rule writes, so that its corpus was made from others (L94; D7 of the owner's
+    /// Mac sitting of 2026-12-03): it begins with the words one of the actions' descriptions begins with, before the
+    /// first source it names (``DescriptionFormat``). No capture's description begins so: a search's begins *Search
+    /// results* or *Meaning search*, and Chronology's, the graph's, the semantic map's and a cluster's each name their
+    /// screen.
+    ///
+    /// A corpus records no route, and a field for one would be a CloudKit schema change, so its description says what it
+    /// is, as it says a Meaning search's closest matches (`WorkingCorpusProvenance.isMeaningCapture(_:)`). A list then
+    /// says of such a corpus that it was made from a capture cut short, not that its own capture stopped short
+    /// (`CorpusCaptureTruncation.line(documentCount:isMeaningCapture:isDerived:locale:)`).
+    ///
+    /// - Parameter description: The corpus's `sourceDescription`.
+    /// - Returns: `true` for a corpus made from others.
+    public static func isDerivation(_ description: String?) -> Bool {
+        guard let description else { return false }
+        return DescriptionFormat.all.contains { format in
+            guard let stem = format.components(separatedBy: "%").first, !stem.isEmpty else { return false }
+            return description.hasPrefix(stem)
+        }
+    }
+
+    /// A volume as a part's description names it (L94; D9 of the owner's Mac sitting): its short citation, "FRUS,
+    /// 1961–1963, vol. VI", as History at State prints it and a collection names a volume again
+    /// (`FRUSShortCitation`), without the marks that italicize *FRUS* in an export. No two volumes of the manifest
+    /// share one. Until L94 the description named the volume by its id, "frus1961-63v06".
+    ///
+    /// - Parameter entry: The volume, as the catalogue describes it.
+    /// - Returns: The name.
+    public static func volumeName(_ entry: VolumeManifestEntry) -> String {
+        FRUSShortCitation(entry).volume(in: .historyAtState).replacingOccurrences(of: "_", with: "")
+    }
+
+    /// The actions' descriptions, as formats: what each says before the sources it names, which ``isDerivation(_:)``
+    /// reads a description's first words by.
+    enum DescriptionFormat {
+        /// *Combine…*'s: the count of corpora, then their phrases.
+        static var combine: String {
+            String(localized: "workingCorpus.derive.combine.source %@ %@",
+                   defaultValue: "Combined from %1$@ working corpora, each document once: %2$@")
+        }
+        /// *Documents in Common…*'s: the count of corpora, then their phrases.
+        static var inCommon: String {
+            String(localized: "workingCorpus.derive.inCommon.source %@ %@",
+                   defaultValue: "In common to %1$@ working corpora, the documents that each of them holds: %2$@")
+        }
+        /// *Subtract…*'s: the kept corpus's phrase, then the removed one's.
+        static var subtract: String {
+            String(localized: "workingCorpus.derive.subtract.source %@ %@",
+                   defaultValue: "Subtracted: the documents of %1$@ that %2$@ does not hold")
+        }
+        /// A chosen part's: the corpus's phrase, then the choice.
+        static var chosen: String {
+            String(localized: "workingCorpus.derive.part.chosen.source %@ %@",
+                   defaultValue: "Chosen by hand from %1$@: %2$@")
+        }
+        /// The rest of a choice's: the corpus's phrase, then the choice.
+        static var rest: String {
+            String(localized: "workingCorpus.derive.part.rest.source %@ %@",
+                   defaultValue: "Chosen by hand from %1$@: all but %2$@")
+        }
+        /// The five.
+        static var all: [String] { [combine, inCommon, subtract, chosen, rest] }
+    }
+
     // MARK: Helpers
 
     /// The capture, or the refusal of a set the record cannot keep.
@@ -406,8 +486,11 @@ public enum WorkingCorpusDerivation {
     }
 
     /// What a part of a corpus says of its choice: how many documents, and the volumes whose every document the corpus
-    /// holds in them was chosen: "43 documents (every one it holds in frus1961-63v14, and 3 more)".
-    private static func choicePhrase(chosen: Set<String>, in source: WorkingCorpusSource, locale: Locale) -> String {
+    /// holds in them was chosen: "43 documents (every one it holds in FRUS, 1961–1963, vol. XIV, and 3 more)". Each
+    /// volume is named by `volumeNames`, else by its id, in the order of their ids, which is the volumes' order on the
+    /// corpus's screen.
+    private static func choicePhrase(chosen: Set<String>, in source: WorkingCorpusSource,
+                                     volumeNames: [String: String], locale: Locale) -> String {
         var byVolume: [String: Int] = [:]
         for key in Set(source.documentKeys) { byVolume[volumeId(of: key), default: 0] += 1 }
         var chosenByVolume: [String: Int] = [:]
@@ -417,7 +500,7 @@ public enum WorkingCorpusDerivation {
         guard !wholeVolumes.isEmpty else { return count }
         let inWhole = wholeVolumes.reduce(0) { $0 + (byVolume[$1] ?? 0) }
         let others = chosen.count - inWhole
-        let volumes = wholeVolumes.formatted(.list(type: .and).locale(locale))
+        let volumes = wholeVolumes.map { volumeNames[$0] ?? $0 }.formatted(.list(type: .and).locale(locale))
         if others == 0 {
             return String(format: String(localized: "workingCorpus.derive.part.volumes %@ %@",
                                          defaultValue: "%1$@ (every one it holds in %2$@)"), count, volumes)

@@ -1386,6 +1386,7 @@ struct DocumentTopicRowTests {
 ///
 /// Version history:
 ///   1.0 — 2026-11-15: #1905 (L15)
+///   1.1 — 2026-12-03: L94 (B2) — the Mac's volume column gives its header its height first
 @Suite("The subject data's one caption (#1905)")
 struct SubjectDataCaptionTests {
 
@@ -1465,6 +1466,28 @@ struct SubjectDataCaptionTests {
                 "the Mac's caption sits in a column that does not scroll, so it must not be fixed in size")
         #expect(!facets.contains("\"facets.subjects.provenance\""),
                 "the facet panel's own account is the caption now, and its key is retired")
+    }
+
+    /// L94 (B2 of the owner's Mac sitting of 2026-12-03): at the Corpus Browser's 540-point minimum width the caption
+    /// under an open Top subjects read one line, "…not publi…", losing "some are wrong", while the structure list below
+    /// it had room. The column's `VStack` shared its height by each part's flexibility, and the caption is the one part
+    /// of the header that can shorten. A harness of the column (540 × 600 and 700) gave it one line; with the header's
+    /// layout priority, four, and at the window's least height the page still drew. No test runs the Mac's view, so
+    /// this reads its source, as the caption's other pins do.
+    @Test("The Mac's volume column gives its title and Top subjects their height first, so the caption wraps whole")
+    func macColumnGivesTheHeaderItsHeightFirst() throws {
+        let macBrowser = try Self.appSource("App/MacCorpusBrowserWindow.swift")
+        let block = try #require(macBrowser.range(of: "BoundedSubjectsBlock(volume: volume)"),
+                                 "the Mac's volume column no longer draws Top subjects")
+        let measured = try #require(macBrowser[block.upperBound...].range(of: "{ headerHeight = $0 }"),
+                                    "the column no longer measures its header")
+        #expect(macBrowser[block.upperBound..<measured.lowerBound].contains(".layoutPriority(1)"),
+                "the column's header group must take its height first, or its caption is cut to a line")
+        // And the structure keeps a row where the column is short, so the caption gives way only there.
+        let phase = try #require(macBrowser[measured.upperBound...].range(of: "phaseContent\n"),
+                                 "the column no longer draws its phase content")
+        #expect(macBrowser[phase.upperBound...].prefix(120).contains(".frame(minHeight: Self.structureFloor)"),
+                "the structure list must keep its floor under the header's priority")
     }
 
     /// The names and accounts #1905 retired, as a reader met them, lower-cased.

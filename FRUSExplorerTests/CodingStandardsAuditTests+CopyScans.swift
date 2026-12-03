@@ -869,7 +869,7 @@ extension CodingStandardsAuditTests {
 
     /// Entries in `countCopyBaseline`. Equal to its size, so a PR that adds an entry must also
     /// raise this, in plain sight. Lower it with every entry deleted.
-    static let countCopyBaselineCeiling = 270
+    static let countCopyBaselineCeiling = 269
 
     /// Entries in `countScanFalsePositives`, pinned like the baseline's ceiling.
     static let countScanFalsePositivesCeiling = 2
@@ -920,6 +920,9 @@ extension CodingStandardsAuditTests {
     /// corpus's coverage line, which printed its counts ungrouped. #1756 took it to 272: the
     /// Administrations drill's caption, re-keyed when the drill was put in the order of its own
     /// counts, says its volume count through `CountCopy` ("1 volumes" on George H. W. Bush's drill).
+    /// L94 took it from 270 to 269: the cross-reference graph's banner over the documents that cite one
+    /// from volumes not on the device (#788's), "1 documents in 1 volumes" on the Mac sitting of
+    /// 2026-12-03, says its counts through `CountCopy`.
     static let countCopyBaseline: [String] = [
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.documents %lld"#,
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.volumes %lld"#,
@@ -1068,7 +1071,6 @@ extension CodingStandardsAuditTests {
         #"Collections/CollectionEntryRows.swift | collection.section.delete.confirm.message %lld"#,
         #"Collections/CollectionExportSheet.swift | export.zotero.result %lld %lld"#,
         #"Collections/CollectionPreviewView.swift | collection.preview.capNotice"#,
-        #"CrossReference/CrossReferenceGraphView.swift | graph.banner.undownloaded.v2 %lld %lld"#,
         #"CrossReference/CrossReferenceGraphView.swift | graph.edge.refCount %lld"#,
         #"CrossReference/CrossReferenceGraphView.swift | graph.node.cluster.docsLabel %lld"#,
         #"CrossReference/CrossReferenceGraphView.swift | graph.node.dateCluster.label %lld %@"#,

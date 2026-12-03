@@ -4227,8 +4227,16 @@ final class CollectionHeadnoteWriterChipTests: XCTestCase {
 /// collection view that holds Open Document, which matches nothing once the drags have carried that button's cell away,
 /// and failed at the reveal, before the card's actions, with *Edit* and *Regenerate* among the texts on screen.
 ///
+/// ## L94's two
+/// From the owner's Mac sitting of 2026-12-03: **Edit** and **Write Your Own** put the caret in the editor they open
+/// (D4), and **Regenerate** over a headnote the reader wrote asks before it replaces it (D5, answer 148). Each launches
+/// as L83's does. On the code before L94 the first fails at Edit, its editor without the caret, and the second at the
+/// question, Regenerate having started a new draft at once.
+///
 /// Version history:
 ///   1.0 — L83: initial implementation
+///   1.1 — L94: `testEditAndWriteYourOwnPutTheCaretInTheEditor` and `testRegenerateAsksBeforeReplacingYourHeadnote`;
+///          the launch and the reveal are `openTheCardOnD1()`, which the three share
 @MainActor
 final class CollectionHeadnoteWriteYourOwnTests: XCTestCase {
 
@@ -4257,27 +4265,7 @@ final class CollectionHeadnoteWriteYourOwnTests: XCTestCase {
 
     func testAHeadnoteWrittenFromABlankStartIsTheCompilers() throws {
         continueAfterFailure = false
-        XCUIDevice.shared.orientation = .portrait
-        app = XCUIApplication()
-        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
-        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
-        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "export"
-        app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = "frus1961-63v06"
-        app.launchEnvironment["FRUS_UI_TEST_SEED_AUTHOR_LINE"] = Self.authorLine
-        app.launchArguments = UITestLaunch.arguments(startingOn: .collections)
-        app.launch()
-        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "Could not open the Collections tab")
-
-        let collection = app.collectionViews.staticTexts[Self.collectionName].firstMatch
-        XCTAssertTrue(collection.waitForExistence(timeout: CollectionSettingsDriver.patience), "No export collection")
-        collection.tap()
-        let row = documentRowText(in: app)
-        XCTAssertTrue(row.waitForExistence(timeout: CollectionSettingsDriver.patience), "No d1 row in Contents")
-        // On the iPad a row's Configure pill opens its settings; on the iPhone the row does.
-        let configure = app.buttons["Configure"].firstMatch
-        (configure.waitForExistence(timeout: 5) ? configure : row).tap()
-
-        let listFrame = revealHeadnoteCard()
+        let listFrame = openTheCardOnD1()
         attachScreenshot("The headnote card, on the summary")
         let chip = element("collection.inspector.headnote.writer")
         XCTAssertTrue(chip.waitForExistence(timeout: 5), "The headnote card names no writer. Texts: \(texts())")
@@ -4313,6 +4301,145 @@ final class CollectionHeadnoteWriteYourOwnTests: XCTestCase {
             "\(chip.exists ? chip.label : "nothing")"
             """)
         XCTAssertFalse(app.staticTexts[Self.seededSummary].exists, "The card still shows the summary")
+    }
+
+    /// L94 (D4 of the owner's Mac sitting of 2026-12-03): **Edit** and **Write Your Own** open the card's editor with
+    /// the caret in it, so what the reader types goes into it. On the code before L94 neither put the caret there, and
+    /// what was typed went nowhere until a click in the editor. Nothing here taps the editor: the keys are typed into
+    /// whatever has the keyboard's focus.
+    func testEditAndWriteYourOwnPutTheCaretInTheEditor() throws {
+        continueAfterFailure = false
+        let listFrame = openTheCardOnD1()
+
+        tapInView(cardButton("collection.inspector.headnote.edit", label: "Edit"), listFrame: listFrame, what: "Edit")
+        let editor = element("collection.inspector.headnote.editor")
+        XCTAssertTrue(editor.waitForExistence(timeout: 5), "Edit opened no editor")
+        XCTAssertTrue(waitForKeyboardFocus(editor), "Edit opened the editor without the caret in it")
+        app.typeText(" Typed after Edit.")
+        XCTAssertTrue(((editor.value as? String) ?? "").contains("Typed after Edit."),
+                      "What was typed after Edit is not in the editor: \"\((editor.value as? String) ?? "")\"")
+        dismissKeyboardIfShown()
+        let cancel = element("collection.inspector.headnote.cancel")
+        tapInView(cancel.waitForExistence(timeout: 2) ? cancel : app.buttons["Cancel"].firstMatch,
+                  listFrame: listFrame, what: "The editor's Cancel")
+        XCTAssertTrue(app.staticTexts[Self.seededSummary].waitForExistence(timeout: 5),
+                      "Cancel did not leave the card on d1's summary. Texts: \(texts())")
+
+        tapInView(element("collection.inspector.headnote.blankStart"), listFrame: listFrame, what: "Write Your Own")
+        XCTAssertTrue(editor.waitForExistence(timeout: 5), "Write Your Own opened no editor")
+        XCTAssertTrue(waitForKeyboardFocus(editor), "Write Your Own opened the editor without the caret in it")
+        app.typeText(Self.ownHeadnote)
+        XCTAssertEqual((editor.value as? String) ?? "", Self.ownHeadnote,
+                       "What was typed after Write Your Own is not what the editor holds")
+        dismissKeyboardIfShown()
+        tapInView(element("collection.inspector.headnote.saveDraft"), listFrame: listFrame, what: "The editor's Save")
+        XCTAssertTrue(app.staticTexts[Self.ownHeadnote].firstMatch.waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The card does not show the headnote saved. Texts: \(texts())")
+    }
+
+    /// L94 (D5; the owner's answer 148, "Ask first"): **Regenerate** over a headnote the reader wrote, or an edit of a
+    /// draft, asks *Replace your headnote with a new draft?* before Apple Intelligence drafts a new one, and Cancel
+    /// leaves the headnote as it was. On the code before L94 Regenerate replaced it at once, with no way back. An
+    /// untouched draft regenerates at once, as before (`CollectionEntryInspector.regenerateAsksFirst(seedAuthorship:)`,
+    /// a unit test's): this test does not run the model.
+    ///
+    /// Regenerate is offered only where Apple Intelligence is, and a simulator's answer is its Mac's; the test fails,
+    /// naming the texts on screen, where the card offers none.
+    func testRegenerateAsksBeforeReplacingYourHeadnote() throws {
+        continueAfterFailure = false
+        let listFrame = openTheCardOnD1()
+
+        tapInView(element("collection.inspector.headnote.blankStart"), listFrame: listFrame, what: "Write Your Own")
+        let editor = element("collection.inspector.headnote.editor")
+        XCTAssertTrue(editor.waitForExistence(timeout: 5), "Write Your Own opened no editor")
+        // The caret is the other test's: here the editor is tapped where it lacks it.
+        if !waitForKeyboardFocus(editor, timeout: 2) { tapInView(editor, listFrame: listFrame, what: "The editor") }
+        editor.typeText(Self.ownHeadnote)
+        dismissKeyboardIfShown()
+        tapInView(element("collection.inspector.headnote.saveDraft"), listFrame: listFrame, what: "The editor's Save")
+        XCTAssertTrue(app.staticTexts[Self.ownHeadnote].firstMatch.waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The card does not show the headnote saved. Texts: \(texts())")
+
+        let regenerate = cardButton("collection.inspector.headnote.regenerate", label: "Regenerate")
+        XCTAssertTrue(regenerate.waitForExistence(timeout: 5), """
+            The card offers no Regenerate, which it offers only where Apple Intelligence is available. Texts: \(texts())
+            """)
+        tapInView(regenerate, listFrame: listFrame, what: "Regenerate")
+        let question = app.alerts[Self.replaceQuestion]
+        XCTAssertTrue(question.waitForExistence(timeout: 5), """
+            Regenerate replaced the headnote written here without asking. Texts: \(texts())
+            """)
+        attachScreenshot("Regenerate's question")
+        question.buttons["Cancel"].tap()
+        XCTAssertTrue(waitUntil { !question.exists }, "The question did not close")
+        XCTAssertTrue(app.staticTexts[Self.ownHeadnote].firstMatch.exists,
+                      "Cancel did not leave the headnote as it was. Texts: \(texts())")
+        XCTAssertFalse(app.staticTexts["Generating…"].exists, "Cancel started a new draft")
+        let chip = element("collection.inspector.headnote.writer")
+        XCTAssertEqual(chip.label, Self.spokenCompiler, "The headnote is no longer captioned as the compiler's")
+
+        tapInView(regenerate, listFrame: listFrame, what: "Regenerate, again")
+        XCTAssertTrue(question.waitForExistence(timeout: 5), "Regenerate did not ask the second time")
+        XCTAssertTrue(question.buttons["Replace"].exists, "The question has no Replace")
+        question.buttons["Replace"].tap()
+        XCTAssertTrue(waitUntil { !question.exists }, "Replace did not close the question")
+    }
+
+    /// The question Regenerate asks over a headnote the reader wrote or edited (L94; answer 148).
+    private static let replaceQuestion = "Replace your headnote with a new draft?"
+
+    /// Launches on the export collection, with its author line, and opens d1's settings scrolled to the headnote card;
+    /// returns the frame of the settings' list (``revealHeadnoteCard()``). On the iPad a row's Configure pill opens its
+    /// settings; on the iPhone the row does.
+    private func openTheCardOnD1() -> CGRect {
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "export"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = "frus1961-63v06"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_AUTHOR_LINE"] = Self.authorLine
+        app.launchArguments = UITestLaunch.arguments(startingOn: .collections)
+        app.launch()
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "Could not open the Collections tab")
+
+        let collection = app.collectionViews.staticTexts[Self.collectionName].firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: CollectionSettingsDriver.patience), "No export collection")
+        collection.tap()
+        let row = documentRowText(in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: CollectionSettingsDriver.patience), "No d1 row in Contents")
+        let configure = app.buttons["Configure"].firstMatch
+        (configure.waitForExistence(timeout: 5) ? configure : row).tap()
+        return revealHeadnoteCard()
+    }
+
+    /// One of the card's buttons: by `identifier` where it carries one, else the button labelled `label` nearest the
+    /// card's Write Your Own, which every card on the summary shows (the code before L94 gave Edit and Regenerate no
+    /// identifier).
+    private func cardButton(_ identifier: String, label: String) -> XCUIElement {
+        let byIdentifier = element(identifier)
+        if byIdentifier.waitForExistence(timeout: 2) { return byIdentifier }
+        let anchor = element("collection.inspector.headnote.blankStart")
+        let candidates = app.buttons.matching(NSPredicate(format: "label ==[c] %@", label)).allElementsBoundByIndex
+        guard anchor.exists, !candidates.isEmpty else { return candidates.first ?? byIdentifier }
+        return candidates.min { abs($0.frame.midY - anchor.frame.midY) < abs($1.frame.midY - anchor.frame.midY) }
+            ?? byIdentifier
+    }
+
+    /// Whether `element` has the keyboard's focus within `timeout` seconds, as XCUI reports it.
+    private func waitForKeyboardFocus(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if (element.value(forKey: "hasKeyboardFocus") as? Bool) == true { return true }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        return (element.value(forKey: "hasKeyboardFocus") as? Bool) == true
+    }
+
+    /// Closes the keyboard by its toolbar's Done where one shows, so the card's buttons below the editor are in view.
+    private func dismissKeyboardIfShown() {
+        let done = app.toolbars.buttons["Done"].firstMatch
+        if done.waitForExistence(timeout: 2) { done.tap() }
     }
 
     /// Drags the document's settings until the headnote card's title is on screen, as `CollectionHeadnoteWriterChipTests`
