@@ -1021,8 +1021,12 @@ struct CollectionSettingsRevealFocus: ViewModifier {
     @FocusState private var focused: Bool
     /// The popover's follower of keyboard focus (L92), or `nil` outside the popover.
     @Environment(\.collectionSettingsFocusFollower) private var follower
+    #if os(macOS)
+    /// Where the field is in its window (L92), which ``CollectionSettingsCaret`` finds it by.
+    @State private var anchor = CollectionSettingsFieldAnchor()
+    #endif
 
-    /// The field's accessibility identifier, by which ``CollectionSettingsCaret`` finds it among the window's fields.
+    /// The field's accessibility identifier (L92), which names it to VoiceOver's tools and the UI suites.
     static func fieldIdentifier(for part: CollectionFrontMatterPart) -> String {
         "collection.settings.\(part.rawValue).field"
     }
@@ -1030,16 +1034,18 @@ struct CollectionSettingsRevealFocus: ViewModifier {
     /// `content`, given focus, the caret after its text, when the reveal names its part, and brought into view when
     /// the keyboard moves focus to it.
     func body(content: Content) -> some View {
-        let identifier = Self.fieldIdentifier(for: part)
         content
             .focused($focused)
-            .accessibilityIdentifier(identifier)
+            .accessibilityIdentifier(Self.fieldIdentifier(for: part))
+            #if os(macOS)
+            .background(CollectionSettingsFieldProbe(anchor: anchor))
+            #endif
             .onChange(of: reveal, initial: true) { _, reveal in
                 guard reveal?.focusRequest(for: part) != nil else { return }
                 Task { @MainActor in
                     focused = true
                     #if os(macOS)
-                    await CollectionSettingsCaret.placeAtEnd(ofFieldIdentified: identifier)
+                    await CollectionSettingsCaret.placeAtEnd(ofFieldAt: anchor)
                     #endif
                 }
             }
@@ -1049,11 +1055,46 @@ struct CollectionSettingsRevealFocus: ViewModifier {
     }
 }
 
+#if os(macOS)
+/// Where a field of the collection's settings is in its window (L92): the view behind it, held weakly, for
+/// ``CollectionSettingsCaret``. SwiftUI keeps a field's accessibility identifier on an element of its own and not on
+/// AppKit's text field, whose `accessibilityIdentifier()` read empty in the check copy, so the field is found by where it
+/// is.
+@MainActor final class CollectionSettingsFieldAnchor {
+    /// The empty view behind the field (``CollectionSettingsFieldProbe``).
+    weak var view: NSView?
+}
+
+/// An empty view behind a field of the collection's settings, which tells its anchor where the field is (L92).
+struct CollectionSettingsFieldProbe: NSViewRepresentable {
+    /// The anchor told.
+    let anchor: CollectionSettingsFieldAnchor
+
+    /// An empty view, which draws nothing and takes no click, given to the anchor.
+    func makeNSView(context: Context) -> NSView {
+        let view = PassThroughView()
+        anchor.view = view
+        return view
+    }
+
+    /// A view that no click lands on: a click beside the field, on its label, goes where it went before.
+    private final class PassThroughView: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+
+    /// Gives the anchor the view again, should SwiftUI hand the probe another anchor.
+    func updateNSView(_ nsView: NSView, context: Context) {
+        anchor.view = nsView
+    }
+}
+#endif
+
 /// Puts the caret after the text of a field of the collection's settings that a reveal has just focused (L92; answer
-/// 147), where AppKit selected the whole text as the field took focus. On the Mac the field is the one whose
-/// accessibility identifier is given, found as the field editor's delegate in the window whose first responder that
-/// editor is. Focus reaches the field a turn or more after the reveal asks for it, so it looks every 25 ms for a second
-/// and then leaves the selection as it is. The rule over the text alone (``endOfText(_:)``) is every platform's.
+/// 147), where AppKit selected the whole text as the field took focus. On the Mac the field is the one whose anchor is
+/// given: the text field the field editor edits, in the anchor's window, whose centre lies in the anchor's view. Focus
+/// reaches the field a turn or more after the reveal asks for it, AppKit having given it first to the popover's first
+/// field, so it looks every 25 ms for a second and then leaves the selection as it is. The rule over the text alone
+/// (``endOfText(_:)``) is every platform's.
 enum CollectionSettingsCaret {
     /// How many times it looks, 25 ms apart.
     static let attempts = 40
@@ -1065,18 +1106,25 @@ enum CollectionSettingsCaret {
     }
 
     #if os(macOS)
-    /// Puts the caret after the text of the field identified as `identifier`, once that field is being edited.
-    @MainActor static func placeAtEnd(ofFieldIdentified identifier: String) async {
+    /// Puts the caret after the text of the field at `anchor`, once that field is being edited.
+    @MainActor static func placeAtEnd(ofFieldAt anchor: CollectionSettingsFieldAnchor) async {
         for _ in 0..<attempts {
-            for window in NSApp.windows {
-                guard let editor = window.firstResponder as? NSTextView, editor.isFieldEditor,
-                      let field = editor.delegate as? NSTextField,
-                      field.accessibilityIdentifier() == identifier else { continue }
+            if let editor = editorOfField(at: anchor) {
                 editor.setSelectedRange(endOfText(editor.string))
                 return
             }
             try? await Task.sleep(for: .milliseconds(25))
         }
+    }
+
+    /// The field editor editing the field at `anchor`: the window's first responder, when the text field it edits has
+    /// its centre in the anchor's view. `nil` while another field, or none, is being edited.
+    @MainActor private static func editorOfField(at anchor: CollectionSettingsFieldAnchor) -> NSTextView? {
+        guard let probe = anchor.view, let window = probe.window,
+              let editor = window.firstResponder as? NSTextView, editor.isFieldEditor,
+              let field = editor.delegate as? NSView else { return nil }
+        let frame = field.convert(field.bounds, to: nil)
+        return probe.convert(probe.bounds, to: nil).contains(CGPoint(x: frame.midX, y: frame.midY)) ? editor : nil
     }
     #endif
 }

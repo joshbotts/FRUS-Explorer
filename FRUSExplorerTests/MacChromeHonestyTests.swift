@@ -1151,14 +1151,21 @@ struct MacCollectionPopoverScanTests {
         let preview = try MacFocusFollowingScanTests.code("FRUSExplorer/Collections/CollectionPreviewView.swift")
         let reveal = MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
             after: "struct CollectionSettingsRevealFocus: ViewModifier", in: preview))
-        #expect(reveal.contains("focused=true#ifos(macOS)awaitCollectionSettingsCaret.placeAtEnd(ofFieldIdentified:identifier)#endif"),
+        #expect(reveal.contains("focused=true#ifos(macOS)awaitCollectionSettingsCaret.placeAtEnd(ofFieldAt:anchor)#endif"),
                 "a click on the subtitle or the author line leaves its text selected, so typing replaces it (C4)")
-        #expect(reveal.contains(".accessibilityIdentifier(identifier)"), "the caret cannot find the field it is for")
+        // The field is found by where it is: SwiftUI keeps its accessibility identifier off AppKit's text field, which
+        // the check copy's first build of this fix read empty, leaving the text selected.
+        #expect(reveal.contains("#ifos(macOS).background(CollectionSettingsFieldProbe(anchor:anchor))#endif"),
+                "the caret cannot find the field it is for")
         let caret = MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
-            after: "@MainActor static func placeAtEnd(ofFieldIdentified identifier: String) async", in: preview))
-        #expect(caret.contains("field.accessibilityIdentifier()==identifier") &&
-                caret.contains("editor.setSelectedRange(endOfText(editor.string))"),
+            after: "@MainActor static func placeAtEnd(ofFieldAt anchor: CollectionSettingsFieldAnchor) async", in: preview))
+        #expect(caret.contains("ifleteditor=editorOfField(at:anchor){editor.setSelectedRange(endOfText(editor.string))return}"),
                 "the caret is not put after the text of the field the reveal named")
+        let lookup = MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
+            after: "@MainActor private static func editorOfField(at anchor: CollectionSettingsFieldAnchor) -> NSTextView?",
+            in: preview))
+        #expect(lookup.contains("contains(CGPoint(x:frame.midX,y:frame.midY))?editor:nil"),
+                "the caret may land in another field than the one the reveal named")
     }
 
     /// D3: the row's two opens are a book and a globe, named for what they open.
