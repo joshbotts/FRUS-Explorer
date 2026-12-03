@@ -850,3 +850,106 @@ struct MacDatePickerScanTests {
         #expect(Self.boundArgument(in: #"selection: $x, displayedComponents: .date"#) == nil)
     }
 }
+
+// MARK: - MacFocusFollowingScanTests
+
+/// L87 (#2134): on the Mac, the ⚙ Collection popover's *Wording* and a document's Research rail keep the control
+/// keyboard focus moves to in view.
+///
+/// - **Wording.** The popover's `Form` brings a focused control's ROW into view, and a `DisclosureGroup` is one row:
+///   with the group open, Tab walked its fields below the popover's edge. In place, the fields are now rows of the
+///   section under a row that opens them, as the two steps open theirs.
+/// - **The rail** is a `ScrollView`, which follows no focus by itself. Its controls are stops of a `@FocusState`, and a
+///   `ScrollViewReader` scrolls the one focus lands on into view.
+///
+/// ## Where it can fail
+/// Source scans: no test target runs on macOS. The Form's row-by-row scrolling and both fixes were measured in a
+/// scratch app hosting the popover's form, Tab sent as real key events to text fields (the row's record in the plan
+/// of record). SwiftUI's own focus, which the rail's buttons take only with Keyboard navigation on, moves in no
+/// background app, so the rail is walked on a Mac with Keyboard navigation on, by R9c and the PR's steps.
+///
+/// Version history:
+///   1.0 — L87 (#2134): initial implementation
+@Suite("On the Mac, Wording and the Research rail keep the focused control in view (L87)")
+struct MacFocusFollowingScanTests {
+
+    /// The repository root, found by walking up from this file.
+    private static var repoRoot: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    /// The file at `path` from the repository's root, with each line's `//` comment cut.
+    static func code(_ path: String) throws -> String {
+        try String(contentsOf: repoRoot.appending(path: path), encoding: .utf8)
+            .components(separatedBy: "\n")
+            .map { line in line.range(of: "//").map { String(line[..<$0.lowerBound]) } ?? line }
+            .joined(separator: "\n")
+    }
+
+    /// The braces-inclusive body opened by the first `{` after `header`, which must occur once in `code`.
+    static func body(after header: String, in code: String) throws -> String {
+        let occurrences = code.components(separatedBy: header).count - 1
+        try #require(occurrences == 1, "\"\(header)\" occurs \(occurrences) times, not once")
+        let start = try #require(code.range(of: header))
+        let open = try #require(code[start.upperBound...].firstIndex(of: "{"), "\"\(header)\" opens no body")
+        var depth = 0
+        var cursor = open
+        while cursor < code.endIndex {
+            if code[cursor] == "{" { depth += 1 }
+            if code[cursor] == "}" {
+                depth -= 1
+                if depth == 0 { return String(code[open...cursor]) }
+            }
+            cursor = code.index(after: cursor)
+        }
+        Issue.record("\"\(header)\"'s body never closes")
+        return ""
+    }
+
+    /// `text` with every run of whitespace removed, so a scan matches a call however it is wrapped.
+    static func squeezed(_ text: String) -> String {
+        text.filter { !$0.isWhitespace }
+    }
+
+    /// In place, *Wording*'s fields are rows of the section, under a row that opens them: no `DisclosureGroup`.
+    @Test("In the Mac popover, Wording's fields are rows of the section, not one disclosure group's row")
+    func wordingOpensAsRows() throws {
+        let code = try Self.code("FRUSExplorer/Collections/CollectionCompositionRows.swift")
+        let rows = try Self.body(after: "struct CollectionCitationsRows: View", in: code)
+        let inPlace = try #require(rows.range(of: "case .inPlace:"), "CollectionCitationsRows has no in-place case")
+        let after = String(rows[inPlace.upperBound...])
+        #expect(!after.contains("DisclosureGroup("), """
+            In place, Wording still opens in a DisclosureGroup: the Mac's Form lays it out as one row and brings that \
+            row into view, not the focused field, so Tab walks the fields out of sight (#2134)
+            """)
+        let opened = Self.squeezed("if wordingOpen { CollectionWordingFields(collection: collection) }")
+        #expect(Self.squeezed(after).contains(opened),
+                "In place, Wording's fields are not rows of the section under their row")
+        #expect(Self.squeezed(after).contains(Self.squeezed("withAnimation { wordingOpen.toggle() }")),
+                "In place, nothing opens Wording's fields")
+    }
+
+    /// The rail scrolls to the control focus lands on, and its controls are stops.
+    @Test("The Research rail scrolls the control keyboard focus lands on into view")
+    func theRailFollowsFocus() throws {
+        let code = try Self.code("FRUSExplorer/DocumentView/ResearchRailView.swift")
+        let rail = try Self.body(after: "struct ResearchRailView: View", in: code)
+        let body = Self.squeezed(try Self.body(after: "var body: some View", in: rail))
+        let reader = try #require(body.range(of: "ScrollViewReader{proxyin"), """
+            The rail's scroll view is in no ScrollViewReader: nothing scrolls it to the control focus moves to (#2134)
+            """)
+        let scroll = try #require(body.range(of: "ScrollView{"), "the rail has no ScrollView")
+        #expect(reader.upperBound <= scroll.lowerBound, "the reader does not enclose the rail's scroll view")
+        #expect(body.contains(Self.squeezed("""
+            .onChange(of: focusedStop) { _, stop in
+                guard let stop else { return }
+            """)) && body.contains("proxy.scrollTo(stop)"), "the rail does not scroll to the stop focus lands on")
+        // Every stop the rail names is marked on a control.
+        let stops = ["toolsInfo", "tile(", "header(", "topic(", "moreTopics", "note(", "addNoteToHighlight", "addNote,",
+                     "tag(", "addTag", "addToCollection"]
+        let marked = Self.squeezed(rail)
+        for stop in stops {
+            #expect(marked.contains(".railStop(.\(stop)"), "no control of the rail is the stop .\(stop)")
+        }
+    }
+}
