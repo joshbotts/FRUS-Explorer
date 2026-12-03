@@ -7265,3 +7265,30 @@ Row L89 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's f
 - The plan: L89's record under its brief, decisions 407 and 408, the Status line and §4's line.
 - Both manuals' *Title override* bullet; EditableContent's 12 re-pointed ranges and the Amendment Log's bullet.
 - The orchestrator's notes: the pull request's draft.
+
+## Session 2026-12-02 — L84, Show Parts marks the collection's own parts, and a click or a tap on one opens its settings with its field in view (#2131)
+
+Row L84 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's finding #2131 and the owner's "Fix all nine first" (decision 394). Built on `claude/l84-show-parts`, from `v2` at `911658f9` (#2129), on the orchestrator's "L84: go".
+
+**Shown first** (decision 183): with the tests alone over `911658f9`, the title page's four lines and the introduction carried no mark in the kit's page, a pointer's click on none of the five was stopped or reported in WebKit, and on the iPad Pro a tap on the collection's title with *Show Parts* on opened nothing.
+
+**What changed.**
+- **The kit** (`CollectionItemHTMLRenderer` 1.26): `CollectionFrontMatterPart` and its names; the title page's four lines marked with `marksParts`; `leadsWithIntroduction`, which marks the introduction. The exports change by no byte.
+- **The preview** (`CollectionPreviewView` 1.13): its script posts a part with no section for the collection's own, `CollectionPreviewPoint` an enum of the two kinds; `CollectionPreviewPointing.onPointAtFrontMatter`; the sentence VoiceOver hears; the help.
+- **The editors:** the iPad's ⚙ sheet and the Mac's ⚙ popover open with the part's field centred (`CollectionSettingsReveal`, `CollectionSettingsRevealScroll`), and their three sections' headers come from one place (`CollectionFrontMatterSection`).
+- **The popover's focus** (decision 413, the owner's "Fix it first"): on the Mac the revealed field takes keyboard focus (`CollectionSettingsRevealFocus`; `RichTextEditor.focusRequest`, handed in by `CollectionSettingsRevealEditor`), where the first walk found it left on the name, out of view.
+- **Tests:** `CollectionFrontMatterPartGapTests` and `CollectionFrontMatterPartTests` (the kit), `CollectionFrontMatterPointingGapTests` and `CollectionFrontMatterPointingTests` (WebKit), `CollectionPreviewPointingTests`' additions (the focus rule and a scan of the Mac popover's five fields among them), and `CollectionSettingsColumnTests`' seventh (the iPad).
+- **Docs:** both manuals' *Show Parts* paragraphs; EditableContent's new section (6 blocks), the help's block and its ranges; the kit's runbook; the UI runbook and its row.
+
+**The row's own choices** (decisions 409 to 412): the five parts, the settings opened with the field in view and the sentence that says so, the names, and the help. The owner's answer to the row's finding is 413.
+
+**What the runs taught.**
+- **A popover on a toolbar button is built with the values from before the click that opens it.** In a harness on this Mac, content hung in the popover read a reveal passed in as `nil` in each of four forms, though the click had set it in the same update that opened the popover, and the form stayed at its top; a binding read the click's value and the form scrolled to the field. The Mac's ⚙ popover reads the reveal through a binding for that reason, and the iPad's sheet the same way.
+- **A popover's keyboard focus is AppKit's, and a reveal does not move it.** The walk read focus on the collection's name after every reveal, out of view after the note's and the introduction's, and a key typed then changed the name unseen. A focus the field holds itself (`@FocusState`) or a request the text view answers, each read through the reveal's binding, moved it, in a harness first.
+- **A job that reads a failed build's exit code must stop on it.** The first development run printed `exit 65` for its build-for-testing and went on to `test-without-building`, which ran the gap run's products: its unit step repeated the gap's 11 issues and its iPad step the gap's failure. The later runs' scripts stop after a failed build.
+- **A member a source scan reads by name keeps its name.** Moving the popover's form out of `macCollectionSettingsForm` left three scans reading only its scroll reader; the second development run had not named their suites, and the third found them.
+
+**Checks** (each through `Scripts/heavy.sh`):
+- **The gap run** at `27e7f161` (01:03 to 01:13 UTC on 2026-12-03), above.
+- **Four development runs:** at `674423fe` (02:24 to 02:46 UTC) the kit's 262 package tests passed and the check copy built, and the build-for-testing failed on one helper's access level; at `136c9d8e` (03:39 to 04:04 UTC) 190 tests in 20 suites passed, and the iPad's `CollectionSettingsColumnTests` 7 of 7; at `3b013891` (04:31 to 04:42 UTC) the 24 suites that read the changed files, 3 scan issues, which `a9448d59` answers; at `69c0fdea` (05:12 to 05:22 UTC), after the merges, 292 tests in the same 24 suites passed and the check copy built.
+- **The Mac walk** in the check copy (02:49 to 03:04 UTC): each reveal and its sentence, ⚙ at the top, a document's part unchanged, nothing with the parts hidden; the focus left on the name (fixed, 413) and the inspector's *Done* (§5). The focus walk is owed, in the owner's morning sitting (answer 142).
