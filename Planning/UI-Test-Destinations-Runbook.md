@@ -1287,6 +1287,8 @@ takeaway · headnote*, *Headnote by Apple Intelligence (on-device)*, *A stored s
 and 25 s a tap). **Run the iPad under 27.2, booted first:** on the iPad Pro 13-inch (M5) under 27.0 (`9AB3A0C9`) the
 simulator's `backboardd` aborted in Metal, #1620's frames, as the app launched, killing the run (*Test crashed with signal
 kill*, 0 tests executed), once booted by the run and once booted first; R6a met the same and passed at a second launch.
+At L83's landing (`d85056cd`, 2026-12-03): 1 passed on the iPhone 17 under 27.0 (410 s) and on the iPad Pro 13-inch
+(M5) under 27.2 (`6F46E6FA`), booted first (568 s), so allow 900 s a test.
 
 ```bash
 xcodebuild test \
@@ -1294,7 +1296,7 @@ xcodebuild test \
   -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
   -only-testing FRUSExplorerUITests/CollectionHeadnoteWriteYourOwnTests \
-  -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900
 ```
 
 The same on `iPad Pro 13-inch (M5),OS=27.2`, booted first.

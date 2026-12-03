@@ -7234,6 +7234,7 @@ Row L83 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's f
 **Checks** (each through `Scripts/heavy.sh`):
 - A development run at `0ebcdc9c` (23:32 to 23:46 UTC): build-for-testing, the known residues alone; 14 suites on the iPhone 17 under iOS 27.0, 159 tests passed (87 s); the `FRUSExplorerMac` build, the known residues alone.
 - The UI suite at `ccb80fa7`: 1 of 1 on the iPhone 17 (437 s).
+- **The landing set** at `d85056cd` (tree `49848d26`), `v2` at `7b839484` and L90's head `93392d85` in it, under one lock (02:50 to 03:26 UTC): the unit target on the iPhone 17, the app removed first and the TEI mirror set, 9,034 tests in 1,138 suites, 9,016 passed, 17 skipped and the one expected failure, none failed (838 s); the UI suite, 1 of 1 on the iPhone 17 under 27.0 (410 s) and on the iPad Pro 13-inch (M5) under 27.2, booted first (568 s); the Mac build; hygiene 6 of 6.
 - **Owed:** the Mac walk, in the check copy; its eight steps are in the pull request.
 
 **Records.**
