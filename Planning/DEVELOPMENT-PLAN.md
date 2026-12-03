@@ -7181,3 +7181,33 @@ Row L82 of the plan of record from 2026-11-25 (decision 394): #2118, 1.1 (1863)'
 - EditableContent: 8 ranges in 7 blocks re-pointed for the lines the row moved in `AppState.swift` and `FRUSExplorerApp.swift`, with the Amendment Log's bullet; no block added.
 - #2141's Merged line at the end of L87's record.
 - The orchestrator's notes: `L82-findings.md`, the pull request's draft, and the bench and its runs in `~/Library/Caches/FRUS-Explorer/l82/`, never committed.
+
+## Session 2026-12-02 — L90, on the Mac the Add to Collection sheet and the tag picker work by keyboard, wherever they open
+
+Row L90 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's finding F9, #2137 (decision 394). Built by L86's session on `claude/l90-pickers-by-keyboard`, from `v2` at `99ab634b` (#2138), after L86 and L87.
+
+**Shown first** (decision 183): in a scratch app with each sheet's Mac shape, real key events to a background window, `v2`'s collection list took Tab but chose nothing by the arrows, Return or Space, and Tab stayed in the tag picker's New Tag field, inside its list; and `MacPickerKeyboardTests`, committed alone, failed both its scans on `v2`'s code.
+
+**What changed** (the Mac bodies; iOS unchanged).
+- **Add to Collection** (`CollectionPickerSheet`): the list has a selection; Return and a double-click, the list's primary action, and Space add to the selected collection through the row's own add.
+- **The tag picker** (`UserTagPickerSheet`): the New Tag field above the list; the list's selection over the tags' rows; Space switches the selected tag; Return is still Done.
+- **Tests:** `MacPickerKeyboardTests`, two scans.
+- **The Mac manual:** §7.7a, §9.3 and a §19 table; EditableContent's 10 re-points, with the Amendment Log's bullet.
+
+**The row's own choice** (decision 403): a list selection rather than rows Tab reaches, Return for a collection and Space for a tag, and the field above the tag list.
+
+**What the runs taught.**
+- **A SwiftUI `List` on the Mac is an outline view, which a background app's key events drive,** unlike SwiftUI's own focus: Tab, the arrows, `contextMenu(forSelectionType:primaryAction:)` on Return and `onKeyPress(.space)` all answered in the scratch app.
+- **A text field inside a Mac `List` keeps Tab for the table's cell editing,** so nothing after it in the list can be reached by Tab; above the list it hands Tab on.
+- **Return in the New Tag field submits the tag and presses Done in neither shape.**
+- **A row that lands after another row's records can find its decision number taken:** L82's merge took 399 to 402 while L90's Amendment Log bullet named 399, so the landing set was stopped 40 s in, the number made 403 and the set run again.
+
+**Checks** (each through `Scripts/heavy.sh`; the iPhone 17 under iOS 27.0):
+- **Shown first and the fix, in one job** checking out each commit (00:54 to 01:03 UTC on 2026-12-03): at `cf8dbdcd`, `MacPickerKeyboardTests`, 2 of 2 failed with 5 issues; at `24455b2b`, 11 suites by type, 175 tests passed; the Mac build, the residues alone.
+- **The landing set** at `f3b9ac48`, `v2` at `8f2ca1ff` and L82's head `b310cfb1` in it, under one lock (01:56 to 02:15 UTC): build-for-testing; the unit target, the app removed first and the TEI mirror set, 9,028 tests in 1,137 suites, 9,010 passed, 17 skipped and the one expected failure with its six known issues, none failed (912 s); the Mac build, the residues alone; `Scripts/check_repo_hygiene.py`, 6 of 6. No `swift test`: no package input.
+- **Owed:** the Mac walk with Keyboard navigation on, in the check copy; its six steps are in the pull request.
+
+**Records.**
+- The plan: L90's record under its brief, decision 403, §4's line and the opening sentence.
+- The Mac manual and EditableContent's re-points.
+- The orchestrator's notes: the two harnesses and their runs (`L90-*`), and the pull request's draft.
