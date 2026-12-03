@@ -1269,8 +1269,8 @@ xcodebuild test \
 
 The same on `iPad Pro 13-inch (M5),OS=27.0`.
 
-**`CollectionSettingsColumnTests` (L59, in `CollectionEditorTitleTests.swift`) runs on an iPad, and an iPhone skips
-it.** The iPad's settings column (the Collections design's §8.1, item 13; the third review's J13). In landscape, where
+**`CollectionSettingsColumnTests` (L59 and L84, in `CollectionEditorTitleTests.swift`) runs on an iPad, and an iPhone
+skips it.** The iPad's settings column (the Collections design's §8.1, item 13; the third review's J13). In landscape, where
 the editor is 1,162 points wide or more (`CollectionSettingsColumnMetrics`), a document's Configure opens its settings in
 a column beside the outline and the preview, no sheet over the page (no Done in any navigation bar, which only the sheet
 has), the preview at least 480 points wide, and the column's Done closes it. With *Show Parts* on at the preview's foot, a
@@ -1302,6 +1302,14 @@ the preview 575 beside it; pointing in landscape (145 s), the tapped text kept a
 text reflowed; pointing in portrait (102 s); and the sheet in portrait (61 s), at AX3 (171 s) and at AX5 (158 s), the
 field at AX3 at y 860, out of view, and at AX5 out of the tree, none of the eight choices in view as the settings
 opened.
+**L84's seventh test** (`testATapOnTheCollectionsTitleOpensItsSettings`, #2131): with *Show Parts* on in landscape, a
+tap on the collection's title as the preview prints it opens the ⚙ sheet, *Collection settings*, with the name's field
+hittable. It finds the title among the preview's own texts, since the editor's bar carries the same words. **On the code
+before L84** (the tests alone over `911658f9`, `27e7f161`; 01:03 to 01:13 UTC on 2026-12-03) it failed at the tap, at
+167 s, after 243 s: no name field and no sheet's Done. **On L84's code** (`136c9d8e`; 03:47 to 04:04 UTC), 7 passed in
+930 s: beside the page (196 s), pointing in landscape (146 s), pointing in portrait (98 s), the title (106 s), and the
+sheet at AX3 (175 s), at AX5 (148 s) and in portrait (60 s). It taps the title alone, whose field heads the sheet: the
+note's and the introduction's reveals, which scroll, were walked on the Mac (the plan's L84 record).
 
 **`CollectionOpeningCardTests` (L59, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and nothing
 skips.** The opening drawn in a document's settings (the design's §8.1, item 13; the second review's A11Y-8). At the

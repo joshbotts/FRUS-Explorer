@@ -1247,8 +1247,8 @@ private struct CollectionDetailPane: View {
     /// Answers a click on a part of the collection's own in the preview, with *Show Parts* on (L84; #2131): its title,
     /// subtitle, author line or note on the title page, or its introduction. Opens the ⚙ popover, Collection settings,
     /// with the part's field in view, as a click on a document's part brings its control into view in the inspector
-    /// column, and tells VoiceOver what opened. The popover takes keyboard focus, as it does when ⚙ opens it: it is the
-    /// settings' only place, where a document's part has its column beside the page.
+    /// column, and tells VoiceOver what opened. The popover takes keyboard focus on its first field, the name, as from
+    /// ⚙, which a part lower in it leaves out of view (the plan's §5, *Found by L84*).
     private func point(atFrontMatter part: CollectionFrontMatterPart) {
         settingsReveal = CollectionSettingsReveal.next(after: settingsReveal, of: part)
         showCollectionSettingsPopover = true
