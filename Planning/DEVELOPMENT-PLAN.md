@@ -7122,3 +7122,31 @@ Row L86 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's f
 - The plan: L86's record under its brief, decision 397 and §4's line.
 - The Mac manual; no EditableContent change.
 - The orchestrator's notes: the harness, its scripts and its runs (`L86-tab-harness*`), and the pull request's draft.
+
+## Session 2026-12-02 — L87, on the Mac the Collection popover's Wording and a document's Research rail keep the control keyboard focus moves to in view
+
+Row L87 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's finding #2134 (decision 394). Built by L86's session on `claude/l87-focus-in-view`, from `v2` at `99ab634b` (#2138).
+
+**Shown first** (decision 183): R9b's walk of 1863, with Keyboard navigation on; `MacFocusFollowingScanTests`, committed alone, failed both its scans on `v2`'s code; and the cause measured in a scratch app hosting the popover's form.
+
+**What changed.**
+- ***Wording*, in place** (`CollectionCitationsRows`): a row with a chevron that opens the thirteen fields as rows of its section, as the two steps open theirs, in place of a `DisclosureGroup`.
+- **The Research rail:** a `ScrollViewReader` around its `ScrollView`, its controls stops of a `@FocusState` (`RailFocusStop`), and a scroll to the stop focus lands on.
+- **Tests:** `MacFocusFollowingScanTests`, two scans.
+- **EditableContent:** 25 ranges re-pointed, with the Amendment Log's bullet.
+
+**The row's own choice** (decision 398): rows in place for *Wording*, the Form's own following; the rail scrolls itself by focus.
+
+**What the runs taught.**
+- **The Mac's grouped `Form` is a SwiftUI `HostingScrollView` that brings a focused control's row into view, and an open `DisclosureGroup` is one row.** With thirty fields in the group, taller than the popover, the popover scrolled once as focus entered it and left 16 of the 38 Tab stops out of sight; as rows, none. With the real thirteen the row fit the scratch popover, so R9b's trap needs Keyboard navigation's own stops.
+- **SwiftUI's own focus cannot be driven from a background app:** neither buttons nor `.focusable()` views took Tab in the scratch app, in eight variants, a window that says it is key among them. AppKit's key view loop (text fields, text views, lists) moves there; SwiftUI's needs an active app with Keyboard navigation on.
+
+**Checks** (each through `Scripts/heavy.sh`; the iPhone 17 under iOS 27.0):
+- **Shown first and the fix, in one job** that checks out each commit (23:46 to 23:56 UTC): at `5d44996f`, `MacFocusFollowingScanTests`, 2 of 2 failed with 3 issues; at `22c90272`, four suites by type, 92 tests passed; the Mac build, the residues alone.
+- **The landing set** at `dab70513`, L86's head (with `v2` at `99ab634b` and L85's head `4daddf46`) and L87, under one lock (00:06 to 00:25 UTC on 2026-12-03): build-for-testing; the unit target, the app removed first and the TEI mirror set, 9,017 tests in 1,135 suites, 8,999 passed, 17 skipped and the one expected failure with its six known issues, none failed (905 s); the Mac build, the residues alone; `Scripts/check_repo_hygiene.py`, 6 of 6. No `swift test`: no package input.
+- **Owed:** the Mac walk with Keyboard navigation on, in the check copy; its six steps are in the pull request.
+
+**Records.**
+- The plan: L87's record under its brief, decision 398 and §4's line.
+- EditableContent's re-points; the manuals unchanged.
+- The orchestrator's notes: the two harnesses and their runs (`L87-*`), and the pull request's draft.

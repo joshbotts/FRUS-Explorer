@@ -40,6 +40,42 @@ enum ResearchRailTool {
     case topic(SubjectExplorerRequest)
 }
 
+// MARK: - RailFocusStop
+
+/// A control of the Research rail that keyboard focus can land on, which the rail scrolls into view when it does
+/// (L87, #2134). Each is named by what it opens or acts on, so that a stop keeps its name while the rail redraws.
+enum RailFocusStop: Hashable {
+    /// The header's ⓘ button, the document tools' explanations.
+    case toolsInfo
+    /// A tool's tile, by its title.
+    case tile(String)
+    /// An accordion's header, by its title.
+    case header(String)
+    /// A topic's chip, by the topic's reference.
+    case topic(String)
+    /// The topics' "+N more".
+    case moreTopics
+    /// A research note's row.
+    case note(UUID)
+    /// "Add Note to Highlight".
+    case addNoteToHighlight
+    /// "Add Note".
+    case addNote
+    /// An applied tag's chip.
+    case tag(UUID)
+    /// The tags' add button.
+    case addTag
+    /// "Add to Collection".
+    case addToCollection
+}
+
+private extension View {
+    /// Marks this control as a stop the rail scrolls to when keyboard focus lands on it (L87).
+    func railStop(_ stop: RailFocusStop, _ focus: FocusState<RailFocusStop?>.Binding) -> some View {
+        focused(focus, equals: stop).id(stop)
+    }
+}
+
 // MARK: - ResearchRailView
 
 /// The trailing **Research rail** — the shared document research surface introduced by the
@@ -161,6 +197,9 @@ struct ResearchRailView: View {
     /// `documentHorizontalPadding`, since the rail is ~300 pt wide).
     private let hInset: CGFloat = 14
 
+    /// The rail's control that keyboard focus is on, among those it scrolls to (L87, #2134), or `nil`.
+    @FocusState private var focusedStop: RailFocusStop?
+
     init(entry: DocumentBrowserEntry,
          vm: DocumentViewModel,
          pendingHighlightLink: UUID?,
@@ -200,24 +239,33 @@ struct ResearchRailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                tileGrid
-                // `summaryAccordion` carries its OWN leading divider (only when it renders — the
-                // section vanishes with no summarization service + no stored summary), so there's
-                // no double hairline between the tile grid and Notes on non-AI hardware (C1b F6).
-                // ABOVE Summary (#308). Carries its own leading divider, like `summaryAccordion`
-                // below it, because it VANISHES on the 24.8% of documents with no detected topics —
-                // an empty state here would be a permanent fixture on one document in four.
-                subjectsAccordion
-                summaryAccordion
-                Divider()
-                notesAccordion
-                Divider()
-                tagsAccordion
-                Divider()
-                collectionsAccordion
+        // L87 (#2134): the rail follows keyboard focus. A `ScrollView` does not scroll to the control focus moves to,
+        // so with Keyboard navigation on, Tab walked down the rail's sections out of sight (R9b, 2026-12-02). Each
+        // control is a stop (`railStop(_:_:)`), and the rail scrolls the one focus lands on into view.
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    header
+                    tileGrid
+                    // `summaryAccordion` carries its OWN leading divider (only when it renders — the
+                    // section vanishes with no summarization service + no stored summary), so there's
+                    // no double hairline between the tile grid and Notes on non-AI hardware (C1b F6).
+                    // ABOVE Summary (#308). Carries its own leading divider, like `summaryAccordion`
+                    // below it, because it VANISHES on the 24.8% of documents with no detected topics —
+                    // an empty state here would be a permanent fixture on one document in four.
+                    subjectsAccordion
+                    summaryAccordion
+                    Divider()
+                    notesAccordion
+                    Divider()
+                    tagsAccordion
+                    Divider()
+                    collectionsAccordion
+                }
+            }
+            .onChange(of: focusedStop) { _, stop in
+                guard let stop else { return }
+                withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(stop) }
             }
         }
         .task(id: entry.id) { await loadClassification() }
@@ -268,6 +316,7 @@ struct ResearchRailView: View {
             }
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
+                .railStop(.toolsInfo, $focusedStop)
             #if os(iOS)
             // D8: the rail header is the iPad "Open in New Window" home (Stage Manager). Hidden on
             // every phone, the iPhone Duo included — ``AuxWindowGate`` answers false there (D1).
@@ -381,6 +430,7 @@ struct ResearchRailView: View {
         }
         .buttonStyle(.plain)
         .controlHelp(copy.title, detail: copy.detail, systemImage: glyph)
+        .railStop(.tile(copy.title), $focusedStop)
     }
 
     // MARK: - Accordions
@@ -449,6 +499,7 @@ struct ResearchRailView: View {
                     .buttonStyle(.plain)
                     .accessibilityHint(String(localized: "panel.subjects.chip.hint",
                                               defaultValue: "Opens this subject in the Subject index"))
+                    .railStop(.topic(topic.ref), $focusedStop)
                 } else {
                     FRUSTagChip(label: topic.name, style: .system)
                 }
@@ -466,6 +517,7 @@ struct ResearchRailView: View {
                         .foregroundStyle(Color.accentColor)
                 }
                 .buttonStyle(.plain)
+                .railStop(.moreTopics, $focusedStop)
             }
         }
     }
@@ -605,6 +657,7 @@ struct ResearchRailView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .railStop(.note(note.id), $focusedStop)
                     Divider()
                 }
                 // Transient: appears right after a highlight is created (a colour chosen on the Mac
@@ -627,6 +680,7 @@ struct ResearchRailView: View {
                     .buttonStyle(.plain)
                     .padding(.horizontal, hInset)
                     .padding(.vertical, 10)
+                    .railStop(.addNoteToHighlight, $focusedStop)
                     Divider()
                 }
                 Button {
@@ -644,6 +698,7 @@ struct ResearchRailView: View {
                 .buttonStyle(.plain)
                 .padding(.horizontal, hInset)
                 .padding(.vertical, 10)
+                .railStop(.addNote, $focusedStop)
             }
         }
     }
@@ -662,6 +717,7 @@ struct ResearchRailView: View {
                         FRUSTagChip(label: tag.name, style: .user) {
                             removeUserTag(tag)
                         }
+                        .railStop(.tag(tag.id), $focusedStop)
                     }
                     Button {
                         showTagPicker = true
@@ -680,6 +736,7 @@ struct ResearchRailView: View {
                         .clipShape(RoundedRectangle(cornerRadius: FRUSTheme.tagCornerRadius))
                     }
                     .buttonStyle(.plain)
+                    .railStop(.addTag, $focusedStop)
                 }
                 .padding(.horizontal, hInset)
             }
@@ -734,6 +791,7 @@ struct ResearchRailView: View {
                 .buttonStyle(.plain)
                 .padding(.horizontal, hInset)
                 .padding(.vertical, 10)
+                .railStop(.addToCollection, $focusedStop)
             }
         }
     }
@@ -881,6 +939,7 @@ struct ResearchRailView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .railStop(.header(title), $focusedStop)
     }
 
     // MARK: - Tag helpers (donated)
