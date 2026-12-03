@@ -7456,3 +7456,27 @@ Row L93 of the plan of record from 2026-11-25, from the owner's answers after th
 **Records.**
 - The plan: L93's rows in both tables, its brief and record, decisions 433 to 442, beside 419, §4's line.
 - The orchestrator's notes: the pull request's draft, the decisions', the record's and the hand-over's (`L93-*`).
+
+## Session 2026-12-03 — R8c, the third early build: the bump to 1.1 (1864) and both TestFlight notes, all of 1.1 against 1.0 (1861) with Wave 8 and Series Maps, checked on the morning sitting's three rows
+
+Row R8c of the plan of record from 2026-11-25 (decisions 352, 360 and 361), in two goes from the orchestrator. The first came once the last of Wave 9 had merged, and the owner's answer 143 ("Let's do Mac checks in morning before cutting 1864") limited it to preparation. The second came once the sitting's rows L92 and L94 had merged and L93's was in CI (decision 419). Built on `claude/r8c-build-1864` from `v2` at `19b1a665` (L88's merge, #2149), in the worktree L52 and then R8b had used.
+
+**What changed.**
+- **The bump:** build 1864 in `project.yml` and `project.pbxproj`, the README's line and its mirror, with an Amendment-Log bullet; the version stays 1.1. No `xcodegen generate`.
+- **Both TestFlight notes:** R8b's, against 1.0 (1861), with Wave 8's three features (*Your Research* on the map, framed and ringed; the series' *Chronology* and *Cross-References* beside it on the iPad and the Mac; a volume's page opening on its contents), *Show Parts* as L84 leaves it, and a re-index line for a library from 1.0 or 1862, with each platform's time and the screen kept awake. After the sitting the window is *Series Maps* (L93, answer 146), named in one bullet and in the eighth test. Every fix stays in the one undescribed line, the sitting's among them. iOS 3,986 characters and the Mac 3,985 by Python's `len()` (3,962 and 3,963 as prepared).
+- **The merges:** `v2` at `c0651bc8` (L94, #2151), then L93's pushed head `a2274f43` (#2152), each normally. R8c's records were taken out of the first merge's three conflicts and written again after L93's.
+
+**The row's own choices** (decisions 443 to 445, provisional under answer 142; 419 to 421 until the sitting's rows took those numbers): the room made by tightening R8b's text, its header's sentence on the Office's next volume left out; *What to test* in eight checks, one of them Series Maps'; and the re-index line's two times.
+
+**What the runs taught.**
+- **R8b's notes left 81 and 13 characters free,** so Wave 8 could go in only by taking text out: a first draft came to 4,664. Folding R8b's links and page checks into its export test, and *Templates* into the settings bullet, saved more than any rewording.
+- **A time in the notes needs its library's size.** The Mac's six minutes are for the whole series because the owner's Mac holds all 553 volumes, counted read-only in its container.
+- **Records that wait on other rows are renumbered once.** The first merge's conflicts were all R8c's records beside the sitting's rows'. Taking `v2`'s side there and writing R8c's after L93's merge placed and numbered them once, where resolving each merge in turn would have done it twice.
+
+**Checks,** light jobs, none through `Scripts/heavy.sh`:
+- **Prepared** (08:23 to 08:29 UTC): `Scripts/check_repo_hygiene.py`, 6 of 6; `./Scripts/check_cloudkit_schema.py`, live, PASS, 289 of 293 required and Production holding 332, and `--archive-phase` with `ACTION=install`; `./Scripts/fetch-llama-dsyms.sh`, the cache verified, nothing fetched.
+- **On the sitting's rows** (19:49 to 19:51 UTC): the same three again, all passing, Production still holding 332. No CloudKit identifier added, no `@Model` line changed, and no version or stamp constant changed from R8b's merge to `a2274f43`. Both caches are this worktree's.
+
+**Records.**
+- The plan: R8c's record under its brief (*Prepared*, then *Built on the sitting's rows*), decisions 443 to 445 (provisional) after L93's, the Status line, with L93's clause beside L94's, and §4's line.
+- The orchestrator's notes: `R8c-prepared.md` and copies of both notes.

@@ -13,8 +13,7 @@
 - **New blocks:** Note on the Text, Documents Cited, Not Included, Abbreviations & Terms, Archival Files Cited and the word cloud's terms; Sources & Archives by file class, the Bibliography by volume and the Chronology by administration. Headnotes name their writer.
 - **View ▸ Show Parts** names each part of a collection and its documents in the preview; click one to reach its setting.
 - **Working corpora:** saved from the graph's **Save As** and Chronology's **This Range**; **Combine…**, **Documents in Common…** and **Subtract…**, each saying how it was made. A corpus can scope a word cloud or a batch summary.
-- **Semantic map:** **Your Research** scopes it to a tag, a collection, a working corpus or a saved search, and zooms to its documents, ringed when 100 or fewer.
-- **The map's window** also draws **Chronology** and **Cross-References**: the whole series by day and by citation, in the map's scope. Click a day or a document for its card.
+- **Series Maps,** once *Semantic Analytics*: **Language**, **Chronology** and **Cross-References** draw the series by its wording, by day and by citation, each with its own header. **Your Research** scopes it to a tag, a collection, a working corpus or a saved search; Language zooms to its documents, ringed when 100 or fewer. Click a day or a document for its card.
 - **Corpus Browser:** a volume's page opens on its contents, its top subjects and annotations folded.
 - **Archives:** Source Explorer's **Unprinted Material** reads footnotes citing central files after 1963; an Archives Visit lists the classes they cite.
 - **Document windows** are titled by volume and number: *1946 v6 · Doc 475*.
@@ -31,6 +30,6 @@
 5. **Working corpora:** in a document's **Graph**, **Save As** ▸ **Working Corpus…**, then **Combine…** it with another. Does the new one say how it was made?
 6. **Show Parts:** click a part in the preview, then the collection's title. Does each setting come into view?
 7. **Zotero:** go offline part-way through a send, then **Finish Sending**. Is any item in Zotero twice?
-8. **Map:** in **Analytics** ▸ **Semantic Analytics**, **Your Research** ▸ **Tag** ▸ one of your tags. Is the map zoomed to its documents? Does **Chronology** show them?
+8. **Series Maps** (**Analytics** menu): **Your Research** ▸ **Tag** ▸ one of your tags. Is **Language** zoomed to its documents? Does **Chronology** show them?
 
 Report macOS version, window, clicks, expected, actual and a document id. Thanks!
