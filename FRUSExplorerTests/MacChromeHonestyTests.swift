@@ -1109,8 +1109,8 @@ struct MacCollectionPopoverScanTests {
         }
         let smart = MacFocusFollowingScanTests.squeezed(
             try MacFocusFollowingScanTests.code("FRUSExplorer/Collections/CollectionEditorView.swift"))
-        for stop in [".collectionSettingsStop(\"collection.editor.smart.link\")",
-                     ".collectionSettingsStop(\"collection.editor.smart.unlink\")"] {
+        for stop in [".collectionSettingsStop(\"collection.editor.smart.link.button\")",
+                     ".collectionSettingsStop(\"collection.editor.smart.unlink.button\")"] {
             #expect(smart.components(separatedBy: stop).count - 1 == 1,
                     "Smart Collection's \(stop) is not marked once as a stop (the sitting saw Link to Saved Search… out of sight)")
         }

@@ -2634,7 +2634,7 @@ struct SmartCollectionLinkRows: View {
                 .foregroundStyle(.red)
                 .buttonStyle(.plain)
                 .font(.callout)
-                .collectionSettingsStop("collection.editor.smart.unlink")
+                .collectionSettingsStop("collection.editor.smart.unlink.button")
         }
         Text(savedSearchName == nil
              ? String(localized: "collection.editor.smart.missing.explanation",
@@ -2677,7 +2677,7 @@ struct SmartCollectionLinkButton: View {
         // `CollectionEditorTitleTests` (#1704) opens the picker from Collection settings with it.
         .accessibilityIdentifier("collection.editor.smart.link")
         .disabled(!hasSavedSearches)
-        .collectionSettingsStop("collection.editor.smart.link")
+        .collectionSettingsStop("collection.editor.smart.link.button")
         if !hasSavedSearches {
             #if os(macOS)
             Text(String(localized: "collection.editor.smart.noSearches.mac",
