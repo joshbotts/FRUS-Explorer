@@ -143,9 +143,11 @@ import WebKit
 ///          contents row, or to an outside address, which it opens outside as it opens a page on the web, a `mailto:`
 ///          address now among them
 ///   1.13 — L84 (#2131): the collection's own parts are parts too, its title page's four lines and its introduction
-///          (`CollectionFrontMatterPart`), which the renderer is told leads the items (`leadsWithIntroduction`); a click
-///          or a tap on one, which the parts script reports with no section, asks the editor to open the collection's
-///          settings with its field in view (`CollectionPreviewPointing.onPointAtFrontMatter`, `CollectionSettingsReveal`)
+///          (`CollectionFrontMatterPart`), which the renderer is told leads the items (`leadsWithIntroduction`); a
+///          click or a tap on one, which the parts script reports with no section, asks the editor to open the
+///          collection's settings with its field in view (`CollectionPreviewPointing.onPointAtFrontMatter`,
+///          `CollectionSettingsReveal`), and on the Mac with keyboard focus in it (`CollectionSettingsRevealFocus`,
+///          `CollectionSettingsRevealEditor`)
 struct CollectionPreviewView: View {
 
     // MARK: - Inputs
@@ -940,6 +942,12 @@ struct CollectionSettingsReveal: Equatable, Sendable {
                      of part: CollectionFrontMatterPart) -> CollectionSettingsReveal {
         CollectionSettingsReveal(part: part, serial: (previous?.serial ?? 0) + 1)
     }
+
+    /// The request for keyboard focus this reveal makes of `part`'s field: its number when it names the part, else
+    /// `nil`. Each pointing has a number of its own, so pointing at a part again asks again.
+    func focusRequest(for part: CollectionFrontMatterPart) -> Int? {
+        self.part == part ? serial : nil
+    }
 }
 
 /// Brings the pointed part's field into view in the collection's settings (L84), centred, as they open and each time
@@ -973,6 +981,51 @@ struct CollectionSettingsRevealScroll: ViewModifier {
                 }
             }
         }
+    }
+}
+
+/// Gives a text field of the collection's settings keyboard focus when a part of the preview reveals it (L84): the
+/// Mac's ⚙ popover's name, subtitle and author line, each by a focus of its own, a turn of the main actor after the
+/// reveal, and as the field appears with one. The popover takes focus as it opens, and AppKit gave it to its first
+/// field, the name, which the note's and the introduction's reveals scroll out of view: in L84's walk a key pressed
+/// then changed the name unseen. Settings opened any other way keep that first field. The reveal is read through a
+/// binding, as ``CollectionSettingsRevealScroll`` reads it, and focus reached the revealed field in a harness on this
+/// Mac (L84's record); the note and the introduction take it through ``CollectionSettingsRevealEditor``.
+struct CollectionSettingsRevealFocus: ViewModifier {
+    /// The part pointed at, or `nil` for settings opened any other way.
+    @Binding var reveal: CollectionSettingsReveal?
+    /// The part whose field this is.
+    let part: CollectionFrontMatterPart
+
+    /// Whether the field has keyboard focus.
+    @FocusState private var focused: Bool
+
+    /// `content`, given focus when the reveal names its part.
+    func body(content: Content) -> some View {
+        content
+            .focused($focused)
+            .onChange(of: reveal, initial: true) { _, reveal in
+                guard reveal?.focusRequest(for: part) != nil else { return }
+                Task { @MainActor in focused = true }
+            }
+    }
+}
+
+/// The note's or the introduction's editor in the collection's settings, asked for keyboard focus when a part of the
+/// preview reveals it (L84; ``RichTextEditor/focusRequest``), as ``CollectionSettingsRevealFocus`` focuses a text
+/// field: a rich-text editor's text view is AppKit's, which SwiftUI's focus does not reach. It reads the reveal through
+/// a binding, so that an editor built in the Mac's popover is asked with the click's reveal.
+struct CollectionSettingsRevealEditor<Editor: View>: View {
+    /// The part pointed at, or `nil` for settings opened any other way.
+    @Binding var reveal: CollectionSettingsReveal?
+    /// The part whose field this is: the note or the introduction.
+    let part: CollectionFrontMatterPart
+    /// The editor, given the request: the reveal's number when it names `part`, else `nil`.
+    @ViewBuilder let editor: (Int?) -> Editor
+
+    /// The editor, asked with the reveal's request for its part.
+    var body: some View {
+        editor(reveal?.focusRequest(for: part))
     }
 }
 

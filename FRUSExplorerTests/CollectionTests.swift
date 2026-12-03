@@ -15745,6 +15745,46 @@ struct CollectionPreviewPointingTests {
         collection.introductionText = "These telegrams set out the Soviet outlook."
         #expect(CollectionContentResolver.leadsWithIntroduction(collection))
     }
+
+    @Test("A reveal asks for keyboard focus in its own part's field alone, and pointing again asks again (L84)")
+    func aRevealAsksForItsFieldsFocus() {
+        let first = CollectionSettingsReveal.next(after: nil, of: .note)
+        #expect(first.focusRequest(for: .note) == first.serial)
+        for part in CollectionFrontMatterPart.allCases where part != .note {
+            #expect(first.focusRequest(for: part) == nil, "a reveal of the note asks the \(part) field for focus")
+        }
+        let again = CollectionSettingsReveal.next(after: first, of: .note)
+        #expect(again.focusRequest(for: .note) != first.focusRequest(for: .note), "pointing again asks nothing new")
+    }
+
+    /// The rule is worth its test only if the Mac's ⚙ popover reads it: each of its five fields takes the reveal's
+    /// focus, the three text fields by `CollectionSettingsRevealFocus` and the note and the introduction by
+    /// `CollectionSettingsRevealEditor`, whose request the editor answers on the Mac. No test drives the popover, whose
+    /// focus L84's walk read; the source is read with its whitespace folded, so a re-indent does not fail this.
+    @Test("The Mac's ⚙ popover gives each field of the collection's own parts the reveal's focus (L84)")
+    func theMacsPopoverFocusesEachField() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func folded(_ path: String) throws -> String {
+            try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+                .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        }
+        let mac = try folded("FRUSExplorer/Collections/MacCollectionManagerView.swift")
+        for part in ["name", "subtitle", "authorLine"] {
+            #expect(mac.contains(".id(CollectionFrontMatterPart.\(part)) "
+                                 + ".modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .\(part)))"),
+                    "the popover's \(part) field takes no focus from a reveal")
+        }
+        for part in ["note", "introduction"] {
+            #expect(mac.contains("CollectionSettingsRevealEditor(reveal: $settingsReveal, part: .\(part)) "
+                                 + "{ focusRequest in"),
+                    "the popover's \(part) editor is asked for no focus")
+        }
+        #expect(mac.components(separatedBy: "focusRequest: focusRequest)").count - 1 == 2,
+                "the popover's two editors do not both pass the request on")
+        let editor = try folded("FRUSExplorer/Collections/CollectionRichTextEditor.swift")
+        #expect(editor.contains("context.coordinator.takeFocus(for: focusRequest)"),
+                "the Mac's editor answers no request")
+    }
 }
 
 // MARK: - The iPad's settings column (L59)

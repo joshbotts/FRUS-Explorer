@@ -171,8 +171,9 @@ import UniformTypeIdentifiers
 ///          form's menu lists the saved templates (`CollectionDocumentsMenu`)
 ///   1.33 — L84 (#2131): a click on a part of the collection's own in the preview, a line of its title page or its
 ///          introduction, opens the ⚙ popover with the part's field in view (`point(atFrontMatter:)`,
-///          `CollectionSettingsReveal`) and tells VoiceOver what opened; the popover's three sections' headers are
-///          `CollectionFrontMatterSection`'s
+///          `CollectionSettingsReveal`), with keyboard focus in it (`CollectionSettingsRevealFocus`,
+///          `CollectionSettingsRevealEditor`), and tells VoiceOver what opened; the popover's three sections' headers
+///          are `CollectionFrontMatterSection`'s
 struct MacCollectionManagerView: View {
 
     @Environment(AppState.self) private var appState
@@ -1247,8 +1248,10 @@ private struct CollectionDetailPane: View {
     /// Answers a click on a part of the collection's own in the preview, with *Show Parts* on (L84; #2131): its title,
     /// subtitle, author line or note on the title page, or its introduction. Opens the ⚙ popover, Collection settings,
     /// with the part's field in view, as a click on a document's part brings its control into view in the inspector
-    /// column, and tells VoiceOver what opened. The popover takes keyboard focus on its first field, the name, as from
-    /// ⚙, which a part lower in it leaves out of view (the plan's §5, *Found by L84*).
+    /// column, and tells VoiceOver what opened. The popover gives keyboard focus to the part's field, as a click into
+    /// it would: AppKit gave it to the first field, the name, which a part lower in the popover left out of view, so
+    /// that in L84's walk a key pressed then changed the name unseen. ⚙ alone leaves focus on that first field, as
+    /// before.
     private func point(atFrontMatter part: CollectionFrontMatterPart) {
         settingsReveal = CollectionSettingsReveal.next(after: settingsReveal, of: part)
         showCollectionSettingsPopover = true
@@ -1290,7 +1293,8 @@ private struct CollectionDetailPane: View {
     /// among them.
     ///
     /// L84: each field of the collection's own parts carries its part, and a click on its line in the preview opens the
-    /// popover with it in view (`CollectionSettingsRevealScroll`); the three sections' headers are
+    /// popover with it in view (`CollectionSettingsRevealScroll`) and keyboard focus in it
+    /// (`CollectionSettingsRevealFocus`, `CollectionSettingsRevealEditor`); the three sections' headers are
     /// `CollectionFrontMatterSection`'s, which VoiceOver's sentence then names.
     private var macCollectionSettingsForm: some View {
         ScrollViewReader { proxy in
@@ -1309,13 +1313,16 @@ private struct CollectionDetailPane: View {
                                  defaultValue: "Collection Name"),
                           text: committing($name) { CollectionEditorCommit.name($0, to: collection) })
                     .id(CollectionFrontMatterPart.name)
+                    .modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .name))
                 TextField(String(localized: "collection.frontmatter.subtitle.placeholder",
                                  defaultValue: "Subtitle (title page)"),
                           text: committing($subtitle) { CollectionEditorCommit.text($0, to: \.subtitle, of: collection) })
                     .id(CollectionFrontMatterPart.subtitle)
+                    .modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .subtitle))
                 TextField(authorPlaceholder,
                           text: committing($authorLine) { CollectionEditorCommit.text($0, to: \.authorLine, of: collection) })
                     .id(CollectionFrontMatterPart.authorLine)
+                    .modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .authorLine))
             } header: {
                 Text(CollectionFrontMatterSection.name.title)
             }
@@ -1328,9 +1335,11 @@ private struct CollectionDetailPane: View {
                 // 60–140 pt `TextEditor` it replaces scrolled a long note and cut it through a line. Plain-text mode,
                 // because the note is a plain `String?` on the model and a rich one would be a stored property, a
                 // CloudKit schema change. Loaded from `note` when the popover opens; edits commit through `commitNote`.
-                RichTextEditor(initialRTF: nil, plainFallback: note, restingCap: .noteInPopover,
-                               plainText: true) { _, plain in
-                    commitNote(plain)
+                CollectionSettingsRevealEditor(reveal: $settingsReveal, part: .note) { focusRequest in
+                    RichTextEditor(initialRTF: nil, plainFallback: note, restingCap: .noteInPopover,
+                                   plainText: true, focusRequest: focusRequest) { _, plain in
+                        commitNote(plain)
+                    }
                 }
                 .id(CollectionFrontMatterPart.note)
             } header: {
@@ -1338,10 +1347,12 @@ private struct CollectionDetailPane: View {
             }
 
             Section {
-                RichTextEditor(initialRTF: collection.introductionRichText,
-                               plainFallback: collection.introductionText ?? "",
-                               restingCap: .introductionInPopover) { rtf, plain in
-                    saveIntroduction(rtf: rtf, plain: plain)
+                CollectionSettingsRevealEditor(reveal: $settingsReveal, part: .introduction) { focusRequest in
+                    RichTextEditor(initialRTF: collection.introductionRichText,
+                                   plainFallback: collection.introductionText ?? "",
+                                   restingCap: .introductionInPopover, focusRequest: focusRequest) { rtf, plain in
+                        saveIntroduction(rtf: rtf, plain: plain)
+                    }
                 }
                 .id(CollectionFrontMatterPart.introduction)
             } header: {
