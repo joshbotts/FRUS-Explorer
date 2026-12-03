@@ -200,7 +200,10 @@ enum UITestScopeSeeder {
 /// realistic collection's sentence says, for `CollectionExportSheetFitTests` (L35): six documents of the fixture volume,
 /// two printed in full, two as summaries and two as citations; headnotes on, with a summary stored for four of them; one
 /// summary not stored; a research note and a highlight that print; and the word cloud on. Launched with
-/// `FRUS_UI_TEST_APPLE_INTELLIGENCE=notEnabled`, the sheet also says what this device lacks.
+/// `FRUS_UI_TEST_APPLE_INTELLIGENCE=notEnabled`, the sheet also says what this device lacks. Launched with
+/// ``authorLineEnvironmentKey`` (L83), the collection takes that author line, the name a headnote its compiler writes is
+/// stamped with, so `CollectionHeadnoteWriteYourOwnTests` can read the line an export prints under one, *Headnote by*
+/// the name; without it the collection has none, as every other suite that seeds it expects.
 ///
 /// ## The coverage collection
 /// With the value ``coverageValue`` the seed also writes ``coverageCollectionName`` (L50): Run 1's collection of Wave 6
@@ -219,6 +222,7 @@ enum UITestScopeSeeder {
 ///   1.1 — L35: ``exportValue`` and the export collection
 ///   1.2 — L50: ``coverageValue`` and the coverage collection
 ///   1.3 — L47: a saved template with the coverage collection (``savedTemplateName``)
+///   1.4 — L83: the export collection's author line, when a test names one (``authorLineEnvironmentKey``)
 enum UITestProjectSeeder {
 
     /// The launch-environment key a UI test sets to request the seed.
@@ -239,6 +243,9 @@ enum UITestProjectSeeder {
 
     /// The export collection's name.
     static let exportCollectionName = "UI Test Export Collection"
+
+    /// The launch-environment key whose value, where a test sets one, is the export collection's author line (L83).
+    static let authorLineEnvironmentKey = "FRUS_UI_TEST_SEED_AUTHOR_LINE"
 
     /// The value that also asks for the coverage collection (L50).
     static let coverageValue = "coverage"
@@ -307,6 +314,7 @@ enum UITestProjectSeeder {
         let volumeId = "frus1961-63v06"
         let promptId = UUID()
         let collection = Collection(name: exportCollectionName)
+        collection.authorLine = ProcessInfo.processInfo.environment[authorLineEnvironmentKey]
         collection.defaultIncludeHeadnote = true
         collection.includeNotes = true
         collection.applyHighlights = true

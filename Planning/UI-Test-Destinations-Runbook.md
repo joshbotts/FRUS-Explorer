@@ -1269,6 +1269,38 @@ xcodebuild test \
 
 The same on `iPad Pro 13-inch (M5),OS=27.0`.
 
+**`CollectionHeadnoteWriteYourOwnTests` (L83, in `CollectionEditorTitleTests.swift`) runs on an iPhone and an iPad, and
+nothing skips.** A headnote its compiler writes from a blank start, on a document with an Apple Intelligence summary, is
+captioned as theirs (#2130). It launches with `FRUS_UI_TEST_SEED_PROJECT=export`, whose collection has headnotes on and
+`d1` with a summary stored under the collection's prompt, and `FRUS_UI_TEST_SEED_AUTHOR_LINE=Jane Doe`, the collection's
+author line (`UITestProjectSeeder` 1.4). It opens d1's settings, drags them until the card's title is on screen (the frame
+of the settings' list read once, before the first drag), reads the chip as VoiceOver does, *Headnote by Apple Intelligence
+(on-device)*, taps **Write Your Own** (`collection.inspector.headnote.blankStart`), requires the editor
+(`collection.inspector.headnote.editor`) blank, types a headnote, taps Save (`collection.inspector.headnote.saveDraft`),
+and requires the chip to read *Headnote by Jane Doe*. Each control is found by identifier, app-wide and of any type, and
+tapped at its middle once that is in the list's visible part, above the keyboard. **Two first runs failed at the reveal,
+not at the card**: they scoped their lookups to the collection view that holds Open Document, which matches nothing once
+the drags have carried that button's cell away, so the list read as one with no buttons. **On the code before L83**
+(`8ea0c1d6`, the iPhone 17, 2026-12-03): 1 test, 1 failed at **Write Your Own** (156 s), the card's texts reading *Key
+takeaway · headnote*, *Headnote by Apple Intelligence (on-device)*, *A stored summary of d1.*, *Edit* and *Regenerate*.
+**On L83's code** (`ccb80fa7`): 1 passed on the iPhone 17 (437 s, most of it XCUI's waits: about 6 s an app-wide lookup
+and 25 s a tap). **Run the iPad under 27.2, booted first:** on the iPad Pro 13-inch (M5) under 27.0 (`9AB3A0C9`) the
+simulator's `backboardd` aborted in Metal, #1620's frames, as the app launched, killing the run (*Test crashed with signal
+kill*, 0 tests executed), once booted by the run and once booted first; R6a met the same and passed at a second launch.
+At L83's landing (`d85056cd`, 2026-12-03): 1 passed on the iPhone 17 under 27.0 (410 s) and on the iPad Pro 13-inch
+(M5) under 27.2 (`6F46E6FA`), booted first (568 s), so allow 900 s a test.
+
+```bash
+xcodebuild test \
+  -project FRUSExplorer.xcodeproj \
+  -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/CollectionHeadnoteWriteYourOwnTests \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900
+```
+
+The same on `iPad Pro 13-inch (M5),OS=27.2`, booted first.
+
 **`CollectionSettingsColumnTests` (L59, in `CollectionEditorTitleTests.swift`) runs on an iPad, and an iPhone skips
 it.** The iPad's settings column (the Collections design's §8.1, item 13; the third review's J13). In landscape, where
 the editor is 1,162 points wide or more (`CollectionSettingsColumnMetrics`), a document's Configure opens its settings in

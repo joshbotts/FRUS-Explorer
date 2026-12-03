@@ -7212,9 +7212,63 @@ Row L90 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's f
 - The Mac manual and EditableContent's re-points.
 - The orchestrator's notes: the two harnesses and their runs (`L90-*`), and the pull request's draft.
 
+## Session 2026-12-02 — L83, a headnote written from a blank start is captioned as its compiler's alone, by Write Your Own on the headnote card (#2130)
+
+Row L83 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's finding on `frus1946v06` d475 (#2130) and the owner's "Fix all nine first" (decision 394). Built on `claude/l83-headnote-caption`, from `v2` at `911658f9`, by the session the orchestrator started for L83 and then L89.
+
+**Shown first** (decision 183): `CollectionHeadnoteWriteYourOwnTests` at the gap commit, `8ea0c1d6`, on the iPhone 17 under iOS 27.0, failed at **Write Your Own** (156 s): the card offered *Edit* and *Regenerate* over d1's summary, its chip reading *Headnote by Apple Intelligence (on-device)*.
+
+**What changed.**
+- **The card** (`CollectionEntryInspector.swift` 1.20): **Write Your Own** beside Edit wherever the card shows Apple Intelligence's draft or an edit of it, opening the editor blank; its save `.userWritten`, stamped with the collection's author line. Edit's editor over the model's text says how its save is captioned. The actions stand one under another where they do not fit.
+- **The rule** (`headnoteSave(draft:seedText:seedAuthorship:startedBlank:)`): whose a headnote is, from how its editor opened, never from its words; the write, `swapHeadnoteDraft(text:authorship:format:for:in:)`, static so a test drives it.
+- **Tests:** `HeadnoteWriteYourOwnTests` (unit, 6), through the card's own write, the export's resolver, the plan the three formats print from and the chip; `CollectionHeadnoteWriteYourOwnTests` (UI, 1), with the export collection's author line from a seed key.
+- **Stored:** nothing new. No CloudKit change, no index version, no kit change.
+
+**The row's own choices** (404 to 406): Write Your Own only where Edit keeps the model's part; whose a headnote is, by how its editor opened, never its words; Edit's editor saying how its save is captioned.
+
+**What the runs taught.**
+- **An XCUI query scoped to a cell's contents stops resolving when the cell scrolls away.** The gap test first found the settings' list as "the collection view that holds Open Document"; once the drags had carried that button's cell off, every lookup under the list came back empty, and two runs failed at the reveal, with *Edit* and *Regenerate* among the texts on screen. Reading the list's frame once, before the first drag, and finding each control app-wide by identifier, fixed it.
+- **A `Label`'s identifier is on its icon and on its text**, so `firstMatch` can be the 10-point icon: a chip is not a thing to require hittable.
+- **The iPad Pro 13-inch (M5) under iOS 27.0 still meets #1620's `backboardd` abort, in Metal, at launch**, booted by the run or booted first; the suite runs the iPad under 27.2.
+
+**Checks** (each through `Scripts/heavy.sh`):
+- A development run at `0ebcdc9c` (23:32 to 23:46 UTC): build-for-testing, the known residues alone; 14 suites on the iPhone 17 under iOS 27.0, 159 tests passed (87 s); the `FRUSExplorerMac` build, the known residues alone.
+- The UI suite at `ccb80fa7`: 1 of 1 on the iPhone 17 (437 s).
+- **The landing set** at `d85056cd` (tree `49848d26`), `v2` at `7b839484` and L90's head `93392d85` in it, under one lock (02:50 to 03:26 UTC): the unit target on the iPhone 17, the app removed first and the TEI mirror set, 9,034 tests in 1,138 suites, 9,016 passed, 17 skipped and the one expected failure, none failed (838 s); the UI suite, 1 of 1 on the iPhone 17 under 27.0 (410 s) and on the iPad Pro 13-inch (M5) under 27.2, booted first (568 s); the Mac build; hygiene 6 of 6.
+- **Owed:** the Mac walk, in the check copy; its eight steps are in the pull request.
+
+**Records.**
+- The plan: L83's record under its brief, decisions 404 to 406, the Status line and §4's line.
+- Both manuals' Headnote paragraph; EditableContent's new section in `08-Reading-Research-Collections.md`, 2 blocks, 23 ranges re-pointed, the Amendment Log's bullet and the README's count; the UI suite's runbook entry and rules row.
+- The orchestrator's notes: the pull request's draft, the record's and the decisions' drafts.
+
+## Session 2026-12-03 — L89, a document opened from a collection carries its heading, so the Mac window's centre names it as from Browse or Search (#2136)
+
+Row L89 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's finding on the Mac (#2136) and the owner's "Fix all nine first" (decision 394). Built on `claude/l89-collection-reader-heading`, from `v2` at `009cea5d`, by L83's session once L83's pull request was open.
+
+**Shown first** (decision 183): both openers' construction moved unchanged into one rule, `CollectionEntryData.readerEntry(for:headers:numbers:)`, so that a test drives it; `CollectionReaderEntryTests`' three gap tests failed there on the iPhone 17 under iOS 27.0: the centre would read *The Long Telegram* for d475, *d474* for an untitled document, and the collection's title for one the index does not hold.
+
+**What changed.**
+- **The rule:** the reader's entry carries the heading the collection's row shows, from the map both views already load for their rows, and on the Mac the printed number its row shows, where it carried the title override, else the id. A document with no heading in the map opens with none, which the reader names by its id.
+- **The openers:** the Mac manager's `openInReader`, and the iOS editor's `readerEntry(for:)`, which its opener and the iPhone's drill-in take.
+- **Tests:** `CollectionReaderEntryTests` (4); the #755 scan asks both openers to call the rule.
+- **Stored:** nothing. No new read, no CloudKit change, no index version, no kit change.
+
+**The row's own choices** (407 and 408): the heading the row shows, from the views' own map, and none rather than the title override where the map holds none; the Mac's printed number carried for its window's title.
+
+**Checks** (each through `Scripts/heavy.sh`):
+- A development run at `a32dd02d` (04:04 to 04:10 UTC): the gap at `893de168`, 3 of 12 failing as the gap; the 27 suites that read the three changed files, 300 tests passed (110 s); the `FRUSExplorerMac` build, the known residues alone; hygiene 6 of 6.
+- **The landing set** at `3eccc33f` (tree `2cb762f9`), `v2` at `009cea5d` and L83's head `7a75613c` in it, under one lock (04:12 to 04:29 UTC): the unit target on the iPhone 17, the app removed first and the TEI mirror set, 9,038 tests in 1,139 suites, 9,020 passed, 17 skipped and the one expected failure, none failed (847 s); the Mac build; hygiene 6 of 6.
+- **Owed:** the Mac walk, in the check copy; its six steps are in the pull request.
+
+**Records.**
+- The plan: L89's record under its brief, decisions 407 and 408, the Status line and §4's line.
+- Both manuals' *Title override* bullet; EditableContent's 12 re-pointed ranges and the Amendment Log's bullet.
+- The orchestrator's notes: the pull request's draft.
+
 ## Session 2026-12-03 — L91, a re-index's parse reads each source note once and keeps its date formatters, for the same rows
 
-Row L91 of the plan of record from 2026-11-25 (Wave 9, before R8c): two of the three re-index speedups L82 sized for #2118, which the owner put into 1.1 on 2026-12-03, "Add B and D. File C as enhancement issue" (decision 407); C, two parsers on iOS, is filed as #2145, labelled `enhancement`, on the owner's "File C" (answer 140). Built on `claude/l91-reindex-speedups`, from `v2` at `009cea5d` (#2143). Kit code.
+Row L91 of the plan of record from 2026-11-25 (Wave 9, before R8c): two of the three re-index speedups L82 sized for #2118, which the owner put into 1.1 on 2026-12-03, "Add B and D. File C as enhancement issue" (decision 414); C, two parsers on iOS, is filed as #2145, labelled `enhancement`, on the owner's "File C" (answer 140). Built on `claude/l91-reindex-speedups`, from `v2` at `009cea5d` (#2143). Kit code.
 
 **Shown first** (decision 183): `ReindexParseWorkTests` indexes one fixture volume with `ParseWorkTally` bound. At `8a54b2ac`, which only adds the tally and sends `v2`'s two parses of a note through one counted helper, its three counts failed through the package (04:10–04:12 UTC): 5 notes parsed for 3, 6 values read for 4, 6 formatters built for at most 2.
 
@@ -7224,7 +7278,7 @@ Row L91 of the plan of record from 2026-11-25 (Wave 9, before R8c): two of the t
 - **`ParseWorkTally`**, the task-local the gap's test binds.
 - **Tests:** `ReindexParseWorkTests`, 7 (one of them nine cases): the three counts, the reader against a formatter built for each read over the corpus's shapes and its edges, from one task and from eight at once, and `sameInstantDay`'s table.
 
-**The row's own choices** (decisions 408 to 410): the rule's own formatters kept, not `Date.ISO8601FormatStyle`; the `<date>`'s value read first; the work counted by a task-local in the kit.
+**The row's own choices** (decisions 415 to 417): the rule's own formatters kept, not `Date.ISO8601FormatStyle`; the `<date>`'s value read first; the work counted by a task-local in the kit.
 
 **What the runs taught.**
 - **A kept `ISO8601DateFormatter` still costs 47 µs a read, against 127 µs for one built per read:** Foundation copies the ICU formatter for each parse (`udat_clone`), and the copy loads its date symbols again (`loadAllSymbols`, 0.30 s of the kept formatters' 0.56 s over L82's sample; the lock does not show). The style, Swift's own parser, reads the same values in 0.6 µs.
@@ -7241,5 +7295,5 @@ Row L91 of the plan of record from 2026-11-25 (Wave 9, before R8c): two of the t
 - **The landing set** is the orchestrator's to name.
 
 **Records.**
-- The plan: L91's row, brief and record, decision 407 (answer 139, with 140) and the row's own choices, 408 to 410, R8c's entry after L91, §4's line and the opening paragraphs.
+- The plan: L91's row, brief and record, decision 414 (answer 139, with 140) and the row's own choices, 415 to 417, R8c's entry after L91, §4's line and the opening paragraphs.
 - The orchestrator's notes: the pull request's draft and the hand-over's (`L91-*`). The bench (`~/Library/Caches/FRUS-Explorer/l91/`) is never committed.
