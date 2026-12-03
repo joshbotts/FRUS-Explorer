@@ -117,10 +117,10 @@ final class SeriesMapsViewsTests: XCTestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "The views are offered on an iPad and the Mac.")
         try openTheMap()
         keepScreenshot(named: "The map, with the three views offered")
-        // L93: *Language*'s header names the map and carries the model's warning, whole or collapsed.
-        XCTAssertTrue(app.staticTexts[Self.languageTitle].firstMatch.waitForExistence(timeout: 10)
-                      || warning().exists, "Language's header is missing. Texts: \(texts())")
-        XCTAssertTrue(warning().exists, "Language carries no warning that a model reads the language. Texts: \(texts())")
+        // L93: *Language*'s header names the map and carries the model's warning, whole or folded.
+        XCTAssertTrue(app.staticTexts[Self.languageTitle].firstMatch.waitForExistence(timeout: 10) || showsWarning(),
+                      "Language's header is missing. Texts: \(texts())")
+        XCTAssertTrue(showsWarning(), "Language carries no warning that a model reads the language. Texts: \(texts())")
 
         try choose("Chronology")
         // L93: the chronology's own header, its line counted from the bundled index once it is read, and no warning.
@@ -234,7 +234,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCTAssertFalse(app.segmentedControls[Self.pickerIdentifier].exists, "The iPhone offers the series views")
         XCTAssertFalse(app.buttons["Chronology"].exists, "The iPhone offers the chronology")
         // L93: the iPhone's one map carries *Language*'s header and its warning.
-        XCTAssertTrue(warning().waitForExistence(timeout: 10), "The iPhone's map carries no warning. Texts: \(texts())")
+        XCTAssertTrue(showsWarning(timeout: 10), "The iPhone's map carries no warning. Texts: \(texts())")
         keepScreenshot(named: "The iPhone's map")
     }
 
@@ -260,9 +260,13 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCTAssertTrue(segment.isSelected, "\(name) is not selected after \(taps) taps on it. Buttons: \(buttonLabels())")
     }
 
-    /// *Language*'s warning that a model reads the language, whole or collapsed to its line (L93).
-    private func warning() -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Experimental")).firstMatch
+    /// Whether *Language*'s warning that a model reads the language shows (L93): its line, a static text, or the header
+    /// folded to it, a button. Two typed queries, since an any-typed one of the iPad's whole app took 16 s (above).
+    private func showsWarning(timeout: TimeInterval = 0) -> Bool {
+        let starts = NSPredicate(format: "label BEGINSWITH %@", "Experimental")
+        let line = app.staticTexts.matching(starts).firstMatch
+        let folded = app.buttons.matching(starts).firstMatch
+        return (timeout > 0 ? line.waitForExistence(timeout: timeout) : line.exists) || folded.exists
     }
 
     /// Checks the shown map's header (L93): its title, its line by its shape, and no model's warning, which is
@@ -273,7 +277,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         let line = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", pattern)).firstMatch
         XCTAssertTrue(line.waitForExistence(timeout: Self.patience),
                       "The header's line under \(title) does not read as it should. Texts: \(texts())")
-        XCTAssertFalse(warning().exists, "The model's warning shows under \(title). Texts: \(texts())")
+        XCTAssertFalse(showsWarning(), "The model's warning shows under \(title). Texts: \(texts())")
     }
 
     /// Polls `condition` every quarter second for up to `timeout` seconds, as `AuxWindowCloseTests` waits.
