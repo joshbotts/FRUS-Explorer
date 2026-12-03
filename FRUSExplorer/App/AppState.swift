@@ -3692,7 +3692,7 @@ struct SceneID: Hashable, Sendable {
     /// search hand-offs address this; iPad producers address their own scene.
     static let macSearch = SceneID("frus.search")
 
-    /// The macOS Semantic Analytics window (UI review F-28), so a continued map lands in it.
+    /// The macOS Series Maps window (UI review F-28; *Semantic Analytics* until L93), so a continued map lands in it.
     static let macSemanticAnalytics = SceneID("frus.semanticAnalytics")
 }
 

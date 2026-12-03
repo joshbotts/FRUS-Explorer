@@ -134,7 +134,8 @@ enum ToolWindowID: Hashable {
     case personAnalytics
     case crossRefAnalytics
     case archivalAnalytics
-    /// The Semantic Analytics window (`frus.semanticAnalytics`) — the map, its lenses and slices.
+    /// The Series Maps window (`frus.semanticAnalytics`), *Semantic Analytics* until L93 — the semantic map, its lenses
+    /// and slices, and the series' chronology and cross-references.
     case semanticAnalytics
     case wordCloud
     case chronology

@@ -105,6 +105,8 @@ struct SeriesChronologyView: View {
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-01 (row L79): the selected day's mark, a strip's tap, and VoiceOver's way to a
 ///          decade's busiest day
+///   1.2 — 2026-12-03 (row L93): the busiest day's mark has a lane of its own between the row's line and its
+///          strip (``labelSpacing``), where it sat on the line's words, on screen and in the figure (the sitting's A4)
 struct SeriesChronologyRows: View {
 
     /// The decades' strips.
@@ -127,11 +129,13 @@ struct SeriesChronologyRows: View {
     nonisolated static let spacing: CGFloat = 8
     /// A strip's height in points.
     nonisolated static let stripHeight: CGFloat = 48
-    /// The space between a row's line of labels and its strip.
-    nonisolated static let labelSpacing: CGFloat = 4
-    /// How far above the strip's top the busiest day's mark is centred.
-    nonisolated static let markerLift: CGFloat = 3
-    /// The busiest day's mark's size.
+    /// The space between a row's line of labels and its strip: the busiest day's mark's lane (row L93, the sitting's
+    /// A4). It was 4 points, and the mark, centred 3 points above the strip and 6 tall, sat on the line's last points,
+    /// "16▼7 documents" in the 1900s row, wherever its day fell under the line's words.
+    nonisolated static let labelSpacing: CGFloat = 10
+    /// How far above the strip's top the busiest day's mark is centred: the middle of its lane.
+    nonisolated static let markerLift: CGFloat = 5
+    /// The busiest day's mark's size, its frame pinned to it so the lane holds it whatever the glyph's own bounds.
     nonisolated static let markerSize: CGFloat = 6
 
     /// The text's colours, fixed: the rows are drawn on the map's dark ground in either appearance.
@@ -151,7 +155,7 @@ struct SeriesChronologyRows: View {
     /// - Parameter rows: The decades.
     /// - Returns: The height in points.
     nonisolated static func height(rows: Int) -> CGFloat {
-        CGFloat(rows) * (stripHeight + 34) + 8
+        CGFloat(rows) * (stripHeight + labelSpacing + 30) + 8
     }
 
     var body: some View {
@@ -231,7 +235,9 @@ struct SeriesChronologyRows: View {
             ForEach(row.busiestDays, id: \.self) { day in
                 let offset = CGFloat(day - row.firstDay) + 0.5
                 Image(systemName: "arrowtriangle.down.fill")
-                    .font(.system(size: Self.markerSize))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: Self.markerSize, height: Self.markerSize)
                     .foregroundStyle(Self.text)
                     .position(x: offset / CGFloat(SeriesChronologyRaster.stripWidth) * stripWidth, y: -Self.markerLift)
             }

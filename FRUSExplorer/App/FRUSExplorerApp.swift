@@ -114,7 +114,7 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 /// | (`ArchivalNeighborsRequest`)    | WindowGroup   | Archival Neighbors — value-based, per source (S6)|
 /// | (`RelatedDocumentsRequest`)     | WindowGroup   | Related Documents — value-based work list (#308 Phase 2b)|
 /// | (`CrossVolumeProvenanceRequest`)| WindowGroup   | Cross-volume provenance — value-based, per collection (B2)|
-/// | `"frus.semanticAnalytics"`      | Window        | The corpus as a map of its own vocabulary        |
+/// | `"frus.semanticAnalytics"`      | Window        | Series Maps: language, chronology, cross-references |
 /// | `"frus.analytics"`              | Window        | Corpus frequency analytics — Swift Charts        |
 /// | `"frus.personAnalytics"`        | Window        | Person analytics — most-mentioned + trajectories |
 /// | `"frus.crossRefAnalytics"`      | Window        | Cross-reference analytics — in-degree, distribution, heat matrix, PageRank |
@@ -1419,10 +1419,15 @@ struct FRUSExplorerApp: App {
         }
         .defaultSize(width: 440, height: 520)
 
-        // MARK: - Semantic Analytics Window
+        // MARK: - Series Maps Window
         //
         // A sibling of frus.analytics / frus.personAnalytics / frus.crossRefAnalytics /
         // frus.archivalAnalytics, and reached the same way — the Analytics menu.
+        //
+        // **Titled *Series Maps* since L93 (the owner's answer 146), its id unchanged.** It was *Semantic
+        // Analytics*, the name of the one map of its three a model draws. The id is no name a reader sees: the
+        // Mac's saved windows restore by it, and every door fronts it by it (`MacWindowRoutingTests`), so a new id
+        // would leave a window open at quit closed at the next launch, for a word nobody reads.
         //
         // **A window and never a sheet, and that is a fix rather than a preference.** An `MTKView` in
         // a SwiftUI `.sheet` on macOS draws and presents but never reaches the screen: a faithful
@@ -1430,7 +1435,7 @@ struct FRUSExplorerApp: App {
         // at a clean 60 fps against a sheet showing its own background. Moving the same view into a
         // window scene, with nothing else changed, made the map appear. Anything Metal-backed added
         // to this app needs a window on macOS.
-        Window("Semantic Analytics", id: "frus.semanticAnalytics") {
+        Window("Series Maps", id: "frus.semanticAnalytics") {
             // UI review F-28: a map handed off from the iPad arrives here. The window is a
             // valueless singleton, so the request rides the `pendingSemanticMap` hand-off slot the
             // other aux windows use rather than a scene value — consumed BOTH ways, because a
@@ -1852,7 +1857,7 @@ struct FRUSExplorerApp: App {
     /// ## iOS ONLY, unlike its two sibling scenes — and that is deliberate
     /// `archivalNeighborsScene` and `relatedDocumentsScene` are referenced from both platform
     /// regions because neither platform had them. macOS has had a semantic-map window since
-    /// CW-7c: the singleton `Window("Semantic Analytics", id: "frus.semanticAnalytics")` declared
+    /// CW-7c: the singleton `Window("Series Maps", id: "frus.semanticAnalytics")` declared
     /// below. Converting *that* to this value-based group is review finding **M-2**, not this
     /// one, and it is not free — `openWindow.fronting(id:)` is id-only with no value-based
     /// analogue, `MacWindowFrontingTests` fails the build on a bare `openWindow(id:)`, and a
@@ -4654,6 +4659,7 @@ struct CollectionViewMenuContent: View {
 ///   1.2 — V-4: Semantic Analytics added. `MainWindowView` names this type as the authority its
 ///         toolbar dropdown mirrors, so a membership list here that is two windows out of date is
 ///         exactly the drift #795 was.
+///   1.3 — L93 (the owner's answer 146): Semantic Analytics is *Series Maps*, a new key for a new name
 struct AnalyticsMenuContent: View {
 
     /// Shared app state — clears tool provenance and seeds the Word Cloud's corpus scope.
@@ -4678,7 +4684,7 @@ struct AnalyticsMenuContent: View {
             appState.bindTool(.archivalAnalytics, to: nil)
             openWindow.fronting(id: "frus.archivalAnalytics")
         }
-        Button(String(localized: "menu.analytics.semantic", defaultValue: "Semantic Analytics")) {
+        Button(String(localized: "menu.analytics.seriesMaps", defaultValue: "Series Maps")) {
             appState.bindTool(.semanticAnalytics, to: nil)
             openWindow.fronting(id: "frus.semanticAnalytics")
         }
@@ -4868,7 +4874,7 @@ struct ProjectSwitcherMenuContent: View {
     }
 }
 
-/// The macOS Semantic Analytics window's content, holding the continued-map hand-off.
+/// The macOS Series Maps window's content (*Semantic Analytics* until L93), holding the continued-map hand-off.
 ///
 /// A wrapper rather than logic in the scene body for the reason `SourceExplorerWindowContent`
 /// exists: a `Scene` body cannot hold `@State`, and the both-ways consumption contract needs one.

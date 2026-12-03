@@ -37,6 +37,7 @@ private let seriesOffscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-03 (row L93): `labelsStayInFrame` over the kit's placement rule, which replaced the app's
 @Suite("Series views — the graph's links and the chronology's strips, read by pixel", .serialized)
 struct SeriesViewsOffscreenTests {
 
@@ -177,18 +178,26 @@ struct SeriesViewsOffscreenTests {
 
     @Test("A graph label sits above its document and inside the frame, and a document out of frame is not named")
     func labelsStayInFrame() throws {
+        // Since L93 the kit's rule places the labels (`SeriesGraph.LabelLayout`): L76's, which centred a label 18 points
+        // above its document and left out the less cited of two within 150 by 30 points, named 3 of 10 (the sitting's A2).
         let size = CGSize(width: 600, height: 400)
-        let half = SeriesGraphLabels.maximumWidth / 2
-        // In the middle: centred above the document.
-        #expect(SeriesGraphLabels.place(anchor: CGPoint(x: 300, y: 200), in: size) == CGPoint(x: 300, y: 182))
-        // At the right and top edges: drawn inside them.
-        let corner = try #require(SeriesGraphLabels.place(anchor: CGPoint(x: 595, y: 4), in: size))
-        #expect(corner.x == size.width - half && corner.y == 16, "\(corner)")
-        // At the left edge, too.
-        #expect(SeriesGraphLabels.place(anchor: CGPoint(x: 2, y: 200), in: size)?.x == half)
+        let label = CGSize(width: 150, height: 28)
+        func place(_ anchor: CGPoint) -> SeriesGraph.LabelLayout.Placement? {
+            SeriesGraph.LabelLayout.place([.init(rank: 1, anchor: anchor, size: label)], in: size).first
+        }
+        // In the middle: centred above the document, with no line.
+        let middle = try #require(place(CGPoint(x: 300, y: 200)))
+        #expect(middle.frame.midX == 300 && middle.frame.maxY == 190 && middle.leaderEnd == nil, "\(middle.frame)")
+        // At the right and top edges: drawn inside them, beside the document, a line joining it.
+        let corner = try #require(place(CGPoint(x: 595, y: 4)))
+        #expect(corner.frame.maxX <= size.width - 4 && corner.frame.minY >= 4 && corner.leaderEnd != nil,
+                "\(corner.frame)")
+        // At the left edge: above it, kept inside the frame.
+        let left = try #require(place(CGPoint(x: 2, y: 200)))
+        #expect(left.frame.minX == SeriesGraph.LabelLayout.inset && left.leaderEnd == nil, "\(left.frame)")
         // Out of frame: no label.
-        #expect(SeriesGraphLabels.place(anchor: CGPoint(x: -1, y: 200), in: size) == nil)
-        #expect(SeriesGraphLabels.place(anchor: CGPoint(x: 300, y: 401), in: size) == nil)
+        #expect(place(CGPoint(x: -1, y: 200)) == nil)
+        #expect(place(CGPoint(x: 300, y: 401)) == nil)
     }
 
     // MARK: - The chronology's strips
@@ -265,7 +274,7 @@ struct SeriesViewsOffscreenTests {
 /// its ten most cited at a 1,110-point window, its figure saying it named "the 3 most cited" while they were ranks 1, 2
 /// and 5 (A2); a name cut twice, "The Conference of Berlin…otsdam… · 1945 Berlin v2" (A3); the chronology's
 /// busiest-day mark drawn on its row's line, "16▼7 documents" (A4); and a document opened from a card under its
-/// volume's title in the Mac window's centre (D1).
+/// volume's title in the Mac window's centre (D1). Each failed on `v2`'s code at the row's first commit, `0589e1ba`.
 ///
 /// Version history:
 ///   1.0 — 2026-12-03 (row L93): initial implementation
@@ -284,25 +293,53 @@ struct SeriesViewsSittingTests {
         return model
     }
 
+    /// The graph's labels for a frame, its volumes named as the window names them.
+    private func labels(_ model: SeriesViewsModel, size: CGSize) -> [SeriesGraphLabel] {
+        let manifest = ManifestStore()
+        return SeriesGraphLabels.labels(model: model, size: size, volumeLabel: { volumeID in
+            manifest.entry(forVolumeId: volumeID).map(SeriesGraphLabels.volumeLabelParts(for:))
+        })
+    }
+
     @Test("At the sitting's window the graph names its ten most cited, so its figure can say which",
           .enabled(if: seriesOffscreenHasMetal))
     func graphNamesItsTenMostCited() async throws {
         let model = try await preparedModel()
         #expect(model.mostCited.count == SeriesViewsModel.labelledDocumentLimit)
-        let manifest = ManifestStore()
-        let labels = SeriesGraphLabels.labels(model: model, size: Self.sittingFrame, volumeLabel: { volumeID in
-            manifest.entry(forVolumeId: volumeID).map(SeriesGraphLabels.volumeLabel(for:))
-        })
-        let ranks = labels.map { label in (model.mostCited.firstIndex(of: label.row) ?? -1) + 1 }.sorted()
+        let ranks = SeriesGraphLabels.ranks(labels(model, size: Self.sittingFrame))
         #expect(ranks == Array(1...SeriesViewsModel.labelledDocumentLimit), "the graph names ranks \(ranks)")
     }
 
-    @Test("A name on the graph keeps its volume's tag and is cut once, by its label")
+    @Test("At the figure's size and a narrow window, the labels lie inside the frame and on no other label",
+          .enabled(if: seriesOffscreenHasMetal))
+    func labelsKeepClearOfOneAnother() async throws {
+        let model = try await preparedModel()
+        for size in [CGSize(width: 1_144, height: 900), Self.sittingFrame, CGSize(width: 640, height: 400)] {
+            let placed = labels(model, size: size)
+            #expect(!placed.isEmpty, "\(size): nothing named")
+            for label in placed {
+                #expect(label.frame.minX >= 0 && label.frame.minY >= 0
+                        && label.frame.maxX <= size.width && label.frame.maxY <= size.height,
+                        "\(size): \(label.frame) leaves the frame")
+                for other in placed where other.id != label.id {
+                    #expect(!label.frame.intersects(other.frame), "\(size): \(label.frame) lies on \(other.frame)")
+                }
+                // A label beside its documents is joined to each by a line; one above them needs none.
+                if let end = label.leaderEnd {
+                    #expect(end.x == label.frame.minX || end.x == label.frame.maxX, "\(size): \(end) \(label.frame)")
+                }
+            }
+        }
+    }
+
+    @Test("A name on the graph keeps its volume's tag whole, and its topic arrives uncut, for its label to cut once")
     func aNameIsCutOnce() throws {
         let berlin = try #require(ManifestStore().entry(forVolumeId: "frus1945Berlinv02"))
-        let label = SeriesGraphLabels.volumeLabel(for: berlin)
-        #expect(!label.contains("…"), "the label arrives cut: \(label)")
-        #expect(label.hasSuffix("1945 Berlin v2"), "\(label)")
+        let parts = SeriesGraphLabels.volumeLabelParts(for: berlin)
+        #expect(!parts.topic.contains("…"), "the topic arrives cut: \(parts.topic)")
+        // The topic leaves the title's year to the tag, as `VolumeLabels.volumeTopic(from:)` always has.
+        #expect(parts.topic == "The Conference of Berlin (The Potsdam Conference)", "\(parts.topic)")
+        #expect(parts.tag == "1945 Berlin v2", "\(parts.tag)")
     }
 
     @Test("The busiest day's mark sits between its row's line and its strip, clear of both")
@@ -318,18 +355,24 @@ struct SeriesViewsSittingTests {
     func aCardOpensUnderItsHeading() {
         let entry = SeriesMapsReaderEntry.entry(
             volumeID: "frus1961-63v02", documentID: "d309",
-            headline: "Foreign Relations of the United States, 1961–1963, Volume II, Vietnam, 1962 · d309",
-            heading: "309. Telegram From the Embassy in Vietnam to the Department of State")
+            heading: "  309. Telegram From the Embassy in Vietnam to the Department of State\n")
         #expect(entry.header == "309. Telegram From the Embassy in Vietnam to the Department of State")
         #expect(entry.volumeId == "frus1961-63v02" && entry.documentId == "d309")
     }
 
     @Test("A document whose heading the index does not hold opens with none, which the reader names by its id")
     func aCardOpensWithNoHeadingWithoutTheIndex() {
-        let entry = SeriesMapsReaderEntry.entry(
-            volumeID: "frus1961-63v02", documentID: "d309",
-            headline: "Foreign Relations of the United States, 1961–1963, Volume II, Vietnam, 1962 · d309",
-            heading: nil)
+        let entry = SeriesMapsReaderEntry.entry(volumeID: "frus1961-63v02", documentID: "d309", heading: nil)
         #expect(entry.header.isEmpty, "\(entry.header)")
+    }
+
+    @Test("Only the cross-reference graph's window takes a card's headline, the volume's title and the id")
+    func theGraphKeepsTheHeadline() {
+        let document = SeriesCardDocument(
+            row: 0, volumeID: "frus1961-63v02", documentID: "d309", topic: "Vietnam, 1962", tag: "1961-63 v2",
+            headline: "Foreign Relations of the United States, 1961–1963, Volume II, Vietnam, 1962 · d309",
+            isOnDevice: true)
+        #expect(document.graphEntry.header == document.headline)
+        #expect(document.labelTail == "1961-63 v2 · d309")
     }
 }

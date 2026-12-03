@@ -14,7 +14,9 @@
 
 import SwiftUI
 
-/// The corpus seen through its own vocabulary — the semantic map, its lenses, and its axis slices.
+/// *Series Maps*: the series drawn whole, three ways — its language, as a model reads it (the semantic map, its
+/// lenses and its axis slices), its documents on the days they are dated, and their cross-references (row L93, the
+/// owner's answer 146; the window was *Semantic Analytics* until then, the name of the one map a model draws).
 ///
 /// A sibling of Corpus, Person, Cross-Reference and Archival Analytics, reached from the same
 /// Analytics menu, and the home the map earned by becoming usable: it began as a `#if DEBUG`
@@ -25,11 +27,12 @@ import SwiftUI
 /// ## What it is honest about
 ///
 /// Every other analytics surface measures something the corpus states: who is named, what cites
-/// what, where a document came from. This one measures **how the language sits**, which is a model's
-/// opinion rather than an editorial fact — so the header says so once, plainly, and the map carries
+/// what, where a document came from. The *Language* map measures **how the language sits**, which is a model's
+/// opinion rather than an editorial fact — so its header says so, plainly, and the map carries
 /// its own caveat about what its plane does and does not preserve. The design asked for exactly this
 /// posture and named the reason: a projection onto a stated axis looks like a measurement, and the
-/// layout behind it is not one.
+/// layout behind it is not one. The *Chronology* and *Cross-References* maps draw what the editors printed, and
+/// their headers say so instead (`SeriesMapsHeader`).
 ///
 /// The vectors also ship **experimental** by an owner decision that traded a blind quality panel for
 /// tester judgement, and pre-1900 quality is a declared unknown rather than a measured pass. A
@@ -46,6 +49,8 @@ import SwiftUI
 ///         instead of leaving the reader on the Home Screen
 ///   1.4 — row L79: `handOff(_:)`, which the map's doors to Browse and to Chronology leave through on
 ///         iOS: a sheet closes first, a window after, and Browse shows the hand-off
+///   1.5 — row L93 (2026-12-03, the owner's answers 145 and 146): the header is the shown map's
+///         (`SeriesMapsHeader`), drawn by the map's view, which alone knows which of the three is shown
 struct SemanticAnalyticsView: View {
 
     /// The app state the map's lenses and open actions need.
@@ -71,12 +76,6 @@ struct SemanticAnalyticsView: View {
     /// `CrossReferenceAnalyticsView.onNavigate` established, for the reason it records.
     var onNavigate: (() -> Void)? = nil
 
-    /// Whether the explanatory header is showing.
-    ///
-    /// Defaults to **shown**, and is remembered: the first thing a reader needs is what this surface
-    /// is measuring, and the second thing they need is for it to get out of the way.
-    @AppStorage("semanticAnalytics.showsAbout") private var showsAbout = true
-
     var body: some View {
         // **A NavigationStack of its own, exactly as `PersonAnalyticsView` and
         // `CrossReferenceAnalyticsView` do**, and it is load-bearing rather than decorative. The map
@@ -88,12 +87,10 @@ struct SemanticAnalyticsView: View {
         // toggle twice, and an axis slice with no way out — so the mechanism is stated rather than
         // left to be rediscovered.
         NavigationStack {
-            VStack(spacing: 0) {
-                if showsAbout { about } else { collapsedAbout }
-                SemanticMapSpikeView(appState: appState, continued: continued,
-                                     onNavigateAway: onNavigate,
-                                     onHandOff: { send in handOff(send) })
-            }
+            // The header is the map's view's since L93: it alone knows which of the three maps is shown.
+            SemanticMapSpikeView(appState: appState, continued: continued,
+                                 onNavigateAway: onNavigate,
+                                 onHandOff: { send in handOff(send) })
             // Done button — iOS only; on macOS this view is a Window scene and the close button is
             // the exit. Where it is a sheet it closes the sheet. On an iPad it is a WINDOW's root, and
             // there Done closes the window: `closeWindow` brings a main window forward first, where
@@ -145,17 +142,73 @@ struct SemanticAnalyticsView: View {
         }
         #endif
     }
+}
 
-    /// The one line that survives dismissal, and the way back to the rest.
+/// The header of the map *Series Maps* shows (row L93, the owner's answer 146): the map's title and the line saying
+/// what it is drawn from, and on *Language* alone the model's warning, which collapses to its own line.
+///
+/// **A header a map, because one said of all three what was true of one.** Until L93 the window had one header, *How
+/// the corpus's language sits*: "Every document in the corpus placed by an AI model's scoring of the meaning of its
+/// language, not by citations or archival provenance", above the cross-reference graph too, which the editors'
+/// citations draw. Each map now says what it is drawn from — a model's reading, the day the editors dated a document,
+/// the citations they printed — and the counts in the two editorial lines are the bundled index's
+/// (`SeriesMapsExport.chronologySource(index:locale:)`, `graphSource(index:locale:)`), read when their map is first
+/// shown. The scope chips, *Color by* and *Export* stay the three maps' together, below and in the toolbar.
+///
+/// ## The warning stays where it is true
+///
+/// **The dismiss used to be a one-way door.** `@AppStorage` remembers it forever and nothing restored it, so a reader
+/// who tapped the ✕ once — plausibly on first open, to see the map — never saw the experimental caveat again on that
+/// device, on either platform. The caveat is the part that cannot be optional: the *Language* map is a model's reading
+/// of the language, unmeasured before 1900, sitting beside four analytics windows that report facts the corpus states.
+/// So its header collapses to its warning rather than disappearing, and the warning is the button that brings the rest
+/// back. The other two headers are a title and a line, and do not collapse: they have no caveat to keep, and nothing
+/// to dismiss that would earn the map its room.
+///
+/// Version history:
+///   1.0 — 2026-12-03 (row L93): initial implementation, from `SemanticAnalyticsView`'s header
+struct SeriesMapsHeader: View {
+
+    /// The map shown.
+    let kind: SeriesViewsModel.Kind
+    /// The bundled series maps' index, once read, whose counts the two editorial maps' lines give; `nil` before.
+    let index: SeriesMapArtifacts.Index?
+
+    /// Whether *Language*'s header shows whole, or collapsed to its warning.
     ///
-    /// **The dismiss used to be a one-way door.** `@AppStorage` remembers it forever and nothing
-    /// restored it, so a reader who tapped the ✕ once — plausibly on first open, to see the map —
-    /// never saw the experimental caveat again on that device, on either platform. The caveat is the
-    /// part that cannot be optional: this surface is a model's reading of the language, unmeasured
-    /// before 1900, sitting beside four analytics windows that report facts the corpus states. So the
-    /// header collapses to its warning rather than disappearing, and the warning is the button that
-    /// brings the rest back.
-    private var collapsedAbout: some View {
+    /// Defaults to **shown**, and is remembered: the first thing a reader needs is what this map is measuring, and the
+    /// second thing they need is for it to get out of the way. The key is the window's from before L93, so a reader's
+    /// choice survives the rename.
+    @AppStorage("semanticAnalytics.showsAbout") private var showsAbout = true
+
+    /// The header's identifier, which the UI tests find it by, with the map's kind after it.
+    static let identifierPrefix = "seriesMaps.header."
+
+    var body: some View {
+        Group {
+            switch kind {
+            case .map:
+                if showsAbout { language } else { collapsedLanguage }
+            case .chronology:
+                editorialHeader(
+                    title: String(localized: "seriesMaps.header.chronology.title",
+                                  defaultValue: "When the series’ documents are dated"),
+                    systemImage: "calendar",
+                    source: SeriesMapsExport.chronologySource(index: index))
+            case .crossReferences:
+                editorialHeader(
+                    title: String(localized: "seriesMaps.header.graph.title",
+                                  defaultValue: "How the series’ documents cite one another"),
+                    systemImage: "point.3.connected.trianglepath.dotted",
+                    source: SeriesMapsExport.graphSource(index: index))
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(Self.identifierPrefix + kind.rawValue)
+    }
+
+    /// *Language*'s one line that survives dismissal, and the way back to the rest.
+    private var collapsedLanguage: some View {
         Button {
             showsAbout = true
         } label: {
@@ -175,17 +228,17 @@ struct SemanticAnalyticsView: View {
         }
         .buttonStyle(.plain)
         .background(.bar)
-        .accessibilityLabel(String(localized: "semanticAnalytics.about.restore",
-                                   defaultValue: "Experimental. Show what this window measures"))
+        .accessibilityLabel(String(localized: "seriesMaps.header.language.restore",
+                                   defaultValue: "Experimental. Show what this map measures"))
     }
 
-    /// What this window measures, and what that is worth.
-    private var about: some View {
+    /// What *Language* measures, and what that is worth.
+    private var language: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 Label(
-                    String(localized: "semanticAnalytics.about.title",
-                           defaultValue: "How the corpus’s language sits"),
+                    String(localized: "seriesMaps.header.language.title",
+                           defaultValue: "How the series’ language sits"),
                     systemImage: SemanticGlyph.feature)
                     .font(.headline)
                 Spacer(minLength: 12)
@@ -198,31 +251,47 @@ struct SemanticAnalyticsView: View {
                 .accessibilityLabel(String(localized: "semanticAnalytics.about.dismiss",
                                            defaultValue: "Hide this explanation"))
             }
-            // **"Not by … dates" was true of the map and false of a slice.** Picking two poles
-            // replaces the vertical axis with the volume's coverage midpoint year — the map's own
-            // caveat says so, in smaller type below the map — while this banner sat above it
-            // asserting the opposite. The sentence now states the rule for the base map and names
-            // the one thing a slice changes, so it is true in both modes without needing to read
-            // the model's state from up here.
+            // **"Not by … dates" was true of the map and false of a slice.** Picking two poles replaces the vertical
+            // axis with the volume's coverage midpoint year — the map's own caveat says so, in smaller type below the
+            // map — so the line states the rule for the base map and names the one thing a slice changes, true in
+            // both modes without reading the model's state from up here. L93 dropped "not by citations or archival
+            // provenance", which the window's other two maps are drawn by.
             Text(String(
-                localized: "semanticAnalytics.about.body.v2",
+                localized: "seriesMaps.header.language.source",
                 defaultValue: """
-                    Every document in the corpus placed by an AI model’s scoring of the meaning of its language, \
-                    not by citations or archival provenance. Regions are named by the vocabulary that \
-                    distinguishes them. Select a document to open it, draw a lasso to keep a set, or \
-                    pick two poles to visualize the corpus along an axis you set.
+                    Every document placed by an AI model’s reading of the meaning of its language. Regions are \
+                    named by the vocabulary that distinguishes them. Select a document to open it, draw a lasso to \
+                    keep a set, or pick two poles to see the series along an axis you set.
                     """))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(String(
-                localized: "semanticAnalytics.about.experimental",
-                defaultValue: """
-                    Experimental. This is an AI model's reading of the language, not an editorial fact, \
-                    and its quality before 1900 has not been measured.
-                    """))
-                .font(.caption)
-                .foregroundStyle(.orange)
+            Label {
+                Text(String(
+                    localized: "seriesMaps.header.language.experimental",
+                    defaultValue: "Experimental: a model’s reading, not an editorial fact; unmeasured before 1900."))
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+            }
+            .font(.caption)
+            .foregroundStyle(.orange)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.bar)
+    }
+
+    /// The chronology's or the cross-references' header: its title, and the line saying what the editors printed that
+    /// it draws.
+    private func editorialHeader(title: String, systemImage: String, source: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: systemImage)
+                .font(.headline)
+            Text(verbatim: source)
+                .font(.callout)
+                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 16)

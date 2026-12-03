@@ -45,6 +45,9 @@ import XCTest
 ///          card's way to the document's cluster in Browse
 ///   1.2 — 2026-12-01 (row L79): a view's segment is tapped until it is selected, three times at most, after a tap
 ///          lost in L79's landing set; the head says where each tap goes and which iPad runtime the suite needs
+///   1.3 — 2026-12-03 (row L93): the window is *Series Maps* and its map *Language*; each map's header names it and
+///          says what it is drawn from, the two editorial lines by their shape, and the model's warning shows on
+///          *Language* alone (the owner's answer 146)
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -69,6 +72,8 @@ final class SeriesMapsViewsTests: XCTestCase {
     private static let administration = "Administration"
     /// An administration with mapped volumes, as *Administration* names it (`administration-profiles-index.json`).
     private static let kennedy = "John F. Kennedy"
+    /// *Language*'s title in its header (L93).
+    private static let languageTitle = "How the series’ language sits"
     /// Long: the map and the series maps load lazily, and this Mac is not always quiet.
     private static let patience: TimeInterval = 90
 
@@ -88,7 +93,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    /// Opens Semantic Analytics, from a restored window or from Browse's Analysis Tools.
+    /// Opens Series Maps, from a restored window or from Browse's Analysis Tools.
     private func openTheMap(environment: [String: String] = [:]) throws {
         app = XCUIApplication()
         app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
@@ -99,7 +104,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         app.launch()
         let administration = app.buttons[Self.administration].firstMatch
         if !administration.waitForExistence(timeout: 5) {
-            try AnalysisToolsMenu.open("Semantic Analytics", in: app, through: navigator)
+            try AnalysisToolsMenu.open("Series Maps", in: app, through: navigator)
         }
         XCTAssertTrue(administration.waitForExistence(timeout: Self.patience), """
             The map's controls are not on screen. Buttons: \(buttonLabels())
@@ -112,8 +117,15 @@ final class SeriesMapsViewsTests: XCTestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "The views are offered on an iPad and the Mac.")
         try openTheMap()
         keepScreenshot(named: "The map, with the three views offered")
+        // L93: *Language*'s header names the map and carries the model's warning, whole or collapsed.
+        XCTAssertTrue(app.staticTexts[Self.languageTitle].firstMatch.waitForExistence(timeout: 10)
+                      || warning().exists, "Language's header is missing. Texts: \(texts())")
+        XCTAssertTrue(warning().exists, "Language carries no warning that a model reads the language. Texts: \(texts())")
 
         try choose("Chronology")
+        // L93: the chronology's own header, its line counted from the bundled index once it is read, and no warning.
+        try expectHeader(title: "When the series’ documents are dated",
+                         line: #"^Every document on the day the editors dated it\. [0-9,]+ dated only to a span are counted, not drawn\.$"#)
         let chronologyLine = app.staticTexts[Self.chronologyCaption].firstMatch
         XCTAssertTrue(chronologyLine.waitForExistence(timeout: Self.patience), """
             The chronology has no line under it. Texts: \(texts())
@@ -135,6 +147,8 @@ final class SeriesMapsViewsTests: XCTestCase {
         keepScreenshot(named: "The chronology's day card")
 
         try choose("Cross-References")
+        try expectHeader(title: "How the series’ documents cite one another",
+                         line: #"^Every citation the editors printed from one document to another; [0-9,]+ of [0-9,]+ are in footnotes\.$"#)
         let graphLine = app.staticTexts[Self.graphCaption].firstMatch
         XCTAssertTrue(graphLine.waitForExistence(timeout: Self.patience), "The graph has no line under it. Texts: \(texts())")
         XCTAssertTrue(matches(graphLine.label,
@@ -172,7 +186,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         keepScreenshot(named: "The chronology, scoped to Kennedy")
 
         // And back to the map, which keeps the scope.
-        try choose("Map")
+        try choose("Language")
         XCTAssertTrue(app.staticTexts["semanticMap.scope.caption"].firstMatch.waitForExistence(timeout: Self.patience),
                       "The map lost the scope the views were given. Texts: \(texts())")
 
@@ -219,6 +233,8 @@ final class SeriesMapsViewsTests: XCTestCase {
         try openTheMap()
         XCTAssertFalse(app.segmentedControls[Self.pickerIdentifier].exists, "The iPhone offers the series views")
         XCTAssertFalse(app.buttons["Chronology"].exists, "The iPhone offers the chronology")
+        // L93: the iPhone's one map carries *Language*'s header and its warning.
+        XCTAssertTrue(warning().waitForExistence(timeout: 10), "The iPhone's map carries no warning. Texts: \(texts())")
         keepScreenshot(named: "The iPhone's map")
     }
 
@@ -226,12 +242,13 @@ final class SeriesMapsViewsTests: XCTestCase {
     private func choose(_ name: String) throws {
         let picker = app.segmentedControls[Self.pickerIdentifier].firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: Self.patience), """
-            The map's window offers no Map, Chronology and Cross-References. Buttons: \(buttonLabels())
+            The map's window offers no Language, Chronology and Cross-References. Buttons: \(buttonLabels())
             """)
         let segment = picker.buttons[name].firstMatch
         XCTAssertTrue(segment.waitForExistence(timeout: 10), "The picker has no \(name). Buttons: \(buttonLabels())")
         // A tap as the map draws its first frames can be lost. In L79's landing set (the iPad under iOS 27.2,
-        // 2026-12-01) the tap on Chronology landed as the map's regions took their colours, and Map stayed selected
+        // 2026-12-01) the tap on Chronology landed as the map's regions took their colours, and Map (Language since L93)
+        // stayed selected
         // until the wait for the chronology's line ran out; the run's recording shows both. So the segment's selection
         // is the signal, and a lost tap is tapped again, three times at most, as `VolumeAnnotationsSectionTests` does.
         var taps = 0
@@ -241,6 +258,22 @@ final class SeriesMapsViewsTests: XCTestCase {
             _ = waitUntil(timeout: 10) { segment.isSelected }
         }
         XCTAssertTrue(segment.isSelected, "\(name) is not selected after \(taps) taps on it. Buttons: \(buttonLabels())")
+    }
+
+    /// *Language*'s warning that a model reads the language, whole or collapsed to its line (L93).
+    private func warning() -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Experimental")).firstMatch
+    }
+
+    /// Checks the shown map's header (L93): its title, its line by its shape, and no model's warning, which is
+    /// *Language*'s alone. The line's counts come from the bundled index, read when the map is first shown.
+    private func expectHeader(title: String, line pattern: String) throws {
+        XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: Self.patience),
+                      "The header does not name \(title). Texts: \(texts())")
+        let line = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", pattern)).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: Self.patience),
+                      "The header's line under \(title) does not read as it should. Texts: \(texts())")
+        XCTAssertFalse(warning().exists, "The model's warning shows under \(title). Texts: \(texts())")
     }
 
     /// Polls `condition` every quarter second for up to `timeout` seconds, as `AuxWindowCloseTests` waits.

@@ -1184,6 +1184,11 @@ final class SemanticMapModel {
 ///   1.7 — 2026-12-01: row L81 (decision 383) — a figure of the map or the graph says when it draws a
 ///         small scope's documents as markers (`SemanticMapMarkers.figureCaveat`); and, in DEBUG, how
 ///         many the map marks, under the camera's place
+///   1.8 — 2026-12-03: row L93 (the owner's answers 145 and 146) — the window is *Series Maps*, with a header
+///         for the map it shows (`SeriesMapsHeader`), its map named *Language*, and its lasso shown on Language
+///         alone; a document opens in the reader under its heading, read from the index (`openInReader`, the
+///         sitting's D1); the graph's names come apart, topic and tag (A3), and its figure names the ranks it draws
+///         (A2)
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -1348,6 +1353,10 @@ struct SemanticMapSpikeView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // L93 (the owner's answer 146): a header for the map shown, its title and the line saying what it is drawn
+            // from, where one header for the window said of all three that it placed documents "by an AI model's
+            // scoring … not by citations", which the Cross-References view is.
+            SeriesMapsHeader(kind: shownSeriesKind, index: seriesModel.maps?.index)
             // The surface is ALWAYS present, and an unavailability is drawn OVER it rather than
             // replacing it. Not because a swap would destroy the renderer — it would not, the model
             // owns it — but because a transient or premature unavailable state would otherwise tear
@@ -1436,19 +1445,19 @@ struct SemanticMapSpikeView: View {
             controls
         }
         // Matches the window, the menu item and the toolbar row. It used to say "Semantic Map",
-        // which titled the macOS window differently from every door that opens it.
+        // which titled the macOS window differently from every door that opens it. L93 (the owner's
+        // answer 146): *Series Maps*, the window of the series' three maps, where *Semantic Analytics*
+        // named the one map of them a model draws.
         //
         // macOS only, as all three sibling analytics views do (#219): there the title IS the window
         // title, while in the iOS sheet a large title spends a band of vertical space that the map
-        // wants — and the sheet already carries the surface's name in its about header. VoiceOver
+        // wants — and the sheet already carries the map's name in its header. VoiceOver
         // gets the name either way.
         #if os(macOS)
-        .navigationTitle(String(localized: "semanticAnalytics.title",
-                                defaultValue: "Semantic Analytics"))
+        .navigationTitle(Self.windowName)
         #else
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(String(localized: "semanticAnalytics.title",
-                                   defaultValue: "Semantic Analytics"))
+        .accessibilityLabel(Self.windowName)
         #endif
         // In the toolbar rather than beside the point-size slider, and that is a fix: the controls
         // row sits at the bottom of the screen where the iCloud status banner overlaid it until
@@ -1503,20 +1512,22 @@ struct SemanticMapSpikeView: View {
                 .keyboardShortcut("0", modifiers: .command)
             }
             #endif
-            ToolbarItem {
-                Toggle(isOn: $isLassoing) {
-                    Label(String(localized: "semanticMap.lasso", defaultValue: "Lasso"),
-                          systemImage: "lasso")
+            // The lasso captures from the map alone (L76), so it is Language's alone (L93, the owner's answer 146),
+            // where L76 drew it dimmed beside the chronology and the graph.
+            if !showsSeriesView {
+                ToolbarItem {
+                    Toggle(isOn: $isLassoing) {
+                        Label(String(localized: "semanticMap.lasso", defaultValue: "Lasso"),
+                              systemImage: "lasso")
+                    }
+                    .toggleStyle(.button)
+                    // A mode, not a modifier key: the same drag has to pan on one device and enclose on
+                    // another, and there is no chord a finger can hold.
+                    .onChange(of: isLassoing) { _, _ in
+                        model.clearLasso()
+                        savedCorpusName = nil
+                    }
                 }
-                .toggleStyle(.button)
-                // A mode, not a modifier key: the same drag has to pan on one device and enclose on
-                // another, and there is no chord a finger can hold.
-                .onChange(of: isLassoing) { _, _ in
-                    model.clearLasso()
-                    savedCorpusName = nil
-                }
-                // The lasso captures from the map alone (L76).
-                .disabled(showsSeriesView)
             }
             // UI review M-20 / F-28: the map's exit. CSV only, and the control renders exactly
             // that — and since W-3 the figure half too: `exportMapFigure` composites the
@@ -1566,8 +1577,7 @@ struct SemanticMapSpikeView: View {
                                                       ? model.poles.positive : nil,
                                                   // L77: a set travels as its record, never as its documents.
                                                   scopeRecord: scopeRecord)) { request, activity in
-            activity.title = request.scopeLabel
-                ?? String(localized: "semanticAnalytics.title", defaultValue: "Semantic Analytics")
+            activity.title = request.scopeLabel ?? Self.windowName
             activity.userInfo = request.userInfo
             activity.isEligibleForHandoff = true
         }
@@ -1641,6 +1651,13 @@ struct SemanticMapSpikeView: View {
     /// The identifier of the picker that chooses among the map, the chronology and the graph.
     static let seriesViewPickerIdentifier = "seriesMaps.viewPicker"
 
+    /// The window's name, *Series Maps* (row L93, the owner's answer 146): its title on the Mac, its name for
+    /// VoiceOver on iOS, and a continuation's title. The Mac's scene, its menu items and Browse's Analysis Tools name it
+    /// so too. Computed, as the menu names are, so the lookup is made where it is read.
+    static var windowName: String {
+        String(localized: "seriesMaps.title", defaultValue: "Series Maps")
+    }
+
     /// Whether this window offers the chronology and the graph: on an iPad at a regular width and on
     /// the Mac, never on an iPhone (decision 368). The idiom and the width together, as
     /// Browse's own iPad layouts gate theirs, since an iPhone held wide reports a regular width too.
@@ -1694,23 +1711,49 @@ struct SemanticMapSpikeView: View {
     private func seriesCardDocument(row: Int) -> SeriesCardDocument? {
         guard let key = BundledSemanticVectors.index?.document(at: row) else { return nil }
         let title = appState.manifestStore.entry(forVolumeId: key.volumeID)?.title
+        let parts = volumeLabel(key.volumeID)
         return SeriesCardDocument(
             row: row, volumeID: key.volumeID, documentID: key.documentID,
-            label: SeriesMapsExport.documentName(volumeTitle: volumeLabel(key.volumeID),
-                                                 volumeID: key.volumeID, documentID: key.documentID),
+            topic: parts?.topic ?? "", tag: parts?.tag ?? key.volumeID,
             headline: SeriesMapsExport.documentName(volumeTitle: title,
                                                     volumeID: key.volumeID, documentID: key.documentID),
             isOnDevice: isReadable(key.volumeID))
     }
 
     /// Opens a series card's document where this window's own card opens one: routed on the Mac, and
-    /// pushed onto the map's own stack on iOS.
+    /// pushed onto the map's own stack on iOS, under its heading (row L93).
     private func openSeriesDocument(_ document: SeriesCardDocument) {
-        #if os(macOS)
-        appState.openDocument(document.entry, from: .tool(.semanticAnalytics), using: openWindow)
-        #else
-        openedDocument = document.entry
-        #endif
+        openInReader(volumeID: document.volumeID, documentID: document.documentID)
+    }
+
+    /// Opens a document in the reader from this window, the series cards' *Open* and the map card's *Open Document*
+    /// alike: routed on the Mac, and pushed onto the map's own stack on iOS, under its heading as the device's index
+    /// stores it (row L93, the sitting's D1; `SeriesMapsReaderEntry`), so the Mac window's centre names it as Browse
+    /// and Search do.
+    ///
+    /// The heading is one row of `document_cache`, read when the reader asks for the document, since no card lists
+    /// headings: the files carry none (decision 370).
+    private func openInReader(volumeID: String, documentID: String) {
+        Task {
+            let entry = SeriesMapsReaderEntry.entry(
+                volumeID: volumeID, documentID: documentID,
+                heading: await indexedHeading(volumeID: volumeID, documentID: documentID))
+            #if os(macOS)
+            appState.openDocument(entry, from: .tool(.semanticAnalytics), using: openWindow)
+            #else
+            openedDocument = entry
+            #endif
+        }
+    }
+
+    /// A document's heading as the device's index stores it, or `nil` for one it does not hold. Read through the
+    /// cross-reference store, as the collections' openers read theirs (L89): its connection is its own and reads only,
+    /// so an index being written does not hold it.
+    private func indexedHeading(volumeID: String, documentID: String) async -> String? {
+        guard let store = appState.crossReferenceStore,
+              let headings = try? await store.documentHeaders(for: [(volumeId: volumeID, documentId: documentID)])
+        else { return nil }
+        return headings["\(volumeID)/\(documentID)"]
     }
 
     /// Opens Analytics' Chronology on the widest range around `day` that it groups by day and lists
@@ -1754,9 +1797,9 @@ struct SemanticMapSpikeView: View {
     /// Opens a document's cross-reference graph in a window of its own, as the Research rail's Graph
     /// tile does, on both platforms.
     private func openCrossReferenceGraph(for document: SeriesCardDocument) {
-        appState.currentGraphEntry = document.entry
+        appState.currentGraphEntry = document.graphEntry
         appState.bindTool(.graph, to: appState.provenance(of: .semanticAnalytics))
-        openWindow(value: GraphWindowRequest(entry: document.entry))
+        openWindow(value: GraphWindowRequest(entry: document.graphEntry))
     }
 
     // MARK: - The map card's door to Browse (row L79)
@@ -1797,11 +1840,12 @@ struct SemanticMapSpikeView: View {
         #endif
     }
 
-    /// A volume's concise label for the graph's names, its topic and its tag (`VolumeLabels.distilledVolumeLabel`), as
-    /// Chronology's legend names a volume: the full title, which the exports keep, truncated on a label to its words
-    /// common to every volume.
-    private func volumeLabel(_ volumeID: String) -> String? {
-        appState.manifestStore.entry(forVolumeId: volumeID).map(SeriesGraphLabels.volumeLabel(for:))
+    /// A volume's topic, uncut, and its tag apart (`SeriesGraphLabels.volumeLabelParts(for:)`), for the graph's names
+    /// and the series cards' lists, as Chronology's legend names a volume: the full title, which the exports keep,
+    /// truncated on a label to its words common to every volume. Apart, so a name cuts the topic once, at its end, and
+    /// keeps the tag whole (row L93, the sitting's A3; #1388's rule for a surface that cuts).
+    private func volumeLabel(_ volumeID: String) -> VolumeLabelParts? {
+        appState.manifestStore.entry(forVolumeId: volumeID).map(SeriesGraphLabels.volumeLabelParts(for:))
     }
 
     /// Hands the map's lens and scope to the chronology and the graph, once the series maps have
@@ -2873,13 +2917,10 @@ struct SemanticMapSpikeView: View {
         // that documented a route it did not take. Routing keeps the property that comment was
         // reaching for (the map is its own window, so it stays put either way) and additionally puts
         // the document where the reader launched the map from; with no live host, `openDocument`
-        // mints the standalone window itself.
+        // mints the standalone window itself. L93: under the document's heading, read from the index
+        // (`openInReader`), where it carried the card's headline, the volume's title, as the window's centre.
         Button(String(localized: "semanticMap.selection.open", defaultValue: "Open Document")) {
-            appState.openDocument(
-                SeriesMapsReaderEntry.entry(volumeID: selection.volumeID, documentID: selection.documentID,
-                                            headline: selectionHeadline(for: selection), heading: nil),
-                from: .tool(.semanticAnalytics),
-                using: openWindow)
+            openInReader(volumeID: selection.volumeID, documentID: selection.documentID)
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.small)
@@ -2890,11 +2931,10 @@ struct SemanticMapSpikeView: View {
         // did not stick — the document was built (the log shows its WebKit content loading) and the
         // reader stayed on the map. The map now has a stack of its own, so that particular
         // registration race is gone, but the state-driven form is kept: it is the shape that was
-        // actually verified to push, and re-testing a link to save one binding buys nothing.
+        // actually verified to push, and re-testing a link to save one binding buys nothing. L93: `openInReader`
+        // sets that state, under the document's heading read from the index.
         Button(String(localized: "semanticMap.selection.open", defaultValue: "Open Document")) {
-            openedDocument = SeriesMapsReaderEntry.entry(volumeID: selection.volumeID,
-                                                         documentID: selection.documentID,
-                                                         headline: selectionHeadline(for: selection), heading: nil)
+            openInReader(volumeID: selection.volumeID, documentID: selection.documentID)
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.small)
@@ -3462,15 +3502,15 @@ struct SemanticMapSpikeView: View {
             scopeDescription: readerSetScopeSentence, figureTitle: figureTitle)
     }
 
-    /// The graph's methods statement, for its table or its figure.
+    /// The graph's methods statement, for its table or its figure: a figure's names by the ranks it draws (row L93).
     private func graphProvenance(_ maps: SeriesBundledMaps, figureTitle: String? = nil,
-                                 labelledDocumentCount: Int? = nil) -> AnalyticsProvenance {
+                                 labelledRanks: [Int]? = nil) -> AnalyticsProvenance {
         SeriesMapsExport.graphProvenance(
             index: maps.index, mask: seriesModel.linkMask,
             linkedDocuments: seriesModel.groups?.linkedDocuments ?? 0, links: maps.links,
             scopeLabel: scopeLabel, scopedDocumentCount: model.scope?.documentCount, lens: lens.displayName,
             scopeDescription: readerSetScopeSentence, figureTitle: figureTitle,
-            labelledDocumentCount: labelledDocumentCount)
+            labelledRanks: labelledRanks)
     }
 
     /// Writes the chronology's table, a row a decade, with its methods statement.
@@ -3527,10 +3567,12 @@ struct SemanticMapSpikeView: View {
             return
         }
         let labels = SeriesGraphLabels.labels(model: seriesModel, size: plateSize, volumeLabel: volumeLabel)
+        // L93 (the sitting's A2): the statement names the ranks the figure draws, where it named a count, "the 3 most
+        // cited", over labels of ranks 1, 2 and 5.
         var provenance = graphProvenance(
             maps, figureTitle: String(localized: "seriesMaps.graph.export.title",
                                       defaultValue: "The series’ cross-references"),
-            labelledDocumentCount: labels.count)
+            labelledRanks: SeriesGraphLabels.ranks(labels))
         // L81: the graph's markers, as the map's figure says of its own.
         if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: seriesModel.markedDocumentCount) {
             provenance.extraCaveats.append(markers)

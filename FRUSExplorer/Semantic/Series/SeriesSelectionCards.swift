@@ -36,6 +36,9 @@ struct SeriesCardActions {
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L79): initial implementation
+///   1.1 — 2026-12-03 (row L93): a list names it by its volume's topic, uncut, and tag apart, so a row cuts the topic
+///          once and keeps the tag (the sitting's A3); the reader opens it under its heading (`SeriesMapsReaderEntry`,
+///          D1), and only the cross-reference graph takes the card's entry (``graphEntry``)
 struct SeriesCardDocument: Identifiable, Equatable {
     /// The document's row in the series maps.
     let row: Int
@@ -43,9 +46,11 @@ struct SeriesCardDocument: Identifiable, Equatable {
     let volumeID: String
     /// Its id within the volume.
     let documentID: String
-    /// A list's name for it: the volume's short label and the id (`VolumeLabels.distilledVolumeLabel`),
-    /// as the graph's labels name a document.
-    let label: String
+    /// Its volume's topic, uncut (`VolumeLabels.distilledVolumeLabelParts`), or `""` for a volume with none or one the
+    /// manifest does not know.
+    let topic: String
+    /// Its volume's tag, or its volume's id where the manifest does not know it: never cut.
+    let tag: String
     /// A card's headline for it: the volume's title and the id, as the map's card heads one.
     let headline: String
     /// Whether its volume is on this device, so the reader opens it.
@@ -54,29 +59,42 @@ struct SeriesCardDocument: Identifiable, Equatable {
     /// The row.
     var id: Int { row }
 
-    /// The entry the reader opens, as the map's card builds one.
-    var entry: DocumentBrowserEntry {
-        SeriesMapsReaderEntry.entry(volumeID: volumeID, documentID: documentID, headline: headline, heading: nil)
+    /// What a list's line keeps whole after the topic (`SeriesDocumentNameLine`): the volume's tag and the document's
+    /// id, as the graph's labels name a document.
+    var labelTail: String { tag + " · " + documentID }
+
+    /// The entry the cross-reference graph's window opens with, named by the card's headline. The reader's entry is
+    /// ``SeriesMapsReaderEntry``'s, under the document's heading.
+    var graphEntry: DocumentBrowserEntry {
+        DocumentBrowserEntry(documentId: documentID, volumeId: volumeID, documentNumber: nil,
+                             header: headline, dateline: nil, sourceNote: nil)
     }
 }
 
 /// The reader's entry for a document opened from the map's window: the series cards' *Open* and the map card's
-/// *Open Document*.
+/// *Open Document* (row L93, the sitting's D1).
+///
+/// **It carries the document's heading as the index stores it**, as Browse and Search open a document, so the Mac
+/// window's centre (`MacDocumentPrincipalTitle`) names it as they do. Until L93 it carried the card's headline, the
+/// volume's title and the id, and the centre read "Foreign Relations of the United States, 1961–1963, Volume II, Vi…"
+/// for 1961-63 v2 d309; L89 (#2146) had mended the collections' openers, the same fault, the same way. A document
+/// whose heading the index does not hold, its volume not indexed on this device, opens with none, which every reader
+/// names by the document's id, as L89's rule does.
 ///
 /// Version history:
-///   1.0 — 2026-12-03 (row L93): the cards' construction, moved here unchanged so a test drives it
+///   1.0 — 2026-12-03 (row L93): initial implementation
 enum SeriesMapsReaderEntry {
 
     /// The entry for a document.
     /// - Parameters:
     ///   - volumeID: Its volume.
     ///   - documentID: Its id within the volume.
-    ///   - headline: The card's headline for it, its volume's title and its id.
-    ///   - heading: Its heading as the index stores it, or `nil`.
-    /// - Returns: The entry.
-    static func entry(volumeID: String, documentID: String, headline: String, heading: String?) -> DocumentBrowserEntry {
+    ///   - heading: Its heading as the index stores it, or `nil` where the index does not hold it.
+    /// - Returns: The entry, its heading trimmed, or none.
+    static func entry(volumeID: String, documentID: String, heading: String?) -> DocumentBrowserEntry {
         DocumentBrowserEntry(documentId: documentID, volumeId: volumeID, documentNumber: nil,
-                             header: headline, dateline: nil, sourceNote: nil)
+                             header: heading?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
+                             dateline: nil, sourceNote: nil)
     }
 }
 
@@ -196,6 +214,7 @@ struct SeriesDayCard: View {
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L79): initial implementation
+///   1.1 — 2026-12-03 (row L93): its lists name a document with the volume's topic cut once and the tag kept whole
 struct SeriesDocumentCard: View {
 
     /// The views' model, which holds the selected document.
@@ -287,10 +306,8 @@ struct SeriesDocumentCard: View {
                             .fill(neighbour.kind == .footnote ? SeriesGraphKey.footnoteColour : SeriesGraphKey.textColour)
                             .frame(width: 10, height: 2)
                             .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
-                        Text(verbatim: document.label)
+                        SeriesDocumentNameLine(topic: document.topic, tail: document.labelTail)
                             .font(.caption)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
                     }
                 }
                 .buttonStyle(.plain)
@@ -306,6 +323,7 @@ struct SeriesDocumentCard: View {
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L79): initial implementation
+///   1.1 — 2026-12-03 (row L93): its name cuts the volume's topic at its end and keeps the tag and the id whole
 struct SeriesCardDocumentRow: View {
     /// The document.
     let document: SeriesCardDocument
@@ -314,10 +332,8 @@ struct SeriesCardDocumentRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(verbatim: document.label)
+            SeriesDocumentNameLine(topic: document.topic, tail: document.labelTail)
                 .font(.caption)
-                .lineLimit(1)
-                .truncationMode(.middle)
             Spacer(minLength: 4)
             if document.isOnDevice {
                 Button(String(localized: "seriesMaps.card.row.open", defaultValue: "Open")) { open(document) }
