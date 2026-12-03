@@ -412,6 +412,13 @@ enum CollectionRenderingFixtures {
 ///          terms*, five columns scaled to the text's 9,360; the plain package by 106 (16,110 to 16,216), the
 ///          telegram's table once. Each growth is those elements' bytes exactly, so nothing else moved. The pages,
 ///          BibTeX and RIS hold no Word table, and their five pins hold
+///   1.13 — L95: the everything collection's page and package re-pinned for the owner's words from the EditableContent
+///          review of 2026-12-03 (decision 9), in three sentences each: the word cloud's two notes (words "hidden by the
+///          user", ranked "against corpus reference data bundled with FRUS Explorer") and the statement of sources'
+///          line for the compiler's own titles, now "set by the collection's author". Each shrinks by 11 bytes (51,816
+///          to 51,805 and 49,934 to 49,923), the three sentences' change exactly: rendered with v2's kit strings, both
+///          matched their 1.12 pins byte for byte, and a diff of old and new holds those three sentences alone. The
+///          plain and preview pages, the plain package, BibTeX and RIS print none of them, and their five pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -419,8 +426,8 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("028dcedaf0ca9a3db373fa202b23febdb5ec98180843d2bc476e4709982b6459", 51_816),
-        "everything.docx": ("5cf70e1ce11c165e4f7ebbfb6eea8b956c06ce9a94e5e2c6578c4b691c0295cd", 49_934),
+        "everything.html": ("7f23291f924af0ab3a409fe403c951c2a57018edff562d44792df188b2084ca5", 51_805),
+        "everything.docx": ("bf8e4d130fb7edeaa4a936aa0d362649e2ea24b7d627d826ac1802a1a0248445", 49_923),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
         "plain.html": ("5a41bfa2b0bb869313aff223e99ff4626b49f96cd126df1e9277d67e018e4dc7", 32_923),
@@ -843,7 +850,7 @@ struct CollectionWordCloudTableTests {
                 <tr><td>minister</td><td class="num">3</td></tr>
               </tbody>
             </table>
-            <p class="word-cloud-note">Counted in the full text of this collection’s 5 documents, notes included, whatever this export prints: each word in its dictionary form, leaving out common words and those hidden in the Word Cloud’s settings on the device that made the export.</p>
+            <p class="word-cloud-note">Counted in the full text of this collection’s 5 documents, notes included, whatever this export prints: each word in its dictionary form, leaving out common words and those hidden by the user on the device that made the export.</p>
             <p class="word-cloud-note">The cloud shows 4 of the 212 terms counted, the most frequent that fit it.</p>
             <table class="frus-table word-cloud-table">
               <caption class="table-caption">Distinctive terms</caption>
@@ -853,7 +860,7 @@ struct CollectionWordCloudTableTests {
                 <tr><td>babelsberg</td><td class="num">80.1</td><td class="num">6.4×</td><td class="num">4</td><td class="num">fewer than 20 (unpriced)</td></tr>
               </tbody>
             </table>
-            <p class="word-cloud-note">Ranked by keyness (log-likelihood) against the FRUS corpus reference that comes with FRUS Explorer, over every word that occurs at least 3 times in this collection; a word is listed only where this collection uses it more often than the corpus does.</p>
+            <p class="word-cloud-note">Ranked by keyness (log-likelihood) against corpus reference data bundled with FRUS Explorer, over every word that occurs at least 3 times in this collection; a word is listed only where this collection uses it more often than the corpus does.</p>
             <p class="word-cloud-note">A word that occurs fewer than 20 times across the corpus is unpriced: the reference does not count it, so it scores as if it were new.</p>
 
             """), "the page does not print the cloud's two tables under its image")
@@ -930,7 +937,7 @@ struct CollectionWordCloudTableTests {
         }
         // What was counted: in the form the device counted in, and how many of the terms the cloud shows.
         #expect(notes(cloud(termCount: 2, dictionaryForms: false)) == [[
-            "Counted in the full text of this collection’s one document, notes included, whatever this export prints: each word as printed, which another device may count differently, leaving out common words and those hidden in the Word Cloud’s settings on the device that made the export.",
+            "Counted in the full text of this collection’s one document, notes included, whatever this export prints: each word as printed, which another device may count differently, leaving out common words and those hidden by the user on the device that made the export.",
             "The cloud shows every term counted."]])
         // A host that says nothing of its count prints no lines.
         #expect(CollectionWordCloud(png: F.cloudPNG, pixelWidth: 4, pixelHeight: 1, terms: [.init(term: "line", count: 2)])
@@ -941,7 +948,7 @@ struct CollectionWordCloudTableTests {
             overRepresentedCount: 1_500, minimumCount: 3, rankedAmongTopFrequent: true, candidateCount: 220,
             referenceCutoffCount: 1, comparedAsPrinted: true))
         #expect(notes(cloud(distinctive: ranked)).last == [
-            "Ranked by keyness (log-likelihood) against the FRUS corpus reference that comes with FRUS Explorer, over this collection’s 220 most frequent words; a word is listed only where this collection uses it more often than the corpus does.",
+            "Ranked by keyness (log-likelihood) against corpus reference data bundled with FRUS Explorer, over this collection’s 220 most frequent words; a word is listed only where this collection uses it more often than the corpus does.",
             "Counted and compared as printed on this device; another device may count and compare differently.",
             "The table lists the 1 most distinctive of the 1,500 words this collection uses more often than the corpus does."])
         // No ranking: the caption and the sentence that says why, and no columns.

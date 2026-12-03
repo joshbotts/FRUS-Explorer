@@ -79,10 +79,10 @@ public enum SemanticMapMarkers {
         guard markedDocumentCount > 0 else { return nil }
         if markedDocumentCount == 1 {
             return String(localized: "semanticMap.export.caveat.markers.one",
-                          defaultValue: "The scope’s one document on the map is drawn as a ringed marker, larger than the map’s points, so that it can be seen; the marker’s size says nothing about the document.")
+                          defaultValue: "The scope’s one document on the map is drawn as a ringed marker, larger than other documents’ points, so that it can be seen; the marker’s size says nothing about the document.")
         }
         return String(format: String(localized: "semanticMap.export.caveat.markers.many %@",
-                                     defaultValue: "The scope’s %@ documents on the map are each drawn as a ringed marker, larger than the map’s points, so that each can be seen; a marker’s size says nothing about its document."),
+                                     defaultValue: "The scope’s %@ documents on the map are each drawn as a ringed marker, larger than other documents’ points, so that each can be seen; a marker’s size says nothing about its document."),
                       markedDocumentCount.formatted(.number.locale(locale)))
     }
 }

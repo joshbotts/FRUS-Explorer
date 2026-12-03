@@ -192,13 +192,13 @@ struct SeriesMapsHeader: View {
             case .chronology:
                 editorialHeader(
                     title: String(localized: "seriesMaps.header.chronology.title",
-                                  defaultValue: "When the series’ documents are dated"),
+                                  defaultValue: "A timeline of the entire series"),
                     systemImage: "calendar",
                     source: SeriesMapsExport.chronologySource(index: index))
             case .crossReferences:
                 editorialHeader(
                     title: String(localized: "seriesMaps.header.graph.title",
-                                  defaultValue: "How the series’ documents cite one another"),
+                                  defaultValue: "The entire series’ cross-references"),
                     systemImage: "point.3.connected.trianglepath.dotted",
                     source: SeriesMapsExport.graphSource(index: index))
             }
@@ -238,7 +238,7 @@ struct SeriesMapsHeader: View {
             HStack(alignment: .firstTextBaseline) {
                 Label(
                     String(localized: "seriesMaps.header.language.title",
-                           defaultValue: "How the series’ language sits"),
+                           defaultValue: "A model’s reading of the series"),
                     systemImage: SemanticGlyph.feature)
                     .font(.headline)
                 Spacer(minLength: 12)
@@ -259,9 +259,9 @@ struct SeriesMapsHeader: View {
             Text(String(
                 localized: "seriesMaps.header.language.source",
                 defaultValue: """
-                    Every document placed by an AI model’s reading of the meaning of its language. Regions are \
-                    named by the vocabulary that distinguishes them. Select a document to open it, draw a lasso to \
-                    keep a set, or pick two poles to see the series along an axis you set.
+                    Every document placed by an AI model’s measurement of its meaning. Regions are named by the \
+                    vocabulary that distinguishes them. Select a document to open it, draw a lasso to keep a set, \
+                    or pick two poles to see the series along an axis you set.
                     """))
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -269,7 +269,7 @@ struct SeriesMapsHeader: View {
             Label {
                 Text(String(
                     localized: "seriesMaps.header.language.experimental",
-                    defaultValue: "Experimental: a model’s reading, not an editorial fact; unmeasured before 1900."))
+                    defaultValue: "Experimental: a model’s reading, not an editorial fact; editorial annotations sufficient to corroborate similarity measurements absent before 1900."))
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
             }

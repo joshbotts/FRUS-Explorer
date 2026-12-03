@@ -139,7 +139,7 @@ struct WorkingCorporaView: View {
 
             Section {
                 Text(String(localized: "corpora.footer",
-                            defaultValue: "A working corpus is a fixed set of documents, captured once. The whole set syncs to your other devices. A count taken inside it therefore means the same thing on every device, even where fewer of its volumes are indexed. Combining corpora, or taking one from another, makes a new corpus and leaves each as it was."))
+                            defaultValue: "A working corpus is a fixed set of documents, captured once. The whole set syncs to your other devices. A count taken inside it therefore means the same thing on every device, even where fewer of its volumes are indexed. Combining corpora, or taking one from another, makes a new corpus and leaves each of its seeds as it was."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -2995,9 +2995,9 @@ extension CollectionWordCloud {
                 locale: locale)
             notes.append(String(format: counting.dictionaryForms
                 ? String(localized: "collection.wordCloud.table.counted %@",
-                         defaultValue: "Counted in the full text of %@, notes included, whatever this export prints: each word in its dictionary form, leaving out common words and those hidden in the Word Cloud’s settings on the device that made the export.")
+                         defaultValue: "Counted in the full text of %@, notes included, whatever this export prints: each word in its dictionary form, leaving out common words and those hidden by the user on the device that made the export.")
                 : String(localized: "collection.wordCloud.table.countedAsPrinted %@",
-                         defaultValue: "Counted in the full text of %@, notes included, whatever this export prints: each word as printed, which another device may count differently, leaving out common words and those hidden in the Word Cloud’s settings on the device that made the export."),
+                         defaultValue: "Counted in the full text of %@, notes included, whatever this export prints: each word as printed, which another device may count differently, leaving out common words and those hidden by the user on the device that made the export."),
                 documents))
             notes.append(terms.count >= counting.termCount
                 ? String(localized: "collection.wordCloud.table.shownAll",
@@ -3070,12 +3070,12 @@ extension CollectionWordCloud {
                 locale: locale)
             notes = [String(format: String(
                 localized: "collection.wordCloud.distinctive.rankedAmongFrequent %@",
-                defaultValue: "Ranked by keyness (log-likelihood) against the FRUS corpus reference that comes with FRUS Explorer, over this collection’s %@; a word is listed only where this collection uses it more often than the corpus does."),
+                defaultValue: "Ranked by keyness (log-likelihood) against corpus reference data bundled with FRUS Explorer, over this collection’s %@; a word is listed only where this collection uses it more often than the corpus does."),
                 words)]
         } else {
             notes = [String(format: String(
                 localized: "collection.wordCloud.distinctive.ranked %@",
-                defaultValue: "Ranked by keyness (log-likelihood) against the FRUS corpus reference that comes with FRUS Explorer, over every word that occurs at least %@ in this collection; a word is listed only where this collection uses it more often than the corpus does."),
+                defaultValue: "Ranked by keyness (log-likelihood) against corpus reference data bundled with FRUS Explorer, over every word that occurs at least %@ in this collection; a word is listed only where this collection uses it more often than the corpus does."),
                 times(ranking.minimumCount, locale: locale))]
         }
         if ranking.referenceCutoffCount > 1 {

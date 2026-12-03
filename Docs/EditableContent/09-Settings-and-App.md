@@ -1,8 +1,8 @@
 # EditableContent — Settings & app-wide messages
 
-Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §18.13–§18.15, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave) and your 2026-11-20 review was written back for 1.0 (1861); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
+Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §18.13–§18.15, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 229 blocks · no ⚑ wording issues
+**In this file:** 351 blocks · no ⚑ wording issues
 
 ✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part) · ✓ the Privacy Policy's sentences on turning iCloud off for the app, answered and written into the policy 2026-11-29 (iCloud Sync, Settings Sync & Privacy)
 
@@ -44,7 +44,7 @@ When this is on, the device shares the settings above with your other devices th
 
 <!-- SOURCE: Docs/Privacy-Policy.md | ## iCloud, its first paragraph | lines: 36 | key: privacy-policy.icloud.turned-off (a document's sentences, not a localization key) -->
 
-If you turn off iCloud for FRUS Explorer in your device's iCloud settings, your research is removed from that device. What has reached iCloud stays there and on your other devices, and returns when you turn iCloud on for the app again. What you add while iCloud is off stays on the device, and syncs when you turn it on.
+If you turn off iCloud for FRUS Explorer in your device's iCloud settings, your research is removed from that device. What has reached iCloud stays there and on your other devices, and returns when you turn iCloud on for the app on that device again. What you add while iCloud is off stays on the device, and syncs when you turn it on.
 
 <!-- END SOURCE: privacy-policy.icloud.turned-off -->
 
@@ -1282,7 +1282,7 @@ Export your research data first if you might want it back.
 
 <!-- SOURCE: FRUSExplorer/Settings/SettingsView.swift | key: settings.erase.warning.inventory.templates -->
 
-This deletes every downloaded volume and the search index. It deletes all of your research notes, projects, tags, collections, highlights, and AI-generated summaries. It also deletes your saved searches, working corpora, custom volume scopes, archive visit plans, project leads, collection templates, and any person-identity or document-classification corrections you have made. It deletes your whole research trail as well: every document you opened, every search you ran, and every collection you exported. Because your research data syncs, it goes from your other devices too. Your app preferences are kept. This cannot be undone.
+This deletes every downloaded volume and the search index. It deletes all of your research notes, projects, tags, collections, highlights, and AI-generated summaries. It also deletes your saved searches, working corpora, custom volume scopes, archive visit plans, project leads, collection templates, and any person-identity or document-classification corrections you have made. It deletes your whole research trail as well: every document you opened, every search you ran, and every collection you exported. Erasing your data here will erase it from your other devices too. Your app preferences are kept. This cannot be undone.
 
 <!-- END SOURCE: settings.erase.warning.inventory.templates -->
 
@@ -2357,7 +2357,7 @@ None of this scope’s volumes are downloaded. Summarization reads the volume te
 #### None of this corpus’s documents are in a downloaded volume.…
 <!-- SOURCE: FRUSExplorer/Summarization/BatchRunReadiness.swift | BatchRunBlocker.reason | lines: 126–127 | key: bg.summarizer.blocked.workingCorpusNotDownloaded -->
 
-None of this corpus’s documents are in a downloaded volume. Summarization reads the volume text, so download at least one of its volumes first.
+None of this corpus’s documents are in a downloaded volume. Summarization requires the volume text, so download at least one of its volumes to proceed.
 
 <!-- END SOURCE: bg.summarizer.blocked.workingCorpusNotDownloaded -->
 
@@ -2371,7 +2371,7 @@ No working corpora yet. Save one from Search’s results with “Save as Working
 #### The run's form, a working corpus with no document in a downloaded volume (L65)
 <!-- SOURCE: FRUSExplorer/Summarization/BackgroundSummarizationSettingsView.swift | corpusPicker | lines: 363–364 | key: bg.summarizer.scope.workingCorpus.noneDownloaded -->
 
-None of this corpus’s documents are in a downloaded volume yet — download its volumes first.
+None of this corpus’s documents are in a downloaded volume. Summarization requires the volume text, so download at least one of its volumes to proceed.
 
 <!-- END SOURCE: bg.summarizer.scope.workingCorpus.noneDownloaded -->
 

@@ -277,7 +277,7 @@ struct CorporaIndexView: View {
                     }
                 } footer: {
                     Text(String(localized: "browser.corpora.footer",
-                                defaultValue: "A corpus is captured from a result set — in Search results or with the semantic map’s lasso — and syncs via iCloud. Select corpora to make a new one from them; each stays as it was."))
+                                defaultValue: "A corpus is captured from a result set — in Search results, a cross-reference graph, a date range in Chronology, or with the semantic map’s lasso — and syncs via iCloud. Select corpora to build a new one from your existing captures; each seed corpus stays as it was."))
                 }
             }
         }

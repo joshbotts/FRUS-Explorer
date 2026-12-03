@@ -1514,9 +1514,9 @@ public struct CrossReferenceGraphCapture: Equatable, Sendable {
         return CountCopy.phrase(
             pageCount,
             one: String(localized: "graph.save.pages.one %@",
-                        defaultValue: "The graph’s %@ cited page is not a document and is left out."),
+                        defaultValue: "The graph’s %@ cited page could not be resolved to a document and is left out."),
             many: String(localized: "graph.save.pages.many %@",
-                         defaultValue: "The graph’s %@ cited pages are not documents and are left out."),
+                         defaultValue: "The graph’s %@ cited pages could not be resolved to documents and are left out."),
             locale: locale)
     }
 

@@ -812,7 +812,7 @@ public enum CollectionGeneratedBlocks {
     /// headings fall, by date, and where a day of change goes. The owner reviews it in `Docs/EditableContent/`.
     static var chronologyByAdministrationLine: String {
         String(localized: "collection.generated.chronology.line",
-               defaultValue: "A heading opens each president’s documents. A document is listed by the first day of its date: under the president in office that day, or, where the presidency changed that day, under a heading of the day between the two.")
+               defaultValue: "A heading opens each presidential administration’s documents. A document is listed by the first day of its date: under the president in office that day, or, where the presidency changed that day, under a heading of the day between the two.")
     }
 
     /// Formats a date at its true stored precision — "1969", "February 1969", or the
@@ -1175,7 +1175,7 @@ public enum CollectionGeneratedBlocks {
                                          defaultValue: "The link is the narrowest of the \(scan.count) scanned ranges that contain it.")
         case .numericalFileRoll:
             let caveat = String(localized: "collection.generated.sources.scan.roll",
-                                defaultValue: "This is the scan of the microfilm roll that holds the case, not of this document. Its documents are filed in numeric order by case.")
+                                defaultValue: "This is the scan of the entire microfilm roll that holds the case, not a link to this specific document. The roll’s documents are filed in numeric order by case.")
             guard scan.count > 1 else { return caveat }
             return caveat + " " + String(localized: "collection.generated.sources.scan.firstRoll",
                                          defaultValue: "The link is the first of the \(scan.count) rolls that hold it.")
@@ -1495,19 +1495,19 @@ public enum CollectionGeneratedBlocks {
                 ? String(localized: "collection.generated.documentsCited.begins.one",
                          defaultValue: "Document \(list) begins on this page.")
                 : String(localized: "collection.generated.documentsCited.begins.many",
-                         defaultValue: "Documents \(list) begin on this page; the note does not say which.")
+                         defaultValue: "Documents \(list) begin on this page; the note does not specify which the FRUS editor meant to reference.")
         case .printed:
             return one
                 ? String(localized: "collection.generated.documentsCited.printed.one",
                          defaultValue: "Document \(list) is printed on this page.")
                 : String(localized: "collection.generated.documentsCited.printed.many",
-                         defaultValue: "Documents \(list) are printed on this page; the note does not say which.")
+                         defaultValue: "Documents \(list) are printed on this page; the note does not specify which the FRUS editor meant to reference.")
         case .numberedPerDocument:
             return one
                 ? String(localized: "collection.generated.documentsCited.numbered.one",
                          defaultValue: "Document \(list) prints a page of this number.")
                 : String(localized: "collection.generated.documentsCited.numbered.many",
-                         defaultValue: "Documents \(list) each print a page of this number; the note does not say which.")
+                         defaultValue: "Documents \(list) each print a page of this number; the note does not specify which the FRUS editor meant to reference.")
         }
     }
 
@@ -1881,7 +1881,7 @@ public enum CollectionGeneratedBlocks {
          String(localized: "collection.generated.archivalFilesCited.line.unread",
                 defaultValue: "A subject file named without a number, such as POL US–USSR, is not listed."),
          String(localized: "collection.generated.archivalFilesCited.line.ownFile",
-                defaultValue: "A file is listed wherever a note names it, even the file a document was itself printed from.")]
+                defaultValue: "An archival location is listed wherever a note names it, even the file a document was itself printed from.")]
             .joined(separator: " ")
     }
 
@@ -2167,28 +2167,28 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
         var sentences: [String] = []
         if titled.count > 1, titled.count == documents.count {
             sentences.append(String(localized: "collection.note.titles.all",
-                                    defaultValue: "Every document’s title is the compiler’s; under each, the words _As published:_ introduce the document’s heading as its volume prints it."))
+                                    defaultValue: "Every document’s title was set by this collection’s author; under each, the _As published:_ line shows the document’s heading as its volume printed it."))
         } else if titled.count == 1 {
             sentences.append(String(localized: "collection.note.titles.one",
-                                    defaultValue: "The title of \(Self.documentsPhrase(titled)) is the compiler’s; under it, the words _As published:_ introduce the document’s heading as its volume prints it."))
+                                    defaultValue: "The title of \(Self.documentsPhrase(titled)) was set by this collection’s author; under that title, the _As published:_ line shows the document’s heading as its volume printed it."))
         } else {
             sentences.append(String(localized: "collection.note.titles.some",
-                                    defaultValue: "The titles of \(Self.documentsPhrase(titled)) are the compiler’s; under each, the words _As published:_ introduce the document’s heading as its volume prints it."))
+                                    defaultValue: "The titles of \(Self.documentsPhrase(titled)) were set by this collection’s author; under each, the _As published:_ line shows the document’s heading as its volume printed it."))
         }
         let dated = documents.filter(\.hasDateLine).map(\.number)
         if !dated.isEmpty {
             if dated == titled {
                 sentences.append(titled.count == 1
                     ? String(localized: "collection.note.dateLines.underIt",
-                             defaultValue: "So is the date line under it.")
+                             defaultValue: "So was the date line under it.")
                     : String(localized: "collection.note.dateLines.underEach",
-                             defaultValue: "So is the date line under each title."))
+                             defaultValue: "So was the date line under each title."))
             } else if dated.count == 1 {
                 sentences.append(String(localized: "collection.note.dateLines.one",
-                                        defaultValue: "So is the date line under the title of \(Self.documentsPhrase(dated))."))
+                                        defaultValue: "So was the date line under the title of \(Self.documentsPhrase(dated))."))
             } else {
                 sentences.append(String(localized: "collection.note.dateLines.some",
-                                        defaultValue: "So are the date lines under the titles of \(Self.documentsPhrase(dated))."))
+                                        defaultValue: "So were the date lines under the titles of \(Self.documentsPhrase(dated))."))
             }
         }
         return sentences.joined(separator: " ")
@@ -2203,13 +2203,13 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
         if !summaries.isEmpty {
             if summaries.count == all, all > 1 {
                 sentences.append(String(localized: "collection.note.summaries.all",
-                                        defaultValue: "Every document is given as a summary written by Apple Intelligence, in place of its text."))
+                                        defaultValue: "Every document is summarized by Apple Intelligence, in place of its text."))
             } else if summaries.count == 1 {
                 sentences.append(String(localized: "collection.note.summaries.one",
-                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(summaries))) is given as a summary written by Apple Intelligence, in place of its text."))
+                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(summaries))) is summarized by Apple Intelligence, in place of its text."))
             } else {
                 sentences.append(String(localized: "collection.note.summaries.some",
-                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(summaries))) are given as summaries written by Apple Intelligence, in place of their text."))
+                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(summaries))) are summarized by Apple Intelligence, in place of their text."))
             }
         }
         // L46: the documents given in selected passages, and the sign that stands where their text is left out; those
@@ -2219,22 +2219,22 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
         if !citations.isEmpty {
             if citations.count == all, all > 1 {
                 sentences.append(String(localized: "collection.note.citations.all",
-                                        defaultValue: "Every document is given by its citation alone."))
+                                        defaultValue: "Every document is listed by its citation alone."))
             } else if citations.count == 1 {
                 sentences.append(String(localized: "collection.note.citations.one",
-                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(citations))) is given by its citation alone."))
+                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(citations))) is listed by its citation alone."))
             } else {
                 sentences.append(String(localized: "collection.note.citations.some",
-                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(citations))) are given by their citations alone."))
+                                        defaultValue: "\(Self.capitalized(Self.documentsPhrase(citations))) are listed by their citations alone."))
             }
         }
         let footnotes = documents.filter(\.leavesOutFootnotes).map(\.number)
         if !footnotes.isEmpty {
             sentences.append(footnotes.count == all
                 ? String(localized: "collection.note.footnotes.all",
-                         defaultValue: "Footnotes are left out; their numbers remain in the text.")
+                         defaultValue: "Footnotes’ text is left out; their numbers remain in the text.")
                 : String(localized: "collection.note.footnotes.some",
-                         defaultValue: "Footnotes are left out of \(Self.documentsPhrase(footnotes)); their numbers remain in the text."))
+                         defaultValue: "Footnotes’ text is left out of \(Self.documentsPhrase(footnotes)); their numbers remain in the text."))
         }
         let sourceNotes = documents.filter(\.leavesOutSourceNote).map(\.number)
         if !sourceNotes.isEmpty {
@@ -2276,9 +2276,9 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
         if !headingOnly.isEmpty {
             sentences.append(headingOnly.count == 1
                 ? String(localized: "collection.note.passages.none.one",
-                         defaultValue: "\(Self.capitalized(Self.documentsPhrase(headingOnly))) has no passage to print, and is given by its citation alone.")
+                         defaultValue: "\(Self.capitalized(Self.documentsPhrase(headingOnly))) has no passage to print, and is included with its citation alone.")
                 : String(localized: "collection.note.passages.none.some",
-                         defaultValue: "\(Self.capitalized(Self.documentsPhrase(headingOnly))) have no passage to print, and are given by their citations alone."))
+                         defaultValue: "\(Self.capitalized(Self.documentsPhrase(headingOnly))) have no passage to print, and are included with their citations alone."))
         }
         let notFound = documents.filter { ($0.passages?.notFound ?? 0) > 0 }
         let count = notFound.reduce(0) { $0 + ($1.passages?.notFound ?? 0) }
@@ -2350,9 +2350,9 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
         return CountCopy.phrase(
             quotedPassageCount,
             one: String(localized: "collection.note.excerpts.one",
-                        defaultValue: "The passage quoted in this collection is an excerpt from the document cited under it, with any omission marked. FRUS Explorer looks for it in that document’s text, allowing for differences of spacing, quotation marks, dashes and capitals, and for the omissions marked, but not for any difference of wording."),
+                        defaultValue: "The passage quoted in this collection is an excerpt from its cited document, with any omission marked. FRUS Explorer looks for it in that document’s text, allowing for differences of spacing, quotation marks, dashes and capitals, and for the omissions marked, but not for any difference of wording."),
             many: String(localized: "collection.note.excerpts.many",
-                         defaultValue: "The %@ passages quoted in this collection are excerpts from the documents cited under them, with any omission marked. FRUS Explorer looks for each in its document’s text, allowing for differences of spacing, quotation marks, dashes and capitals, and for the omissions marked, but not for any difference of wording."))
+                         defaultValue: "The %@ passages quoted in this collection are excerpts from their cited documents, with any omission marked. FRUS Explorer looks for each in its document’s text, allowing for differences of spacing, quotation marks, dashes and capitals, and for the omissions marked, but not for any difference of wording."))
     }
 
     /// The labels the compiler reworded, each with the app's word it stands for.
@@ -2366,9 +2366,9 @@ public struct CollectionNoteOnTheText: Sendable, Equatable {
         let list = Self.joined(reworded)
         return reworded.count == 1
             ? String(localized: "collection.note.labels.one",
-                     defaultValue: "The compiler’s own word stands for the app’s in one label: \(list).")
+                     defaultValue: "One label uses the collection author’s own word in place of the app’s default: \(list).")
             : String(localized: "collection.note.labels.some",
-                     defaultValue: "The compiler’s own words stand for the app’s in these labels: \(list).")
+                     defaultValue: "These labels use the collection author’s own words in place of the app’s defaults: \(list).")
     }
 
     // MARK: Naming documents

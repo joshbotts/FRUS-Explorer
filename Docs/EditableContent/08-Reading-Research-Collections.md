@@ -1,8 +1,8 @@
 # EditableContent — Reading, Research & Collections (and export method statements)
 
-Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave) and your 2026-11-20 review was written back for 1.0 (1861); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
+Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 332 blocks · no ⚑ wording issues
+**In this file:** 630 blocks · no ⚑ wording issues
 
 ---
 
@@ -1158,112 +1158,112 @@ Replace
 #### The Note's row in the outline — the line under its name
 <!-- SOURCE: FRUSExplorer/Collections/CollectionEntryRows.swift | CollectionGeneratedEntryRow.caption | lines: 887–888 | key: collection.entry.generated.noteOnTheText.caption | shared: iOS+macOS (single edit point) -->
 
-Written from what this collection’s documents print: your titles, dates and headnotes, and what is left out. Prints nothing where there is nothing to say.
+Written from your overrides on what the collection’s documents print: your titles, dates and headnotes, and what is left out. Prints nothing where there is nothing to say.
 
 <!-- END SOURCE: collection.entry.generated.noteOnTheText.caption -->
 
 #### Titles — every document titled
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2169–2170 | key: collection.note.titles.all | shared: iOS+macOS (single edit point) -->
 
-Every document’s title is the compiler’s; under each, the words _As published:_ introduce the document’s heading as its volume prints it.
+Every document’s title was set by this collection’s author; under each, the _As published:_ line shows the document’s heading as its volume printed it.
 
 <!-- END SOURCE: collection.note.titles.all -->
 
 #### Titles — one document titled
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2172–2173 | key: collection.note.titles.one | shared: iOS+macOS (single edit point) -->
 
-The title of \(Self.documentsPhrase(titled)) is the compiler’s; under it, the words _As published:_ introduce the document’s heading as its volume prints it.
+The title of \(Self.documentsPhrase(titled)) was set by this collection’s author; under that title, the _As published:_ line shows the document’s heading as its volume printed it.
 
 <!-- END SOURCE: collection.note.titles.one -->
 
 #### Titles — some documents titled
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2175–2176 | key: collection.note.titles.some | shared: iOS+macOS (single edit point) -->
 
-The titles of \(Self.documentsPhrase(titled)) are the compiler’s; under each, the words _As published:_ introduce the document’s heading as its volume prints it.
+The titles of \(Self.documentsPhrase(titled)) were set by this collection’s author; under each, the _As published:_ line shows the document’s heading as its volume printed it.
 
 <!-- END SOURCE: collection.note.titles.some -->
 
 #### Date lines — the one titled document has one
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2182–2183 | key: collection.note.dateLines.underIt | shared: iOS+macOS (single edit point) -->
 
-So is the date line under it.
+So was the date line under it.
 
 <!-- END SOURCE: collection.note.dateLines.underIt -->
 
 #### Date lines — every titled document has one
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2184–2185 | key: collection.note.dateLines.underEach | shared: iOS+macOS (single edit point) -->
 
-So is the date line under each title.
+So was the date line under each title.
 
 <!-- END SOURCE: collection.note.dateLines.underEach -->
 
 #### Date lines — one of the titled documents has one
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2187–2188 | key: collection.note.dateLines.one | shared: iOS+macOS (single edit point) -->
 
-So is the date line under the title of \(Self.documentsPhrase(dated)).
+So was the date line under the title of \(Self.documentsPhrase(dated)).
 
 <!-- END SOURCE: collection.note.dateLines.one -->
 
 #### Date lines — some of the titled documents have one
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.titlesParagraph | lines: 2190–2191 | key: collection.note.dateLines.some | shared: iOS+macOS (single edit point) -->
 
-So are the date lines under the titles of \(Self.documentsPhrase(dated)).
+So were the date lines under the titles of \(Self.documentsPhrase(dated)).
 
 <!-- END SOURCE: collection.note.dateLines.some -->
 
 #### Left out — every document a summary
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2205–2206 | key: collection.note.summaries.all | shared: iOS+macOS (single edit point) -->
 
-Every document is given as a summary written by Apple Intelligence, in place of its text.
+Every document is summarized by Apple Intelligence, in place of its text.
 
 <!-- END SOURCE: collection.note.summaries.all -->
 
 #### Left out — one document a summary
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2208–2209 | key: collection.note.summaries.one | shared: iOS+macOS (single edit point) -->
 
-\(Self.capitalized(Self.documentsPhrase(summaries))) is given as a summary written by Apple Intelligence, in place of its text.
+\(Self.capitalized(Self.documentsPhrase(summaries))) is summarized by Apple Intelligence, in place of its text.
 
 <!-- END SOURCE: collection.note.summaries.one -->
 
 #### Left out — some documents summaries
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2211–2212 | key: collection.note.summaries.some | shared: iOS+macOS (single edit point) -->
 
-\(Self.capitalized(Self.documentsPhrase(summaries))) are given as summaries written by Apple Intelligence, in place of their text.
+\(Self.capitalized(Self.documentsPhrase(summaries))) are summarized by Apple Intelligence, in place of their text.
 
 <!-- END SOURCE: collection.note.summaries.some -->
 
 #### Left out — every document by its citation
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2221–2222 | key: collection.note.citations.all | shared: iOS+macOS (single edit point) -->
 
-Every document is given by its citation alone.
+Every document is listed by its citation alone.
 
 <!-- END SOURCE: collection.note.citations.all -->
 
 #### Left out — one document by its citation
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2224–2225 | key: collection.note.citations.one | shared: iOS+macOS (single edit point) -->
 
-\(Self.capitalized(Self.documentsPhrase(citations))) is given by its citation alone.
+\(Self.capitalized(Self.documentsPhrase(citations))) is listed by its citation alone.
 
 <!-- END SOURCE: collection.note.citations.one -->
 
 #### Left out — some documents by their citations
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2227–2228 | key: collection.note.citations.some | shared: iOS+macOS (single edit point) -->
 
-\(Self.capitalized(Self.documentsPhrase(citations))) are given by their citations alone.
+\(Self.capitalized(Self.documentsPhrase(citations))) are listed by their citations alone.
 
 <!-- END SOURCE: collection.note.citations.some -->
 
 #### Left out — every document's footnotes
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2234–2235 | key: collection.note.footnotes.all | shared: iOS+macOS (single edit point) -->
 
-Footnotes are left out; their numbers remain in the text.
+Footnotes’ text is left out; their numbers remain in the text.
 
 <!-- END SOURCE: collection.note.footnotes.all -->
 
 #### Left out — some documents' footnotes
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.leftOutParagraph | lines: 2236–2237 | key: collection.note.footnotes.some | shared: iOS+macOS (single edit point) -->
 
-Footnotes are left out of \(Self.documentsPhrase(footnotes)); their numbers remain in the text.
+Footnotes’ text is left out of \(Self.documentsPhrase(footnotes)); their numbers remain in the text.
 
 <!-- END SOURCE: collection.note.footnotes.some -->
 
@@ -1347,14 +1347,14 @@ drafted by Apple Intelligence and edited by hand
 #### Quoted passages — one
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.quotedPassagesParagraph | lines: 2352–2353 | key: collection.note.excerpts.one | shared: iOS+macOS (single edit point) -->
 
-The passage quoted in this collection is an excerpt from the document cited under it, with any omission marked. FRUS Explorer looks for it in that document’s text, allowing for differences of spacing, quotation marks, dashes and capitals, and for the omissions marked, but not for any difference of wording.
+The passage quoted in this collection is an excerpt from its cited document, with any omission marked. FRUS Explorer looks for it in that document’s text, allowing for differences of spacing, quotation marks, dashes and capitals, and for the omissions marked, but not for any difference of wording.
 
 <!-- END SOURCE: collection.note.excerpts.one -->
 
 #### Quoted passages — more than one
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.quotedPassagesParagraph | lines: 2354–2355 | key: collection.note.excerpts.many | shared: iOS+macOS (single edit point) -->
 
-The %@ passages quoted in this collection are excerpts from the documents cited under them, with any omission marked. FRUS Explorer looks for each in its document’s text, allowing for differences of spacing, quotation marks, dashes and capitals, and for the omissions marked, but not for any difference of wording.
+The %@ passages quoted in this collection are excerpts from their cited documents, with any omission marked. FRUS Explorer looks for each in its document’s text, allowing for differences of spacing, quotation marks, dashes and capitals, and for the omissions marked, but not for any difference of wording.
 
 <!-- END SOURCE: collection.note.excerpts.many -->
 
@@ -1368,14 +1368,14 @@ _\(word)_ for \(label.appWord)
 #### Reworded labels — one
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.labelsParagraph | lines: 2368–2369 | key: collection.note.labels.one | shared: iOS+macOS (single edit point) -->
 
-The compiler’s own word stands for the app’s in one label: \(list).
+One label uses the collection author’s own word in place of the app’s default: \(list).
 
 <!-- END SOURCE: collection.note.labels.one -->
 
 #### Reworded labels — more than one
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionNoteOnTheText.labelsParagraph | lines: 2370–2371 | key: collection.note.labels.some | shared: iOS+macOS (single edit point) -->
 
-The compiler’s own words stand for the app’s in these labels: \(list).
+These labels use the collection author’s own words in place of the app’s defaults: \(list).
 
 <!-- END SOURCE: collection.note.labels.some -->
 
@@ -1551,7 +1551,7 @@ Document %@ begins on this page.
 #### Under a page: several documents begin on it, and the note names none of them
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageDocumentsText(_:volumeId:numbers:) | lines: 1497–1498 | key: collection.generated.documentsCited.begins.many | shared: iOS+macOS (single edit point) -->
 
-Documents %@ begin on this page; the note does not say which.
+Documents %@ begin on this page; the note does not specify which the FRUS editor meant to reference.
 
 <!-- END SOURCE: collection.generated.documentsCited.begins.many -->
 
@@ -1565,7 +1565,7 @@ Document %@ is printed on this page.
 #### Under a page: several documents are printed on it, none beginning there
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageDocumentsText(_:volumeId:numbers:) | lines: 1503–1504 | key: collection.generated.documentsCited.printed.many | shared: iOS+macOS (single edit point) -->
 
-Documents %@ are printed on this page; the note does not say which.
+Documents %@ are printed on this page; the note does not specify which the FRUS editor meant to reference.
 
 <!-- END SOURCE: collection.generated.documentsCited.printed.many -->
 
@@ -1579,7 +1579,7 @@ Document %@ prints a page of this number.
 #### Under a page of a volume that numbers its pages afresh in each document: several
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.pageDocumentsText(_:volumeId:numbers:) | lines: 1509–1510 | key: collection.generated.documentsCited.numbered.many | shared: iOS+macOS (single edit point) -->
 
-Documents %@ each print a page of this number; the note does not say which.
+Documents %@ each print a page of this number; the note does not specify which the FRUS editor meant to reference.
 
 <!-- END SOURCE: collection.generated.documentsCited.numbered.many -->
 
@@ -1692,7 +1692,7 @@ A subject file named without a number, such as POL US–USSR, is not listed.
 #### The line — a document's own file
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.archivalFilesCitedLine | lines: 1883–1884 | key: collection.generated.archivalFilesCited.line.ownFile | shared: iOS+macOS (single edit point) -->
 
-A file is listed wherever a note names it, even the file a document was itself printed from.
+An archival location is listed wherever a note names it, even the file a document was itself printed from.
 
 <!-- END SOURCE: collection.generated.archivalFilesCited.line.ownFile -->
 
@@ -1783,7 +1783,7 @@ The link is the narrowest of the %lld scanned ranges that contain it.
 #### Sources & Archives — a roll of the Numerical File
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.scanCaveat(_:) | lines: 1177–1178 | key: collection.generated.sources.scan.roll | shared: iOS+macOS (single edit point) -->
 
-This is the scan of the microfilm roll that holds the case, not of this document. Its documents are filed in numeric order by case.
+This is the scan of the entire microfilm roll that holds the case, not a link to this specific document. The roll’s documents are filed in numeric order by case.
 
 <!-- END SOURCE: collection.generated.sources.scan.roll -->
 
@@ -1845,7 +1845,7 @@ Before %@
 #### Chronology — the line, where it heads its documents
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionGeneratedBlocks.swift | CollectionGeneratedBlocks.chronologyByAdministrationLine | lines: 814–815 | key: collection.generated.chronology.line | shared: iOS+macOS (single edit point) -->
 
-A heading opens each president’s documents. A document is listed by the first day of its date: under the president in office that day, or, where the presidency changed that day, under a heading of the day between the two.
+A heading opens each presidential administration’s documents. A document is listed by the first day of its date: under the president in office that day, or, where the presidency changed that day, under a heading of the day between the two.
 
 <!-- END SOURCE: collection.generated.chronology.line -->
 
@@ -1888,7 +1888,7 @@ Occurrences
 
 *Under the table. `%@` is one of the two forms below.*
 
-Counted in the full text of %@, notes included, whatever this export prints: each word in its dictionary form, leaving out common words and those hidden in the Word Cloud’s settings on the device that made the export.
+Counted in the full text of %@, notes included, whatever this export prints: each word in its dictionary form, leaving out common words and those hidden by the user on the device that made the export.
 
 <!-- END SOURCE: collection.wordCloud.table.counted %@ -->
 
@@ -1897,7 +1897,7 @@ Counted in the full text of %@, notes included, whatever this export prints: eac
 
 *In its place, where the device that made the export was not reducing words to their dictionary forms (#1608).*
 
-Counted in the full text of %@, notes included, whatever this export prints: each word as printed, which another device may count differently, leaving out common words and those hidden in the Word Cloud’s settings on the device that made the export.
+Counted in the full text of %@, notes included, whatever this export prints: each word as printed, which another device may count differently, leaving out common words and those hidden by the user on the device that made the export.
 
 <!-- END SOURCE: collection.wordCloud.table.countedAsPrinted %@ -->
 
@@ -1989,7 +1989,7 @@ fewer than %@ (unpriced)
 
 *Under the table. `%@` is "once" or "3 times", the two forms below: the fewest times a word had to occur, 3, or the reader's minimum count in the Word Cloud's settings where that is higher.*
 
-Ranked by keyness (log-likelihood) against the FRUS corpus reference that comes with FRUS Explorer, over every word that occurs at least %@ in this collection; a word is listed only where this collection uses it more often than the corpus does.
+Ranked by keyness (log-likelihood) against corpus reference data bundled with FRUS Explorer, over every word that occurs at least %@ in this collection; a word is listed only where this collection uses it more often than the corpus does.
 
 <!-- END SOURCE: collection.wordCloud.distinctive.ranked %@ -->
 
@@ -1998,7 +1998,7 @@ Ranked by keyness (log-likelihood) against the FRUS corpus reference that comes 
 
 *In its place, for a host that ranked only its count's most frequent words, as the Word Cloud on screen can; the app's export ranks every word it kept. `%@` is one of the two forms below.*
 
-Ranked by keyness (log-likelihood) against the FRUS corpus reference that comes with FRUS Explorer, over this collection’s %@; a word is listed only where this collection uses it more often than the corpus does.
+Ranked by keyness (log-likelihood) against corpus reference data bundled with FRUS Explorer, over this collection’s %@; a word is listed only where this collection uses it more often than the corpus does.
 
 <!-- END SOURCE: collection.wordCloud.distinctive.rankedAmongFrequent %@ -->
 
@@ -2855,7 +2855,7 @@ None of this document’s passages is found in its text as it now reads, so it p
 
 *Under a document's highlights in its settings, where the document prints in selected passages, in place of the caption that says the checked passages are annotated when highlights apply.*
 
-At Selected passages, the checked passages are this document’s text, and the rest of it is left out. Unchecking every one prints its heading only. Highlights in body says whether the passages print in their colours.
+At Selected passages, the selected passages are this document’s text, and the rest of it is left out. Unselecting every one prints the document’s heading only. Highlights in body says whether the passages print in their colors.
 
 <!-- END SOURCE: collection.inspector.highlight.passagesCaption -->
 
@@ -2873,7 +2873,7 @@ From the collection file
 
 *Under those passages while no passage of yours is checked.*
 
-These passages came with the collection file, and print until you check passages of your own above.
+These passages came with the collection file, and print until you select passages of your own above.
 
 <!-- END SOURCE: collection.inspector.passages.fromFile.prints -->
 
@@ -2882,7 +2882,7 @@ These passages came with the collection file, and print until you check passages
 
 *Under them once a passage of yours is checked.*
 
-These passages came with the collection file. They are kept, and print again if no passage of yours is checked.
+These passages came with the collection file. They are kept, and print again if no passage of yours is selected.
 
 <!-- END SOURCE: collection.inspector.passages.fromFile.kept -->
 
@@ -2918,7 +2918,7 @@ Every document is given in selected passages; the words _Left out of this collec
 
 *A document at this depth that prints no passage — none is chosen, or none is found — and so prints its citation alone.*
 
-\(Self.capitalized(Self.documentsPhrase(headingOnly))) has no passage to print, and is given by its citation alone.
+\(Self.capitalized(Self.documentsPhrase(headingOnly))) has no passage to print, and is included with its citation alone.
 
 <!-- END SOURCE: collection.note.passages.none.one -->
 
@@ -2927,7 +2927,7 @@ Every document is given in selected passages; the words _Left out of this collec
 
 *The same, for more than one.*
 
-\(Self.capitalized(Self.documentsPhrase(headingOnly))) have no passage to print, and are given by their citations alone.
+\(Self.capitalized(Self.documentsPhrase(headingOnly))) have no passage to print, and are included with their citations alone.
 
 <!-- END SOURCE: collection.note.passages.none.some -->
 
@@ -2978,7 +2978,7 @@ evidence" caveat to the Word Cloud popover (§5) so the two surfaces don't drift
 
 **Header:** Your Templates
 
-**Footer:** Save the seven settings below under a name to choose them for another collection. A template you save is listed here for every collection, on each of your devices. Renaming or deleting one changes no collection.
+**Footer:** Save the seven settings below as a named template so you can reuse them for other collections. Templates you save are listed here for every collection, on each of your devices. Renaming or deleting templates doesn’t affect collections that use them.
 
 <!-- END SOURCE: collection.savedTemplate.header -->
 
@@ -2998,7 +2998,7 @@ evidence" caveat to the Word Cloud popover (§5) so the two surfaces don't drift
 
 *What VoiceOver says after Save as Template…'s name, where it is offered. Where it is not, it says the next block's line instead.*
 
-Keeps the seven settings below under a name you type.
+Keeps the seven settings below as a template you name.
 
 <!-- END SOURCE: collection.savedTemplate.saveAction.hint -->
 
@@ -3066,7 +3066,7 @@ Keeps the seven settings below under a name you type.
 
 **Header:** The settings of %@
 
-**Footer:** These eight are given as this document has them. One that follows is given as following, so a document that takes it follows its own section, or the collection. Never given: a title, a date line, which notes and highlights print, or a headnote’s text. Each document keeps its own.
+**Footer:** Gives the eight settings above, as they are here. A setting on “Follow” stays “Follow”, so a document elsewhere in the collection may get a different value. Titles, date lines, selected notes and highlights, and headnote text are never changed.
 
 <!-- END SOURCE: collection.sameSettings.source.header %@ -->
 
@@ -3306,7 +3306,7 @@ Read this first: every row is an editorial footnote naming archival material FRU
 
 <!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 301–302 | key: archival.export.caveat.flows.unprinted.scope %lld %lld -->
 
-Scope: State Department lot files, presidential-library collections, and central-file numbers, decimal and, from February 1963, Subject-Numeric. The first two are post-1945 ways of filing; the third is how the earlier volumes cite, which is why they were nearly absent from this measure until it was added. Most central-file citations name the citing document’s own file rather than another — about three in five — so they are counted but are not movement between archives. %1$lld of the %2$lld volumes in the series contribute a row.
+Scope: State Department central-file numbers (decimal and, from February 1963, Subject-Numeric), lot files, and presidential-library collections. The latter two emerged after 1945. Most central-file citations name the citing document’s own file rather than another — about three in five — so they are counted but are not movement between archives. %1$lld of the %2$lld volumes in the series contribute a row.
 
 <!-- END SOURCE: archival.export.caveat.flows.unprinted.scope %lld %lld -->
 
@@ -3858,7 +3858,7 @@ Where this came from
 <!-- L58 (2026-11-28; #2005; the Collections design's §3.7): printed last in a collection export's "Where this came from", wherever a document prints a title, a date line or a headnote the compiler wrote. The shared sentences above are left as the other exports print them. -->
 <!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.compilersLinesSentence | lines: 95–96 | key: provenance.collection.compilersLines | shared: iOS+macOS (single edit point) -->
 
-Titles, date lines and headnotes of the compiler’s own stand apart from the volumes’ text: a title and the date line under it stand above the words “As published:”, and a headnote names its writer.
+Titles, date lines and headnotes set by the collection’s author are distinguished from the volumes’ text: a title and the date line under it stand above the words “As published:”, and a headnote names its writer.
 
 <!-- END SOURCE: provenance.collection.compilersLines -->
 
@@ -4908,14 +4908,14 @@ Summaries are generated on demand for documents that don’t already have one fo
 #### See also — Under each document, the documents it cites that are also…
 <!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.body | lines: 641–642 | key: composition.seeAlso.subtitle -->
 
-Under each document, the documents it cites that are also in this collection.
+Under each document, the documents it cites that are also part of this collection.
 
 <!-- END SOURCE: composition.seeAlso.subtitle -->
 
 #### Wording — Your own words for the labels an export prints…
 <!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.body | lines: 1426–1427 | key: composition.wording.subtitle -->
 
-Your own words for the labels an export prints. A word left empty prints the app’s.
+Your own words for the labels an export prints. A word left empty prints the app’s default.
 
 <!-- END SOURCE: composition.wording.subtitle -->
 
@@ -4953,7 +4953,7 @@ Your own words for the labels an export prints. A word left empty prints the app
 <!-- L58 (2026-11-28; the design's §3.6): shown where the collection has no Note on the Text and one would say something. Since L44 it is under the Note's tick in step 2, which adds the Note as its button **Add Note on the Text** did. -->
 <!-- SOURCE: FRUSExplorer/Collections/CollectionCompositionRows.swift | CollectionCompositionRows.noteOnTheTextLine(onAdd:) | lines: 1247–1248 | key: composition.noteOnTheText.line | shared: iOS+macOS (single edit point) -->
 
-This collection’s export changes what its volumes print: it adds your titles or headnotes, or leaves something out. A Note on the Text would say so.
+This collection’s export adds your own changes to what FRUS volumes printed: it adds your titles or headnotes, or leaves something out. A Note on the Text would say so.
 
 <!-- END SOURCE: composition.noteOnTheText.line -->
 
@@ -5236,21 +5236,21 @@ Prints under your title, above the words As published: and the volume’s own he
 #### Field caption — Not printed: a date line prints only under a title of yours…
 <!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.dateLineField | lines: 463–464 | key: collection.inspector.dateLine.withoutTitle -->
 
-Not printed: a date line prints only under a title of yours. Give the document a title to print it.
+Not printed: a date line that you set prints only under a title of yours. Give the document a title to print it.
 
 <!-- END SOURCE: collection.inspector.dateLine.withoutTitle -->
 
 #### Checked notes are included when research notes apply to…
 <!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 618–619 | key: collection.inspector.note.selectionCaption -->
 
-Checked notes are included when research notes apply to this document. Unselecting every note turns notes off for it.
+Selected notes are included when research notes apply to this document. Unselecting every note turns notes off for it.
 
 <!-- END SOURCE: collection.inspector.note.selectionCaption -->
 
 #### Checked passages are included when highlights apply to this…
 <!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.annotationsSection | lines: 724–725 | key: collection.inspector.highlight.selectionCaption -->
 
-Checked passages are included when highlights apply to this document. Unselecting every passage turns highlights off for it.
+Selected passages are included when highlights apply to this document. Unselecting every passage turns highlights off for it.
 
 <!-- END SOURCE: collection.inspector.highlight.selectionCaption -->
 
@@ -5266,7 +5266,7 @@ Adds a “See also” line listing cross-referenced documents that are also in t
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
 <!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.overridesSection | lines: 893–894 | key: collection.inspector.overrides.caption.v2 -->
 
-A setting that follows takes its section’s value where the section sets one, else the collection’s. On and Off are this document’s own.
+“Follow” uses the setting of the section this document is in, or the collection’s if no section sets one. Any other choice applies to this document only, and later changes to the section or collection won’t change it.
 
 <!-- END SOURCE: collection.inspector.overrides.caption.v2 -->
 
@@ -5274,7 +5274,7 @@ A setting that follows takes its section’s value where the section sets one, e
 <!-- L44: a key of its own, since its words are new (decision 9's rule for a reworded string): a picker's first choice says what it follows, where it read *Default*. -->
 <!-- SOURCE: FRUSExplorer/Collections/CollectionEntryInspector.swift | CollectionEntryInspector.sectionDefaultsSection | lines: 917–918 | key: collection.inspector.sectionDefaults.caption.v2 -->
 
-Documents in this section follow these settings unless they set their own. A setting that follows takes the value of the section around this one, else the collection’s.
+Documents in this section adopt these settings as their defaults. You can override them for each document.
 
 <!-- END SOURCE: collection.inspector.sectionDefaults.caption.v2 -->
 

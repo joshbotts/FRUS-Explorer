@@ -2504,10 +2504,11 @@ struct CrossReferenceGraphCaptureTests {
                                        unitIds: [], classKeys: [], depth: 3, dateWindow: nil)
         }
         #expect(pages(0).pagesNote(locale: Self.english) == nil)
+        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
         #expect(pages(1).pagesNote(locale: Self.english)
-                == "The graph’s 1 cited page is not a document and is left out.")
+                == "The graph’s 1 cited page could not be resolved to a document and is left out.")
         #expect(pages(1_204).pagesNote(locale: Self.english)
-                == "The graph’s 1,204 cited pages are not documents and are left out.")
+                == "The graph’s 1,204 cited pages could not be resolved to documents and are left out.")
     }
 
     @Test("The visit's line says where its documents come from, what they give a visit, and that the graph's classes are among them")
