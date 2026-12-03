@@ -7348,3 +7348,8 @@ Row L88 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's f
 - **A predicted byte count checks a re-pinned package.** The first re-take missed its prediction by exactly one table, which exposed the gap test's scan dropping the package's last table; the second matched to the byte.
 
 **Checks** (each through `Scripts/heavy.sh`): the gap at `8c32ec8d` (06:21 to 06:23 UTC); the first design's development run at `157d9d3e` (06:49 to 06:57 UTC: the kit's 255 package tests, build-for-testing, 12 Xcode suites, 163 tests, the Mac build, hygiene); the second's kit suites at `f8f1f654` (255 tests), and the Word samples read from their `document.xml` (07:00 to 07:01 UTC). Pages and Word were not seen drawing the tables: the owner's morning check (answer 142).
+- **The landing set** at `e951c1a4` (tree `86ce8ad3`, `v2` at `f0f19fa4` and L91's head `9f327ca2` in it), under *landing L88* (07:05 to 07:27 UTC): the kit's build and `swift test`, 5,753 tests in 691 suites, none failed; the unit target, 9,063 tests in 1,145 suites, 9,045 passed, 17 skipped and the one with its six known issues, none failed (826 s); the Mac build; hygiene 6 of 6.
+
+**Records.**
+- The plan: L88's record under its brief, decision 418 (provisional), the Status line and §4's line; #2148's Merged line in L91's record, at the head.
+- The orchestrator's notes: the pull request's draft, the hand-over's and the table variants (`L88-table-variants/`).
