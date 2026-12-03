@@ -7354,14 +7354,43 @@ Row L88 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's f
 - The plan: L88's record under its brief, decision 418 (provisional), the Status line and §4's line; #2148's Merged line in L91's record, at the head.
 - The orchestrator's notes: the pull request's draft, the hand-over's and the table variants (`L88-table-variants/`).
 
+## Session 2026-12-03 — L92, on the Mac the Collection popover labels its author line as itself, reads each Wording word once, keeps every Tab stop in view and puts a clicked part's caret after its text; a document row opens the reader from a book and the web from a globe
+
+Row L92 of the plan of record from 2026-11-25, from the owner's Mac sitting of 2026-12-03 and the owner's "All of them" (decision 419), with the owner's "Caret at the end" (420) and "Distinct icons" (421). Built in the worktree `l84-show-parts-5bc7b8` on `claude/l92-collections-popover`, from `v2` at `19b1a665`, beside L93 and L94.
+
+**Shown first** (decision 183): in a check copy of `v2` with Keyboard navigation on, real Tab presses and an AX reader logging each stop, 5 of 24 stops were out of sight as focus landed; the author row's label read the project's name; each *Wording* row drew three words; a click on a single-line part selected its text; a row's two opens read as their symbols' names. `MacCollectionPopoverScanTests`, alone over `v2`: 7 tests, all failed, 57 issues, each on its defect.
+
+**What changed.**
+- **C1:** the popover's author line labelled *Author line* (`CollectionFrontMatterPart.authorLine.partName`), the project's name its prompt.
+- **C2:** *Wording*'s field hides its own label (`CollectionWordingFields` 1.1).
+- **C3:** `CollectionSettingsFocusFollower`, `collectionSettingsStop(_:)` on 39 controls of the settings' shared rows, `RichTextFocusLanding` for the note and the introduction (`RichTextEditor` 1.10); only focus a key moved is followed, the least distance, a turn after the Form's scroll.
+- **C4:** `CollectionSettingsCaret` puts the caret after a revealed field's text (`CollectionSettingsRevealFocus` 1.1), the field found by an empty, click-through view behind it (`CollectionSettingsFieldProbe`).
+- **D3:** a book, *Open in Reader*, and a globe, *Open on history.state.gov* (`MacCollectionManagerView` 1.35).
+- **Docs:** the Mac manual's §12; EditableContent's two new VoiceOver names, 31 ranges re-pointed.
+
+**The row's own choices** (decisions 422 to 424): a stop on every control, followed for keys only; *Author line* as the label and *Wording*'s field label hidden; the title's caret at the end too.
+
+**What the runs taught.**
+- **The Form's own scrolling differs with Keyboard navigation on.** L87's scratch app (Keyboard navigation off) saw the Form bring each text field's row into view; the app's popover with it on scrolls to a text field a stop late and to a SwiftUI button or switch not at all. Only AppKit's pop-up buttons came into view as focus landed.
+- **An AX reader sees SwiftUI's focus under the hosting view.** With a SwiftUI button focused, the app's `AXFocusedUIElement` is its `AXHostingView`; the focused button is the descendant whose `AXFocused` is true.
+- **A closure in `@Entry` warns** ("may invalidate dependents on every update"): the environment carries a struct.
+- **SwiftUI keeps a field's accessibility identifier off AppKit's text field.** The tree's `AXTextField` carried it, the focused one (the field editor's) did not, so a lookup by `accessibilityIdentifier()` in the app found nothing: the walk's first build of C4 left the text selected. A view behind the field finds it by where it is.
+- **A row's development job can deadlock on its own critical flag.** The side-row loop waits on any flag, *critical L92* too: under a critical flag naming the row, run `Scripts/heavy.sh` directly.
+
+**Checks** (each through `Scripts/heavy.sh`): the check copy at `758f5e56` (from empty) and `154f4e43`, the known residues alone; the shown-first scans at `b685bd96` and 30 suites at `5d3da75a`, 399 tests, 398 passed, the range gate's one failure fixed and re-run with L92's scans, 28 of 28. The Mac walk, with the owner at the Mac and Keyboard navigation on: every stop of the popover in view as Tab and Shift-Tab reach it, with *Wording* and both steps open; the author line, *Wording*'s rows, a row's book and globe; the caret after a clicked part's text at `154f4e43`. The landing set at `48f4f52d` (tree `115a5612`), under *landing L92*: build-for-testing and the Mac build, the residues alone; the unit target, 9,072 tests in 1,147 suites, 9,054 passed, 17 skipped and the one with its six known issues, none failed; hygiene 6 of 6. Its first run, at `5ee0a0ac`, failed one scan, #1619's count of the Unlink key's literal, which a stop's id had matched; the stops took ids of their own.
+
+**Records.**
+- The plan: L92's row in both tables, its brief and record, decisions 419 to 424, the Status line and §4's line.
+- The orchestrator's notes: `L92-gap-on-v2.txt`, `L92-axfocus.swift.txt`, the walk's log and the pull request's draft.
+
 ## Session 2026-12-03 — L93, the semantic map's window is Series Maps, with a header for each of its three maps, and five of the sitting's findings in its views
 
-Row L93 of the plan of record from 2026-11-25, from the owner's answers after the Mac sitting of 2026-12-03 (145, "All of them", and 146, "Series Maps, a header per map"; decisions 419 and 420). Built on `claude/l93-series-maps` from `v2` at `19b1a665`, in the worktree L76 built the series views in, beside L92 and L94.
+Row L93 of the plan of record from 2026-11-25, from the owner's answers after the Mac sitting of 2026-12-03 (145, "All of them", and 146, "Series Maps, a header per map"; decisions 419 and 425). Built on `claude/l93-series-maps` from `v2` at `19b1a665`, in the worktree L76 built the series views in, beside L92 and L94.
 
 **Shown first** (decision 183) at `0589e1ba`, which moved three constructions where a test reaches them and changed nothing: 20 tests in 2 suites, the 6 new failed with 9 issues (the graph's names ranks `[1, 2, 5]`; a label arriving cut; the mark over its line; a card's entry under its volume's title; the position sentence holding the index's method and a path), the 14 existing passed.
 
 **What changed.**
-- **The window** (answer 146): *Series Maps*, the Mac's title and menus and Browse's Analysis Tools, help strings at `.v4`; segments *Language*, *Chronology* and *Cross-References*; `SeriesMapsHeader`, a header for the map shown, drawn by the map's view (`SemanticAnalyticsView.swift`), Language's with its warning and fold, the other two a title and a line counted from the bundled index (`SeriesMapsExport.chronologySource`, `graphSource`); the lasso on Language alone. The scene's id, the fold's key and the Handoff activity unchanged (decision 421).
+- **The window** (answer 146): *Series Maps*, the Mac's title and menus and Browse's Analysis Tools, help strings at `.v4`; segments *Language*, *Chronology* and *Cross-References*; `SeriesMapsHeader`, a header for the map shown, drawn by the map's view (`SemanticAnalyticsView.swift`), Language's with its warning and fold, the other two a title and a line counted from the bundled index (`SeriesMapsExport.chronologySource`, `graphSource`); the lasso on Language alone. The scene's id, the fold's key and the Handoff activity unchanged (decision 426).
 - **A1**: the position sentence in words of its own (`seriesMaps.graph.export.layout.v2 %@`), a test holding its steps to the bundled method.
 - **A2**: `SeriesGraph.LabelLayout`, the kit's placement, the website image's way; `SeriesGraphLabelLayer`, the labels with their lines and rings, on screen and in the figure; `labelledRanks:` on the statement.
 - **A3**: the volume's topic and tag apart (`SeriesDocumentNameLine`), on the graph and the cards' lists.
@@ -7371,7 +7400,7 @@ Row L93 of the plan of record from 2026-11-25, from the owner's answers after th
 - **Tests**: `SeriesViewsSittingTests` (8), `SeriesMapsRulesTests` +8, `labelsStayInFrame` over the kit's rule, the entry-point suite's names and keys, and four UI suites' taps (*Series Maps*, *Language*) with `SeriesMapsViewsTests` reading each header.
 - **Docs**: both manuals' §15.6 and tables, the Mac quick start and its page, the tour's map entry, EditableContent (§13.1's headers, 7 re-keyed, 10 added, 93 re-pointed), the UI runbook and its index row.
 
-**The row's own choices**: decisions 421 to 429.
+**The row's own choices**: decisions 426 to 434.
 
 **What the runs taught.**
 - **A re-point script must split a block's fields the way the gate does.** Four blocks in `07`, `08` and `09` write `lines: A–B| key:` with no space before the pipe; a split on " | " never saw their keys and skipped them without a word, and the gate failed on them in the development run. Splitting on the pipe with optional spaces read 137 ranged blocks where it had read 133.
@@ -7388,5 +7417,5 @@ Row L93 of the plan of record from 2026-11-25, from the owner's answers after th
 - **Hygiene**, 6 of 6.
 
 **Records.**
-- The plan: L93's rows in both tables, its brief and record, decisions 419 to 429, §4's line.
+- The plan: L93's rows in both tables, its brief and record, decisions 425 to 434, beside 419, §4's line.
 - The orchestrator's notes: the pull request's draft, the decisions', the record's and the hand-over's (`L93-*`).

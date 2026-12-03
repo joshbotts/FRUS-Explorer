@@ -222,6 +222,9 @@ enum ProseRichText {
 ///   1.9 — L84 (#2131), macOS: ``focusRequest``, a request for keyboard focus. The ⚙ Collection popover passes one for
 ///          its Note and its Introduction when a part of the collection's preview opens it on one of them, where AppKit
 ///          gave focus to the popover's first field, the name, scrolled out of view.
+///   1.10 — L92, macOS: the editor says when focus lands in its text or on a button of its formatting bar other than
+///          by its ``focusRequest`` (``RichTextFocusLanding``), so that the ⚙ Collection popover can bring its Note and
+///          its Introduction into view as Tab reaches them
 struct RichTextEditor: View {
     /// The entry's current RTF body (loaded once), or `nil` for an empty/plain prose block.
     let initialRTF: Data?
@@ -283,6 +286,34 @@ struct RichTextEditor: View {
     private func invalidateSizing() {
         sizingRevision &+= 1
     }
+}
+
+// MARK: - RichTextFocusLanding
+
+/// Where a ``RichTextEditor`` says keyboard focus landed in it (L92): in its text, or on a button of its formatting bar,
+/// by any move but its own ``RichTextEditor/focusRequest``. The Mac's ⚙ Collection popover puts one in the environment
+/// of its Note and its Introduction, naming each editor's part, so that its follower of keyboard focus
+/// (`CollectionSettingsFocusFollower`) brings the editor into view as Tab reaches it. A text view is AppKit's, and
+/// SwiftUI's focus does not reach it (L84's record), so the editor says it itself. Every other editor has none.
+///
+/// The focus a request gives is not said: the popover opened by a click in the preview centres the part's field itself
+/// (L84), and a second scroll would move it.
+struct RichTextFocusLanding {
+    /// The ⚙ popover's follower of keyboard focus.
+    let follower: CollectionSettingsFocusFollower
+    /// The `id` of the view to bring into view: the editor's part.
+    let id: AnyHashable
+
+    /// Says that focus landed in the editor.
+    @MainActor func landed() {
+        follower.bringIntoView(id)
+    }
+}
+
+extension EnvironmentValues {
+    /// Where an editor under it says keyboard focus landed in it (L92), or `nil`: the Mac's ⚙ popover's Note and
+    /// Introduction have one.
+    @Entry var richTextFocusLanding: RichTextFocusLanding? = nil
 }
 
 // MARK: - RichTextRestingCap
@@ -733,18 +764,29 @@ enum RichTextRestingLayout {
 final class RichTextFocusTextView: NSTextView {
     /// Called with `true` when the view takes focus and `false` when it gives it up.
     var onFocusChange: ((Bool) -> Void)?
+    /// Called when the view takes focus by any move but a request for it (L92): Tab, Shift-Tab or a click.
+    var onFocusLanded: (() -> Void)?
     /// Called when the view's width changes.
     var onWidthChange: (() -> Void)?
     /// Whether the view takes keyboard focus as it moves into a window (L84): a request for focus
     /// (``RichTextEditor/focusRequest``) made before it had one, as the Mac's popover builds it.
     var takesFocusInWindow = false
+    /// Whether the focus the view is taking is a request's (L92), which ``onFocusLanded`` does not report.
+    private var takingRequestedFocus = false
 
     /// Moves into a window as `NSTextView` does, then takes focus there if a request waits for one (L84).
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         guard takesFocusInWindow, let window else { return }
         takesFocusInWindow = false
+        takeRequestedFocus(in: window)
+    }
+
+    /// Takes keyboard focus in `window` for a request (``RichTextEditor/focusRequest``, L84), unreported (L92).
+    func takeRequestedFocus(in window: NSWindow) {
+        takingRequestedFocus = true
         window.makeFirstResponder(self)
+        takingRequestedFocus = false
     }
 
     /// Resizes as `NSTextView` does, then reports a change of width.
@@ -754,10 +796,13 @@ final class RichTextFocusTextView: NSTextView {
         if widthChanged { onWidthChange?() }
     }
 
-    /// Takes focus as `NSTextView` does, then reports it when it took.
+    /// Takes focus as `NSTextView` does, then reports it when it took, and, unless a request gave it, that it landed.
     override func becomeFirstResponder() -> Bool {
         let became = super.becomeFirstResponder()
-        if became { onFocusChange?(true) }
+        if became {
+            onFocusChange?(true)
+            if !takingRequestedFocus { onFocusLanded?() }
+        }
         return became
     }
 
@@ -1181,6 +1226,30 @@ private struct RichTextFormattingBar: View {
         .buttonStyle(.plain)
         .help(help)
         .accessibilityLabel(help)
+        .modifier(RichTextBarFocusReport())
+    }
+}
+
+/// Says where the environment asks (``RichTextFocusLanding``, L92) when keyboard focus lands on a button of the
+/// formatting bar, which with Keyboard navigation on Tab reaches before the text: the ⚙ popover's Introduction is
+/// brought into view from its bar. Under an editor that has none, the button is left as it was.
+private struct RichTextBarFocusReport: ViewModifier {
+    /// Where to say it, or `nil`.
+    @Environment(\.richTextFocusLanding) private var landing
+    /// Whether the button has keyboard focus.
+    @FocusState private var focused: Bool
+
+    /// `content`, said when focus lands on it.
+    func body(content: Content) -> some View {
+        if let landing {
+            content
+                .focused($focused)
+                .onChange(of: focused) { _, now in
+                    if now { landing.landed() }
+                }
+        } else {
+            content
+        }
     }
 }
 
@@ -1228,6 +1297,10 @@ extension RichTextPlatformEditor: NSViewRepresentable {
             guard let coordinator, let scroll else { return }
             coordinator.widthChanged(in: scroll)
         }
+        // L92: focus the reader moved here is said where the environment asks (the ⚙ popover's Note and Introduction).
+        textView.onFocusLanded = { [weak coordinator] in
+            coordinator?.focusLanding?.landed()
+        }
         if let restingCap { RichTextRestingLayout.rest(scroll, cap: restingCap) }
         // #1447: an undo or a redo reports too, from whichever block has focus.
         coordinator.followUndo(of: textView)
@@ -1244,6 +1317,7 @@ extension RichTextPlatformEditor: NSViewRepresentable {
         context.coordinator.restingCap = restingCap
         context.coordinator.invalidateSizing = invalidateSizing
         context.coordinator.tabTypesTab = tabTypesTab
+        context.coordinator.focusLanding = context.environment.richTextFocusLanding
         context.coordinator.takeFocus(for: focusRequest)
     }
 
@@ -1296,6 +1370,8 @@ extension RichTextPlatformEditor: NSViewRepresentable {
         fileprivate var tabTypesTab: Bool
         /// The last request for keyboard focus answered (``takeFocus(for:)``, L84).
         private var handledFocusRequest: Int?
+        /// Where the text view says focus landed in it other than by a request (L92), from the environment.
+        fileprivate var focusLanding: RichTextFocusLanding?
 
         init(report: @escaping (NSAttributedString) -> Void,
              controller: RichTextEditorController,
@@ -1419,7 +1495,7 @@ extension RichTextPlatformEditor: NSViewRepresentable {
             Task { @MainActor [weak self] in
                 guard let textView = self?.textView as? RichTextFocusTextView else { return }
                 if let window = textView.window {
-                    window.makeFirstResponder(textView)
+                    textView.takeRequestedFocus(in: window)
                 } else {
                     textView.takesFocusInWindow = true
                 }

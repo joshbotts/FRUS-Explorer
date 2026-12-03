@@ -8,6 +8,9 @@
 
 import SwiftUI
 import SwiftData
+#if os(macOS)
+import AppKit
+#endif
 
 // The collection's settings in two steps (L44; the Collections design's §4.3 and §5.2, decision 153): *Documents*, how
 // each document is presented, then *Apparatus*, what is added around the documents. The settings open on ten controls
@@ -39,6 +42,9 @@ import SwiftData
 //          Template…*, each saved template's card chosen as one of the six is and renamed and deleted from its menu,
 //          each change said in view with *Undo*; step 1's row names a saved template in force, and the Mac's New
 //          Collection menu lists them
+//   2.3 — L92: every control of the settings is a stop the Mac's ⚙ popover brings into view when the keyboard moves
+//          focus to it (`CollectionSettingsFocusFollower`, `collectionSettingsStop(_:)`); *Wording*'s fields draw no
+//          label of their own in the popover, where each read its word three times
 
 // MARK: - collectionTemplatesInGrid
 
@@ -83,6 +89,156 @@ struct CollectionSettingsHost {
     var queryLog: Binding<Bool>
 }
 
+// MARK: - Keyboard focus in the Mac's ⚙ popover (L92)
+
+/// What brings a control of the Mac's ⚙ Collection popover into view when the keyboard moves focus to it (L92; the Mac
+/// sitting of 2026-12-03, C3): the popover's scroll reader, and whether the scroll moves or jumps. The popover puts one
+/// in its form's environment (`CollectionSettingsFocusFollow`). Nothing else that shows the collection's settings does,
+/// so there their controls' stops (`collectionSettingsStop(_:)`) change nothing.
+///
+/// **Why.** With Keyboard navigation on, the popover's `Form` leaves the control Tab moves to out of sight. Walked in a
+/// check copy of `v2` at `19b1a665`, an AX reader logging each stop: Tab left *Wording*'s row below the popover's edge,
+/// then *Page numbers in Word*; with *Wording* open, *Persons Index*, *Documents Cited, Not Included* and *Archival
+/// Files Cited* too, 5 of 24 stops. The sitting saw *Research Note* and *Link to Saved Search…* out of sight as well.
+/// The Form scrolls to a text field a stop late, and to a button or a switch not at all. L87, which made *Wording*'s
+/// fields rows of the Form, measured Tab between text fields in a scratch app with Keyboard navigation off.
+///
+/// **Only a key moves the popover.** It follows focus that a key moved (Tab, Shift-Tab, Control-Tab), read from the
+/// event being handled. A click needs no scroll, since what it lands on is in view. And the popover opened by a click
+/// in the preview (L84) centres the part's field and focuses it itself, which a scroll to AppKit's first field, the
+/// name, would undo.
+struct CollectionSettingsFocusFollower {
+    /// The popover's scroll reader.
+    let proxy: ScrollViewProxy
+    /// Whether the scroll moves, which it does unless the reader reduces motion.
+    let animates: Bool
+
+    /// Scrolls the view whose `id` is `id` into view, the least distance it takes, when a key moved focus to it: a
+    /// turn of the main actor later, so that it is the last scroll the move makes, after the Form's own. The event
+    /// read is the key's going down or, where SwiftUI applies the move after the keys are released, the key's coming
+    /// up or Shift's (Shift-Tab). No click is any of the three.
+    @MainActor func bringIntoView(_ id: AnyHashable) {
+        #if os(macOS)
+        guard let event = NSApp.currentEvent?.type, [.keyDown, .keyUp, .flagsChanged].contains(event) else { return }
+        #endif
+        let proxy = proxy
+        let animates = animates
+        Task { @MainActor in
+            if animates {
+                withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(id) }
+            } else {
+                proxy.scrollTo(id)
+            }
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// The Mac's ⚙ popover's follower of keyboard focus (L92), or `nil` wherever else the collection's settings show.
+    @Entry var collectionSettingsFocusFollower: CollectionSettingsFocusFollower? = nil
+}
+
+/// Puts the ⚙ popover's follower of keyboard focus in its form's environment, over the popover's scroll reader (L92).
+struct CollectionSettingsFocusFollow: ViewModifier {
+    /// The popover's scroll reader.
+    let proxy: ScrollViewProxy
+
+    /// Whether the reader reduces motion, which makes the scroll a jump.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// `content`, whose controls' stops bring them into view as focus lands on them.
+    func body(content: Content) -> some View {
+        content.environment(\.collectionSettingsFocusFollower,
+                            CollectionSettingsFocusFollower(proxy: proxy, animates: !reduceMotion))
+    }
+}
+
+/// A control of the collection's settings that keyboard focus can land on, which the Mac's ⚙ popover scrolls into view
+/// when the keyboard moves focus to it (L92): the control's own focus, and its `id`, unique in the popover. A Mac `Form`
+/// draws the second of two rows with one `id` as the first (L73), so each stop names its control: by its accessibility
+/// identifier where it has one, and with the row's own id in a list. Where the settings show anywhere else, the iPhone's
+/// pushed screen and the iPad's sheet among them, there is no follower and the control is left as it was.
+struct CollectionSettingsStop: ViewModifier {
+    /// The control's `id`, unique in the popover.
+    let id: String
+
+    /// The popover's follower of keyboard focus, or `nil` outside the popover.
+    @Environment(\.collectionSettingsFocusFollower) private var follower
+    /// Whether the control has keyboard focus.
+    @FocusState private var focused: Bool
+
+    /// `content`, brought into view when the keyboard moves focus to it, in the popover.
+    func body(content: Content) -> some View {
+        if let follower {
+            content
+                .focused($focused)
+                .id(id)
+                .onChange(of: focused) { _, now in
+                    if now { follower.bringIntoView(id) }
+                }
+        } else {
+            content
+        }
+    }
+}
+
+/// A stop of the collection's settings whose control already binds a focus of its own (L92), which this follows: a
+/// second binding on one control is not one SwiftUI is asked to keep.
+struct CollectionSettingsFocusedStop: ViewModifier {
+    /// The control's `id`, unique in the popover.
+    let id: String
+    /// Whether the control has keyboard focus, as its own binding says.
+    let focused: Bool
+
+    /// The popover's follower of keyboard focus, or `nil` outside the popover.
+    @Environment(\.collectionSettingsFocusFollower) private var follower
+
+    /// `content`, brought into view when the keyboard moves focus to it, in the popover.
+    func body(content: Content) -> some View {
+        if let follower {
+            content
+                .id(id)
+                .onChange(of: focused) { _, now in
+                    if now { follower.bringIntoView(id) }
+                }
+        } else {
+            content
+        }
+    }
+}
+
+/// The Note's or the Introduction's editor in the Mac's ⚙ popover as a stop (L92): its text view is AppKit's, which
+/// SwiftUI's focus does not reach, so the editor says itself when focus lands in its text or on its formatting bar
+/// (`RichTextFocusLanding`), and the popover brings its part's field into view, which carries the part as its `id`
+/// (L84).
+struct CollectionSettingsEditorStop: ViewModifier {
+    /// The editor's part: the note or the introduction.
+    let part: CollectionFrontMatterPart
+
+    /// The popover's follower of keyboard focus, or `nil` outside the popover.
+    @Environment(\.collectionSettingsFocusFollower) private var follower
+
+    /// `content`, whose editor says where focus landed.
+    func body(content: Content) -> some View {
+        content.environment(\.richTextFocusLanding,
+                            follower.map { RichTextFocusLanding(follower: $0, id: AnyHashable(part)) })
+    }
+}
+
+extension View {
+    /// Marks this control as a stop the Mac's ⚙ popover brings into view when the keyboard moves focus to it (L92),
+    /// under `id`, unique in the popover.
+    func collectionSettingsStop(_ id: String) -> some View {
+        modifier(CollectionSettingsStop(id: id))
+    }
+
+    /// Marks this control, which binds a focus of its own, as a stop the Mac's ⚙ popover brings into view when the
+    /// keyboard moves focus to it (L92): `focused` is what its own binding says.
+    func collectionSettingsStop(_ id: String, focused: Bool) -> some View {
+        modifier(CollectionSettingsFocusedStop(id: id, focused: focused))
+    }
+}
+
 // MARK: - CollectionSettingsSteps
 
 /// The two step rows of the collection's settings (L44; the design's §5.2): *1 · Documents*, which says what is set
@@ -97,6 +253,7 @@ struct CollectionSettingsHost {
 ///
 /// Version history:
 ///   1.0 — L44: initial implementation
+///   1.1 — L92: the rows and the button are stops the Mac's ⚙ popover brings into view as the keyboard reaches them
 struct CollectionSettingsSteps: View {
     /// The collection whose settings these are.
     @Bindable var collection: Collection
@@ -147,6 +304,7 @@ struct CollectionSettingsSteps: View {
                                                          defaultValue: "Suggested for %@. Adds and removes nothing else."),
                                           offer.preset.displayName))
                 .accessibilityIdentifier("collection.settings.offer")
+                .collectionSettingsStop("collection.settings.offer")
             }
         } header: {
             Text(String(localized: "collection.settings.steps.header", defaultValue: "Template"))
@@ -219,6 +377,7 @@ struct CollectionSettingsSteps: View {
             .accessibilityValue(value)
             .accessibilityAddTraits(openStep == step ? [.isButton, .isSelected] : .isButton)
             .accessibilityIdentifier(identifier)
+            .collectionSettingsStop(identifier)
         }
     }
 
@@ -287,6 +446,7 @@ struct CollectionChangeLine: View {
             Button(String(localized: "collection.settings.undo", defaultValue: "Undo"), systemImage: "arrow.uturn.backward",
                    action: onUndo)
                 .accessibilityIdentifier("\(identifier).undo")
+                .collectionSettingsStop("\(identifier).undo")
         }
         .padding(.vertical, 2)
         .onAppear { AccessibilityNotification.Announcement(sentence).post() }
@@ -316,6 +476,7 @@ struct CollectionChangeLine: View {
 /// Version history:
 ///   1.0 — L44: initial implementation, from `CollectionCompositionRows`' preset grid and its first two sections
 ///   1.1 — L47: *Your Templates*
+///   1.2 — L92: each control is a stop the Mac's ⚙ popover brings into view as the keyboard reaches it
 struct CollectionDocumentsStep: View {
     /// The collection whose settings these are.
     @Bindable var collection: Collection
@@ -401,6 +562,7 @@ struct CollectionDocumentsStep: View {
                         CollectionTemplateCard(preset: preset, isInForce: state == .template(preset)) {
                             choose(preset)
                         }
+                        .collectionSettingsStop("collection.template.\(preset.rawValue)")
                     }
                     if row.count < columns {
                         Color.clear.frame(maxWidth: .infinity)
@@ -436,10 +598,12 @@ struct CollectionDocumentsStep: View {
                 }
             }
             .accessibilityIdentifier("composition.opening.picker")
+            .collectionSettingsStop("composition.opening.picker")
 
             Picker(CollectionSetting.bodyDepth.displayName, selection: bodyDepth) {
                 ForEach(bodyDepthOptions) { Text($0.displayName).tag($0) }
             }
+            .collectionSettingsStop("composition.bodyDepth.picker")
             ownCount(.bodyDepth)
 
             if bodyDepth.wrappedValue == .summaryOnly {
@@ -450,6 +614,7 @@ struct CollectionDocumentsStep: View {
                         .tag(UUID?.none)
                     ForEach(allPrompts) { Text($0.name).tag(UUID?.some($0.id)) }
                 }
+                .collectionSettingsStop("composition.summaryPrompt.picker")
                 Text(String(localized: "composition.summaryPrompt.hint",
                             defaultValue: "Summaries are generated on demand for documents that don’t already have one for this prompt. Requires Apple Intelligence."))
                     .font(.caption)
@@ -461,10 +626,12 @@ struct CollectionDocumentsStep: View {
             // note" is expressible.
             Toggle(CollectionSetting.footnotes.displayName, isOn: Binding(
                 get: { collection.effectiveIncludeFootnotes }, set: { collection.effectiveIncludeFootnotes = $0 }))
+                .collectionSettingsStop("composition.footnotes.toggle")
             ownCount(.footnotes)
 
             Toggle(CollectionSetting.sourceNote.displayName, isOn: Binding(
                 get: { collection.effectiveIncludeSourceNote }, set: { collection.effectiveIncludeSourceNote = $0 }))
+                .collectionSettingsStop("composition.sourceNote.toggle")
             ownCount(.sourceNote)
 
             // L43: See also for the collection (decision 164's sixth candidate), which no template sets.
@@ -478,6 +645,7 @@ struct CollectionDocumentsStep: View {
                 }
             }
             .accessibilityIdentifier("composition.seeAlso.toggle")
+            .collectionSettingsStop("composition.seeAlso.toggle")
             ownCount(.seeAlso)
         } header: {
             Text(String(localized: "composition.group.documentContent", defaultValue: "Document content"))
@@ -485,15 +653,18 @@ struct CollectionDocumentsStep: View {
 
         Section {
             Toggle(CollectionSetting.notes.displayName, isOn: $collection.includeNotes)
+                .collectionSettingsStop("composition.notes.toggle")
             ownCount(.notes)
 
             // At the selected passages depth it says whether the passages print in their colours (L46; the owner's answer 6).
             Toggle(CollectionSetting.highlights.displayName, isOn: $collection.applyHighlights)
                 .disabled(!bodyDepth.wrappedValue.printsText)
+                .collectionSettingsStop("composition.highlights.toggle")
             ownCount(.highlights)
 
             // Documents at Follow inherit this; a document's headnote card sets its own.
             Toggle(CollectionSetting.headnotes.displayName, isOn: $collection.defaultIncludeHeadnote)
+                .collectionSettingsStop("composition.headnotes.toggle")
             ownCount(.headnotes)
         } header: {
             Text(String(localized: "composition.group.annotations", defaultValue: "Your annotations"))
@@ -515,6 +686,7 @@ struct CollectionDocumentsStep: View {
                     onNext?()
                 }
                 .accessibilityIdentifier("collection.documents.next")
+                .collectionSettingsStop("collection.documents.next")
             }
         }
     }
@@ -593,6 +765,7 @@ struct CollectionDocumentsStep: View {
                                                identifier: "collection.savedTemplate.card") {
                             choose(template)
                         }
+                        .collectionSettingsStop("collection.savedTemplate.card.\(template.id.uuidString)")
                         .contextMenu { savedTemplateMenu(template) }
                         .accessibilityAction(named: Text(Self.renameTitle)) { beginRename(template) }
                         .accessibilityAction(named: Text(Self.deleteTitle)) { delete(template) }
@@ -640,6 +813,7 @@ struct CollectionDocumentsStep: View {
         .accessibilityHint(refusal ?? String(localized: "collection.savedTemplate.saveAction.hint",
                                              defaultValue: "Keeps the seven settings below under a name you type."))
         .accessibilityIdentifier("collection.savedTemplate.save")
+        .collectionSettingsStop("collection.savedTemplate.save")
         if let refusal {
             Text(refusal)
                 .font(.callout)
@@ -679,16 +853,19 @@ struct CollectionDocumentsStep: View {
             // iOS 27 gives a form's text field no label of its own (L43's finding): VoiceOver reads this one.
             .accessibilityLabel(label)
             .accessibilityIdentifier("collection.savedTemplate.name.field")
+            .collectionSettingsStop("collection.savedTemplate.name.field", focused: nameFieldFocused)
             HStack {
                 Button(String(localized: "common.cancel", defaultValue: "Cancel")) {
                     nameEditor = nil
                     draftName = ""
                 }
                 .accessibilityIdentifier("collection.savedTemplate.name.cancel")
+                .collectionSettingsStop("collection.savedTemplate.name.cancel")
                 Spacer()
                 Button(commit) { commitName(editor) }
                     .disabled(CollectionSavedTemplates.validName(draftName) == nil)
                     .accessibilityIdentifier("collection.savedTemplate.name.commit")
+                    .collectionSettingsStop("collection.savedTemplate.name.commit")
             }
             .buttonStyle(.borderless)
         }
@@ -822,6 +999,7 @@ struct CollectionDocumentsStep: View {
                 }
                 .font(.callout)
                 .accessibilityIdentifier("collection.setting.\(setting.rawValue).own")
+                .collectionSettingsStop("collection.setting.\(setting.rawValue).own")
                 if openOwnList == setting {
                     CollectionOwnSettingsList(collection: collection, setting: setting, host: host)
                 }
@@ -946,6 +1124,7 @@ struct CollectionOwnSettingsList: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(chosen.contains(entry.id) ? [.isButton, .isSelected] : .isButton)
             .accessibilityIdentifier("collection.setting.own.row")
+            .collectionSettingsStop("collection.setting.own.\(setting.rawValue).\(entry.id.uuidString)")
         }
         HStack {
             Button(chosen.count == rows.count && !rows.isEmpty
@@ -953,6 +1132,7 @@ struct CollectionOwnSettingsList: View {
                    : String(localized: "collection.setting.own.chooseAll", defaultValue: "Choose All")) {
                 chosen = chosen.count == rows.count ? [] : Set(rows.map(\.id))
             }
+            .collectionSettingsStop("collection.setting.own.\(setting.rawValue).chooseAll")
             Spacer()
             Button(String(localized: "collection.setting.own.clear", defaultValue: "Clear")) {
                 CollectionOwnSettings.clear(setting, of: rows.filter { chosen.contains($0.id) })
@@ -963,6 +1143,7 @@ struct CollectionOwnSettingsList: View {
             .accessibilityHint(String(localized: "collection.setting.own.clear.hint",
                                       defaultValue: "The chosen sections and documents follow the collection again."))
             .accessibilityIdentifier("collection.setting.own.clear")
+            .collectionSettingsStop("collection.setting.own.\(setting.rawValue).clear")
         }
         .buttonStyle(.borderless)
     }
@@ -986,6 +1167,7 @@ struct CollectionOwnSettingsList: View {
 ///          which says under the Note's tick what the Note would say
 ///   1.1 — L50: the line of coverage under the Persons Index's and Sources & Archives' ticks
 ///          (`CollectionApparatusRows.coverageLine(for:in:index:)`)
+///   1.2 — L92: each control is a stop the Mac's ⚙ popover brings into view as the keyboard reaches it
 struct CollectionApparatusStep: View {
     /// The collection whose settings these are.
     @Bindable var collection: Collection
@@ -1013,10 +1195,13 @@ struct CollectionApparatusStep: View {
                 Text(String(localized: "collection.apparatus.shortcut.suggestedMenu", defaultValue: "Suggested for…"))
             }
             .accessibilityIdentifier("collection.apparatus.suggested")
+            .collectionSettingsStop("collection.apparatus.suggested")
             Button(CollectionApparatusShortcut.all.title) { apply(.all, to: current) }
                 .accessibilityIdentifier("collection.apparatus.all")
+                .collectionSettingsStop("collection.apparatus.all")
             Button(CollectionApparatusShortcut.none.title) { apply(.none, to: current) }
                 .accessibilityIdentifier("collection.apparatus.none")
+                .collectionSettingsStop("collection.apparatus.none")
             if let lastChange {
                 CollectionChangeLine(sentence: lastChange.change.sentence, identifier: Self.changeLineID) {
                     host.undoApparatus(lastChange)
@@ -1037,8 +1222,10 @@ struct CollectionApparatusStep: View {
                                       set: { collection.tocStyle = $0.rawValue })) {
                 ForEach(CollectionToCStyle.allCases) { Text($0.displayName).tag($0) }
             }
+            .collectionSettingsStop("composition.tocStyle.picker")
             Toggle(String(localized: "composition.includeWordCloud", defaultValue: "Word-cloud overview"),
                    isOn: $collection.includeWordCloud)
+                .collectionSettingsStop("composition.includeWordCloud.toggle")
         } header: {
             Text(String(localized: "collection.apparatus.contents.header", defaultValue: "Contents and overview"))
         }
@@ -1075,6 +1262,7 @@ struct CollectionApparatusStep: View {
                     }
                 }
                 .accessibilityIdentifier("collection.apparatus.block.\(type.rawValue)")
+                .collectionSettingsStop("collection.apparatus.block.\(type.rawValue)")
             }
         } header: {
             Text(String(localized: "collection.apparatus.blocks.header", defaultValue: "Blocks"))
@@ -1087,10 +1275,12 @@ struct CollectionApparatusStep: View {
             Toggle(String(localized: "collection.frontmatter.colophon.toggle", defaultValue: "Include colophon"),
                    isOn: host.colophon)
                 .accessibilityIdentifier("collection.editor.colophon.toggle")
+                .collectionSettingsStop("collection.editor.colophon.toggle")
             Toggle(String(localized: "collection.frontmatter.projectProvenance.toggle",
                           defaultValue: "Stamp active project on export"),
                    isOn: host.projectStamp)
                 .accessibilityIdentifier("collection.editor.projectProvenance.toggle")
+                .collectionSettingsStop("collection.editor.projectProvenance.toggle")
             // M-2. The subtitle is not decoration: this is the one export toggle that puts the text of the researcher's
             // searches into a document they may be about to publish, and that has to be legible at the moment of the tap.
             Toggle(isOn: host.queryLog) {
@@ -1104,6 +1294,7 @@ struct CollectionApparatusStep: View {
                 }
             }
             .accessibilityIdentifier("collection.editor.methodAppendix.toggle")
+            .collectionSettingsStop("collection.editor.methodAppendix.toggle")
         } header: {
             Text(String(localized: "collection.apparatus.export.header", defaultValue: "On export"))
         }
@@ -1179,6 +1370,7 @@ struct CollectionCitationsRows: View {
                 ForEach(CitationStyle.allCases) { Text($0.displayName).tag($0) }
             }
             .accessibilityIdentifier("composition.citationStyle.picker")
+            .collectionSettingsStop("composition.citationStyle.picker")
 
             switch presentation {
             case .pushed:
@@ -1213,6 +1405,7 @@ struct CollectionCitationsRows: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(wordingOpen ? [.isButton, .isSelected] : .isButton)
                 .accessibilityIdentifier("composition.wording.group")
+                .collectionSettingsStop("composition.wording.group")
                 if wordingOpen {
                     CollectionWordingFields(collection: collection)
                 }
@@ -1261,6 +1454,7 @@ struct CollectionCitationsRows: View {
 ///
 /// Version history:
 ///   1.0 — L48: initial implementation
+///   1.1 — L92: both are stops the Mac's ⚙ popover brings into view as the keyboard reaches them
 struct CollectionPageRows: View {
     /// The collection whose page these are.
     @Bindable var collection: Collection
@@ -1289,6 +1483,7 @@ struct CollectionPageRows: View {
             }
             .pickerStyle(.menu)
             .accessibilityIdentifier("composition.page.documentBreak")
+            .collectionSettingsStop("composition.page.documentBreak")
 
             Toggle(isOn: $collection.pageNumbersInWord) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -1301,6 +1496,7 @@ struct CollectionPageRows: View {
                 }
             }
             .accessibilityIdentifier("composition.page.numbersInWord.toggle")
+            .collectionSettingsStop("composition.page.numbersInWord.toggle")
         } header: {
             Text(String(localized: "composition.group.page", defaultValue: "Page"))
         } footer: {
@@ -1314,6 +1510,16 @@ struct CollectionPageRows: View {
 
 /// The thirteen labels' fields of a collection's *Wording* (L43): the app's word, and a field for the collection's own,
 /// which shows the app's word until one is typed. VoiceOver reads the label's name and the word the export prints.
+///
+/// **The field draws no label of its own** (L92; the Mac sitting of 2026-12-03, C2). Since L87 the fields are rows of
+/// the Mac popover's `Form`, which draws a text field's label beside it, so each row read its word three times,
+/// *Contents  Contents … Contents*: the app's word, the field's label and its prompt. Inside the disclosure group the
+/// Form had drawn no label. The word on the left says what the field is, and VoiceOver reads the field's own name.
+///
+/// Version history:
+///   1.0 — L43: initial implementation
+///   1.1 — L92: the field's label hidden; each field a stop the Mac's ⚙ popover brings into view as the keyboard
+///          reaches it
 struct CollectionWordingFields: View {
     /// The collection whose words these are.
     @Bindable var collection: Collection
@@ -1327,11 +1533,13 @@ struct CollectionWordingFields: View {
                 TextField(text: wording(label), prompt: Text(label.appWord)) {
                     Text(label.appWord)
                 }
+                .labelsHidden()
                 .multilineTextAlignment(.trailing)
                 .accessibilityLabel(String(format: String(localized: "composition.wording.field.accessibility %@",
                                                           defaultValue: "%@, printed as"), label.appWord))
                 .accessibilityValue(CollectionWording(json: collection.labelsJSON).text(for: label))
                 .accessibilityIdentifier("composition.wording.field.\(label.rawValue)")
+                .collectionSettingsStop("composition.wording.field.\(label.rawValue)")
             }
         }
     }
