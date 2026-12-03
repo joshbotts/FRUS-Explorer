@@ -1233,3 +1233,37 @@ struct ChronologyAggregateLineTests {
                 == "2 volumes · 1 subseries")
     }
 }
+
+// MARK: - CrossReferenceUndownloadedBannerTests
+
+/// The per-document Cross-Reference Graph's banner over the documents that cite one from volumes not on this device
+/// (#788), said by its counts (L94; A5 of the owner's Mac sitting of 2026-12-03). Its one form read "1 documents in 1
+/// volumes you have not downloaded also cite this one.", and the app ships no localization to choose another, so the
+/// sentence is built by count.
+///
+/// Version history:
+///   1.0 — L94: initial implementation
+@Suite("The graph's not-downloaded banner says its counts in the singular and the plural (L94, A5)")
+struct CrossReferenceUndownloadedBannerTests {
+
+    private let locale = Locale(identifier: "en_US")
+
+    @Test("One document in one volume, several in one, and several in several")
+    func eachForm() {
+        #expect(CrossReferenceGraphView.undownloadedCitingSentence(documentCount: 1, volumeCount: 1, locale: locale)
+                == "1 document in a volume you have not downloaded also cites this one. It is shown without its title until you download the volume.")
+        #expect(CrossReferenceGraphView.undownloadedCitingSentence(documentCount: 3, volumeCount: 1, locale: locale)
+                == "3 documents in a volume you have not downloaded also cite this one. They are shown without titles until you download the volume.")
+        #expect(CrossReferenceGraphView.undownloadedCitingSentence(documentCount: 1_204, volumeCount: 12, locale: locale)
+                == "1,204 documents in 12 volumes you have not downloaded also cite this one. They are shown without titles until you download them.")
+    }
+
+    @Test("No form says one document or volume in the plural")
+    func noPluralOne() {
+        for (documents, volumes) in [(1, 1), (2, 1), (2, 2), (40, 3)] {
+            let sentence = CrossReferenceGraphView.undownloadedCitingSentence(documentCount: documents,
+                                                                              volumeCount: volumes, locale: locale)
+            #expect(!sentence.contains("1 documents") && !sentence.contains("1 volumes"), "\(sentence)")
+        }
+    }
+}

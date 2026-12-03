@@ -1098,8 +1098,13 @@ struct DocxTableGridTests {
 /// Read over a collection whose word cloud lists 60 terms and 60 distinctive terms, and whose document prints a table
 /// of 60 rows under its caption.
 ///
+/// The fix: a table that may run past a page has its heading as its first row, a header row kept with the row after it,
+/// which Pages 16 kept with the first rows and repeated on each page in L94's probes, and which Word keeps with the
+/// next row; a short table keeps its heading paragraph, kept with it, as before.
+///
 /// Version history:
 ///   1.0 — L94: initial implementation, shown first (decision 183)
+///   1.1 — L94: the fix's shape, the long table's rule and the short table's control
 @Suite("L94: a heading before a long table in the Word package is not kept with the whole table")
 struct DocxLongTableHeadingTests {
 
@@ -1199,16 +1204,87 @@ struct DocxLongTableHeadingTests {
         return found
     }
 
+    /// The three tables' headings: the paragraph before each on the code before L94, its first row since.
+    static let headings = ["Distinctive terms", "Ships sighted on October 22", "Terms in the word cloud"]
+
+    /// The text of a row's cells, joined.
+    static func text(of row: String) -> String {
+        row.matches(of: /<w:t(?: [^>]*)?>([^<]*)<\/w:t>/).map { String($0.1) }.joined()
+    }
+
     @Test("No heading before a table of 60 rows is kept with the next block, which Pages reads as the whole table")
     func noKeepNextBeforeALongTable() async throws {
         let tables = Self.tables(in: try await Self.package())
-        #expect(tables.map(\.headingText).sorted() == ["Distinctive terms", "Ships sighted on October 22",
-                                                       "Terms in the word cloud"],
-                "the package's tables are not the volume's own and the cloud's two, each under its heading")
+        #expect(tables.count == 3, "the package's tables are not the volume's own and the cloud's two")
         for table in tables {
-            #expect(table.rows.count > Self.rowCount, "“\(table.headingText)” holds \(table.rows.count) rows")
+            #expect(table.rows.count > Self.rowCount, "a table holds \(table.rows.count) rows")
             #expect(!table.headingProperties.contains("<w:keepNext/>"),
                     "“\(table.headingText)” is kept with the whole table: \(table.headingProperties)")
         }
+    }
+
+    @Test("Each long table's heading is its first row, a header row kept with the rows after it, across every column")
+    func theHeadingIsTheFirstRow() async throws {
+        let tables = Self.tables(in: try await Self.package())
+        #expect(tables.compactMap { $0.rows.first.map(Self.text(of:)) }.sorted() == Self.headings,
+                "each long table's first row is not its heading")
+        for table in tables {
+            let heading = try #require(table.rows.first)
+            let name = Self.text(of: heading)
+            #expect(!Self.headings.contains(table.headingText), "“\(name)” is printed before its table as well")
+            #expect(heading.hasPrefix("<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr><w:tc><w:tcPr>"),
+                    "“\(name)” is not a header row that keeps together: \(heading.prefix(120))")
+            #expect(heading.contains("<w:tcBorders><w:top w:val=\"nil\"/><w:left w:val=\"nil\"/><w:right w:val=\"nil\"/></w:tcBorders>"),
+                    "“\(name)” is ruled as a cell, not drawn as a heading over the table")
+            #expect(heading.contains("<w:keepNext/>") && heading.contains("<w:i/>"),
+                    "“\(name)” is not kept with the next row, in italics")
+            let columns = table.table.firstMatch(of: /<w:tblGrid>(.*?)<\/w:tblGrid>/)
+                .map { $0.1.components(separatedBy: "<w:gridCol ").count - 1 } ?? 0
+            #expect(heading.contains("<w:gridSpan w:val=\"\(columns)\"/>"), "“\(name)” does not span its \(columns) columns")
+            #expect(heading.components(separatedBy: "<w:tc>").count - 1 == 1, "“\(name)” is more than one cell")
+        }
+        // The cloud's column headers repeat under the heading, kept with the first term; the volume's table has none.
+        for table in tables where table.table.contains("<w:tblCaption ") {
+            let header = try #require(table.rows.dropFirst().first)
+            #expect(header.hasPrefix("<w:tr><w:trPr><w:tblHeader/></w:trPr>"), "the column headers do not repeat")
+            #expect(header.components(separatedBy: "<w:keepNext/>").count - 1 == header.components(separatedBy: "<w:tc>").count - 1,
+                    "the column headers are not kept with the first row under them")
+        }
+    }
+
+    @Test("A table is long where its rows' lines, at its columns' widths in the grid, pass a page's worth")
+    func whatIsLong() {
+        typealias D = DocxCollectionExporter
+        #expect(D.longTableLines == 20)
+        // A row is as many lines as its fullest cell needs at its column's width: 1,416 twips hold 10 characters.
+        #expect(D.estimatedLines(ofRows: [[(length: 10, span: 1), (length: 3, span: 1)]], gridWidths: [1_416, 696]) == 1)
+        #expect(D.estimatedLines(ofRows: [[(length: 25, span: 1), (length: 3, span: 1)]], gridWidths: [1_416, 696]) == 3)
+        // A cell across two columns has both widths, and an empty cell still takes its row's one line.
+        #expect(D.estimatedLines(ofRows: [[(length: 15, span: 2)], [(length: 0, span: 1)]], gridWidths: [1_416, 696]) == 2)
+        // Twenty one-line rows are kept whole with their heading; twenty-one are not.
+        let row = [(length: 6, span: 1)]
+        #expect(D.estimatedLines(ofRows: Array(repeating: row, count: 20), gridWidths: [1_416]) == 20)
+        #expect(D.estimatedLines(ofRows: Array(repeating: row, count: 21), gridWidths: [1_416]) > D.longTableLines)
+    }
+
+    @Test("A short table keeps its heading as the paragraph before it, kept with it, as before L94")
+    func aShortTableKeepsItsHeadingParagraph() async throws {
+        let model = try await ListShapeFixtures.renderModel("""
+            <div type="document" subtype="historical-document" n="7" xml:id="d7">
+              <head>7. Telegram</head>
+              <table cols="2"><head>Ships sighted</head><row><cell>Ship</cell><cell>Position</cell></row>
+                <row><cell>Alpha</cell><cell>North of the line</cell></row></table>
+            </div>
+            """)
+        let metadata = CollectionExportMetadata(name: "Short table", note: nil, exportDate: F.exportDate)
+        let items: [CollectionExportItem] = [.document(CollectionExportDocument(
+            documentId: "d7", volumeId: "frus1961-63v11", sortOrder: 0, title: "Telegram",
+            bodyText: buildFlatText(from: model), renderModel: model))]
+        let package = String(decoding: DocxCollectionExporter().documentData(metadata: metadata, items: items,
+                                                                              options: CollectionExportOptions()),
+                             as: UTF8.self)
+        let table = try #require(Self.tables(in: package).first)
+        #expect(table.headingText == "Ships sighted" && table.headingProperties.contains("<w:keepNext/>"))
+        #expect(!table.table.contains("<w:tblHeader/>") && table.rows.count == 2)
     }
 }

@@ -57,6 +57,8 @@ import SwiftData
 ///          `truncationAtCapture` reads the two fields by are FRUSCoreKit's (`CorpusCaptureTruncation`),
 ///          as is the resolver, which `WorkingCorpusResolver.resolve(_:)` reaches with the corpus's keys.
 ///          No stored property changed
+///   1.2 — 2026-12-03 (L94): `isDerived`, read from the description as `isMeaningCapture` is. No stored property
+///          changed
 @Model final class WorkingCorpus {
 
     // MARK: - Identity
@@ -217,6 +219,13 @@ extension WorkingCorpus {
     /// search" of such a corpus (`CorporaAxis.truncationLine`), where a keyword capture cut short is said to have
     /// stopped short of every match: a ranking has no "every match" to stop short of.
     var isMeaningCapture: Bool { ResultSetScope.isMeaningCaptureProvenance(sourceDescription) }
+
+    /// Whether the set was made from other corpora (L94; D7 of the owner's Mac sitting of 2026-12-03): combined, the
+    /// documents in common, one subtracted from another, or a part chosen by hand, as its description says
+    /// (`WorkingCorpusDerivation.isDerivation(_:)`). Such a corpus has no capture of its own, so its lists say it was
+    /// made from a capture that stopped short, where they said its capture stopped short
+    /// (`CorporaAxis.truncationLine(_:documentCount:isMeaningCapture:isDerived:)`).
+    var isDerived: Bool { WorkingCorpusDerivation.isDerivation(sourceDescription) }
 }
 
 // MARK: - WorkingCorpusResolver + WorkingCorpus

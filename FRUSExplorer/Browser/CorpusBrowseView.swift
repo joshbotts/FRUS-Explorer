@@ -37,6 +37,8 @@ import SwiftData
 ///   1.3 — L14 (plan of record decision 124): a document row's Index starts its pass through
 ///          `AppState.indexWorkInFlight`, so a run of the iOS background task waits for it
 ///   1.4 — 2026-11-29: L66 — the stance reads "captured, or made from corpora" (decision 265)
+///   1.5 — 2026-12-03: L94 — a corpus made from others says it was made from a capture cut short
+///          (`truncationLine(_:documentCount:isMeaningCapture:isDerived:)`, D7)
 enum CorporaAxis {
 
     /// One member document, split from its `"volumeId/documentId"` key.
@@ -105,16 +107,21 @@ enum CorporaAxis {
     /// match", the words written for a keyword fetch. A ranking has no "every match": the line names what the set
     /// is instead, with the corpus's own count, and is drawn quiet (``drawsTruncationLineInAmber(_:isMeaningCapture:)``).
     ///
+    /// A corpus made from others says it was made from a capture cut short, or not recorded, rather than that its own
+    /// capture was (L94; D7 of the owner's Mac sitting of 2026-12-03).
+    ///
     /// - Parameters:
     ///   - truncation: The corpus's `truncationAtCapture`.
     ///   - documentCount: The corpus's `documentCount`.
     ///   - isMeaningCapture: The corpus's `isMeaningCapture`.
+    ///   - isDerived: The corpus's `isDerived`.
     /// - Returns: The amber line for a truncated capture, the quiet line for an
     ///   unrecorded one or a Meaning search's, `nil` for a complete one.
     static func truncationLine(_ truncation: WorkingCorpus.CaptureTruncation,
                                documentCount: Int,
-                               isMeaningCapture: Bool = false) -> String? {
-        truncation.line(documentCount: documentCount, isMeaningCapture: isMeaningCapture)
+                               isMeaningCapture: Bool = false,
+                               isDerived: Bool = false) -> String? {
+        truncation.line(documentCount: documentCount, isMeaningCapture: isMeaningCapture, isDerived: isDerived)
     }
 
     /// Whether ``truncationLine(_:documentCount:isMeaningCapture:)`` is drawn in amber: for a capture that stopped
@@ -203,12 +210,14 @@ enum CorporaAxis {
 ///
 /// Shared across both platforms behind one `onOpen` closure. Choosing is a mode on the Mac
 /// too, where the rows are buttons that push the corpus's screen as every list of the
-/// corpus browser's does; in it the List's own selection takes a click, and ⌘- and ⇧-clicks.
+/// corpus browser's does; in it a click toggles a row (`WorkingCorpusChoiceRow`, L94), where the
+/// List's own selection took a plain click as a new choice of one and only a ⌘-click added one.
 ///
 /// Version history:
 ///   1.0 — #1051 B-4: initial implementation
 ///   1.1 — 2026-11-29: L65 — a row's menu has *Word Cloud* (`WorkingCorpusWordCloudButton`)
 ///   1.2 — 2026-11-29: L66 — *Select* and its bar, and *Rename* and *Delete* on a row's menu
+///   1.3 — 2026-12-03: L94 (D8) — on the Mac a click toggles a row while corpora are chosen (`WorkingCorpusChoiceRow`)
 struct CorporaIndexView: View {
 
     /// Opens a corpus's document drill.
@@ -237,8 +246,19 @@ struct CorporaIndexView: View {
         selection = []
     }
 
+    /// The List's own selection while corpora are chosen, which a tap toggles under Edit mode on iPhone and iPad; none
+    /// on the Mac, whose rows toggle themselves (`WorkingCorpusChoiceRow`, L94), since the List took a click there as a
+    /// new choice of one row.
+    private var listSelection: Binding<Set<UUID>>? {
+        #if os(macOS)
+        return nil
+        #else
+        return isSelecting ? $selection : nil
+        #endif
+    }
+
     var body: some View {
-        List(selection: isSelecting ? $selection : nil) {
+        List(selection: listSelection) {
             if corpora.isEmpty {
                 Section {
                     ContentUnavailableView(
@@ -293,10 +313,19 @@ struct CorporaIndexView: View {
     @ViewBuilder
     private func row(_ corpus: WorkingCorpus) -> some View {
         if isSelecting {
+            #if os(macOS)
+            // L94 (D8): on the Mac a click toggles the row, which the List's own selection did not.
+            WorkingCorpusChoiceRow(isChosen: selection.contains(corpus.id)) {
+                if selection.contains(corpus.id) { selection.remove(corpus.id) } else { selection.insert(corpus.id) }
+            } content: {
+                rowLabel(corpus)
+            }
+            #else
             // While choosing, the List's own selection takes the row, so it is no button. Its texts stay as they are, as a
             // row of Settings' list has them, and the List's cell carries the selection.
             rowLabel(corpus)
                 .tag(corpus.id)
+            #endif
         } else {
             openButton(corpus)
         }
@@ -353,7 +382,8 @@ struct CorporaIndexView: View {
                 .foregroundStyle(.secondary)
             if let line = CorporaAxis.truncationLine(corpus.truncationAtCapture,
                                                     documentCount: corpus.documentCount,
-                                                    isMeaningCapture: corpus.isMeaningCapture) {
+                                                    isMeaningCapture: corpus.isMeaningCapture,
+                                                    isDerived: corpus.isDerived) {
                 Text(line)
                     .font(.caption2)
                     .foregroundStyle(CorporaAxis.drawsTruncationLineInAmber(
@@ -436,8 +466,8 @@ struct WorkingCorpusWordCloudButton: View {
 /// so openability follows VOLUME membership (`WorkingCorpusResolver`'s rule).
 ///
 /// **A part of the corpus saved as a new one** (L66, decision 265): *Select* pins a bar over the
-/// list, the List's own selection takes the documents, a volume's header chooses its whole run at
-/// once, and the bar's Actions save the chosen documents, or the rest, as a new corpus that names
+/// list, the List's own selection takes the documents on iPhone and iPad and a click toggles one on
+/// the Mac (`WorkingCorpusChoiceRow`, L94), a volume's header chooses its whole run at once, and the bar's Actions save the chosen documents, or the rest, as a new corpus that names
 /// this one, through the question every save of a corpus made from others asks. The corpus itself
 /// stays as it was: nothing edits a corpus's members.
 ///
@@ -445,6 +475,8 @@ struct WorkingCorpusWordCloudButton: View {
 ///   1.0 — #1051 B-4: initial implementation
 ///   1.1 — 2026-11-29: L65 — *Word Cloud* in the toolbar (`WorkingCorpusWordCloudButton`)
 ///   1.2 — 2026-11-29: L66 — documents chosen, and the chosen or the rest saved as a new corpus
+///   1.3 — 2026-12-03: L94 (D8) — on the Mac a click toggles a document while documents are chosen
+///          (`WorkingCorpusChoiceRow`)
 struct CorpusDocumentsView: View {
 
     /// The corpus under browse, resolved live (a deletion elsewhere becomes the explicit
@@ -563,11 +595,21 @@ struct CorpusDocumentsView: View {
         chosen = []
     }
 
+    /// The List's own selection while documents are chosen, which a tap toggles under Edit mode on iPhone and iPad;
+    /// none on the Mac, whose rows toggle themselves (`WorkingCorpusChoiceRow`, L94).
+    private var listSelection: Binding<Set<String>>? {
+        #if os(macOS)
+        return nil
+        #else
+        return isSelecting ? $chosen : nil
+        #endif
+    }
+
     @ViewBuilder
     private func documentList(for corpus: WorkingCorpus) -> some View {
         let resolution = WorkingCorpusResolver(indexedVolumeIds: appState.indexedVolumeIds)
             .resolve(corpus)
-        List(selection: isSelecting ? $chosen : nil) {
+        List(selection: listSelection) {
             // Coverage ONCE at the top, in the resolver's own vocabulary — orange while
             // incomplete (the WorkingCorporaView precedent). The list below never blocks.
             Section {
@@ -621,8 +663,17 @@ struct CorpusDocumentsView: View {
             ForEach(CorporaAxis.ordered(section.documents, dates: dates,
                                         volumeEarliest: entry?.dateRange.earliest)) { ref in
                 if isSelecting {
+                    #if os(macOS)
+                    // L94 (D8): on the Mac a click toggles the row, which the List's own selection did not.
+                    WorkingCorpusChoiceRow(isChosen: chosen.contains(ref.key)) {
+                        if chosen.contains(ref.key) { chosen.remove(ref.key) } else { chosen.insert(ref.key) }
+                    } content: {
+                        chosenRow(ref)
+                    }
+                    #else
                     // While choosing, the List's own selection takes the row, so it opens nothing.
                     chosenRow(ref).tag(ref.key)
+                    #endif
                 } else {
                     documentRow(ref, state: state, entry: entry, isDownloading: isDownloading,
                                 engagement: coverage?.state(for: ref.key) ?? .untouched)

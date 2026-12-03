@@ -160,6 +160,9 @@ private enum CompactGraphContent {
 ///          what the save holds (`workingCorpusSave(_:outcome:)`), or adds them to an Archives Visit
 ///          through the picker every add flow presents, both halves on, with a line that says what a visit
 ///          of them lists; each says what it did in the graph's toast
+///   2.15 — 2026-12-03 (L94, A5 of the owner's Mac sitting): the banner over documents that cite this one from volumes
+///          not on this device is said by its counts (`undownloadedCitingSentence(documentCount:volumeCount:locale:)`),
+///          where its one form read "1 documents in 1 volumes"
 struct CrossReferenceGraphView: View {
 
     @Environment(AppState.self) private var appState
@@ -1748,13 +1751,12 @@ struct CrossReferenceGraphView: View {
             // #262: this used to hedge — "some volumes that MAY reference this document" — because
             // the app could not know. The bundled resolved-edge index makes the count exact, and
             // naming the volumes is what tells a reader which one to download.
+            // L94 (A5): the sentence by its counts, since the app ships no localization to choose a form.
             Text(vm.undownloadedCitingVolumeIds.isEmpty
                  ? String(localized: "graph.banner.undownloaded",
                           defaultValue: "Some volumes that may reference this document have not been downloaded.")
-                 : String(format: String(localized: "graph.banner.undownloaded.v2 %lld %lld",
-                                         defaultValue: "%1$lld documents in %2$lld volumes you have not downloaded also cite this one. They are shown without titles until you download them."),
-                          Int64(vm.undownloadedCitingCount),
-                          Int64(vm.undownloadedCitingVolumeIds.count)))
+                 : Self.undownloadedCitingSentence(documentCount: vm.undownloadedCitingCount,
+                                                   volumeCount: vm.undownloadedCitingVolumeIds.count))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1763,6 +1765,33 @@ struct CrossReferenceGraphView: View {
         .padding(.vertical, 6)
         .background(.orange.opacity(0.08))
         .accessibilityElement(children: .combine)
+    }
+
+    /// What the banner says of the documents that cite this one from volumes not on this device (#788), by their
+    /// counts (L94; A5 of the owner's Mac sitting of 2026-12-03): "1 document in 1 volume … also cites this one", where
+    /// one form read "1 documents in 1 volumes … also cite this one", since the app ships no localization to choose
+    /// a form by count. The counts are grouped, through `CountCopy`.
+    ///
+    /// - Parameters:
+    ///   - documentCount: How many documents cite this one from volumes not on this device.
+    ///   - volumeCount: How many volumes hold them.
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: The banner's two sentences.
+    static func undownloadedCitingSentence(documentCount: Int, volumeCount: Int,
+                                           locale: Locale = .autoupdatingCurrent) -> String {
+        guard volumeCount != 1 else {
+            return CountCopy.phrase(
+                documentCount,
+                one: String(localized: "graph.banner.undownloaded.oneVolume.one %@",
+                            defaultValue: "%@ document in a volume you have not downloaded also cites this one. It is shown without its title until you download the volume."),
+                many: String(localized: "graph.banner.undownloaded.oneVolume.many %@",
+                             defaultValue: "%@ documents in a volume you have not downloaded also cite this one. They are shown without titles until you download the volume."),
+                locale: locale)
+        }
+        // Two volumes or more hold two documents or more, so the sentence has one form here.
+        return String(format: String(localized: "graph.banner.undownloaded.volumes %@ %@",
+                                     defaultValue: "%1$@ documents in %2$@ volumes you have not downloaded also cite this one. They are shown without titles until you download them."),
+                      documentCount.formatted(.number.locale(locale)), volumeCount.formatted(.number.locale(locale)))
     }
 
     // MARK: - Gestures

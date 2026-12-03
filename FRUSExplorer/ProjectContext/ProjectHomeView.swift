@@ -58,6 +58,10 @@ struct ProjectCorpusCoverage: Identifiable, Equatable, Sendable {
     /// line names the set, in the quiet style, where a capture cut short is said to be one in amber (#1688).
     let isMeaningCapture: Bool
 
+    /// Whether the corpus was made from others (`WorkingCorpus.isDerived`), whose line says it was made from a capture
+    /// cut short, not that its own capture was (L94).
+    var isDerived = false
+
     /// `ForEach` identity.
     var id: UUID { corpusId }
 }
@@ -350,7 +354,8 @@ struct ProjectHomeView: View {
                                                               keys: keys,
                                                               isOpenedComplete: isOpenedComplete),
                 truncation: corpus.truncationAtCapture,
-                isMeaningCapture: corpus.isMeaningCapture)
+                isMeaningCapture: corpus.isMeaningCapture,
+                isDerived: corpus.isDerived)
         }
     }
 
@@ -701,7 +706,8 @@ struct ProjectHomeView: View {
                 .foregroundStyle(.tertiary)
             if let note = CorporaAxis.truncationLine(entry.truncation,
                                                      documentCount: entry.coverage.totalCount,
-                                                     isMeaningCapture: entry.isMeaningCapture) {
+                                                     isMeaningCapture: entry.isMeaningCapture,
+                                                     isDerived: entry.isDerived) {
                 Text(note)
                     .font(.caption2)
                     // A Meaning search's line is quiet (#1688), as the corpus lists draw it.

@@ -231,6 +231,12 @@ import Foundation
 ///          that fit comes to (`tableWidthAndGridXML(columnLengths:textWidth:)`), for a volume's own tables
 ///          (`tableToDocxXML`) and the word cloud's (`cloudTablesXML(_:)`). The layout stays autofit, and no cell names
 ///          a width
+///   1.34 — L94 (D6 of the owner's Mac sitting of 2026-12-03, answer 150): a table that may run past a page
+///          (`estimatedLines(ofRows:gridWidths:)` over `longTableLines`) has its heading as its first row, a header row
+///          kept with the row after it (`captionRowXML(runs:columns:paragraphProperties:style:)`), where the paragraph
+///          before it was kept with the next block, which Pages 16 reads as the whole table: the word cloud's
+///          *Distinctive terms* stood alone at the top of a page and its table began on the next. A volume's captioned
+///          tables and the cloud's two alike; a shorter table keeps its heading paragraph as before
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -550,7 +556,21 @@ public final class DocxCollectionExporter: CollectionExporter {
     /// - Returns: The `w:tblW` that opens the table's properties, and the `w:tblGrid` that follows them.
     static func tableWidthAndGridXML(columnLengths: [Int], textWidth: Int) -> (width: String, grid: String) {
         let width = "<w:tblW w:w=\"0\" w:type=\"auto\"/>"
-        guard !columnLengths.isEmpty else { return (width, "<w:tblGrid/>") }
+        let widths = gridColumnWidths(columnLengths: columnLengths, textWidth: textWidth)
+        guard !widths.isEmpty else { return (width, "<w:tblGrid/>") }
+        return (width, "<w:tblGrid>" + widths.map { "<w:gridCol w:w=\"\($0)\"/>" }.joined() + "</w:tblGrid>")
+    }
+
+    /// The widths of a table's grid columns, in twentieths of a point (L88): each column's longest text, counted from
+    /// `gridColumnFloor` to `gridColumnCeiling` characters at `gridTwipsPerCharacter`, with `gridCellMargins`, the
+    /// columns scaled together to `textWidth` where they would pass it, the last taking what the division leaves.
+    ///
+    /// - Parameters:
+    ///   - columnLengths: Each column's longest text, in characters.
+    ///   - textWidth: The text's width, in twentieths of a point.
+    /// - Returns: A width for each column; none for a table of no columns.
+    static func gridColumnWidths(columnLengths: [Int], textWidth: Int) -> [Int] {
+        guard !columnLengths.isEmpty else { return [] }
         var widths = columnLengths.map {
             min(max($0, gridColumnFloor), gridColumnCeiling) * gridTwipsPerCharacter + gridCellMargins
         }
@@ -559,7 +579,62 @@ public final class DocxCollectionExporter: CollectionExporter {
             widths = widths.map { $0 * textWidth / total }
             widths[widths.count - 1] += textWidth - widths.reduce(0, +)
         }
-        return (width, "<w:tblGrid>" + widths.map { "<w:gridCol w:w=\"\($0)\"/>" }.joined() + "</w:tblGrid>")
+        return widths
+    }
+
+    /// The most lines of text a table may take, by ``estimatedLines(ofRows:gridWidths:)``, and still be kept whole with
+    /// the heading above it (L94): a page holds about 43 lines of the body's text, and Pages 16 drew 27 rows of one line
+    /// on a Letter page, so a table of 20 lines fits on a page with its heading and room to spare.
+    static let longTableLines = 20
+
+    /// About how many lines a table's text takes (L94): each row as many as its fullest cell needs at the width its
+    /// columns have in the grid, at `gridTwipsPerCharacter` less `gridCellMargins`, and at least one. An estimate, which
+    /// only has to tell a table that fits on a page from one that may not (``longTableLines``).
+    ///
+    /// - Parameters:
+    ///   - rows: Each row's cells, as their text's length in characters and the grid columns each spans.
+    ///   - gridWidths: The grid's column widths (``gridColumnWidths(columnLengths:textWidth:)``).
+    /// - Returns: The lines.
+    static func estimatedLines(ofRows rows: [[(length: Int, span: Int)]], gridWidths: [Int]) -> Int {
+        rows.reduce(0) { total, row in
+            var column = 0
+            var lines = 1
+            for cell in row {
+                let span = max(cell.span, 1)
+                let width = gridWidths.dropFirst(column).prefix(span).reduce(0, +)
+                let characters = max(1, (width - gridCellMargins) / gridTwipsPerCharacter)
+                lines = max(lines, (cell.length + characters - 1) / characters)
+                column += span
+            }
+            return total + lines
+        }
+    }
+
+    /// A long table's heading as the table's first row (L94; D6 of the owner's Mac sitting of 2026-12-03, answer 150,
+    /// "Keep with first rows"): one cell across every column with no rule above it or beside it, so it reads as the
+    /// heading over the table, its paragraph kept with the row after it, and the row a header row, which neither Pages
+    /// nor Word leaves at a page's foot without the rows it heads, and which each repeats on every page the table runs
+    /// onto, before the column headers where the table has them.
+    ///
+    /// A heading paragraph kept with its next block, as a short table's is, Pages 16 keeps with the whole table: before a
+    /// table longer than a page it drew the heading alone at the top of a new page and the table from the page after
+    /// (the sitting's *Distinctive terms*). Without the keep, Pages left the heading alone at a page's foot wherever the
+    /// table's first row fell on the next page (L94's probes, the heading 38 to 41 lines down a page of 43). Kept with
+    /// the next row inside the table, it was never parted from the first rows.
+    ///
+    /// - Parameters:
+    ///   - runs: The heading's runs.
+    ///   - columns: How many grid columns the table has.
+    ///   - paragraphProperties: The heading paragraph's own properties after its style and its keep: its spacing.
+    ///   - style: The paragraph style it takes in its story.
+    /// - Returns: The row, `<w:tr>` to `</w:tr>`.
+    static func captionRowXML(runs: String, columns: Int, paragraphProperties: String = "", style: String) -> String {
+        let span = columns > 1 ? "<w:gridSpan w:val=\"\(columns)\"/>" : ""
+        return "      <w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>"
+            + "<w:tc><w:tcPr>\(span)<w:tcBorders><w:top w:val=\"nil\"/><w:left w:val=\"nil\"/>"
+            + "<w:right w:val=\"nil\"/></w:tcBorders></w:tcPr>"
+            + "<w:p><w:pPr><w:pStyle w:val=\"\(style)\"/><w:keepNext/>\(paragraphProperties)</w:pPr>\(runs)</w:p>"
+            + "</w:tc></w:tr>\n"
     }
 
     /// Each grid column's longest text in a volume's table (L88), in characters: a cell spanning one column counts for
@@ -1561,8 +1636,7 @@ public final class DocxCollectionExporter: CollectionExporter {
         case .titlePageBlock(let c):
             return children(c)
         case .tableBlock(let caption, let rows):
-            return tableCaptionDocxXML(caption, story: story, footnoteIDMap: footnoteIDMap)
-                + tableToDocxXML(rows, story: story, footnoteIDMap: footnoteIDMap, tracker: tracker)
+            return tableToDocxXML(rows, caption: caption, story: story, footnoteIDMap: footnoteIDMap, tracker: tracker)
         case .listBlock(let type, let heading, let items, let trailing):
             return listDocxXML(type: type, heading: heading, items: items, trailing: trailing,
                                indent: Self.listIndent, story: story, footnoteIDMap: footnoteIDMap, tracker: tracker)
@@ -2095,19 +2169,37 @@ public final class DocxCollectionExporter: CollectionExporter {
                                                       footnoteIDMap: footnoteIDMap))
     }
 
-    /// A table, as a `<w:tbl>` whose cells print their content through `paragraphsDocx` in `story`: in a footnote
-    /// (#1414) each cell paragraph is a `FootnoteText` paragraph.
-    private func tableToDocxXML(_ rows: [[TableCell]], story: DocxStory, footnoteIDMap: [String: Int],
-                                 tracker: HighlightPaintTracker? = nil) -> String {
+    /// A table under its printed caption, if it has one, as a `<w:tbl>` whose cells print their content through
+    /// `paragraphsDocx` in `story`: in a footnote (#1414) each cell paragraph is a `FootnoteText` paragraph.
+    ///
+    /// The caption is the paragraph before the table, kept with it (`tableCaptionDocxXML`), unless the table may run
+    /// past a page (``estimatedLines(ofRows:gridWidths:)`` over ``longTableLines``): then it is the table's first row
+    /// (``captionRowXML(runs:columns:paragraphProperties:style:)``, L94), kept with the rows after it and not with the
+    /// whole table, which Pages 16 read a kept caption as.
+    private func tableToDocxXML(_ rows: [[TableCell]], caption: [FRUSRenderNode]? = nil, story: DocxStory,
+                                 footnoteIDMap: [String: Int], tracker: HighlightPaintTracker? = nil) -> String {
         // L88: the table's width and grid (`tableWidthAndGridXML(columnLengths:textWidth:)`).
-        let frame = Self.tableWidthAndGridXML(columnLengths: Self.columnLengths(of: rows), textWidth: tableTextWidth)
-        var xml = "    <w:tbl>\n"
+        let lengths = Self.columnLengths(of: rows)
+        let frame = Self.tableWidthAndGridXML(columnLengths: lengths, textWidth: tableTextWidth)
+        let gridWidths = Self.gridColumnWidths(columnLengths: lengths, textWidth: tableTextWidth)
+        let isLong = Self.estimatedLines(
+            ofRows: rows.map { $0.map { (length: flatText(of: $0.children).count, span: $0.colSpan) } },
+            gridWidths: gridWidths) > Self.longTableLines
+        var xml = caption != nil && isLong && !gridWidths.isEmpty
+            ? "" : tableCaptionDocxXML(caption, story: story, footnoteIDMap: footnoteIDMap)
+        xml += "    <w:tbl>\n"
         xml += "      <w:tblPr>\(frame.width)<w:tblBorders>"
         for side in ["top", "left", "bottom", "right", "insideH", "insideV"] {
             xml += "<w:\(side) w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/>"
         }
         xml += "</w:tblBorders></w:tblPr>\n"
         xml += "      \(frame.grid)\n"
+        // L94: a long table's caption is its first row, italic as the paragraph prints it.
+        if let caption, isLong, !gridWidths.isEmpty {
+            xml += Self.captionRowXML(runs: inlineRunsXML(caption, props: RunProps(italic: true),
+                                                          footnoteIDMap: footnoteIDMap),
+                                      columns: gridWidths.count, style: story.style("Normal"))
+        }
         for row in rows {
             xml += "      <w:tr>"
             for cell in row {
@@ -2414,7 +2506,7 @@ public final class DocxCollectionExporter: CollectionExporter {
     }
 
     /// The word cloud's tables, under its drawing (L55; the Collections design's A12): each a caption in italics kept
-    /// with its table; a `<w:tbl>` ruled as a volume's tables are, titled for Word's accessibility (`w:tblCaption`),
+    /// with its table, or, where the table may run past a page, its first row (L94, `captionRowXML`); a `<w:tbl>` ruled as a volume's tables are, titled for Word's accessibility (`w:tblCaption`),
     /// whose first row is a header row Word repeats at the top of each page it runs onto (`w:tblHeader`), its cells in
     /// bold, and a number to the right; then the sentences that go with it, as notes. A table with no columns is its
     /// caption and its sentences alone. The rows and sentences are `CollectionWordCloud.tables(locale:)`'s, which the
@@ -2425,13 +2517,22 @@ public final class DocxCollectionExporter: CollectionExporter {
     private func cloudTablesXML(_ tables: [CollectionWordCloud.Table]) -> String {
         var xml = ""
         for table in tables {
-            xml += wParaXML(pPr: "<w:pPr><w:pStyle w:val=\"Normal\"/><w:keepNext/><w:spacing w:before=\"240\"/></w:pPr>",
-                            runs: "<w:r><w:rPr><w:i/></w:rPr><w:t xml:space=\"preserve\">\(escaped(table.caption))</w:t></w:r>")
+            let captionRuns = "<w:r><w:rPr><w:i/></w:rPr><w:t xml:space=\"preserve\">\(escaped(table.caption))</w:t></w:r>"
+            // L88: the table's width and grid, each column counted by its header and its cells.
+            let lengths = table.columns.indices.map { column in
+                ([table.columns] + table.rows).map { $0.indices.contains(column) ? $0[column].count : 0 }.max() ?? 0
+            }
+            let gridWidths = Self.gridColumnWidths(columnLengths: lengths, textWidth: tableTextWidth)
+            // L94: a table that may run past a page has its caption as its first row (`captionRowXML`), where the
+            // paragraph kept with it took the whole table in Pages; a table of no columns is its caption alone.
+            let isLong = !table.columns.isEmpty && Self.estimatedLines(
+                ofRows: ([table.columns] + table.rows).map { $0.map { (length: $0.count, span: 1) } },
+                gridWidths: gridWidths) > Self.longTableLines
+            if !isLong {
+                xml += wParaXML(pPr: "<w:pPr><w:pStyle w:val=\"Normal\"/><w:keepNext/><w:spacing w:before=\"240\"/></w:pPr>",
+                                runs: captionRuns)
+            }
             if !table.columns.isEmpty {
-                // L88: the table's width and grid, each column counted by its header and its cells.
-                let lengths = table.columns.indices.map { column in
-                    ([table.columns] + table.rows).map { $0.indices.contains(column) ? $0[column].count : 0 }.max() ?? 0
-                }
                 let frame = Self.tableWidthAndGridXML(columnLengths: lengths, textWidth: tableTextWidth)
                 xml += "    <w:tbl>\n"
                 xml += "      <w:tblPr>\(frame.width)<w:tblBorders>"
@@ -2440,9 +2541,14 @@ public final class DocxCollectionExporter: CollectionExporter {
                 }
                 xml += "</w:tblBorders><w:tblCaption w:val=\"\(escaped(table.caption))\"/></w:tblPr>\n"
                 xml += "      \(frame.grid)\n"
+                if isLong {
+                    xml += Self.captionRowXML(runs: captionRuns, columns: table.columns.count,
+                                              paragraphProperties: "<w:spacing w:before=\"240\"/>", style: "Normal")
+                }
                 xml += "      <w:tr><w:trPr><w:tblHeader/></w:trPr>"
                 for (index, column) in table.columns.enumerated() {
-                    xml += cloudCellXML(column, numeric: table.numericColumns.contains(index), header: true)
+                    xml += cloudCellXML(column, numeric: table.numericColumns.contains(index), header: true,
+                                        keepNext: isLong)
                 }
                 xml += "</w:tr>\n"
                 for row in table.rows {
@@ -2462,9 +2568,11 @@ public final class DocxCollectionExporter: CollectionExporter {
     }
 
     /// One cell of a word cloud's table: its text as one paragraph with no space after it, to the right in a column of
-    /// numbers, and bold in the header row.
-    private func cloudCellXML(_ text: String, numeric: Bool, header: Bool) -> String {
-        "<w:tc><w:p><w:pPr><w:spacing w:after=\"0\"/>\(numeric ? "<w:jc w:val=\"right\"/>" : "")</w:pPr>"
+    /// numbers, and bold in the header row; kept with the next row where `keepNext`, as a long table's header row is
+    /// (L94), so Word keeps the column headers with the first row under them.
+    private func cloudCellXML(_ text: String, numeric: Bool, header: Bool, keepNext: Bool = false) -> String {
+        "<w:tc><w:p><w:pPr>\(keepNext ? "<w:keepNext/>" : "")<w:spacing w:after=\"0\"/>"
+            + "\(numeric ? "<w:jc w:val=\"right\"/>" : "")</w:pPr>"
             + "<w:r>\(header ? "<w:rPr><w:b/></w:rPr>" : "")<w:t xml:space=\"preserve\">\(escaped(text))</w:t></w:r></w:p></w:tc>"
     }
 

@@ -21,7 +21,7 @@ import SwiftUI
 ///   (L78, #2121). The header is Browse's collapsible one (`ArchivesSectionHeader`), with how many
 ///   layers the volume carries.
 /// - **`.column`:** a block in the Mac's `CorpusVolumeDetailView`, below Top subjects. That column
-///   does not scroll, and within its 440 pt minimum window it already holds a title of up to 120 pt
+///   does not scroll, and within the window's least height, 440 pt, it holds a title of up to 120 pt
 ///   and Top subjects, so here the section is a disclosure, collapsed until the reader opens it.
 ///   Open, its rows share the room left below Top subjects with the volume's structure
 ///   (`BoundedVolumeAnnotationsBlock`).
@@ -367,7 +367,7 @@ struct VolumeAnnotationsRowView: View {
 /// chips do, but their cap is not fixed: they take at most half the room the column has below Top
 /// subjects, less the block's own title and padding, so the structure keeps the other half; never
 /// more than 200 pt, and never less than about two rows. The host measures that room and passes it
-/// in. A fixed cap of 200 left the structure no room in the 440 pt minimum window: measured in the
+/// in. A fixed cap of 200 left the structure no room at the window's least height, 440 pt: in the
 /// check copy on 2026-11-06, Front Matter and Contents fell below the window's edge. Nor could the
 /// column's `VStack` share the room by itself: given a flexible height, the rows still took their
 /// full 200 inside the Mac's `DisclosureGroup`, which lays its content out at its ideal size.

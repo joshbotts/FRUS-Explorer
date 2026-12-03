@@ -505,3 +505,98 @@ struct WorkingCorpusCaptureTruncationTests {
         #expect(over.truncationAtCapture == .truncated(total: 7_501))
     }
 }
+
+// MARK: - L94: what a corpus made from others says of itself
+
+/// The owner's Mac sitting of 2026-12-03 found a combined corpus captioned *The capture stopped short of every match*,
+/// though it held exactly its other source's documents (D7), and a part chosen by hand naming its volume by its id,
+/// "every one it holds in frus1961-63v06" (D9). A corpus made from others is told by its description, and its lists say
+/// it was made from a capture cut short rather than that its own capture was; a part names a volume as a reader cites
+/// it.
+///
+/// Version history:
+///   1.0 — 2026-12-03 (L94): initial implementation
+@Suite("L94 — a corpus made from others says what it was made from, and names its volumes as a reader cites them")
+struct WorkingCorpusDerivationL94Tests {
+
+    @Test("Every action's description reads as a corpus made from others, and no capture's does")
+    func isDerivation() throws {
+        let berlin = DerivationFixture.berlin, cuba = DerivationFixture.cuba
+        let made = [DerivationFixture.combine([berlin, cuba]), DerivationFixture.inCommon([berlin, cuba]),
+                    DerivationFixture.subtract(cuba, from: berlin),
+                    DerivationFixture.part(berlin, chosen: ["v1/d1"], kept: .chosen),
+                    DerivationFixture.part(berlin, chosen: ["v1/d1"], kept: .rest)]
+        for outcome in made {
+            let description = try #require(outcome.capture?.sourceDescription)
+            #expect(WorkingCorpusDerivation.isDerivation(description), "\(description)")
+        }
+        for capture in ["Search results", "Search results — the highest-scoring 2 of 40 matches",
+                        "Meaning search — the 46 closest matches",
+                        "Chronology, Oct 1 – 31, 1962: every document whose dates overlap the range",
+                        "Cross-reference graph of v1, Doc. 2, at 1 hop", ""] {
+            #expect(!WorkingCorpusDerivation.isDerivation(capture), "\(capture)")
+        }
+        #expect(!WorkingCorpusDerivation.isDerivation(nil))
+    }
+
+    @Test("A corpus made from a capture cut short says so of what it was made from, not of its own capture")
+    func derivedLines() {
+        let cut = CorpusCaptureTruncation.truncated(total: nil)
+        #expect(cut.line(documentCount: 12, isDerived: true) == "Made from a capture that stopped short of every match")
+        #expect(cut.line(documentCount: 12) == "The capture stopped short of every match",
+                "a capture's own line is as it was")
+        #expect(CorpusCaptureTruncation.unrecorded.line(documentCount: 12, isDerived: true)
+                == "Made from a capture whose completeness is not recorded")
+        #expect(CorpusCaptureTruncation.unrecorded.line(documentCount: 12) == "Capture completeness not recorded")
+        #expect(CorpusCaptureTruncation.complete.line(documentCount: 12, isDerived: true) == nil)
+        #expect(cut.line(documentCount: 46, isMeaningCapture: true, locale: DerivationFixture.locale)
+                == "The 46 closest matches of a Meaning search", "a Meaning list's own line is as it was")
+    }
+
+    @Test("The sitting's combination: Berlin and a Meaning list it holds whole are combined as Berlin's, and say nothing")
+    func theSittingsCombination() throws {
+        let berlin = DerivationFixture.source("Berlin", (1...20).map { "v1/d\($0)" }, captured: "2026-10-03")
+        let meaning = DerivationFixture.source("A9 Meaning walk", ["v1/d3", "v1/d7"], captured: "2026-12-02",
+                                               description: "Meaning search — the 2 closest matches",
+                                               truncation: .truncated(total: nil))
+        guard case .saves(let capture, let notes) = DerivationFixture.combine([berlin, meaning]) else {
+            Issue.record("the combination was refused")
+            return
+        }
+        #expect(notes == ["It holds the same documents as “Berlin”."])
+        #expect(capture.truncationAtCapture == .complete)
+        #expect(capture.truncationAtCapture.line(documentCount: capture.documentKeys.count,
+                                                 isDerived: WorkingCorpusDerivation.isDerivation(capture.sourceDescription))
+                == nil, "the row says nothing of a truncation")
+    }
+
+    @Test("A volume chosen whole is named by its short citation where the host knows it, and by its id where not")
+    func volumeNames() throws {
+        let corpus = DerivationFixture.source("A9 Meaning walk",
+                                              ["frus1961-63v06/d1", "frus1961-63v06/d2", "frus1961-63v05/d9", "x1/d1"],
+                                              captured: "2026-12-02", description: "Search results")
+        let names = ["frus1961-63v06": "FRUS, 1961–1963, vol. VI", "frus1961-63v05": "FRUS, 1961–1963, vol. V"]
+        func part(_ chosen: Set<String>) -> String? {
+            WorkingCorpusDerivation.part(of: corpus, chosenKeys: chosen, kept: .chosen, stamp: DerivationFixture.stamp,
+                                         volumeNames: names, locale: DerivationFixture.locale,
+                                         timeZone: DerivationFixture.zone).capture?.sourceDescription
+        }
+        #expect(try #require(part(["frus1961-63v06/d1", "frus1961-63v06/d2"]))
+            .hasSuffix(": 2 documents (every one it holds in FRUS, 1961–1963, vol. VI)"))
+        #expect(try #require(part(["frus1961-63v06/d1", "frus1961-63v06/d2", "frus1961-63v05/d9"]))
+            .hasSuffix(": 3 documents (every one it holds in FRUS, 1961–1963, vol. V and FRUS, 1961–1963, vol. VI)"),
+                "in the order of their ids, the volumes' order on the corpus's screen")
+        #expect(try #require(part(["x1/d1", "frus1961-63v06/d1"]))
+            .hasSuffix(": 2 documents (every one it holds in x1, and 1 more)"), "a volume the host knows no name for")
+    }
+
+    @Test("A volume's name is its short citation, as History at State prints it, without the marks for italics")
+    func volumeName() {
+        let entry = VolumeManifestEntry(
+            volumeId: "frus1961-63v06", filename: "frus1961-63v06.xml", subseries: "1961-63",
+            title: "Foreign Relations of the United States, 1961–1963, Volume VI, Kennedy-Khrushchev Exchanges",
+            dateRange: DateRange(earliest: "1961-01-01", latest: "1963-11-22"), publicationDate: "1996",
+            status: .published, editors: [], generalEditor: nil, sizeBytes: 0, tags: [])
+        #expect(WorkingCorpusDerivation.volumeName(entry) == "FRUS, 1961–1963, vol. VI")
+    }
+}
