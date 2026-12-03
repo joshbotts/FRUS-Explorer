@@ -177,6 +177,11 @@ import UniformTypeIdentifiers
 ///          `CollectionSettingsReveal`), with keyboard focus in it (`CollectionSettingsRevealFocus`,
 ///          `CollectionSettingsRevealEditor`), and tells VoiceOver what opened; the popover's three sections' headers
 ///          are `CollectionFrontMatterSection`'s
+///   1.35 — L92 (the Mac sitting of 2026-12-03): the ⚙ popover's author line is labelled *Author line*, the active
+///          project's name its prompt only, where the Form drew the name as the row's label (C1); the popover brings
+///          the control the keyboard moves focus to into view (`CollectionSettingsFocusFollow`, C3); and a document's
+///          row opens the reader from a book and history.state.gov from a globe, each named for VoiceOver by what it
+///          opens (D3; answer 149)
 struct MacCollectionManagerView: View {
 
     @Environment(AppState.self) private var appState
@@ -1275,8 +1280,10 @@ private struct CollectionDetailPane: View {
     // the pane toolbar (`toolbarContent`). Name/note/front-matter/composition live in the
     // ⚙ Collection popover (`macCollectionSettingsPopover`, its form `macCollectionSettingsForm`).
 
-    /// The active project's name as the author-line placeholder (suggestion only —
-    /// never written to the model unless the user types it).
+    /// The active project's name as the author line's prompt (suggestion only — never written to the model unless the
+    /// user types it). L92: the prompt only. As the field's title, which a Mac `Form` draws as the row's label, it
+    /// labelled the row, and named the field for VoiceOver, with the project's name (the Mac sitting of 2026-12-03, C1:
+    /// "A3c walk | Jane Doe").
     private var authorPlaceholder: String {
         if let pid = appState.activeProjectId,
            let project = allProjects.first(where: { $0.id == pid }),
@@ -1291,11 +1298,13 @@ private struct CollectionDetailPane: View {
 
     /// The ⚙ popover's content (L84): its form (`macCollectionSettingsForm`) under a scroll reader, so that a click
     /// on a part of the collection's own in the preview opens the popover with the part's field in view
-    /// (`CollectionSettingsRevealScroll`).
+    /// (`CollectionSettingsRevealScroll`). L92: and so that the control the keyboard moves focus to is brought into view
+    /// (`CollectionSettingsFocusFollow`), which the Form left below the popover's edge with Keyboard navigation on.
     private var macCollectionSettingsPopover: some View {
         ScrollViewReader { proxy in
             macCollectionSettingsForm
                 .modifier(CollectionSettingsRevealScroll(reveal: $settingsReveal, proxy: proxy))
+                .modifier(CollectionSettingsFocusFollow(proxy: proxy))
         }
     }
 
@@ -1322,10 +1331,14 @@ private struct CollectionDetailPane: View {
                           text: committing($subtitle) { CollectionEditorCommit.text($0, to: \.subtitle, of: collection) })
                     .id(CollectionFrontMatterPart.subtitle)
                     .modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .subtitle))
-                TextField(authorPlaceholder,
-                          text: committing($authorLine) { CollectionEditorCommit.text($0, to: \.authorLine, of: collection) })
-                    .id(CollectionFrontMatterPart.authorLine)
-                    .modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .authorLine))
+                // L92 (C1): labelled by the part's name, *Author line*, as the preview's outline and VoiceOver name it;
+                // the active project's name is only the prompt, which the field shows while it is empty.
+                TextField(text: committing($authorLine) { CollectionEditorCommit.text($0, to: \.authorLine, of: collection) },
+                          prompt: Text(authorPlaceholder)) {
+                    Text(CollectionFrontMatterPart.authorLine.partName)
+                }
+                .id(CollectionFrontMatterPart.authorLine)
+                .modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .authorLine))
             } header: {
                 Text(CollectionFrontMatterSection.name.title)
             }
@@ -1345,6 +1358,7 @@ private struct CollectionDetailPane: View {
                     }
                 }
                 .id(CollectionFrontMatterPart.note)
+                .modifier(CollectionSettingsEditorStop(part: .note))
             } header: {
                 Text(CollectionFrontMatterSection.note.title)
             }
@@ -1358,6 +1372,7 @@ private struct CollectionDetailPane: View {
                     }
                 }
                 .id(CollectionFrontMatterPart.introduction)
+                .modifier(CollectionSettingsEditorStop(part: .introduction))
             } header: {
                 Text(CollectionFrontMatterSection.titlePage.title)
             }
@@ -2124,7 +2139,8 @@ private struct CollectionDetailPane: View {
 /// selection — lives in the trailing `CollectionEntryInspector` column, not the row; the
 /// row's earlier inline note previews and multi-note picker are gone. Provides:
 /// - A delete button that removes this entry from the collection
-/// - An external-link button to open the document on history.state.gov
+/// - A book, *Open in Reader*, and a globe, *Open on history.state.gov*, which open the document in the app's reader
+///   and on the published site (L92; answer 149)
 /// - An ⓘ button that shows the entry in the pane's trailing `.inspector` column
 ///   (UI audit B8 — previously a modal sheet that blocked the outline)
 /// - Move Up / Move Down as VoiceOver actions + context-menu items (UI audit A4)
@@ -2221,13 +2237,18 @@ private struct MacEntryRow: View {
                 // Open in the app's reader (#755) — placed BEFORE the external link, because the
                 // in-app document (with its notes, highlights and cross-references) is what a
                 // researcher reviewing their own collection almost always wants.
+                // L92 (D3; the owner's "Distinct icons", answer 149): a book, and the globe beside it, where a page and
+                // an arrow out of a square told the two apart only by their help, and VoiceOver read the symbols' own
+                // names, "Book With Visible Pages" and "Up-Right Arrow In A Square".
                 Button {
                     onOpenDocument()
                 } label: {
-                    Image(systemName: "book.pages")
+                    Image(systemName: "book")
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "collection.entry.openInApp.accessibility",
+                                           defaultValue: "Open in Reader"))
                 .help(String(localized: "collection.entry.openInApp.help",
                              defaultValue: "Open this document in FRUS Explorer"))
 
@@ -2239,10 +2260,12 @@ private struct MacEntryRow: View {
                         openURL(url)
                     }
                 } label: {
-                    Image(systemName: "arrow.up.right.square")
+                    Image(systemName: "globe")
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "collection.entry.openExternal.accessibility",
+                                           defaultValue: "Open on history.state.gov"))
                 .help(String(localized: "collection.entry.openExternal.help",
                              defaultValue: "Open this document on history.state.gov"))
 

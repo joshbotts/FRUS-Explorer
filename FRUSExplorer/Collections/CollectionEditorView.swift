@@ -2610,6 +2610,7 @@ final class NewCollectionSession {
 ///
 /// Version history:
 ///   1.0 — #1619 review, round 1: initial implementation, from `CollectionEditorView.smartCollectionRows`' linked rows
+///   1.1 — L92: Unlink is a stop the Mac's ⚙ popover brings into view as the keyboard reaches it
 struct SmartCollectionLinkRows: View {
 
     /// The linked saved search's name, or `nil` when no saved search has the linked id: it was deleted, on this device
@@ -2633,6 +2634,7 @@ struct SmartCollectionLinkRows: View {
                 .foregroundStyle(.red)
                 .buttonStyle(.plain)
                 .font(.callout)
+                .collectionSettingsStop("collection.editor.smart.unlink")
         }
         Text(savedSearchName == nil
              ? String(localized: "collection.editor.smart.missing.explanation",
@@ -2657,6 +2659,8 @@ struct SmartCollectionLinkRows: View {
 /// Version history:
 ///   1.0 — #1687, decision 70 of the 2026-10-14 plan of record: from `CollectionEditorView.smartCollectionRows`' unlinked
 ///          rows, with the Mac's own line
+///   1.1 — L92: the button is a stop the Mac's ⚙ popover brings into view as the keyboard reaches it, which it left
+///          below the popover's edge in the Mac sitting of 2026-12-03
 struct SmartCollectionLinkButton: View {
 
     /// Whether any search is saved. With none the button is dimmed, and the line under it says how to save one.
@@ -2673,6 +2677,7 @@ struct SmartCollectionLinkButton: View {
         // `CollectionEditorTitleTests` (#1704) opens the picker from Collection settings with it.
         .accessibilityIdentifier("collection.editor.smart.link")
         .disabled(!hasSavedSearches)
+        .collectionSettingsStop("collection.editor.smart.link")
         if !hasSavedSearches {
             #if os(macOS)
             Text(String(localized: "collection.editor.smart.noSearches.mac",

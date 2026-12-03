@@ -1181,3 +1181,31 @@ struct MacCollectionPopoverScanTests {
             """), "the web's button is not a globe named Open on history.state.gov")
     }
 }
+
+// MARK: - CollectionSettingsCaretTests
+
+/// L92 (C4; answer 147): where the caret goes after a click on a single-line part focuses its field, the rule over the
+/// text alone, which every platform compiles. A field editor counts in UTF-16, so the end of a text with a character
+/// outside the Basic Multilingual Plane is past its `count`.
+///
+/// Version history:
+///   1.0 — L92: initial implementation
+@Suite("The caret a click on a part of the collection places goes after the field's text (L92)")
+struct CollectionSettingsCaretTests {
+
+    /// The caret after all of the text, selecting nothing.
+    @Test("the caret goes after the text and selects nothing")
+    func theCaretGoesAfterTheText() {
+        #expect(CollectionSettingsCaret.endOfText("Jane Doe") == NSRange(location: 8, length: 0))
+        #expect(CollectionSettingsCaret.endOfText("") == NSRange(location: 0, length: 0))
+    }
+
+    /// The end is counted as a text view counts it, in UTF-16.
+    @Test("the end is counted in UTF-16, as a field editor counts it")
+    func theEndIsCountedInUTF16() {
+        let text = "Kennan 🏛 and the Soviet outlook"
+        #expect(text.count == 31)
+        #expect(CollectionSettingsCaret.endOfText(text) == NSRange(location: 32, length: 0))
+        #expect(CollectionSettingsCaret.endOfText("Café") == NSRange(location: 4, length: 0))
+    }
+}
