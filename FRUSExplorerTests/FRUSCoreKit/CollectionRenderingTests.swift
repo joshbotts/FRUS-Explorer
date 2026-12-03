@@ -950,3 +950,88 @@ struct CollectionWordCloudTableTests {
         #expect(CollectionWordCloud(png: F.cloudPNG, pixelWidth: 4, pixelHeight: 1, distinctive: ranked).tables().isEmpty)
     }
 }
+
+// MARK: - L88: the Word package's tables name a width and a grid
+
+/// The Word package's tables, as the schema asks and Pages needs (L88; #2135, R9b's B3): each `<w:tbl>` names its width
+/// in its properties (`w:tblW`) and follows them with its grid (`w:tblGrid`), a `w:gridCol` of a positive width for
+/// each column its rows span. The exporter wrote neither, and Pages, given no widths, drew each column at its
+/// narrowest. Read over the everything collection's package, which holds a volume's own table (the telegram's two
+/// columns, `tableToDocxXML`) and the word cloud's two (`cloudTablesXML`).
+///
+/// Version history:
+///   1.0 — L88: initial implementation, shown first (decision 183)
+@Suite("L88: each table in the Word package names a width and a grid of its columns")
+struct DocxTableGridTests {
+
+    typealias F = CollectionRenderingFixtures
+
+    /// A table of the package, as written.
+    struct Table {
+        /// The text of its `w:tblPr`.
+        let properties: String
+        /// The widths of its grid's columns, or `nil` where no `w:tblGrid` follows its properties.
+        let gridWidths: [Int]?
+        /// The columns its widest row spans: each cell's `w:gridSpan`, else one.
+        let columns: Int
+    }
+
+    /// The tables in `package`, in order, each read without the tables nested in its cells.
+    static func tables(in package: String) -> [Table] {
+        var tables: [Table] = []
+        var searchFrom = package.startIndex
+        while let start = package.range(of: "<w:tbl>", range: searchFrom..<package.endIndex) {
+            searchFrom = start.upperBound
+            // Its end, past the tables nested in it.
+            var depth = 1, cursor = start.upperBound, own = ""
+            while depth > 0 {
+                guard let open = package.range(of: "<w:tbl>", range: cursor..<package.endIndex),
+                      let close = package.range(of: "</w:tbl>", range: cursor..<package.endIndex) else { return tables }
+                if open.lowerBound < close.lowerBound {
+                    if depth == 1 { own += package[cursor..<open.lowerBound] }
+                    depth += 1; cursor = open.upperBound
+                } else {
+                    if depth == 1 { own += package[cursor..<close.lowerBound] }
+                    depth -= 1; cursor = close.upperBound
+                }
+            }
+            guard let propertiesStart = own.range(of: "<w:tblPr>"),
+                  let propertiesEnd = own.range(of: "</w:tblPr>") else { continue }
+            let properties = String(own[propertiesStart.upperBound..<propertiesEnd.lowerBound])
+            let rest = own[propertiesEnd.upperBound...].drop { $0.isWhitespace }
+            var gridWidths: [Int]?
+            if rest.hasPrefix("<w:tblGrid>"), let gridEnd = rest.range(of: "</w:tblGrid>") {
+                gridWidths = rest[..<gridEnd.lowerBound].matches(of: /<w:gridCol w:w="(\d+)"\/>/)
+                    .compactMap { Int($0.1) }
+            }
+            let columns = own.components(separatedBy: "<w:tr>").dropFirst().map { row in
+                row.components(separatedBy: "<w:tc>").dropFirst().reduce(0) { sum, cell in
+                    sum + (cell.firstMatch(of: /<w:gridSpan w:val="(\d+)"\/>/).flatMap { Int($0.1) } ?? 1)
+                }
+            }.max() ?? 0
+            tables.append(Table(properties: properties, gridWidths: gridWidths, columns: columns))
+        }
+        return tables
+    }
+
+    /// The everything collection's Word package, as text: its parts are stored, not compressed.
+    static func everythingPackage() async throws -> String {
+        let (metadata, items, options) = try await F.everything()
+        let data = DocxCollectionExporter(figureImages: F.FixedFigureImages())
+            .documentData(metadata: metadata, items: items, options: options, wordCloud: F.cloud)
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    @Test("Each table names its width, and a grid follows its properties with a column for each column it spans")
+    func everyTableHasAWidthAndAGrid() async throws {
+        let tables = Self.tables(in: try await Self.everythingPackage())
+        #expect(tables.map(\.columns).sorted() == [2, 2, 5],
+                "the tables' columns, \(tables.map(\.columns)), are not the telegram's 2 and the cloud's 2 and 5")
+        for (index, table) in tables.enumerated() {
+            #expect(table.properties.contains("<w:tblW "), "table \(index + 1) names no width")
+            let grid = try #require(table.gridWidths, "table \(index + 1) has no grid after its properties")
+            #expect(grid.count == table.columns && grid.allSatisfy { $0 > 0 },
+                    "table \(index + 1)'s grid is \(grid) for \(table.columns) columns")
+        }
+    }
+}
