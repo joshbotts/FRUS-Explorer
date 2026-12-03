@@ -308,6 +308,7 @@ struct SeriesGraphLabelText: View {
                     Text(verbatim: entry.detail)
                         .font(.caption2)
                         .lineLimit(1)
+                        .fixedSize()
                 }
             }
         }
@@ -322,6 +323,9 @@ struct SeriesGraphLabelText: View {
 /// A document's name on one line: its volume's topic, cut at its end where the line is too narrow, and a tail that is
 /// never cut, its volume's tag and, on a card, its id (row L93, the sitting's A3).
 ///
+/// **The separator is the tail's**, never the topic's: as the topic's last characters it went with them when the topic
+/// was cut, and the check copy read "The Conference of Berlin (The Potsd…1945 Berlin v2".
+///
 /// Version history:
 ///   1.0 — 2026-12-03 (row L93): initial implementation
 struct SeriesDocumentNameLine: View {
@@ -333,11 +337,11 @@ struct SeriesDocumentNameLine: View {
     var body: some View {
         HStack(spacing: 0) {
             if !topic.isEmpty {
-                Text(verbatim: topic + " · ")
+                Text(verbatim: topic)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
-            Text(verbatim: tail)
+            Text(verbatim: topic.isEmpty ? tail : " · " + tail)
                 .lineLimit(1)
                 .fixedSize()
                 .layoutPriority(1)
@@ -489,14 +493,19 @@ enum SeriesGraphLabels {
         labels.flatMap { $0.entries.map(\.rank) }.sorted()
     }
 
+    /// The room a label keeps beyond its lines' measured width, in points. SwiftUI draws a caption a little wider than
+    /// the platform measures it, and a line given exactly its measured width was cut: the check copy read
+    /// "d684 · Cited by 144 docume…" on the label whose count was its wider line.
+    nonisolated static let widthSlack: CGFloat = 8
+
     /// A document's label's size: its name's line, no wider than ``maximumWidth``, over its count's, in the label's two
-    /// fonts, as the platform measures them. A point either way does not move a label: placing keeps 4 points
-    /// between labels.
+    /// fonts, as the platform measures them, with ``widthSlack`` beside. A point either way does not move a label:
+    /// placing keeps 4 points between labels.
     private static func measure(_ entry: SeriesGraphLabel.Entry) -> CGSize {
         let name = entry.topic.isEmpty ? entry.tag : entry.topic + " · " + entry.tag
         let nameLine = textSize(name, weight: .medium)
         let detailLine = textSize(entry.detail, weight: .regular)
-        return CGSize(width: min(maximumWidth, max(nameLine.width, detailLine.width)),
+        return CGSize(width: min(maximumWidth, max(nameLine.width, detailLine.width) + widthSlack),
                       height: nameLine.height + detailLine.height)
     }
 

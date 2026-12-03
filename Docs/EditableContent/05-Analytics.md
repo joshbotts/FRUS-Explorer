@@ -2661,7 +2661,7 @@ In an editorial note or other text
 <!-- END SOURCE: seriesMaps.graph.key.text -->
 
 #### The graph's key, labels and line: under a label
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesGraphView.swift | SeriesGraphLabels.named(model:volumeTitle:) | lines: 449–450 | key: seriesMaps.graph.citedBy %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesGraphView.swift | SeriesGraphLabels.named(model:volumeTitle:) | lines: 453–454 | key: seriesMaps.graph.citedBy %@ | shared: iOS+macOS (single edit point) -->
 
 Cited by %@
 
