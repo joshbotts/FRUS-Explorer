@@ -190,6 +190,10 @@ import UIKit
 ///   2026-11-28 — L47 (the design's candidate 9): a document's row offers **Same Settings for Others…** in its menu and
 ///          as a VoiceOver action, where the collection takes hand-added entries and holds another document; its sheet
 ///          (`CollectionSameSettingsSheet`) hangs on the shared body, as the timeline's does
+///   2026-12-02 — L84 (#2131): a tap on a part of the collection's own in the iPad's preview, a line of its title page or
+///          its introduction, opens the ⚙ sheet, Collection settings, with the part's field in view
+///          (`point(atFrontMatter:)`, `CollectionSettingsReveal`); the sheet's three sections' headers are
+///          `CollectionFrontMatterSection`'s, which VoiceOver's sentence names
 ///   2026-12-03 — L89 (#2136): a document opened from the outline, the iPhone's drill-in or a Mac sheet carries its
 ///          heading as its row shows it (`CollectionEntryData.readerEntry(for:headers:numbers:)`), where it carried the
 ///          row's title override, else the document's id
@@ -302,6 +306,9 @@ struct CollectionEditorView: View {
     @AppStorage("collections.ipad.showParts") private var showParts = false
     /// The part a tap in the iPad's preview last pointed at, whose control the settings bring into view (L59).
     @State private var inspectorReveal: CollectionInspectorReveal?
+    /// The part of the collection's own a tap in the iPad's preview last pointed at, whose field the ⚙ sheet brings into
+    /// view as it opens (L84); `nil` when the sheet is opened from its button.
+    @State private var settingsReveal: CollectionSettingsReveal?
     #if os(iOS)
     /// The documents opened from this collection, read INSIDE the stack hosting the editor (2026-09-11):
     /// the Collections tab when pushed, the sheet's own stack otherwise. See `InPlaceDocumentReader`.
@@ -926,8 +933,10 @@ struct CollectionEditorView: View {
                                   entries: sortedEntries,
                                   allNotes: allNotes,
                                   renderAll: $previewRenderAll, place: previewPlace,
-                                  pointing: isPad ? CollectionPreviewPointing(showsParts: $showParts,
-                                                                              onPoint: { point(at: $0, part: $1) })
+                                  pointing: isPad ? CollectionPreviewPointing(
+                                                        showsParts: $showParts,
+                                                        onPoint: { point(at: $0, part: $1) },
+                                                        onPointAtFrontMatter: { point(atFrontMatter: $0) })
                                                   : nil)
                 .frame(maxWidth: .infinity)
 
@@ -1000,10 +1009,14 @@ struct CollectionEditorView: View {
     /// controls (`collectionSettingsSections`, L44), each step a screen pushed in the sheet's own stack.
     private var iPadCollectionSettingsSheet: some View {
         NavigationStack {
-            Form {
-                collectionSettingsSections
+            ScrollViewReader { proxy in
+                Form {
+                    collectionSettingsSections
+                }
+                .formStyle(.grouped)
+                // L84: the field of the part a tap in the preview pointed at, brought into view as the sheet opens.
+                .modifier(CollectionSettingsRevealScroll(reveal: $settingsReveal, proxy: proxy))
             }
-            .formStyle(.grouped)
             .navigationTitle(String(localized: "collection.editor.settings.title",
                                     defaultValue: "Collection settings"))
             .keyboardDismissBar()
@@ -1090,9 +1103,12 @@ struct CollectionEditorView: View {
         .accessibilityIdentifier("collection.editor.name.field")
     }
 
+    /// The name as a titled form section. L84: the field carries its part, which a tap on the title in the iPad's preview
+    /// brings into view, and the header is `CollectionFrontMatterSection`'s, which VoiceOver then names.
     private var nameSection: some View {
-        Section(String(localized: "collection.editor.name.header", defaultValue: "Name")) {
+        Section(CollectionFrontMatterSection.name.title) {
             nameField
+                .id(CollectionFrontMatterPart.name)
         }
     }
 
@@ -1130,9 +1146,11 @@ struct CollectionEditorView: View {
         }
     }
 
+    /// The note as a titled form section; its field carries its part, as the name's does (L84).
     private var noteSection: some View {
-        Section(String(localized: "collection.editor.note.header", defaultValue: "Note")) {
+        Section(CollectionFrontMatterSection.note.title) {
             noteField
+                .id(CollectionFrontMatterPart.note)
         }
     }
 
@@ -1152,7 +1170,8 @@ struct CollectionEditorView: View {
 
     /// Title-page and introduction fields (Authoring Phase 4): the subtitle, the author line and the introduction, which
     /// with the name and the note are the title page's five (L44). All commit as they are edited (#1415); an empty field
-    /// stores `nil`, keeping exports byte-identical to pre-Phase-4 output until something is actually set.
+    /// stores `nil`, keeping exports byte-identical to pre-Phase-4 output until something is actually set. Each row
+    /// carries its part (L84), which a tap on its line in the iPad's preview brings into view.
     @ViewBuilder
     private var frontMatterRows: some View {
         TextField(
@@ -1164,11 +1183,13 @@ struct CollectionEditorView: View {
                                    defaultValue: "Collection subtitle"))
         // `CollectionEditorTitleTests` (#1415, #1413) types and reads the subtitle here.
         .accessibilityIdentifier("collection.editor.subtitle.field")
+        .id(CollectionFrontMatterPart.subtitle)
         TextField(authorPlaceholder, text: committing($collectionAuthorLine) {
             CollectionEditorCommit.text($0, to: \.authorLine, of: collection)
         })
             .accessibilityLabel(String(localized: "collection.frontmatter.author.accessibility",
                                        defaultValue: "Author line"))
+            .id(CollectionFrontMatterPart.authorLine)
         VStack(alignment: .leading, spacing: 4) {
             Text(String(localized: "collection.frontmatter.introduction.label",
                         defaultValue: "Introduction"))
@@ -1180,16 +1201,17 @@ struct CollectionEditorView: View {
                 saveIntroduction(rtf: rtf, plain: plain)
             }
         }
+        .id(CollectionFrontMatterPart.introduction)
         // L44 (decision 170): the colophon, the project stamp and the query log are step 2's, under its blocks.
     }
 
-    /// The front-matter rows as a titled form section (the iPhone's settings screen and the iPad's sheet).
+    /// The front-matter rows as a titled form section (the iPhone's settings screen and the iPad's sheet), under
+    /// `CollectionFrontMatterSection`'s header (L84).
     private var frontMatterSection: some View {
         Section {
             frontMatterRows
         } header: {
-            Text(String(localized: "collection.frontmatter.header",
-                        defaultValue: "Title Page & Introduction"))
+            Text(CollectionFrontMatterSection.titlePage.title)
         } footer: {
             Text(String(localized: "collection.frontmatter.footer",
                         defaultValue: "Rendered on the exported title page; the introduction opens the body, after the table of contents and before the first document. Leave blank to keep the plain document layout."))
@@ -1377,6 +1399,8 @@ struct CollectionEditorView: View {
             // sheet), ＋ Add (a menu of the content verbs), Sort by Date, and Export.
             ToolbarItem(placement: .primaryAction) {
                 Button {
+                    // L84: opened from its button, the sheet brings no pointed part into view.
+                    settingsReveal = nil
                     showCollectionSettings = true
                 } label: {
                     Label(String(localized: "collection.editor.settings.button", defaultValue: "Collection"),
@@ -2163,6 +2187,17 @@ struct CollectionEditorView: View {
         presentEntryInspector(for: entryId)
         AccessibilityNotification.Announcement(
             CollectionPreviewPointing.openedAnnouncement(row: pointedRowName(entry), part: part)).post()
+    }
+
+    /// Answers a tap on a part of the collection's own in the iPad's preview, with *Show Parts* on (L84; #2131): its
+    /// title, subtitle, author line or note on the title page, or its introduction. Opens Collection settings, the ⚙
+    /// sheet, with the part's field in view, as a tap on a document's part opens that document's settings at its
+    /// control, and tells VoiceOver what opened. A document's settings open beside the page stay there, under the sheet.
+    private func point(atFrontMatter part: CollectionFrontMatterPart) {
+        settingsReveal = CollectionSettingsReveal.next(after: settingsReveal, of: part)
+        showCollectionSettings = true
+        AccessibilityNotification.Announcement(CollectionPreviewPointing.openedSettingsAnnouncement(
+            part: part, section: CollectionFrontMatterSection.section(for: part, inMacPopover: false))).post()
     }
 
     /// The name VoiceOver gives a document's settings opened by pointing: the author's title, else the document's heading

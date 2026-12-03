@@ -15689,11 +15689,19 @@ struct CollectionPreviewPointingTests {
     @Test("The page's report of a click is read, and nothing else is")
     func theReport() {
         let body: [String: Any] = ["anchor": "doc-frus1946v06-d475", "part": "sourceNote"]
-        #expect(CollectionPreviewPoint(messageBody: body) == CollectionPreviewPoint(anchor: "doc-frus1946v06-d475", part: .sourceNote))
+        #expect(CollectionPreviewPoint(messageBody: body) == .document(anchor: "doc-frus1946v06-d475", part: .sourceNote))
         #expect(CollectionPreviewPoint(messageBody: ["anchor": "doc-frus1946v06-d475", "part": "footnotes"]) == nil,
                 "a part no line has")
         #expect(CollectionPreviewPoint(messageBody: ["anchor": "", "part": "text"]) == nil)
         #expect(CollectionPreviewPoint(messageBody: "a string") == nil)
+        // L84: a part of the collection's own comes with no section, and a document's never does.
+        for part in CollectionFrontMatterPart.allCases {
+            #expect(CollectionPreviewPoint(messageBody: ["part": part.rawValue]) == .frontMatter(part))
+            #expect(CollectionPreviewPoint(messageBody: ["anchor": "doc-frus1946v06-d475", "part": part.rawValue]) == nil,
+                    "a part of the collection's own read as a document's")
+        }
+        #expect(CollectionPreviewPoint(messageBody: ["part": "text"]) == nil, "a document's part read with no section")
+        #expect(CollectionPreviewPoint(messageBody: ["anchor": NSNull(), "part": "collectionNote"]) == .frontMatter(.note))
     }
 
     @Test("VoiceOver is told the row, the part and the control, and why a smart collection's document selects nothing")
@@ -15703,6 +15711,79 @@ struct CollectionPreviewPointingTests {
         #expect(CollectionPreviewPointing.announcement(row: "The Long Telegram", part: .citation)
                 == "Selected The Long Telegram: Citation. Title override is in the inspector.")
         #expect(CollectionPreviewPointing.noRowAnnouncement(part: .text).hasPrefix("Text: this document comes from the saved search"))
+    }
+
+    @Test("A part of the collection's own opens the section that holds its field, which VoiceOver names (L84)")
+    func theCollectionsOwnParts() {
+        typealias S = CollectionFrontMatterSection
+        let mac: [CollectionFrontMatterPart: S] = [.name: .name, .subtitle: .name, .authorLine: .name, .note: .note,
+                                                   .introduction: .titlePage]
+        let pad: [CollectionFrontMatterPart: S] = [.name: .name, .subtitle: .titlePage, .authorLine: .titlePage,
+                                                   .note: .note, .introduction: .titlePage]
+        for part in CollectionFrontMatterPart.allCases {
+            #expect(S.section(for: part, inMacPopover: true) == mac[part], "the Mac's popover holds \(part) elsewhere")
+            #expect(S.section(for: part, inMacPopover: false) == pad[part], "the iPad's sheet holds \(part) elsewhere")
+        }
+        #expect(S.allCases.map(\.title) == ["Name", "Note", "Title Page & Introduction"])
+        #expect(CollectionPreviewPointing.openedSettingsAnnouncement(part: .subtitle, section: .titlePage)
+                == "Opened the collection’s settings: Subtitle. Title Page & Introduction is in view.")
+        #expect(CollectionPreviewPointing.openedSettingsAnnouncement(part: .name, section: .name)
+                == "Opened the collection’s settings: Collection name. Name is in view.")
+        // Pointing at a part again is a new reveal, so its field comes back into view.
+        let first = CollectionSettingsReveal.next(after: nil, of: .note)
+        let again = CollectionSettingsReveal.next(after: first, of: .note)
+        #expect(first != again && again.serial == first.serial + 1 && again.part == .note)
+    }
+
+    @Test("A collection leads its preview's items with its introduction where it has one, by the resolve's own rule (L84)")
+    @MainActor
+    func leadsWithItsIntroduction() {
+        let collection = Collection(name: "Introduced")
+        #expect(!CollectionContentResolver.leadsWithIntroduction(collection))
+        collection.introductionText = "   \n"
+        #expect(!CollectionContentResolver.leadsWithIntroduction(collection), "a blank introduction leads")
+        collection.introductionText = "These telegrams set out the Soviet outlook."
+        #expect(CollectionContentResolver.leadsWithIntroduction(collection))
+    }
+
+    @Test("A reveal asks for keyboard focus in its own part's field alone, and pointing again asks again (L84)")
+    func aRevealAsksForItsFieldsFocus() {
+        let first = CollectionSettingsReveal.next(after: nil, of: .note)
+        #expect(first.focusRequest(for: .note) == first.serial)
+        for part in CollectionFrontMatterPart.allCases where part != .note {
+            #expect(first.focusRequest(for: part) == nil, "a reveal of the note asks the \(part) field for focus")
+        }
+        let again = CollectionSettingsReveal.next(after: first, of: .note)
+        #expect(again.focusRequest(for: .note) != first.focusRequest(for: .note), "pointing again asks nothing new")
+    }
+
+    /// The rule is worth its test only if the Mac's ⚙ popover reads it: each of its five fields takes the reveal's
+    /// focus, the three text fields by `CollectionSettingsRevealFocus` and the note and the introduction by
+    /// `CollectionSettingsRevealEditor`, whose request the editor answers on the Mac. No test drives the popover, whose
+    /// focus L84's walk read; the source is read with its whitespace folded, so a re-indent does not fail this.
+    @Test("The Mac's ⚙ popover gives each field of the collection's own parts the reveal's focus (L84)")
+    func theMacsPopoverFocusesEachField() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func folded(_ path: String) throws -> String {
+            try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+                .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        }
+        let mac = try folded("FRUSExplorer/Collections/MacCollectionManagerView.swift")
+        for part in ["name", "subtitle", "authorLine"] {
+            #expect(mac.contains(".id(CollectionFrontMatterPart.\(part)) "
+                                 + ".modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .\(part)))"),
+                    "the popover's \(part) field takes no focus from a reveal")
+        }
+        for part in ["note", "introduction"] {
+            #expect(mac.contains("CollectionSettingsRevealEditor(reveal: $settingsReveal, part: .\(part)) "
+                                 + "{ focusRequest in"),
+                    "the popover's \(part) editor is asked for no focus")
+        }
+        #expect(mac.components(separatedBy: "focusRequest: focusRequest)").count - 1 == 2,
+                "the popover's two editors do not both pass the request on")
+        let editor = try folded("FRUSExplorer/Collections/CollectionRichTextEditor.swift")
+        #expect(editor.contains("context.coordinator.takeFocus(for: focusRequest)"),
+                "the Mac's editor answers no request")
     }
 }
 
@@ -16158,7 +16239,7 @@ struct CollectionPreviewPartsWebKitTests {
         let stopped = try await Self.click("a.gloss", in: "doc-frus1946v06-d4", detail: 1, webView: webView)
         #expect(stopped, "the click on the link was not stopped")
         await Self.reported(reports, 1)
-        #expect(reports.points == [CollectionPreviewPoint(anchor: "doc-frus1946v06-d4", part: .text)])
+        #expect(reports.points == [.document(anchor: "doc-frus1946v06-d4", part: .text)])
         // A double click's second click, which selects a word, is stopped and points no second time.
         #expect(try await Self.click("a.gloss", in: "doc-frus1946v06-d4", detail: 2, webView: webView),
                 "a double click's second click was let through to the link")
@@ -16217,7 +16298,7 @@ struct CollectionPreviewPartsWebKitTests {
         #expect(try await Self.click("button.fn-marker", in: "doc-frus1946v06-d2", detail: 1, webView: webView))
         #expect(!(try await Self.bool(open, in: webView)), "the note opened under a click that pointed")
         await Self.reported(reports, 1)
-        #expect(reports.points.first == CollectionPreviewPoint(anchor: "doc-frus1946v06-d2", part: .text))
+        #expect(reports.points.first == .document(anchor: "doc-frus1946v06-d2", part: .text))
         let (_, hiddenView, _) = try await Self.loaded(shown: false)
         #expect(!(try await Self.click("button.fn-marker", in: "doc-frus1946v06-d2", detail: 1, webView: hiddenView)))
         #expect(try await Self.bool(open, in: hiddenView), "with the parts hidden the call does not open its note")
@@ -16283,7 +16364,7 @@ struct CollectionPreviewPartsWebKitTests {
             try await Task.sleep(for: .milliseconds(40))
         }
         await Self.reported(reports, 1)
-        #expect(reports.points.first?.part == .sourceNote)
+        #expect(reports.points.first == .document(anchor: "doc-frus1946v06-d4", part: .sourceNote))
         var after = before
         for _ in 0..<40 {
             try await Task.sleep(for: .milliseconds(50))
@@ -16292,6 +16373,139 @@ struct CollectionPreviewPartsWebKitTests {
             if width < 310, abs(after - before) < 2 { break }
         }
         #expect(abs(after - before) < 2, "the source note moved from \(before) to \(after) when the view narrowed")
+    }
+}
+
+// MARK: - The collection's own parts, in WebKit (L84)
+
+/// L84, shown first (decision 183): with *Show Parts* on, a pointer's click on one of the collection's own parts, its
+/// title, subtitle, author line and note on the title page and its introduction, points at nothing (#2131, R9b's
+/// finding). The page marks none of them, and the parts script acts only inside a document's section
+/// (`section[id^="doc-"]`). The page is `CollectionFrontMatterPartGapTests`' (the kit's), loaded through the coordinator
+/// and the web view the preview builds, with the parts shown.
+///
+/// Written against the code before L84 and run on it, where every click is the page's: none is stopped, and the page
+/// reports none.
+///
+/// Version history:
+///   1.0 — L84: initial implementation
+@MainActor
+@Suite("L84, shown first: a pointer's click on the collection's own parts points at them, in WebKit", .serialized)
+struct CollectionFrontMatterPointingGapTests {
+
+    private typealias Place = CollectionPreviewPlaceWebKitTests
+    private typealias Parts = CollectionPreviewPartsWebKitTests
+
+    /// The title page's four lines and the introduction, the page's first prose block, by the selector that finds each.
+    static let selectors = ["header h1", "header .collection-subtitle", "header .collection-author",
+                            "header .collection-note", ".prose-block"]
+
+    /// Clicks the first element `selector` names, as the pointer does (`detail` 1), and answers whether the click was
+    /// stopped.
+    static func click(_ selector: String, in webView: WKWebView) async throws -> Bool {
+        try await Parts.bool("""
+        (function () {
+          var target = document.querySelector('\(selector)');
+          if (!target) { return null; }
+          var event = new MouseEvent('click', { bubbles: true, cancelable: true, view: window, detail: 1 });
+          target.dispatchEvent(event);
+          return event.defaultPrevented;
+        })()
+        """, in: webView)
+    }
+
+    @Test("With the parts shown, a pointer's click on each of the collection's own parts is stopped, and each is reported")
+    func eachClickPoints() async throws {
+        let (coordinator, webView) = Place.preview(CollectionPreviewPlace())
+        let reports = Parts.Reports()
+        coordinator.onPoint = { reports.points.append($0) }
+        coordinator.show(try await CollectionFrontMatterPartGapTests.page(), collectionId: UUID(), reveal: nil,
+                         parts: .init(shown: true), in: webView)
+        try await Place.landed(coordinator, 1)
+        for selector in Self.selectors {
+            #expect(try await Self.click(selector, in: webView), "a click on \(selector) was the page's")
+        }
+        await Parts.reported(reports, Self.selectors.count)
+        #expect(reports.points.count == Self.selectors.count, "the page reported \(reports.points.count) clicks")
+    }
+}
+
+/// The collection's own parts in WebKit, through the coordinator and the web view the preview builds (L84): a pointer's
+/// click on each reports that part and no section; the project stamp's lines, which are no part, are the page's; with
+/// the parts hidden every click is the page's; and each part's name is drawn on its outline, as a document's are.
+///
+/// Version history:
+///   1.0 — L84: initial implementation
+@MainActor
+@Suite("L84: a pointer's click on each of the collection's own parts reports that part, in WebKit", .serialized)
+struct CollectionFrontMatterPointingTests {
+
+    private typealias Gap = CollectionFrontMatterPointingGapTests
+    private typealias Place = CollectionPreviewPlaceWebKitTests
+    private typealias Parts = CollectionPreviewPartsWebKitTests
+
+    /// The gap suite's collection, with the project stamp's two lines on its title page.
+    static let stamped = CollectionExportMetadata(
+        name: "R9b check", note: "Read beside the Long Telegram.", subtitle: "Kennan and the Soviet outlook",
+        authorLine: "Jane Doe", projectName: "Kennan", projectResearchQuestion: "What did the telegram change?")
+
+    /// The stamped page, loaded with the parts `shown` or hidden, and the clicks it reports.
+    private static func loaded(shown: Bool) async throws -> (WKWebView, Parts.Reports) {
+        let (coordinator, webView) = Place.preview(CollectionPreviewPlace())
+        let reports = Parts.Reports()
+        coordinator.onPoint = { reports.points.append($0) }
+        coordinator.show(try await CollectionFrontMatterPartGapTests.page(titlePage: stamped), collectionId: UUID(),
+                         reveal: nil, parts: .init(shown: shown), in: webView)
+        try await Place.landed(coordinator, 1)
+        return (webView, reports)
+    }
+
+    @Test("Each click reports its own part, in the page's order, with no section")
+    func eachReportsItsPart() async throws {
+        let (webView, reports) = try await Self.loaded(shown: true)
+        for selector in Gap.selectors {
+            #expect(try await Gap.click(selector, in: webView), "a click on \(selector) was the page's")
+        }
+        await Parts.reported(reports, Gap.selectors.count)
+        #expect(reports.points == CollectionFrontMatterPart.allCases.map { .frontMatter($0) })
+    }
+
+    @Test("A click on the project stamp's lines is the page's, and so is every click with the parts hidden")
+    func whatIsThePages() async throws {
+        let (shownView, shownReports) = try await Self.loaded(shown: true)
+        #expect(!(try await Gap.click("header .collection-project", in: shownView)), "the project's line points")
+        #expect(!(try await Gap.click("header .collection-project-question", in: shownView)))
+        let (hiddenView, hiddenReports) = try await Self.loaded(shown: false)
+        for selector in Gap.selectors {
+            #expect(!(try await Gap.click(selector, in: hiddenView)), "a click on \(selector) was stopped, hidden")
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(shownReports.points.isEmpty && hiddenReports.points.isEmpty)
+    }
+
+    @Test("Each part of the collection's own is outlined and named in text with the parts shown, and is no control")
+    func namesAreText() async throws {
+        let (webView, _) = try await Self.loaded(shown: true)
+        let check = """
+        (function () {
+          var parts = document.querySelectorAll('[data-part^="collection"]');
+          if (parts.length !== 5) { return 'the page has ' + parts.length + ' parts of its own'; }
+          var names = [];
+          for (var i = 0; i < parts.length; i++) {
+            var p = parts[i], name = p.firstElementChild;
+            if (!name || name.className !== 'frus-part-name') { return p.getAttribute('data-part') + ' has no name'; }
+            if (p.closest('section')) { return p.getAttribute('data-part') + ' stands in a section'; }
+            if (p.hasAttribute('role') || p.hasAttribute('tabindex')) { return p.getAttribute('data-part') + ' is a control'; }
+            if (getComputedStyle(name).display !== 'block' || getComputedStyle(p).outlineStyle !== 'dashed') {
+              return p.getAttribute('data-part') + ' is not drawn';
+            }
+            names.push(name.textContent);
+          }
+          return names.join('|');
+        })()
+        """
+        #expect(try await webView.evaluateJavaScript(check) as? String
+                == "Collection name|Subtitle|Author line|Collection note|Introduction")
     }
 }
 #endif

@@ -219,6 +219,9 @@ enum ProseRichText {
 ///          Control-Tab and Control-Shift-Tab do, and Option-Tab types a tab (``RichTextTabKey``). Tab used to type a
 ///          tab into the ⚙ Collection popover's Note and Introduction, saved and printed on the title page, and
 ///          Shift-Tab did nothing. ``tabTypesTab`` keeps Tab for typing, as a research note's body does.
+///   1.9 — L84 (#2131), macOS: ``focusRequest``, a request for keyboard focus. The ⚙ Collection popover passes one for
+///          its Note and its Introduction when a part of the collection's preview opens it on one of them, where AppKit
+///          gave focus to the popover's first field, the name, scrolled out of view.
 struct RichTextEditor: View {
     /// The entry's current RTF body (loaded once), or `nil` for an empty/plain prose block.
     let initialRTF: Data?
@@ -239,6 +242,12 @@ struct RichTextEditor: View {
     /// Option-Tab types a tab. On for a research note's body, which a writer may indent and which types a tab in its
     /// plain mode too; Control-Tab moves on from it, as from any Mac text view. iOS reads it nowhere.
     var tabTypesTab: Bool = false
+    /// A request for keyboard focus (L84, #2131): each new value that is not `nil` gives the text view focus, as a
+    /// click into it would, once it is in a window. The Mac's ⚙ Collection popover passes the reveal's number for its
+    /// Note and its Introduction when a part of the collection's preview opens it on one of them
+    /// (``CollectionSettingsRevealEditor``), where AppKit gave focus to the popover's first field, out of view. iOS
+    /// reads it nowhere.
+    var focusRequest: Int? = nil
     /// Called on every edit with the new RTF and its plain-text projection.
     let onChange: (Data?, String) -> Void
 
@@ -258,7 +267,8 @@ struct RichTextEditor: View {
             RichTextPlatformEditor(initialRTF: initialRTF, plainFallback: plainFallback,
                                    restingCap: restingCap, plainText: plainText, sizingRevision: sizingRevision,
                                    invalidateSizing: invalidateSizing,
-                                   onChange: onChange, controller: controller, tabTypesTab: tabTypesTab)
+                                   onChange: onChange, controller: controller, tabTypesTab: tabTypesTab,
+                                   focusRequest: focusRequest)
         }
     }
     #else
@@ -725,6 +735,17 @@ final class RichTextFocusTextView: NSTextView {
     var onFocusChange: ((Bool) -> Void)?
     /// Called when the view's width changes.
     var onWidthChange: (() -> Void)?
+    /// Whether the view takes keyboard focus as it moves into a window (L84): a request for focus
+    /// (``RichTextEditor/focusRequest``) made before it had one, as the Mac's popover builds it.
+    var takesFocusInWindow = false
+
+    /// Moves into a window as `NSTextView` does, then takes focus there if a request waits for one (L84).
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard takesFocusInWindow, let window else { return }
+        takesFocusInWindow = false
+        window.makeFirstResponder(self)
+    }
 
     /// Resizes as `NSTextView` does, then reports a change of width.
     override func setFrameSize(_ newSize: NSSize) {
@@ -774,6 +795,8 @@ private struct RichTextPlatformEditor {
     let controller: RichTextEditorController
     /// Whether Tab types a tab rather than moving focus (``RichTextEditor/tabTypesTab``, L86).
     let tabTypesTab: Bool
+    /// A request for keyboard focus (``RichTextEditor/focusRequest``, L84).
+    let focusRequest: Int?
     #endif
 
     /// The initial attributed content — from RTF, else a legacy Phase 3b JSON blob (converted
@@ -1221,6 +1244,7 @@ extension RichTextPlatformEditor: NSViewRepresentable {
         context.coordinator.restingCap = restingCap
         context.coordinator.invalidateSizing = invalidateSizing
         context.coordinator.tabTypesTab = tabTypesTab
+        context.coordinator.takeFocus(for: focusRequest)
     }
 
     /// The size of an editor that opts into a resting cap (#1360) — see ``RichTextRestingLayout``. `nil`, SwiftUI's
@@ -1270,6 +1294,8 @@ extension RichTextPlatformEditor: NSViewRepresentable {
         private var textChangedByUndo = false
         /// Whether Tab types a tab rather than moving focus (``RichTextEditor/tabTypesTab``, L86).
         fileprivate var tabTypesTab: Bool
+        /// The last request for keyboard focus answered (``takeFocus(for:)``, L84).
+        private var handledFocusRequest: Int?
 
         init(report: @escaping (NSAttributedString) -> Void,
              controller: RichTextEditorController,
@@ -1380,6 +1406,23 @@ extension RichTextPlatformEditor: NSViewRepresentable {
             if height != reportedHeight {
                 reportedHeight = height
                 requestSizing()
+            }
+        }
+
+        /// Gives the text view keyboard focus for a new request (``RichTextEditor/focusRequest``, L84): a turn of the
+        /// main actor later, as a click into it would, or as it moves into a window when it has none yet, which is how
+        /// the Mac's popover builds it. A request already answered is not answered again, so a view drawn again leaves
+        /// focus where the reader moved it.
+        fileprivate func takeFocus(for request: Int?) {
+            guard let request, request != handledFocusRequest else { return }
+            handledFocusRequest = request
+            Task { @MainActor [weak self] in
+                guard let textView = self?.textView as? RichTextFocusTextView else { return }
+                if let window = textView.window {
+                    window.makeFirstResponder(textView)
+                } else {
+                    textView.takesFocusInWindow = true
+                }
             }
         }
 

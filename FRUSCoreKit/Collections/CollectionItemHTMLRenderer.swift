@@ -147,6 +147,10 @@ import Foundation
 ///          collection does not hold it (`CollectionCrossReferences`, `crossReferenceAddresses(of:references:anchors:)`),
 ///          where it was the reader's `frusexplorer://doc/` link; one that leads nowhere is its words. And the word
 ///          cloud prints after the contents list, where Word and the PDF print it (#2089), not before
+///   1.26 — L84 (#2131): `marksParts` marks the collection's own parts too (`CollectionFrontMatterPart`): the title, the
+///          subtitle, the author line and the note on the title page (`headerHTML(metadata:)`), and the introduction,
+///          the first item where `leadsWithIntroduction` says the assembly put one there. An export marks none, so its
+///          page is unchanged to the byte
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -182,11 +186,22 @@ public struct CollectionItemHTMLRenderer {
     /// two placeholders are marked as the lines they stand for: a requested headnote's as the headnote, a summary not
     /// yet written as the summary.
     ///
+    /// **The collection's own parts are marked too** (L84; #2131), each with its ``CollectionFrontMatterPart``: the
+    /// title, the subtitle, the author line and the note on the title page, where they stand outside every document's
+    /// section, and the introduction, where ``leadsWithIntroduction`` says the items begin with it. The project's lines
+    /// on the title page, a section's heading, a note block and an apparatus block are no part.
+    ///
     /// **A part is marked, never made a control** (the third review's J33): no role, no tab stop, no `<button>` around
-    /// it, so its links and footnote calls stay what they were. Set only by the Mac's live preview, whose own script
-    /// draws *Show Parts* over the marks and answers a click on a part; an export never sets it, so its page is
-    /// unchanged to the byte, and so is the preview on iPhone and iPad.
+    /// it, so its links and footnote calls stay what they were. Set only by the preview of a device that points, the
+    /// Mac's and since L59 the iPad's, whose own script draws *Show Parts* over the marks and answers a click or a tap
+    /// on a part; an export never sets it, so its page is unchanged to the byte, and so is the preview on iPhone.
     public var marksParts: Bool = false
+
+    /// Whether the items begin with the collection's introduction (L84): the one prose item the assembly puts before
+    /// every other (`CollectionContentAssembly.introductionItems(_:)`), which nothing in the items tells from a note
+    /// block of the author's. Read only with ``marksParts``, to mark that item as the introduction; the preview sets it
+    /// for a collection that has one, and an export never reads it.
+    public var leadsWithIntroduction: Bool = false
 
     /// `true` when any preview-only affordance is configured — the gate for emitting the
     /// preview-only card stylesheet (`previewCSS`). Exporters set neither property, so
@@ -647,17 +662,21 @@ public struct CollectionItemHTMLRenderer {
     /// lines (subtitle, author) — emitted ONLY when set, so an unset collection's header
     /// is byte-identical to the pre-Phase-4 output — plus the optional collection note.
     ///
+    /// With ``marksParts`` the title, the subtitle, the author line and the note are each marked as a part of the
+    /// collection's own (L84); the project's two lines, which the project stamp prints, are not.
+    ///
     /// - Parameter metadata: The collection's display snapshot.
     /// - Returns: The `<header>…</header>` HTML fragment.
     public func headerHTML(metadata: CollectionExportMetadata) -> String {
         var body = ""
         body += "<header>\n"
-        body += "  <h1>\(escaped(metadata.name))</h1>\n"
+        body += "  <h1\(frontMatterMark(.name))>\(escaped(metadata.name))</h1>\n"
         if let subtitle = metadata.subtitle, !subtitle.isEmpty {
-            body += "  <p class=\"collection-subtitle\">\(markdownItalics(escaped(subtitle)))</p>\n"
+            body += "  <p class=\"collection-subtitle\"\(frontMatterMark(.subtitle))>"
+                + "\(markdownItalics(escaped(subtitle)))</p>\n"
         }
         if let author = metadata.authorLine, !author.isEmpty {
-            body += "  <p class=\"collection-author\">\(escaped(author))</p>\n"
+            body += "  <p class=\"collection-author\"\(frontMatterMark(.authorLine))>\(escaped(author))</p>\n"
         }
         if let projectName = metadata.projectName, !projectName.isEmpty {
             let label = String(localized: "export.frontmatter.project", defaultValue: "Project")
@@ -667,10 +686,17 @@ public struct CollectionItemHTMLRenderer {
             }
         }
         if let note = metadata.note, !note.isEmpty {
-            body += "  <p class=\"collection-note\">\(markdownItalics(escaped(note)))</p>\n"
+            body += "  <p class=\"collection-note\"\(frontMatterMark(.note))>\(markdownItalics(escaped(note)))</p>\n"
         }
         body += "</header>\n\n"
         return body
+    }
+
+    /// The attributes that mark a line as a part of the collection's own (L84): ` data-part="collectionNote"
+    /// data-part-name="Collection note"`, or nothing where ``marksParts`` is off, as it is in every export.
+    func frontMatterMark(_ part: CollectionFrontMatterPart) -> String {
+        guard marksParts else { return "" }
+        return " data-part=\"\(part.rawValue)\" data-part-name=\"\(escaped(part.partName))\""
     }
 
     /// Renders the table of contents `<nav>`: the export plan's rows (`CollectionContentsRow`, L34).
@@ -797,6 +823,11 @@ public struct CollectionItemHTMLRenderer {
         // Body items — documents render as sections; headings and prose interleave in order.
         var documents = 0
         for (index, planned) in plan.items.enumerated() {
+            // L84: the introduction, which the assembly puts first, is marked as a part of the collection's own.
+            if index == 0, marksParts, leadsWithIntroduction, case .prose(let paragraphs) = planned.item {
+                body += proseHTML(paragraphs, mark: frontMatterMark(.introduction))
+                continue
+            }
             var anchor: String?
             if case .document = planned.item, anchors.indices.contains(documents) {
                 anchor = anchors[documents]
@@ -1557,10 +1588,12 @@ public struct CollectionItemHTMLRenderer {
     /// (Session 2026-07-03: the editor's Link control), blank lines to `<p>` boundaries, single
     /// newlines to `<br>`. Paragraph breaks are resolved *before* spans are emitted
     /// (`CollectionProse`), so open/close tags never straddle a `<p>`.
-    private func proseHTML(_ paragraphs: [[ProseFormattedSpan]]) -> String {
+    ///
+    /// `mark` is the block's mark as the introduction's part (L84), or empty.
+    private func proseHTML(_ paragraphs: [[ProseFormattedSpan]], mark: String = "") -> String {
         guard !paragraphs.isEmpty else { return "" }
 
-        var out = "<div class=\"prose-block\">\n"
+        var out = "<div class=\"prose-block\"\(mark)>\n"
         for paragraph in paragraphs {
             let html = paragraph.map { span -> String in
                 var open = "", close = ""
@@ -1638,6 +1671,49 @@ extension CollectionDocumentPlan.Role {
             return String(localized: "collection.part.seeAlso", defaultValue: "See also")
         case .researchNote:
             return String(localized: "collection.part.researchNote", defaultValue: "Research note")
+        }
+    }
+}
+
+// MARK: - The collection's own parts (L84)
+
+/// A part of the collection's own on its preview's page (L84; #2131): a line of its title page, or its introduction,
+/// each set by a field of the collection's settings, where a document's parts are its plan's lines
+/// (``CollectionDocumentPlan/Role``). The raw value is the page's mark (`data-part`), none of them a role's, and each
+/// stands outside every document's section, which is how the preview's script tells them from a document's.
+///
+/// The project's two lines on the title page are not among them: the project stamp prints them, a switch of the
+/// collection's second step, where these five are fields.
+///
+/// Version history:
+///   1.0 — L84: initial implementation
+public enum CollectionFrontMatterPart: String, Sendable, Equatable, CaseIterable {
+    /// The collection's title: its name.
+    case name = "collectionName"
+    /// The title page's subtitle.
+    case subtitle = "collectionSubtitle"
+    /// The title page's author line.
+    case authorLine = "collectionAuthorLine"
+    /// The note under the title.
+    case note = "collectionNote"
+    /// The introduction, which opens the body after the contents list.
+    case introduction = "collectionIntroduction"
+
+    /// The part's name: what the preview writes on its outline with *Show Parts* on, and what VoiceOver says when a tap
+    /// or a click points at it. It names the field that sets the line, as a document's part is named as its control
+    /// is, and *Collection* says whose a name or a note is beside a document's *Title* and *Research note*.
+    public var partName: String {
+        switch self {
+        case .name:
+            return String(localized: "collection.part.frontMatter.name", defaultValue: "Collection name")
+        case .subtitle:
+            return String(localized: "collection.part.frontMatter.subtitle", defaultValue: "Subtitle")
+        case .authorLine:
+            return String(localized: "collection.part.frontMatter.authorLine", defaultValue: "Author line")
+        case .note:
+            return String(localized: "collection.part.frontMatter.note", defaultValue: "Collection note")
+        case .introduction:
+            return String(localized: "collection.part.frontMatter.introduction", defaultValue: "Introduction")
         }
     }
 }
