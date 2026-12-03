@@ -714,8 +714,10 @@ struct LiveActivityLifecycleTests {
         // background task to wait for; this read `Task {` until then.
         let saidBeforeItsTask = try Regex(#"appState\.launchIndexPassWillBegin\(\)\n\s*#endif\n\s*appState\.indexWorkInFlight\.start \{"#)
         #expect(source.matches(of: saidBeforeItsTask).count == 3)
-        // The rebuild's call sits in an `if`, so its end follows that `if`'s closing brace.
-        for pass in [#"await appState\.indexAllVolumes\(with: pipeline\)"#,
+        // The rebuild's call sits in an `if`, so its end follows that `if`'s closing brace. The
+        // whole-library pass goes through `runLaunchReindex(with:)` since L82 (#2118), which keeps
+        // the device awake while it runs; it read `indexAllVolumes(with:)` until then.
+        for pass in [#"await appState\.runLaunchReindex\(with: pipeline\)"#,
                      #"await pipeline\.markFTSRebuildReindexComplete\(\)\n\s*\}"#,
                      #"await pipeline\.finishIndexing\(of: waiting\)"#] {
             let endAfterIt = try Regex(pass + #"\n\s*#if os\(iOS\)\n\s*appState\.launchIndexPassDidEnd\(\)"#)
