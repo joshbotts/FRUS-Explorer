@@ -1190,9 +1190,7 @@ private struct CollectionDetailPane: View {
     /// standalone window when no document host is live — so the open never silently does nothing.
     private func openInReader(_ entry: CollectionEntry) {
         appState.openDocument(
-            DocumentBrowserEntry(documentId: entry.documentId,
-                                 volumeId: entry.volumeId,
-                                 header: entry.titleOverride ?? entry.documentId),
+            CollectionEntryData.readerEntry(for: entry, headers: documentHeaders, numbers: documentNumbers),
             from: .global,
             using: openWindow)
     }

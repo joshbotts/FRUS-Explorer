@@ -2096,8 +2096,7 @@ struct CollectionEditorView: View {
 
     /// The reader's entry for a collection entry's document.
     private func readerEntry(for entry: CollectionEntry) -> DocumentBrowserEntry {
-        DocumentBrowserEntry(documentId: entry.documentId, volumeId: entry.volumeId,
-                             header: entry.titleOverride ?? entry.documentId)
+        CollectionEntryData.readerEntry(for: entry, headers: documentHeaders)
     }
 
     /// The iPhone's per-entry drill-in (Composer redesign 4), with Open Document reading the document

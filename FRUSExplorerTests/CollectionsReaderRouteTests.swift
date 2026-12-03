@@ -166,16 +166,25 @@ struct CollectionsReaderRouteTests {
 
     @Test("Both openers build the entry from the collection row, not a placeholder")
     func openersCarryTheRealDocument() throws {
+        // L89: both build the reader's entry through one rule, `CollectionEntryData.readerEntry(for:headers:numbers:)`,
+        // which `CollectionReaderEntryTests` drives; the iOS editor's opener and its iPhone drill-in reach it through the
+        // view's own `readerEntry(for:)`.
         for (relative, function) in [
-            ("Collections/CollectionEditorView.swift", "private func openInReader(_ entry: CollectionEntry)"),
+            ("Collections/CollectionEditorView.swift", "private func readerEntry(for entry: CollectionEntry)"),
             ("Collections/MacCollectionManagerView.swift", "private func openInReader(_ entry: CollectionEntry)")
         ] {
-            let body = try Self.functionBody(function, in: try Self.source(relative), limit: 900)
-            #expect(body.contains("entry.documentId") && body.contains("entry.volumeId"), """
-                \(relative)'s opener must use the entry's own ids (#755) — a hard-coded or empty \
-                target would open the wrong document, or none.
+            let body = try Self.functionBody(function, in: try Self.source(relative), limit: 400)
+            #expect(body.contains("CollectionEntryData.readerEntry(for: entry,"), """
+                \(relative)'s opener must build the reader's entry through the one rule both collection views \
+                share (L89), so neither can drift back to a title of its own.
                 """)
         }
+        let rule = try Self.functionBody("static func readerEntry(for entry: CollectionEntry",
+                                         in: try Self.source("Collections/CollectionEntryData.swift"), limit: 900)
+        #expect(rule.contains("entry.documentId") && rule.contains("entry.volumeId"), """
+            The rule must use the entry's own ids (#755): a hard-coded or empty target would open the wrong \
+            document, or none.
+            """)
     }
 
     // MARK: - M-24: the import hand-off has a producer on iOS
@@ -232,5 +241,60 @@ struct CollectionsReaderRouteTests {
             macOS `pendingCollectionSelection` here is how the iOS consumer was dead for two \\
             releases the first time.
             """)
+    }
+}
+
+// MARK: - CollectionReaderEntryTests (L89)
+
+/// A document opened from a collection carries the volume's heading, as one opened from Browse or Search does, so the
+/// Mac window's centre (`MacDocumentPrincipalTitle`) names the document, and not the collection's title for it or its
+/// id (L89; #2136). R9b found it on the Mac: `frus1946v06` d475, opened from a collection that titles it *The Long
+/// Telegram*, read *The Long Telegram* in the centre, where Browse and Search put *The Chargé in the Soviet Union
+/// (Kennan) to the Secretary of State*. iOS's reader takes the same entry, for its title until the document loads,
+/// Handoff, and Source Explorer's header.
+///
+/// Both collection views already hold each document's heading, which their rows show (`CollectionEntryData.load`), so
+/// the rule reads it from there: no other read, and nothing stored on `CollectionEntry`.
+///
+/// Version history:
+///   1.0 — L89: initial implementation
+@Suite("A document opened from a collection carries its heading, not the collection's title for it (L89)")
+@MainActor
+struct CollectionReaderEntryTests {
+
+    /// d475's heading as the index stores it, from #2136.
+    private static let heading = "The Chargé in the Soviet Union (Kennan) to the Secretary of State"
+
+    /// A collection entry for `documentId` of `frus1946v06`, titled `titleOverride` where one is given.
+    private static func entry(_ documentId: String, titleOverride: String? = nil) -> CollectionEntry {
+        let entry = CollectionEntry(collectionId: UUID(), documentId: documentId, volumeId: "frus1946v06", sortOrder: 0)
+        entry.titleOverride = titleOverride
+        return entry
+    }
+
+    @Test("A document the collection titles opens under its heading, as its row shows it, not under the title")
+    func aTitledDocumentOpensUnderItsHeading() {
+        let reader = CollectionEntryData.readerEntry(for: Self.entry("d475", titleOverride: "The Long Telegram"),
+                                                     headers: ["frus1946v06/d475": Self.heading])
+        #expect(reader.documentId == "d475" && reader.volumeId == "frus1946v06")
+        #expect(reader.header == Self.heading, "the centre reads \"\(reader.header)\"")
+        #expect(MacDocumentTitle.headTitle(header: reader.header, documentId: reader.documentId) == Self.heading)
+    }
+
+    @Test("A document with no title opens under its heading, not its id")
+    func anUntitledDocumentOpensUnderItsHeading() {
+        let heading = "The heading the index stores for d474"
+        let reader = CollectionEntryData.readerEntry(for: Self.entry("d474"), headers: ["frus1946v06/d474": heading])
+        #expect(reader.header == heading, "the centre reads \"\(reader.header)\"")
+        #expect(!MacDocumentTitle.isFallback(header: reader.header))
+    }
+
+    @Test("A document the index does not hold opens under its id, as the reader names any document with no heading")
+    func anUnindexedDocumentOpensUnderItsId() {
+        let reader = CollectionEntryData.readerEntry(for: Self.entry("d473", titleOverride: "The Long Telegram"),
+                                                     headers: ["frus1946v06/d475": Self.heading])
+        #expect(reader.header.isEmpty, "the collection's title is not the document's heading: \"\(reader.header)\"")
+        #expect(MacDocumentTitle.headTitle(header: reader.header, documentId: reader.documentId) == "d473")
+        #expect(MacDocumentTitle.isFallback(header: reader.header), "drawn as the id it is")
     }
 }

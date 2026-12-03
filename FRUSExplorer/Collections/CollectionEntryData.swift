@@ -102,6 +102,20 @@ enum CollectionEntryData {
         return (headers, dates)
     }
 
+    /// The reader's entry for a collection entry's document, as both collection views open it: the iOS editor's reading
+    /// chain and the Mac manager's window (#755). It names the document by the entry's title override, else its id.
+    ///
+    /// - Parameters:
+    ///   - entry: The collection entry whose document opens.
+    ///   - headers: The headings the view's rows show, keyed `"volumeId/documentId"` (``load(for:appState:)``).
+    ///   - numbers: The printed numbers the Mac's rows show, keyed the same way (``documentNumbers(for:appState:)``).
+    @MainActor
+    static func readerEntry(for entry: CollectionEntry, headers: [String: String],
+                            numbers: [String: String] = [:]) -> DocumentBrowserEntry {
+        DocumentBrowserEntry(documentId: entry.documentId, volumeId: entry.volumeId,
+                             header: entry.titleOverride ?? entry.documentId)
+    }
+
     /// The printed document numbers the index stores for the entries' documents
     /// (`IndexingPipeline.documentNumbersByKey`), keyed `"volumeId/documentId"` — what the macOS
     /// manager's row labels read through `CitableDocumentNumber.rowLabel` (#1406). A separate
