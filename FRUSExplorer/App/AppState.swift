@@ -197,6 +197,8 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          sheet reads: `\.supportsMultipleWindows`, except on a phone idiom, where it is false
 ///   4.29 — L79 (decision 371): `pendingBrowseCluster` and `openBrowseCluster(_:from:)`, the semantic map's
 ///          card opening its document's cluster on Browse's Semantic Clusters axis
+///   4.30 — L82 (#2118, decision 399): `runLaunchReindex(with:)`, the launch's whole-library re-index,
+///          which holds `launchReindexWake` (`LaunchReindexWake`) while it runs
 
 // MARK: - CloudKitSyncState
 
@@ -307,6 +309,180 @@ final class IndexWorkInFlight: Sendable {
             await work()
         }
     }
+}
+
+// MARK: - LaunchReindexWake (L82)
+
+/// What holds a device awake for a launch's whole-library re-index: the system's switch
+/// (`SystemLaunchReindexWakeHost`), or a stand-in a unit test sets.
+///
+/// Version history:
+///   1.0 — L82 (#2118): initial implementation
+@MainActor
+protocol LaunchReindexWakeHosting: AnyObject {
+    /// Whether the hold may be taken now: on iPhone and iPad, whether the app is in front, since
+    /// the idle timer is the front app's; on the Mac, always.
+    var mayHold: Bool { get }
+
+    /// Takes the hold (`true`) or gives it back (`false`).
+    func setHeld(_ held: Bool)
+}
+
+/// Keeps the device awake while a launch's whole-library re-index runs (L82, #2118; plan of
+/// record decision 399).
+///
+/// R9b's devices auto-locked during 1.1 (1863)'s first-launch re-index, and an app whose device
+/// has locked is suspended, so the pass stopped until the reader woke the device: 9 min 34 s of
+/// the iPhone's 29 minutes and 8 min 23 s of the iPad's 36, read from their own logs. No build
+/// held Auto-Lock off while it re-indexed.
+///
+/// - **iPhone and iPad:** while the launch's pass runs with the app in front, the hold keeps
+///   Auto-Lock off (`UIApplication.isIdleTimerDisabled`). It is given back when the pass ends,
+///   however it ends, and when the app leaves the front (`didEnterBackgroundNotification`), and
+///   taken again when the app is in front with the pass still running
+///   (`didBecomeActiveNotification`, decision 400): a pass begun in a background run takes it at
+///   the app's first activation.
+/// - **The Mac**, which does not suspend an app in the background: the hold is an activity that
+///   keeps App Nap from slowing the app while its windows are behind others', from the pass's
+///   start to its end. It lets an idle Mac sleep (decision 401).
+///
+/// Only the launch's pass holds it (`AppState.runLaunchReindex(with:)`). Settings ▸ Rebuild
+/// Index, a download's pass and the reconcile of unindexed volumes hold nothing.
+///
+/// Version history:
+///   1.0 — L82 (#2118): initial implementation
+@MainActor
+final class LaunchReindexWake {
+
+    /// The switch the hold sets.
+    let host: any LaunchReindexWakeHosting
+
+    /// Where the app's moves to and from the front are heard: the default center, or a test's own.
+    private let center: NotificationCenter
+
+    /// How many launch passes are running. The boot starts one; a count, so two would hold once.
+    private(set) var passesRunning = 0
+
+    /// Whether the hold is taken now.
+    private(set) var isHeld = false
+
+    /// The observers of the app's moves to and from the front, while a pass runs.
+    private var observers: [any NSObjectProtocol] = []
+
+    /// - Parameters:
+    ///   - host: The switch. Default: the system's.
+    ///   - center: Where the app's lifecycle is posted. Default: `.default`.
+    init(host: any LaunchReindexWakeHosting = SystemLaunchReindexWakeHost(),
+         center: NotificationCenter = .default) {
+        self.host = host
+        self.center = center
+    }
+
+    /// A launch pass begins: the hold is taken if it may be now, and the app's lifecycle heard.
+    func passBegan() {
+        passesRunning += 1
+        if passesRunning == 1 { observeLifecycle() }
+        takeIfAllowed()
+    }
+
+    /// A launch pass has ended, however it ended: when none runs, the hold is given back and the
+    /// app's lifecycle no longer heard.
+    func passEnded() {
+        guard passesRunning > 0 else { return }
+        passesRunning -= 1
+        guard passesRunning == 0 else { return }
+        stopObservingLifecycle()
+        giveBack()
+    }
+
+    /// The app has left the front: the hold is given back.
+    func appLeftTheFront() {
+        giveBack()
+    }
+
+    /// The app is in front: the hold is taken again while a pass runs.
+    func appIsInFront() {
+        guard passesRunning > 0 else { return }
+        takeIfAllowed()
+    }
+
+    /// Takes the hold, unless it is held or may not be taken now.
+    private func takeIfAllowed() {
+        guard !isHeld, host.mayHold else { return }
+        host.setHeld(true)
+        isHeld = true
+    }
+
+    /// Gives the hold back, if it is held.
+    private func giveBack() {
+        guard isHeld else { return }
+        host.setHeld(false)
+        isHeld = false
+    }
+
+    /// Hears the app leave the front and come back, on iPhone and iPad. UIKit posts both on the
+    /// main thread, so each is handled where it is posted.
+    private func observeLifecycle() {
+        #if os(iOS)
+        observers = [
+            center.addObserver(forName: UIApplication.didEnterBackgroundNotification,
+                               object: nil, queue: nil) { [weak self] _ in
+                MainActor.assumeIsolated { self?.appLeftTheFront() }
+            },
+            center.addObserver(forName: UIApplication.didBecomeActiveNotification,
+                               object: nil, queue: nil) { [weak self] _ in
+                MainActor.assumeIsolated { self?.appIsInFront() }
+            },
+        ]
+        #endif
+    }
+
+    /// Stops hearing the app's lifecycle.
+    private func stopObservingLifecycle() {
+        for observer in observers { center.removeObserver(observer) }
+        observers = []
+    }
+}
+
+/// The system's switch for `LaunchReindexWake`: on iPhone and iPad the idle timer, which nothing
+/// else in the app sets, so `false` gives back what the system had; on the Mac an activity that
+/// keeps App Nap away.
+///
+/// Version history:
+///   1.0 — L82 (#2118): initial implementation
+@MainActor
+final class SystemLaunchReindexWakeHost: LaunchReindexWakeHosting {
+
+    #if os(iOS)
+    /// Whether the app is in front: active or inactive, not in the background.
+    var mayHold: Bool {
+        UIApplication.shared.applicationState != .background
+    }
+
+    /// Holds Auto-Lock off, or gives it back.
+    func setHeld(_ held: Bool) {
+        UIApplication.shared.isIdleTimerDisabled = held
+    }
+    #else
+    /// The activity, while held.
+    private var activity: (any NSObjectProtocol)?
+
+    /// Always: the Mac does not suspend an app in the background, where App Nap slows it.
+    var mayHold: Bool { true }
+
+    /// Begins the activity, or ends it.
+    func setHeld(_ held: Bool) {
+        if held {
+            guard activity == nil else { return }
+            activity = ProcessInfo.processInfo.beginActivity(
+                options: .userInitiatedAllowingIdleSystemSleep,
+                reason: "Re-indexing the library after an update")
+        } else if let activity {
+            ProcessInfo.processInfo.endActivity(activity)
+            self.activity = nil
+        }
+    }
+    #endif
 }
 
 @Observable
@@ -2331,6 +2507,13 @@ final class AppState {
     /// `IndexWorkInFlight`.
     let indexWorkInFlight = IndexWorkInFlight()
 
+    /// Keeps the device awake while a launch's whole-library re-index runs (L82, #2118): Auto-Lock
+    /// held off on iPhone and iPad while the app is in front, App Nap kept away on the Mac. Held by
+    /// ``runLaunchReindex(with:)`` alone. A `var` so a unit test can put one over a stand-in host in
+    /// its place; `@ObservationIgnored`, since no view renders from it.
+    @ObservationIgnored
+    var launchReindexWake = LaunchReindexWake()
+
     /// Counts each of `volumeIds` among the queue's volumes, when a queue is in flight (#1757),
     /// and shows a new total on the queue's Live Activity at once.
     private func countInIndexingBatch(_ volumeIds: some Sequence<String>) {
@@ -2673,6 +2856,22 @@ final class AppState {
     func indexAllVolumes(with pipeline: IndexingPipeline) async {
         try? await pipeline.indexAllVolumes()
         await reseedIndexedVolumeIds(pipeline: pipeline)
+    }
+
+    /// The launch's whole-library re-index, the pass a new index version asks for at the first
+    /// launch after an update: ``indexAllVolumes(with:)``, which re-reads the set after it (#1526).
+    /// The boot's one whole-library call; Settings ▸ Rebuild Index calls ``indexAllVolumes(with:)``
+    /// itself.
+    ///
+    /// The device is kept awake while the pass runs (L82, #2118; plan of record decision 399): the
+    /// pass holds ``launchReindexWake`` and gives it back when it returns, however it ended, since
+    /// `indexAllVolumes(with:)` swallows a failed pass's error and the kit's pass does not stop for
+    /// a cancelled task. The wake gives it back too while the app is out of the front.
+    func runLaunchReindex(with pipeline: IndexingPipeline) async {
+        let wake = launchReindexWake
+        wake.passBegan()
+        defer { wake.passEnded() }
+        await indexAllVolumes(with: pipeline)
     }
 
     /// Settings ▸ Rebuild Index: wipes the search index, rebuilds it from every downloaded volume,
