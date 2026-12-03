@@ -104,6 +104,12 @@ import SwiftData
 ///   1.19 — L69 (decision 297): the headnote card's chip names whose headnote it is, as the export does
 ///          (`HeadnoteWriterChip`), where a colleague's read *Yours*; VoiceOver reads the export's line for it; its
 ///          `Label` is pinned to its title and icon, and it goes under the card's title where the two do not fit
+///   1.20 — L83 (#2130): **Write Your Own** opens the headnote card's editor blank over Apple Intelligence's draft, or an
+///          edit of it, and what it saves is the compiler's own (`.userWritten`), where every save over such a draft
+///          was `.aiEdited`, so a headnote written from scratch on a document with a summary was captioned as an edited
+///          draft; Edit's editor over such a draft says how its save is captioned. The rule is
+///          ``headnoteSave(draft:seedText:seedAuthorship:startedBlank:)``, and the write, static so a test drives it,
+///          ``swapHeadnoteDraft(text:authorship:format:for:in:)``
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -207,6 +213,9 @@ struct CollectionEntryInspector: View {
     /// The editable-headnote card's draft buffer + edit mode (Composer redesign).
     @State private var headnoteDraft: String = ""
     @State private var isEditingHeadnote = false
+    /// Whether the open editor started blank, by **Write Your Own**, rather than on the headnote the card shows, by
+    /// **Edit** (L83): what it saves is then the compiler's own, whoever wrote the headnote it replaces.
+    @State private var headnoteStartedBlank = false
     /// Drives the Regenerate control's in-progress spinner + re-entrancy guard, and surfaces a
     /// user-facing failure inline in the card (Composer redesign 2c-2c Regenerate).
     @State private var isRegenerating = false
@@ -1105,9 +1114,11 @@ struct CollectionEntryInspector: View {
     }
 
     /// The editable "key takeaway" headnote card (Composer redesign): the resolved abstract that
-    /// renders above the document in exports, presented as a first-class editable takeaway. AI seeds
-    /// it (a stored summary); the user can Edit it into a dedicated draft that never touches the
-    /// document's summaries and, once edited, is not labeled AI. (Regenerate arrives next.)
+    /// renders above the document in exports, presented as a first-class editable takeaway. A stored
+    /// summary seeds it. **Edit** opens the editor on the text the card shows, and saves a dedicated
+    /// draft that never touches the document's summaries, labelled an edit of Apple Intelligence's
+    /// draft where the text it opened on was the model's; **Write Your Own** opens it blank over such a
+    /// text, and saves the compiler's own (L83); **Generate** or **Regenerate** drafts afresh.
     @ViewBuilder private var headnoteCard: some View {
         let summary = currentHeadnoteSummary
         let writer = summary.map { headnoteWriterChip(for: $0) }
@@ -1133,6 +1144,17 @@ struct CollectionEntryInspector: View {
                     .scrollContentBackground(.hidden)
                     .overlay(RoundedRectangle(cornerRadius: 6)
                         .strokeBorder(FRUSTheme.headnotePurpleBorder))
+                    .accessibilityIdentifier("collection.inspector.headnote.editor")
+                // L83: an edit of Apple Intelligence's text keeps its part in the caption, however much of the text is
+                // replaced, so the editor says so, and where a headnote of the compiler's own is begun.
+                if Self.headnoteSaveAuthorship(seedAuthorship: Self.headnoteSeedAuthorship(summary),
+                                               startedBlank: headnoteStartedBlank) == .aiEdited {
+                    Text(String(localized: "collection.inspector.headnote.editsDraft",
+                                defaultValue: "Saved as an edit of Apple Intelligence’s draft. To write your own instead, cancel and choose Write Your Own."))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 HStack {
                     Button(String(localized: "common.cancel", defaultValue: "Cancel")) {
                         isEditingHeadnote = false
@@ -1144,6 +1166,7 @@ struct CollectionEntryInspector: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(headnoteDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .accessibilityIdentifier("collection.inspector.headnote.saveDraft")
                 }
                 .font(.caption)
             } else {
@@ -1193,45 +1216,21 @@ struct CollectionEntryInspector: View {
             .accessibilityIdentifier("collection.inspector.headnote.writer")
     }
 
-    /// The display-mode action row under the headnote text: **Edit** plus — when the on-device
-    /// summarizer is available — a **Generate/Regenerate** button, with an inline error or a
-    /// "download the volume" hint when the document's text isn't available locally.
-    /// (Composer redesign 2c-2c Regenerate.)
+    /// The display-mode action row under the headnote text: **Edit**; **Write Your Own** where the card
+    /// shows Apple Intelligence's draft or an edit of it, whose Edit keeps the model's part in the
+    /// caption (L83); and — when the on-device summarizer is available — a **Generate/Regenerate**
+    /// button, with an inline error or a "download the volume" hint when the document's text isn't
+    /// available locally. (Composer redesign 2c-2c Regenerate.) Where they do not fit on one line, as at
+    /// a large text size, they stand one under another.
     @ViewBuilder private func headnoteActionRow(summary: GeneratedSummary?) -> some View {
-        HStack(spacing: 14) {
-            Button {
-                headnoteDraft = Self.headnoteSeedText(summary)
-                isEditingHeadnote = true
-            } label: {
-                Label(String(localized: "collection.inspector.headnote.edit", defaultValue: "Edit"),
-                      systemImage: "pencil")
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) {
+                headnoteActions(summary: summary)
+                Spacer(minLength: 0)
             }
-            .buttonStyle(.borderless)
-            .disabled(isRegenerating)
-
-            if aiSummarizationAvailable {
-                Button {
-                    Task { await regenerateHeadnote() }
-                } label: {
-                    if isRegenerating {
-                        HStack(spacing: 5) {
-                            ProgressView().controlSize(.small)
-                            Text(String(localized: "collection.inspector.headnote.regenerating",
-                                        defaultValue: "Generating…"))
-                        }
-                    } else {
-                        Label(summary == nil
-                              ? String(localized: "collection.inspector.headnote.generate",
-                                       defaultValue: "Generate")
-                              : String(localized: "collection.inspector.headnote.regenerate",
-                                       defaultValue: "Regenerate"),
-                              systemImage: "sparkles")
-                    }
-                }
-                .buttonStyle(.borderless)
-                .disabled(isRegenerating || !documentTextAvailableLocally)
+            VStack(alignment: .leading, spacing: 8) {
+                headnoteActions(summary: summary)
             }
-            Spacer(minLength: 0)
         }
         .font(.caption)
 
@@ -1245,6 +1244,64 @@ struct CollectionEntryInspector: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
+    }
+
+    /// The headnote card's actions, which ``headnoteActionRow(summary:)`` lays out on one line or one under another.
+    @ViewBuilder private func headnoteActions(summary: GeneratedSummary?) -> some View {
+        Button {
+            openHeadnoteEditor(on: summary, blank: false)
+        } label: {
+            Label(String(localized: "collection.inspector.headnote.edit", defaultValue: "Edit"),
+                  systemImage: "pencil")
+        }
+        .buttonStyle(.borderless)
+        .disabled(isRegenerating)
+
+        // L83: offered where Edit's save keeps Apple Intelligence's part, so a headnote of the compiler's own can be begun
+        // over the model's text; over a person's headnote, or none, Edit's save is already theirs.
+        if Self.headnoteSaveAuthorship(seedAuthorship: Self.headnoteSeedAuthorship(summary),
+                                       startedBlank: false) == .aiEdited {
+            Button {
+                openHeadnoteEditor(on: summary, blank: true)
+            } label: {
+                Label(String(localized: "collection.inspector.headnote.writeYourOwn", defaultValue: "Write Your Own"),
+                      systemImage: "square.and.pencil")
+            }
+            .buttonStyle(.borderless)
+            .disabled(isRegenerating)
+            .accessibilityIdentifier("collection.inspector.headnote.blankStart")
+        }
+
+        if aiSummarizationAvailable {
+            Button {
+                Task { await regenerateHeadnote() }
+            } label: {
+                if isRegenerating {
+                    HStack(spacing: 5) {
+                        ProgressView().controlSize(.small)
+                        Text(String(localized: "collection.inspector.headnote.regenerating",
+                                    defaultValue: "Generating…"))
+                    }
+                } else {
+                    Label(summary == nil
+                          ? String(localized: "collection.inspector.headnote.generate",
+                                   defaultValue: "Generate")
+                          : String(localized: "collection.inspector.headnote.regenerate",
+                                   defaultValue: "Regenerate"),
+                          systemImage: "sparkles")
+                }
+            }
+            .buttonStyle(.borderless)
+            .disabled(isRegenerating || !documentTextAvailableLocally)
+        }
+    }
+
+    /// Opens the headnote card's editor: on the text the card shows (**Edit**), or blank (**Write Your Own**, L83), which
+    /// ``commitHeadnote(seed:)`` reads to say whose headnote the save is.
+    private func openHeadnoteEditor(on summary: GeneratedSummary?, blank: Bool) {
+        headnoteDraft = blank ? "" : Self.headnoteSeedText(summary)
+        headnoteStartedBlank = blank
+        isEditingHeadnote = true
     }
 
     /// Whether the on-device summarizer can run at all — the service is wired **and** Apple
@@ -1264,25 +1321,72 @@ struct CollectionEntryInspector: View {
         return appState.downloadManager?.isVolumeDownloaded(entry.volumeId) == true
     }
 
-    /// Commits an edited headnote as a dedicated `GeneratedSummary` draft (Composer redesign): a
-    /// change to an AI seed is `.aiEdited`, otherwise `.userWritten`; the shared `swapHeadnoteDraft`
-    /// marks it `isHeadnoteDraft` so it never appears among the document's summaries, and the export
-    /// attribution honors its authorship.
+    /// Commits the card's editor as a dedicated `GeneratedSummary` draft (Composer redesign), by the rule
+    /// ``headnoteSave(draft:seedText:seedAuthorship:startedBlank:)``: what was written from a blank start
+    /// is the compiler's own, and an edit is as much Apple Intelligence's as the text it opened on (L83).
+    /// ``swapHeadnoteDraft(text:authorship:format:for:in:)`` marks it `isHeadnoteDraft` so it never
+    /// appears among the document's summaries, and the export attribution honors its authorship.
     private func commitHeadnote(seed: GeneratedSummary?) {
         isEditingHeadnote = false
-        let trimmed = headnoteDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Compare trimmed-to-trimmed so a whitespace-only edit of the seed is a genuine no-op and does
-        // not spuriously mint a new draft (which would also flip attribution).
-        // The seed as Edit showed it: a structured seed's fields, not its JSON.
-        guard !trimmed.isEmpty,
-              Self.headnoteSeedText(seed).trimmingCharacters(in: .whitespacesAndNewlines) != trimmed else { return }
-        // AI-derived text — whether a fresh AI draft or one already AI-edited — stays labeled as
-        // AI-assisted across further edits; only a nil seed or the user's own text yields `.userWritten`.
-        let seedAuthorship = seed.map { $0.authorship ?? .aiGenerated }
-        let seedIsAIDerived = seedAuthorship == .aiGenerated || seedAuthorship == .aiEdited
-        let authorship: SummaryAuthorship =
-            (seedIsAIDerived && !(seed?.responseText.isEmpty ?? true)) ? .aiEdited : .userWritten
-        swapHeadnoteDraft(text: trimmed, authorship: authorship)
+        guard let save = Self.headnoteSave(draft: headnoteDraft, seedText: Self.headnoteSeedText(seed),
+                                           seedAuthorship: Self.headnoteSeedAuthorship(seed),
+                                           startedBlank: headnoteStartedBlank) else { return }
+        Self.swapHeadnoteDraft(text: save.text, authorship: save.authorship, for: entry, in: modelContext)
+    }
+
+    /// What a save of the headnote card's editor stores (L83): the text, trimmed, and whose it is.
+    struct HeadnoteSave: Equatable, Sendable {
+        /// The headnote's text, trimmed of the spaces and line breaks around it.
+        let text: String
+        /// Who wrote it, which every export's caption, the Note on the Text and the card's chip name.
+        let authorship: SummaryAuthorship
+    }
+
+    /// What a save of the headnote card's editor stores, or `nil` where it stores nothing (L83): the text, trimmed, with
+    /// its authorship by ``headnoteSaveAuthorship(seedAuthorship:startedBlank:)``. Nothing is stored for an editor
+    /// emptied, or holding the text the card shows, compared trimmed to trimmed, so that a whitespace-only change does
+    /// not mint a new draft, which would also change its attribution.
+    ///
+    /// - Parameters:
+    ///   - draft: What the editor holds.
+    ///   - seedText: The text the card shows, as Edit opens on it (``headnoteSeedText(_:)``); empty where it shows none.
+    ///   - seedAuthorship: Who wrote that text (``headnoteSeedAuthorship(_:)``); `nil` where the card shows none.
+    ///   - startedBlank: Whether the editor opened blank, by **Write Your Own**, rather than on that text, by **Edit**.
+    nonisolated static func headnoteSave(draft: String, seedText: String, seedAuthorship: SummaryAuthorship?,
+                                         startedBlank: Bool) -> HeadnoteSave? {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text != seedText.trimmingCharacters(in: .whitespacesAndNewlines) else { return nil }
+        return HeadnoteSave(text: text,
+                            authorship: headnoteSaveAuthorship(seedAuthorship: seedAuthorship, startedBlank: startedBlank))
+    }
+
+    /// Whose headnote a save of the card's editor is (L83; #2130). What is written from a blank start, by **Write Your
+    /// Own**, is the compiler's own, `.userWritten`, whatever the card showed. What **Edit** saves keeps the part of
+    /// whoever wrote the text it opened on: an edit of Apple Intelligence's draft, or of an edit of it, is `.aiEdited`,
+    /// however much of that text is replaced, so the export never names a person alone for text the model drafted; an
+    /// edit of a person's headnote, or of none, is `.userWritten`.
+    ///
+    /// Until L83 every save over the model's text was `.aiEdited` and nothing on the card started a headnote blank, so a
+    /// headnote written from scratch on a document with a summary was captioned *Headnote by* its writer, *from a draft
+    /// by Apple Intelligence*.
+    ///
+    /// - Parameters:
+    ///   - seedAuthorship: Who wrote the text the card shows, `nil` where it shows none.
+    ///   - startedBlank: Whether the editor opened blank.
+    nonisolated static func headnoteSaveAuthorship(seedAuthorship: SummaryAuthorship?,
+                                                   startedBlank: Bool) -> SummaryAuthorship {
+        guard !startedBlank else { return .userWritten }
+        switch seedAuthorship {
+        case .aiGenerated?, .aiEdited?: return .aiEdited
+        case .userWritten?, nil: return .userWritten
+        }
+    }
+
+    /// Who wrote the text the headnote card shows, as a save over it reads it: a summary's stored authorship, which one
+    /// stored before the Composer redesign leaves `nil` and is Apple Intelligence's; `nil` where the card shows no text.
+    nonisolated static func headnoteSeedAuthorship(_ summary: GeneratedSummary?) -> SummaryAuthorship? {
+        guard let summary, !summary.responseText.isEmpty else { return nil }
+        return summary.authorship ?? .aiGenerated
     }
 
     /// The name a headnote the reader writes is stamped with (L43; decision 234): the collection's author line, trimmed,
@@ -1302,15 +1406,23 @@ struct CollectionEntryInspector: View {
     /// Deletes any prior **dedicated** headnote draft (never a real document summary), mints a fresh
     /// `isHeadnoteDraft` `GeneratedSummary` with `text` + `authorship` + `format`, repoints
     /// `entry.headnoteSummaryId` to it (a new id flips the preview fingerprint, which hashes
-    /// `headnoteSummaryId` not the text, so the preview refreshes), and saves. Shared by Edit
-    /// (`commitHeadnote`) and Regenerate (`regenerateHeadnote`).
-    private func swapHeadnoteDraft(text: String, authorship: SummaryAuthorship,
-                                   format: ResponseFormat = .general) {
+    /// `headnoteSummaryId` not the text, so the preview refreshes), and saves. Shared by Edit and
+    /// Write Your Own (`commitHeadnote`) and Regenerate (`regenerateHeadnote`); static since L83, so a
+    /// test writes a headnote through the card's own write.
+    ///
+    /// - Parameters:
+    ///   - text: The headnote's text.
+    ///   - authorship: Who wrote it.
+    ///   - format: The format its text is stored in: plain text for what the card's editor saves.
+    ///   - entry: The collection entry whose headnote it is.
+    ///   - context: The context the entry and its drafts live in.
+    static func swapHeadnoteDraft(text: String, authorship: SummaryAuthorship, format: ResponseFormat = .general,
+                                  for entry: CollectionEntry, in context: ModelContext) {
         if let sid = entry.headnoteSummaryId,
-           let existing = try? modelContext.fetch(FetchDescriptor<GeneratedSummary>(
+           let existing = try? context.fetch(FetchDescriptor<GeneratedSummary>(
                predicate: #Predicate { $0.id == sid })).first,
            existing.isHeadnoteDraft {
-            modelContext.delete(existing)
+            context.delete(existing)
         }
         // L43 (decisions 194 and 234): a headnote the reader writes or edits carries their name, the collection's author
         // line as it reads now; one Apple Intelligence drafted carries none, and its export names the model.
@@ -1320,9 +1432,9 @@ struct CollectionEntryInspector: View {
                                      authorship: authorship, isHeadnoteDraft: true,
                                      writerName: authorship == .aiGenerated
                                         ? nil : Self.headnoteWriterName(authorLine: entry.collection?.authorLine))
-        modelContext.insert(draft)
+        context.insert(draft)
         entry.headnoteSummaryId = draft.id
-        try? modelContext.save()
+        try? context.save()
     }
 
     /// Regenerates the headnote with a fresh on-device AI summary (Composer redesign 2c-2c): runs
@@ -1373,7 +1485,8 @@ struct CollectionEntryInspector: View {
                 return
             }
             // The prompt's format, so a structured answer (its JSON) shows and exports as its fields.
-            swapHeadnoteDraft(text: clean, authorship: .aiGenerated, format: snapshot.responseFormat)
+            Self.swapHeadnoteDraft(text: clean, authorship: .aiGenerated, format: snapshot.responseFormat,
+                                   for: entry, in: modelContext)
         } catch {
             regenError = error.localizedDescription
         }
