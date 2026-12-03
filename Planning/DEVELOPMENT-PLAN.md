@@ -7353,3 +7353,28 @@ Row L88 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's f
 **Records.**
 - The plan: L88's record under its brief, decision 418 (provisional), the Status line and §4's line; #2148's Merged line in L91's record, at the head.
 - The orchestrator's notes: the pull request's draft, the hand-over's and the table variants (`L88-table-variants/`).
+
+## Session 2026-12-03 — L94, the morning sitting's small fixes: the headnote editor's caret and Regenerate's question, a long Word table's heading kept with its first rows, a corpus made from others says what it was made from, the Mac's Select toggles, the Corpus Browser's caption whole, the graph banner in the singular
+
+Row L94 of the plan of record from 2026-11-25, from the owner's Mac sitting of 2026-12-03 and their "All of them" (decision 419), with answers 148 (decision 420) and 150 (421). Built in the worktree `l85-footnote-selection-2c8478` on `claude/l94-sitting-small-fixes`, from `v2` at `19b1a665`, beside L92 and L93 and in files of its own.
+
+**Shown first** (decision 183): with the tests alone over `19b1a665`, D7's six tests and D6's long-table test failed in the package (9 issues), and on the iPhone 17 the headnote card's two new UI tests failed, the editor opening without the caret and Regenerate replacing a headnote written there without a question. The other five were seen in the sitting.
+
+**What changed.**
+- **The kit:** `WorkingCorpusDerivation` 1.1 (a Meaning search's closest matches whole, a subtraction's truncation the kept corpus's, `isDerivation(_:)`, the volume names of a part, `volumeName(_:)`); `CorpusCaptureTruncation.line(…isDerived:…)` 1.2; `QueryMethodAppendix.CorpusCoverage.isDerived`; `DocxCollectionExporter` 1.34 (a long table's heading as its first row, a header row kept with the next).
+- **The app:** the headnote card's focus and Regenerate's question (`CollectionEntryInspector` 1.21); the Mac's toggling rows in Browse's *Select* (`WorkingCorpusChoiceRow`); the derived lines in Browse and Project Home; the catalogue's volume names for a part; the Corpus Browser's notes, its column's header priority and the structure list's floor; the graph banner's three forms (`CrossReferenceGraphView` 2.15).
+- **Tests:** `CollectionHeadnoteWriteYourOwnTests` gains two UI tests; `DocxLongTableHeadingTests` (4) and `WorkingCorpusDerivationL94Tests` (5) in the kit's folder; L66's derivation suites to the new rule; `HeadnoteWriteYourOwnTests.regenerateAsksFirst`; `CrossReferenceUndownloadedBannerTests` (2); `SubjectDataCaptionTests`' pin of the column; the count-copy baseline 270 → 269.
+- **Docs:** both manuals; EditableContent (7 blocks added, 1 retired, 100 ranges re-pointed); the plan's row, brief, record and decisions 419 to 427.
+
+**The row's own choices** (decisions 422 to 427): a long table's heading as its first row; what a derived corpus records and says; a volume's short citation; the Mac's click toggling a row; the Corpus Browser's least size, 540 by 440; the column header's priority and the list's floor.
+
+**What the runs taught.**
+- **Pages 16 keeps a paragraph marked keep-with-next with the whole table after it,** whatever the rows say, and leaves a heading with no keep alone at a page's foot; it keeps a table's header rows with its first row. AppleScript drives it from this shell (`open`, `export … as PDF`, `close saving no`, about 7 s a file), and PDFKit's page text tells which page each line landed on, so a layout can be measured without a screen.
+- **A layout priority, not a fixed size, lets a Mac column's prose wrap whole:** a `VStack` shares its height by each child's flexibility, so the one compressible caption gave up its lines to a greedy list with room to spare; a priority on the header gives it its height first, and a floor under the list says where the caption may still give way.
+- **A test's own parse needs the tag whole:** splitting rows at `<w:tr` split each at its `<w:trPr>` too.
+
+**Checks:** TO FILL.
+
+**Records.**
+- The plan: L94's row, brief and record, decisions 419 to 427, and the touch table.
+- The orchestrator's notes: `L94-PR-draft.md`, `L94-handover-note.md`, `L94-mac-walk.md`. The probes, the harnesses and the walk's captures are in the scratchpad and `~/Library/Caches/FRUS-Explorer/l94/`, never committed.
