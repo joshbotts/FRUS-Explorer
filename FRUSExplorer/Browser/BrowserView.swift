@@ -166,7 +166,8 @@ struct BrowserView: View {
     @State private var analyticsParameters: AnalyticsParameters?
     @State private var showPersonAnalytics = false
     @State private var showCrossRefAnalytics = false
-    /// Semantic Analytics (the map, its lenses and slices), presented as ONE item that
+    /// Series Maps (the semantic map, its lenses and slices, and the series' chronology and cross-references beside it
+    /// on an iPad), presented as ONE item that
     /// carries its continuation — the #862 rule. The first shape here was
     /// `isPresented:` Bool beside a sibling `continuedSemanticMap` @State, and the B-7
     /// cluster focus found the trap live on device: the sheet's content closure read the
@@ -500,8 +501,8 @@ struct BrowserView: View {
                 Button {
                     presentSemanticMap(nil)
                 } label: {
-                    Label(String(localized: "browse.semanticAnalytics.a11y",
-                                 defaultValue: "Semantic Analytics"),
+                    Label(String(localized: "browse.seriesMaps.a11y",
+                                 defaultValue: "Series Maps"),
                           systemImage: SemanticGlyph.feature)
                 }
                 Button {
@@ -515,8 +516,8 @@ struct BrowserView: View {
             }
             .controlHelp(
                 Self.analysisToolsName,
-                detail: String(localized: "browse.analysisTools.help.v3",
-                               defaultValue: "Chronology, Corpus Analytics, Person Analytics, Cross-Reference Analytics, Archival Analytics, Semantic Analytics, and the corpus Word Cloud"),
+                detail: String(localized: "browse.analysisTools.help.v4",
+                               defaultValue: "Chronology, Corpus Analytics, Person Analytics, Cross-Reference Analytics, Archival Analytics, Series Maps, and the corpus Word Cloud"),
                 systemImage: "chart.bar.xaxis"
             )
         }

@@ -22,7 +22,7 @@ import Testing
 /// `openWindow(value: SemanticMapRequest(…))`, copied from the Related Documents tile beside it.
 /// That one is right — `RelatedDocumentsRequest` has a value-based `WindowGroup(for:)`. The semantic
 /// map does not: on macOS it is the valueless singleton
-/// `Window("Semantic Analytics", id: "frus.semanticAnalytics")`, kept that way deliberately because
+/// `Window("Series Maps", id: "frus.semanticAnalytics")`, kept that way deliberately because
 /// an `MTKView` needs a window rather than a sheet. The result was a tile that logged
 /// `No Scene presenting type 'SemanticMapRequest' is defined` and opened nothing.
 ///

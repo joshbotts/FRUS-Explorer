@@ -1067,7 +1067,7 @@ struct ResearchRailView: View {
     /// **Not `openWindow(value:)`, and that mistake shipped once.** The other tool windows on this
     /// rail are value-based `WindowGroup(for:)` scenes, so opening them by value is right; the
     /// macOS semantic map is not one. It is the valueless singleton
-    /// `Window("Semantic Analytics", id: "frus.semanticAnalytics")` — deliberately, because an
+    /// `Window("Series Maps", id: "frus.semanticAnalytics")` — deliberately, because an
     /// `MTKView` needs a window rather than a sheet, and converting it to a value-based group is a
     /// separate review finding with its own costs. Passing it a value produced
     /// `No Scene presenting type 'SemanticMapRequest' is defined` at runtime and nothing opened.

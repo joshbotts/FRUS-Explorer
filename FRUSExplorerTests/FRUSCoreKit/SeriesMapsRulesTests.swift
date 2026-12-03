@@ -30,6 +30,8 @@ import SemanticVectorsKit
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-01 (row L81): the links crossing a scope, their verbs agreeing with their counts (`crossingAgrees`)
+///   1.2 — 2026-12-03 (row L93): the graph's statement in its own words and naming the ranks its figure draws, the
+///          headers' lines, and where the graph's names go
 @Suite("Series maps — the chronology and the graph under a scope")
 struct SeriesMapsRulesTests {
 
@@ -266,13 +268,7 @@ struct SeriesMapsRulesTests {
     /// these are the same counts made again by the rules the views draw with.
     @Test("The bundled files' counts, made by the app's rules, are the tool's")
     func bundledCountsAreTheTools() throws {
-        let map = try SemanticMapFixture.load()
-        let maps = try SeriesBundledMaps(
-            indexAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.index, "json"),
-            datesAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.dates, "bin"),
-            linksAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.links, "bin"),
-            layoutAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.layout, "bin"),
-            mapIndex: map.mapIndex)
+        let (map, maps) = try Self.bundledMaps()
         let index = maps.index
 
         let chronology = SeriesChronology(dates: maps.dates, colours: nil, scope: nil)
@@ -299,5 +295,184 @@ struct SeriesMapsRulesTests {
             if radius > Double(maps.layout.gridExtent) + 1 { outside += 1 }
         }
         #expect(outside == 0)
+    }
+
+    /// The bundled map and the bundled series maps held to it.
+    private static func bundledMaps() throws -> (map: SemanticMapFixture.Loaded, maps: SeriesBundledMaps) {
+        let map = try SemanticMapFixture.load()
+        let maps = try SeriesBundledMaps(
+            indexAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.index, "json"),
+            datesAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.dates, "bin"),
+            linksAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.links, "bin"),
+            layoutAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.layout, "bin"),
+            mapIndex: map.mapIndex)
+        return (map, maps)
+    }
+
+    // MARK: The graph's statement (row L93)
+
+    /// The sitting of 2026-12-03 read the index's `layout.method` pasted into the statement: "are laid out by The
+    /// largest connected web laid out by igraph's DrL … (tools/series-maps/maps_graph.py) with seed 18610810", its
+    /// capital mid-sentence, the layout described twice, and a path in the repository.
+    @Test("The graph's statement says how a position is read in a sentence of its own, with no repository path")
+    func positionSentenceIsItsOwn() throws {
+        let (_, maps) = try Self.bundledMaps()
+        let statement = SeriesMapsExport.graphProvenance(
+            index: maps.index, mask: nil, linkedDocuments: maps.index.links.linkedDocuments, links: maps.links,
+            scopeLabel: nil, scopedDocumentCount: nil, lens: "Regions", locale: Locale(identifier: "en_US"))
+        let position = try #require(statement.extraCaveats.first { $0.hasPrefix("How to read position") })
+        #expect(!position.contains(maps.index.layout.method), "\(position)")
+        #expect(!position.contains("tools/") && !position.contains(".py"), "\(position)")
+        #expect(!position.contains("by The "), "\(position)")
+        #expect(position.contains(String(maps.index.layout.seed)), "\(position)")
+    }
+
+    /// The sentence describes the layout in words of its own, so the bundled index's note for the tool's maintainers is
+    /// what keeps it true: each step the sentence names is a step the note names. A new layout in the tool fails here,
+    /// and the sentence is written again with it.
+    @Test("The position sentence names the steps of the bundled layout")
+    func positionSentenceDescribesTheBundledLayout() throws {
+        let (_, maps) = try Self.bundledMaps()
+        let method = maps.index.layout.method
+        for step in ["DrL", "clockwise", "Fruchterman-Reingold", "circular mean", "rim", "from 1860"] {
+            #expect(method.contains(step), "the bundled layout no longer names \(step): \(method)")
+        }
+        let statement = SeriesMapsExport.graphProvenance(
+            index: maps.index, mask: nil, linkedDocuments: maps.index.links.linkedDocuments, links: maps.links,
+            scopeLabel: nil, scopedDocumentCount: nil, lens: "Regions", locale: Locale(identifier: "en_US"))
+        let position = try #require(statement.extraCaveats.first { $0.hasPrefix("How to read position") })
+        for words in ["DrL", "clockwise", "Fruchterman–Reingold", "circular mean", "rim", "from 1860"] {
+            #expect(position.contains(words), "the sentence leaves out \(words): \(position)")
+        }
+    }
+
+    // MARK: A figure's labels (row L93)
+
+    @Test("A figure's labels are named by count where they are the first ranks, and by rank where they skip some")
+    func labelsSentenceNamesTheRanksDrawn() throws {
+        let locale = Locale(identifier: "en_US")
+        #expect(SeriesMapsExport.labelsSentence(ranks: Array(1...10), locale: locale)
+            .hasPrefix("Labels name the 10 most cited in the scope,"))
+        #expect(SeriesMapsExport.labelsSentence(ranks: [1], locale: locale)
+            .hasPrefix("A label names the most cited in the scope,"))
+        // The sitting's figure: three labels, ranks 1, 2 and 5, which it called "the 3 most cited".
+        let skipping = SeriesMapsExport.labelsSentence(ranks: [5, 1, 2], locale: locale)
+        #expect(skipping.hasPrefix("Labels name 3 of the most cited in the scope, those ranked 1, 2, and 5 "),
+                "\(skipping)")
+        #expect(SeriesMapsExport.labelsSentence(ranks: [4], locale: locale)
+            .hasPrefix("A label names one of the most cited in the scope, the one ranked 4 "))
+        let (_, maps) = try Self.bundledMaps()
+        let statement = SeriesMapsExport.graphProvenance(
+            index: maps.index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: nil,
+            scopedDocumentCount: nil, lens: "Regions", figureTitle: "Figure", labelledRanks: [1, 2, 5], locale: locale)
+        #expect(statement.extraCaveats.contains(skipping))
+        #expect(statement.extraCaveats.contains { $0.hasPrefix("A label sits above its document") })
+        // A host that names its labels by count, from the first, is described as before, and no line is claimed.
+        let counted = SeriesMapsExport.graphProvenance(
+            index: maps.index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: nil,
+            scopedDocumentCount: nil, lens: "Regions", labelledDocumentCount: 3, locale: locale)
+        #expect(counted.extraCaveats.contains { $0.hasPrefix("Labels name the 3 most cited in the scope,") })
+        #expect(!counted.extraCaveats.contains { $0.hasPrefix("A label sits above its document") })
+        let table = SeriesMapsExport.graphProvenance(
+            index: maps.index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: nil,
+            scopedDocumentCount: nil, lens: "Regions", locale: locale)
+        #expect(!table.extraCaveats.contains { $0.contains("Labels name") || $0.contains("A label") })
+    }
+
+    // MARK: The headers (row L93)
+
+    @Test("The chronology's and the cross-references' header lines give the bundled index's counts once it is read")
+    func headerLinesGiveTheIndexsCounts() throws {
+        let locale = Locale(identifier: "en_US")
+        #expect(SeriesMapsExport.chronologySource(index: nil, locale: locale)
+                == "Every document on the day the editors dated it.")
+        #expect(SeriesMapsExport.graphSource(index: nil, locale: locale)
+                == "Every citation the editors printed from one document to another.")
+        let (_, maps) = try Self.bundledMaps()
+        let index = maps.index
+        #expect(SeriesMapsExport.chronologySource(index: index, locale: locale)
+                == "Every document on the day the editors dated it. "
+                + "\(index.dates.span.formatted(.number.locale(locale))) dated only to a span are counted, not drawn.")
+        #expect(SeriesMapsExport.graphSource(index: index, locale: locale)
+                == "Every citation the editors printed from one document to another; "
+                + "\(index.links.footnotes.formatted(.number.locale(locale))) of "
+                + "\(index.links.total.formatted(.number.locale(locale))) are in footnotes.")
+        // The counts the owner's answer quoted, read from the bundled index rather than written as literals.
+        #expect(index.dates.span == 11_166 && index.links.footnotes == 139_285 && index.links.total == 146_699)
+    }
+
+    // MARK: Where the graph's names go (row L93)
+
+    /// A label's size in these fixtures: a name of 150 points over a count, 28 points tall.
+    private static let labelSize = CGSize(width: 150, height: 28)
+
+    /// Whether two boxes come nearer than `gap`, by their edges, which every Foundation's geometry has.
+    private static func overlap(_ a: CGRect, _ b: CGRect, by gap: CGFloat) -> Bool {
+        a.minX - gap < b.maxX && b.minX < a.maxX + gap && a.minY - gap < b.maxY && b.minY < a.maxY + gap
+    }
+
+    /// Whether a box comes within `margin` of a point.
+    private static func covers(_ box: CGRect, _ point: CGPoint, by margin: CGFloat) -> Bool {
+        point.x >= box.minX - margin && point.x <= box.maxX + margin
+            && point.y >= box.minY - margin && point.y <= box.maxY + margin
+    }
+
+    /// Candidates in rank order at the given anchors.
+    private static func candidates(_ anchors: [CGPoint]) -> [SeriesGraph.LabelLayout.Candidate] {
+        anchors.enumerated().map { .init(rank: $0.offset + 1, anchor: $0.element, size: labelSize) }
+    }
+
+    @Test("A document alone is named above it, with no line, as before")
+    func aLoneDocumentIsNamedAboveIt() {
+        let placed = SeriesGraph.LabelLayout.place(Self.candidates([CGPoint(x: 300, y: 200)]),
+                                                    in: CGSize(width: 600, height: 400))
+        #expect(placed.count == 1)
+        let label = placed[0]
+        #expect(label.ranks == [1] && label.leaderEnd == nil)
+        #expect(label.frame.midX == 300 && label.frame.maxY == 200 - SeriesGraph.LabelLayout.lift)
+    }
+
+    @Test("Documents drawn on top of one another share a label, the most cited first")
+    func documentsOnTopOfOneAnotherShareALabel() {
+        let placed = SeriesGraph.LabelLayout.place(
+            Self.candidates([CGPoint(x: 300, y: 200), CGPoint(x: 304, y: 203), CGPoint(x: 302, y: 190)]),
+            in: CGSize(width: 600, height: 400))
+        #expect(placed.count == 1)
+        #expect(placed.first?.ranks == [1, 2, 3])
+        #expect(placed.first?.frame.height == 3 * Self.labelSize.height + 2 * SeriesGraph.LabelLayout.entrySpacing)
+    }
+
+    @Test("Crowded documents are named beside them, joined by a line, every label clear of the others")
+    func crowdedDocumentsAreNamedBesideThem() {
+        // Ten documents in a patch 60 points across, as the series' most cited are at a window's width.
+        let anchors = (0..<10).map { CGPoint(x: 280 + CGFloat($0 % 4) * 20, y: 180 + CGFloat($0 / 4) * 20) }
+        let size = CGSize(width: 1_000, height: 600)
+        let placed = SeriesGraph.LabelLayout.place(Self.candidates(anchors), in: size)
+        #expect(SeriesGraph.LabelLayout.ranks(placed) == Array(1...10))
+        #expect(placed.contains { $0.leaderEnd != nil })
+        for label in placed {
+            #expect(label.frame.minX >= SeriesGraph.LabelLayout.inset && label.frame.minY >= SeriesGraph.LabelLayout.inset)
+            #expect(label.frame.maxX <= size.width - SeriesGraph.LabelLayout.inset
+                    && label.frame.maxY <= size.height - SeriesGraph.LabelLayout.inset)
+            for other in placed where other.ranks != label.ranks {
+                #expect(!Self.overlap(label.frame, other.frame, by: SeriesGraph.LabelLayout.padding),
+                        "\(label.frame) lies on \(other.frame)")
+            }
+            for anchor in anchors {
+                #expect(!Self.covers(label.frame, anchor, by: SeriesGraph.LabelLayout.clearance),
+                        "\(label.frame) covers \(anchor)")
+            }
+        }
+    }
+
+    @Test("A document outside the frame is not named, and a label with nowhere to go is left out")
+    func whatCannotBeNamedIsLeftOut() {
+        // Rank 1 drawn outside the frame; ranks 2 to 6 in a row at its middle, each 14 points from the next, in a
+        // frame 100 points tall: the first above them, the next two below them on either side, and no room for more.
+        let anchors = [CGPoint(x: -10, y: 50)] + (0..<5).map { CGPoint(x: 172 + CGFloat($0) * 14, y: 50) }
+        let placed = SeriesGraph.LabelLayout.place(Self.candidates(anchors), in: CGSize(width: 400, height: 100))
+        #expect(SeriesGraph.LabelLayout.ranks(placed) == [2, 3, 4])
+        #expect(placed.first?.ranks == [2] && placed.first?.leaderEnd == nil)
+        #expect(SeriesGraph.LabelLayout.place(Self.candidates(anchors), in: .zero).isEmpty)
     }
 }

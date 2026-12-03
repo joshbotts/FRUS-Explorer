@@ -45,13 +45,14 @@ import simd
 ///   1.2 — 2026-12-01 (row L80): a set's frame on the graph, owed from the set's choice until the graph is given
 ///          its documents, and the map's camera transit for it
 ///   1.3 — 2026-12-01 (row L81): a small scope's documents drawn as markers on the graph, as on the map
+///   1.4 — 2026-12-03 (row L93): the semantic map's view is named *Language*
 @MainActor
 @Observable
 final class SeriesViewsModel {
 
     /// Which of the three the map's window shows.
     enum Kind: String, CaseIterable, Identifiable {
-        /// The semantic map.
+        /// The semantic map: the series' language, as a model reads it.
         case map
         /// The series' chronology.
         case chronology
@@ -60,11 +61,12 @@ final class SeriesViewsModel {
 
         var id: String { rawValue }
 
-        /// The picker's name for it.
+        /// The picker's name for it. The semantic map is *Language* (row L93, the owner's answer 146), where it was
+        /// *Map*, which named all three.
         var title: String {
             switch self {
             case .map:
-                return String(localized: "seriesMaps.kind.map", defaultValue: "Map")
+                return String(localized: "seriesMaps.kind.language", defaultValue: "Language")
             case .chronology:
                 return String(localized: "seriesMaps.kind.chronology", defaultValue: "Chronology")
             case .crossReferences:

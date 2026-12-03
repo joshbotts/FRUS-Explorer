@@ -196,6 +196,7 @@ import UIKit
 ///          checks that the empty path's title sits on My Scopes' inline row, so the container's
 ///          `.inline` is guarded. `tearDown` restores the tab-bar representation in the ROTATED
 ///          orientation before rotating back, and back to the orientation the test found.
+///   2.4 — L93: the semantic map's window is chosen from Analysis Tools by its new name, *Series Maps*
 //
 // Note: the iOS 26 SDK isolates the XCUI APIs (`XCUIApplication`/`XCUIElement`) to the main
 // actor. Every UI suite is therefore `@MainActor` and overrides the ASYNC `setUp()`/`tearDown()`:
@@ -1572,13 +1573,14 @@ final class UIObstructionTests: XCTestCase {
                               + "restore into the map window either")
             analysisMenu.tap()
 
-            let semantic = app.buttons["Semantic Analytics"].firstMatch
+            // *Series Maps* since L93 (the owner's answer 146), where it was *Semantic Analytics*.
+            let semantic = app.buttons["Series Maps"].firstMatch
             XCTAssertTrue(semantic.waitForExistence(timeout: 5),
-                          "'Semantic Analytics' was not in the Analysis Tools menu")
+                          "'Series Maps' was not in the Analysis Tools menu")
             semantic.tap()
 
             XCTAssertTrue(caveat.waitForExistence(timeout: 20),
-                          "The semantic map never appeared after choosing Semantic Analytics")
+                          "The semantic map never appeared after choosing Series Maps")
         }
 
         // The assertion. `Display options` exists only under `isCompactWidth`.

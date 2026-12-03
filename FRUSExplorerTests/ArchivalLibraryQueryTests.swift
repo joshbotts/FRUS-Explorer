@@ -243,6 +243,7 @@ struct ArchivalLibraryQueryTests {
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-09: #765 stage 1
+///   1.1 — L93: the Analysis Tools help's key is `.v4`, which names Series Maps
 @Suite("Archival analytics — entry points")
 struct ArchivalAnalyticsEntryPointTests {
 
@@ -270,7 +271,8 @@ struct ArchivalAnalyticsEntryPointTests {
         // bare Image would ship an unnamed item.
         #expect(source.contains("browse.archivalAnalytics.a11y"),
                 "the menu row needs a named Label, not a bare icon")
-        #expect(source.contains("browse.analysisTools.help.v3"),
+        // `.v4` since L93, which named Semantic Analytics *Series Maps*; Archival Analytics is listed as before.
+        #expect(source.contains("browse.analysisTools.help.v4"),
                 "the Analysis Tools help string enumerates the tools by name and must list this one")
     }
 

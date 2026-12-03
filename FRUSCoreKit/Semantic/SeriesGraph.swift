@@ -13,6 +13,10 @@
 // limitations under the License.
 
 import Foundation
+// CGPoint, CGSize and CGRect are CoreGraphics' on Apple platforms and Foundation's elsewhere.
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 // SemanticVectorsKit is a module of its own in a package; Xcode compiles its sources into the app
 // target (project.yml), where its types are already in this module and the import is compiled out.
 #if canImport(SemanticVectorsKit)
@@ -34,6 +38,8 @@ import SemanticVectorsKit
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-03 (row L93): where the graph's names go (``LabelLayout``), each of the most cited named, a label
+///          set beside its documents with a line to each where it cannot sit above them
 public enum SeriesGraph {
 
     /// A link's place against a scope.
@@ -210,5 +216,179 @@ public enum SeriesGraph {
             }
         }
         return (within: within, between: links.linkCount - within)
+    }
+}
+
+// MARK: - Where the graph's names go (row L93)
+
+extension SeriesGraph {
+
+    /// Where the graph's names go (row L93, the sitting's A2): each of the scope's most-cited documents named, as the
+    /// website's image of the graph names its own (`tools/series-maps/maps_graph.py`'s `_draw_hubs`), and the ranks
+    /// named, so a figure can say which.
+    ///
+    /// **Until L93 a name sat above its document or was left out**, the less cited of two within 150 by 30 points.
+    /// The ten most-cited documents of the whole series are drawn in a patch about 130 points across at a 1,110-point
+    /// window, three of them within 4 points of one another, so the graph named three, ranks 1, 2 and 5, and its figure
+    /// said "the 3 most cited". Now:
+    /// - **Documents drawn on top of one another share a label**, within ``groupRadius`` of the first, the most cited,
+    ///   of the group; its entries stack in rank order.
+    /// - **A label sits above its documents where it can**, as before, and otherwise is set beside them, the side away
+    ///   from the frame's centre first, at the nearest of ``reaches`` where it fits, and **a line joins it to each**.
+    /// - **It fits** where it lies inside the frame by ``inset``, keeps ``padding`` from every label placed before it,
+    ///   and covers no named document by ``clearance``; a label that fits nowhere is left out, with its ranks.
+    /// - The most cited are placed first, so where two labels want the same room the more cited has it. A label left
+    ///   out need not be the least cited's: one whose documents are drawn near the frame's edge can find no room that a
+    ///   less cited one, drawn elsewhere, finds. A figure names the ranks it draws for that reason
+    ///   (`SeriesMapsExport.labelsSentence(ranks:locale:)`).
+    ///
+    /// Positions are in points, the frame's own; the host projects each document through its camera and measures
+    /// each label, since the kit cannot measure text.
+    ///
+    /// Version history:
+    ///   1.0 — 2026-12-03 (row L93): initial implementation
+    public enum LabelLayout {
+
+        /// A document the graph would name: its rank among the scope's most cited, 1 the most, where it is drawn,
+        /// and its label's size.
+        public struct Candidate: Equatable {
+            /// Its rank among the scope's most cited, from 1.
+            public let rank: Int
+            /// Where it is drawn, in points.
+            public let anchor: CGPoint
+            /// Its label's size, in points.
+            public let size: CGSize
+
+            /// A candidate.
+            /// - Parameters:
+            ///   - rank: Its rank, from 1.
+            ///   - anchor: Where it is drawn.
+            ///   - size: Its label's size.
+            public init(rank: Int, anchor: CGPoint, size: CGSize) {
+                self.rank = rank
+                self.anchor = anchor
+                self.size = size
+            }
+        }
+
+        /// A label as placed: the documents it names, its box, and where the lines from them meet it. Not `Sendable`, as
+        /// the map's own label (`SemanticMapLabel`) is not: the geometry it holds is not `Sendable` in every Foundation.
+        public struct Placement: Equatable {
+            /// The ranks of the documents it names, the most cited first.
+            public let ranks: [Int]
+            /// Where each is drawn, in the same order.
+            public let anchors: [CGPoint]
+            /// Its box, in points; its entries stack down it in rank order.
+            public let frame: CGRect
+            /// Where the line from each document meets the box, or `nil` for a label above its documents, which no
+            /// line joins.
+            public let leaderEnd: CGPoint?
+        }
+
+        /// How near two documents are drawn, in points, for one label to name both: the website's image's 46 pixels,
+        /// at its scale.
+        public static let groupRadius: CGFloat = 12
+        /// How far inside the frame a label stays, in points.
+        public static let inset: CGFloat = 4
+        /// The least space between two labels, in points.
+        public static let padding: CGFloat = 4
+        /// How far a label keeps from every named document, in points.
+        public static let clearance: CGFloat = 6
+        /// The space between a label above its documents and the documents, in points.
+        public static let lift: CGFloat = 10
+        /// The space between a shared label's entries, in points.
+        public static let entrySpacing: CGFloat = 2
+        /// How far beside its documents a label may be set, in points, the nearest tried first.
+        public static let reaches: [CGFloat] = [16, 40, 72, 112, 160, 216, 280]
+
+        /// Places the labels of documents in rank order.
+        ///
+        /// - Parameters:
+        ///   - candidates: The documents to name, the most cited first; one drawn outside the frame is not named.
+        ///   - size: The frame, in points.
+        /// - Returns: The labels placed, in the order placed.
+        public static func place(_ candidates: [Candidate], in size: CGSize) -> [Placement] {
+            guard size.width > 0, size.height > 0 else { return [] }
+            let shown = candidates.filter {
+                $0.anchor.x >= 0 && $0.anchor.x <= size.width && $0.anchor.y >= 0 && $0.anchor.y <= size.height
+            }
+            var groups: [[Candidate]] = []
+            for candidate in shown {
+                if let index = groups.firstIndex(where: { distance($0[0].anchor, candidate.anchor) <= groupRadius }) {
+                    groups[index].append(candidate)
+                } else {
+                    groups.append([candidate])
+                }
+            }
+            let named = shown.map(\.anchor)
+            var placed: [Placement] = []
+            for group in groups {
+                let centre = CGPoint(x: group.map(\.anchor.x).reduce(0, +) / CGFloat(group.count),
+                                     y: group.map(\.anchor.y).reduce(0, +) / CGFloat(group.count))
+                let box = CGSize(width: group.map(\.size.width).max() ?? 0,
+                                 height: group.map(\.size.height).reduce(0, +)
+                                    + entrySpacing * CGFloat(group.count - 1))
+                guard let frame = firstFit(box: box, centre: centre, in: size, named: named,
+                                           placed: placed.map(\.frame)) else { continue }
+                placed.append(Placement(ranks: group.map(\.rank), anchors: group.map(\.anchor), frame: frame.rect,
+                                        leaderEnd: frame.isAbove ? nil : leaderEnd(of: frame.rect, from: centre)))
+            }
+            return placed
+        }
+
+        /// The ranks named, the most cited first.
+        /// - Parameter placements: The labels placed.
+        /// - Returns: Their ranks, in order.
+        public static func ranks(_ placements: [Placement]) -> [Int] {
+            placements.flatMap(\.ranks).sorted()
+        }
+
+        /// The first place a label fits: above its documents, then beside them.
+        private static func firstFit(box: CGSize, centre: CGPoint, in size: CGSize, named: [CGPoint],
+                                     placed: [CGRect]) -> (rect: CGRect, isAbove: Bool)? {
+            // Above, centred, kept inside the frame as the label above a document always was.
+            let half = box.width / 2
+            let aboveX = min(max(centre.x - half, inset), max(size.width - inset - box.width, inset))
+            let above = CGRect(x: aboveX, y: centre.y - lift - box.height, width: box.width, height: box.height)
+            if fits(above, in: size, named: named, placed: placed) { return (above, true) }
+            let outward: CGFloat = centre.x >= size.width / 2 ? 1 : -1
+            for reach in reaches {
+                for side in [outward, -outward] {
+                    let x = side > 0 ? centre.x + reach : centre.x - reach - box.width
+                    for top in [centre.y - box.height - 6 - reach * 0.3, centre.y + 6 + reach * 0.3,
+                                centre.y - box.height / 2 - reach * 0.9, centre.y - box.height / 2 + reach * 0.9] {
+                        let rect = CGRect(x: x, y: top, width: box.width, height: box.height)
+                        if fits(rect, in: size, named: named, placed: placed) { return (rect, false) }
+                    }
+                }
+            }
+            return nil
+        }
+
+        /// Whether a label fits: inside the frame, clear of the labels placed and of every named document. Written over
+        /// the rectangles' edges, which every Foundation's geometry has, rather than `CGRect`'s own tests.
+        private static func fits(_ rect: CGRect, in size: CGSize, named: [CGPoint], placed: [CGRect]) -> Bool {
+            guard rect.minX >= inset, rect.minY >= inset,
+                  rect.maxX <= size.width - inset, rect.maxY <= size.height - inset else { return false }
+            let coversADocument = named.contains { point in
+                point.x >= rect.minX - clearance && point.x <= rect.maxX + clearance
+                    && point.y >= rect.minY - clearance && point.y <= rect.maxY + clearance
+            }
+            guard !coversADocument else { return false }
+            return !placed.contains { other in
+                rect.minX - padding < other.maxX && other.minX < rect.maxX + padding
+                    && rect.minY - padding < other.maxY && other.minY < rect.maxY + padding
+            }
+        }
+
+        /// Where a line from the documents meets a label set beside them: the middle of its near side.
+        private static func leaderEnd(of rect: CGRect, from centre: CGPoint) -> CGPoint {
+            CGPoint(x: rect.minX >= centre.x ? rect.minX : rect.maxX, y: rect.midY)
+        }
+
+        /// The distance between two points.
+        private static func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat {
+            ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)).squareRoot()
+        }
     }
 }

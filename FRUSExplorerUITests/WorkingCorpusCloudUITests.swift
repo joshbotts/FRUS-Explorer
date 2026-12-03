@@ -261,6 +261,7 @@ final class WorkingCorpusCloudUITests: XCTestCase {
 ///   1.1 — 2026-12-01 (L80): the tag's frame on the map, and on an iPad on the graph, and *Whole corpus* leaving the
 ///          camera where it is
 ///   1.2 — 2026-12-01 (L81): the tag's three documents marked on the map and the graph, and none after *Whole corpus*
+///   1.3 — 2026-12-03 (L93): the window is opened as *Series Maps*, and its map's segment is *Language*
 @MainActor
 final class SemanticMapReaderSetScopeTests: XCTestCase {
 
@@ -319,7 +320,7 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
         // iPadOS may restore the map's window from an earlier run; otherwise Browse ▸ Analysis Tools opens it.
         let menu = app.buttons[Self.menuIdentifier].firstMatch
         if !menu.waitForExistence(timeout: 5) {
-            try AnalysisToolsMenu.open("Semantic Analytics", in: app, through: navigator)
+            try AnalysisToolsMenu.open("Series Maps", in: app, through: navigator)
         }
         XCTAssertTrue(menu.waitForExistence(timeout: Self.patience), """
             The map has no Your Research menu beside Administration. Buttons on screen: \(buttonLabels())
@@ -369,7 +370,7 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
             XCTAssertEqual(app.staticTexts[Self.graphMarkersIdentifier].firstMatch.label, "3 marked",
                            "The graph does not mark the tag's three documents")
             keepScreenshot(named: "The graph, scoped to the tag")
-            try choose("Map", in: picker)
+            try choose("Language", in: picker)
             XCTAssertTrue(mapCamera.waitForExistence(timeout: Self.patience))
             XCTAssertEqual(mapCamera.label, framed, "The map lost the tag's frame while the graph was shown")
         }
