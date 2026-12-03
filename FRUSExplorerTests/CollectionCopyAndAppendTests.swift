@@ -841,3 +841,196 @@ struct HeadnoteWriterChipTests {
         withExtendedLifetime(container) {}
     }
 }
+
+// MARK: - HeadnoteWriteYourOwnTests (L83)
+
+/// A headnote its compiler writes from a blank start is captioned as theirs, on a document that has an Apple Intelligence
+/// summary (L83; #2130). **Write Your Own** opens the headnote card's editor blank, and what it saves is `.userWritten`,
+/// stamped with the collection's author line, so the caption every export prints under it, the writer the Note on the
+/// Text names and the card's chip name the compiler alone. What **Edit** saves over the model's text stays an edit of its
+/// draft, however much of that text is replaced, so no export names a person alone for text Apple Intelligence drafted.
+///
+/// Until L83 every save over the model's text was `.aiEdited` and nothing on the card started a headnote blank: R9b's
+/// headnote on `frus1946v06` d475, every word of the summary deleted and the owner's own typed, was captioned *Headnote by*
+/// the owner, *from a draft by Apple Intelligence*.
+///
+/// The tests drive the card's own rule (`CollectionEntryInspector.headnoteSave(draft:seedText:seedAuthorship:startedBlank:)`)
+/// and its own write (`swapHeadnoteDraft(text:authorship:format:for:in:)`), then read what the export resolves
+/// (`CollectionContentResolver`), the plan all three formats print from (`CollectionDocumentPlan`) and the chip.
+///
+/// Version history:
+///   1.0 — L83: initial implementation
+@Suite("A headnote written from a blank start is its compiler's, and an edit of the model's draft stays one (L83)",
+       .serialized)
+@MainActor
+struct HeadnoteWriteYourOwnTests {
+
+    /// The collection's author line, which a headnote its compiler writes is stamped with.
+    private static let authorLine = "Jane Doe"
+    /// The summary Apple Intelligence wrote for d475, which the card opens on.
+    private static let summaryText = "Kennan's analysis of the sources of Soviet conduct, as Apple Intelligence summarized it."
+    /// A headnote of the compiler's own, sharing no word with the summary but the document's.
+    private static let ownText = "The Treasury asked; the chargé answered at length, in five parts."
+
+    @Test("Whose headnote a save is, by how the editor opened and who wrote the text the card shows")
+    func saveAuthorship() {
+        let seeds: [SummaryAuthorship?] = [.aiGenerated, .aiEdited, .userWritten, nil]
+        for seed in seeds {
+            #expect(CollectionEntryInspector.headnoteSaveAuthorship(seedAuthorship: seed, startedBlank: true)
+                    == .userWritten, "a blank start over \(String(describing: seed)) is the compiler's own")
+        }
+        #expect(CollectionEntryInspector.headnoteSaveAuthorship(seedAuthorship: .aiGenerated, startedBlank: false)
+                == .aiEdited, "an edit of the model's draft")
+        #expect(CollectionEntryInspector.headnoteSaveAuthorship(seedAuthorship: .aiEdited, startedBlank: false)
+                == .aiEdited, "an edit of an edit of the model's draft")
+        #expect(CollectionEntryInspector.headnoteSaveAuthorship(seedAuthorship: .userWritten, startedBlank: false)
+                == .userWritten, "an edit of a person's headnote")
+        #expect(CollectionEntryInspector.headnoteSaveAuthorship(seedAuthorship: nil, startedBlank: false)
+                == .userWritten, "Edit on a card that shows no headnote opens blank")
+    }
+
+    @Test("Every word replaced under Edit is still an edit of the model's draft; the same words from a blank start are not")
+    func everyWordReplaced() {
+        #expect(CollectionEntryInspector.headnoteSave(draft: Self.ownText, seedText: Self.summaryText,
+                                                      seedAuthorship: .aiGenerated, startedBlank: false)
+                == CollectionEntryInspector.HeadnoteSave(text: Self.ownText, authorship: .aiEdited))
+        #expect(CollectionEntryInspector.headnoteSave(draft: "  \(Self.ownText)\n", seedText: Self.summaryText,
+                                                      seedAuthorship: .aiGenerated, startedBlank: true)
+                == CollectionEntryInspector.HeadnoteSave(text: Self.ownText, authorship: .userWritten),
+                "trimmed, and the compiler's own")
+    }
+
+    @Test("Nothing is saved for an editor emptied, or holding the text the card shows, from either start")
+    func nothingToSave() {
+        for blank in [false, true] {
+            #expect(CollectionEntryInspector.headnoteSave(draft: " \n\t", seedText: Self.summaryText,
+                                                          seedAuthorship: .aiGenerated, startedBlank: blank) == nil,
+                    "an empty editor, blank \(blank)")
+            #expect(CollectionEntryInspector.headnoteSave(draft: "\(Self.summaryText)\n", seedText: " \(Self.summaryText)",
+                                                          seedAuthorship: .aiGenerated, startedBlank: blank) == nil,
+                    "the model's own words stay the model's, typed or pasted from a blank start (blank \(blank))")
+        }
+    }
+
+    @Test("Who wrote the text the card shows: a summary stored before authorship was is the model's, an empty one none")
+    func seedAuthorship() {
+        let legacy = GeneratedSummary(documentId: "d475", volumeId: "frus1946v06", promptId: UUID(),
+                                      responseText: Self.summaryText)
+        legacy.authorship = nil
+        #expect(CollectionEntryInspector.headnoteSeedAuthorship(legacy) == .aiGenerated)
+        let own = GeneratedSummary(documentId: "d475", volumeId: "frus1946v06", promptId: UUID(),
+                                   responseText: Self.ownText, authorship: .userWritten)
+        #expect(CollectionEntryInspector.headnoteSeedAuthorship(own) == .userWritten)
+        let empty = GeneratedSummary(documentId: "d475", volumeId: "frus1946v06", promptId: UUID(), responseText: "")
+        #expect(CollectionEntryInspector.headnoteSeedAuthorship(empty) == nil)
+        #expect(CollectionEntryInspector.headnoteSeedAuthorship(nil) == nil)
+    }
+
+    @Test("Written from a blank start over d475's summary, the headnote is captioned with its compiler alone")
+    func blankStartIsCaptionedAsTheCompilers() async throws {
+        let (container, collection, entry, summary) = try Self.collectionWithASummary()
+        let context = container.mainContext
+        let before = try await Self.resolvedDocument(collection, entry, in: context)
+        #expect(before.headnoteText == Self.summaryText && before.headnoteWriter == .appleIntelligence,
+                "the export opens on the model's summary, as the card does")
+
+        try Self.save(Self.ownText, over: summary, startedBlank: true, entry: entry, in: context)
+
+        let after = try await Self.resolvedDocument(collection, entry, in: context)
+        #expect(after.headnoteText == Self.ownText)
+        #expect(after.headnoteAuthorship == .userWritten)
+        #expect(after.headnoteWriter == .person(name: Self.authorLine), "the writer the Note on the Text names")
+        #expect(try Self.caption(of: after, in: collection) == "Headnote by Jane Doe")
+        let chip = try Self.chip(of: entry, in: collection, context: context)
+        #expect(chip.writer == .person(Self.authorLine) && !chip.isAIAssisted)
+        #expect(chip.accessibilityLabel == "Headnote by Jane Doe")
+        #expect(summary.responseText == Self.summaryText && summary.authorship == .aiGenerated && !summary.isHeadnoteDraft,
+                "the document's own summary is untouched")
+        withExtendedLifetime(container) {}
+    }
+
+    @Test("Every word of d475's summary replaced under Edit, the headnote is still captioned as an edit of its draft")
+    func editStaysAnEditOfTheDraft() async throws {
+        let (container, collection, entry, summary) = try Self.collectionWithASummary()
+        let context = container.mainContext
+        try Self.save(Self.ownText, over: summary, startedBlank: false, entry: entry, in: context)
+
+        let after = try await Self.resolvedDocument(collection, entry, in: context)
+        #expect(after.headnoteText == Self.ownText)
+        #expect(after.headnoteAuthorship == .aiEdited)
+        #expect(after.headnoteWriter == .personFromDraft(name: Self.authorLine))
+        #expect(try Self.caption(of: after, in: collection) == "Headnote by Jane Doe, from a draft by Apple Intelligence")
+        #expect(try Self.chip(of: entry, in: collection, context: context).writer == .personFromDraft(Self.authorLine))
+
+        // The card then shows that edit, and Write Your Own over it is the compiler's own.
+        let edited = try #require(try Self.draft(of: entry, in: context))
+        try Self.save("A second headnote, written blank.", over: edited, startedBlank: true, entry: entry, in: context)
+        #expect(try Self.chip(of: entry, in: collection, context: context).writer == .person(Self.authorLine))
+        #expect(try context.fetch(FetchDescriptor<GeneratedSummary>(predicate: #Predicate { $0.isHeadnoteDraft })).count
+                == 1, "the edit's draft gave way to the new one")
+        withExtendedLifetime(container) {}
+    }
+
+    // MARK: - Helpers
+
+    /// A collection with headnotes on and an author line, holding d475, whose summary under the collection's prompt is
+    /// Apple Intelligence's, as R9b's was.
+    private static func collectionWithASummary() throws
+        -> (ModelContainer, FRUSExplorer.Collection, CollectionEntry, GeneratedSummary) {
+        let container = try ModelContainer.makeTestContainer()
+        let context = container.mainContext
+        let promptId = UUID()
+        let collection = Collection(name: "R9b check")
+        collection.authorLine = authorLine
+        collection.defaultIncludeHeadnote = true
+        collection.summaryPromptId = promptId
+        context.insert(collection)
+        let entry = CollectionEntry(collectionId: collection.id, documentId: "d475", volumeId: "frus1946v06",
+                                    sortOrder: 0)
+        entry.collection = collection
+        context.insert(entry)
+        let summary = GeneratedSummary(documentId: "d475", volumeId: "frus1946v06", promptId: promptId,
+                                       responseText: summaryText)
+        context.insert(summary)
+        try context.save()
+        return (container, collection, entry, summary)
+    }
+
+    /// Saves `text` as the card's editor saves it, opened over `seed`: blank where `startedBlank`, else on its text.
+    private static func save(_ text: String, over seed: GeneratedSummary, startedBlank: Bool, entry: CollectionEntry,
+                             in context: ModelContext) throws {
+        let save = try #require(CollectionEntryInspector.headnoteSave(
+            draft: text, seedText: CollectionEntryInspector.headnoteSeedText(seed),
+            seedAuthorship: CollectionEntryInspector.headnoteSeedAuthorship(seed), startedBlank: startedBlank))
+        CollectionEntryInspector.swapHeadnoteDraft(text: save.text, authorship: save.authorship, for: entry, in: context)
+    }
+
+    /// The entry's document as the export resolves it.
+    private static func resolvedDocument(_ collection: FRUSExplorer.Collection, _ entry: CollectionEntry,
+                                         in context: ModelContext) async throws -> CollectionExportDocument {
+        let items = try await CollectionContentResolver(appState: AppState(), modelContext: context)
+            .resolve(collection: collection, entries: [entry], allNotes: [], purpose: .preview)
+        return try #require(items.documents.first)
+    }
+
+    /// The caption the plan every format prints from gives the document's headnote.
+    private static func caption(of document: CollectionExportDocument,
+                                in collection: FRUSExplorer.Collection) throws -> String? {
+        let plan = CollectionDocumentPlan(document: document, options: CollectionExportOptions(composing: collection))
+        return try #require(plan.lines.first { $0.role == .headnote }, "the plan prints no headnote").attribution
+    }
+
+    /// The entry's headnote draft.
+    private static func draft(of entry: CollectionEntry, in context: ModelContext) throws -> GeneratedSummary? {
+        let id = try #require(entry.headnoteSummaryId)
+        return try context.fetch(FetchDescriptor<GeneratedSummary>(predicate: #Predicate { $0.id == id })).first
+    }
+
+    /// The card's chip for the entry's headnote draft.
+    private static func chip(of entry: CollectionEntry, in collection: FRUSExplorer.Collection,
+                             context: ModelContext) throws -> HeadnoteWriterChip {
+        let stored = try #require(try Self.draft(of: entry, in: context))
+        return HeadnoteWriterChip(authorship: stored.authorship ?? .aiGenerated, storedName: stored.writerName,
+                                  authorLine: collection.authorLine, headnoteWord: "Headnote")
+    }
+}

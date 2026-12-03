@@ -4200,3 +4200,222 @@ final class CollectionHeadnoteWriterChipTests: XCTestCase {
         add(shot)
     }
 }
+
+// MARK: - CollectionHeadnoteWriteYourOwnTests (L83)
+
+/// A headnote its compiler writes wholly by hand is captioned as theirs, on a document that has an Apple Intelligence
+/// summary (L83; #2130). The headnote card opens on that summary, and **Write Your Own** opens its editor blank: what is
+/// saved there is the compiler's own, stamped with the collection's author line, so the chip, whose label VoiceOver
+/// reads and which is the line every export prints under the headnote, reads *Headnote by Jane Doe*.
+///
+/// The collection is `UITestProjectSeeder`'s export collection (`FRUS_UI_TEST_SEED_PROJECT=export`): headnotes on, and
+/// `d1` with a summary stored under the collection's prompt, which the card shows as Apple Intelligence's draft. Its
+/// author line is the test's (`FRUS_UI_TEST_SEED_AUTHOR_LINE`).
+///
+/// ## Devices
+/// iPhone 17 and iPad Pro 13-inch (M5), both `OS=27.0`: the iPhone's drill-in and the iPad's Configure sheet. Never
+/// skips. Allow 600 s.
+///
+/// ## On the code before L83
+/// The card's actions are **Edit** and **Generate** or **Regenerate**, so nothing starts a headnote blank, and the test
+/// fails at **Write Your Own**, the texts on screen and the card's controls in its message. Edit opens on the summary's
+/// text, and what it saves, however much of that text is replaced, is captioned as an edit of Apple Intelligence's draft.
+///
+/// ## Finding the card's controls
+/// By identifier, app-wide and of any element type, each tapped at its middle once that is in the list's visible part,
+/// with the list's frame read once before the first drag. The first two runs (2026-12-02) scoped the lookups to the
+/// collection view that holds Open Document, which matches nothing once the drags have carried that button's cell away,
+/// and failed at the reveal, before the card's actions, with *Edit* and *Regenerate* among the texts on screen.
+///
+/// Version history:
+///   1.0 — L83: initial implementation
+@MainActor
+final class CollectionHeadnoteWriteYourOwnTests: XCTestCase {
+
+    /// `UITestProjectSeeder.exportCollectionName`.
+    private static let collectionName = "UI Test Export Collection"
+    /// The collection's author line, the name a headnote its compiler writes is stamped with.
+    private static let authorLine = "Jane Doe"
+    /// The summary the seeder stores for `d1`, which the card opens on.
+    private static let seededSummary = "A stored summary of d1."
+    /// The headnote the test writes.
+    private static let ownHeadnote = "A headnote of the compiler's own on the first document."
+    /// What VoiceOver reads for the chip of Apple Intelligence's headnote: the line every export prints under it.
+    private static let spokenAppleIntelligence = "Headnote by Apple Intelligence (on-device)"
+    /// What VoiceOver reads for the chip of the compiler's own headnote.
+    private static let spokenCompiler = "Headnote by Jane Doe"
+
+    var app: XCUIApplication!
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    override func tearDown() async throws {
+        UITestPresentation.dismissAnyPresentation(in: app)
+        app?.terminate()
+        app = nil
+        try await super.tearDown()
+    }
+
+    func testAHeadnoteWrittenFromABlankStartIsTheCompilers() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_PROJECT"] = "export"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_VOLUME"] = "frus1961-63v06"
+        app.launchEnvironment["FRUS_UI_TEST_SEED_AUTHOR_LINE"] = Self.authorLine
+        app.launchArguments = UITestLaunch.arguments(startingOn: .collections)
+        app.launch()
+        XCTAssertTrue(navigator.select(.collections, resolveTimeout: 15).tapped, "Could not open the Collections tab")
+
+        let collection = app.collectionViews.staticTexts[Self.collectionName].firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: CollectionSettingsDriver.patience), "No export collection")
+        collection.tap()
+        let row = documentRowText(in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: CollectionSettingsDriver.patience), "No d1 row in Contents")
+        // On the iPad a row's Configure pill opens its settings; on the iPhone the row does.
+        let configure = app.buttons["Configure"].firstMatch
+        (configure.waitForExistence(timeout: 5) ? configure : row).tap()
+
+        let listFrame = revealHeadnoteCard()
+        attachScreenshot("The headnote card, on the summary")
+        let chip = element("collection.inspector.headnote.writer")
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "The headnote card names no writer. Texts: \(texts())")
+        XCTAssertEqual(chip.label, Self.spokenAppleIntelligence,
+                       "The card does not open on d1's summary, Apple Intelligence's draft. Texts: \(texts())")
+
+        let writeYourOwn = element("collection.inspector.headnote.blankStart")
+        XCTAssertTrue(writeYourOwn.waitForExistence(timeout: 5), """
+            Nothing on the headnote card starts a headnote blank. The texts on screen: \(texts()); \
+            the card's elements: \(headnoteElements())
+            """)
+        tapInView(writeYourOwn, listFrame: listFrame, what: "Write Your Own")
+
+        let editor = element("collection.inspector.headnote.editor")
+        XCTAssertTrue(editor.waitForExistence(timeout: 5), "Write Your Own opened no editor")
+        let opened = (editor.value as? String) ?? ""
+        XCTAssertTrue(opened.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                      "Write Your Own did not open blank: \"\(opened)\"")
+        tapInView(editor, listFrame: listFrame, what: "The editor")
+        editor.typeText(Self.ownHeadnote)
+        let done = app.toolbars.buttons["Done"].firstMatch
+        if done.waitForExistence(timeout: 3) { done.tap() }
+        let save = element("collection.inspector.headnote.saveDraft")
+        XCTAssertTrue(save.waitForExistence(timeout: 5), "The editor has no Save")
+        tapInView(save, listFrame: listFrame, what: "The editor's Save")
+
+        let saved = app.staticTexts[Self.ownHeadnote].firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The card does not show the headnote saved. Texts: \(texts())")
+        attachScreenshot("The compiler's own headnote")
+        XCTAssertTrue(waitUntil { chip.exists && chip.label == Self.spokenCompiler }, """
+            The headnote written from a blank start is not captioned as the compiler's: the chip reads \
+            "\(chip.exists ? chip.label : "nothing")"
+            """)
+        XCTAssertFalse(app.staticTexts[Self.seededSummary].exists, "The card still shows the summary")
+    }
+
+    /// Drags the document's settings until the headnote card's title is on screen, as `CollectionHeadnoteWriterChipTests`
+    /// does, and returns the frame of the settings' list, read once before the first drag. The card follows the
+    /// annotations and the document's own settings, below the first screen on every device. Each drag runs inside that
+    /// frame, so on the iPad's sheet it never touches the dimmed window around it, where a touch closes it.
+    ///
+    /// The frame is kept, not the list: the list is found as the collection view that holds Open Document, and once the
+    /// drags have carried that button's cell away the query matches nothing, which the first two runs of 2026-12-02 met
+    /// as a list with no buttons.
+    private func revealHeadnoteCard() -> CGRect {
+        let list = app.collectionViews.containing(.button, identifier: "collection.inspector.openDocument").firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The document's settings did not open")
+        // The sections under the document's identity load after it; a drag before them could carry the list past the card.
+        let annotations = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Your Annotations")).firstMatch
+        XCTAssertTrue(annotations.waitForExistence(timeout: CollectionSettingsDriver.patience),
+                      "The settings' sections did not load")
+        let frame = list.frame
+        let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Key takeaway")).firstMatch
+        var drags = 0
+        while !(title.exists && title.isHittable) && drags < 20 {
+            drag(in: frame, from: 0.7, to: 0.45)
+            drags += 1
+        }
+        XCTAssertTrue(title.exists && title.isHittable, """
+            The headnote card is not on screen after \(drags) drag(s). Texts: \(texts()); \
+            the card's elements: \(headnoteElements())
+            """)
+        return frame
+    }
+
+    /// Drags the list a little at a time, inside `listFrame`, until the middle of `target` is in its visible part, and
+    /// taps it there. The visible part leaves out the list's top and foot, which the bars can cover, and the keyboard:
+    /// the card's actions, and the editor's Save under its text, can stand below it. A borderless button in the list
+    /// is tapped at its middle, as a reader's finger does, so nothing here rests on how XCUI reports its type.
+    private func tapInView(_ target: XCUIElement, listFrame: CGRect, what: String) {
+        var drags = 0
+        while !isInView(target, listFrame: listFrame) && drags < 8 {
+            drag(in: listFrame, from: 0.45, to: 0.3)
+            drags += 1
+        }
+        XCTAssertTrue(isInView(target, listFrame: listFrame), """
+            \(what) is not on screen after \(drags) drag(s): its frame \(target.exists ? "\(target.frame)" : "none"), \
+            the list's \(listFrame). The card's elements: \(headnoteElements())
+            """)
+        target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
+    /// Whether the middle of `target` is in the list's visible part: inside `listFrame` with room for the bars at its
+    /// top and foot, and above the keyboard where one is up.
+    private func isInView(_ target: XCUIElement, listFrame: CGRect) -> Bool {
+        guard target.exists else { return false }
+        let middle = CGPoint(x: target.frame.midX, y: target.frame.midY)
+        let visible = CGRect(x: listFrame.minX, y: listFrame.minY + 60, width: listFrame.width,
+                             height: max(0, listFrame.height - 180))
+        guard visible.contains(middle) else { return false }
+        let keyboard = app.keyboards.firstMatch
+        return !(keyboard.exists && middle.y >= keyboard.frame.minY - 8)
+    }
+
+    /// One slow drag inside `frame`, from `start` to `end` of its height, at its middle.
+    private func drag(in frame: CGRect, from start: CGFloat, to end: CGFloat) {
+        let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * start))
+            .press(forDuration: 0.05,
+                   thenDragTo: origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * end)),
+                   withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
+    /// Failure-message aid: every element of the headnote card that has an identifier, app-wide, as `type label
+    /// #identifier frame`.
+    private func headnoteElements() -> [String] {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "collection.inspector.headnote"))
+            .allElementsBoundByIndex.prefix(20)
+            .map { "\($0.elementType.rawValue) \($0.label) #\($0.identifier) \($0.frame)" }
+    }
+
+    /// The element whose identifier is `identifier`, of any type.
+    private func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// Polls `condition` until it holds or 30 s pass, and reports whether it held.
+    private func waitUntil(_ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(CollectionSettingsDriver.patience)
+        while Date() < deadline {
+            if condition() { return true }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        return condition()
+    }
+
+    /// Failure-message aid: the texts on screen.
+    private func texts() -> [String] {
+        app.staticTexts.allElementsBoundByIndex.prefix(60).map(\.label).filter { !$0.isEmpty }
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
