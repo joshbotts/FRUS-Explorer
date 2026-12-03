@@ -7417,3 +7417,42 @@ Row L94 of the plan of record from 2026-11-25, from the owner's Mac sitting of 2
 **Records.**
 - The plan: L94's row, brief and record, decisions 425 to 432 (419, answer 145, is L92's record of it for the three rows), the Status line and the touch table.
 - The orchestrator's notes: `L94-PR-draft.md`, `L94-handover-note.md`, `L94-mac-walk.md`. The probes, the harnesses and the walk's captures are in the scratchpad and `~/Library/Caches/FRUS-Explorer/l94/`, never committed.
+
+## Session 2026-12-03 — L93, the semantic map's window is Series Maps, with a header for each of its three maps, and five of the sitting's findings in its views
+
+Row L93 of the plan of record from 2026-11-25, from the owner's answers after the Mac sitting of 2026-12-03 (145, "All of them", and 146, "Series Maps, a header per map"; decisions 419 and 433). Built on `claude/l93-series-maps` from `v2` at `19b1a665`, in the worktree L76 built the series views in, beside L92 and L94.
+
+**Shown first** (decision 183) at `0589e1ba`, which moved three constructions where a test reaches them and changed nothing: 20 tests in 2 suites, the 6 new failed with 9 issues (the graph's names ranks `[1, 2, 5]`; a label arriving cut; the mark over its line; a card's entry under its volume's title; the position sentence holding the index's method and a path), the 14 existing passed.
+
+**What changed.**
+- **The window** (answer 146): *Series Maps*, the Mac's title and menus and Browse's Analysis Tools, help strings at `.v4`; segments *Language*, *Chronology* and *Cross-References*; `SeriesMapsHeader`, a header for the map shown, drawn by the map's view (`SemanticAnalyticsView.swift`), Language's with its warning and fold, the other two a title and a line counted from the bundled index (`SeriesMapsExport.chronologySource`, `graphSource`); the lasso on Language alone. The scene's id, the fold's key and the Handoff activity unchanged (decision 434).
+- **A1**: the position sentence in words of its own (`seriesMaps.graph.export.layout.v2 %@`), a test holding its steps to the bundled method.
+- **A2**: `SeriesGraph.LabelLayout`, the kit's placement, the website image's way; `SeriesGraphLabelLayer`, the labels with their lines and rings, on screen and in the figure; `labelledRanks:` on the statement.
+- **A3**: the volume's topic and tag apart (`SeriesDocumentNameLine`), on the graph and the cards' lists.
+- **A4**: the mark's 10-point lane (`SeriesChronologyRows.labelSpacing`, `markerLift`, `markerSize`).
+- **D1**: `SeriesMapsReaderEntry` and `openInReader`, the heading read through the cross-reference store at the click.
+- **The Mac walk's two fixes** (`25f6a445`): the separator goes with the tag, never the topic, and a label keeps 8 points beside its lines.
+- **Tests**: `SeriesViewsSittingTests` (8), `SeriesMapsRulesTests` +8, `labelsStayInFrame` over the kit's rule, the entry-point suite's names and keys, and four UI suites' taps (*Series Maps*, *Language*) with `SeriesMapsViewsTests` reading each header.
+- **Docs**: both manuals' §15.6 and tables, the Mac quick start and its page, the tour's map entry, EditableContent (§13.1's headers, 7 re-keyed, 10 added, 93 re-pointed), the UI runbook and its index row.
+
+**The row's own choices**: decisions 434 to 442.
+
+**What the runs taught.**
+- **A re-point script must split a block's fields the way the gate does.** Four blocks in `07`, `08` and `09` write `lines: A–B| key:` with no space before the pipe; a split on " | " never saw their keys and skipped them without a word, and the gate failed on them in the development run. Splitting on the pipe with optional spaces read 137 ranged blocks where it had read 133.
+- **A rule written by hand from a prototype is checked against the prototype, line for line.** The placement rule was first tried in Python against the bundled layout (all ten placed at 640 by 400 up to 1,144 by 900), then ported to Swift, and the fixtures' expected ranks were taken from an exact Python port of the Swift, not guessed: one guessed expectation was wrong.
+- **A rename's keys are pinned beyond the rename's own suites.** `ArchivalAnalyticsEntryPointTests` pins the Analysis Tools help's key, which the archival suite reads from `BrowserView.swift`; the development run chose its suites by what reads the changed files and left it out, and the landing set found it. Grep the tests for every key a change bumps.
+- **The side-row loop is the skill's, with no sleep.** A 20-second pause between tries lost every race for the lock to the other rows' loops for half an hour.
+
+**Checks.**
+- **Shown first** at `0589e1ba`, one `Scripts/heavy.sh` job (14:33 to 14:37 UTC): build-for-testing, then `SeriesViewsSittingTests` and `SeriesMapsRulesTests` on the iPhone 17 under iOS 27.0, 20 tests in 2 suites, the 6 new failed with 9 issues, the 14 existing passed.
+- **A development run** at `9ab5919e` (16:15 to 16:24 UTC): build-for-testing, the two known residues alone; 33 suites by type (the row's, the entry points', the routing and window suites, the semantic map's, and the audits and boundary scans that read the changed files), **457 tests: 456 passed**; the gate (`EditableContentKeyTests`) failed on the four ranges above, re-pointed at `6bcba52f`.
+- **The gate and the audit** at `6bcba52f` (17:25 to 17:28 UTC): 88 tests in 2 suites passed.
+- **The kit** at `6bcba52f` (17:51 to 17:53 UTC): its build, no warning; `SeriesMapsRulesTests` through the package, 22 tests passed.
+- **The UI suites** at `25f6a445` (18:20 to 18:47 UTC): on the iPad Pro 13-inch (M5) under iOS 27.2, each alone on a fresh boot, the views case, the set-scope suite, the obstruction case and the aux window's, each 1 of 1; on the iPhone 17 under iOS 27.0, the set-scope suite and the series suite's two iPhone cases passed and its iPad case skipped; then the three label and gate suites, 35 tests passed.
+- **The Mac walk** in the row's own check copy: at `403e8f10` the window, its three headers, the lasso, the mark, the ten names and D1 (17:58 to 18:01 UTC); it found a cut topic taking its separator and four count lines cut, fixed at `25f6a445` and seen whole (18:52 UTC).
+- **Hygiene**, 6 of 6.
+- **The landing set:** the landing set at `2336164b` (tree `8af60685`), which holds `v2` at `78237ac1` (L92, #2150) and L94's pushed head `eab3a13e` (#2151), in one `Scripts/heavy.sh` call under the flag *landing L93* (18:57 to 19:19 UTC): build-for-testing on the iPhone 17 under iOS 27.0, the two known residues alone; the unit target, the app removed first and the TEI mirror set, 9,103 tests, 9,084 passed, 17 skipped and the one expected failure, and one failed, the row's own: `ArchivalAnalyticsEntryPointTests.iOSEntryPoint` pinned the Analysis Tools help's key `.v3`; `swift build --target FRUSCoreKit`, no warning; `swift test`, 5,773 tests in 693 suites, all 40 runs passed; the `FRUSExplorerMac` build, the residues alone; hygiene 6 of 6. Fixed at `54e04f66`, the test alone, and under the same flag build-for-testing and the unit target again (19:19 to 19:35 UTC): **9,103 tests, 9,085 passed, 17 skipped and the one expected failure, none failed**.
+
+**Records.**
+- The plan: L93's rows in both tables, its brief and record, decisions 433 to 442, beside 419, §4's line.
+- The orchestrator's notes: the pull request's draft, the decisions', the record's and the hand-over's (`L93-*`).

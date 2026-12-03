@@ -15,7 +15,7 @@
 import Testing
 import Foundation
 
-/// Can a reader actually reach Semantic Analytics?
+/// Can a reader actually reach Series Maps (*Semantic Analytics* until L93)?
 ///
 /// Modelled on the archival family's entry-point suite, and written because promoting the semantic
 /// map reproduced the defect that suite exists for. **#795 is a window that existed, was listed in
@@ -32,7 +32,9 @@ import Foundation
 ///   1.0 — V-4: added when the semantic map became an analytics surface
 ///   1.1 — #1051 B-7: the iOS presentation pins follow the sheet to its `item:` form
 ///         (`SemanticMapSheetItem` — the #862 sibling-state fix)
-@Suite("Semantic analytics — entry points")
+///   1.2 — row L93 (the owner's answer 146): the window and its doors are named *Series Maps*, each name under a new
+///         key; the scene's id stays `frus.semanticAnalytics`, which the Mac's saved windows restore by
+@Suite("Series Maps — entry points")
 struct SemanticAnalyticsEntryPointTests {
 
     /// Reads a source file from the app target.
@@ -48,8 +50,11 @@ struct SemanticAnalyticsEntryPointTests {
     @Test("The macOS window scene exists and both launchers front it")
     func macOSEntryPoints() throws {
         let app = try Self.source("App/FRUSExplorerApp.swift")
-        #expect(app.contains("id: \"frus.semanticAnalytics\""),
-                "no Window scene is registered for the semantic analytics window")
+        #expect(app.contains("Window(\"Series Maps\", id: \"frus.semanticAnalytics\")"),
+                "no Window scene named Series Maps is registered under the window's id")
+        // L93: the Mac's Analytics menu names the window as its title does, under a new key for the new name.
+        #expect(app.contains("menu.analytics.seriesMaps\", defaultValue: \"Series Maps\""),
+                "the Analytics menu item does not name Series Maps")
         #expect(app.contains("openWindow.fronting(id: \"frus.semanticAnalytics\")"), """
             The Analytics menu item must use the fronting helper (#749): a plain openWindow(id:) \
             leaves an already-open window buried behind the one in front.
@@ -60,7 +65,7 @@ struct SemanticAnalyticsEntryPointTests {
         // drift — so a window in one and not the other is the bug, not an omission of taste.
         let mainWindow = try Self.source("App/MainWindowView.swift")
         #expect(mainWindow.contains("openWindow.fronting(id: \"frus.semanticAnalytics\")"), """
-            The main-window Analytics toolbar menu does not offer Semantic Analytics, so the window \
+            The main-window Analytics toolbar menu does not offer Series Maps, so the window \
             is unreachable from the main window — the #795 shape exactly.
             """)
         // A toolbar launch binds THIS window as provenance where the menu bar clears it; getting
@@ -83,18 +88,20 @@ struct SemanticAnalyticsEntryPointTests {
 
         // The tooltip enumerates the tools by name, so a new window that is not in it is #795's
         // shape one layer down. This lagged a release behind its iOS twin.
-        #expect(mainWindow.contains("Archival, and Semantic analytics"), """
-            The macOS Analytics toolbar help string omits Semantic Analytics.
+        #expect(mainWindow.contains("Archival analytics, Series Maps, Chronology"), """
+            The macOS Analytics toolbar help string omits Series Maps.
             """)
+        #expect(mainWindow.contains("mainwindow.tools.seriesMaps\","),
+                "the toolbar menu's row names Series Maps under its own key")
         // The text and the KEY are separate assertions on purpose: editing the string under the old
         // key is precisely the failure the versioned-key convention exists to prevent, and a test
         // that pinned only the text would pass through it.
-        #expect(mainWindow.contains("mainwindow.tools.analytics.menu.help.v3"), """
+        #expect(mainWindow.contains("mainwindow.tools.analytics.menu.help.v4"), """
             The tooltip text changed but the localization key did not. A new meaning needs a new \
             key (menu.help.vN), or every existing translation silently keeps the old wording.
             """)
         let browser = try Self.source("Browser/BrowserView.swift")
-        #expect(browser.contains("browse.analysisTools.help.v3"),
+        #expect(browser.contains("browse.analysisTools.help.v4"),
                 "same rule on iOS: the text changed, so the key must have too")
     }
 
@@ -105,7 +112,7 @@ struct SemanticAnalyticsEntryPointTests {
         // #862 sibling-state fix; the old `isPresented:` Bool beside a request var
         // measurably presented the sheet with the request still nil.
         #expect(source.contains("semanticMapSheet = SemanticMapSheetItem(request:"),
-                "the Analysis Tools menu has no row that opens Semantic Analytics")
+                "the Analysis Tools menu has no row that opens Series Maps")
         // #363's unreachable-pane shape: a row that sets state nothing presents.
         #expect(source.contains(".sheet(item: $semanticMapSheet)"),
                 "the row sets state nothing presents — the #363 unreachable-pane shape")
@@ -114,9 +121,9 @@ struct SemanticAnalyticsEntryPointTests {
         #expect(source.contains("SemanticAnalyticsView(appState: appState"))
         // R-8: the iPadOS toolbar-overflow row re-derives its name from the label closure, so a
         // bare Image would ship an unnamed item.
-        #expect(source.contains("browse.semanticAnalytics.a11y"),
+        #expect(source.contains("browse.seriesMaps.a11y") && source.contains("defaultValue: \"Series Maps\""),
                 "the menu row needs a named Label, not a bare icon")
-        #expect(source.contains("Semantic Analytics, and the corpus Word Cloud"), """
+        #expect(source.contains("Archival Analytics, Series Maps, and the corpus Word Cloud"), """
             The Analysis Tools help string enumerates the tools by name and must list this one. \
             Bump the key (help.vN) when the text changes rather than editing it in place.
             """)

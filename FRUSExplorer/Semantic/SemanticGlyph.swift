@@ -37,7 +37,7 @@ import Foundation
 /// axis's icon since it shipped. Three variants, one per relationship to the corpus:
 ///
 /// - ``feature`` (`circle.hexagongrid.fill`) — doors to the whole-corpus surface: the
-///   "Semantic Analytics" menu items, the map's about header, the guide section, the
+///   "Series Maps" menu items (*Semantic Analytics* until L93), *Language*'s header, the guide section, the
 ///   vector-storage row, "See on the semantic map".
 /// - ``clusters`` (`circle.hexagongrid`) — the groupings themselves: the Clusters browse axis
 ///   and the map's region card/pill. (Those sites predate this type and already agree; the
@@ -53,7 +53,7 @@ import Foundation
 /// Version history:
 ///   1.0 — Semantic iconography: introduced the family (pre-build-43 consistency pass)
 enum SemanticGlyph {
-    /// Doors to the whole-corpus semantic surface (the map / Semantic Analytics).
+    /// Doors to the whole-corpus semantic surface (the map / Series Maps).
     static let feature = "circle.hexagongrid.fill"
     /// The corpus's language groupings (the Clusters axis, the map's region card).
     static let clusters = "circle.hexagongrid"

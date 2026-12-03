@@ -80,6 +80,7 @@ import XCTest
 ///         launcher's mark is still any subseries row
 ///   1.3 — L40 (D1, decision 179): `testAWindowClosedWithDoneIsNotBackAtTheNextLaunch`, the iPad check:
 ///         after Done, a quit and a relaunch, the app switcher holds the main window alone
+///   1.4 — L93 (the owner's answer 146): the map's window is opened by its new name, *Series Maps*
 @MainActor
 final class AuxWindowCloseTests: XCTestCase {
 
@@ -156,9 +157,10 @@ final class AuxWindowCloseTests: XCTestCase {
         try openAndClose("Archival Analytics")
     }
 
-    /// The semantic map's window (`semanticMapScene`) — one of the four surfaces #1368 observed.
+    /// The semantic map's window (`semanticMapScene`) — one of the four surfaces #1368 observed. *Series Maps* since L93
+    /// (the owner's answer 146), its menu item named so; the test's name keeps the window's old one.
     func testSemanticAnalyticsDoneReturnsToTheMainWindow() throws {
-        try openAndClose("Semantic Analytics")
+        try openAndClose("Series Maps")
     }
 
     // MARK: - After the next launch (L40, decision 179)

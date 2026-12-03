@@ -37,6 +37,10 @@ import SemanticVectorsKit
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-01 (row L81): the line's sentence for the links crossing a scope agrees with its counts
 ///          (`crossingFormat(leaving:entering:)`), where *1 link leave the scope* was §5's *Found by L80*
+///   1.2 — 2026-12-03 (row L93): the graph's statement says how a position is read in words of its own, not the
+///          index's note for the tool's maintainers (the sitting's A1); a figure's labels name the ranks it draws
+///          (`labelledRanks`, A2); and the lines under the chronology's and the cross-references' titles in the
+///          window's header (`chronologySource(index:locale:)`, `graphSource(index:locale:)`; the owner's answer 146)
 public enum SeriesMapsExport {
 
     // MARK: - Days and months
@@ -321,7 +325,10 @@ public enum SeriesMapsExport {
     ///   - lens: The colour lens's name.
     ///   - scopeDescription: The map's line for a scope of the reader's own documents (L77), or `nil`.
     ///   - figureTitle: The title, which a figure and a table share.
-    ///   - labelledDocumentCount: For a figure, how many documents it names; `nil` for a table.
+    ///   - labelledDocumentCount: For a figure whose host names the most cited from the first down, how many it
+    ///     names; `nil` for a table. ``labelledRanks`` takes its place where given.
+    ///   - labelledRanks: For a figure, the ranks among the scope's most cited of the documents it names, as
+    ///     ``SeriesGraph/LabelLayout`` places them (row L93); `nil` for a table.
     ///   - locale: The locale that groups the counts.
     /// - Returns: The statement.
     public static func graphProvenance(index: SeriesMapArtifacts.Index,
@@ -334,6 +341,7 @@ public enum SeriesMapsExport {
                                        scopeDescription: String? = nil,
                                        figureTitle: String? = nil,
                                        labelledDocumentCount: Int? = nil,
+                                       labelledRanks: [Int]? = nil,
                                        locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         var caveats = [
             graphSummary(links: links, linkedDocuments: linkedDocuments, mask: mask, locale: locale),
@@ -342,20 +350,26 @@ public enum SeriesMapsExport {
                 defaultValue: "%1$@ of the %2$@ stand in footnotes: they chart the editors’ annotation practice, not a relation between the documents themselves."),
                 links.footnoteCount.formatted(.number.locale(locale)),
                 Self.links(links.linkCount, locale: locale)),
+            // L93 (the sitting's A1): the layout in words of its own. Until L93 this pasted the index's
+            // `layout.method`, a note the tool writes for its maintainers, into "laid out by %1$@", which read
+            // "laid out by The largest connected web laid out by igraph's DrL … (tools/series-maps/maps_graph.py)".
+            // `SeriesMapsRulesTests.positionSentenceDescribesTheBundledLayout` holds the words to the bundled method.
             String(format: String(
-                localized: "seriesMaps.graph.export.layout %@ %@",
-                defaultValue: "How to read position: the documents of the largest connected group, the central web, are laid out by %1$@ with seed %2$@, so the same files always draw the same graph; smaller groups are placed around it, and the documents with no link around the rim, by date. A scope keeps the layout of the whole series and fades what it leaves out."),
-                index.layout.method, String(index.layout.seed)),
+                localized: "seriesMaps.graph.export.layout.v2 %@",
+                defaultValue: "How to read position: the largest connected group of documents, the central web, is laid out by igraph’s DrL algorithm and turned so that its eras run clockwise; the smaller groups are set around it as discs, each laid out by the Fruchterman–Reingold algorithm at the circular mean of its documents’ dates, the smallest nearest the rim; and the documents with no link stand on the rim, clockwise by date from 1860. The layout’s random seed is %@, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out."),
+                String(index.layout.seed)),
             String(localized: "seriesMaps.graph.export.links",
                    defaultValue: "Every line is a citation from one printed document to another: blue-grey in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it."),
             lensSentence(lens),
             artifactSentence(index),
         ]
-        if let labelledDocumentCount, labelledDocumentCount > 0 {
-            caveats.append(String(format: String(
-                localized: "seriesMaps.graph.export.labels %@",
-                defaultValue: "Labels name the %@ most cited in the scope, by the documents anywhere in the series that cite each, and by a short form of their volume’s title, its subject, years and number, and their id: the files carry no document’s heading."),
-                labelledDocumentCount.formatted(.number.locale(locale))))
+        if let labelledRanks, !labelledRanks.isEmpty {
+            caveats.append(labelsSentence(ranks: labelledRanks, locale: locale))
+            caveats.append(String(
+                localized: "seriesMaps.graph.export.labels.placed",
+                defaultValue: "A label sits above its document, or beside it where it would cover another label or document, joined to it by a line; documents drawn on top of one another share a label, their entries in order of rank."))
+        } else if let labelledDocumentCount, labelledDocumentCount > 0 {
+            caveats.append(labelsSentence(ranks: Array(1...labelledDocumentCount), locale: locale))
         }
         return AnalyticsProvenance(
             figureTitle: figureTitle ?? String(localized: "seriesMaps.graph.export.title",
@@ -370,6 +384,82 @@ public enum SeriesMapsExport {
                                              scopeDescription: scopeDescription, locale: locale),
             extraCaveats: caveats,
             sources: [.frusText, .appModel])
+    }
+
+    /// What a figure's labels name (row L93, the sitting's A2): "the 10 most cited in the scope" where they are the
+    /// first ranks without a gap, and otherwise how many, and which ranks. Until L93 a figure said "the 3 most cited"
+    /// while its three labels named ranks 1, 2 and 5.
+    ///
+    /// - Parameters:
+    ///   - ranks: The ranks named, from 1, in any order.
+    ///   - locale: The locale that writes the numbers and joins the list.
+    /// - Returns: The sentence.
+    static func labelsSentence(ranks: [Int], locale: Locale) -> String {
+        let ranks = Array(Set(ranks)).sorted()
+        let count = ranks.count.formatted(.number.locale(locale))
+        let isFromTheFirst = ranks == Array(1...max(1, ranks.count))
+        switch (isFromTheFirst, ranks.count == 1) {
+        case (true, true):
+            return String(localized: "seriesMaps.graph.export.labels.one",
+                          defaultValue: "A label names the most cited in the scope, by the documents anywhere in the series that cite it, and by a short form of its volume’s title, its subject, years and number, and its id: the files carry no document’s heading.")
+        case (true, false):
+            return String(format: String(
+                localized: "seriesMaps.graph.export.labels %@",
+                defaultValue: "Labels name the %@ most cited in the scope, by the documents anywhere in the series that cite each, and by a short form of their volume’s title, its subject, years and number, and their id: the files carry no document’s heading."),
+                count)
+        case (false, true):
+            return String(format: String(
+                localized: "seriesMaps.graph.export.labels.rank %@",
+                defaultValue: "A label names one of the most cited in the scope, the one ranked %@ by the documents anywhere in the series that cite each; the others are left out where a label would cover another or a document lies outside the frame. It names its document by a short form of its volume’s title, its subject, years and number, and its id: the files carry no document’s heading."),
+                ranks[0].formatted(.number.locale(locale)))
+        case (false, false):
+            let list = ranks.map { $0.formatted(.number.locale(locale)) }.formatted(.list(type: .and).locale(locale))
+            return String(format: String(
+                localized: "seriesMaps.graph.export.labels.ranks %@ %@",
+                defaultValue: "Labels name %1$@ of the most cited in the scope, those ranked %2$@ by the documents anywhere in the series that cite each; the others are left out where a label would cover another or a document lies outside the frame. They name each document by a short form of its volume’s title, its subject, years and number, and its id: the files carry no document’s heading."),
+                count, list)
+        }
+    }
+
+    // MARK: - The headers (row L93)
+
+    /// The line under the chronology's title in the window's header (row L93, the owner's answer 146): what it draws,
+    /// and how many documents dated only to a span it counts and does not draw, from the bundled index once it is read.
+    ///
+    /// - Parameters:
+    ///   - index: The bundled series maps' index, or `nil` before it is read.
+    ///   - locale: The locale that groups the count.
+    /// - Returns: "Every document on the day the editors dated it. 11,166 dated only to a span are counted, not drawn."
+    public static func chronologySource(index: SeriesMapArtifacts.Index?,
+                                        locale: Locale = .autoupdatingCurrent) -> String {
+        let drawn = String(localized: "seriesMaps.header.chronology.source",
+                           defaultValue: "Every document on the day the editors dated it.")
+        guard let index, index.dates.span > 0 else { return drawn }
+        return drawn + " " + String(format: String(
+            localized: "seriesMaps.header.chronology.span %@",
+            defaultValue: "%@ dated only to a span are counted, not drawn."),
+            index.dates.span.formatted(.number.locale(locale)))
+    }
+
+    /// The line under the cross-references' title in the window's header (row L93, the owner's answer 146): what the
+    /// graph draws, and how many of its links stand in footnotes, from the bundled index once it is read.
+    ///
+    /// - Parameters:
+    ///   - index: The bundled series maps' index, or `nil` before it is read.
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: "Every citation the editors printed from one document to another; 139,285 of 146,699 are in
+    ///   footnotes."
+    public static func graphSource(index: SeriesMapArtifacts.Index?,
+                                   locale: Locale = .autoupdatingCurrent) -> String {
+        guard let index, index.links.total > 0 else {
+            return String(localized: "seriesMaps.header.graph.source",
+                          defaultValue: "Every citation the editors printed from one document to another.")
+        }
+        return String(format: String(
+            localized: "seriesMaps.header.graph.source.counted %@ %@",
+            defaultValue: "Every citation the editors printed from one document to another; %1$@ of %2$@ are in footnotes."),
+            index.links.footnotes.formatted(.number.locale(locale)),
+            index.links.total.formatted(.number.locale(locale)))
     }
 
     /// The corpus sentence both exports share: the whole series from the bundle, and the scope.

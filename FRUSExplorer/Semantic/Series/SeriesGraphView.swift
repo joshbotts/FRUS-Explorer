@@ -14,6 +14,11 @@
 
 import MetalKit
 import SwiftUI
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
 /// The series' cross-reference graph beside the semantic map (#2119, row L76): every link from one
 /// printed document to another, at the whole series' layout, the documents coloured by the map's
@@ -38,13 +43,15 @@ import SwiftUI
 ///   1.2 — 2026-12-01 (row L80): in DEBUG, the graph camera's place at the top trailing corner, which the UI test
 ///          reads for a set's frame on the graph
 ///   1.3 — 2026-12-01 (row L81): in DEBUG, how many documents the graph marks, under the camera's place
+///   1.4 — 2026-12-03 (row L93): the labels are placed by the kit's rule and drawn as one layer with the figure's,
+///          lines joining a label set beside its documents, and each document's topic cut once beside its tag
 struct SeriesGraphView: View {
 
     /// The views' model, which holds the graph's renderer.
     let model: SeriesViewsModel
-    /// A volume's concise label, its topic and its tag (`VolumeLabels.distilledVolumeLabel`), when the manifest knows
-    /// the volume: the full title is the export's, and on a label it truncated to "Foreign Relations o…".
-    let volumeLabel: (String) -> String?
+    /// A volume's topic, uncut, and its tag (`SeriesGraphLabels.volumeLabelParts(for:)`), when the manifest knows the
+    /// volume: the full title is the export's, and on a label it truncated to "Foreign Relations o…".
+    let volumeLabel: (String) -> VolumeLabelParts?
     /// The window's doors, which the selection card opens.
     let actions: SeriesCardActions
 
@@ -153,13 +160,11 @@ struct SeriesGraphView: View {
         }
     }
 
-    /// The most-cited documents' names, where the graph draws them.
+    /// The most-cited documents' names, where the graph draws them, as the figure draws them.
     private var labelOverlay: some View {
         GeometryReader { proxy in
-            ForEach(SeriesGraphLabels.labels(model: model, size: proxy.size, volumeLabel: volumeLabel)) { label in
-                SeriesGraphLabelText(label: label)
-                    .position(label.position)
-            }
+            SeriesGraphLabelLayer(labels: SeriesGraphLabels.labels(model: model, size: proxy.size,
+                                                                    volumeLabel: volumeLabel))
         }
         .allowsHitTesting(false)
     }
@@ -238,43 +243,153 @@ struct SeriesGraphKey: View {
     }
 }
 
-/// A named document on the graph: where it is drawn, and its two lines.
+/// A label on the graph: the documents it names, where its box is, and where the lines from its documents meet it
+/// (row L93; `SeriesGraph.LabelLayout`).
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-03 (row L93): a placed box naming one document or several drawn on top of one another, each by its
+///          volume's topic, uncut, and tag, and the lines that join it to them where it is set beside them
 struct SeriesGraphLabel: Identifiable, Equatable {
-    /// The document's row, which identifies it.
-    let row: Int
-    /// Where it is drawn, in points.
-    let position: CGPoint
-    /// Its volume's title, or its volume's id.
-    let title: String
-    /// Its id and how many documents cite it.
-    let detail: String
-    var id: Int { row }
+
+    /// One document a label names.
+    struct Entry: Equatable {
+        /// The document's row.
+        let row: Int
+        /// Its rank among the scope's most cited, from 1.
+        let rank: Int
+        /// Its volume's topic, uncut, or `""` for a volume with none or one the manifest does not know.
+        let topic: String
+        /// Its volume's tag, or its volume's id where the manifest does not know it: never cut.
+        let tag: String
+        /// Its id and how many documents cite it.
+        let detail: String
+    }
+
+    /// The documents it names, the most cited first.
+    let entries: [Entry]
+    /// Its box, in points.
+    let frame: CGRect
+    /// Where each of its documents is drawn, in the entries' order.
+    let anchors: [CGPoint]
+    /// Where the lines from its documents meet its box, or `nil` for a label above its document.
+    let leaderEnd: CGPoint?
+
+    /// The most cited of its documents' row, which identifies it.
+    var id: Int { entries.first?.row ?? -1 }
+    /// The rows it names.
+    var rows: [Int] { entries.map(\.row) }
+
+    /// How its lines sit in its box: against the side a line meets, so the words start where the line ends.
+    var alignment: HorizontalAlignment {
+        guard let leaderEnd else { return .center }
+        return leaderEnd.x <= frame.minX + 0.5 ? .leading : .trailing
+    }
 }
 
-/// A label's two lines, with the map's label treatment: white, over a double shadow.
+/// A label's lines, with the map's label treatment: white, over a double shadow. Each document's name is its volume's
+/// topic, cut at its end where the label is too narrow, then its tag, which is never cut, as the Cross-Reference
+/// matrix's rows keep theirs (#1388); under it, its id and how many documents cite it.
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-03 (row L93): a label names each of its documents in two lines, the topic cut once and the tag
+///          whole, where the title arrived cut at 40 characters and was cut again in the middle (the sitting's A3)
 struct SeriesGraphLabelText: View {
     /// The label.
     let label: SeriesGraphLabel
+
     var body: some View {
-        VStack(spacing: 0) {
-            Text(verbatim: label.title)
-                .font(.caption2.weight(.medium))
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .frame(maxWidth: SeriesGraphLabels.maximumWidth)
-            Text(verbatim: label.detail)
-                .font(.caption2)
+        VStack(alignment: label.alignment, spacing: SeriesGraph.LabelLayout.entrySpacing) {
+            ForEach(label.entries, id: \.row) { entry in
+                VStack(alignment: label.alignment, spacing: 0) {
+                    SeriesDocumentNameLine(topic: entry.topic, tail: entry.tag)
+                        .font(.caption2.weight(.medium))
+                    Text(verbatim: entry.detail)
+                        .font(.caption2)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
         }
         .foregroundStyle(.white)
         .shadow(color: .black.opacity(0.9), radius: 2)
         .shadow(color: .black.opacity(0.6), radius: 5)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: label.frame.width, height: label.frame.height,
+               alignment: Alignment(horizontal: label.alignment, vertical: .top))
+    }
+}
+
+/// A document's name on one line: its volume's topic, cut at its end where the line is too narrow, and a tail that is
+/// never cut, its volume's tag and, on a card, its id (row L93, the sitting's A3).
+///
+/// **The separator is the tail's**, never the topic's: as the topic's last characters it went with them when the topic
+/// was cut, and the check copy read "The Conference of Berlin (The Potsd…1945 Berlin v2".
+///
+/// Version history:
+///   1.0 — 2026-12-03 (row L93): initial implementation
+struct SeriesDocumentNameLine: View {
+    /// The volume's topic, uncut, or `""`.
+    let topic: String
+    /// What follows it, whole: the volume's tag, and on a card the document's id.
+    let tail: String
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if !topic.isEmpty {
+                Text(verbatim: topic)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            Text(verbatim: topic.isEmpty ? tail : " · " + tail)
+                .lineLimit(1)
+                .fixedSize()
+                .layoutPriority(1)
+        }
+        // One element, the name whole: VoiceOver reads a cut topic whole, and the two texts as one name.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(topic.isEmpty ? tail : topic + " · " + tail)
+    }
+}
+
+/// The graph's labels as one layer: the lines from each named document to its label, a ring on each, and the labels,
+/// drawn alike on screen and in the figure (row L93).
+///
+/// Version history:
+///   1.0 — 2026-12-03 (row L93): initial implementation
+struct SeriesGraphLabelLayer: View {
+    /// The labels, placed in the layer's own points.
+    let labels: [SeriesGraphLabel]
+
+    /// A named document's ring's diameter, in points: smaller than the selection's ring, which is 18.
+    static let ringDiameter: CGFloat = 7
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Path { path in
+                for label in labels {
+                    guard let end = label.leaderEnd else { continue }
+                    for anchor in label.anchors {
+                        path.move(to: anchor)
+                        path.addLine(to: end)
+                    }
+                }
+            }
+            .stroke(Color.white.opacity(0.8), lineWidth: 1)
+            .shadow(color: .black.opacity(0.9), radius: 1.5)
+            ForEach(labels) { label in
+                ForEach(Array(label.anchors.enumerated()), id: \.offset) { _, anchor in
+                    Circle()
+                        .strokeBorder(Color.white.opacity(0.9), lineWidth: 1.2)
+                        .frame(width: Self.ringDiameter, height: Self.ringDiameter)
+                        .shadow(color: .black.opacity(0.8), radius: 1.5)
+                        .position(anchor)
+                }
+                SeriesGraphLabelText(label: label)
+                    .position(x: label.frame.midX, y: label.frame.midY)
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
@@ -282,97 +397,140 @@ struct SeriesGraphLabelText: View {
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-03 (row L93): placed by the kit's `SeriesGraph.LabelLayout`, each label measured, so the ten most
+///          cited are named where they crowd, and a figure says which ranks it names (the sitting's A2)
 @MainActor
 enum SeriesGraphLabels {
 
-    /// A label's widest, in points.
+    /// A document's name on a label, at its widest, in points.
     nonisolated static let maximumWidth: CGFloat = 260
-    /// How near two labels may sit before the less cited one is left out.
-    static let spacing = CGSize(width: 150, height: 30)
 
     /// A named document: its row, its name and its count.
     struct Named {
         /// The row.
         let row: Int
-        /// "Volume title · d45".
+        /// Its rank among the scope's most cited, from 1.
+        let rank: Int
+        /// "Volume topic · tag · d45", whole, for VoiceOver.
         let name: String
-        /// The title alone, or the volume's id.
-        let title: String
+        /// Its volume's topic, uncut, or `""`.
+        let topic: String
+        /// Its volume's tag, or its volume's id.
+        let tag: String
         /// The document's id.
         let documentID: String
         /// "Cited by 312 documents".
         let citedBy: String
     }
 
+    /// A volume's label for the graph's names, apart: its topic uncut and its tag, as the window passes them
+    /// (`VolumeLabels.distilledVolumeLabelParts`).
+    /// - Parameter entry: The volume's manifest entry.
+    /// - Returns: Its topic, with its runs of white space made single spaces, and its tag.
+    nonisolated static func volumeLabelParts(for entry: VolumeManifestEntry) -> VolumeLabelParts {
+        let parts = VolumeLabels.distilledVolumeLabelParts(volumeId: entry.volumeId, subseries: entry.subseries,
+                                                           title: entry.title)
+        return VolumeLabelParts(topic: collapsed(parts.topic), tag: parts.tag)
+    }
+
     /// The documents the graph names, most cited first, with their names.
     /// - Parameters:
     ///   - model: The views' model.
-    ///   - volumeLabel: A volume's concise label, when known.
+    ///   - volumeLabel: A volume's topic and tag, when the manifest knows the volume.
     /// - Returns: The named documents.
-    static func named(model: SeriesViewsModel, volumeLabel: (String) -> String?) -> [Named] {
+    static func named(model: SeriesViewsModel, volumeLabel: (String) -> VolumeLabelParts?) -> [Named] {
         guard let index = BundledSemanticVectors.index else { return [] }
-        return model.mostCited.compactMap { row -> Named? in
+        return model.mostCited.enumerated().compactMap { offset, row -> Named? in
             guard let document = index.document(at: row), row < model.citedBy.count else { return nil }
-            let title = volumeLabel(document.volumeID).map(collapsed) ?? document.volumeID
+            let parts = volumeLabel(document.volumeID)
+            let topic = parts?.topic ?? ""
+            let tag = parts?.tag ?? document.volumeID
             return Named(
-                row: row,
-                name: SeriesMapsExport.documentName(volumeTitle: title, volumeID: document.volumeID,
-                                                    documentID: document.documentID),
-                title: title, documentID: document.documentID,
+                row: row, rank: offset + 1,
+                name: SeriesMapsExport.documentName(volumeTitle: topic.isEmpty ? tag : topic + " · " + tag,
+                                                    volumeID: document.volumeID, documentID: document.documentID),
+                topic: topic, tag: tag, documentID: document.documentID,
                 citedBy: String(format: String(localized: "seriesMaps.graph.citedBy %@",
                                                defaultValue: "Cited by %@"),
                                 CountCopy.documents(Int(model.citedBy[row]))))
         }
     }
 
-    /// The labels for a frame: each named document projected through the camera, a less cited one
-    /// left out where it would sit on a more cited one, and one out of frame left out.
+    /// The labels for a frame: each named document projected through the camera, its label measured, and the labels
+    /// placed by the kit's rule (`SeriesGraph.LabelLayout`): above a document where they fit, else beside it with a
+    /// line to it, documents drawn on top of one another sharing one, and a document out of frame not named.
     /// - Parameters:
     ///   - model: The views' model.
     ///   - size: The frame, in points.
     ///   - camera: The camera, or the model's when `nil`.
-    ///   - volumeLabel: A volume's concise label, when known.
+    ///   - volumeLabel: A volume's topic and tag, when known.
     /// - Returns: The labels to draw.
     static func labels(model: SeriesViewsModel, size: CGSize, camera: SemanticMapCamera? = nil,
-                       volumeLabel: (String) -> String?) -> [SeriesGraphLabel] {
+                       volumeLabel: (String) -> VolumeLabelParts?) -> [SeriesGraphLabel] {
         guard size.width > 0, size.height > 0 else { return [] }
-        var placed: [SeriesGraphLabel] = []
-        for named in named(model: model, volumeLabel: volumeLabel) where named.row < model.graphPositions.count {
-            let grid = model.graphPositions[named.row]
+        let named = named(model: model, volumeLabel: volumeLabel).filter { $0.row < model.graphPositions.count }
+        var entries: [Int: SeriesGraphLabel.Entry] = [:]
+        let candidates = named.map { document -> SeriesGraph.LabelLayout.Candidate in
+            let grid = model.graphPositions[document.row]
             let anchor = SemanticMapLabelLayout.project(SIMD2<Float>(Float(grid.x), Float(grid.y)),
                                                         camera: camera ?? model.graphCamera, size: size)
-            guard let point = place(anchor: anchor, in: size) else { continue }
-            let crowded = placed.contains {
-                abs($0.position.x - point.x) < spacing.width && abs($0.position.y - point.y) < spacing.height
-            }
-            guard !crowded else { continue }
-            placed.append(SeriesGraphLabel(
-                row: named.row, position: point, title: named.title,
-                detail: named.documentID + " · " + named.citedBy))
+            let entry = SeriesGraphLabel.Entry(row: document.row, rank: document.rank, topic: document.topic,
+                                               tag: document.tag, detail: document.documentID + " · " + document.citedBy)
+            entries[document.rank] = entry
+            return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor, size: measure(entry))
         }
-        return placed
+        return SeriesGraph.LabelLayout.place(candidates, in: size).map { placement in
+            SeriesGraphLabel(entries: placement.ranks.compactMap { entries[$0] }, frame: placement.frame,
+                             anchors: placement.anchors, leaderEnd: placement.leaderEnd)
+        }
     }
 
-    /// Where a label goes for a document drawn at `anchor`: above it, so the point it names stays visible, and inside
-    /// the frame, as the map nudges its names into an inset, since a label near an edge ran off it, its words cut by
-    /// the view's bounds. A document out of frame is not named.
-    /// - Parameters:
-    ///   - anchor: Where the document is drawn, in points.
-    ///   - size: The frame.
-    /// - Returns: The label's centre, or `nil` for a document out of frame.
-    nonisolated static func place(anchor: CGPoint, in size: CGSize) -> CGPoint? {
-        guard anchor.x >= 0, anchor.x <= size.width, anchor.y >= 0, anchor.y <= size.height else { return nil }
-        let half = maximumWidth / 2
-        return CGPoint(x: min(max(anchor.x, min(half, size.width / 2)), max(size.width - half, size.width / 2)),
-                       y: min(max(anchor.y - 18, 16), max(size.height - 16, 16)))
+    /// The ranks the labels name, the most cited first, which a figure's statement names
+    /// (`SeriesMapsExport.graphProvenance(…labelledRanks:…)`).
+    /// - Parameter labels: The labels drawn.
+    /// - Returns: Their ranks.
+    static func ranks(_ labels: [SeriesGraphLabel]) -> [Int] {
+        labels.flatMap { $0.entries.map(\.rank) }.sorted()
+    }
+
+    /// The room a label keeps beyond its lines' measured width, in points. SwiftUI draws a caption a little wider than
+    /// the platform measures it, and a line given exactly its measured width was cut: the check copy read
+    /// "d684 · Cited by 144 docume…" on the label whose count was its wider line.
+    nonisolated static let widthSlack: CGFloat = 8
+
+    /// A document's label's size: its name's line, no wider than ``maximumWidth``, over its count's, in the label's two
+    /// fonts, as the platform measures them, with ``widthSlack`` beside. A point either way does not move a label:
+    /// placing keeps 4 points between labels.
+    private static func measure(_ entry: SeriesGraphLabel.Entry) -> CGSize {
+        let name = entry.topic.isEmpty ? entry.tag : entry.topic + " · " + entry.tag
+        let nameLine = textSize(name, weight: .medium)
+        let detailLine = textSize(entry.detail, weight: .regular)
+        return CGSize(width: min(maximumWidth, max(nameLine.width, detailLine.width) + widthSlack),
+                      height: nameLine.height + detailLine.height)
+    }
+
+    /// A line's size in the caption font the labels draw in.
+    private static func textSize(_ text: String, weight: PlatformFont.Weight) -> CGSize {
+        let base = PlatformFont.preferredFont(forTextStyle: .caption2)
+        let font = PlatformFont.systemFont(ofSize: base.pointSize, weight: weight)
+        let size = (text as NSString).size(withAttributes: [.font: font])
+        return CGSize(width: size.width.rounded(.up), height: size.height.rounded(.up))
     }
 
     /// A title with its runs of white space, the manifest's line breaks among them, made single
     /// spaces.
-    private static func collapsed(_ title: String) -> String {
+    nonisolated private static func collapsed(_ title: String) -> String {
         title.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 }
+
+#if os(macOS)
+/// The platform's font, which measures a label's lines.
+private typealias PlatformFont = NSFont
+#else
+/// The platform's font, which measures a label's lines.
+private typealias PlatformFont = UIFont
+#endif
 
 /// Bridges the graph's `MTKView` into SwiftUI: the map's surface, attached to the graph's renderer.
 ///
@@ -435,6 +593,7 @@ extension SeriesGraphSurface: UIViewRepresentable {
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-03 (row L93): the labels are the screen's layer (`SeriesGraphLabelLayer`), lines and rings with them
 struct SeriesGraphFigureContent: View {
     /// The points and links, rendered offscreen at `size × plateScale` pixels.
     let plate: CGImage
@@ -448,10 +607,8 @@ struct SeriesGraphFigureContent: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Image(decorative: plate, scale: plateScale)
-            ForEach(labels) { label in
-                SeriesGraphLabelText(label: label)
-                    .position(label.position)
-            }
+            SeriesGraphLabelLayer(labels: labels)
+                .frame(width: size.width, height: size.height)
             SeriesGraphKey()
                 .padding(12)
         }

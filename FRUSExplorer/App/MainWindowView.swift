@@ -390,8 +390,8 @@ struct MainWindowView: View {
                     appState.bindTool(.semanticAnalytics, to: hostID)
                     openWindow.fronting(id: "frus.semanticAnalytics")
                 } label: {
-                    Label(String(localized: "mainwindow.tools.semanticAnalytics",
-                                 defaultValue: "Semantic Analytics"),
+                    Label(String(localized: "mainwindow.tools.seriesMaps",
+                                 defaultValue: "Series Maps"),
                           systemImage: SemanticGlyph.feature)
                 }
                 Divider()
@@ -419,9 +419,9 @@ struct MainWindowView: View {
             // `.v3`: the menu gained Semantic Analytics, so the string's meaning changed again — a
             // new key, not an edit under the old one. This lagged one release behind its iOS twin
             // (`browse.analysisTools.help`), which is the same drift #795 is cited for three lines
-            // below, so the entry-point suite now pins both.
-            .help(String(localized: "mainwindow.tools.analytics.menu.help.v3",
-                         defaultValue: "Corpus, Person, Cross-Reference, Archival, and Semantic analytics, Chronology, and Word Cloud"))
+            // below, so the entry-point suite now pins both. `.v4`: Semantic Analytics is Series Maps (L93).
+            .help(String(localized: "mainwindow.tools.analytics.menu.help.v4",
+                         defaultValue: "Corpus, Person, Cross-Reference, and Archival analytics, Series Maps, Chronology, and Word Cloud"))
 
             Divider().frame(height: 20)
 
