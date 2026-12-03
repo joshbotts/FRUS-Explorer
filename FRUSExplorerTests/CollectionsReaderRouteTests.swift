@@ -38,6 +38,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — Session 2026-08-08: #755 (audit M-18, M-19, M-24)
+///   1.1 — L89: the openers' scan asks both to build the reader's entry through `CollectionEntryData.readerEntry`,
+///          which `CollectionReaderEntryTests` drives
 @Suite("Collections reader route")
 struct CollectionsReaderRouteTests {
 
@@ -296,5 +298,15 @@ struct CollectionReaderEntryTests {
         #expect(reader.header.isEmpty, "the collection's title is not the document's heading: \"\(reader.header)\"")
         #expect(MacDocumentTitle.headTitle(header: reader.header, documentId: reader.documentId) == "d473")
         #expect(MacDocumentTitle.isFallback(header: reader.header), "drawn as the id it is")
+    }
+
+    @Test("The Mac's opener carries the printed number its row shows, and a heading of spaces is no heading")
+    func theMacsOpenerCarriesItsNumber() {
+        let reader = CollectionEntryData.readerEntry(for: Self.entry("d475"),
+                                                     headers: ["frus1946v06/d475": "  \(Self.heading)\n"],
+                                                     numbers: ["frus1946v06/d475": "475"])
+        #expect(reader.header == Self.heading && reader.documentNumber == "475")
+        let iOS = CollectionEntryData.readerEntry(for: Self.entry("d475"), headers: ["frus1946v06/d475": " "])
+        #expect(iOS.header.isEmpty && iOS.documentNumber == nil, "the iOS editor loads no numbers")
     }
 }

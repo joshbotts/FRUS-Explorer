@@ -77,6 +77,8 @@ enum CollectionDateSortScope: CaseIterable, Sendable {
 ///          A shared `CollectionDateSortScope` enum drives the two UI surfaces.
 ///   1.2 — #1406: `documentNumbers(for:appState:)` loads the printed numbers the macOS rows
 ///          label documents with
+///   1.3 — L89 (#2136): `readerEntry(for:headers:numbers:)`, the reader's entry both collection views open a
+///          document with: its heading as its row shows it, where it carried the title override, else the id
 enum CollectionEntryData {
 
     /// Bulk-loads document headers (from `document_cache` via `CrossReferenceStore`) and
@@ -103,17 +105,29 @@ enum CollectionEntryData {
     }
 
     /// The reader's entry for a collection entry's document, as both collection views open it: the iOS editor's reading
-    /// chain and the Mac manager's window (#755). It names the document by the entry's title override, else its id.
+    /// chain and its iPhone drill-in, and the Mac manager's window (#755). It carries the document's heading as the index
+    /// stores it, the heading the view's row shows, and the printed number the Mac's row shows, so the reader, the Mac
+    /// window's centre (`MacDocumentPrincipalTitle`) among them, names the document as Browse and Search open it (L89;
+    /// #2136). Until L89 it carried the entry's title override, else the document's id, so the centre read the
+    /// collection's title for the document, or its bare id.
+    ///
+    /// The title override is the collection's name for the document, which its export prints, never its heading. A
+    /// document whose heading the view does not hold, its volume not indexed or the rows' headings not yet loaded, opens
+    /// with none, which every reader names by the document's id, as it names a cross-reference's target opened with none.
     ///
     /// - Parameters:
     ///   - entry: The collection entry whose document opens.
     ///   - headers: The headings the view's rows show, keyed `"volumeId/documentId"` (``load(for:appState:)``).
-    ///   - numbers: The printed numbers the Mac's rows show, keyed the same way (``documentNumbers(for:appState:)``).
+    ///   - numbers: The printed numbers the Mac's rows show, keyed the same way (``documentNumbers(for:appState:)``);
+    ///     the iOS editor loads none, and the reader then takes the number its id spells.
     @MainActor
     static func readerEntry(for entry: CollectionEntry, headers: [String: String],
                             numbers: [String: String] = [:]) -> DocumentBrowserEntry {
-        DocumentBrowserEntry(documentId: entry.documentId, volumeId: entry.volumeId,
-                             header: entry.titleOverride ?? entry.documentId)
+        let key = "\(entry.volumeId)/\(entry.documentId)"
+        let heading = headers[key]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let number = numbers[key].flatMap { $0.isEmpty ? nil : $0 }
+        return DocumentBrowserEntry(documentId: entry.documentId, volumeId: entry.volumeId,
+                                    documentNumber: number, header: heading)
     }
 
     /// The printed document numbers the index stores for the entries' documents

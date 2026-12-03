@@ -190,6 +190,9 @@ import UIKit
 ///   2026-11-28 — L47 (the design's candidate 9): a document's row offers **Same Settings for Others…** in its menu and
 ///          as a VoiceOver action, where the collection takes hand-added entries and holds another document; its sheet
 ///          (`CollectionSameSettingsSheet`) hangs on the shared body, as the timeline's does
+///   2026-12-03 — L89 (#2136): a document opened from the outline, the iPhone's drill-in or a Mac sheet carries its
+///          heading as its row shows it (`CollectionEntryData.readerEntry(for:headers:numbers:)`), where it carried the
+///          row's title override, else the document's id
 struct CollectionEditorView: View {
 
     @Environment(AppState.self) private var appState
@@ -2094,7 +2097,8 @@ struct CollectionEditorView: View {
         #endif
     }
 
-    /// The reader's entry for a collection entry's document.
+    /// The reader's entry for a collection entry's document: its heading as its row shows it (L89;
+    /// `CollectionEntryData.readerEntry`), never the row's title override, which is the collection's name for it.
     private func readerEntry(for entry: CollectionEntry) -> DocumentBrowserEntry {
         CollectionEntryData.readerEntry(for: entry, headers: documentHeaders)
     }
