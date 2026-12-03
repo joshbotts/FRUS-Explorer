@@ -237,7 +237,7 @@ struct ResearchNoteEditorView: View {
         @Bindable var vm = vm
         Section {
             if richTextEnabled {
-                RichTextEditor(initialRTF: vm.richText, plainFallback: vm.bodyText) { rtf, plain in
+                RichTextEditor(initialRTF: vm.richText, plainFallback: vm.bodyText, tabTypesTab: true) { rtf, plain in
                     vm.richText = rtf
                     vm.bodyText = plain
                 }
