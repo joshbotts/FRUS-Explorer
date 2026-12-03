@@ -9,6 +9,9 @@
 import SwiftUI
 import SwiftData
 import WebKit
+#if os(macOS)
+import AppKit
+#endif
 
 // MARK: - CollectionPreviewView
 
@@ -148,6 +151,9 @@ import WebKit
 ///          collection's settings with its field in view (`CollectionPreviewPointing.onPointAtFrontMatter`,
 ///          `CollectionSettingsReveal`), and on the Mac with keyboard focus in it (`CollectionSettingsRevealFocus`,
 ///          `CollectionSettingsRevealEditor`)
+///   1.14 — L92: on the Mac a click on a single-line part puts the caret after its field's text, where AppKit selected
+///          it all (`CollectionSettingsCaret`; answer 147), and the three fields are stops the ⚙ popover brings into
+///          view as the keyboard reaches them
 struct CollectionPreviewView: View {
 
     // MARK: - Inputs
@@ -991,6 +997,20 @@ struct CollectionSettingsRevealScroll: ViewModifier {
 /// then changed the name unseen. Settings opened any other way keep that first field. The reveal is read through a
 /// binding, as ``CollectionSettingsRevealScroll`` reads it, and focus reached the revealed field in a harness on this
 /// Mac (L84's record); the note and the introduction take it through ``CollectionSettingsRevealEditor``.
+///
+/// **The caret goes after the text** (L92; the owner's "Caret at the end", answer 147). AppKit selects a field's whole
+/// text as it takes focus, so in the Mac sitting of 2026-12-03 a click on the author line opened it with *Jane Doe*
+/// selected and typing replaced it. A click on a part says *edit this line*, as a click into the note or the
+/// introduction puts the caret at its end, so once the field has focus the caret is put after its text
+/// (``CollectionSettingsCaret``). Tab into the field still selects it whole, as AppKit's every field does.
+///
+/// **The field is a stop** (L92): when the keyboard moves focus to it, the popover brings it into view
+/// (`CollectionSettingsFocusFollower`), as the popover's other controls are brought.
+///
+/// Version history:
+///   1.0 — L84: initial implementation
+///   1.1 — L92: the caret after the text once a reveal has focused the field; the field brought into view when the
+///          keyboard moves focus to it
 struct CollectionSettingsRevealFocus: ViewModifier {
     /// The part pointed at, or `nil` for settings opened any other way.
     @Binding var reveal: CollectionSettingsReveal?
@@ -999,16 +1019,114 @@ struct CollectionSettingsRevealFocus: ViewModifier {
 
     /// Whether the field has keyboard focus.
     @FocusState private var focused: Bool
+    /// The popover's follower of keyboard focus (L92), or `nil` outside the popover.
+    @Environment(\.collectionSettingsFocusFollower) private var follower
+    #if os(macOS)
+    /// Where the field is in its window (L92), which ``CollectionSettingsCaret`` finds it by.
+    @State private var anchor = CollectionSettingsFieldAnchor()
+    #endif
 
-    /// `content`, given focus when the reveal names its part.
+    /// The field's accessibility identifier (L92), which names it to VoiceOver's tools and the UI suites.
+    static func fieldIdentifier(for part: CollectionFrontMatterPart) -> String {
+        "collection.settings.\(part.rawValue).field"
+    }
+
+    /// `content`, given focus, the caret after its text, when the reveal names its part, and brought into view when
+    /// the keyboard moves focus to it.
     func body(content: Content) -> some View {
         content
             .focused($focused)
+            .accessibilityIdentifier(Self.fieldIdentifier(for: part))
+            #if os(macOS)
+            .background(CollectionSettingsFieldProbe(anchor: anchor))
+            #endif
             .onChange(of: reveal, initial: true) { _, reveal in
                 guard reveal?.focusRequest(for: part) != nil else { return }
-                Task { @MainActor in focused = true }
+                Task { @MainActor in
+                    focused = true
+                    #if os(macOS)
+                    await CollectionSettingsCaret.placeAtEnd(ofFieldAt: anchor)
+                    #endif
+                }
+            }
+            .onChange(of: focused) { _, now in
+                if now { follower?.bringIntoView(part) }
             }
     }
+}
+
+#if os(macOS)
+/// Where a field of the collection's settings is in its window (L92): the view behind it, held weakly, for
+/// ``CollectionSettingsCaret``. SwiftUI keeps a field's accessibility identifier on an element of its own and not on
+/// AppKit's text field, whose `accessibilityIdentifier()` read empty in the check copy, so the field is found by where it
+/// is.
+@MainActor final class CollectionSettingsFieldAnchor {
+    /// The empty view behind the field (``CollectionSettingsFieldProbe``).
+    weak var view: NSView?
+}
+
+/// An empty view behind a field of the collection's settings, which tells its anchor where the field is (L92).
+struct CollectionSettingsFieldProbe: NSViewRepresentable {
+    /// The anchor told.
+    let anchor: CollectionSettingsFieldAnchor
+
+    /// An empty view, which draws nothing and takes no click, given to the anchor.
+    func makeNSView(context: Context) -> NSView {
+        let view = PassThroughView()
+        anchor.view = view
+        return view
+    }
+
+    /// A view that no click lands on: a click beside the field, on its label, goes where it went before.
+    private final class PassThroughView: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+
+    /// Gives the anchor the view again, should SwiftUI hand the probe another anchor.
+    func updateNSView(_ nsView: NSView, context: Context) {
+        anchor.view = nsView
+    }
+}
+#endif
+
+/// Puts the caret after the text of a field of the collection's settings that a reveal has just focused (L92; answer
+/// 147), where AppKit selected the whole text as the field took focus. On the Mac the field is the one whose anchor is
+/// given: the text field the field editor edits, in the anchor's window, whose centre lies in the anchor's view. Focus
+/// reaches the field a turn or more after the reveal asks for it, AppKit having given it first to the popover's first
+/// field, so it looks every 25 ms for a second and then leaves the selection as it is. The rule over the text alone
+/// (``endOfText(_:)``) is every platform's.
+enum CollectionSettingsCaret {
+    /// How many times it looks, 25 ms apart.
+    static let attempts = 40
+
+    /// The selection that puts the caret after all of `text`: an empty range at its end, counted in UTF-16 as a text
+    /// view counts it.
+    static func endOfText(_ text: String) -> NSRange {
+        NSRange(location: (text as NSString).length, length: 0)
+    }
+
+    #if os(macOS)
+    /// Puts the caret after the text of the field at `anchor`, once that field is being edited.
+    @MainActor static func placeAtEnd(ofFieldAt anchor: CollectionSettingsFieldAnchor) async {
+        for _ in 0..<attempts {
+            if let editor = editorOfField(at: anchor) {
+                editor.setSelectedRange(endOfText(editor.string))
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+    }
+
+    /// The field editor editing the field at `anchor`: the window's first responder, when the text field it edits has
+    /// its centre in the anchor's view. `nil` while another field, or none, is being edited.
+    @MainActor private static func editorOfField(at anchor: CollectionSettingsFieldAnchor) -> NSTextView? {
+        guard let probe = anchor.view, let window = probe.window,
+              let editor = window.firstResponder as? NSTextView, editor.isFieldEditor,
+              let field = editor.delegate as? NSView else { return nil }
+        let frame = field.convert(field.bounds, to: nil)
+        return probe.convert(probe.bounds, to: nil).contains(CGPoint(x: frame.midX, y: frame.midY)) ? editor : nil
+    }
+    #endif
 }
 
 /// The note's or the introduction's editor in the collection's settings, asked for keyboard focus when a part of the
