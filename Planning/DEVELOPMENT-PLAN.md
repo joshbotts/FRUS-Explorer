@@ -7211,3 +7211,32 @@ Row L90 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's f
 - The plan: L90's record under its brief, decision 403, §4's line and the opening sentence.
 - The Mac manual and EditableContent's re-points.
 - The orchestrator's notes: the two harnesses and their runs (`L90-*`), and the pull request's draft.
+
+## Session 2026-12-02 — L83, a headnote written from a blank start is captioned as its compiler's alone, by Write Your Own on the headnote card (#2130)
+
+Row L83 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's finding on `frus1946v06` d475 (#2130) and the owner's "Fix all nine first" (decision 394). Built on `claude/l83-headnote-caption`, from `v2` at `911658f9`, by the session the orchestrator started for L83 and then L89.
+
+**Shown first** (decision 183): `CollectionHeadnoteWriteYourOwnTests` at the gap commit, `8ea0c1d6`, on the iPhone 17 under iOS 27.0, failed at **Write Your Own** (156 s): the card offered *Edit* and *Regenerate* over d1's summary, its chip reading *Headnote by Apple Intelligence (on-device)*.
+
+**What changed.**
+- **The card** (`CollectionEntryInspector.swift` 1.20): **Write Your Own** beside Edit wherever the card shows Apple Intelligence's draft or an edit of it, opening the editor blank; its save `.userWritten`, stamped with the collection's author line. Edit's editor over the model's text says how its save is captioned. The actions stand one under another where they do not fit.
+- **The rule** (`headnoteSave(draft:seedText:seedAuthorship:startedBlank:)`): whose a headnote is, from how its editor opened, never from its words; the write, `swapHeadnoteDraft(text:authorship:format:for:in:)`, static so a test drives it.
+- **Tests:** `HeadnoteWriteYourOwnTests` (unit, 6), through the card's own write, the export's resolver, the plan the three formats print from and the chip; `CollectionHeadnoteWriteYourOwnTests` (UI, 1), with the export collection's author line from a seed key.
+- **Stored:** nothing new. No CloudKit change, no index version, no kit change.
+
+**The row's own choices** (404 to 406): Write Your Own only where Edit keeps the model's part; whose a headnote is, by how its editor opened, never its words; Edit's editor saying how its save is captioned.
+
+**What the runs taught.**
+- **An XCUI query scoped to a cell's contents stops resolving when the cell scrolls away.** The gap test first found the settings' list as "the collection view that holds Open Document"; once the drags had carried that button's cell off, every lookup under the list came back empty, and two runs failed at the reveal, with *Edit* and *Regenerate* among the texts on screen. Reading the list's frame once, before the first drag, and finding each control app-wide by identifier, fixed it.
+- **A `Label`'s identifier is on its icon and on its text**, so `firstMatch` can be the 10-point icon: a chip is not a thing to require hittable.
+- **The iPad Pro 13-inch (M5) under iOS 27.0 still meets #1620's `backboardd` abort, in Metal, at launch**, booted by the run or booted first; the suite runs the iPad under 27.2.
+
+**Checks** (each through `Scripts/heavy.sh`):
+- A development run at `0ebcdc9c` (23:32 to 23:46 UTC): build-for-testing, the known residues alone; 14 suites on the iPhone 17 under iOS 27.0, 159 tests passed (87 s); the `FRUSExplorerMac` build, the known residues alone.
+- The UI suite at `ccb80fa7`: 1 of 1 on the iPhone 17 (437 s).
+- **Owed:** the Mac walk, in the check copy; its eight steps are in the pull request.
+
+**Records.**
+- The plan: L83's record under its brief, decisions 404 to 406, the Status line and §4's line.
+- Both manuals' Headnote paragraph; EditableContent's new section in `08-Reading-Research-Collections.md`, 2 blocks, 23 ranges re-pointed, the Amendment Log's bullet and the README's count; the UI suite's runbook entry and rules row.
+- The orchestrator's notes: the pull request's draft, the record's and the decisions' drafts.

@@ -1284,8 +1284,9 @@ the drags have carried that button's cell away, so the list read as one with no 
 (`8ea0c1d6`, the iPhone 17, 2026-12-03): 1 test, 1 failed at **Write Your Own** (156 s), the card's texts reading *Key
 takeaway · headnote*, *Headnote by Apple Intelligence (on-device)*, *A stored summary of d1.*, *Edit* and *Regenerate*.
 **On L83's code** (`ccb80fa7`): 1 passed on the iPhone 17 (437 s, most of it XCUI's waits: about 6 s an app-wide lookup
-and 25 s a tap). The iPad Pro 13-inch (M5) under 27.0, booted by the run, killed the app's first launch (*Test crashed
-with signal kill*, 0 tests executed, 115 s): boot it before the run.
+and 25 s a tap). **Run the iPad under 27.2, booted first:** on the iPad Pro 13-inch (M5) under 27.0 (`9AB3A0C9`) the
+simulator's `backboardd` aborted in Metal, #1620's frames, as the app launched, killing the run (*Test crashed with signal
+kill*, 0 tests executed), once booted by the run and once booted first; R6a met the same and passed at a second launch.
 
 ```bash
 xcodebuild test \
@@ -1296,7 +1297,7 @@ xcodebuild test \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
 ```
 
-The same on `iPad Pro 13-inch (M5),OS=27.0`, booted first.
+The same on `iPad Pro 13-inch (M5),OS=27.2`, booted first.
 
 **`CollectionSettingsColumnTests` (L59, in `CollectionEditorTitleTests.swift`) runs on an iPad, and an iPhone skips
 it.** The iPad's settings column (the Collections design's §8.1, item 13; the third review's J13). In landscape, where
