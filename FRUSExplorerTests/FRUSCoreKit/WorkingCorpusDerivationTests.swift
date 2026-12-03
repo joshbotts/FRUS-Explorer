@@ -26,6 +26,8 @@ import Foundation
 //
 // Version history:
 //   1.0 — 2026-11-29 (L66): initial implementation
+//   1.1 — 2026-12-03 (L94, D7 of the owner's Mac sitting): a Meaning search's closest matches leave a corpus made from
+//          them whole, and a subtraction takes its truncation from the corpus it keeps
 
 // MARK: - Fixtures
 
@@ -153,7 +155,11 @@ struct WorkingCorpusCombineTests {
         #expect(WorkingCorpusDerivation.truncation(of: [whole, DerivationFixture.berlin]) == .complete)
     }
 
-    @Test("A Meaning search's closest matches are not called cut short, and the new corpus is no Meaning capture")
+    /// L94 (D7 of the sitting of 2026-12-03): a Meaning search's closest matches are recorded as cut short, the value
+    /// every reader of the flag treats with care, but nothing was cut from them: they are the whole of what the corpus
+    /// is. Until L94 a corpus made with one was recorded as cut short, and its row read *The capture stopped short of
+    /// every match* where it held exactly Berlin's documents.
+    @Test("A Meaning search's closest matches are not called cut short, and leave the new corpus whole")
     func meaningSource() throws {
         let meaning = DerivationFixture.source("Meaning", ["v2/d6", "v2/d7"], captured: "2026-10-06",
                                                description: "Meaning search — the 2 closest matches",
@@ -163,7 +169,8 @@ struct WorkingCorpusCombineTests {
         #expect(capture.sourceDescription.contains(
             "“Meaning” (2 documents, captured Oct 6, 2026; Meaning search — the 2 closest matches)"))
         #expect(!capture.sourceDescription.contains("cut short"))
-        #expect(capture.truncationAtCapture == .truncated(total: nil), "a Meaning list is recorded as cut short")
+        #expect(capture.truncationAtCapture == .complete,
+                "the new corpus holds every document of its sources, and nothing was cut from a Meaning list")
         #expect(!WorkingCorpusProvenance.isMeaningCapture(capture.sourceDescription),
                 "the app tells a Meaning capture by its description's first words, which a new corpus's are not")
     }
@@ -242,6 +249,16 @@ struct WorkingCorpusInCommonTests {
                 == "“Berlin” and “Other” have no document in common. Nothing was saved.")
     }
 
+    @Test("The documents a Meaning search's closest matches hold in common with a whole corpus are whole (L94)")
+    func meaningSource() throws {
+        let meaning = DerivationFixture.source("Meaning", ["v1/d2", "v2/d6"], captured: "2026-10-06",
+                                               description: "Meaning search — the 2 closest matches",
+                                               truncation: .truncated(total: nil))
+        let capture = try #require(DerivationFixture.inCommon([DerivationFixture.berlin, meaning]).capture)
+        #expect(capture.documentKeys == ["v1/d2"])
+        #expect(capture.truncationAtCapture == .complete)
+    }
+
     @Test("A source cut short makes the documents in common cut short")
     func sourceCutShort() throws {
         let cut = DerivationFixture.source("Cut", ["v1/d2"], captured: "2026-10-04", truncation: .truncated(total: 9))
@@ -292,11 +309,40 @@ struct WorkingCorpusSubtractTests {
         #expect(notes == ["It holds the same documents as “Berlin”."])
     }
 
-    @Test("The removed corpus cut short makes the result cut short too")
+    /// L94 (D7): a corpus cut short takes away fewer documents than a whole capture of its query would, so what is left
+    /// of the other can only hold more, never fewer. The description names it as cut short at its capture.
+    @Test("The removed corpus cut short leaves the result as whole as the kept one")
     func removedCutShort() throws {
         let cut = DerivationFixture.source("Cut", ["v1/d1"], captured: "2026-10-04", truncation: .truncated(total: 12))
         let capture = try #require(DerivationFixture.subtract(cut, from: DerivationFixture.berlin).capture)
-        #expect(capture.truncationAtCapture == .truncated(total: nil))
+        #expect(capture.truncationAtCapture == .complete)
+        #expect(capture.sourceDescription.contains("cut short at its capture"))
+        let legacy = DerivationFixture.source("Legacy", ["v1/d2"], captured: "2026-09-01", truncation: .unrecorded)
+        #expect(try #require(DerivationFixture.subtract(legacy, from: DerivationFixture.berlin).capture)
+            .truncationAtCapture == .complete, "nor does a removed corpus that records nothing")
+    }
+
+    @Test("The kept corpus cut short, or recording nothing, makes the result so")
+    func keptCutShort() throws {
+        let cut = DerivationFixture.source("Cut", ["v1/d1", "v1/d7"], captured: "2026-10-04",
+                                           truncation: .truncated(total: 12))
+        #expect(try #require(DerivationFixture.subtract(DerivationFixture.berlin, from: cut).capture)
+            .truncationAtCapture == .truncated(total: nil))
+        let legacy = DerivationFixture.source("Legacy", ["v1/d1", "v1/d8"], captured: "2026-09-01",
+                                              truncation: .unrecorded)
+        #expect(try #require(DerivationFixture.subtract(DerivationFixture.berlin, from: legacy).capture)
+            .truncationAtCapture == .unrecorded)
+    }
+
+    @Test("A Meaning search's closest matches, kept or taken away, leave the result whole (L94)")
+    func meaningSubtracted() throws {
+        let meaning = DerivationFixture.source("Meaning", ["v1/d1", "v2/d6"], captured: "2026-10-06",
+                                               description: "Meaning search — the 2 closest matches",
+                                               truncation: .truncated(total: nil))
+        #expect(try #require(DerivationFixture.subtract(meaning, from: DerivationFixture.berlin).capture)
+            .truncationAtCapture == .complete)
+        #expect(try #require(DerivationFixture.subtract(DerivationFixture.berlin, from: meaning).capture)
+            .truncationAtCapture == .complete)
     }
 }
 
