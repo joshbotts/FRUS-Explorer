@@ -7258,6 +7258,7 @@ Row L89 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's f
 
 **Checks** (each through `Scripts/heavy.sh`):
 - A development run at `a32dd02d` (04:04 to 04:10 UTC): the gap at `893de168`, 3 of 12 failing as the gap; the 27 suites that read the three changed files, 300 tests passed (110 s); the `FRUSExplorerMac` build, the known residues alone; hygiene 6 of 6.
+- **The landing set** at `3eccc33f` (tree `2cb762f9`), `v2` at `009cea5d` and L83's head `7a75613c` in it, under one lock (04:12 to 04:29 UTC): the unit target on the iPhone 17, the app removed first and the TEI mirror set, 9,038 tests in 1,139 suites, 9,020 passed, 17 skipped and the one expected failure, none failed (847 s); the Mac build; hygiene 6 of 6.
 - **Owed:** the Mac walk, in the check copy; its six steps are in the pull request.
 
 **Records.**
