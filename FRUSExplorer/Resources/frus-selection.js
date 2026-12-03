@@ -67,6 +67,10 @@
  *   1.8 — #1516: a figure (its head, image and captions) and the space drawn between two inline
  *          elements are drawn parts too, so an endpoint inside one moves to the first mapped
  *          character after it.
+ *   1.9 — #2132 (L85): a footnote mark in the document's text is a drawn part too, so an endpoint
+ *          on one moves to the first mapped character after it, where the mark stands, and a
+ *          selection that starts or ends on a mark keeps Highlight and Excerpt. #1371 had left a
+ *          mark outside every list part at -1, so the edit menu kept Look Up in NARA and Note alone.
  */
 
 function rangeEndpointToOffset(node, localOffset) {
@@ -91,22 +95,27 @@ function rangeEndpointToOffset(node, localOffset) {
 // footnote branch, losing Highlight and Excerpt. A drag from the left edge of a numbered item
 // commonly starts on its label, so such an endpoint moves to the first mapped character after the
 // part — the item's first letter; an end moves there too, so the selection stops just before that
-// item. Only these parts, and only in the document body. A footnote marker INSIDE a part — a note
-// in a list's head or label, or loose between a label and its item — is drawn as part of it and
-// moves with it; a marker anywhere else, a popover and the Footnotes list still map to -1, which
-// is what routes a footnote selection to NARA Lookup.
+// item. Only these parts, and only in the document body: a popover and the Footnotes list still
+// map to -1, which is what routes a footnote selection to NARA Lookup.
 // #1495: a table's caption is drawn under data-skip above the table, and a drag that starts on it
 // moves the same way, to the first cell's first letter — under the same scope.
 // #1516: a figure — its head, its image and its captions — and the space drawn between two inline
 // elements are data-skip too, and move the same way: a drag that starts on a caption starts at the
 // first letter after the figure, and one that ends on a drawn space ends before the next word.
+// #2132: a footnote mark in the document's text is data-skip too, and moves the same way. It
+// prints none of the flat text, so the first mapped character after it is where it stands: a
+// selection that ends on it ends after the text before it, as one that ends just before it does
+// (#1540), and one that starts on it starts at the text after it. A mark inside another part — a
+// note in a list's head or label, or loose between a label and its item — moves to where that part
+// does, since all of the part after the mark is skipped. Its popover and the Footnotes list still
+// map to -1.
 function drawnPartHolding(node) {
   const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
-  const part = el && el.closest('.list-heading, .list-label, .list-aside, .list-trailing, .table-caption, .frus-figure, .element-space');
+  const part = el && el.closest('.list-heading, .list-label, .list-aside, .list-trailing, .table-caption, .frus-figure, .element-space, .fn-marker');
   if (!part || !part.closest('.frus-document')) return null;
   // Inside a skipped element that is not itself one of these parts — a footnote popover — it stays -1.
   const outer = part.parentElement && part.parentElement.closest(
-    '[data-skip="1"]:not(.list-heading):not(.list-label):not(.list-aside):not(.list-trailing):not(.table-caption):not(.frus-figure):not(.element-space)');
+    '[data-skip="1"]:not(.list-heading):not(.list-label):not(.list-aside):not(.list-trailing):not(.table-caption):not(.frus-figure):not(.element-space):not(.fn-marker)');
   return outer ? null : part;
 }
 // The first mapped character after `el` in document order, or the end of the flat text when

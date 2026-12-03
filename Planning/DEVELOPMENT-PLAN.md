@@ -7068,3 +7068,85 @@ Row R9b of the plan of record from 2026-11-25 (decision 348), the owner's pass, 
 **Records.**
 - The plan: R9b's record under its row; decisions 389 to 394; Wave 9's nine rows, L82 to L90, in the rows' table and the files' table, with their briefs before R8c's, and R8c's and R9c's entries after them; §4's lines; §5's *Found by R9b*, each with its row; the status paragraph and the head's count of rows (sixty-four); and #2024's line in L27's record.
 - The records owed after 1863: R8b's uploads and tag in R8b's record (item 2), #2129's Merged line at the end of L81's record (item 13), and the owner's answers 123 to 133, L80's and L81's eleven choices kept, each marked in place, with §4's two lines cleared (item 14).
+
+## Session 2026-12-02 — L85, a selection that starts or ends on a footnote mark keeps Highlight and Excerpt
+
+Row L85 of the plan of record from 2026-11-25 (Wave 9, before R8c): R9b's finding F4, filed as #2132, which the owner had fixed before 1864 (decision 394: "Fix all nine first"). Built on `claude/l85-footnote-selection`, from `v2` at `911658f9`, the branch made at 21:37:09 UTC; `v2` at `99ab634b` (R9b's records, #2138) merged in at 22:42 UTC.
+
+**Shown first** (decision 183): the new suite over `911658f9`, before the script changed, on the iPhone 17 under iOS 27.0: 114 tests in 21 suites, 3 failed with 28 issues, all three of them the suite's gap tests. WebKit's hit test put R9b's end inside note 34's number, or on the mark itself past the end of its line; each mapped to −1, and the edit menu offered Look Up in NARA and Note alone.
+
+**What changed.**
+- **The script** (`kSelectionJS`, and `frus-selection.js`, its byte-for-byte body): `drawnPartHolding` takes a footnote mark in the document's text as a drawn part, so an endpoint on one maps to the first character after it, where it stands (decision 395). A popover and the Footnotes list still map to −1, and a selection of a mark's number alone stays a footnote selection (decision 396). The offset engine and the renderer are unchanged, so no stored highlight moves.
+- **Tests:** `FootnoteMarkSelectionTests` (6), over d470's first three paragraphs; #1371's test that pinned a body marker at −1, inverted in place; `kSelectionJS`'s pin re-taken, 8,549 → 8,993 bytes.
+- **Both manuals:** a sentence on a selection across a note's mark.
+
+**What the runs taught.**
+- **WebKit's hit test reaches into a footnote mark.** On the iPhone under iOS 27.0 and on macOS 27.2.1 alike, a point on the mark's number puts the caret inside its text, after either digit, and a point past the end of its line puts it on the mark element itself, after its number (`BUTTON … @1`): an element, not a text node. A rule for a drawn part has to take both, which `drawnPartHolding` does by reading the element that holds the node.
+- **A mark adds nothing to the flat text, so where it stands is one offset:** the end of the text before it and the start of the text after it. So one rule, the first mapped character after the mark, serves a start and an end.
+
+**Checks** (each through `Scripts/heavy.sh`):
+- **The gap run** at `36eb948f` (22:15 to 22:23 UTC), above.
+- **A development run** at `bb4facf3` (22:29 to 22:41 UTC): the same 21 suites, 114 of 114, and three scans, 198 tests in 24 suites passed; the Mac check in macOS WebKit, a throwaway executable of the kit's, v2's script failing the nine selections on a mark and this one passing all twelve; the kit's own build, with no warning; its three suites in the package, 13 tests passed.
+- **The landing set** at `9e1c258e` (tree `370f8c05`), `v2` at `99ab634b` in it, under one lock (22:47 to 23:07 UTC): the kit's own build, no warning; `swift test`, 40 targets, 5,736 tests in 687 suites passed; build-for-testing; the unit target on the iPhone 17 under iOS 27.0, the app removed first and the TEI mirror set, 9,012 tests in 1,133 suites, 8,994 passed, 17 skipped and the one expected failure with its six known issues, none failed (847 s); the Mac build, the residues alone; `Scripts/check_repo_hygiene.py`, 6 of 6.
+
+**Records.**
+- The plan: L85's record under its brief, decisions 395 and 396, the head's sentence, §4's line, §5's *Found by L85* (a dead cross-reference's dagger takes the footnote branch, as a mark did), and #2138's Merged line at the end of R9b's record, as the first of Wave 9 to land.
+- The orchestrator's notes: the pull request's draft and the hand-over.
+
+## Session 2026-12-02 — L86, on the Mac Tab and Shift-Tab leave a collection's Note, introduction and prose blocks, and Option-Tab types a tab
+
+Row L86 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's finding #2133 (decision 394). Built on `claude/l86-tab-out-of-note`, from `v2` at `911658f9` (#2129), on the orchestrator's "L86: go".
+
+**Shown first** (decision 183): in a scratch app hosting the real editor in the popover's form, in a window and in an `NSPopover`, Tab typed a tab into the Note and the Introduction and kept focus, Shift-Tab did nothing, and Control-Tab moved on; and `RichTextTabKeyTests`, committed alone, failed both its scans on `v2`'s code.
+
+**What changed.**
+- **The rule** (`RichTextTabKey`, in `CollectionRichTextEditor.swift`, compiled by both platforms): Tab's, Shift-Tab's and Option-Tab's commands to an action, none for an editor that keeps Tab.
+- **The Mac editor:** its coordinator answers `textView(_:doCommandBy:)` by the rule: Tab and Shift-Tab perform Control-Tab's and Control-Shift-Tab's own commands, and Option-Tab types a tab. `RichTextEditor.tabTypesTab` keeps Tab for typing; a research note's body passes it.
+- **Tests:** `RichTextTabKeyTests`, the rule and two scans.
+- **The Mac manual:** §9, §12 and §19's tables.
+
+**The row's own choice** (decision 397): the collection's Note, introductions and prose blocks move on; a research note's body keeps Tab, as its plain mode does; the iPad is unchanged.
+
+**What the runs taught.**
+- **A key reaches a text view's delegate as a command.** Tab is `insertTab:`, Shift-Tab `insertBacktab:`, Control-Tab `selectNextKeyView:` and Option-Tab `insertTabIgnoringFieldEditor:`, read from a probe text view's `doCommand(by:)`. So Tab can be made to do exactly what Control-Tab does by performing its command.
+- **AppKit types a line break for Option-Tab in a rich text view on macOS 27.2,** and a tab in a plain one.
+- **Keyboard navigation cannot be faked for one process:** `-AppleKeyboardUIMode 2` as a launch argument left `NSApp.isFullKeyboardAccessEnabled` false.
+
+**Checks** (each through `Scripts/heavy.sh`; the iPhone 17 under iOS 27.0):
+- **Shown first** at `dc7082a3`: `RichTextTabKeyTests` alone, 2 of 2 failed, each on its defect.
+- **A development run** at `2831c08c`: build-for-testing, the two known residues alone; six suites by type, 119 tests, 118 passed and 1 failed, `RichTextRestingCapTests`' colour-picker test on the boot's first run (L33's record has it failing there, base included), which passed in the landing set; the Mac build, Debug and unsigned, the residues alone.
+- **The landing set** at `06e40fa5`, `v2` at `99ab634b` and L85's head `4daddf46` in it, under one lock (23:10 to 23:28 UTC): build-for-testing; the unit target, the app removed first and the TEI mirror set, 9,015 tests in 1,134 suites, 8,997 passed, 17 skipped and the one expected failure with its six known issues, none failed (924 s); the Mac build, the residues alone; `Scripts/check_repo_hygiene.py`, 6 of 6. No `swift test`: no package input.
+- **Owed:** the Mac walk with Keyboard navigation on, in the check copy; its seven steps are in the pull request.
+
+**Records.**
+- The plan: L86's record under its brief, decision 397 and §4's line.
+- The Mac manual; no EditableContent change.
+- The orchestrator's notes: the harness, its scripts and its runs (`L86-tab-harness*`), and the pull request's draft.
+
+## Session 2026-12-02 — L87, on the Mac the Collection popover's Wording and a document's Research rail keep the control keyboard focus moves to in view
+
+Row L87 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's finding #2134 (decision 394). Built by L86's session on `claude/l87-focus-in-view`, from `v2` at `99ab634b` (#2138).
+
+**Shown first** (decision 183): R9b's walk of 1863, with Keyboard navigation on; `MacFocusFollowingScanTests`, committed alone, failed both its scans on `v2`'s code; and the cause measured in a scratch app hosting the popover's form.
+
+**What changed.**
+- ***Wording*, in place** (`CollectionCitationsRows`): a row with a chevron that opens the thirteen fields as rows of its section, as the two steps open theirs, in place of a `DisclosureGroup`.
+- **The Research rail:** a `ScrollViewReader` around its `ScrollView`, its controls stops of a `@FocusState` (`RailFocusStop`), and a scroll to the stop focus lands on.
+- **Tests:** `MacFocusFollowingScanTests`, two scans.
+- **EditableContent:** 25 ranges re-pointed, with the Amendment Log's bullet.
+
+**The row's own choice** (decision 398): rows in place for *Wording*, the Form's own following; the rail scrolls itself by focus.
+
+**What the runs taught.**
+- **The Mac's grouped `Form` is a SwiftUI `HostingScrollView` that brings a focused control's row into view, and an open `DisclosureGroup` is one row.** With thirty fields in the group, taller than the popover, the popover scrolled once as focus entered it and left 16 of the 38 Tab stops out of sight; as rows, none. With the real thirteen the row fit the scratch popover, so R9b's trap needs Keyboard navigation's own stops.
+- **SwiftUI's own focus cannot be driven from a background app:** neither buttons nor `.focusable()` views took Tab in the scratch app, in eight variants, a window that says it is key among them. AppKit's key view loop (text fields, text views, lists) moves there; SwiftUI's needs an active app with Keyboard navigation on.
+
+**Checks** (each through `Scripts/heavy.sh`; the iPhone 17 under iOS 27.0):
+- **Shown first and the fix, in one job** that checks out each commit (23:46 to 23:56 UTC): at `5d44996f`, `MacFocusFollowingScanTests`, 2 of 2 failed with 3 issues; at `22c90272`, four suites by type, 92 tests passed; the Mac build, the residues alone.
+- **The landing set** at `dab70513`, L86's head (with `v2` at `99ab634b` and L85's head `4daddf46`) and L87, under one lock (00:06 to 00:25 UTC on 2026-12-03): build-for-testing; the unit target, the app removed first and the TEI mirror set, 9,017 tests in 1,135 suites, 8,999 passed, 17 skipped and the one expected failure with its six known issues, none failed (905 s); the Mac build, the residues alone; `Scripts/check_repo_hygiene.py`, 6 of 6. No `swift test`: no package input.
+- **Owed:** the Mac walk with Keyboard navigation on, in the check copy; its six steps are in the pull request.
+
+**Records.**
+- The plan: L87's record under its brief, decision 398 and §4's line.
+- EditableContent's re-points; the manuals unchanged.
+- The orchestrator's notes: the two harnesses and their runs (`L87-*`), and the pull request's draft.
