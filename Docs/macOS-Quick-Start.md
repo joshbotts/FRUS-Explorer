@@ -61,7 +61,7 @@ The main window is where you read. It is titled with the open document's heading
 |---------|----------|-------|
 | **Search** (magnifying glass) | ⌥⌘F | The Search window |
 | **Browse** (books) | ⇧⌘B | The Corpus Browser |
-| **Analytics ▾** | — | Corpus Analytics, Person Analytics, Cross-Reference Analytics, Archival Analytics, Semantic Analytics, Chronology and Word Cloud |
+| **Analytics ▾** | — | Corpus Analytics, Person Analytics, Cross-Reference Analytics, Archival Analytics, Series Maps, Chronology and Word Cloud |
 | **My Research ▾** | — | The Research window (⌥⌘R), Collections (⇧⌘K), Archives Visits and Complete History… |
 | **Research rail** | ⇧⌘R | Shows or hides the panel beside the document |
 

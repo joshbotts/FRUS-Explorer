@@ -23,7 +23,7 @@ The single `Docs/EditableContent.md` was split by app area on 2026-09-28 so each
 | [02-Research-Guide.md](02-Research-Guide.md) | FRUS Research Guide | 42 KB | 11 | 0 | — |
 | [03-Repository-README.md](03-Repository-README.md) | Repository README | 12 KB | 1 | 0 | — |
 | [04-Series-Analytics.md](04-Series-Analytics.md) | Series Analytics (About the Series dashboards) | 24 KB | 33 | 0 | — |
-| [05-Analytics.md](05-Analytics.md) | Analytics — Corpus, Person, Cross-Reference, Chronology, Word Cloud, semantic map, the series' chronology and cross-references | 186 KB | 358 | 0 | — |
+| [05-Analytics.md](05-Analytics.md) | Analytics — Corpus, Person, Cross-Reference, Chronology, Word Cloud, and Series Maps: the semantic map and the series' chronology and cross-references | 197 KB | 375 | 0 | — |
 | [06-Archives.md](06-Archives.md) | Archives — Archival Analytics, Source Explorer, Archives Visits | 134 KB | 274 | 0 | — |
 | [07-Search-and-Browse.md](07-Search-and-Browse.md) | Search & Browse | 243 KB | 573 | 0 | — |
 | [08-Reading-Research-Collections.md](08-Reading-Research-Collections.md) | Reading, Research & Collections (and export method statements) | 340 KB | 557 | 0 | — |
@@ -51,7 +51,7 @@ The single `Docs/EditableContent.md` was split by app area on 2026-09-28 so each
   one/many forms). The sections: §1 About; §2 Onboarding; §3 the FRUS Research Guide; §4 the Series Analytics
   dashboards; §5 Analytics captions and info popovers; §6 Settings, Tips & Collections; §7 Search and
   result-set copy; §8 the repository README; §9 Archival Analytics; §10 Export method statements; §11 Source
-  Explorer; §12 Word Cloud keyness; §13 Semantic Analytics; §14 Short strings bumped since build 42; §15
+  Explorer; §12 Word Cloud keyness; §13 Series Maps (Semantic Analytics until L93); §14 Short strings bumped since build 42; §15
   Archives Visits; §16 Browse axis captions; §17 Browse load failures; §18 Prose this file had never carried.
 
 ## Written back 2026-11-20 (your review of what changed since the close-out)

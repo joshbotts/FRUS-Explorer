@@ -491,12 +491,12 @@ this table:
 | [paste/privacy.txt](paste/privacy.txt) | `/privacy` | 12,963 bytes | `07f9c17f` |
 | [paste/support.txt](paste/support.txt) | `/support` | 6,761 bytes | `a6b818f5` |
 | [paste/quick-start-ios.txt](paste/quick-start-ios.txt) | `/quick-start-ios` | 26,523 bytes | `bb9f168e` |
-| [paste/quick-start-mac.txt](paste/quick-start-mac.txt) | `/quick-start-mac` | 27,211 bytes | `42253095` |
+| [paste/quick-start-mac.txt](paste/quick-start-mac.txt) | `/quick-start-mac` | 27,204 bytes | `591c1335` |
 | [paste/footer.txt](paste/footer.txt) | the footer of every page | 1,253 bytes | `6a78a398` |
 | [paste/home-coming-soon.txt](paste/home-coming-soon.txt) | `/`, until release day | 12,247 bytes | `244b26b1` |
 | [paste/home-launch.txt](paste/home-launch.txt) | `/`, from release day | 12,088 bytes | `8ff2dd6e` |
 | [paste/tour-coming-soon-line.txt](paste/tour-coming-soon-line.txt) | `/tour`, section 1, until release day | 1,042 bytes | `1f4f80f1` |
-| [paste/tour-block-1.txt](paste/tour-block-1.txt) | `/tour`, section 2 | 67,270 bytes | `ab6b51df` |
+| [paste/tour-block-1.txt](paste/tour-block-1.txt) | `/tour`, section 2 | 67,263 bytes | `c5527a7b` |
 | [paste/tour-block-2.txt](paste/tour-block-2.txt) | `/tour`, section 4 | 37,471 bytes | `0a688dac` |
 | [paste/tour-closing-coming-soon.txt](paste/tour-closing-coming-soon.txt) | `/tour`, section 5, until release day | 4,164 bytes | `d772ef44` |
 | [paste/tour-closing-launch.txt](paste/tour-closing-launch.txt) | `/tour`, section 5, from release day | 4,069 bytes | `5fa9945b` |

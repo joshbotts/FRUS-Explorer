@@ -1732,18 +1732,20 @@ This file was made for a different version of the app, so it cannot be used with
 ### Menus, tooltips, and short labels
 
 #### Chronology, Corpus Analytics, Person Analytics, Cross-Ref…
-<!-- SOURCE: FRUSExplorer/Browser/BrowserView.swift | lines: 518–519 | key: browse.analysisTools.help.v3 -->
+<!-- L93 (the owner's answer 146): `.v4`, *Series Maps* where it listed *Semantic Analytics*, a new key for a new meaning. -->
+<!-- SOURCE: FRUSExplorer/Browser/BrowserView.swift | lines: 519–520 | key: browse.analysisTools.help.v4 -->
 
-Chronology, Corpus Analytics, Person Analytics, Cross-Reference Analytics, Archival Analytics, Semantic Analytics, and the corpus Word Cloud
+Chronology, Corpus Analytics, Person Analytics, Cross-Reference Analytics, Archival Analytics, Series Maps, and the corpus Word Cloud
 
-<!-- END SOURCE: browse.analysisTools.help.v3 -->
+<!-- END SOURCE: browse.analysisTools.help.v4 -->
 
-#### Corpus, Person, Cross-Reference, Archival, and Semantic a…
-<!-- SOURCE: FRUSExplorer/App/MainWindowView.swift | lines: 423–424 | key: mainwindow.tools.analytics.menu.help.v3 -->
+#### Corpus, Person, Cross-Reference, and Archival analytics, …
+<!-- L93 (the owner's answer 146): `.v4`, *Series Maps* where it listed *Semantic* analytics. -->
+<!-- SOURCE: FRUSExplorer/App/MainWindowView.swift | lines: 423–424 | key: mainwindow.tools.analytics.menu.help.v4 -->
 
-Corpus, Person, Cross-Reference, Archival, and Semantic analytics, Chronology, and Word Cloud
+Corpus, Person, Cross-Reference, and Archival analytics, Series Maps, Chronology, and Word Cloud
 
-<!-- END SOURCE: mainwindow.tools.analytics.menu.help.v3 -->
+<!-- END SOURCE: mainwindow.tools.analytics.menu.help.v4 -->
 
 #### Research window (⌘⌥R), Collections (⇧⌘K), Archives Visits…
 <!-- Archives Visits Phase 3, NEW key (`…help.v2` named three windows; the menu carries four now — the same re-mint `.v2` itself was). -->
