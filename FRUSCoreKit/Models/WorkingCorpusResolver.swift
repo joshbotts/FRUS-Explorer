@@ -217,6 +217,8 @@ extension SearchParameters {
 ///          truncation line (``line(documentCount:isMeaningCapture:locale:)``) the corpus lists and the
 ///          method appendix print, which were `CorporaAxis.truncationLine(_:documentCount:isMeaningCapture:)`;
 ///          `WorkingCorpus.CaptureTruncation` names it
+///   1.2 — 2026-12-03 (L94, D7 of the owner's Mac sitting): the line of a corpus made from others says it was made from
+///          a capture cut short, or not recorded, where it said its own capture was (`isDerived`)
 public enum CorpusCaptureTruncation: Equatable, Sendable {
     /// The fetch stopped short. `total` is the whole-query count where the device had one.
     case truncated(total: Int?)
@@ -246,13 +248,19 @@ public enum CorpusCaptureTruncation: Equatable, Sendable {
     /// match", the words written for a keyword fetch. A ranking has no "every match": the line names what the set
     /// is instead, with the corpus's own count, and is drawn quiet (`CorporaAxis.drawsTruncationLineInAmber`).
     ///
+    /// **A corpus made from others has no capture of its own** (L94; D7 of the owner's Mac sitting of 2026-12-03): it
+    /// records its sources' state (`WorkingCorpusDerivation.truncation(of:)`), so its line says it was made from a
+    /// capture cut short, or from one whose completeness is not recorded, where the sitting read *The capture stopped
+    /// short of every match* under a combination.
+    ///
     /// - Parameters:
     ///   - documentCount: The corpus's `documentCount`.
     ///   - isMeaningCapture: The corpus's `isMeaningCapture`.
+    ///   - isDerived: Whether the corpus was made from others (`WorkingCorpusDerivation.isDerivation(_:)`).
     ///   - locale: The locale that groups the counts; the user's own unless a host or a test passes one.
     /// - Returns: The amber line for a truncated capture, the quiet line for an
     ///   unrecorded one or a Meaning search's, `nil` for a complete one.
-    public func line(documentCount: Int, isMeaningCapture: Bool = false,
+    public func line(documentCount: Int, isMeaningCapture: Bool = false, isDerived: Bool = false,
                      locale: Locale = .autoupdatingCurrent) -> String? {
         switch self {
         case .truncated where isMeaningCapture:
@@ -262,6 +270,9 @@ public enum CorpusCaptureTruncation: Equatable, Sendable {
                 : String(format: String(localized: "browser.corpora.meaning %@",
                                         defaultValue: "The %@ closest matches of a Meaning search"),
                          documentCount.formatted(.number.locale(locale)))
+        case .truncated where isDerived:
+            return String(localized: "browser.corpora.derived.truncated",
+                          defaultValue: "Made from a capture that stopped short of every match")
         case .truncated(let total?):
             return String(localized: "browser.corpora.truncated",
                           defaultValue: "Saved \(documentCount) of \(total) matches", locale: locale)
@@ -270,6 +281,9 @@ public enum CorpusCaptureTruncation: Equatable, Sendable {
                           defaultValue: "The capture stopped short of every match")
         case .complete:
             return nil
+        case .unrecorded where isDerived:
+            return String(localized: "browser.corpora.derived.unrecorded",
+                          defaultValue: "Made from a capture whose completeness is not recorded")
         case .unrecorded:
             return String(localized: "browser.corpora.unrecorded",
                           defaultValue: "Capture completeness not recorded")

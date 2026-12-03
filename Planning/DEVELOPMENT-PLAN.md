@@ -7354,23 +7354,66 @@ Row L88 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's f
 - The plan: L88's record under its brief, decision 418 (provisional), the Status line and §4's line; #2148's Merged line in L91's record, at the head.
 - The orchestrator's notes: the pull request's draft, the hand-over's and the table variants (`L88-table-variants/`).
 
-## Session 2026-12-03 — R8c, the third early build prepared: the bump to 1.1 (1864) and both TestFlight notes, all of 1.1 against 1.0 (1861) with Wave 8 added
+## Session 2026-12-03 — L92, on the Mac the Collection popover labels its author line as itself, reads each Wording word once, keeps every Tab stop in view and puts a clicked part's caret after its text; a document row opens the reader from a book and the web from a globe
 
-Row R8c of the plan of record from 2026-11-25 (decisions 352, 360 and 361), on the orchestrator's "R8c: go" once the last of Wave 9 had merged, which the owner's answer 143 ("Let's do Mac checks in morning before cutting 1864") limits to preparation. Built on `claude/r8c-build-1864` from `v2` at `19b1a665` (L88's merge, #2149), in the worktree L52 and then R8b had used.
+Row L92 of the plan of record from 2026-11-25, from the owner's Mac sitting of 2026-12-03 and the owner's "All of them" (decision 419), with the owner's "Caret at the end" (420) and "Distinct icons" (421). Built in the worktree `l84-show-parts-5bc7b8` on `claude/l92-collections-popover`, from `v2` at `19b1a665`, beside L93 and L94.
+
+**Shown first** (decision 183): in a check copy of `v2` with Keyboard navigation on, real Tab presses and an AX reader logging each stop, 5 of 24 stops were out of sight as focus landed; the author row's label read the project's name; each *Wording* row drew three words; a click on a single-line part selected its text; a row's two opens read as their symbols' names. `MacCollectionPopoverScanTests`, alone over `v2`: 7 tests, all failed, 57 issues, each on its defect.
 
 **What changed.**
-- **The bump:** build 1864 in `project.yml` and `project.pbxproj`, the README's line and its mirror, with an Amendment-Log bullet; the version stays 1.1. No `xcodegen generate`.
-- **Both TestFlight notes:** R8b's, against 1.0 (1861), with Wave 8's three features (the semantic map's *Your Research*, framed and ringed; the series' *Chronology* and *Cross-References* in the map's window on the iPad and the Mac; a volume's page opening on its contents), *Show Parts* as L84 leaves it, and a re-index line for a library from 1.0 or 1862, with each platform's time and the screen kept awake. Every fix stays in the one undescribed line. iOS 3,962 characters and the Mac 3,963 by Python's `len()`.
+- **C1:** the popover's author line labelled *Author line* (`CollectionFrontMatterPart.authorLine.partName`), the project's name its prompt.
+- **C2:** *Wording*'s field hides its own label (`CollectionWordingFields` 1.1).
+- **C3:** `CollectionSettingsFocusFollower`, `collectionSettingsStop(_:)` on 39 controls of the settings' shared rows, `RichTextFocusLanding` for the note and the introduction (`RichTextEditor` 1.10); only focus a key moved is followed, the least distance, a turn after the Form's scroll.
+- **C4:** `CollectionSettingsCaret` puts the caret after a revealed field's text (`CollectionSettingsRevealFocus` 1.1), the field found by an empty, click-through view behind it (`CollectionSettingsFieldProbe`).
+- **D3:** a book, *Open in Reader*, and a globe, *Open on history.state.gov* (`MacCollectionManagerView` 1.35).
+- **Docs:** the Mac manual's §12; EditableContent's two new VoiceOver names, 31 ranges re-pointed.
 
-**The row's own choices** (decisions 419 to 421, provisional under answer 142): the room made by tightening R8b's text, its header's sentence on the Office's next volume left out; *What to test* in eight checks, one of them the map's; and the re-index line's two times.
+**The row's own choices** (decisions 422 to 424): a stop on every control, followed for keys only; *Author line* as the label and *Wording*'s field label hidden; the title's caret at the end too.
 
 **What the runs taught.**
-- **R8b's notes left 81 and 13 characters free,** so Wave 8 could go in only by taking text out: a first draft came to 4,664. Folding R8b's links and page checks into its export test, and *Templates* into the settings bullet, saved more than any rewording.
-- **A time in the notes needs its library's size.** The Mac's six minutes are for the whole series because the owner's Mac holds all 553 volumes, counted read-only in its container.
+- **The Form's own scrolling differs with Keyboard navigation on.** L87's scratch app (Keyboard navigation off) saw the Form bring each text field's row into view; the app's popover with it on scrolls to a text field a stop late and to a SwiftUI button or switch not at all. Only AppKit's pop-up buttons came into view as focus landed.
+- **An AX reader sees SwiftUI's focus under the hosting view.** With a SwiftUI button focused, the app's `AXFocusedUIElement` is its `AXHostingView`; the focused button is the descendant whose `AXFocused` is true.
+- **A closure in `@Entry` warns** ("may invalidate dependents on every update"): the environment carries a struct.
+- **SwiftUI keeps a field's accessibility identifier off AppKit's text field.** The tree's `AXTextField` carried it, the focused one (the field editor's) did not, so a lookup by `accessibilityIdentifier()` in the app found nothing: the walk's first build of C4 left the text selected. A view behind the field finds it by where it is.
+- **A row's development job can deadlock on its own critical flag.** The side-row loop waits on any flag, *critical L92* too: under a critical flag naming the row, run `Scripts/heavy.sh` directly.
 
-**Checks** (light jobs, none through `Scripts/heavy.sh`): `Scripts/check_repo_hygiene.py`, 6 of 6 (08:29 UTC); `./Scripts/check_cloudkit_schema.py`, live, PASS, 289 of 293 required and Production holding 332 (08:23:40 UTC), and `--archive-phase` with `ACTION=install` against its stamp; `./Scripts/fetch-llama-dsyms.sh`, the cache verified and nothing fetched (08:23:49 UTC). No CloudKit identifier added since R8b's merge, and no version or stamp constant changed. Both caches are this worktree's.
-
-**Not yet run** (answer 143): the checklist (a clean `build-for-testing`, the unit target on iOS 27.0 and on 27.2, the `FRUSExplorerMac` build, `swift build --target FRUSCoreKit` and `swift test`), the pull request and the archive card, after the owner's Mac sitting and any fix it finds.
+**Checks** (each through `Scripts/heavy.sh`): the check copy at `758f5e56` (from empty) and `154f4e43`, the known residues alone; the shown-first scans at `b685bd96` and 30 suites at `5d3da75a`, 399 tests, 398 passed, the range gate's one failure fixed and re-run with L92's scans, 28 of 28. The Mac walk, with the owner at the Mac and Keyboard navigation on: every stop of the popover in view as Tab and Shift-Tab reach it, with *Wording* and both steps open; the author line, *Wording*'s rows, a row's book and globe; the caret after a clicked part's text at `154f4e43`. The landing set at `48f4f52d` (tree `115a5612`), under *landing L92*: build-for-testing and the Mac build, the residues alone; the unit target, 9,072 tests in 1,147 suites, 9,054 passed, 17 skipped and the one with its six known issues, none failed; hygiene 6 of 6. Its first run, at `5ee0a0ac`, failed one scan, #1619's count of the Unlink key's literal, which a stop's id had matched; the stops took ids of their own.
 
 **Records.**
-- The plan: R8c's record under its brief (*Prepared*), decisions 419 to 421 (provisional), the Status line and §4's line.
+- The plan: L92's row in both tables, its brief and record, decisions 419 to 424, the Status line and §4's line.
+- The orchestrator's notes: `L92-gap-on-v2.txt`, `L92-axfocus.swift.txt`, the walk's log and the pull request's draft.
+
+## Session 2026-12-03 — L94, the morning sitting's small fixes: the headnote editor's caret and Regenerate's question, a long Word table's heading kept with its first rows, a corpus made from others says what it was made from, the Mac's Select toggles, the Corpus Browser's caption whole, the graph banner in the singular
+
+Row L94 of the plan of record from 2026-11-25, from the owner's Mac sitting of 2026-12-03 and their "All of them" (decision 419, which set L94 beside L92 and L93), with answers 148 (decision 425) and 150 (426). Built in the worktree `l85-footnote-selection-2c8478` on `claude/l94-sitting-small-fixes`, from `v2` at `19b1a665`, beside L92 and L93 and in files of its own.
+
+**Shown first** (decision 183): with the tests alone over `19b1a665`, D7's six tests and D6's long-table test failed in the package (9 issues), and on the iPhone 17 the headnote card's two new UI tests failed, the editor opening without the caret and Regenerate replacing a headnote written there without a question. The other five were seen in the sitting.
+
+**What changed.**
+- **The kit:** `WorkingCorpusDerivation` 1.1 (a Meaning search's closest matches whole, a subtraction's truncation the kept corpus's, `isDerivation(_:)`, the volume names of a part, `volumeName(_:)`); `CorpusCaptureTruncation.line(…isDerived:…)` 1.2; `QueryMethodAppendix.CorpusCoverage.isDerived`; `DocxCollectionExporter` 1.34 (a long table's heading as its first row, a header row kept with the next).
+- **The app:** the headnote card's focus and Regenerate's question (`CollectionEntryInspector` 1.21); the Mac's toggling rows in Browse's *Select* (`WorkingCorpusChoiceRow`); the derived lines in Browse and Project Home; the catalogue's volume names for a part; the Corpus Browser's notes, its column's header priority and the structure list's floor; the graph banner's three forms (`CrossReferenceGraphView` 2.15).
+- **Tests:** `CollectionHeadnoteWriteYourOwnTests` gains two UI tests; `DocxLongTableHeadingTests` (4) and `WorkingCorpusDerivationL94Tests` (5) in the kit's folder; L66's derivation suites to the new rule; `HeadnoteWriteYourOwnTests.regenerateAsksFirst`; `CrossReferenceUndownloadedBannerTests` (2); `SubjectDataCaptionTests`' pin of the column; the count-copy baseline 270 → 269.
+- **Docs:** both manuals; EditableContent (7 blocks added, 1 retired, 100 ranges re-pointed); the plan's row, brief, record and decisions 425 to 432, and the Status line.
+
+**The row's own choices** (decisions 427 to 432): a long table's heading as its first row; what a derived corpus records and says; a volume's short citation; the Mac's click toggling a row; the Corpus Browser's least size, 540 by 440; the column header's priority and the list's floor.
+
+**What the runs taught.**
+- **Pages 16 keeps a paragraph marked keep-with-next with the whole table after it,** whatever the rows say, and leaves a heading with no keep alone at a page's foot; it keeps a table's header rows with its first row. AppleScript drives it from this shell (`open`, `export … as PDF`, `close saving no`, about 7 s a file), and PDFKit's page text tells which page each line landed on, so a layout can be measured without a screen.
+- **A layout priority, not a fixed size, lets a Mac column's prose wrap whole:** a `VStack` shares its height by each child's flexibility, so the one compressible caption gave up its lines to a greedy list with room to spare; a priority on the header gives it its height first, and a floor under the list says where the caption may still give way.
+- **A test's own parse needs the tag whole:** splitting rows at `<w:tr` split each at its `<w:trPr>` too.
+
+**Checks.**
+- **Development 1** (the fixes' tree, 14:59 to 15:09 UTC): the kit built. One test's own row parse failed, 18 issues in the package and the unit run, and one new warning appeared, 8 lines. Both were fixed in `11a1f848`.
+- **Development 2** (`f4bfffb8`, 16:24 to 16:54 UTC):
+  - `swift test`, filtered: 69 tests in 15 suites.
+  - The symbol diff: 6 added and 3 removed, each removed one the same function with one fewer defaulted parameter.
+  - Build-for-testing, with the two known residues alone.
+  - Seven unit suites by type: 111 tests.
+  - `CollectionHeadnoteWriteYourOwnTests` on the iPhone 17 under 27.0: 3 of 3.
+- **Developments 3 and 4** (the iPad Pro 13-inch (M5) under 27.2): 3 of 3, two of them in a second run. The first run passed only the maximum allowance flag, and the default 600 s cut those two at their last tap.
+- **Hygiene:** 6 of 6.
+- **The landing set:** in the plan's record.
+
+**Records.**
+- The plan: L94's row, brief and record, decisions 425 to 432 (419, answer 145, is L92's record of it for the three rows), the Status line and the touch table.
+- The orchestrator's notes: `L94-PR-draft.md`, `L94-handover-note.md`, `L94-mac-walk.md`. The probes, the harnesses and the walk's captures are in the scratchpad and `~/Library/Caches/FRUS-Explorer/l94/`, never committed.

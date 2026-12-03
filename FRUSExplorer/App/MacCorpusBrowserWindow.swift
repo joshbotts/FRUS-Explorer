@@ -1147,7 +1147,8 @@ private struct MacAxisVolumeListView: View {
 /// subjects the volume has, over the chips, bounded in height so the block can never crowd the
 /// phase content out of `CorpusVolumeDetailView`'s **non-scrolling** column (the same geometry class
 /// `BoundedTitleHeader` exists for — 101 volumes' profiles span 8–9 category groups
-/// and three span 10, up to ~540 pt unbounded, against a 440 pt window minimum).
+/// and three span 10, up to ~540 pt tall unbounded, against the window's minimum height of 440 pt;
+/// its minimum width is 540 pt, `MacCorpusBrowserWindow`'s frame).
 ///
 /// Collapsed until the reader opens it, and then as they left it, for the next volume too, on this
 /// Mac (L78, #2121), as Editors’ Annotations below it is: the two describe the volume, and folded
@@ -1164,6 +1165,8 @@ private struct MacAxisVolumeListView: View {
 ///          view, not inside it, where a profile taller than the cap hid it until scrolled to
 ///   1.2 — L78 (#2121): a disclosure, collapsed until opened and remembered, whose title says how
 ///          many subjects the volume has; the cap is the chips' alone, the title above it
+///   1.3 — L94 (B1 and B2 of the owner's Mac sitting of 2026-12-03): the 440 pt the note names is the
+///          window's minimum height; the caption wraps whole, by the column's layout priority
 private struct BoundedSubjectsBlock: View {
     /// The volume whose subject profile is shown.
     let volume: VolumeManifestEntry
@@ -1187,7 +1190,10 @@ private struct BoundedSubjectsBlock: View {
         // Never `.fixedSize(horizontal: false, vertical: true)` on it: this column does not scroll,
         // and a caption that may not compress gave the window a minimum height of the caption
         // wrapped at no width, which left the whole volume page blank (the check copy,
-        // 2026-11-15). It wraps at the column's width and may shorten only where the column is.
+        // 2026-11-15). It wraps at the column's width and may shorten only where the column is
+        // short: the column gives the title and this block the first call on its height (L94, B2;
+        // `CorpusVolumeDetailView`'s layout priority), where its share left the caption one line
+        // with the structure list below it holding room to spare.
         VStack(alignment: .leading, spacing: 6) {
             // The chips in a `ScrollView` of explicit height, as Editors’ Annotations' rows are: the
             // Mac's `DisclosureGroup` lays its content out at its ideal size, so a flexible height
@@ -1275,6 +1281,8 @@ private struct BoundedSubjectsBlock: View {
 ///   1.12 — L78 (#2121): Top subjects is a disclosure too, collapsed until opened and remembered as
 ///          Editors’ Annotations is, and each title says how much its block holds; folded, the two
 ///          give their room to the phase content
+///   1.13 — L94 (B2 of the owner's Mac sitting of 2026-12-03): the title and Top subjects take their
+///          height first (`layoutPriority(1)`), so the subject caption wraps whole
 private struct CorpusVolumeDetailView: View {
     let volume: VolumeManifestEntry
     /// The window's detail-column path; opening a section pushes onto it.
@@ -1305,6 +1313,11 @@ private struct CorpusVolumeDetailView: View {
     @State private var headerHeight: CGFloat = 0
     private let parser = FRUSDocumentParser()
 
+    /// The least height the phase content keeps below the title and the open blocks (L94, B2): the structure list's
+    /// section header and its first row. The title and Top subjects take their height first, so the subject caption
+    /// shortens only where the column cannot give the list this much, at the window's least height.
+    static let structureFloor: CGFloat = 60
+
     var body: some View {
         // Pushed into the browser window's resizable detail column (not a sheet), so the
         // structure list, and any section drilled into, inherit the window's size.
@@ -1327,6 +1340,16 @@ private struct CorpusVolumeDetailView: View {
                     Divider()
                 }
             }
+            // L94 (B2): the title and Top subjects take their height first, so the subject caption
+            // wraps whole and the phase content's list takes what is left, down to its floor
+            // (`structureFloor`). Without it the column's `VStack` shared its height out by each
+            // part's flexibility, and the caption, the one part of the header that can shorten, was
+            // cut to its first line, "Experimental subject data from the Office of the Historian, not
+            // publi…", while the structure list below it had room to spare (the sitting, 540 × 900;
+            // a harness of this column, 540 × 600 and 700). Its parts are capped
+            // (`BoundedTitleHeader`, the chips' scroll view), so the header never takes more than it
+            // did open; no part is `fixedSize`, whose trap blanked the page.
+            .layoutPriority(1)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
             // Editors’ Annotations: bundled, so it shows in every phase, as Top subjects does;
             // collapsed until opened, since this column does not scroll, and open, sharing the room
@@ -1342,7 +1365,10 @@ private struct CorpusVolumeDetailView: View {
                     .id(volume.volumeId)
                 Divider()
             }
+            // L94 (B2): where the column is short, the window at its least height with Top subjects
+            // open, the caption gives way before the volume's structure does, which keeps a row.
             phaseContent
+                .frame(minHeight: Self.structureFloor)
         }
             // The whole column, whatever the phase, so that its measured height is the column's.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

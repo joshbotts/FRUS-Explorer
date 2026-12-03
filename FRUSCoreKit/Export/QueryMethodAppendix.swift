@@ -116,6 +116,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
     ///
     /// Version history:
     ///   1.0 — W-13 session 2: initial implementation
+    ///   1.1 — L94: ``isDerived``, for a corpus made from others, whose completeness line says what it was made from
     public struct CorpusCoverage: Sendable, Equatable {
 
         /// The corpus, for the join against ``Row/workingCorpusId``.
@@ -140,14 +141,20 @@ public struct QueryMethodAppendix: Sendable, Equatable {
         /// completeness line names rather than calling it a capture that stopped short (#1688).
         public var isMeaningCapture = false
 
+        /// Whether the corpus was made from others (`WorkingCorpusDerivation.isDerivation(_:)`), whose completeness
+        /// line says it was made from a capture cut short, not that its own capture was (L94).
+        public var isDerived = false
+
         /// Creates a coverage row.
         public init(corpusId: UUID, corpusName: String, coverage: EngagementCoverage,
-                    truncation: CorpusCaptureTruncation = .unrecorded, isMeaningCapture: Bool = false) {
+                    truncation: CorpusCaptureTruncation = .unrecorded, isMeaningCapture: Bool = false,
+                    isDerived: Bool = false) {
             self.corpusId = corpusId
             self.corpusName = corpusName
             self.coverage = coverage
             self.truncation = truncation
             self.isMeaningCapture = isMeaningCapture
+            self.isDerived = isDerived
         }
     }
 
@@ -343,7 +350,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
             // with the name so a multi-corpus block stays attributable line by line.
             if let note = entry.truncation.line(documentCount: entry.coverage.totalCount,
                                                 isMeaningCapture: entry.isMeaningCapture,
-                                                locale: locale) {
+                                                isDerived: entry.isDerived, locale: locale) {
                 lines.append("\(entry.corpusName): \(note)")
             }
         }

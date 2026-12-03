@@ -18,6 +18,7 @@ import Testing
 ///   1.1 — 2026-10-21: #1761 — the Search window's filter chip ✕
 ///   1.2 — L21 (#1921): MAC-1, the main window's title and centre, beside M-8's tests; MAC-6, the
 ///          empty main window's two ways in
+///   1.3 — L92: `MacCollectionPopoverScanTests`, the Mac sitting's C1–C4 and D3
 @Suite("Mac chrome honesty")
 struct MacChromeHonestyTests {
 
@@ -951,5 +952,267 @@ struct MacFocusFollowingScanTests {
         for stop in stops {
             #expect(marked.contains(".railStop(.\(stop)"), "no control of the rail is the stop .\(stop)")
         }
+    }
+}
+
+// MARK: - MacCollectionPopoverScanTests
+
+/// L92: the Mac sitting of 2026-12-03 (the plan of record's row L92; the owner's "All of them", answer 145) found five
+/// faults in the Collections window, the ⚙ Collection popover's four and a document row's one.
+///
+/// - **C1.** The popover's author line was `TextField(authorPlaceholder, …)`, and a Mac `Form` draws a text field's
+///   title as the row's label: the row read "A3c walk | Jane Doe", the active project's name beside the line, and
+///   VoiceOver named the field the same. The part's own name, *Author line*, labels it now, and the project's name is
+///   its prompt.
+/// - **C2.** Each open *Wording* row read its word three times, *Contents  Contents … Contents*: since L87 the fields
+///   are rows of the Form, which draws their labels. The label is hidden.
+/// - **C3.** With Keyboard navigation on, the popover left the control Tab moved to out of sight. Walked in a check
+///   copy of `v2` at `19b1a665` with an AX reader logging each stop, 5 of 24 were: *Wording*'s row, *Persons Index*,
+///   *Documents Cited, Not Included*, *Archival Files Cited* and *Page numbers in Word*. The Form scrolls to a text
+///   field a stop late, and to a button or a switch not at all. Every control is a stop now, and the popover scrolls the
+///   one a key moves focus to into view, as L87's rail does.
+/// - **C4.** A click on a single-line part in the preview focused its field with all its text selected, so typing
+///   replaced it. The caret goes after the text (the owner's "Caret at the end", answer 147).
+/// - **D3.** A document's row had a page and an arrow out of a square, told apart only by their help, which VoiceOver
+///   read as "Book With Visible Pages" and "Up-Right Arrow In A Square". A book and a globe now, named for what they
+///   open (the owner's "Distinct icons", answer 149).
+///
+/// ## Where it can fail
+/// Source scans: no test target runs on macOS ([[env_mac_only_code_has_no_runtime_tests]]). Each fault was measured on
+/// `v2`'s code in a check copy, and each fix walked in one, with Keyboard navigation on and real Tab presses (the row's
+/// record in the plan of record). These scans keep the shape that walk passed.
+///
+/// Version history:
+///   1.0 — L92: initial implementation
+@Suite("On the Mac, the Collection popover's labels, its Tab stops in view, the caret a click places, a row's two opens (L92)")
+struct MacCollectionPopoverScanTests {
+
+    /// The Mac Collections window's source, comments cut.
+    private static func managerCode() throws -> String {
+        try MacFocusFollowingScanTests.code("FRUSExplorer/Collections/MacCollectionManagerView.swift")
+    }
+
+    /// The collection's settings' shared rows, comments cut.
+    private static func rowsCode() throws -> String {
+        try MacFocusFollowingScanTests.code("FRUSExplorer/Collections/CollectionCompositionRows.swift")
+    }
+
+    /// The popover's form, squeezed.
+    private static func popoverForm() throws -> String {
+        MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
+            after: "private var macCollectionSettingsForm: some View", in: try managerCode()))
+    }
+
+    /// C1: the author line is labelled by its part, and the project's name is only its prompt.
+    @Test("C1: the popover's author line is labelled Author line, with the project's name as its prompt")
+    func theAuthorLineIsLabelledByItsPart() throws {
+        let code = try Self.managerCode()
+        #expect(!MacFocusFollowingScanTests.squeezed(code).contains("TextField(authorPlaceholder,"), """
+            The author line's title is still the active project's name: a Mac Form draws it as the row's label, and \
+            VoiceOver names the field by it ("A3c walk | Jane Doe", the sitting's C1)
+            """)
+        let form = try Self.popoverForm()
+        #expect(form.contains("prompt:Text(authorPlaceholder)"), "the project's name is not the author line's prompt")
+        #expect(form.contains("Text(CollectionFrontMatterPart.authorLine.partName)"),
+                "the author line is not labelled by its part's name, Author line")
+    }
+
+    /// C2: *Wording*'s fields draw no label of their own, and keep VoiceOver's name.
+    @Test("C2: Wording's fields draw no label of their own beside the app's word")
+    func wordingFieldsDrawNoLabel() throws {
+        let fields = MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
+            after: "struct CollectionWordingFields: View", in: try Self.rowsCode()))
+        let field = try #require(fields.range(of: "TextField(text:wording(label)"), "Wording's field is not found")
+        let chain = String(fields[field.lowerBound...])
+        #expect(chain.contains(".labelsHidden()"), """
+            Wording's field draws its own label: as rows of the Mac popover's Form each read its word three times, \
+            "Contents  Contents … Contents" (the sitting's C2)
+            """)
+        #expect(chain.contains(".accessibilityLabel("), "Wording's field lost the name VoiceOver reads")
+    }
+
+    /// C3: the popover follows keyboard focus, only a key's, and scrolls the least distance.
+    @Test("C3: the popover brings the control a key moves focus to into view")
+    func thePopoverFollowsKeyboardFocus() throws {
+        let popover = MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
+            after: "private var macCollectionSettingsPopover: some View", in: try Self.managerCode()))
+        let reader = try #require(popover.range(of: "ScrollViewReader{proxyin"), "the popover has no scroll reader")
+        let follow = try #require(popover.range(of: ".modifier(CollectionSettingsFocusFollow(proxy:proxy))"), """
+            The popover's form follows no keyboard focus: with Keyboard navigation on, Tab leaves the control it moves \
+            to below the popover's edge (the sitting's C3)
+            """)
+        #expect(reader.upperBound <= follow.lowerBound, "the follower is not given the popover's scroll reader")
+
+        let rows = try Self.rowsCode()
+        let follower = MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
+            after: "@MainActor func bringIntoView(_ id: AnyHashable)", in: rows))
+        #expect(follower.contains("guardletevent=NSApp.currentEvent?.type,[.keyDown,.keyUp,.flagsChanged].contains(event)else{return}"), """
+            The popover would follow focus a click gave too, and scroll away from the field a click in the preview \
+            centred (L84)
+            """)
+        #expect(follower.contains("proxy.scrollTo(id)}") && !follower.contains("anchor:"),
+                "the popover does not scroll the least distance to the stop")
+        let stop = MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
+            after: "struct CollectionSettingsStop: ViewModifier", in: rows))
+        #expect(stop.contains(".focused($focused).id(id).onChange(of:focused){_,nowinifnow{follower.bringIntoView(id)}}"),
+                "a stop does not bring its control into view as focus lands on it")
+    }
+
+    /// C3: every control the popover's Tab walk reaches is a stop, under an id no other stop has.
+    @Test("C3: every control of the popover is a stop, each under its own id")
+    func everyControlIsAStop() throws {
+        let rows = MacFocusFollowingScanTests.squeezed(try Self.rowsCode())
+        // The popover's sections, top to bottom: the steps' rows and their offer, step 1's and step 2's controls, the
+        // citations, Wording's fields, the page.
+        let stops = [
+            ".collectionSettingsStop(identifier)",
+            ".collectionSettingsStop(\"collection.settings.offer\")",
+            ".collectionSettingsStop(\"\\(identifier).undo\")",
+            ".collectionSettingsStop(\"collection.template.\\(preset.rawValue)\")",
+            ".collectionSettingsStop(\"collection.savedTemplate.card.\\(template.id.uuidString)\")",
+            ".collectionSettingsStop(\"collection.savedTemplate.save\")",
+            ".collectionSettingsStop(\"collection.savedTemplate.name.field\",focused:nameFieldFocused)",
+            ".collectionSettingsStop(\"collection.savedTemplate.name.cancel\")",
+            ".collectionSettingsStop(\"collection.savedTemplate.name.commit\")",
+            ".collectionSettingsStop(\"composition.opening.picker\")",
+            ".collectionSettingsStop(\"composition.bodyDepth.picker\")",
+            ".collectionSettingsStop(\"composition.summaryPrompt.picker\")",
+            ".collectionSettingsStop(\"composition.footnotes.toggle\")",
+            ".collectionSettingsStop(\"composition.sourceNote.toggle\")",
+            ".collectionSettingsStop(\"composition.seeAlso.toggle\")",
+            ".collectionSettingsStop(\"composition.notes.toggle\")",
+            ".collectionSettingsStop(\"composition.highlights.toggle\")",
+            ".collectionSettingsStop(\"composition.headnotes.toggle\")",
+            ".collectionSettingsStop(\"collection.setting.\\(setting.rawValue).own\")",
+            ".collectionSettingsStop(\"collection.setting.own.\\(setting.rawValue).\\(entry.id.uuidString)\")",
+            ".collectionSettingsStop(\"collection.setting.own.\\(setting.rawValue).chooseAll\")",
+            ".collectionSettingsStop(\"collection.setting.own.\\(setting.rawValue).clear\")",
+            ".collectionSettingsStop(\"collection.documents.next\")",
+            ".collectionSettingsStop(\"collection.apparatus.suggested\")",
+            ".collectionSettingsStop(\"collection.apparatus.all\")",
+            ".collectionSettingsStop(\"collection.apparatus.none\")",
+            ".collectionSettingsStop(\"composition.tocStyle.picker\")",
+            ".collectionSettingsStop(\"composition.includeWordCloud.toggle\")",
+            ".collectionSettingsStop(\"collection.apparatus.block.\\(type.rawValue)\")",
+            ".collectionSettingsStop(\"collection.editor.colophon.toggle\")",
+            ".collectionSettingsStop(\"collection.editor.projectProvenance.toggle\")",
+            ".collectionSettingsStop(\"collection.editor.methodAppendix.toggle\")",
+            ".collectionSettingsStop(\"composition.citationStyle.picker\")",
+            ".collectionSettingsStop(\"composition.wording.group\")",
+            ".collectionSettingsStop(\"composition.wording.field.\\(label.rawValue)\")",
+            ".collectionSettingsStop(\"composition.page.documentBreak\")",
+            ".collectionSettingsStop(\"composition.page.numbersInWord.toggle\")",
+        ]
+        for stop in stops {
+            #expect(rows.components(separatedBy: stop).count - 1 == 1,
+                    "the popover's control \(stop) is not marked once as a stop (the sitting's C3)")
+        }
+        let smart = MacFocusFollowingScanTests.squeezed(
+            try MacFocusFollowingScanTests.code("FRUSExplorer/Collections/CollectionEditorView.swift"))
+        for stop in [".collectionSettingsStop(\"collection.editor.smart.link.button\")",
+                     ".collectionSettingsStop(\"collection.editor.smart.unlink.button\")"] {
+            #expect(smart.components(separatedBy: stop).count - 1 == 1,
+                    "Smart Collection's \(stop) is not marked once as a stop (the sitting saw Link to Saved Search… out of sight)")
+        }
+        // A Mac Form draws the second of two rows with one id as the first (L73): every literal id is its own.
+        let literal = try Regex(#"\.collectionSettingsStop\("([^"\\]+)""#)
+        let ids = (rows + smart).matches(of: literal).compactMap { $0.output[1].substring.map(String.init) }
+        #expect(ids.count == Set(ids).count, "two stops share an id: \(ids.sorted())")
+    }
+
+    /// C3: the three name fields, the two editors and the introduction's formatting bar follow focus too.
+    @Test("C3: the name fields, the note, the introduction and its formatting bar are stops")
+    func theFrontMatterIsAStop() throws {
+        let reveal = MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
+            after: "struct CollectionSettingsRevealFocus: ViewModifier",
+            in: try MacFocusFollowingScanTests.code("FRUSExplorer/Collections/CollectionPreviewView.swift")))
+        #expect(reveal.contains(".onChange(of:focused){_,nowinifnow{follower?.bringIntoView(part)}}"),
+                "the name, the subtitle and the author line are not brought into view as Tab reaches them")
+        let form = try Self.popoverForm()
+        for part in ["note", "introduction"] {
+            #expect(form.contains(".id(CollectionFrontMatterPart.\(part)).modifier(CollectionSettingsEditorStop(part:.\(part)))"),
+                    "the popover's \(part) is not a stop")
+        }
+        let editor = MacFocusFollowingScanTests.squeezed(
+            try MacFocusFollowingScanTests.code("FRUSExplorer/Collections/CollectionRichTextEditor.swift"))
+        #expect(editor.contains("if!takingRequestedFocus{onFocusLanded?()}"),
+                "the text view does not say focus landed, or says it for the focus a request gave")
+        #expect(editor.contains("textView.takeRequestedFocus(in:window)"),
+                "a request's focus is taken as a landing, which would move the field a click in the preview centred")
+        #expect(editor.contains("context.coordinator.focusLanding=context.environment.richTextFocusLanding"),
+                "the editor reads no landing from its environment")
+        #expect(editor.contains(".accessibilityLabel(help).modifier(RichTextBarFocusReport())"),
+                "the formatting bar's buttons do not say focus landed on them")
+    }
+
+    /// C4: a reveal's focus puts the caret after the field's text.
+    @Test("C4: a click on a single-line part puts the caret after its text")
+    func theCaretGoesAfterTheText() throws {
+        let preview = try MacFocusFollowingScanTests.code("FRUSExplorer/Collections/CollectionPreviewView.swift")
+        let reveal = MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
+            after: "struct CollectionSettingsRevealFocus: ViewModifier", in: preview))
+        #expect(reveal.contains("focused=true#ifos(macOS)awaitCollectionSettingsCaret.placeAtEnd(ofFieldAt:anchor)#endif"),
+                "a click on the subtitle or the author line leaves its text selected, so typing replaces it (C4)")
+        // The field is found by where it is: SwiftUI keeps its accessibility identifier off AppKit's text field, which
+        // the check copy's first build of this fix read empty, leaving the text selected.
+        #expect(reveal.contains("#ifos(macOS).background(CollectionSettingsFieldProbe(anchor:anchor))#endif"),
+                "the caret cannot find the field it is for")
+        let caret = MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
+            after: "@MainActor static func placeAtEnd(ofFieldAt anchor: CollectionSettingsFieldAnchor) async", in: preview))
+        #expect(caret.contains("ifleteditor=editorOfField(at:anchor){editor.setSelectedRange(endOfText(editor.string))return}"),
+                "the caret is not put after the text of the field the reveal named")
+        let lookup = MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
+            after: "@MainActor private static func editorOfField(at anchor: CollectionSettingsFieldAnchor) -> NSTextView?",
+            in: preview))
+        #expect(lookup.contains("contains(CGPoint(x:frame.midX,y:frame.midY))?editor:nil"),
+                "the caret may land in another field than the one the reveal named")
+    }
+
+    /// D3: the row's two opens are a book and a globe, named for what they open.
+    @Test("D3: a document's row opens the reader from a book and history.state.gov from a globe")
+    func aRowsTwoOpensAreDistinct() throws {
+        let row = MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
+            after: "private struct MacEntryRow: View", in: try Self.managerCode()))
+        #expect(!row.contains("\"book.pages\"") && !row.contains("\"arrow.up.right.square\""), """
+            The row still opens the reader from a page and the web from an arrow out of a square, told apart only by \
+            their help (the sitting's D3)
+            """)
+        #expect(row.contains("""
+            Image(systemName:"book").foregroundStyle(.secondary)}.buttonStyle(.plain)\
+            .accessibilityLabel(String(localized:"collection.entry.openInApp.accessibility",defaultValue:"OpeninReader"))
+            """), "the reader's button is not a book named Open in Reader")
+        #expect(row.contains("""
+            Image(systemName:"globe").foregroundStyle(.secondary)}.buttonStyle(.plain)\
+            .accessibilityLabel(String(localized:"collection.entry.openExternal.accessibility",\
+            defaultValue:"Openonhistory.state.gov"))
+            """), "the web's button is not a globe named Open on history.state.gov")
+    }
+}
+
+// MARK: - CollectionSettingsCaretTests
+
+/// L92 (C4; answer 147): where the caret goes after a click on a single-line part focuses its field, the rule over the
+/// text alone, which every platform compiles. A field editor counts in UTF-16, so the end of a text with a character
+/// outside the Basic Multilingual Plane is past its `count`.
+///
+/// Version history:
+///   1.0 — L92: initial implementation
+@Suite("The caret a click on a part of the collection places goes after the field's text (L92)")
+struct CollectionSettingsCaretTests {
+
+    /// The caret after all of the text, selecting nothing.
+    @Test("the caret goes after the text and selects nothing")
+    func theCaretGoesAfterTheText() {
+        #expect(CollectionSettingsCaret.endOfText("Jane Doe") == NSRange(location: 8, length: 0))
+        #expect(CollectionSettingsCaret.endOfText("") == NSRange(location: 0, length: 0))
+    }
+
+    /// The end is counted as a text view counts it, in UTF-16.
+    @Test("the end is counted in UTF-16, as a field editor counts it")
+    func theEndIsCountedInUTF16() {
+        let text = "Kennan 🏛 and the Soviet outlook"
+        #expect(text.count == 31)
+        #expect(CollectionSettingsCaret.endOfText(text) == NSRange(location: 32, length: 0))
+        #expect(CollectionSettingsCaret.endOfText("Café") == NSRange(location: 4, length: 0))
     }
 }
