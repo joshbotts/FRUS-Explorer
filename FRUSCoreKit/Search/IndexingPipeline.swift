@@ -7036,10 +7036,6 @@ public actor IndexingPipeline {
             classSchedule?.composes($0) ?? false
         }
         var ibidWalker = FootnoteIbidGapWalker(admissionVerdict: admissionVerdict)
-        // Decision 191: the document's own source note seeds an `Ibid.` that names a file of its
-        // own, first in the document. Parsed only where it could be a Central Files or Central
-        // Foreign Policy File note; every other note seeds nothing.
-        let seedParser = SourceNoteParser()
 
         // #1978: `position` is the row's place in its volume, the order a fresh index writes them in.
         for (position, astDoc) in astDocs.enumerated() {
@@ -7115,7 +7111,7 @@ public actor IndexingPipeline {
                 // of its own first in the document. Every note is parsed for it, as
                 // `ExternalCitationIndexRunner` parses every one, so the table and the artifact
                 // seed the same documents; a word test ahead of the parse would be a second rule.
-                let seed = sourceNote.map { note in (parsed: seedParser.parse(note), note: note) }
+                let seed = sourceNote.map { note in (parsed: Self.parseSourceNote(note), note: note) }
                 footnoteScanner.beginDocument(sourceNote: seed?.parsed)
                 ibidWalker.beginDocument(sourceNote: seed?.parsed, note: seed?.note)
                 for (ordinal, footnote) in Self.collectBodyFootnotes(from: astDoc.nodes)
@@ -7285,10 +7281,9 @@ public actor IndexingPipeline {
         // This is pure string processing — no I/O — so it adds negligible overhead
         // to the indexing pass but enables NARA Catalog queries and archive-browse
         // features without any API calls.
-        let sourceNoteParser = SourceNoteParser()
         let documentSourceRows: [DocumentSourceRow] = cacheRows.compactMap { row in
             guard let raw = row.sourceNote, !raw.isEmpty else { return nil }
-            let parsed = sourceNoteParser.parse(raw)
+            let parsed = Self.parseSourceNote(raw)
             var sourceRow = Self.documentSourceRow(
                 volumeId: volumeId, documentId: row.documentId,
                 parsed: parsed, rawText: raw
@@ -9003,6 +8998,8 @@ public actor IndexingPipeline {
     /// two different moments compare equal and move a day that should not move.
     nonisolated private static func isoInstant(_ raw: String) -> Date? {
         guard raw.contains("T") else { return nil }
+        ParseWorkTally.current?.countInstantRead()
+        ParseWorkTally.current?.countFormatterBuilt()
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
         if let date = formatter.date(from: raw) { return date }
@@ -11045,6 +11042,14 @@ public actor IndexingPipeline {
     /// takes more of the printed text, so the two keys agree only up to the shorter one
     /// (`ArchiveVisitTargetKeys.sameTarget(stored:derived:)`).
     static let foreignArchiveSeriesLength = 80
+
+    /// A document's source note, parsed for the index (L91, #2118), and counted for a test
+    /// (`ParseWorkTally`). `SourceNoteParser` keeps nothing from one note to the next, so a parse of a
+    /// note is the same wherever it is made.
+    nonisolated private static func parseSourceNote(_ note: String) -> ParsedSourceNote {
+        ParseWorkTally.current?.countSourceNoteParsed()
+        return SourceNoteParser().parse(note)
+    }
 
     /// Converts a `ParsedSourceNote` into a `DocumentSourceRow` for storage.
     ///
@@ -15203,6 +15208,52 @@ final class StatementTraceForTesting: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         if preparedText.contains(sql) { ran.append(expanded) }
+    }
+}
+
+// MARK: - ParseWorkTally
+
+/// What a volume's parse spent on two costs of a re-index (L91, #2118), counted for a test: the source
+/// notes `SourceNoteParser` read, the `xs:dateTime` values the date rule read through a formatter
+/// (`IndexingPipeline.isoInstant`), and the formatters built to read them.
+///
+/// A test binds one with `ParseWorkTally.$current.withValue(_:operation:)` around an index of a volume.
+/// Nothing else binds one, so a parse no test watches reads a task-local for each note and value and
+/// counts nothing. A volume's parse runs in the task that indexes it (`indexVolume(_:)`) or in a child
+/// of that task (`indexAllVolumes()`'s group), and both read the value bound there.
+///
+/// Version history:
+///   1.0 — L91 (#2118): initial implementation
+final class ParseWorkTally: @unchecked Sendable {
+
+    /// The tally the current task counts into, when a test bound one.
+    @TaskLocal static var current: ParseWorkTally?
+
+    /// Guards the counts: `indexAllVolumes()` parses its volumes in child tasks, at once on the Mac.
+    private let lock = NSLock()
+    private var notes = 0
+    private var instants = 0
+    private var formatters = 0
+
+    /// The source notes parsed with `SourceNoteParser`.
+    var sourceNotesParsed: Int { locked { notes } }
+    /// The values the date rule read through a formatter.
+    var instantsRead: Int { locked { instants } }
+    /// The `ISO8601DateFormatter`s built to read them.
+    var formattersBuilt: Int { locked { formatters } }
+
+    /// Counts a source note parsed.
+    func countSourceNoteParsed() { locked { notes += 1 } }
+    /// Counts a value the date rule read through a formatter.
+    func countInstantRead() { locked { instants += 1 } }
+    /// Counts a formatter built for the date rule.
+    func countFormatterBuilt() { locked { formatters += 1 } }
+
+    /// `body`, run holding the lock.
+    private func locked<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
     }
 }
 
