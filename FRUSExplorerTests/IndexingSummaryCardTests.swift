@@ -1382,10 +1382,10 @@ struct LaunchReindexWakeTests {
         try await body(pipeline, AppState(), volumes)
     }
 
-    /// The gap, shown first (decision 183): on `v2` @ `911658f9` the launch's pass left the idle
-    /// timer alone, so this read `false` at both volumes. It drives the system's own idle timer, the
-    /// switch the app sets on a device, so it asks first that the test's host is in front, where the
-    /// timer is the app's.
+    /// The gap, shown first (decision 183): at the row's first commit, `82963270`, which only routed
+    /// `v2` @ `911658f9`'s boot through this entry point, the pass left the idle timer alone, and this
+    /// read `[false, false]`. It drives the system's own idle timer, the switch the app sets on a
+    /// device, so it asks first that the test's host is in front, where the timer is the app's.
     @Test("Auto-Lock is held off while the launch's whole-library pass runs, and given back when it ends")
     func theLaunchPassHoldsTheIdleTimer() async throws {
         try #require(UIApplication.shared.applicationState != .background,
