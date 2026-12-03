@@ -735,9 +735,10 @@ struct CollectionDocumentCopyAnchorTests {
 
 /// The parts of a document on the Mac's preview are the plan's lines (L45; the Collections design's §5.3): with
 /// `marksParts` each line is marked with its role and its name where it stands, the text's elements in one element of
-/// their own, and nothing is made a control (the third review's J33). An export, and the preview on iPhone and iPad,
-/// set no mark, and `CollectionRenderingPinTests` holds the export's pages to the byte.
-@Suite("L45: each line of a document's plan is a part the Mac's preview marks, and nothing else is")
+/// their own, and nothing is made a control (the third review's J33). An export, and the preview on iPhone, set no mark,
+/// and `CollectionRenderingPinTests` holds the export's pages to the byte. The iPad's preview marks them too since L59,
+/// and since L84 the collection's own parts are marked beside them (`CollectionFrontMatterPartTests`).
+@Suite("L45: each line of a document's plan is a part the preview marks, and a section's heading is not")
 struct CollectionPartMarkTests {
 
     private typealias F = PlanFixtures
@@ -901,6 +902,9 @@ struct CollectionPartMarkTests {
 ///
 /// Version history:
 ///   1.0 — L84: initial implementation
+///   1.1 — L84's fix: `page()` tells the renderer that the items lead with the introduction
+///         (`leadsWithIntroduction`), as the preview does for a collection that has one; the code before L84 had no way
+///         to say it, and the run there set nothing else
 @MainActor
 @Suite("L84, shown first: Show Parts marks the collection's own parts, on its title page and its introduction")
 struct CollectionFrontMatterPartGapTests {
@@ -917,16 +921,19 @@ struct CollectionFrontMatterPartGapTests {
     /// The collection's introduction.
     static let introduction = prose("These telegrams set out the Soviet outlook in February 1946.")
 
-    /// The pointed preview's page: the introduction, a note block of the author's, then d475, its parts marked.
-    static func page() async throws -> String {
+    /// The pointed preview's page: the introduction, a note block of the author's, then d475, its parts marked, under
+    /// `titlePage`'s lines.
+    static func page(titlePage: CollectionExportMetadata = CollectionFrontMatterPartGapTests.metadata)
+        async throws -> String {
         let doc = try await CollectionPartMarkTests.document(PlanFixtures.early, id: "d475",
                                                              sourceNote: PlanFixtures.earlySource)
         var renderer = CollectionItemHTMLRenderer()
         renderer.showsSummaryPlaceholders = true
         renderer.marksParts = true
+        renderer.leadsWithIntroduction = true
         let items = CollectionContentAssembly.introductionItems(introduction)
             + [.prose(prose("A note block of the author's, between the introduction and the document.")), .document(doc)]
-        return renderer.pageHTML(metadata: metadata, items: items)
+        return renderer.pageHTML(metadata: titlePage, items: items)
     }
 
     /// The opening tag that begins with `start`, the `occurrence`th on the page.
@@ -960,6 +967,87 @@ struct CollectionFrontMatterPartGapTests {
         #expect(first.contains(" data-part=\"") && first.contains(" data-part-name=\""), "unmarked: \(first)")
         let second = try Self.openingTag("<div class=\"prose-block\"", occurrence: 2, in: html)
         #expect(second == "<div class=\"prose-block\">", "the note block is marked: \(second)")
+    }
+}
+
+// MARK: - CollectionFrontMatterPartTests (L84)
+
+/// The collection's own parts on the preview's page (L84; #2131): what each is marked and named, that no mark is a
+/// document role's, which items stay unmarked, and that an export and the iPhone's preview mark none. The page the
+/// gap suite draws is the one the iPad's and the Mac's previews draw for a collection that sets every field.
+///
+/// Version history:
+///   1.0 — L84: initial implementation
+@MainActor
+@Suite("L84: the collection's own parts are marked and named apart from a document's, and an export marks none")
+struct CollectionFrontMatterPartTests {
+
+    private typealias Gap = CollectionFrontMatterPartGapTests
+
+    /// Every role a document's plan has.
+    static let everyRole: [CollectionDocumentPlan.Role] = [
+        .title, .titleDateLine, .citation, .address, .headnote, .volumeHeading, .dateline, .text, .summary,
+        .sourceNote, .seeAlso, .researchNote,
+    ]
+
+    @Test("The title page's four lines and the introduction lead the page's parts, in its order, each by its own mark")
+    func theOrder() async throws {
+        let html = try await Gap.page()
+        let marked = CollectionPartMarkTests.parts(in: html)
+        let own = CollectionFrontMatterPart.allCases.map(\.rawValue)
+        #expect(Array(marked.prefix(own.count)) == own, "the page's first parts are \(marked.prefix(own.count))")
+        let doc = try PlanFixtures.section(
+            html, anchor: CollectionItemHTMLRenderer.anchorId(volumeId: "frus1946v06", documentId: "d475"))
+        #expect(Array(marked.dropFirst(own.count)) == CollectionPartMarkTests.parts(in: doc),
+                "a part stands outside a document's section after the title page and the introduction")
+        #expect(html.contains("<h1 data-part=\"collectionName\" data-part-name=\"Collection name\">R9b check</h1>"))
+        #expect(html.contains(
+            "<div class=\"prose-block\" data-part=\"collectionIntroduction\" data-part-name=\"Introduction\">"))
+    }
+
+    @Test("No mark of the collection's own is a role's, and the seventeen parts' names are all different")
+    func apartFromADocuments() {
+        let own = Set(CollectionFrontMatterPart.allCases.map(\.rawValue))
+        #expect(own.isDisjoint(with: Self.everyRole.map(\.rawValue)), "a mark of the collection's is a role's")
+        let names = CollectionFrontMatterPart.allCases.map(\.partName) + Self.everyRole.map(\.partName)
+        #expect(Set(names).count == names.count, "two parts share a name: \(names)")
+        #expect(CollectionFrontMatterPart.allCases.map(\.partName)
+                == ["Collection name", "Subtitle", "Author line", "Collection note", "Introduction"])
+    }
+
+    @Test("The project's lines are no part, nor is a note block that leads where the collection has no introduction")
+    func whatStaysUnmarked() async throws {
+        var renderer = CollectionItemHTMLRenderer()
+        renderer.marksParts = true
+        let stamped = CollectionExportMetadata(name: "Stamped", note: nil, projectName: "Kennan",
+                                               projectResearchQuestion: "What did the telegram change?")
+        let html = renderer.pageHTML(metadata: stamped, items: [.prose(Gap.prose("A note block that opens the page."))])
+        #expect(try Gap.openingTag("<p class=\"collection-project\"", in: html) == "<p class=\"collection-project\">")
+        #expect(try Gap.openingTag("<p class=\"collection-project-question\"", in: html)
+                == "<p class=\"collection-project-question\">")
+        #expect(try Gap.openingTag("<div class=\"prose-block\"", in: html) == "<div class=\"prose-block\">",
+                "a note block is marked as the introduction where the renderer was not told the items lead with one")
+        // Told so, where the first item is no prose, nothing is marked as the introduction.
+        renderer.leadsWithIntroduction = true
+        let doc = try await CollectionPartMarkTests.document(PlanFixtures.early, id: "d475")
+        let documentFirst = renderer.pageHTML(metadata: stamped, items: [.document(doc), .prose(Gap.prose("After."))])
+        #expect(!documentFirst.contains("collectionIntroduction"))
+    }
+
+    @Test("An export marks none of the collection's own parts, nor does the iPhone's preview, which marks nothing")
+    func nothingElseIsMarked() async throws {
+        let doc = try await CollectionPartMarkTests.document(PlanFixtures.early, id: "d475")
+        let items = CollectionContentAssembly.introductionItems(Gap.introduction) + [.document(doc)]
+        for preview in [false, true] {
+            var renderer = CollectionItemHTMLRenderer()
+            renderer.showsSummaryPlaceholders = preview
+            // The flag alone marks nothing: an export never reads it.
+            renderer.leadsWithIntroduction = true
+            let html = renderer.pageHTML(metadata: Gap.metadata, items: items)
+            #expect(!html.contains("data-part"), preview ? "the iPhone's preview marks a part" : "an export marks a part")
+            #expect(renderer.headerHTML(metadata: Gap.metadata)
+                    == CollectionItemHTMLRenderer().headerHTML(metadata: Gap.metadata))
+        }
     }
 }
 
