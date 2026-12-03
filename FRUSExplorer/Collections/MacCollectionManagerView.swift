@@ -1270,7 +1270,7 @@ private struct CollectionDetailPane: View {
     // Composer v2 (§B): the editor column and the CollectionRibbonView control ribbon are gone —
     // the middle column is the Contents outline only (see `body`), and every authoring verb moved to
     // the pane toolbar (`toolbarContent`). Name/note/front-matter/composition live in the
-    // ⚙ Collection popover (`macCollectionSettingsForm`).
+    // ⚙ Collection popover (`macCollectionSettingsPopover`, its form `macCollectionSettingsForm`).
 
     /// The active project's name as the author-line placeholder (suggestion only —
     /// never written to the model unless the user types it).
@@ -1286,27 +1286,27 @@ private struct CollectionDetailPane: View {
 
     // MARK: - Collection settings popover (Composer v2 §B)
 
-    /// The ⚙ Collection settings popover content: Collection settings' ten controls (L44; the design's §5.2) — the
+    /// The ⚙ popover's content (L84): its form (`macCollectionSettingsForm`) under a scroll reader, so that a click
+    /// on a part of the collection's own in the preview opens the popover with the part's field in view
+    /// (`CollectionSettingsRevealScroll`).
+    private var macCollectionSettingsPopover: some View {
+        ScrollViewReader { proxy in
+            macCollectionSettingsForm
+                .modifier(CollectionSettingsRevealScroll(reveal: $settingsReveal, proxy: proxy))
+        }
+    }
+
+    /// The ⚙ Collection settings popover's form: Collection settings' ten controls (L44; the design's §5.2) — the
     /// name, subtitle and author line; the two steps' rows, each step opening in place under them
     /// (`CollectionSettingsSteps`); the note and the introduction; *Citation style* and *Wording*; and the linked saved
     /// search. Each control commits its own field as it is edited (`committing`, `commitNote`), step 2's three switches
     /// among them.
     ///
-    /// L84: each field of the collection's own parts carries its part, and a click on its line in the preview opens the
-    /// popover with it in view (`CollectionSettingsRevealScroll`) and keyboard focus in it
-    /// (`CollectionSettingsRevealFocus`, `CollectionSettingsRevealEditor`); the three sections' headers are
-    /// `CollectionFrontMatterSection`'s, which VoiceOver's sentence then names.
+    /// L84: each field of the collection's own parts carries its part, which the popover scrolls to
+    /// (`macCollectionSettingsPopover`) and gives keyboard focus (`CollectionSettingsRevealFocus`,
+    /// `CollectionSettingsRevealEditor`) when a click on its line in the preview opens it; the three sections' headers
+    /// are `CollectionFrontMatterSection`'s, which VoiceOver's sentence then names.
     private var macCollectionSettingsForm: some View {
-        ScrollViewReader { proxy in
-            settingsFormFields
-                .formStyle(.grouped)
-                .frame(minWidth: 420, idealWidth: 420, minHeight: 480, idealHeight: 560)
-                .modifier(CollectionSettingsRevealScroll(reveal: $settingsReveal, proxy: proxy))
-        }
-    }
-
-    /// The ⚙ popover's `Form` (`macCollectionSettingsForm`).
-    private var settingsFormFields: some View {
         Form {
             Section {
                 TextField(String(localized: "collection.editor.name.placeholder",
@@ -1383,6 +1383,8 @@ private struct CollectionDetailPane: View {
                 Text(String(localized: "collection.editor.smart.header", defaultValue: "Smart Collection"))
             }
         }
+        .formStyle(.grouped)
+        .frame(minWidth: 420, idealWidth: 420, minHeight: 480, idealHeight: 560)
     }
 
     /// What the collection's settings need of this pane (L44): a row's name, its apparatus edits through its outline, and the
@@ -1897,7 +1899,7 @@ private struct CollectionDetailPane: View {
             .help(String(localized: "collection.toolbar.settings.help",
                          defaultValue: "Edit this collection’s name, front matter, and composition"))
             .popover(isPresented: $showCollectionSettingsPopover, arrowEdge: .top) {
-                macCollectionSettingsForm
+                macCollectionSettingsPopover
                     // #1687: Link to Saved Search… closes the popover, and its going opens the picker on the pane.
                     .onDisappear {
                         guard opensLinkPickerOnClose else { return }
