@@ -1313,6 +1313,11 @@ private struct CorpusVolumeDetailView: View {
     @State private var headerHeight: CGFloat = 0
     private let parser = FRUSDocumentParser()
 
+    /// The least height the phase content keeps below the title and the open blocks (L94, B2): the structure list's
+    /// section header and its first row. The title and Top subjects take their height first, so the subject caption
+    /// shortens only where the column cannot give the list this much, at the window's least height.
+    static let structureFloor: CGFloat = 60
+
     var body: some View {
         // Pushed into the browser window's resizable detail column (not a sheet), so the
         // structure list, and any section drilled into, inherit the window's size.
@@ -1336,14 +1341,14 @@ private struct CorpusVolumeDetailView: View {
                 }
             }
             // L94 (B2): the title and Top subjects take their height first, so the subject caption
-            // wraps whole and the phase content's list takes what is left. Without it the column's
-            // `VStack` shared its height out by each part's flexibility, and the caption, the one
-            // part of the header that can shorten, was cut to its first line, "Experimental subject
-            // data from the Office of the Historian, not publi…", while the structure list below it
-            // had room to spare (the sitting, 540 × 900; a harness of this column, 540 × 600 and
-            // 700). Its parts are capped (`BoundedTitleHeader`, the chips' scroll view), so the
-            // header never takes more than it did open; at the window's least height the caption
-            // still shortens where it must, and no part is `fixedSize`, whose trap blanked the page.
+            // wraps whole and the phase content's list takes what is left, down to its floor
+            // (`structureFloor`). Without it the column's `VStack` shared its height out by each
+            // part's flexibility, and the caption, the one part of the header that can shorten, was
+            // cut to its first line, "Experimental subject data from the Office of the Historian, not
+            // publi…", while the structure list below it had room to spare (the sitting, 540 × 900;
+            // a harness of this column, 540 × 600 and 700). Its parts are capped
+            // (`BoundedTitleHeader`, the chips' scroll view), so the header never takes more than it
+            // did open; no part is `fixedSize`, whose trap blanked the page.
             .layoutPriority(1)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
             // Editors’ Annotations: bundled, so it shows in every phase, as Top subjects does;
@@ -1360,7 +1365,10 @@ private struct CorpusVolumeDetailView: View {
                     .id(volume.volumeId)
                 Divider()
             }
+            // L94 (B2): where the column is short, the window at its least height with Top subjects
+            // open, the caption gives way before the volume's structure does, which keeps a row.
             phaseContent
+                .frame(minHeight: Self.structureFloor)
         }
             // The whole column, whatever the phase, so that its measured height is the column's.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

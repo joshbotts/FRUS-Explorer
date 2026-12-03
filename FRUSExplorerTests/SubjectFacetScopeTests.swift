@@ -1483,6 +1483,11 @@ struct SubjectDataCaptionTests {
                                     "the column no longer measures its header")
         #expect(macBrowser[block.upperBound..<measured.lowerBound].contains(".layoutPriority(1)"),
                 "the column's header group must take its height first, or its caption is cut to a line")
+        // And the structure keeps a row where the column is short, so the caption gives way only there.
+        let phase = try #require(macBrowser[measured.upperBound...].range(of: "phaseContent\n"),
+                                 "the column no longer draws its phase content")
+        #expect(macBrowser[phase.upperBound...].prefix(120).contains(".frame(minHeight: Self.structureFloor)"),
+                "the structure list must keep its floor under the header's priority")
     }
 
     /// The names and accounts #1905 retired, as a reader met them, lower-cased.
