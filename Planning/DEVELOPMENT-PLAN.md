@@ -7456,3 +7456,48 @@ Row L93 of the plan of record from 2026-11-25, from the owner's answers after th
 **Records.**
 - The plan: L93's rows in both tables, its brief and record, decisions 433 to 442, beside 419, §4's line.
 - The orchestrator's notes: the pull request's draft, the decisions', the record's and the hand-over's (`L93-*`).
+
+## Session 2026-12-03 — CI fix, two runner failures: the editor host's waits allow 60 s, and C reruns the three popover tests once when the bridge posts nothing
+
+The CI fix session, on the orchestrator's case "CI fix 6": push run 47197563315 at `627869b1` (#2152) failed C on two tests, and the rerun step refused both. The rest of C passed: 9,102 tests, 9,062 passed, 38 skipped. The session diagnosed the failures read-only and ran the suites on the Mac. The orchestrator agreed to both fixes before they were built. The work is on `claude/v2-ci-fix-editor-settle-popover-rerun` from `v2` at `627869b1`, and closes no issue.
+
+**Both were the runner's, and #2152 is on neither path.** Its app changes outside the semantic map are labels, help text and comments, and its own suites ran at 21:36 UTC, after both failures. At `627869b1` on the Mac, each suite passed 5 runs of 5 (28 of 28 and 6 of 6), on the iPhone 17 under iOS 27.0.
+- **`CollectionEditorNamingTests/aRenameMadeElsewhereSurvivesTheEditorsNextEdit()`:** "Collection settings did not open over the editor; the bar reads Collection settings", after 9.6 s.
+  - `RealEditorHost.openSettings()`'s second wait, a fixed 5 s, ran out with the push begun.
+  - It failed the same way once before, in push run 45930491832 (2026-11-27).
+  - It is the suite's cold test, the first to build an `AppState` and push the settings screen. In the 23 C runs read in between, it passed in 3.0 to 32.3 s, while the four other tests that open the screen took 0.7 to 2.4 s.
+  - In the failed run, one of those four took 8.8 s, against its usual 1.9 to 3.6 s.
+- **`FootnoteMarkSelectionTests/aSelectionIntoAMarksPopoverIsStillAFootnoteSelection()`:** "the selection bridge posted nothing", after 60.95 s.
+  - 0.86 s into the test, WebKit's GPU process exited as idle while the test's page was still using it (`[PID=63118] WebProcessProxy::gpuProcessExited: reason=IdleExit`).
+  - The GPU process started in its place never answered. WebKit killed it as unresponsive 79 s later, through the same page.
+  - It is the only GPU exit that was not an idle one in 26 C logs (394 were idle).
+  - The three tests that open a footnote's popover and select into it ran 63 times in those logs. Both failures, this one and 46022965606's under the old 5 s wait, had such an exit while the test's page was using it. The other 61 passed.
+
+**What changed** (`49934e92`):
+- **`FRUSExplorerTests/CollectionTests.swift`:** `RealEditorHost.settle(until:)` allows 60 s, not 5. Its comment names the two runs, and the suite's version history has 1.6. Every use of it waits for a condition to come true, so a pass costs nothing more.
+- **`.github/workflows/ci.yml`:** the rerun step has a fourth `RUNNER` pair, `^(ListLabelSelectionTests|FootnoteMarkSelectionTests)/\w*Popover\w*\(\)$` with `\bthe selection bridge posted nothing$`. Its comment gives the runs. A longer wait cannot outlast a GPU process that never answers, and a popover test that fails every time still fails its rerun.
+- **Not taken:** a `RUNNER` pair for the editor, which would rerun the test and leave its 5 s wait. Nothing in the app changes.
+
+**Checks,** on the iPhone 17 under iOS 27.0 by UDID:
+- **The diagnosis,** one `Scripts/heavy.sh` call through the side-row loop, 21:55:33 to 22:03:18 UTC, at `627869b1` before the change:
+  - `build-for-testing` from an empty DerivedData, in 175 s;
+  - each suite five times, alternating, 28 of 28 and 6 of 6 each time.
+- **The development check,** one `Scripts/heavy.sh` call through the side-row loop, 22:13:10 to 22:20:04 UTC, at `49934e92`:
+  - `build-for-testing`: no warning but the two residues.
+  - `CollectionEditorNamingTests`, three runs: 28 of 28 each. It holds every caller of `openSettings()` and `goBack()`, the only users of the changed wait. The test that failed on C took 7.13 s in the first host, then 1.88 and 2.00 s.
+  - The rerun step, read from ci.yml at that commit and run as GitHub's bash runs it, on nine fixtures, each as expected:
+    - the four of CI fix 3: A reran 2 and B reran 1, all passing; C refused; D's count check failed it;
+    - this run's `summary.json` verbatim: refused, on the editor test;
+    - 46022965606's: reran the ListLabel popover test, which passed;
+    - the three popover tests posting nothing: reran, all three passed;
+    - a test that opens no popover, posting nothing: refused;
+    - a popover test failing on its own expectation: refused.
+- **The landing set,** one `Scripts/heavy.sh` call under the flag "landing CI fix", 22:21:06 to 22:37:27 UTC, at `49934e92` (tree `53d0ab8d`), the fix on `v2` at `627869b1`, which the orchestrator named as the base:
+  - `build-for-testing`: no warning but the two residues;
+  - the unit target, with the app removed first: **9,103 tests, 9,085 passed, none failed, 17 skipped and the one expected failure** (920 s; 1,151 suites, six known issues, no restarts). These are the counts of L93's landing set at `54e04f66`. Both tests C failed passed, in 2.37 and 1.36 s;
+  - the fixture run again: all nine as expected.
+- No `swift test`: no package target compiles either file.
+- `Scripts/check_repo_hygiene.py`: all 6 checks passed, in the landing set.
+- This entry and the Merged line were written after the landing set, and only Planning changed. The only unit test that reads either is `planOfRecordMatchesTheVisualMarketingPlan`, which reads just the plan's status and its "§7 struck:" line.
+
+**Records:** #2152's Merged line, at the end of L93's record in the plan of record (records item 30, moved to this PR by the orchestrator). This PR's own Merged line goes in L95's PR. The findings are in the orchestrator's notes folder (`CI-fix-6-editor-settle-and-popover-gpu-hang-2026-12-03.md`), and the fixtures in its `CI-fix-3-fixture-run/`.

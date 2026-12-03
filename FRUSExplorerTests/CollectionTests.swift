@@ -7899,6 +7899,8 @@ struct CollectionAttachmentTests {
 ///   1.5 — #1416 merged with #1415 / #1413: the real editor under both of its follows at once — an entry, a rename and
 ///         a description from one outside change — which must write none of them back; `RealEditorHost.openSettings()`
 ///         waits for the settings screen's push to finish and its name field to be drawn, not only for its title
+///   1.6 — CI fix, 2026-12-03: `RealEditorHost`'s waits allow 60 s, not 5, after CI's runner ran past 5 s twice in
+///         `openSettings()` (push runs 45930491832 and 47197563315)
 @Suite("Collection editor naming and edits — #1359, #1413, #1415", .serialized)
 @MainActor
 struct CollectionEditorNamingTests {
@@ -9036,10 +9038,18 @@ private final class RealEditorHost {
         return navigationController(from: controller.presentedViewController)
     }
 
-    /// Pumps the main run loop until `condition` holds or 5 s pass, and reports whether it held.
+    /// Pumps the main run loop until `condition` holds or 60 s pass, and reports whether it held.
+    ///
+    /// 60 s bounds a hang, not UIKit's pace: a pass returns as soon as the condition holds, so it costs only what the
+    /// push takes. It was 5 s until 2026-12-03. On CI's runner, `openSettings()`'s second wait ran past 5 s twice in
+    /// `aRenameMadeElsewhereSurvivesTheEditorsNextEdit`, each time with the bar already reading "Collection settings":
+    /// push runs 45930491832 (2026-11-27, after 15.4 s) and 47197563315 (2026-12-03, after 9.6 s). That test is the
+    /// suite's first to build an `AppState` and push the settings screen. In the 23 C runs read between them (from
+    /// 2026-11-29) it passed in 3.0 to 32.3 s, while the four other tests that open the screen took 0.7 to 2.4 s, and
+    /// on the Mac it passed every run. #2039 raised the reader's selection waits to 60 s for the same reason.
     private static func settle(until condition: () -> Bool) async -> Bool {
         let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: .seconds(5))
+        let deadline = clock.now.advanced(by: .seconds(60))
         while clock.now < deadline {
             if condition() { return true }
             try? await Task.sleep(for: .milliseconds(10))
