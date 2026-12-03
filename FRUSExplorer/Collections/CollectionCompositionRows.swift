@@ -114,10 +114,11 @@ struct CollectionSettingsFocusFollower {
     let animates: Bool
 
     /// Scrolls the view whose `id` is `id` into view, the least distance it takes, when a key moved focus to it: a
-    /// turn of the main actor later, so that it is the last scroll the move makes, after the Form's own.
+    /// turn of the main actor later, so that it is the last scroll the move makes, after the Form's own. The event
+    /// read is the key's going down or, where SwiftUI applies the move after the key is released, its coming up.
     @MainActor func bringIntoView(_ id: AnyHashable) {
         #if os(macOS)
-        guard NSApp.currentEvent?.type == .keyDown else { return }
+        guard let event = NSApp.currentEvent?.type, event == .keyDown || event == .keyUp else { return }
         #endif
         let proxy = proxy
         let animates = animates
