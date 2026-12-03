@@ -172,6 +172,11 @@ import UniformTypeIdentifiers
 ///   1.33 — L89 (#2136): a document opened from a row carries its heading and printed number, as its row shows them
 ///          (`CollectionEntryData.readerEntry(for:headers:numbers:)`), so its window's centre names the document as one
 ///          opened from Browse or Search does, where it read the row's title override, else the document's id
+///   1.34 — L84 (#2131): a click on a part of the collection's own in the preview, a line of its title page or its
+///          introduction, opens the ⚙ popover with the part's field in view (`point(atFrontMatter:)`,
+///          `CollectionSettingsReveal`), with keyboard focus in it (`CollectionSettingsRevealFocus`,
+///          `CollectionSettingsRevealEditor`), and tells VoiceOver what opened; the popover's three sections' headers
+///          are `CollectionFrontMatterSection`'s
 struct MacCollectionManagerView: View {
 
     @Environment(AppState.self) private var appState
@@ -898,6 +903,9 @@ private struct CollectionDetailPane: View {
     @AppStorage("collections.mac.showParts") private var showParts = false
     /// The part a click on the preview last pointed at, whose control the inspector column brings into view (L45).
     @State private var inspectorReveal: CollectionInspectorReveal?
+    /// The part of the collection's own a click on the preview last pointed at, whose field the ⚙ popover brings into
+    /// view as it opens (L84); `nil` when the popover is opened from its button or the Collection menu.
+    @State private var settingsReveal: CollectionSettingsReveal?
     /// The id of the entry shown in the trailing inspector column (UI audit B8), or
     /// `nil` when the column is closed. Selection-driven: each row's ⓘ sets it (a
     /// second click on the same row's ⓘ closes the column), so clicking another ⓘ
@@ -980,8 +988,10 @@ private struct CollectionDetailPane: View {
                                       allNotes: allNotes,
                                       renderAll: $previewRenderAll, place: previewPlace,
                                       // L45: the settings are a column beside the page here, so a part can be pointed at.
-                                      pointing: CollectionPreviewPointing(showsParts: $showParts,
-                                                                          onPoint: { point(at: $0, part: $1) }))
+                                      pointing: CollectionPreviewPointing(
+                                          showsParts: $showParts,
+                                          onPoint: { point(at: $0, part: $1) },
+                                          onPointAtFrontMatter: { point(atFrontMatter: $0) }))
                     .frame(maxWidth: .infinity)
             }
         }
@@ -1174,7 +1184,8 @@ private struct CollectionDetailPane: View {
             togglePreview: { showPreview.toggle() },
             isPartsShown: showParts,
             toggleParts: { showParts.toggle() },
-            toggleSettings: { showCollectionSettingsPopover.toggle() },
+            // L84: opened from the menu, the popover brings no pointed part into view.
+            toggleSettings: { settingsReveal = nil; showCollectionSettingsPopover.toggle() },
             exportCollection: { showExport = true }
         )
     }
@@ -1237,6 +1248,20 @@ private struct CollectionDetailPane: View {
         AccessibilityNotification.Announcement(CollectionPreviewPointing.announcement(row: row, part: part)).post()
     }
 
+    /// Answers a click on a part of the collection's own in the preview, with *Show Parts* on (L84; #2131): its title,
+    /// subtitle, author line or note on the title page, or its introduction. Opens the ⚙ popover, Collection settings,
+    /// with the part's field in view, as a click on a document's part brings its control into view in the inspector
+    /// column, and tells VoiceOver what opened. The popover gives keyboard focus to the part's field, as a click into
+    /// it would: AppKit gave it to the first field, the name, which a part lower in the popover left out of view, so
+    /// that in L84's walk a key pressed then changed the name unseen. ⚙ alone leaves focus on that first field, as
+    /// before.
+    private func point(atFrontMatter part: CollectionFrontMatterPart) {
+        settingsReveal = CollectionSettingsReveal.next(after: settingsReveal, of: part)
+        showCollectionSettingsPopover = true
+        AccessibilityNotification.Announcement(CollectionPreviewPointing.openedSettingsAnnouncement(
+            part: part, section: CollectionFrontMatterSection.section(for: part, inMacPopover: true))).post()
+    }
+
     /// Refocuses the inspector on `entryId` — but only when it is already open (#188-E). A
     /// single click while the inspector column is showing moves it to the clicked row; when the
     /// inspector is closed, single-click stays pure list selection (double-click / ↩ / the ⓘ
@@ -1248,7 +1273,7 @@ private struct CollectionDetailPane: View {
     // Composer v2 (§B): the editor column and the CollectionRibbonView control ribbon are gone —
     // the middle column is the Contents outline only (see `body`), and every authoring verb moved to
     // the pane toolbar (`toolbarContent`). Name/note/front-matter/composition live in the
-    // ⚙ Collection popover (`macCollectionSettingsForm`).
+    // ⚙ Collection popover (`macCollectionSettingsPopover`, its form `macCollectionSettingsForm`).
 
     /// The active project's name as the author-line placeholder (suggestion only —
     /// never written to the model unless the user types it).
@@ -1264,24 +1289,45 @@ private struct CollectionDetailPane: View {
 
     // MARK: - Collection settings popover (Composer v2 §B)
 
-    /// The ⚙ Collection settings popover content: Collection settings' ten controls (L44; the design's §5.2) — the
+    /// The ⚙ popover's content (L84): its form (`macCollectionSettingsForm`) under a scroll reader, so that a click
+    /// on a part of the collection's own in the preview opens the popover with the part's field in view
+    /// (`CollectionSettingsRevealScroll`).
+    private var macCollectionSettingsPopover: some View {
+        ScrollViewReader { proxy in
+            macCollectionSettingsForm
+                .modifier(CollectionSettingsRevealScroll(reveal: $settingsReveal, proxy: proxy))
+        }
+    }
+
+    /// The ⚙ Collection settings popover's form: Collection settings' ten controls (L44; the design's §5.2) — the
     /// name, subtitle and author line; the two steps' rows, each step opening in place under them
     /// (`CollectionSettingsSteps`); the note and the introduction; *Citation style* and *Wording*; and the linked saved
     /// search. Each control commits its own field as it is edited (`committing`, `commitNote`), step 2's three switches
     /// among them.
+    ///
+    /// L84: each field of the collection's own parts carries its part, which the popover scrolls to
+    /// (`macCollectionSettingsPopover`) and gives keyboard focus (`CollectionSettingsRevealFocus`,
+    /// `CollectionSettingsRevealEditor`) when a click on its line in the preview opens it; the three sections' headers
+    /// are `CollectionFrontMatterSection`'s, which VoiceOver's sentence then names.
     private var macCollectionSettingsForm: some View {
         Form {
             Section {
                 TextField(String(localized: "collection.editor.name.placeholder",
                                  defaultValue: "Collection Name"),
                           text: committing($name) { CollectionEditorCommit.name($0, to: collection) })
+                    .id(CollectionFrontMatterPart.name)
+                    .modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .name))
                 TextField(String(localized: "collection.frontmatter.subtitle.placeholder",
                                  defaultValue: "Subtitle (title page)"),
                           text: committing($subtitle) { CollectionEditorCommit.text($0, to: \.subtitle, of: collection) })
+                    .id(CollectionFrontMatterPart.subtitle)
+                    .modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .subtitle))
                 TextField(authorPlaceholder,
                           text: committing($authorLine) { CollectionEditorCommit.text($0, to: \.authorLine, of: collection) })
+                    .id(CollectionFrontMatterPart.authorLine)
+                    .modifier(CollectionSettingsRevealFocus(reveal: $settingsReveal, part: .authorLine))
             } header: {
-                Text(String(localized: "collection.editor.settings.name", defaultValue: "Name"))
+                Text(CollectionFrontMatterSection.name.title)
             }
 
             // L44 (the design's §5.2): the two steps, each opening in place under its row.
@@ -1292,23 +1338,28 @@ private struct CollectionDetailPane: View {
                 // 60–140 pt `TextEditor` it replaces scrolled a long note and cut it through a line. Plain-text mode,
                 // because the note is a plain `String?` on the model and a rich one would be a stored property, a
                 // CloudKit schema change. Loaded from `note` when the popover opens; edits commit through `commitNote`.
-                RichTextEditor(initialRTF: nil, plainFallback: note, restingCap: .noteInPopover,
-                               plainText: true) { _, plain in
-                    commitNote(plain)
+                CollectionSettingsRevealEditor(reveal: $settingsReveal, part: .note) { focusRequest in
+                    RichTextEditor(initialRTF: nil, plainFallback: note, restingCap: .noteInPopover,
+                                   plainText: true, focusRequest: focusRequest) { _, plain in
+                        commitNote(plain)
+                    }
                 }
+                .id(CollectionFrontMatterPart.note)
             } header: {
-                Text(String(localized: "collection.editor.note", defaultValue: "Note"))
+                Text(CollectionFrontMatterSection.note.title)
             }
 
             Section {
-                RichTextEditor(initialRTF: collection.introductionRichText,
-                               plainFallback: collection.introductionText ?? "",
-                               restingCap: .introductionInPopover) { rtf, plain in
-                    saveIntroduction(rtf: rtf, plain: plain)
+                CollectionSettingsRevealEditor(reveal: $settingsReveal, part: .introduction) { focusRequest in
+                    RichTextEditor(initialRTF: collection.introductionRichText,
+                                   plainFallback: collection.introductionText ?? "",
+                                   restingCap: .introductionInPopover, focusRequest: focusRequest) { rtf, plain in
+                        saveIntroduction(rtf: rtf, plain: plain)
+                    }
                 }
+                .id(CollectionFrontMatterPart.introduction)
             } header: {
-                Text(String(localized: "collection.frontmatter.titlePage",
-                            defaultValue: "Title Page & Introduction"))
+                Text(CollectionFrontMatterSection.titlePage.title)
             }
 
             CollectionCitationsRows(collection: collection, presentation: .inPlace)
@@ -1843,14 +1894,15 @@ private struct CollectionDetailPane: View {
                                        defaultValue: "Sort by date"))
             .disabled(sortedEntries.isEmpty)
 
-            Button { showCollectionSettingsPopover = true } label: {
+            // L84: opened from its button, the popover brings no pointed part into view.
+            Button { settingsReveal = nil; showCollectionSettingsPopover = true } label: {
                 Label(String(localized: "collection.toolbar.settings", defaultValue: "Collection"),
                       systemImage: "gearshape")
             }
             .help(String(localized: "collection.toolbar.settings.help",
                          defaultValue: "Edit this collection’s name, front matter, and composition"))
             .popover(isPresented: $showCollectionSettingsPopover, arrowEdge: .top) {
-                macCollectionSettingsForm
+                macCollectionSettingsPopover
                     // #1687: Link to Saved Search… closes the popover, and its going opens the picker on the pane.
                     .onDisappear {
                         guard opensLinkPickerOnClose else { return }

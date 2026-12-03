@@ -158,6 +158,8 @@ import SwiftData
 ///          the Note on the Text name its writer by (decision 194)
 ///   1.21 — L51: the data source's `citedReferences(for:)`, the documents' references from the cross-reference store
 ///          with index version 76's page and resolution (decision 190), which *Documents Cited, Not Included* reads
+///   1.22 — L84: `leadsWithIntroduction(_:)`, whether a resolve leads with the collection's introduction, which the
+///          preview tells its renderer so that *Show Parts* marks it
 @MainActor
 class CollectionContentResolver {
 
@@ -508,6 +510,13 @@ class CollectionContentResolver {
         ProseRichText.exportRTF(richText: collection.introductionRichText,
                                 plainText: collection.introductionText)
             .map { CollectionProse.paragraphs(fromRTF: $0) }
+    }
+
+    /// Whether a resolve of `collection` leads its items with its introduction (L84): whether it has one, by the rule
+    /// the resolve itself reads (`introduction(of:)`). The preview tells its renderer, which marks that item as the
+    /// collection's own part with *Show Parts*; nothing in the items tells it from a note block of the author's.
+    static func leadsWithIntroduction(_ collection: Collection) -> Bool {
+        introduction(of: collection) != nil
     }
 
     /// The fields of a research note the assembly reads: its identity, its document, its text and its
