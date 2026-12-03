@@ -3390,6 +3390,14 @@ The design (`Collections-Customization-Design-2026-11-25.md`, its third form as 
         - `CollectionHeadnoteWriteYourOwnTests` on the iPhone 17 under 27.0: 3 tests, 3 passed (459, 532 and 472 s).
       - **On the iPad Pro 13-inch (M5) under 27.2,** on that build, booted first: the first run passed `-maximum-test-execution-time-allowance 900` alone, which only caps the allowance. The default 600 s stayed and cut the first two tests at their last tap, while Regenerate's passed (574 s). A second run with both flags at 900, as the suite's runbook entry gives them, passed the two (633 and 643 s). The entry now says why both flags are needed.
       - **EditableContent:** every ranged block holds its key's quoted literal, 764 on the merged tree. `Scripts/check_repo_hygiene.py`: 6 of 6.
+    - **The landing set,** under the orchestrator's *landing L94*. The base was `v2` at `78237ac1` (L92, #2150), merged in at `60511aa1`. It ran as one `Scripts/heavy.sh` call at `911c0732` (tree `09e399db`), 17:57 to 18:20 UTC, and the tree did not change during it:
+      - `swift build --target FRUSCoreKit`: already current.
+      - `swift test`: 5,765 tests in 693 suites over 40 runs, none failed.
+      - Build-for-testing on the iPhone 17 under 27.0: the two known residues alone.
+      - The unit target (`-only-testing:FRUSExplorerTests`, the TEI mirror set): 9,088 tests in 1,150 suites, 9,070 passed, 17 skipped and one test with its six known issues, none failed (874 s). That is L92's count at its landing, plus L94's 16 tests, 3 of its suites new.
+      - The `FRUSExplorerMac` build, Debug and unsigned: the residues alone.
+      - `Scripts/check_repo_hygiene.py`: 6 of 6.
+      - The script's removal of the app before the unit target did nothing. `simctl uninstall` refuses a simulator that is shut down (code 405), so the unit target ran over the app that development 2 had installed.
 
 - **R8c, the third early build** (decision 352). One fresh session from `v2` once Wave 8 and Wave 9, L82 to L91, have merged (decisions 394 and 414), and before R10 where E has not come. There is no freeze.
   - **The bump** by `CLAUDE.md`'s procedure, never `xcodegen generate`: build 1864, the owner's (decision 352), the README line and its mirror, both TestFlight notes within 4,000 characters, and `fetch-llama-dsyms.sh`. The version stays 1.1.
