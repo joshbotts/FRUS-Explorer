@@ -7241,3 +7241,26 @@ Row L83 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's f
 - The plan: L83's record under its brief, decisions 404 to 406, the Status line and §4's line.
 - Both manuals' Headnote paragraph; EditableContent's new section in `08-Reading-Research-Collections.md`, 2 blocks, 23 ranges re-pointed, the Amendment Log's bullet and the README's count; the UI suite's runbook entry and rules row.
 - The orchestrator's notes: the pull request's draft, the record's and the decisions' drafts.
+
+## Session 2026-12-03 — L89, a document opened from a collection carries its heading, so the Mac window's centre names it as from Browse or Search (#2136)
+
+Row L89 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's finding on the Mac (#2136) and the owner's "Fix all nine first" (decision 394). Built on `claude/l89-collection-reader-heading`, from `v2` at `009cea5d`, by L83's session once L83's pull request was open.
+
+**Shown first** (decision 183): both openers' construction moved unchanged into one rule, `CollectionEntryData.readerEntry(for:headers:numbers:)`, so that a test drives it; `CollectionReaderEntryTests`' three gap tests failed there on the iPhone 17 under iOS 27.0: the centre would read *The Long Telegram* for d475, *d474* for an untitled document, and the collection's title for one the index does not hold.
+
+**What changed.**
+- **The rule:** the reader's entry carries the heading the collection's row shows, from the map both views already load for their rows, and on the Mac the printed number its row shows, where it carried the title override, else the id. A document with no heading in the map opens with none, which the reader names by its id.
+- **The openers:** the Mac manager's `openInReader`, and the iOS editor's `readerEntry(for:)`, which its opener and the iPhone's drill-in take.
+- **Tests:** `CollectionReaderEntryTests` (4); the #755 scan asks both openers to call the rule.
+- **Stored:** nothing. No new read, no CloudKit change, no index version, no kit change.
+
+**The row's own choices** (407 and 408): the heading the row shows, from the views' own map, and none rather than the title override where the map holds none; the Mac's printed number carried for its window's title.
+
+**Checks** (each through `Scripts/heavy.sh`):
+- A development run at `a32dd02d` (04:04 to 04:10 UTC): the gap at `893de168`, 3 of 12 failing as the gap; the 27 suites that read the three changed files, 300 tests passed (110 s); the `FRUSExplorerMac` build, the known residues alone; hygiene 6 of 6.
+- **Owed:** the Mac walk, in the check copy; its six steps are in the pull request.
+
+**Records.**
+- The plan: L89's record under its brief, decisions 407 and 408, the Status line and §4's line.
+- Both manuals' *Title override* bullet; EditableContent's 12 re-pointed ranges and the Amendment Log's bullet.
+- The orchestrator's notes: the pull request's draft.
