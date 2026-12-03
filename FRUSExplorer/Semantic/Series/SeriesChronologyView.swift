@@ -127,6 +127,12 @@ struct SeriesChronologyRows: View {
     nonisolated static let spacing: CGFloat = 8
     /// A strip's height in points.
     nonisolated static let stripHeight: CGFloat = 48
+    /// The space between a row's line of labels and its strip.
+    nonisolated static let labelSpacing: CGFloat = 4
+    /// How far above the strip's top the busiest day's mark is centred.
+    nonisolated static let markerLift: CGFloat = 3
+    /// The busiest day's mark's size.
+    nonisolated static let markerSize: CGFloat = 6
 
     /// The text's colours, fixed: the rows are drawn on the map's dark ground in either appearance.
     private static let text = Color(white: 0.92)
@@ -164,7 +170,7 @@ struct SeriesChronologyRows: View {
                 .foregroundStyle(Self.text)
                 .frame(width: Self.labelColumn, alignment: .trailing)
                 .padding(.bottom, 2)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Self.labelSpacing) {
                 Text(verbatim: labels(row).joined(separator: "  ·  "))
                     .font(.caption2)
                     .foregroundStyle(Self.dimText)
@@ -225,9 +231,9 @@ struct SeriesChronologyRows: View {
             ForEach(row.busiestDays, id: \.self) { day in
                 let offset = CGFloat(day - row.firstDay) + 0.5
                 Image(systemName: "arrowtriangle.down.fill")
-                    .font(.system(size: 6))
+                    .font(.system(size: Self.markerSize))
                     .foregroundStyle(Self.text)
-                    .position(x: offset / CGFloat(SeriesChronologyRaster.stripWidth) * stripWidth, y: -3)
+                    .position(x: offset / CGFloat(SeriesChronologyRaster.stripWidth) * stripWidth, y: -Self.markerLift)
             }
         }
     }

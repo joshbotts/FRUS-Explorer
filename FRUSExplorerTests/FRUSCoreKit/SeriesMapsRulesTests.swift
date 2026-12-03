@@ -266,13 +266,7 @@ struct SeriesMapsRulesTests {
     /// these are the same counts made again by the rules the views draw with.
     @Test("The bundled files' counts, made by the app's rules, are the tool's")
     func bundledCountsAreTheTools() throws {
-        let map = try SemanticMapFixture.load()
-        let maps = try SeriesBundledMaps(
-            indexAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.index, "json"),
-            datesAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.dates, "bin"),
-            linksAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.links, "bin"),
-            layoutAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.layout, "bin"),
-            mapIndex: map.mapIndex)
+        let (map, maps) = try Self.bundledMaps()
         let index = maps.index
 
         let chronology = SeriesChronology(dates: maps.dates, colours: nil, scope: nil)
@@ -299,5 +293,35 @@ struct SeriesMapsRulesTests {
             if radius > Double(maps.layout.gridExtent) + 1 { outside += 1 }
         }
         #expect(outside == 0)
+    }
+
+    /// The bundled map and the bundled series maps held to it.
+    private static func bundledMaps() throws -> (map: SemanticMapFixture.Loaded, maps: SeriesBundledMaps) {
+        let map = try SemanticMapFixture.load()
+        let maps = try SeriesBundledMaps(
+            indexAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.index, "json"),
+            datesAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.dates, "bin"),
+            linksAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.links, "bin"),
+            layoutAt: SemanticMapFixture.resource(SeriesMapArtifacts.Resource.layout, "bin"),
+            mapIndex: map.mapIndex)
+        return (map, maps)
+    }
+
+    // MARK: The graph's statement (row L93)
+
+    /// The sitting of 2026-12-03 read the index's `layout.method` pasted into the statement: "are laid out by The
+    /// largest connected web laid out by igraph's DrL … (tools/series-maps/maps_graph.py) with seed 18610810", its
+    /// capital mid-sentence, the layout described twice, and a path in the repository.
+    @Test("The graph's statement says how a position is read in a sentence of its own, with no repository path")
+    func positionSentenceIsItsOwn() throws {
+        let (_, maps) = try Self.bundledMaps()
+        let statement = SeriesMapsExport.graphProvenance(
+            index: maps.index, mask: nil, linkedDocuments: maps.index.links.linkedDocuments, links: maps.links,
+            scopeLabel: nil, scopedDocumentCount: nil, lens: "Regions", locale: Locale(identifier: "en_US"))
+        let position = try #require(statement.extraCaveats.first { $0.hasPrefix("How to read position") })
+        #expect(!position.contains(maps.index.layout.method), "\(position)")
+        #expect(!position.contains("tools/") && !position.contains(".py"), "\(position)")
+        #expect(!position.contains("by The "), "\(position)")
+        #expect(position.contains(String(maps.index.layout.seed)), "\(position)")
     }
 }

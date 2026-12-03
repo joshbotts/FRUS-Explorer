@@ -1801,9 +1801,7 @@ struct SemanticMapSpikeView: View {
     /// Chronology's legend names a volume: the full title, which the exports keep, truncated on a label to its words
     /// common to every volume.
     private func volumeLabel(_ volumeID: String) -> String? {
-        appState.manifestStore.entry(forVolumeId: volumeID).map {
-            VolumeLabels.distilledVolumeLabel(volumeId: volumeID, subseries: $0.subseries, title: $0.title)
-        }
+        appState.manifestStore.entry(forVolumeId: volumeID).map(SeriesGraphLabels.volumeLabel(for:))
     }
 
     /// Hands the map's lens and scope to the chronology and the graph, once the series maps have
@@ -2878,13 +2876,8 @@ struct SemanticMapSpikeView: View {
         // mints the standalone window itself.
         Button(String(localized: "semanticMap.selection.open", defaultValue: "Open Document")) {
             appState.openDocument(
-                DocumentBrowserEntry(
-                    documentId: selection.documentID,
-                    volumeId: selection.volumeID,
-                    documentNumber: nil,
-                    header: selectionHeadline(for: selection),
-                    dateline: nil,
-                    sourceNote: nil),
+                SeriesMapsReaderEntry.entry(volumeID: selection.volumeID, documentID: selection.documentID,
+                                            headline: selectionHeadline(for: selection), heading: nil),
                 from: .tool(.semanticAnalytics),
                 using: openWindow)
         }
@@ -2899,13 +2892,9 @@ struct SemanticMapSpikeView: View {
         // registration race is gone, but the state-driven form is kept: it is the shape that was
         // actually verified to push, and re-testing a link to save one binding buys nothing.
         Button(String(localized: "semanticMap.selection.open", defaultValue: "Open Document")) {
-            openedDocument = DocumentBrowserEntry(
-                documentId: selection.documentID,
-                volumeId: selection.volumeID,
-                documentNumber: nil,
-                header: selectionHeadline(for: selection),
-                dateline: nil,
-                sourceNote: nil)
+            openedDocument = SeriesMapsReaderEntry.entry(volumeID: selection.volumeID,
+                                                         documentID: selection.documentID,
+                                                         headline: selectionHeadline(for: selection), heading: nil)
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.small)

@@ -56,6 +56,25 @@ struct SeriesCardDocument: Identifiable, Equatable {
 
     /// The entry the reader opens, as the map's card builds one.
     var entry: DocumentBrowserEntry {
+        SeriesMapsReaderEntry.entry(volumeID: volumeID, documentID: documentID, headline: headline, heading: nil)
+    }
+}
+
+/// The reader's entry for a document opened from the map's window: the series cards' *Open* and the map card's
+/// *Open Document*.
+///
+/// Version history:
+///   1.0 — 2026-12-03 (row L93): the cards' construction, moved here unchanged so a test drives it
+enum SeriesMapsReaderEntry {
+
+    /// The entry for a document.
+    /// - Parameters:
+    ///   - volumeID: Its volume.
+    ///   - documentID: Its id within the volume.
+    ///   - headline: The card's headline for it, its volume's title and its id.
+    ///   - heading: Its heading as the index stores it, or `nil`.
+    /// - Returns: The entry.
+    static func entry(volumeID: String, documentID: String, headline: String, heading: String?) -> DocumentBrowserEntry {
         DocumentBrowserEntry(documentId: documentID, volumeId: volumeID, documentNumber: nil,
                              header: headline, dateline: nil, sourceNote: nil)
     }

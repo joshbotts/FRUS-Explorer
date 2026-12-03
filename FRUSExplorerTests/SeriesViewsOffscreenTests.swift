@@ -260,3 +260,76 @@ struct SeriesViewsOffscreenTests {
         #expect(other.coloured == 0 && other.grey == Int((Double(full) / 3).rounded()), "\(other)")
     }
 }
+
+/// What the morning sitting of 2026-12-03 found the series views drawing wrong (row L93): the graph naming three of
+/// its ten most cited at a 1,110-point window, its figure saying it named "the 3 most cited" while they were ranks 1, 2
+/// and 5 (A2); a name cut twice, "The Conference of Berlin…otsdam… · 1945 Berlin v2" (A3); the chronology's
+/// busiest-day mark drawn on its row's line, "16▼7 documents" (A4); and a document opened from a card under its
+/// volume's title in the Mac window's centre (D1).
+///
+/// Version history:
+///   1.0 — 2026-12-03 (row L93): initial implementation
+@Suite("Series views — what the graph names, the chronology's mark and the reader's entry (L93)", .serialized)
+@MainActor
+struct SeriesViewsSittingTests {
+
+    /// The sitting's window, 1,110 points wide, its graph a little over half as tall.
+    private static let sittingFrame = CGSize(width: 1_110, height: 600)
+
+    /// The views' model over the bundled series maps, loaded and framed on the whole graph.
+    private func preparedModel() async throws -> SeriesViewsModel {
+        let model = SeriesViewsModel()
+        await model.prepare()
+        try #require(model.maps != nil, "the bundled series maps did not load: \(model.unavailable ?? "no reason")")
+        return model
+    }
+
+    @Test("At the sitting's window the graph names its ten most cited, so its figure can say which",
+          .enabled(if: seriesOffscreenHasMetal))
+    func graphNamesItsTenMostCited() async throws {
+        let model = try await preparedModel()
+        #expect(model.mostCited.count == SeriesViewsModel.labelledDocumentLimit)
+        let manifest = ManifestStore()
+        let labels = SeriesGraphLabels.labels(model: model, size: Self.sittingFrame, volumeLabel: { volumeID in
+            manifest.entry(forVolumeId: volumeID).map(SeriesGraphLabels.volumeLabel(for:))
+        })
+        let ranks = labels.map { label in (model.mostCited.firstIndex(of: label.row) ?? -1) + 1 }.sorted()
+        #expect(ranks == Array(1...SeriesViewsModel.labelledDocumentLimit), "the graph names ranks \(ranks)")
+    }
+
+    @Test("A name on the graph keeps its volume's tag and is cut once, by its label")
+    func aNameIsCutOnce() throws {
+        let berlin = try #require(ManifestStore().entry(forVolumeId: "frus1945Berlinv02"))
+        let label = SeriesGraphLabels.volumeLabel(for: berlin)
+        #expect(!label.contains("…"), "the label arrives cut: \(label)")
+        #expect(label.hasSuffix("1945 Berlin v2"), "\(label)")
+    }
+
+    @Test("The busiest day's mark sits between its row's line and its strip, clear of both")
+    func busiestDayMarkHasItsOwnLane() {
+        let top = SeriesChronologyRows.markerLift + SeriesChronologyRows.markerSize / 2
+        let bottom = SeriesChronologyRows.markerLift - SeriesChronologyRows.markerSize / 2
+        #expect(top < SeriesChronologyRows.labelSpacing,
+                "the mark reaches \(top) pt above the strip, and the row's line ends \(SeriesChronologyRows.labelSpacing) pt above it")
+        #expect(bottom > 0, "the mark reaches \(bottom) pt above the strip's top")
+    }
+
+    @Test("A document opened from a card carries its heading, never its volume's title")
+    func aCardOpensUnderItsHeading() {
+        let entry = SeriesMapsReaderEntry.entry(
+            volumeID: "frus1961-63v02", documentID: "d309",
+            headline: "Foreign Relations of the United States, 1961–1963, Volume II, Vietnam, 1962 · d309",
+            heading: "309. Telegram From the Embassy in Vietnam to the Department of State")
+        #expect(entry.header == "309. Telegram From the Embassy in Vietnam to the Department of State")
+        #expect(entry.volumeId == "frus1961-63v02" && entry.documentId == "d309")
+    }
+
+    @Test("A document whose heading the index does not hold opens with none, which the reader names by its id")
+    func aCardOpensWithNoHeadingWithoutTheIndex() {
+        let entry = SeriesMapsReaderEntry.entry(
+            volumeID: "frus1961-63v02", documentID: "d309",
+            headline: "Foreign Relations of the United States, 1961–1963, Volume II, Vietnam, 1962 · d309",
+            heading: nil)
+        #expect(entry.header.isEmpty, "\(entry.header)")
+    }
+}

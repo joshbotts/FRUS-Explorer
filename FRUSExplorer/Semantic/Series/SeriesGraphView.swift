@@ -304,6 +304,13 @@ enum SeriesGraphLabels {
         let citedBy: String
     }
 
+    /// A volume's concise label, as the window passes it for the graph's names (`VolumeLabels.distilledVolumeLabel`).
+    /// - Parameter entry: The volume's manifest entry.
+    /// - Returns: Its topic and tag.
+    nonisolated static func volumeLabel(for entry: VolumeManifestEntry) -> String {
+        VolumeLabels.distilledVolumeLabel(volumeId: entry.volumeId, subseries: entry.subseries, title: entry.title)
+    }
+
     /// The documents the graph names, most cited first, with their names.
     /// - Parameters:
     ///   - model: The views' model.
