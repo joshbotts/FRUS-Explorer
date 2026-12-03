@@ -7476,6 +7476,7 @@ Row R8c of the plan of record from 2026-11-25 (decisions 352, 360 and 361), in t
 **Checks,** light jobs, none through `Scripts/heavy.sh`:
 - **Prepared** (08:23 to 08:29 UTC): `Scripts/check_repo_hygiene.py`, 6 of 6; `./Scripts/check_cloudkit_schema.py`, live, PASS, 289 of 293 required and Production holding 332, and `--archive-phase` with `ACTION=install`; `./Scripts/fetch-llama-dsyms.sh`, the cache verified, nothing fetched.
 - **On the sitting's rows** (19:49 to 19:51 UTC): the same three again, all passing, Production still holding 332. No CloudKit identifier added, no `@Model` line changed, and no version or stamp constant changed from R8b's merge to `a2274f43`. Both caches are this worktree's.
+- **The checklist, stopped:** started at 19:52:08 UTC on `404487b6` under the flag *landing R8c*, and stopped at 19:54:33 UTC, 145 s into its clean `build-for-testing`, on the orchestrator's hold for the owner's EditableContent review (answer 152). Nothing after it ran, no simulator was booted, and the lock was released.
 
 **Records.**
 - The plan: R8c's record under its brief (*Prepared*, then *Built on the sitting's rows*), decisions 443 to 445 (provisional) after L93's, the Status line, with L93's clause beside L94's, and §4's line.
