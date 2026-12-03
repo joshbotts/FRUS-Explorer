@@ -197,7 +197,7 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          sheet reads: `\.supportsMultipleWindows`, except on a phone idiom, where it is false
 ///   4.29 — L79 (decision 371): `pendingBrowseCluster` and `openBrowseCluster(_:from:)`, the semantic map's
 ///          card opening its document's cluster on Browse's Semantic Clusters axis
-///   4.30 — L82 (#2118, decision 398): `runLaunchReindex(with:)`, the launch's whole-library re-index,
+///   4.30 — L82 (#2118, decision 399): `runLaunchReindex(with:)`, the launch's whole-library re-index,
 ///          which holds `launchReindexWake` (`LaunchReindexWake`) while it runs
 
 // MARK: - CloudKitSyncState
@@ -329,7 +329,7 @@ protocol LaunchReindexWakeHosting: AnyObject {
 }
 
 /// Keeps the device awake while a launch's whole-library re-index runs (L82, #2118; plan of
-/// record decision 398).
+/// record decision 399).
 ///
 /// R9b's devices auto-locked during 1.1 (1863)'s first-launch re-index, and an app whose device
 /// has locked is suspended, so the pass stopped until the reader woke the device: 9 min 34 s of
@@ -340,11 +340,11 @@ protocol LaunchReindexWakeHosting: AnyObject {
 ///   Auto-Lock off (`UIApplication.isIdleTimerDisabled`). It is given back when the pass ends,
 ///   however it ends, and when the app leaves the front (`didEnterBackgroundNotification`), and
 ///   taken again when the app is in front with the pass still running
-///   (`didBecomeActiveNotification`, decision 399): a pass begun in a background run takes it at
+///   (`didBecomeActiveNotification`, decision 400): a pass begun in a background run takes it at
 ///   the app's first activation.
 /// - **The Mac**, which does not suspend an app in the background: the hold is an activity that
 ///   keeps App Nap from slowing the app while its windows are behind others', from the pass's
-///   start to its end. It lets an idle Mac sleep (decision 400).
+///   start to its end. It lets an idle Mac sleep (decision 401).
 ///
 /// Only the launch's pass holds it (`AppState.runLaunchReindex(with:)`). Settings ▸ Rebuild
 /// Index, a download's pass and the reconcile of unindexed volumes hold nothing.
@@ -2863,7 +2863,7 @@ final class AppState {
     /// The boot's one whole-library call; Settings ▸ Rebuild Index calls ``indexAllVolumes(with:)``
     /// itself.
     ///
-    /// The device is kept awake while the pass runs (L82, #2118; plan of record decision 398): the
+    /// The device is kept awake while the pass runs (L82, #2118; plan of record decision 399): the
     /// pass holds ``launchReindexWake`` and gives it back when it returns, however it ended, since
     /// `indexAllVolumes(with:)` swallows a failed pass's error and the kit's pass does not stop for
     /// a cancelled task. The wake gives it back too while the app is out of the front.

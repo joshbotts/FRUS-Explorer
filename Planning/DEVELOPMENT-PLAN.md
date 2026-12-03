@@ -7125,7 +7125,7 @@ Row L86 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's f
 
 ## Session 2026-12-02 — L82, the first launch's re-index: why 1863's took 29 and 36 minutes, and the device kept awake while it runs
 
-Row L82 of the plan of record from 2026-11-25 (decision 394): #2118, 1.1 (1863)'s first-launch re-index, 29 minutes on an iPhone and 36 on an iPad against 1.0's 5 to 10. From `v2` at `911658f9`, on the orchestrator's "go", in a worktree with no DerivedData. The brief asked for the cause and each fix's cost before any code: the report went to the orchestrator at 22:50 UTC, and the owner chose fix A at 22:51:53 (decision 398). The row's record is under its brief.
+Row L82 of the plan of record from 2026-11-25 (decision 394): #2118, 1.1 (1863)'s first-launch re-index, 29 minutes on an iPhone and 36 on an iPad against 1.0's 5 to 10. From `v2` at `911658f9`, on the orchestrator's "go", in a worktree with no DerivedData. The brief asked for the cause and each fix's cost before any code: the report went to the orchestrator at 22:50 UTC, and the owner chose fix A at 22:51:53 (decision 399). The row's record is under its brief.
 
 **What the investigation found** (`L82-findings.md` in the orchestrator's notes):
 - **The devices auto-locked mid-run**, and an app whose device has locked is suspended: the iPhone for 9 min 34 s of its 29 minutes, the iPad for 8 min 23 s of its 36, read from R9b's logs (UIKit's `appDidSuspend`, 5 and 10 minutes after each was last touched or active). No build kept the screen awake during a re-index.
@@ -7140,12 +7140,12 @@ Row L82 of the plan of record from 2026-11-25 (decision 394): #2118, 1.1 (1863)'
 - **`CSIndexErrorDomain -1000` "Failed to request donation" is this Mac's own**: Claude, Google, Safari's history and FaceTime log it every hour.
 - **A queued heavy job builds the tree at lock time**, so the gap and the fix ran in one job that checked out each commit itself and returned to the branch on exit.
 
-**The fix** (decisions 398 to 401): `LaunchReindexWake` and `SystemLaunchReindexWakeHost` in `AppState.swift`; `AppState.runLaunchReindex(with:)`, the boot's entry point for the launch's pass; the two scans that pinned the boot's call; `LaunchReindexWakeTests`, 9 tests; both manuals' *After an app update* notes. No kit code, so no `swift test` and no hand-over.
+**The fix** (decisions 399 to 402): `LaunchReindexWake` and `SystemLaunchReindexWakeHost` in `AppState.swift`; `AppState.runLaunchReindex(with:)`, the boot's entry point for the launch's pass; the two scans that pinned the boot's call; `LaunchReindexWakeTests`, 9 tests; both manuals' *After an app update* notes. No kit code, so no `swift test` and no hand-over.
 
 **Checks** (one `Scripts/heavy.sh` job, 00:43:47 to 00:54:20 UTC on 2026-12-03; the iPhone 17 under iOS 27.0):
 - at `82963270`, build-for-testing, the two known residues alone, and three suites, 16 tests, the gap's failed with `[false, false]`;
 - at `6509d1c2`, build-for-testing, the residues alone, and five suites, 93 tests passed; the `FRUSExplorerMac` build, the residues alone; `Scripts/check_repo_hygiene.py`, 6 of 6.
 
 **Records.**
-- The plan: decisions 398 to 401; L82's record under its brief; §4's line for L82 and its note of decision 398; the status paragraph.
+- The plan: decisions 399 to 402; L82's record under its brief; §4's line for L82 and its note of decision 399; the status paragraph.
 - The orchestrator's notes: `L82-findings.md`, the pull request's draft, and the bench and its runs in `~/Library/Caches/FRUS-Explorer/l82/`, never committed.
