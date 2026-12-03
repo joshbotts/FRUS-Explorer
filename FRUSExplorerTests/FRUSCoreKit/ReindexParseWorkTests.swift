@@ -31,6 +31,10 @@ import FTS5Store
 /// again for `document_sources` (20% of the parse), and `isoInstant` built a new
 /// `ISO8601DateFormatter` for every value it read (14%).
 ///
+/// The suite also holds the kept formatters to the answer a formatter built for each read gives,
+/// from one task and from eight at once, and the day the rule stores to a table, whichever of its
+/// two values it reads first.
+///
 /// Version history:
 ///   1.0 — L91 (#2118): initial implementation
 @Suite("Re-index — a volume's parse does each piece of work once (#2118)")
@@ -158,5 +162,92 @@ struct ReindexParseWorkTests {
                 rule keeps two for the process, and builds them at most once.
                 """)
         }
+    }
+
+    // MARK: The kept formatters read as the rule always read
+
+    /// A value read as the rule read it before L91: through a formatter built for the read, with
+    /// whole seconds, then with fractional seconds by the same formatter's options changed.
+    private static func readThroughANewFormatter(_ raw: String) -> Date? {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        if let date = formatter.date(from: raw) { return date }
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.date(from: raw)
+    }
+
+    /// The corpus's one dated value padded with spaces, 42 of them, which the rule has always read.
+    private static let paddedValue = String(repeating: " ", count: 42) + "1945-12-28T23:59:59-05:00"
+
+    /// The corpus's shapes of `xs:dateTime`, each from its dated attributes, and the edges where a
+    /// reader could part from the rule's: no offset, padding, a 60th second, nanoseconds, the basic
+    /// format, a day past the month's end and the 24th hour.
+    private static let values: [String] = [
+        "1962-10-22T00:17:00-04:00", "1962-10-21T23:17:00-05:00", "1962-10-22T05:17:00Z",
+        "1962-10-22T05:17:00.250Z", "1962-10-22T00:17:00.250-05:00",
+        "1628-03-04T00:00:00-04:56", "1663-03-24T23:59:59-04:56", "1669-05-02T00:00:00",
+        paddedValue,
+        "1962-10-22T00:00:00-05:00 ", "1962-10-22T00:00:60Z", "1962-10-22T00:00:00.123456789Z",
+        "19621022T000000Z", "1962-10-22T05:17-05:00", "1962-02-30T00:00:00-05:00",
+        "1962-10-22T24:00:00-05:00", "1962-10-22T00:00:00+14:00", "1962-10-22t00:00:00Z", "T",
+    ]
+
+    @Test("The kept formatters read each value as a formatter built for it does")
+    func theKeptFormattersReadAsANewOneDoes() {
+        for value in Self.values {
+            #expect(ISOInstantReader.shared.instant(value) == Self.readThroughANewFormatter(value),
+                    "\(value.debugDescription)")
+        }
+        // The corpus's one padded value is an instant, as it always was, and a value with no offset
+        // is none: the rule's own guard (#1326).
+        #expect(ISOInstantReader.shared.instant(Self.paddedValue) != nil)
+        #expect(ISOInstantReader.shared.instant("1669-05-02T00:00:00") == nil)
+    }
+
+    @Test("The kept formatters read from many tasks at once as from one")
+    func theKeptFormattersReadFromManyTasksAtOnce() async {
+        // The Mac parses four volumes at once, each through the one reader.
+        let expected = Self.values.map(Self.readThroughANewFormatter)
+        let rounds = 40
+        let results = await withTaskGroup(of: [Date?].self) { group in
+            for _ in 0..<8 {
+                group.addTask {
+                    (0..<rounds).flatMap { _ in Self.values.map { ISOInstantReader.shared.instant($0) } }
+                }
+            }
+            var all: [[Date?]] = []
+            for await result in group { all.append(result) }
+            return all
+        }
+        #expect(results.count == 8)
+        for result in results {
+            #expect(result == Array((0..<rounds).map { _ in expected }.joined()))
+        }
+    }
+
+    // MARK: The day, whichever value is read first
+
+    @Test("The same day is stored whichever of the two values is read first",
+          arguments: [
+            // The corpus's instant and the `<date>`'s name one moment: the `<date>`'s day.
+            ("1962-10-21T23:17:00-05:00", "1962-10-22T00:17:00-04:00", "1962-10-22"),
+            ("1962-10-24T23:30:00-05:00", "1962-10-25T00:30:00-04:00", "1962-10-25"),
+            ("1952-08-07T03:00:00-05:00", "1952-08-06T22:00:00-10:00", "1952-08-06"),
+            ("1962-10-22T05:17:00.250Z", "1962-10-22T00:17:00.250-05:00", "1962-10-22"),
+            // Two moments, or a value that is no instant: no day, and the caller's own rule.
+            ("1962-10-21T23:17:00-05:00", "1962-10-22T01:17:00-04:00", nil),
+            ("1962-10-21T23:17:00-05:00", "1962-10-22", nil),
+            ("1962-10-21T23:17:00-05:00", "1962-10-22T04:17:00", nil),
+            ("1962-10-21", "1962-10-22T00:17:00-04:00", nil),
+            ("1962-10-21T23:17:00", "1962-10-22T00:17:00-04:00", nil),
+          ] as [(String, String, String?)])
+    func theSameDayWhicheverIsReadFirst(instant: String, attribute: String, day: String?) {
+        #expect(IndexingPipeline.sameInstantDay(instant: instant, attribute: attribute) == day)
+    }
+
+    @Test("A missing value names no day")
+    func aMissingValueNamesNoDay() {
+        #expect(IndexingPipeline.sameInstantDay(instant: nil, attribute: "1962-10-22T00:17:00-04:00") == nil)
+        #expect(IndexingPipeline.sameInstantDay(instant: "1962-10-21T23:17:00-05:00", attribute: nil) == nil)
     }
 }
