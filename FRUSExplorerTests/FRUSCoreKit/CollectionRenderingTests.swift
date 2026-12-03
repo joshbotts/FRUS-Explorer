@@ -404,6 +404,14 @@ enum CollectionRenderingFixtures {
 ///          the list, the page matched its 1.10 pin byte for byte, so nothing else moved. The fixtures hold no
 ///          cross-reference, so the addresses L68 writes for one change none of the seven outputs, and the other six pins
 ///          hold
+///   1.12 — L88: the everything and plain packages re-pinned, because each table names its width and a grid of its
+///          columns (#2135, R9b's B3): Word's own width, `w:tblW` `auto`, opens its properties, 31 bytes, and a
+///          `w:tblGrid` follows them on a line of its own. The everything package grows by 495 bytes (49,439 to
+///          49,934): 106 for each of the telegram's two tables, in d7 and in its second edition's d7 (columns of 816
+///          and 2,256 twips), 107 for the cloud's *Terms in the word cloud* (1,416 and 1,536) and 176 for *Distinctive
+///          terms*, five columns scaled to the text's 9,360; the plain package by 106 (16,110 to 16,216), the
+///          telegram's table once. Each growth is those elements' bytes exactly, so nothing else moved. The pages,
+///          BibTeX and RIS hold no Word table, and their five pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -412,11 +420,11 @@ struct CollectionRenderingPinTests {
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
         "everything.html": ("028dcedaf0ca9a3db373fa202b23febdb5ec98180843d2bc476e4709982b6459", 51_816),
-        "everything.docx": ("15715f64976121e52fe5c82f7b31209c7b470c841f961992150d0e8bf5890b06", 49_439),
+        "everything.docx": ("5cf70e1ce11c165e4f7ebbfb6eea8b956c06ce9a94e5e2c6578c4b691c0295cd", 49_934),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
         "plain.html": ("5a41bfa2b0bb869313aff223e99ff4626b49f96cd126df1e9277d67e018e4dc7", 32_923),
-        "plain.docx": ("23505fe9c678856168b967306a85972184d44d1c805225457e853ad89d328561", 16_110),
+        "plain.docx": ("65b61c7ef828bff3bec94ffd39bea7f579aa93a1e78f391cfb138e37307e891b", 16_216),
         "preview.html": ("1447de6a8fcd2a120bedd93690d43e437930da0c51510fc1fb2af9a67aab29b4", 32_446),
     ]
 
@@ -865,7 +873,11 @@ struct CollectionWordCloudTableTests {
         let tables = String(package[drawing.upperBound..<pageBreak.lowerBound])
         let header = "<w:tc><w:p><w:pPr><w:spacing w:after=\"0\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr>"
             + "<w:t xml:space=\"preserve\">Term</w:t></w:r></w:p></w:tc>"
-        #expect(tables.contains("<w:tblCaption w:val=\"Terms in the word cloud\"/></w:tblPr>\n      <w:tr><w:trPr><w:tblHeader/></w:trPr>" + header))
+        // L88: the table's grid follows its properties, before its header row, each column set for its longest text
+        // (the term's 10 characters and the count's header, 11) at 120 twips a character, with 216 of margins.
+        #expect(tables.contains("<w:tblCaption w:val=\"Terms in the word cloud\"/></w:tblPr>\n"
+                                + "      <w:tblGrid><w:gridCol w:w=\"1416\"/><w:gridCol w:w=\"1536\"/></w:tblGrid>\n"
+                                + "      <w:tr><w:trPr><w:tblHeader/></w:trPr>" + header))
         #expect(tables.contains("<w:tc><w:p><w:pPr><w:spacing w:after=\"0\"/><w:jc w:val=\"right\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr>"
                                 + "<w:t xml:space=\"preserve\">Occurrences</w:t></w:r></w:p></w:tc></w:tr>"),
                 "the count's header is not bold and to the right")
@@ -948,5 +960,129 @@ struct CollectionWordCloudTableTests {
         // No distinctive reading at all prints one table; no terms prints none.
         #expect(cloud().tables().count == 1)
         #expect(CollectionWordCloud(png: F.cloudPNG, pixelWidth: 4, pixelHeight: 1, distinctive: ranked).tables().isEmpty)
+    }
+}
+
+// MARK: - L88: the Word package's tables name a width and a grid
+
+/// The Word package's tables, as the schema asks and Pages needs (L88; #2135, R9b's B3): each `<w:tbl>` names its width
+/// in its properties (`w:tblW`) and follows them with its grid (`w:tblGrid`), a `w:gridCol` of a positive width for
+/// each column its rows span. The exporter wrote neither, and Pages, given no widths, drew each column at its
+/// narrowest. Read over the everything collection's package, which holds a volume's own table twice (the telegram's two
+/// columns, `tableToDocxXML`, in d7 and in its second edition's d7) and the word cloud's two (`cloudTablesXML`).
+///
+/// Version history:
+///   1.0 — L88: initial implementation, shown first (decision 183)
+///   1.1 — L88: the fix's values: the width Word's own, the grid each column's content fit, and Word's layout left to
+///          it; and the scan reads the package's last table, which it left out where no table followed it
+@Suite("L88: each table in the Word package names a width and a grid of its columns")
+struct DocxTableGridTests {
+
+    typealias F = CollectionRenderingFixtures
+
+    /// A table of the package, as written.
+    struct Table {
+        /// The text of its `w:tblPr`.
+        let properties: String
+        /// The widths of its grid's columns, or `nil` where no `w:tblGrid` follows its properties.
+        let gridWidths: [Int]?
+        /// The columns its widest row spans: each cell's `w:gridSpan`, else one.
+        let columns: Int
+    }
+
+    /// The tables in `package`, in order, each read without the tables nested in its cells.
+    static func tables(in package: String) -> [Table] {
+        var tables: [Table] = []
+        var searchFrom = package.startIndex
+        while let start = package.range(of: "<w:tbl>", range: searchFrom..<package.endIndex) {
+            searchFrom = start.upperBound
+            // Its end, past the tables nested in it.
+            var depth = 1, cursor = start.upperBound, own = ""
+            while depth > 0 {
+                // The package's last table has no table after it: its close alone ends it.
+                guard let close = package.range(of: "</w:tbl>", range: cursor..<package.endIndex) else { return tables }
+                if let open = package.range(of: "<w:tbl>", range: cursor..<close.lowerBound) {
+                    if depth == 1 { own += package[cursor..<open.lowerBound] }
+                    depth += 1; cursor = open.upperBound
+                } else {
+                    if depth == 1 { own += package[cursor..<close.lowerBound] }
+                    depth -= 1; cursor = close.upperBound
+                }
+            }
+            guard let propertiesStart = own.range(of: "<w:tblPr>"),
+                  let propertiesEnd = own.range(of: "</w:tblPr>") else { continue }
+            let properties = String(own[propertiesStart.upperBound..<propertiesEnd.lowerBound])
+            let rest = own[propertiesEnd.upperBound...].drop { $0.isWhitespace }
+            var gridWidths: [Int]?
+            if rest.hasPrefix("<w:tblGrid>"), let gridEnd = rest.range(of: "</w:tblGrid>") {
+                gridWidths = rest[..<gridEnd.lowerBound].matches(of: /<w:gridCol w:w="(\d+)"\/>/)
+                    .compactMap { Int($0.1) }
+            }
+            let columns = own.components(separatedBy: "<w:tr>").dropFirst().map { row in
+                row.components(separatedBy: "<w:tc>").dropFirst().reduce(0) { sum, cell in
+                    sum + (cell.firstMatch(of: /<w:gridSpan w:val="(\d+)"\/>/).flatMap { Int($0.1) } ?? 1)
+                }
+            }.max() ?? 0
+            tables.append(Table(properties: properties, gridWidths: gridWidths, columns: columns))
+        }
+        return tables
+    }
+
+    /// The everything collection's Word package, as text: its parts are stored, not compressed.
+    static func everythingPackage() async throws -> String {
+        let (metadata, items, options) = try await F.everything()
+        let data = DocxCollectionExporter(figureImages: F.FixedFigureImages())
+            .documentData(metadata: metadata, items: items, options: options, wordCloud: F.cloud)
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    @Test("Each table names its width, and a grid follows its properties with a column for each column it spans")
+    func everyTableHasAWidthAndAGrid() async throws {
+        let tables = Self.tables(in: try await Self.everythingPackage())
+        #expect(tables.map(\.columns).sorted() == [2, 2, 2, 5],
+                "the tables' columns, \(tables.map(\.columns)), are not the telegram's 2, twice, and the cloud's")
+        for (index, table) in tables.enumerated() {
+            #expect(table.properties.contains("<w:tblW "), "table \(index + 1) names no width")
+            let grid = try #require(table.gridWidths, "table \(index + 1) has no grid after its properties")
+            #expect(grid.count == table.columns && grid.allSatisfy { $0 > 0 },
+                    "table \(index + 1)'s grid is \(grid) for \(table.columns) columns")
+        }
+    }
+
+    @Test("Each table's width is Word's own, auto, first in its properties, and its grid fits the text's width")
+    func eachTableKeepsWordsWidth() async throws {
+        let textWidth = DocxCollectionExporter.textWidthInTwips(paperSize: nil)
+        #expect(textWidth == 9_360 && DocxCollectionExporter.textWidthInTwips(paperSize: .a4) == 9_026)
+        for (index, table) in Self.tables(in: try await Self.everythingPackage()).enumerated() {
+            #expect(table.properties.hasPrefix("<w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblBorders>"),
+                    "table \(index + 1)'s width is not Word's own, first in its properties")
+            #expect((table.gridWidths?.reduce(0, +) ?? .max) <= textWidth, "table \(index + 1)'s grid passes the text")
+        }
+    }
+
+    @Test("The grid sets each column for its longest text, from the floor to the ceiling, within the text's width")
+    func theGridFitsEachColumnsText() {
+        typealias D = DocxCollectionExporter
+        // 10 and 11 characters at 120 twips each, with 216 of margins.
+        #expect(D.tableWidthAndGridXML(columnLengths: [10, 11], textWidth: 9_360).grid
+                == "<w:tblGrid><w:gridCol w:w=\"1416\"/><w:gridCol w:w=\"1536\"/></w:tblGrid>")
+        // A column of one-digit numbers is set for the floor, 4 characters, and a paragraph for the ceiling, 40.
+        #expect(D.tableWidthAndGridXML(columnLengths: [1, 400], textWidth: 9_360).grid
+                == "<w:tblGrid><w:gridCol w:w=\"696\"/><w:gridCol w:w=\"5016\"/></w:tblGrid>")
+        // Columns that would pass the text's width are scaled together to it.
+        #expect(D.tableWidthAndGridXML(columnLengths: [40, 40, 40], textWidth: 9_360).grid
+                == "<w:tblGrid><w:gridCol w:w=\"3120\"/><w:gridCol w:w=\"3120\"/><w:gridCol w:w=\"3120\"/></w:tblGrid>")
+        #expect(D.tableWidthAndGridXML(columnLengths: [], textWidth: 9_360).grid == "<w:tblGrid/>")
+        // A cell spanning columns counts for none of them, and a column only spanned counts nothing.
+        let cell = { (text: String, span: Int) in TableCell(colSpan: span, children: [.plainText(text)]) }
+        #expect(D.columnLengths(of: [[cell("ab", 1), cell("abcdef", 2)], [cell("x", 1), cell("yy", 1), cell("zzz", 1)]])
+                == [2, 2, 3])
+        #expect(D.columnLengths(of: [[cell("ab", 1), cell("abcdef", 2)]]) == [2, 0, 0])
+    }
+
+    @Test("Word lays the tables out as before: no table's layout is fixed, and no cell names a width")
+    func wordsLayoutIsLeftToIt() async throws {
+        let package = try await Self.everythingPackage()
+        #expect(!package.contains("<w:tblLayout") && !package.contains("<w:tcW"))
     }
 }

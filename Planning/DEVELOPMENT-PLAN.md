@@ -7329,3 +7329,27 @@ Row L91 of the plan of record from 2026-11-25 (Wave 9, before R8c): two of the t
 **Records.**
 - The plan: L91's row, brief and record, decision 414 (answer 139, with 140) and the row's own choices, 415 to 417, R8c's entry after L91, §4's line and the opening paragraphs.
 - The orchestrator's notes: the pull request's draft and the hand-over's (`L91-*`). The bench (`~/Library/Caches/FRUS-Explorer/l91/`) is never committed.
+
+## Session 2026-12-03 — L88, the Word export's tables name a width and a grid of their columns, so Pages draws them at the widths Word fits them to (#2135)
+
+Row L88 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's finding #2135 (B3) and the owner's "Fix all nine first" (decision 394). Built by L84's session on `claude/l88-word-tables`, from `v2` at `47bfa233`, once L84's pull request was open.
+
+**Shown first** (decision 183): with the tests alone over `47bfa233`, the everything collection's Word package's first table named no width and followed its properties with no grid.
+
+**What changed.**
+- **The kit** (`DocxCollectionExporter` 1.33): both table writers open a table's properties with Word's own width, `auto`, and follow them with a `w:tblGrid`, each column set for its longest text (4 to 40 characters at 120 twips, with Word's default cell margins, scaled together to the text's width where they would pass it). The layout stays autofit, and no cell names a width.
+- **Tests:** `DocxTableGridTests` (4), L55's Word test brought to the grid, and the two Word pins re-taken (`CollectionRenderingPinTests` 1.12).
+- **Docs:** both manuals' *Word-cloud overview*.
+
+**The row's own choice** (decision 418, provisional under answer 142): Word's own width with the contents' grid, where #2135 suggested the text's width.
+
+**What the runs taught.**
+- **A width at 100 per cent changes Word's layout of an autofit table.** The first design's run passed; read against the brief, an autofit table takes its preferred width, so a short table would cross the page in Word. The second keeps Word's width and gives the grid what Word's fit comes to.
+- **A predicted byte count checks a re-pinned package.** The first re-take missed its prediction by exactly one table, which exposed the gap test's scan dropping the package's last table; the second matched to the byte.
+
+**Checks** (each through `Scripts/heavy.sh`): the gap at `8c32ec8d` (06:21 to 06:23 UTC); the first design's development run at `157d9d3e` (06:49 to 06:57 UTC: the kit's 255 package tests, build-for-testing, 12 Xcode suites, 163 tests, the Mac build, hygiene); the second's kit suites at `f8f1f654` (255 tests), and the Word samples read from their `document.xml` (07:00 to 07:01 UTC). Pages and Word were not seen drawing the tables: the owner's morning check (answer 142).
+- **The landing set** at `e951c1a4` (tree `86ce8ad3`, `v2` at `f0f19fa4` and L91's head `9f327ca2` in it), under *landing L88* (07:05 to 07:27 UTC): the kit's build and `swift test`, 5,753 tests in 691 suites, none failed; the unit target, 9,063 tests in 1,145 suites, 9,045 passed, 17 skipped and the one with its six known issues, none failed (826 s); the Mac build; hygiene 6 of 6.
+
+**Records.**
+- The plan: L88's record under its brief, decision 418 (provisional), the Status line and §4's line; #2148's Merged line in L91's record, at the head.
+- The orchestrator's notes: the pull request's draft, the hand-over's and the table variants (`L88-table-variants/`).
