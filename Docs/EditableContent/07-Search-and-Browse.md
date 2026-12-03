@@ -804,7 +804,7 @@ This document is the closest match a Meaning search found, not every document on
 
 <!-- END SOURCE: corpus.save.meaning.one -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | lines: 300–301 | key: corpus.save.source.meaning %@ -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | lines: 314–315 | key: corpus.save.source.meaning %@ -->
 
 *Stored on a working corpus saved from a Meaning search, and shown wherever the corpus is listed. Interpolated with the number of rows the search returned.*
 
@@ -982,43 +982,43 @@ None of “%@” is indexed on this device yet — download and index its volume
 
 *In the bar *Select* pins over Settings ▸ Working Corpora, Browse ▸ Working Corpora and, on the Mac, the corpora list's context menu for the corpora selected. Each item's second line is drawn under its name, and a menu cuts it after three lines on an iPhone, so *Subtract…*'s leads with what it needs.*
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.combine | lines: 52–52 | key: corpora.action.combine | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.combine | lines: 75–75 | key: corpora.action.combine | shared: iOS+macOS (single edit point) -->
 
 Combine…
 
 <!-- END SOURCE: corpora.action.combine -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.combineHelp | lines: 72–73 | key: corpora.action.combine.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.combineHelp | lines: 95–96 | key: corpora.action.combine.help | shared: iOS+macOS (single edit point) -->
 
 A new corpus of every document the chosen corpora hold, each once
 
 <!-- END SOURCE: corpora.action.combine.help -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.inCommon | lines: 57–57 | key: corpora.action.inCommon | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.inCommon | lines: 80–80 | key: corpora.action.inCommon | shared: iOS+macOS (single edit point) -->
 
 Documents in Common…
 
 <!-- END SOURCE: corpora.action.inCommon -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.inCommonHelp | lines: 78–79 | key: corpora.action.inCommon.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.inCommonHelp | lines: 101–102 | key: corpora.action.inCommon.help | shared: iOS+macOS (single edit point) -->
 
 A new corpus of the documents every chosen corpus holds
 
 <!-- END SOURCE: corpora.action.inCommon.help -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtract | lines: 62–62 | key: corpora.action.subtract | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtract | lines: 85–85 | key: corpora.action.subtract | shared: iOS+macOS (single edit point) -->
 
 Subtract…
 
 <!-- END SOURCE: corpora.action.subtract -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractHelp | lines: 84–85 | key: corpora.action.subtract.help | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractHelp | lines: 107–108 | key: corpora.action.subtract.help | shared: iOS+macOS (single edit point) -->
 
 Choose two: a new corpus of one’s documents that the other does not hold.
 
 <!-- END SOURCE: corpora.action.subtract.help -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.deleteChosen | lines: 67–67 | key: corpora.action.deleteChosen | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.deleteChosen | lines: 90–90 | key: corpora.action.deleteChosen | shared: iOS+macOS (single edit point) -->
 
 Delete…
 
@@ -1028,19 +1028,19 @@ Delete…
 
 *The selection's *Delete…* asks first, whatever the count; a row's own *Delete* deletes at once, as Settings' row always has. Interpolated with the count, grouped.*
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.deleteTitle(_:) | lines: 94–95 | key: corpora.delete.title.one %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.deleteTitle(_:) | lines: 117–118 | key: corpora.delete.title.one %@ | shared: iOS+macOS (single edit point) -->
 
 Delete %@ Working Corpus?
 
 <!-- END SOURCE: corpora.delete.title.one %@ -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.deleteTitle(_:) | lines: 96–97 | key: corpora.delete.title.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.deleteTitle(_:) | lines: 119–120 | key: corpora.delete.title.many %@ | shared: iOS+macOS (single edit point) -->
 
 Delete %@ Working Corpora?
 
 <!-- END SOURCE: corpora.delete.title.many %@ -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.deleteMessage | lines: 102–103 | key: corpora.delete.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.deleteMessage | lines: 125–126 | key: corpora.delete.message | shared: iOS+macOS (single edit point) -->
 
 A delete syncs, and removes what it deletes from every device. A corpus made from one stays as it is.
 
@@ -1050,19 +1050,19 @@ A delete syncs, and removes what it deletes from every device. A corpus made fro
 
 *Asked when two corpora are chosen. Each answer is interpolated with the two corpora's names, the kept one first: “Berlin” without “Cuba”, then “Cuba” without “Berlin”.*
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractTitle | lines: 108–108 | key: corpora.subtract.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractTitle | lines: 131–131 | key: corpora.subtract.title | shared: iOS+macOS (single edit point) -->
 
 Subtract Which?
 
 <!-- END SOURCE: corpora.subtract.title -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractMessage | lines: 113–114 | key: corpora.subtract.message | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractMessage | lines: 136–137 | key: corpora.subtract.message | shared: iOS+macOS (single edit point) -->
 
 The new corpus holds the documents of the first that the second does not hold. Both stay as they are.
 
 <!-- END SOURCE: corpora.subtract.message -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractChoice(keeping:removing:) | lines: 124–124 | key: corpora.subtract.choice %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractChoice(keeping:removing:) | lines: 147–147 | key: corpora.subtract.choice %@ %@ | shared: iOS+macOS (single edit point) -->
 
 “%1$@” without “%2$@”
 
@@ -1072,25 +1072,25 @@ The new corpus holds the documents of the first that the second does not hold. B
 
 *On a corpus's own screen *Select* pins the same bar; its Actions save the documents chosen, or the rest. While documents are chosen, each volume's header offers its whole run at once.*
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.saveChosen | lines: 130–130 | key: corpora.part.saveChosen | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.saveChosen | lines: 153–153 | key: corpora.part.saveChosen | shared: iOS+macOS (single edit point) -->
 
 Save the Chosen as a Corpus…
 
 <!-- END SOURCE: corpora.part.saveChosen -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.saveRest | lines: 135–135 | key: corpora.part.saveRest | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.saveRest | lines: 158–158 | key: corpora.part.saveRest | shared: iOS+macOS (single edit point) -->
 
 Save the Rest as a Corpus…
 
 <!-- END SOURCE: corpora.part.saveRest -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.chooseVolume | lines: 140–140 | key: corpora.part.chooseVolume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.chooseVolume | lines: 163–163 | key: corpora.part.chooseVolume | shared: iOS+macOS (single edit point) -->
 
 Choose All
 
 <!-- END SOURCE: corpora.part.chooseVolume -->
 
-<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.unchooseVolume | lines: 145–145 | key: corpora.part.unchooseVolume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.unchooseVolume | lines: 168–168 | key: corpora.part.unchooseVolume | shared: iOS+macOS (single edit point) -->
 
 Choose None
 
@@ -1110,7 +1110,7 @@ Name
 
 *Each name is followed by “ — ” and the save's stamp, as every capture's name is: “Berlin and Cuba, combined — Nov 29, 2026 at 10:15 AM”. Sources are named oldest capture first, so one set of corpora is named alike from either list. Search's filter finds an applied corpus by its name, and names are not unique, so the stamp tells two saves apart.*
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.combine | lines: 190–191 | key: workingCorpus.derive.combine.name %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.combine | lines: 196–197 | key: workingCorpus.derive.combine.name %@ | shared: iOS+macOS (single edit point) -->
 
 *The sources' names joined as a list: “Berlin and Cuba, combined”.*
 
@@ -1118,7 +1118,7 @@ Name
 
 <!-- END SOURCE: workingCorpus.derive.combine.name %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.inCommon | lines: 220–221 | key: workingCorpus.derive.inCommon.name %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.inCommon | lines: 225–226 | key: workingCorpus.derive.inCommon.name %@ | shared: iOS+macOS (single edit point) -->
 
 *“Berlin and Cuba, in common”.*
 
@@ -1126,7 +1126,7 @@ Name
 
 <!-- END SOURCE: workingCorpus.derive.inCommon.name %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.subtract | lines: 247–248 | key: workingCorpus.derive.subtract.name %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.subtract | lines: 251–252 | key: workingCorpus.derive.subtract.name %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The kept corpus, then the other: “Berlin without Cuba”.*
 
@@ -1134,7 +1134,7 @@ Name
 
 <!-- END SOURCE: workingCorpus.derive.subtract.name %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 288–289 | key: workingCorpus.derive.part.chosen.name.one %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 294–295 | key: workingCorpus.derive.part.chosen.name.one %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The documents chosen, their count first: “1 document of Berlin”.*
 
@@ -1142,7 +1142,7 @@ Name
 
 <!-- END SOURCE: workingCorpus.derive.part.chosen.name.one %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 293–294 | key: workingCorpus.derive.part.chosen.name.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 299–300 | key: workingCorpus.derive.part.chosen.name.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *“2 documents of Berlin”.*
 
@@ -1150,7 +1150,7 @@ Name
 
 <!-- END SOURCE: workingCorpus.derive.part.chosen.name.many %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 290–291 | key: workingCorpus.derive.part.rest.name.one %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 296–297 | key: workingCorpus.derive.part.rest.name.one %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The rest of a choice: “Berlin without its 1 chosen document”.*
 
@@ -1158,7 +1158,7 @@ Name
 
 <!-- END SOURCE: workingCorpus.derive.part.rest.name.one %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 295–296 | key: workingCorpus.derive.part.rest.name.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 301–302 | key: workingCorpus.derive.part.rest.name.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *“Berlin without its 2 chosen documents”.*
 
@@ -1174,10 +1174,10 @@ Name
 - *Combine… — Combined from 2 working corpora, each document once: “Berlin” (3 documents, captured Oct 3, 2026; Search results; from “berlin wall”) and “Cuba” (2 documents, captured Oct 5, 2026; Chronology, Oct 1 – 31, 1962: every document whose dates overlap the range)*
 - *Documents in Common… — In common to 2 working corpora, the documents that each of them holds: “Berlin” (…) and “Cuba” (…)*
 - *Subtract… — Subtracted: the documents of “Berlin” (…) that “Cuba” (…) does not hold*
-- *The chosen part — Chosen by hand from “Berlin” (…): 2 documents (every one it holds in frus1961-63v14)*
+- *The chosen part — Chosen by hand from “Berlin” (…): 2 documents (every one it holds in FRUS, 1961–1963, vol. XIV)* (since L94 a volume is named as it is cited, where it was named by its id, frus1961-63v14)
 - *The rest — Chosen by hand from “Berlin” (…): all but 1 document*
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.combine | lines: 186–187 | key: workingCorpus.derive.combine.source %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.DescriptionFormat.combine | lines: 446–447 | key: workingCorpus.derive.combine.source %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *Interpolated with how many corpora, grouped, then their phrases joined as a list.*
 
@@ -1185,13 +1185,13 @@ Combined from %1$@ working corpora, each document once: %2$@
 
 <!-- END SOURCE: workingCorpus.derive.combine.source %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.inCommon | lines: 216–217 | key: workingCorpus.derive.inCommon.source %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.DescriptionFormat.inCommon | lines: 451–452 | key: workingCorpus.derive.inCommon.source %@ %@ | shared: iOS+macOS (single edit point) -->
 
 In common to %1$@ working corpora, the documents that each of them holds: %2$@
 
 <!-- END SOURCE: workingCorpus.derive.inCommon.source %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.subtract | lines: 243–244 | key: workingCorpus.derive.subtract.source %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.DescriptionFormat.subtract | lines: 456–457 | key: workingCorpus.derive.subtract.source %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The kept corpus's phrase, then the other's.*
 
@@ -1199,7 +1199,7 @@ Subtracted: the documents of %1$@ that %2$@ does not hold
 
 <!-- END SOURCE: workingCorpus.derive.subtract.source %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 280–281 | key: workingCorpus.derive.part.chosen.source %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.DescriptionFormat.chosen | lines: 461–462 | key: workingCorpus.derive.part.chosen.source %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The corpus's phrase, then what was chosen: “2 documents”, with the volumes chosen whole after it (below).*
 
@@ -1207,23 +1207,23 @@ Chosen by hand from %1$@: %2$@
 
 <!-- END SOURCE: workingCorpus.derive.part.chosen.source %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.part | lines: 282–283 | key: workingCorpus.derive.part.rest.source %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.DescriptionFormat.rest | lines: 466–467 | key: workingCorpus.derive.part.rest.source %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Chosen by hand from %1$@: all but %2$@
 
 <!-- END SOURCE: workingCorpus.derive.part.rest.source %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.choicePhrase(chosen:in:locale:) | lines: 422–423 | key: workingCorpus.derive.part.volumes %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.choicePhrase(chosen:in:volumeNames:locale:) | lines: 505–506 | key: workingCorpus.derive.part.volumes %@ %@ | shared: iOS+macOS (single edit point) -->
 
-*Where the choice took every document the corpus holds in a volume: the count, then the volumes by id, joined as a list.*
+*Where the choice took every document the corpus holds in a volume: the count, then the volumes as they are cited (“FRUS, 1961–1963, vol. VI”; by id until L94, “frus1961-63v06”, and still for a volume the catalogue does not hold), joined as a list.*
 
 %1$@ (every one it holds in %2$@)
 
 <!-- END SOURCE: workingCorpus.derive.part.volumes %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.choicePhrase(chosen:in:locale:) | lines: 425–426 | key: workingCorpus.derive.part.volumesAndMore %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.choicePhrase(chosen:in:volumeNames:locale:) | lines: 508–509 | key: workingCorpus.derive.part.volumesAndMore %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
-*The same, with documents chosen besides: “43 documents (every one it holds in frus1961-63v14, and 3 more)”.*
+*The same, with documents chosen besides: “43 documents (every one it holds in FRUS, 1961–1963, vol. XIV, and 3 more)”.*
 
 %1$@ (every one it holds in %2$@, and %3$@ more)
 
@@ -1233,7 +1233,7 @@ Chosen by hand from %1$@: all but %2$@
 
 *A source as a description names it: its name in quotation marks, then in parentheses its count and its capture's day, its own description, its query and, where it was not whole, what it records of that, the parts after the first separated by semicolons. A Meaning search's closest matches are recorded as cut short, and their own description says what they are, so nothing is added for one.*
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 346–346 | key: workingCorpus.derive.source %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 352–352 | key: workingCorpus.derive.source %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The quoted name, then the parts: “Berlin” (3 documents, captured Oct 3, 2026; Search results; from “berlin wall”).*
 
@@ -1241,7 +1241,7 @@ Chosen by hand from %1$@: all but %2$@
 
 <!-- END SOURCE: workingCorpus.derive.source %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.quoted(_:) | lines: 453–453 | key: workingCorpus.derive.quoted %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.quoted(_:) | lines: 536–536 | key: workingCorpus.derive.quoted %@ | shared: iOS+macOS (single edit point) -->
 
 *A corpus's name, quoted, wherever these sentences name one.*
 
@@ -1249,7 +1249,7 @@ Chosen by hand from %1$@: all but %2$@
 
 <!-- END SOURCE: workingCorpus.derive.quoted %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 320–321 | key: workingCorpus.derive.source.captured %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 326–327 | key: workingCorpus.derive.source.captured %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The count (“3 documents”), then the capture's day, abbreviated.*
 
@@ -1257,7 +1257,7 @@ Chosen by hand from %1$@: all but %2$@
 
 <!-- END SOURCE: workingCorpus.derive.source.captured %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 331–332 | key: workingCorpus.derive.source.query %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 337–338 | key: workingCorpus.derive.source.query %@ | shared: iOS+macOS (single edit point) -->
 
 *The query it was captured from; a query that is one phrase is quoted once, without its own marks.*
 
@@ -1265,7 +1265,7 @@ from “%@”
 
 <!-- END SOURCE: workingCorpus.derive.source.query %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 338–339 | key: workingCorpus.derive.source.cutShort | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 344–345 | key: workingCorpus.derive.source.cutShort | shared: iOS+macOS (single edit point) -->
 
 *A source whose capture stopped short of what it matched.*
 
@@ -1273,7 +1273,7 @@ cut short at its capture
 
 <!-- END SOURCE: workingCorpus.derive.source.cutShort -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 341–342 | key: workingCorpus.derive.source.unrecorded | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sourcePhrase(_:locale:timeZone:) | lines: 347–348 | key: workingCorpus.derive.source.unrecorded | shared: iOS+macOS (single edit point) -->
 
 *A source captured before the app recorded it.*
 
@@ -1285,7 +1285,7 @@ whether its capture was whole is not recorded
 
 *The note follows the description and the coverage in the save's question. A refusal is the toast, as Chronology's refusal of a range is.*
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sameDocumentsNote(as:) | lines: 389–390 | key: workingCorpus.derive.note.same %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.sameDocumentsNote(as:) | lines: 405–406 | key: workingCorpus.derive.note.same %@ | shared: iOS+macOS (single edit point) -->
 
 *When the new corpus holds just one source's documents: a combination with a corpus inside another, or a subtraction that takes nothing away.*
 
@@ -1293,7 +1293,7 @@ It holds the same documents as %@.
 
 <!-- END SOURCE: workingCorpus.derive.note.same %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 141–142 | key: workingCorpus.derive.refused.overBudget %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 148–149 | key: workingCorpus.derive.refused.overBudget %@ %@ | shared: iOS+macOS (single edit point) -->
 
 *The owner's answer of 2026-11-29: “Refuse, say both numbers”. Interpolated with the count and the record's budget, 7,500, both grouped.*
 
@@ -1301,7 +1301,7 @@ The new corpus would hold %1$@ documents, more than the %2$@ a working corpus ke
 
 <!-- END SOURCE: workingCorpus.derive.refused.overBudget %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 145–146 | key: workingCorpus.derive.refused.nothingInCommon %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 152–153 | key: workingCorpus.derive.refused.nothingInCommon %@ | shared: iOS+macOS (single edit point) -->
 
 *The corpora's names, quoted, joined as a list.*
 
@@ -1309,25 +1309,25 @@ The new corpus would hold %1$@ documents, more than the %2$@ a working corpus ke
 
 <!-- END SOURCE: workingCorpus.derive.refused.nothingInCommon %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 149–150 | key: workingCorpus.derive.refused.nothingLeft %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 156–157 | key: workingCorpus.derive.refused.nothingLeft %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Every document of %1$@ is in %2$@, so nothing would be left. Nothing was saved.
 
 <!-- END SOURCE: workingCorpus.derive.refused.nothingLeft %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 153–154 | key: workingCorpus.derive.refused.nothingChosen | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 160–161 | key: workingCorpus.derive.refused.nothingChosen | shared: iOS+macOS (single edit point) -->
 
 No document is chosen. Nothing was saved.
 
 <!-- END SOURCE: workingCorpus.derive.refused.nothingChosen -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 156–157 | key: workingCorpus.derive.refused.allChosen %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 163–164 | key: workingCorpus.derive.refused.allChosen %@ | shared: iOS+macOS (single edit point) -->
 
 Every document of %@ is chosen, so nothing would be left. Nothing was saved.
 
 <!-- END SOURCE: workingCorpus.derive.refused.allChosen %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 160–161 | key: workingCorpus.derive.refused.tooFew | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusDerivation.swift | WorkingCorpusDerivation.Outcome.refusal(locale:) | lines: 167–168 | key: workingCorpus.derive.refused.tooFew | shared: iOS+macOS (single edit point) -->
 
 *Not reached from the lists, which dim each action until enough are chosen; a host that calls the rule with too few gets it.*
 
@@ -1364,13 +1364,13 @@ One of these searches returned nothing. A zero is a finding: it means the term i
 <!-- The Meaning route's own caveat (#1127): its counts are a ranked top-K, not a match total, and
      its zeros are not term absence — different claims than the keyword rows make. Both sentences
      are the caveat; neither may be dropped for brevity. -->
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 619–620 | key: appendix.caveat.semantic.one -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 626–627 | key: appendix.caveat.semantic.one -->
 
 One search ran by meaning (on-device model) rather than by keywords. Its count is the size of a ranked list, not a match total, and a zero there does not mean any term is absent.
 
 <!-- END SOURCE: appendix.caveat.semantic.one -->
 
-<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 621–622 | key: appendix.caveat.semantic.many %lld -->
+<!-- SOURCE: FRUSCoreKit/Export/QueryMethodAppendix.swift | lines: 628–629 | key: appendix.caveat.semantic.many %lld -->
 
 *Interpolated with a count — keep `\(semanticRowCount)` intact.*
 
@@ -3289,14 +3289,14 @@ The model could not be downloaded. You can try again from the button above, or f
 *Coverage captions and empty states on the Browse axes that §16 does not carry, and the Browse root's tile tooltips.*
 
 #### You can browse this volume’s contents now. Re-index it to…
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1673–1674 | key: corpus.volume.indexInterrupted.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1691–1692 | key: corpus.volume.indexInterrupted.detail | shared: macOS only -->
 
 You can browse this volume’s contents now. Re-index it to restore full search coverage and document text.
 
 <!-- END SOURCE: corpus.volume.indexInterrupted.detail -->
 
 #### You can browse this volume’s contents now. Index it to…
-<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1675–1676 | key: corpus.volume.indexRequired.detail | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/App/MacCorpusBrowserWindow.swift | CorpusVolumeDetailView.indexStatusBanner | lines: 1693–1694 | key: corpus.volume.indexRequired.detail | shared: macOS only -->
 
 You can browse this volume’s contents now. Index it to search inside it and open its documents.
 
@@ -3369,14 +3369,14 @@ Saved “\(savedCorpusName)” with the first \(savedCapture.documentKeys.count)
 <!-- END SOURCE: browser.clusters.saved.truncated -->
 
 #### Empty state — A working corpus is a fixed set of documents captured from…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusBrowseView.swift | CorporaIndexView.body | lines: 249–250 | key: browser.corpora.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusBrowseView.swift | CorporaIndexView.body | lines: 269–270 | key: browser.corpora.empty.detail -->
 
 A working corpus is a fixed set of documents captured from a result set — use “Save as Working Corpus” on Search results or the semantic map’s lasso.
 
 <!-- END SOURCE: browser.corpora.empty.detail -->
 
 #### Footer — A corpus is captured from a result set — in Search results…
-<!-- SOURCE: FRUSExplorer/Browser/CorpusBrowseView.swift | CorporaIndexView.body | lines: 259–260 | key: browser.corpora.footer -->
+<!-- SOURCE: FRUSExplorer/Browser/CorpusBrowseView.swift | CorporaIndexView.body | lines: 279–280 | key: browser.corpora.footer -->
 
 A corpus is captured from a result set — in Search results or with the semantic map’s lasso — and syncs via iCloud. Select corpora to make a new one from them; each stays as it was.
 
@@ -3401,6 +3401,22 @@ The %@ closest matches of a Meaning search *(%@ is the corpus's own document cou
 The closest match of a Meaning search
 
 <!-- END SOURCE: browser.corpora.meaning.one -->
+
+#### Corpus row — Made from a capture that stopped short of every match (L94)
+<!-- L94 (D7 of the Mac sitting of 2026-12-03), new: the line under a corpus made from others (combined, the documents in common, one subtracted from another, or a part chosen by hand) where one it was made from was cut short at its capture, in Browse's corpus list and Project Home's tiles, and in the method appendix after the corpus's name. In amber. The sitting read "The capture stopped short of every match" under a combination, which has no capture of its own. -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | CorpusCaptureTruncation.line | lines: 274–275 | key: browser.corpora.derived.truncated -->
+
+Made from a capture that stopped short of every match
+
+<!-- END SOURCE: browser.corpora.derived.truncated -->
+
+#### Corpus row — Made from a capture whose completeness is not recorded (L94)
+<!-- L94, new: the same, where one it was made from was captured before the app recorded whether a capture was whole. In grey, as "Capture completeness not recorded" is. -->
+<!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | CorpusCaptureTruncation.line | lines: 285–286 | key: browser.corpora.derived.unrecorded -->
+
+Made from a capture whose completeness is not recorded
+
+<!-- END SOURCE: browser.corpora.derived.unrecorded -->
 
 #### Tooltip — Browse an alphabetical index of all people mentioned across…
 <!-- SOURCE: FRUSExplorer/Browser/CorpusView.swift | CorpusView.crossVolumeIndicesSection | lines: 327–328 | key: browser.corpus.people.help -->

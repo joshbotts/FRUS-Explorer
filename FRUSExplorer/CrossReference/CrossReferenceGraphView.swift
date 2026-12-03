@@ -1777,8 +1777,8 @@ struct CrossReferenceGraphView: View {
     ///   - volumeCount: How many volumes hold them.
     ///   - locale: The locale that groups the counts.
     /// - Returns: The banner's two sentences.
-    static func undownloadedCitingSentence(documentCount: Int, volumeCount: Int,
-                                           locale: Locale = .autoupdatingCurrent) -> String {
+    nonisolated static func undownloadedCitingSentence(documentCount: Int, volumeCount: Int,
+                                                       locale: Locale = .autoupdatingCurrent) -> String {
         guard volumeCount != 1 else {
             return CountCopy.phrase(
                 documentCount,

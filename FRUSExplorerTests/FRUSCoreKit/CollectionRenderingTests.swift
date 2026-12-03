@@ -1183,8 +1183,9 @@ struct DocxLongTableHeadingTests {
                 let open = package.range(of: "<w:tbl>", range: cursor..<close.lowerBound)
                 let segmentEnd = open?.lowerBound ?? close.lowerBound
                 if depth == 1 {
-                    rows += package[cursor..<segmentEnd].components(separatedBy: "<w:tr").dropFirst()
-                        .map { "<w:tr" + ($0.components(separatedBy: "</w:tr>").first ?? "") + "</w:tr>" }
+                    // `<w:tr>` whole: `<w:tr` alone would split each row again at its `<w:trPr>`.
+                    rows += package[cursor..<segmentEnd].components(separatedBy: "<w:tr>").dropFirst()
+                        .map { "<w:tr>" + ($0.components(separatedBy: "</w:tr>").first ?? "") + "</w:tr>" }
                 }
                 if let open { depth += 1; cursor = open.upperBound } else { depth -= 1; cursor = close.upperBound }
             }
