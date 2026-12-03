@@ -194,6 +194,9 @@ import UIKit
 ///          its introduction, opens the ⚙ sheet, Collection settings, with the part's field in view
 ///          (`point(atFrontMatter:)`, `CollectionSettingsReveal`); the sheet's three sections' headers are
 ///          `CollectionFrontMatterSection`'s, which VoiceOver's sentence names
+///   2026-12-03 — L89 (#2136): a document opened from the outline, the iPhone's drill-in or a Mac sheet carries its
+///          heading as its row shows it (`CollectionEntryData.readerEntry(for:headers:numbers:)`), where it carried the
+///          row's title override, else the document's id
 struct CollectionEditorView: View {
 
     @Environment(AppState.self) private var appState
@@ -2118,10 +2121,10 @@ struct CollectionEditorView: View {
         #endif
     }
 
-    /// The reader's entry for a collection entry's document.
+    /// The reader's entry for a collection entry's document: its heading as its row shows it (L89;
+    /// `CollectionEntryData.readerEntry`), never the row's title override, which is the collection's name for it.
     private func readerEntry(for entry: CollectionEntry) -> DocumentBrowserEntry {
-        DocumentBrowserEntry(documentId: entry.documentId, volumeId: entry.volumeId,
-                             header: entry.titleOverride ?? entry.documentId)
+        CollectionEntryData.readerEntry(for: entry, headers: documentHeaders)
     }
 
     /// The iPhone's per-entry drill-in (Composer redesign 4), with Open Document reading the document

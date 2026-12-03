@@ -169,7 +169,10 @@ import UniformTypeIdentifiers
 ///          with the move items, and as a VoiceOver action; its sheet (`CollectionSameSettingsSheet`) hangs on the detail
 ///          pane. The ⚙ popover's step 1 holds *Your Templates* (`CollectionDocumentsStep`), and the New Collection
 ///          form's menu lists the saved templates (`CollectionDocumentsMenu`)
-///   1.33 — L84 (#2131): a click on a part of the collection's own in the preview, a line of its title page or its
+///   1.33 — L89 (#2136): a document opened from a row carries its heading and printed number, as its row shows them
+///          (`CollectionEntryData.readerEntry(for:headers:numbers:)`), so its window's centre names the document as one
+///          opened from Browse or Search does, where it read the row's title override, else the document's id
+///   1.34 — L84 (#2131): a click on a part of the collection's own in the preview, a line of its title page or its
 ///          introduction, opens the ⚙ popover with the part's field in view (`point(atFrontMatter:)`,
 ///          `CollectionSettingsReveal`), with keyboard focus in it (`CollectionSettingsRevealFocus`,
 ///          `CollectionSettingsRevealEditor`), and tells VoiceOver what opened; the popover's three sections' headers
@@ -1195,15 +1198,15 @@ private struct CollectionDetailPane: View {
 
     /// Toggles `entryId` in the inspector column (each row's ⓘ): opens it, retargets
     /// an open column to another entry, or closes it when it's already showing.
-    /// Opens a collection entry in this Mac's reader (#755 / audit M-19).
+    /// Opens a collection entry in this Mac's reader (#755 / audit M-19), under the document's heading
+    /// and printed number as its row shows them (L89; `CollectionEntryData.readerEntry`), never the
+    /// row's title override, which is the collection's name for it.
     ///
     /// Routes through the provenance chain like every other macOS list surface, which mints a
     /// standalone window when no document host is live — so the open never silently does nothing.
     private func openInReader(_ entry: CollectionEntry) {
         appState.openDocument(
-            DocumentBrowserEntry(documentId: entry.documentId,
-                                 volumeId: entry.volumeId,
-                                 header: entry.titleOverride ?? entry.documentId),
+            CollectionEntryData.readerEntry(for: entry, headers: documentHeaders, numbers: documentNumbers),
             from: .global,
             using: openWindow)
     }
