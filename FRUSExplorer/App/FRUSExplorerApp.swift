@@ -324,6 +324,8 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///          the rule Import from JSON runs too; what it writes is unchanged
 ///   4.42 — L69: a colleague's collection file imported for a UI test (`UITestColleagueCollectionSeeder`), once the
 ///          pipeline is built; DEBUG only
+///   4.43 — L82 (#2118): the date re-index goes through `AppState.runLaunchReindex(with:)`, which keeps the
+///          device awake while it runs
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -2893,7 +2895,7 @@ struct FRUSExplorerApp: App {
                     #endif
                     // The pass, then a re-read of which volumes the index holds (#1526): the pass
                     // reports no volume as it finishes it, and ended by storing an empty id.
-                    await appState.indexAllVolumes(with: pipeline)
+                    await appState.runLaunchReindex(with: pipeline)
                     #if os(iOS)
                     appState.launchIndexPassDidEnd()
                     #endif

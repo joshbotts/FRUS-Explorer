@@ -478,3 +478,104 @@ struct CollectionPickerDocumentsModeTests {
         #expect(BulkResultCopy.addToCollection == "Add to Collection…")
     }
 }
+
+// MARK: - MacPickerKeyboardTests
+
+/// L90 (#2137): on the Mac, the Add to Collection sheet and the tag picker work by keyboard. Each lists its choices in
+/// a SwiftUI `List`, which the Mac draws as an outline view that takes keyboard focus as a whole; Tab does not reach
+/// the `Button` or `Toggle` in a row. So each list has a selection, which the arrow keys move, and the sheet acts on
+/// the selected row: Return, a double-click or Space adds to the selected collection, and Space switches the selected
+/// tag. The tag picker's New Tag field sits above its list, where Tab leaves it for the list; inside the list it kept
+/// Tab.
+///
+/// ## Where it can fail
+/// Source scans of the two Mac bodies: no test target runs on macOS. What the keys do was measured in a scratch app
+/// with each sheet's shape, which sent real key events to a background window (the row's record in the plan of
+/// record): with `v2`'s lists the arrows, Return and Space chose nothing. R9c walks both sheets on a Mac, from a search
+/// selection's Actions and from the Research rail.
+///
+/// Version history:
+///   1.0 — L90 (#2137): initial implementation
+@Suite("On the Mac, the Add to Collection sheet and the tag picker work by keyboard (L90)")
+struct MacPickerKeyboardTests {
+
+    /// The repository's root, found from this file.
+    private static let repoRoot = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent()
+
+    /// The file at `path` from the repository's root.
+    static func source(_ path: String) throws -> String {
+        try String(contentsOf: repoRoot.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    /// `text` with every run of whitespace removed, so a scan matches a call however it is wrapped.
+    static func squeezed(_ text: String) -> String {
+        text.filter { !$0.isWhitespace }
+    }
+
+    /// The declaration that opens with `header`, to the line that closes it at the header's own indentation.
+    static func declaration(_ header: String, in source: String) throws -> Substring {
+        let start = try #require(source.range(of: header), "\(header) is gone: moved or renamed?")
+        let lineStart = source[..<start.lowerBound].lastIndex(of: "\n").map(source.index(after:)) ?? source.startIndex
+        let indent = source[lineStart..<start.lowerBound]
+        let close = try #require(source.range(of: "\n\(indent)}\n", range: start.upperBound..<source.endIndex))
+        return source[start.lowerBound..<close.upperBound]
+    }
+
+    /// `source` without its comment lines, so a note that quotes a call cannot satisfy a scan for it.
+    static func code(_ source: String) -> String {
+        source.split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+    }
+
+    /// The Add to Collection sheet: its Mac list has a selection, Return and a double-click are its primary action, and
+    /// Space adds too, each through the row's own add, which refuses a smart collection and adds once to a
+    /// presentation.
+    @Test("On the Mac the Add to Collection list has a selection, and Return, a double-click or Space adds to it")
+    func theCollectionPickerWorksByKeyboard() throws {
+        let picker = try Self.source("FRUSExplorer/Collections/CollectionPickerSheet.swift")
+        let mac = Self.squeezed(Self.code(String(try Self.declaration("private var macBody: some View {", in: picker))))
+        #expect(mac.contains(Self.squeezed("List(filtered, selection: $listSelection) {")),
+                "the Mac list has no selection: the arrows move nothing, and no collection can be chosen by keyboard")
+        #expect(mac.contains(Self.squeezed(
+            ".contextMenu(forSelectionType: UUID.self, menu: { _ in }, primaryAction: addToSelected)")),
+                "Return and a double-click do not add to the selected collection")
+        #expect(mac.contains(Self.squeezed("""
+            .onKeyPress(.space) {
+                guard let listSelection else { return .ignored }
+                addToSelected([listSelection])
+                return .handled
+            }
+            """)), "Space does not add to the selected collection")
+        let add = Self.squeezed(Self.code(String(try Self.declaration(
+            "private func addToSelected(_ ids: Set<UUID>) {", in: picker))))
+        #expect(add.contains(Self.squeezed("addDocument(to: collection)")),
+                "the keyboard's add does not go through the row's own add, with its guards")
+    }
+
+    /// The tag picker: on the Mac the New Tag field is above the list, which holds the tags' rows with a selection, and
+    /// Space switches the selected tag; Return is still Done.
+    @Test("On the Mac the tag picker's field is above its list, whose selected tag Space switches")
+    func theTagPickerWorksByKeyboard() throws {
+        let sheet = try Self.source("FRUSExplorer/DocumentView/UserTagPickerSheet.swift")
+        let mac = Self.squeezed(Self.code(String(try Self.declaration("private var macBody: some View {", in: sheet))))
+        let field = try #require(mac.range(of: "newTagField"), "the Mac body draws no New Tag field of its own")
+        let list = try #require(mac.range(of: Self.squeezed("List(selection: $listSelection) { tagRows }")), """
+            the Mac list has no selection over the tags' rows alone; with the field inside it, Tab stayed in the field
+            """)
+        #expect(field.upperBound <= list.lowerBound, "the New Tag field is not above the list")
+        #expect(!mac.contains("tagListContent"), "the Mac list still holds the New Tag field")
+        #expect(mac.contains(Self.squeezed(".onKeyPress(.space) { switchListSelection() }")),
+                "Space does not switch the selected tag")
+        #expect(mac.contains(Self.squeezed(".keyboardShortcut(.defaultAction)")), "Return is no longer Done")
+        let switching = Self.squeezed(Self.code(String(try Self.declaration(
+            "private func switchListSelection() -> KeyPress.Result {", in: sheet))))
+        #expect(switching.contains(Self.squeezed(
+            "if selectedTagIds.contains(id) { selectedTagIds.remove(id) } else { selectedTagIds.insert(id) }")),
+                "Space does not switch the tag the way its checkbox does")
+        // iOS keeps the field in its list, under its own section.
+        let ios = Self.squeezed(Self.code(String(try Self.declaration("private var iOSBody: some View {", in: sheet))))
+        #expect(ios.contains("tagListContent"), "the iOS list lost the New Tag field")
+    }
+}

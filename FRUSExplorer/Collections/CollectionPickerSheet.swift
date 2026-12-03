@@ -60,6 +60,9 @@ import SwiftData
 ///   1.10 — L19 (#1919, A11Y-3): a tap says what it did to VoiceOver — "Added to “X”" or "Already in “X”" —
 ///          wherever the picker's mark is the whole of the feedback, and a collection that already held the
 ///          document draws its own mark (``CollectionPickerOutcome``)
+///   1.11 — L90 (#2137), macOS: the list has a selection, which the arrow keys move, and Return, a double-click or
+///          Space adds to the collection it is on, as a click on the row does. A Mac list takes keyboard focus as a
+///          whole and Tab does not reach the buttons in its rows, so a collection could not be chosen without a mouse
 struct CollectionPickerSheet: View {
 
     /// The document being added (its `volumeId`/`documentId` provenance), in the single-document
@@ -127,6 +130,9 @@ struct CollectionPickerSheet: View {
     /// The collections' ids in the order the sheet opened with (#1576 lane 2), or `nil` before
     /// its first appearance. See ``ordered``.
     @State private var orderAtOpen: [UUID]? = nil
+    /// The collection the Mac list's selection is on (L90), which Return, a double-click or Space adds to; `nil` until
+    /// the arrow keys or a click put it on one.
+    @State private var listSelection: UUID? = nil
 
     /// The collections in the order the sheet opened with, most recently modified first, with any
     /// made since (the New Collection button) ahead of them.
@@ -301,10 +307,20 @@ struct CollectionPickerSheet: View {
                     Spacer()
                 }
             } else {
-                List(filtered) { collection in
+                // L90 (#2137): a selection, so the keyboard reaches a collection. Tab from the search field reaches the
+                // list, the arrow keys move its selection, and Return (a double-click too) or Space adds to the selected
+                // collection through the row's own path, which adds once to a presentation. Measured in a scratch app
+                // with v2's list: Tab reached it, and the arrows, Return and Space chose nothing.
+                List(filtered, selection: $listSelection) { collection in
                     collectionRow(collection)
                 }
                 .listStyle(.inset)
+                .contextMenu(forSelectionType: UUID.self, menu: { _ in }, primaryAction: addToSelected)
+                .onKeyPress(.space) {
+                    guard let listSelection else { return .ignored }
+                    addToSelected([listSelection])
+                    return .handled
+                }
             }
 
             Divider()
@@ -323,6 +339,13 @@ struct CollectionPickerSheet: View {
         .sheet(isPresented: $showNewCollection) {
             CollectionEditorView(collection: nil)
         }
+    }
+
+    /// Adds to the collection the Mac list's selection names (L90): Return, a double-click, or Space. A smart
+    /// collection's row can be selected, and ``addDocument(to:)`` refuses it as it refuses its row's button.
+    private func addToSelected(_ ids: Set<UUID>) {
+        guard let id = ids.first, let collection = filtered.first(where: { $0.id == id }) else { return }
+        addDocument(to: collection)
     }
     #endif
 

@@ -1156,6 +1156,12 @@ struct CollectionApparatusStep: View {
 /// Since L48 it also places the page's two choices the collection keeps (`CollectionPageRows`), in a section of their
 /// own under these, so that every surface that shows the collection's citations shows its page too: the iPhone's pushed
 /// Collection settings, the iPad's sheet and the Mac's ⚙ popover.
+///
+/// **In place, the fields are rows of the section** (L87, #2134), opened by a row as the two steps open theirs
+/// (`CollectionSettingsSteps`). They opened in a `DisclosureGroup`, which the Mac's `Form` lays out as one row, and the
+/// Form brings a focused control's row into view, not the control. With Keyboard navigation on, Tab walked the open
+/// group's fields below the popover's edge while the popover stayed (R9b, 2026-12-02). In a scratch app hosting the
+/// popover's form, a group taller than the popover left 16 of 38 Tab stops out of sight, and as rows none.
 struct CollectionCitationsRows: View {
     /// The collection whose settings these are.
     @Bindable var collection: Collection
@@ -1191,17 +1197,24 @@ struct CollectionCitationsRows: View {
                 }
                 .accessibilityIdentifier("composition.wording.group")
             case .inPlace:
-                DisclosureGroup(isExpanded: $wordingOpen) {
-                    CollectionWordingFields(collection: collection)
+                // L87: a row that opens the fields as rows of this section, so the Form follows focus down them.
+                Button {
+                    withAnimation { wordingOpen.toggle() }
                 } label: {
-                    wordingLabel
-                        // A click on a Mac disclosure group's label toggles nothing by itself (#1860).
-                        #if os(macOS)
-                        .contentShape(Rectangle())
-                        .onTapGesture { withAnimation { wordingOpen.toggle() } }
-                        #endif
-                        // On the label alone: on the group, SwiftUI gives it to the fields inside, in place of their own.
-                        .accessibilityIdentifier("composition.wording.group")
+                    HStack {
+                        wordingLabel
+                        Spacer(minLength: 8)
+                        Image(systemName: wordingOpen ? "chevron.down" : "chevron.right")
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(wordingOpen ? [.isButton, .isSelected] : .isButton)
+                .accessibilityIdentifier("composition.wording.group")
+                if wordingOpen {
+                    CollectionWordingFields(collection: collection)
                 }
             }
         } header: {

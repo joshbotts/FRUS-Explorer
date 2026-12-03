@@ -14229,6 +14229,190 @@ struct RichTextRestingCapTests {
     }
 }
 
+// MARK: - RichTextTabKeyTests
+
+/// L86 (#2133): on the Mac, Tab and Shift-Tab leave a collection's rich-text editor — the ⚙ Collection popover's Note
+/// and Introduction, the introduction in Collection settings, and a prose block — for the next and the previous
+/// control, as Control-Tab and Control-Shift-Tab do, and Option-Tab types a tab there. A research note's body keeps Tab
+/// for typing, as it was.
+///
+/// ## Where it can fail
+/// The rule (``RichTextTabKey``) is tested as a value here, on the platform the unit target runs on. That the Mac's text
+/// view answers by it, and which editor keeps Tab, are source scans: no test target runs on macOS, so none of these can
+/// press Tab in the Mac's text view. What the text view does was measured in a scratch app that hosts the real editor in
+/// the popover's form, in a window and in a popover, and sends it real key events (the row's record in the plan of
+/// record); R9c walks it on a Mac. The two scans, committed first, failed on `v2`'s code at `911658f9`.
+///
+/// Version history:
+///   1.0 — L86 (#2133): initial implementation
+@Suite("On the Mac, Tab and Shift-Tab leave a collection's rich-text editor; a research note keeps Tab (L86)")
+struct RichTextTabKeyTests {
+
+    /// The repository's root, found from this file.
+    private static let repoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+
+    /// The one file whose editor keeps Tab for typing: a research note's body, a page a writer may indent.
+    static let keepsTab = "FRUSExplorer/ResearchNoteEditor/ResearchNoteEditorView.swift"
+
+    /// One `RichTextEditor(` call in the app: its file from the repository's root, its line, and its argument list with
+    /// the whitespace collapsed.
+    struct EditorCall {
+        /// The file, from the repository's root.
+        let file: String
+        /// The 1-based line of the call.
+        let line: Int
+        /// The text between the call's parentheses, whitespace collapsed.
+        let arguments: String
+    }
+
+    /// The rule the Mac's coordinator answers by (``RichTextTabKey``), over the commands the text view's delegate hears,
+    /// each measured in a scratch app on macOS 27.2: where Tab moves on, Tab and Shift-Tab move focus and Option-Tab types
+    /// a tab; where it types a tab, a research note's body, the editor answers nothing and the text view does as it did
+    /// before L86. Control-Tab's and Control-Shift-Tab's own commands, Return, Option-Return and the rest are always the
+    /// text view's.
+    @Test("Tab and Shift-Tab move focus and Option-Tab types a tab; an editor that keeps Tab leaves every key to the text view")
+    func theRule() {
+        #expect(RichTextTabKey.action(for: "insertTab:", tabTypesTab: false) == .nextControl)
+        #expect(RichTextTabKey.action(for: "insertBacktab:", tabTypesTab: false) == .previousControl)
+        #expect(RichTextTabKey.action(for: "insertTabIgnoringFieldEditor:", tabTypesTab: false) == .typeTab)
+        for command in ["insertTab:", "insertBacktab:", "insertTabIgnoringFieldEditor:"] {
+            #expect(RichTextTabKey.action(for: command, tabTypesTab: true) == nil,
+                    "an editor that keeps Tab for typing answers \(command) itself")
+        }
+        for command in ["selectNextKeyView:", "selectPreviousKeyView:", "insertNewline:",
+                        "insertNewlineIgnoringFieldEditor:", "insertLineBreak:", "deleteBackward:", "moveDown:",
+                        "cancelOperation:", "insertTab"] {
+            for keepsTab in [false, true] {
+                #expect(RichTextTabKey.action(for: command, tabTypesTab: keepsTab) == nil,
+                        "the editor answers \(command) itself (tabTypesTab: \(keepsTab)); it is the text view's")
+            }
+        }
+    }
+
+    /// The Mac's text view hears each key as the text system's command, and its coordinator answers the three Tab
+    /// commands. Before L86 nothing answered them: Tab typed a tab character into the Note — saved with the collection
+    /// and printed on its title page — and Shift-Tab did nothing; only Control-Tab left (#2133).
+    @Test("On the Mac the editor's text view answers Tab, Shift-Tab and Option-Tab, moving focus as Control-Tab does")
+    func theMacTextViewAnswersTheTabKeys() throws {
+        let path = "FRUSExplorer/Collections/CollectionRichTextEditor.swift"
+        let code = try String(contentsOf: Self.repoRoot.appending(path: path), encoding: .utf8)
+        let header = "func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool"
+        let answers = code.components(separatedBy: header).count - 1
+        try #require(answers == 1, """
+            The Mac editor's coordinator answers the text view's commands \(answers) times, not once: Tab types a tab \
+            character into a collection's Note and Shift-Tab does nothing (#2133)
+            """)
+        let body = Self.uncommented(try Self.body(after: header, in: code))
+        #expect(body.contains("RichTextTabKey.action(for: NSStringFromSelector(commandSelector), tabTypesTab: tabTypesTab)"),
+                "The coordinator does not decide the Tab keys by RichTextTabKey's rule, with its editor's choice")
+        #expect(body.contains("textView.doCommand(by: #selector(NSWindow.selectNextKeyView(_:)))"),
+                "Tab does not move focus by Control-Tab's command, so it may land elsewhere")
+        #expect(body.contains("textView.doCommand(by: #selector(NSWindow.selectPreviousKeyView(_:)))"),
+                "Shift-Tab does not move focus back by Control-Shift-Tab's command")
+        #expect(body.contains("textView.insertTab(nil)"), "Option-Tab does not type a tab")
+        let update = Self.uncommented(try Self.body(after: "func updateNSView(_ nsView: NSScrollView, context: Context)",
+                                                    in: code))
+        #expect(update.contains("context.coordinator.tabTypesTab = tabTypesTab"),
+                "The coordinator does not follow the editor's choice when SwiftUI updates it")
+    }
+
+    /// Each editor's choice: every `RichTextEditor` in the app moves on with Tab — the default — but a research note's
+    /// body, which passes `tabTypesTab: true` and keeps Tab for typing, as its plain mode, SwiftUI's `TextEditor`, does.
+    @Test("Every rich-text editor in the app moves on with Tab but a research note's body, which keeps Tab for typing")
+    func onlyAResearchNoteKeepsTab() throws {
+        let calls = try Self.editorCalls()
+        // Five on 2026-12-02: the popover's Note and Introduction, the introduction in Collection settings, a prose
+        // block, and a research note's body.
+        #expect(calls.count >= 5, "the scan read \(calls.count) RichTextEditor calls")
+        let keeping = calls.filter { $0.arguments.contains("tabTypesTab: true") }
+        #expect(keeping.map(\.file) == [Self.keepsTab], """
+            The editors that keep Tab for typing are \(keeping.map { "\($0.file):\($0.line)" }), not the research \
+            note's body alone (\(Self.keepsTab))
+            """)
+        let other = calls.filter { $0.arguments.contains("tabTypesTab") && !$0.arguments.contains("tabTypesTab: true") }
+        #expect(other.isEmpty, "\(other.map { "\($0.file):\($0.line)" }) pass tabTypesTab other than true; leave the default")
+    }
+
+    /// Every `RichTextEditor(` call in the two trees the app compiles (`AppSourceTree`, #1604), `//` comments cut:
+    /// `RichTextEditor(` with no identifier character or `.` before it, so neither `RichTextPlatformEditor(` nor a member
+    /// named so counts. The kit can name no SwiftUI view, so its files hold none; they are read all the same.
+    static func editorCalls() throws -> [EditorCall] {
+        var calls: [EditorCall] = []
+        for url in AppSourceTree.swiftFiles(in: Self.repoRoot) {
+            let code = Self.uncommented(try String(contentsOf: url, encoding: .utf8))
+            let file = String(url.path.dropFirst(Self.repoRoot.path.count + 1))
+            var searchStart = code.startIndex
+            while let range = code.range(of: "RichTextEditor(", range: searchStart..<code.endIndex) {
+                searchStart = range.upperBound
+                if range.lowerBound > code.startIndex {
+                    let before = code[code.index(before: range.lowerBound)]
+                    if before.isLetter || before.isNumber || before == "_" || before == "." { continue }
+                }
+                let open = code.index(before: range.upperBound)
+                let close = try #require(Self.closingParenthesis(of: open, in: code),
+                                         "\(file): a RichTextEditor( call never closes")
+                let arguments = code[code.index(after: open)..<close]
+                    .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                let line = code[..<range.lowerBound].filter { $0 == "\n" }.count + 1
+                calls.append(EditorCall(file: file, line: line, arguments: arguments))
+            }
+        }
+        return calls.sorted { ($0.file, $0.line) < ($1.file, $1.line) }
+    }
+
+    /// The `)` that closes the `(` at `open`, skipping string literals, or `nil` when none does.
+    static func closingParenthesis(of open: String.Index, in code: String) -> String.Index? {
+        var depth = 0
+        var cursor = open
+        var inString = false
+        while cursor < code.endIndex {
+            let character = code[cursor]
+            if inString {
+                if character == "\\" {
+                    cursor = code.index(after: cursor)
+                } else if character == "\"" {
+                    inString = false
+                }
+            } else if character == "\"" {
+                inString = true
+            } else if character == "(" {
+                depth += 1
+            } else if character == ")" {
+                depth -= 1
+                if depth == 0 { return cursor }
+            }
+            if cursor < code.endIndex { cursor = code.index(after: cursor) }
+        }
+        return nil
+    }
+
+    /// The braces-inclusive body opened by the first `{` after `header`, which must occur once in `code`.
+    static func body(after header: String, in code: String) throws -> String {
+        let start = try #require(code.range(of: header), "No \"\(header)\" in the source")
+        let open = try #require(code[start.upperBound...].firstIndex(of: "{"), "\"\(header)\" opens no body")
+        var depth = 0
+        var cursor = open
+        while cursor < code.endIndex {
+            if code[cursor] == "{" { depth += 1 }
+            if code[cursor] == "}" {
+                depth -= 1
+                if depth == 0 { return String(code[open...cursor]) }
+            }
+            cursor = code.index(after: cursor)
+        }
+        Issue.record("\"\(header)\"'s body never closes")
+        return ""
+    }
+
+    /// `code` with every `//` comment cut from its line, so a commented-out call is not read as one. A `//` inside a
+    /// string literal would cut the line early; none of the lines read here holds one.
+    static func uncommented(_ code: String) -> String {
+        code.components(separatedBy: "\n")
+            .map { line in line.range(of: "//").map { String(line[..<$0.lowerBound]) } ?? line }
+            .joined(separator: "\n")
+    }
+}
+
 /// What an editor reported, in order — a reference, so a hosting closure can append to it.
 @MainActor
 private final class ReportedText {
