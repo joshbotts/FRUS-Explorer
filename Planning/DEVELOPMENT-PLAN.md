@@ -7167,14 +7167,17 @@ Row L82 of the plan of record from 2026-11-25 (decision 394): #2118, 1.1 (1863)'
 - **A throwaway SwiftPM bench times a kit across two tags in minutes**: `git archive` each tag into the cache, add an executable target that runs `indexAllVolumes()` in place over an APFS clone (`cp -c`) of a kept index, and read each volume's times from the pipeline's own `progress` events, which carry their timestamps. Each release build took one to one and a half minutes.
 - **`CSIndexErrorDomain -1000` "Failed to request donation" is this Mac's own**: Claude, Google, Safari's history and FaceTime log it every hour.
 - **A queued heavy job builds the tree at lock time**, so the gap and the fix ran in one job that checked out each commit itself and returned to the branch on exit.
+- **A scan of a call's text may hold it escaped** (`indexAllVolumes\(with: pipeline\)`), so a search for the text finds two scans of the boot's call and misses the third; the landing set's unit target found it. Search for the call's name alone.
 
-**The fix** (decisions 399 to 402): `LaunchReindexWake` and `SystemLaunchReindexWakeHost` in `AppState.swift`; `AppState.runLaunchReindex(with:)`, the boot's entry point for the launch's pass; the two scans that pinned the boot's call; `LaunchReindexWakeTests`, 9 tests; both manuals' *After an app update* notes. No kit code, so no `swift test` and no hand-over.
+**The fix** (decisions 399 to 402): `LaunchReindexWake` and `SystemLaunchReindexWakeHost` in `AppState.swift`; `AppState.runLaunchReindex(with:)`, the boot's entry point for the launch's pass; the three scans that pinned the boot's call; `LaunchReindexWakeTests`, 9 tests; both manuals' *After an app update* notes. No kit code, so no `swift test` and no hand-over.
 
 **Checks** (one `Scripts/heavy.sh` job, 00:43:47 to 00:54:20 UTC on 2026-12-03; the iPhone 17 under iOS 27.0):
 - at `82963270`, build-for-testing, the two known residues alone, and three suites, 16 tests, the gap's failed with `[false, false]`;
 - at `6509d1c2`, build-for-testing, the residues alone, and five suites, 93 tests passed; the `FRUSExplorerMac` build, the residues alone; `Scripts/check_repo_hygiene.py`, 6 of 6.
+- **The landing set**, under the landing flag: at `91082838` (L87's head taken in), the unit target's 9,026 tests in 1,136 suites with one failure, the third scan of the boot's call; at `edb38b74`, with the scan following the call, build-for-testing, the residues alone, the unit target, 9,026 tests in 1,136 suites, 9,008 passed, 17 skipped and the one expected failure with its six known issues, none failed (835 s), the Mac build and hygiene, 6 of 6. `v2` at `8f2ca1ff` taken in after it, the tree unchanged.
 
 **Records.**
 - The plan: decisions 399 to 402; L82's record under its brief; §4's line for L82 and its note of decision 399; the status paragraph.
 - EditableContent: 8 ranges in 7 blocks re-pointed for the lines the row moved in `AppState.swift` and `FRUSExplorerApp.swift`, with the Amendment Log's bullet; no block added.
+- #2141's Merged line at the end of L87's record.
 - The orchestrator's notes: `L82-findings.md`, the pull request's draft, and the bench and its runs in `~/Library/Caches/FRUS-Explorer/l82/`, never committed.
