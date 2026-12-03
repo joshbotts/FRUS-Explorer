@@ -7353,3 +7353,24 @@ Row L88 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's f
 **Records.**
 - The plan: L88's record under its brief, decision 418 (provisional), the Status line and §4's line; #2148's Merged line in L91's record, at the head.
 - The orchestrator's notes: the pull request's draft, the hand-over's and the table variants (`L88-table-variants/`).
+
+## Session 2026-12-03 — R8c, the third early build prepared: the bump to 1.1 (1864) and both TestFlight notes, all of 1.1 against 1.0 (1861) with Wave 8 added
+
+Row R8c of the plan of record from 2026-11-25 (decisions 352, 360 and 361), on the orchestrator's "R8c: go" once the last of Wave 9 had merged, which the owner's answer 143 ("Let's do Mac checks in morning before cutting 1864") limits to preparation. Built on `claude/r8c-build-1864` from `v2` at `19b1a665` (L88's merge, #2149), in the worktree L52 and then R8b had used.
+
+**What changed.**
+- **The bump:** build 1864 in `project.yml` and `project.pbxproj`, the README's line and its mirror, with an Amendment-Log bullet; the version stays 1.1. No `xcodegen generate`.
+- **Both TestFlight notes:** R8b's, against 1.0 (1861), with Wave 8's three features (the semantic map's *Your Research*, framed and ringed; the series' *Chronology* and *Cross-References* in the map's window on the iPad and the Mac; a volume's page opening on its contents), *Show Parts* as L84 leaves it, and a re-index line for a library from 1.0 or 1862, with each platform's time and the screen kept awake. Every fix stays in the one undescribed line. iOS 3,962 characters and the Mac 3,963 by Python's `len()`.
+
+**The row's own choices** (decisions 419 to 421, provisional under answer 142): the room made by tightening R8b's text, its header's sentence on the Office's next volume left out; *What to test* in eight checks, one of them the map's; and the re-index line's two times.
+
+**What the runs taught.**
+- **R8b's notes left 81 and 13 characters free,** so Wave 8 could go in only by taking text out: a first draft came to 4,664. Folding R8b's links and page checks into its export test, and *Templates* into the settings bullet, saved more than any rewording.
+- **A time in the notes needs its library's size.** The Mac's six minutes are for the whole series because the owner's Mac holds all 553 volumes, counted read-only in its container.
+
+**Checks** (light jobs, none through `Scripts/heavy.sh`): `Scripts/check_repo_hygiene.py`, 6 of 6 (08:29 UTC); `./Scripts/check_cloudkit_schema.py`, live, PASS, 289 of 293 required and Production holding 332 (08:23:40 UTC), and `--archive-phase` with `ACTION=install` against its stamp; `./Scripts/fetch-llama-dsyms.sh`, the cache verified and nothing fetched (08:23:49 UTC). No CloudKit identifier added since R8b's merge, and no version or stamp constant changed. Both caches are this worktree's.
+
+**Not yet run** (answer 143): the checklist (a clean `build-for-testing`, the unit target on iOS 27.0 and on 27.2, the `FRUSExplorerMac` build, `swift build --target FRUSCoreKit` and `swift test`), the pull request and the archive card, after the owner's Mac sitting and any fix it finds.
+
+**Records.**
+- The plan: R8c's record under its brief (*Prepared*), decisions 419 to 421 (provisional), the Status line and §4's line.
