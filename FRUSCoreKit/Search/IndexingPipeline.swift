@@ -614,6 +614,12 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///  4.74 — 2026-11-29 (plan of record row L72, #2046, the owner's answer "Add it to v77"):
 ///         `parseDateISO(from:)`, the legacy dateline read, reads in GMT, so a device whose clocks skip a
 ///         dateline's midnight stores that day, where it stored the year 1 (`0001-01-01`)
+///  4.75 — 2026-12-03 (plan of record row L91, #2118, the owner's answer "Add B and D"): a volume's
+///         parse does less for the same rows. Each document's source note is parsed once, decision 191's
+///         seed's parse serving `document_sources`; the date rule reads the `<date>`'s value before the
+///         corpus's instant, and reads both through two formatters the process keeps
+///         (`ISOInstantReader`), where it built one for each value. `ParseWorkTally` counts that work
+///         for a test. Nothing stored changes, so no index version
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -7036,10 +7042,11 @@ public actor IndexingPipeline {
             classSchedule?.composes($0) ?? false
         }
         var ibidWalker = FootnoteIbidGapWalker(admissionVerdict: admissionVerdict)
-        // Decision 191: the document's own source note seeds an `Ibid.` that names a file of its
-        // own, first in the document. Parsed only where it could be a Central Files or Central
-        // Foreign Policy File note; every other note seeds nothing.
-        let seedParser = SourceNoteParser()
+        // L91 (#2118): each document's source note as decision 191's seed parsed it, by the document's
+        // place in `cacheRows`, nil where the seed parsed none (front matter, and a document with no
+        // note). `document_sources` takes the seed's parse of a note rather than parsing it again: from
+        // index version 76 every document's note was parsed twice, 20% of a volume's parse.
+        var seededParses: [ParsedSourceNote?] = []
 
         // #1978: `position` is the row's place in its volume, the order a fresh index writes them in.
         for (position, astDoc) in astDocs.enumerated() {
@@ -7110,12 +7117,14 @@ public actor IndexingPipeline {
             }
             pageRangeRows.append(contentsOf: docPageRanges)
 
+            var seededParse: ParsedSourceNote?
             if !astDoc.isFrontMatter {
                 // Decision 191: the document's own source note seeds an `Ibid.` that names a file
                 // of its own first in the document. Every note is parsed for it, as
                 // `ExternalCitationIndexRunner` parses every one, so the table and the artifact
                 // seed the same documents; a word test ahead of the parse would be a second rule.
-                let seed = sourceNote.map { note in (parsed: seedParser.parse(note), note: note) }
+                let seed = sourceNote.map { note in (parsed: Self.parseSourceNote(note), note: note) }
+                seededParse = seed?.parsed
                 footnoteScanner.beginDocument(sourceNote: seed?.parsed)
                 ibidWalker.beginDocument(sourceNote: seed?.parsed, note: seed?.note)
                 for (ordinal, footnote) in Self.collectBodyFootnotes(from: astDoc.nodes)
@@ -7223,6 +7232,7 @@ public actor IndexingPipeline {
                 despatchSerial: despatchSerial,
                 documentOrder: position
             ))
+            seededParses.append(seededParse)
         }
 
         // Index version 70 (A18): a section's row is dated by the span of the documents it holds
@@ -7285,10 +7295,12 @@ public actor IndexingPipeline {
         // This is pure string processing — no I/O — so it adds negligible overhead
         // to the indexing pass but enables NARA Catalog queries and archive-browse
         // features without any API calls.
-        let sourceNoteParser = SourceNoteParser()
-        let documentSourceRows: [DocumentSourceRow] = cacheRows.compactMap { row in
+        // L91 (#2118): a note's parse is the seed's where it made one, which read this very string
+        // (the row's `sourceNote` is the `sourceNote` the seed was given), and the note's own only for
+        // front matter, which seeds nothing.
+        let documentSourceRows: [DocumentSourceRow] = zip(cacheRows, seededParses).compactMap { row, seeded in
             guard let raw = row.sourceNote, !raw.isEmpty else { return nil }
-            let parsed = sourceNoteParser.parse(raw)
+            let parsed = seeded ?? Self.parseSourceNote(raw)
             var sourceRow = Self.documentSourceRow(
                 volumeId: volumeId, documentId: row.documentId,
                 parsed: parsed, rawText: raw
@@ -8987,10 +8999,14 @@ public actor IndexingPipeline {
     /// this returns `nil` rather than choosing between them. Measured over the 553 manifest
     /// volumes, that moves 11,846 rows and leaves 93 — including 50 where the app and the
     /// stylesheet pick different `<date>` NODES, a separate and smaller divergence.
+    ///
+    /// The `<date>`'s value is read first (L91, #2118): one that names a day and no time is no
+    /// instant, so the corpus's own value is then not read at all. Both reads are pure, so the order
+    /// changes the work and never the answer.
     nonisolated static func sameInstantDay(instant: String?, attribute: String?) -> String? {
         guard let instant, let attribute,
-              let instantMoment = isoInstant(instant),
               let attributeMoment = isoInstant(attribute),
+              let instantMoment = isoInstant(instant),
               instantMoment == attributeMoment else { return nil }
         // The attribute's own local day, which is what the volume prints.
         return normalizeToFullDate(attribute)
@@ -9001,13 +9017,13 @@ public actor IndexingPipeline {
     /// Deliberately strict (#1326): a value with no offset, or one that is only a date, has no
     /// instant to compare and must NOT be guessed at — a missing offset read as UTC would make
     /// two different moments compare equal and move a day that should not move.
+    ///
+    /// Read through the two formatters the process keeps (`ISOInstantReader`, L91), with the options
+    /// this rule always used: a value with whole seconds, else one with fractional seconds.
     nonisolated private static func isoInstant(_ raw: String) -> Date? {
         guard raw.contains("T") else { return nil }
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        if let date = formatter.date(from: raw) { return date }
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter.date(from: raw)
+        ParseWorkTally.current?.countInstantRead()
+        return ISOInstantReader.shared.instant(raw)
     }
 
     /// Derives `DatePrecision` from the component count of a raw ISO date string
@@ -11045,6 +11061,14 @@ public actor IndexingPipeline {
     /// takes more of the printed text, so the two keys agree only up to the shorter one
     /// (`ArchiveVisitTargetKeys.sameTarget(stored:derived:)`).
     static let foreignArchiveSeriesLength = 80
+
+    /// A document's source note, parsed for the index (L91, #2118), and counted for a test
+    /// (`ParseWorkTally`). `SourceNoteParser` keeps nothing from one note to the next, so a parse of a
+    /// note is the same wherever it is made.
+    nonisolated private static func parseSourceNote(_ note: String) -> ParsedSourceNote {
+        ParseWorkTally.current?.countSourceNoteParsed()
+        return SourceNoteParser().parse(note)
+    }
 
     /// Converts a `ParsedSourceNote` into a `DocumentSourceRow` for storage.
     ///
@@ -15203,6 +15227,110 @@ final class StatementTraceForTesting: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         if preparedText.contains(sql) { ran.append(expanded) }
+    }
+}
+
+// MARK: - ParseWorkTally
+
+/// What a volume's parse spent on two costs of a re-index (L91, #2118), counted for a test: the source
+/// notes `SourceNoteParser` read, the `xs:dateTime` values the date rule read through a formatter
+/// (`IndexingPipeline.isoInstant`), and the formatters built to read them.
+///
+/// A test binds one with `ParseWorkTally.$current.withValue(_:operation:)` around an index of a volume.
+/// Nothing else binds one, so a parse no test watches reads a task-local for each note and value and
+/// counts nothing. A volume's parse runs in the task that indexes it (`indexVolume(_:)`) or in a child
+/// of that task (`indexAllVolumes()`'s group), and both read the value bound there.
+///
+/// Version history:
+///   1.0 — L91 (#2118): initial implementation
+final class ParseWorkTally: @unchecked Sendable {
+
+    /// The tally the current task counts into, when a test bound one.
+    @TaskLocal static var current: ParseWorkTally?
+
+    /// Guards the counts: `indexAllVolumes()` parses its volumes in child tasks, at once on the Mac.
+    private let lock = NSLock()
+    private var notes = 0
+    private var instants = 0
+    private var formatters = 0
+
+    /// The source notes parsed with `SourceNoteParser`.
+    var sourceNotesParsed: Int { locked { notes } }
+    /// The values the date rule read through a formatter.
+    var instantsRead: Int { locked { instants } }
+    /// The `ISO8601DateFormatter`s built to read them.
+    var formattersBuilt: Int { locked { formatters } }
+
+    /// Counts a source note parsed.
+    func countSourceNoteParsed() { locked { notes += 1 } }
+    /// Counts a value the date rule read through a formatter.
+    func countInstantRead() { locked { instants += 1 } }
+    /// Counts a formatter built for the date rule.
+    func countFormatterBuilt() { locked { formatters += 1 } }
+
+    /// `body`, run holding the lock.
+    private func locked<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
+    }
+}
+
+// MARK: - ISOInstantReader
+
+/// The two formatters the date rule reads an `xs:dateTime` with (`IndexingPipeline.isoInstant`),
+/// built once for the process (L91, #2118).
+///
+/// Until L91 the rule built an `ISO8601DateFormatter` for each value it read, twice for most
+/// documents, which was 14% of a volume's parse. Measured on the M5 MacBook Air over the 309,447
+/// distinct values the corpus's dated attributes hold, a read took 127 µs through a new formatter
+/// and 47 µs through a kept one, which answered every value as the new one did. A kept formatter
+/// still costs that much because Foundation copies its ICU formatter for each parse.
+///
+/// `Date.ISO8601FormatStyle`, which is `Sendable`, read the same values in 0.6 µs, but not as this
+/// rule reads them. It refused the one value the corpus pads with spaces, a chapter's, which the
+/// parser does not hand the rule; and outside the corpus it read a 60th second, which the formatter
+/// refuses, and rounded a fraction finer than a millisecond otherwise. The formatters read as the
+/// rule always has, by construction, so the rule keeps them, by L91's choice.
+///
+/// One reader serves every parse, and the Mac parses four volumes at once, so it reads behind a
+/// lock: `ISO8601DateFormatter` documents no thread safety, as `DateFormatter` does. Neither
+/// formatter's options change after it is built.
+///
+/// Version history:
+///   1.0 — L91 (#2118): initial implementation
+final class ISOInstantReader: @unchecked Sendable {
+
+    /// The one reader every parse shares.
+    static let shared = ISOInstantReader()
+
+    /// Guards both formatters.
+    private let lock = NSLock()
+    /// Reads a value with whole seconds and an offset: `1962-10-22T00:17:00-04:00`, `…T05:17:00Z`.
+    private let wholeSeconds: ISO8601DateFormatter
+    /// Reads one with fractional seconds: `1962-10-22T05:17:00.250Z`.
+    private let fractionalSeconds: ISO8601DateFormatter
+
+    private init() {
+        wholeSeconds = Self.formatter([.withInternetDateTime])
+        fractionalSeconds = Self.formatter([.withInternetDateTime, .withFractionalSeconds])
+    }
+
+    /// A formatter with `options`, counted for a test (`ParseWorkTally`).
+    private static func formatter(_ options: ISO8601DateFormatter.Options) -> ISO8601DateFormatter {
+        ParseWorkTally.current?.countFormatterBuilt()
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = options
+        return formatter
+    }
+
+    /// The instant `raw` names, read with whole seconds and then with fractional seconds, as the
+    /// rule read it with one formatter whose options it changed between the two; `nil` when
+    /// neither reads it.
+    func instant(_ raw: String) -> Date? {
+        lock.lock()
+        defer { lock.unlock() }
+        return wholeSeconds.date(from: raw) ?? fractionalSeconds.date(from: raw)
     }
 }
 

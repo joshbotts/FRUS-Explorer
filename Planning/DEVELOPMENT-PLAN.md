@@ -7298,6 +7298,38 @@ Row L84 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's f
 - The plan: L84's record under its brief, decisions 409 to 413, the Status line, §4's line and §5's *Found by L84*; #2146's Merged line in L89's record.
 - The orchestrator's notes: the popover harnesses and their runs (`L84-popover-scroll-harness*`, `L84-popover-focus-harness*`), the decisions' draft and the pull request's draft.
 
+## Session 2026-12-03 — L91, a re-index's parse reads each source note once and keeps its date formatters, for the same rows
+
+Row L91 of the plan of record from 2026-11-25 (Wave 9, before R8c): two of the three re-index speedups L82 sized for #2118, which the owner put into 1.1 on 2026-12-03, "Add B and D. File C as enhancement issue" (decision 414); C, two parsers on iOS, is filed as #2145, labelled `enhancement`, on the owner's "File C" (answer 140). Built on `claude/l91-reindex-speedups`, from `v2` at `009cea5d` (#2143). Kit code.
+
+**Shown first** (decision 183): `ReindexParseWorkTests` indexes one fixture volume with `ParseWorkTally` bound. At `8a54b2ac`, which only adds the tally and sends `v2`'s two parses of a note through one counted helper, its three counts failed through the package (04:10–04:12 UTC): 5 notes parsed for 3, 6 values read for 4, 6 formatters built for at most 2.
+
+**What changed** (`FRUSCoreKit/Search/IndexingPipeline.swift`).
+- **B:** `parseAndExtract(volumeId:url:)` keeps decision 191's seed's parse of each note by the document's place in the volume's rows, and `document_sources` takes it. Front matter, which seeds nothing, is parsed for the table alone.
+- **D:** `isoInstant` reads through `ISOInstantReader`, two `ISO8601DateFormatter`s built once for the process with the rule's options, behind an `NSLock`. `sameInstantDay` reads the `<date>`'s value before the corpus's instant.
+- **`ParseWorkTally`**, the task-local the gap's test binds.
+- **Tests:** `ReindexParseWorkTests`, 7 (one of them nine cases): the three counts, the reader against a formatter built for each read over the corpus's shapes and its edges, from one task and from eight at once, and `sameInstantDay`'s table.
+
+**The row's own choices** (decisions 415 to 417): the rule's own formatters kept, not `Date.ISO8601FormatStyle`; the `<date>`'s value read first; the work counted by a task-local in the kit.
+
+**What the runs taught.**
+- **A kept `ISO8601DateFormatter` still costs 47 µs a read, against 127 µs for one built per read:** Foundation copies the ICU formatter for each parse (`udat_clone`), and the copy loads its date symbols again (`loadAllSymbols`, 0.30 s of the kept formatters' 0.56 s over L82's sample; the lock does not show). The style, Swift's own parser, reads the same values in 0.6 µs.
+- **`Date.ISO8601FormatStyle` does not read as `ISO8601DateFormatter` does.** Over the corpus's 309,447 distinct date-time values it refused one, padded with 42 spaces (`frus1945v09`'s referral chapter `ch65`, which the date rule never reads). Outside the corpus it reads a 60th second the formatter refuses, and rounds nanoseconds otherwise.
+- **The bench, whole library, iOS's settings, this Mac:** `v2` 797.0 s, L91 667.0 s (−130.0 s, 16.3%; the parse −20.0% in every era; the store unchanged; 20.2% fewer instructions). L82's `911658f9` took 843.9 s the evening before with nothing in indexing changed since, so a whole pass on this fanless Mac varies by tens of seconds with its state: compare runs made back to back in one job.
+- **Two runs of one build never fill two tables alike:** `person_mentions`' ids (the parse walks each document's person refs as a `Set`, which Swift orders afresh in each process) and `volume_structures`' JSON text (dictionaries in their own order). Compare those as rows without the id and as JSON values, or run both builds with `SWIFT_DETERMINISTIC_HASHING=1`, which makes every table the same; every other table of a whole index read the same byte for byte, FTS5's shadow tables included, since one parser writes in one order.
+- **This `xctrace show --format markdown` writes five columns, not six** (no *# Samples*), so L82's `calltree.py` read nothing until it took its columns from the header.
+
+**Checks** (each through `Scripts/heavy.sh`, in the side-row loop):
+- **The gap and the fix through the package:** at `8a54b2ac` the suite's three counts failed (04:10–04:12 UTC on 2026-12-03); at `9ffb37a9`, 7 tests in 1 suite passed (04:42).
+- **The whole library, before and after, and the two indexes compared,** one job, 04:45–05:11 UTC: above. Then Time Profiler over L82's 15-volume sample, each tree once: `parseAndExtract` 18.81 → 14.96 s, `SourceNoteParser.parse` 3.84 → 1.93 s, `isoInstant` 2.58 → 0.58 s.
+- **The work counted over the same sample, then the development checks at `47f3edfa`** (a comment changed), one job, 06:01–06:15 UTC: the counts (a throwaway debug build at each commit), 13,650 notes parsed and 6,825, 23,150 values read and 12,984, 23,150 formatters built and 2; the kit's build, no warning; `swift test`, 5,743 tests in 688 suites, all 40 runs passed; build-for-testing on the iPhone 17 under iOS 27.0 and the `FRUSExplorerMac` build, the two known residues alone; 15 suites by type under Xcode with the TEI mirror set, 198 tests passed; `Scripts/check_repo_hygiene.py`, 6 of 6.
+- **A control and a seeded pair, and the Mac's settings,** one job over the same sample, 06:15–06:21 UTC: `v2` against itself differs in `person_mentions` and `volume_structures` alone; `v2` against L91 with `SWIFT_DETERMINISTIC_HASHING=1` in both reads the same in all 33 tables; with four parsers and whole volumes, `v2` 14.9, 15.0 and 15.9 s against L91 12.9, 13.5 and 13.8 s.
+- **The landing set** at `093e8027` (tree `4b42b372`: `v2` at `47bfa233` and L84's pushed head `f16d2475` merged in), under the landing flag, 06:26–06:48 UTC: the kit's build, no warning; `swift test`, 5,749 tests in 690 suites, all 40 runs passed; build-for-testing and the Mac build, the residues alone; the unit target, the app removed first and the TEI mirror set, 9,059 tests in 1,144 suites, 9,041 passed, 17 skipped and the one expected failure with its six known issues, none failed (848 s); hygiene, 6 of 6.
+
+**Records.**
+- The plan: L91's row, brief and record, decision 414 (answer 139, with 140) and the row's own choices, 415 to 417, R8c's entry after L91, §4's line and the opening paragraphs.
+- The orchestrator's notes: the pull request's draft and the hand-over's (`L91-*`). The bench (`~/Library/Caches/FRUS-Explorer/l91/`) is never committed.
+
 ## Session 2026-12-03 — L88, the Word export's tables name a width and a grid of their columns, so Pages draws them at the widths Word fits them to (#2135)
 
 Row L88 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's finding #2135 (B3) and the owner's "Fix all nine first" (decision 394). Built by L84's session on `claude/l88-word-tables`, from `v2` at `47bfa233`, once L84's pull request was open.
@@ -7309,7 +7341,7 @@ Row L88 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's f
 - **Tests:** `DocxTableGridTests` (4), L55's Word test brought to the grid, and the two Word pins re-taken (`CollectionRenderingPinTests` 1.12).
 - **Docs:** both manuals' *Word-cloud overview*.
 
-**The row's own choice** (decision 414, provisional under answer 142): Word's own width with the contents' grid, where #2135 suggested the text's width.
+**The row's own choice** (decision 418, provisional under answer 142): Word's own width with the contents' grid, where #2135 suggested the text's width.
 
 **What the runs taught.**
 - **A width at 100 per cent changes Word's layout of an autofit table.** The first design's run passed; read against the brief, an autofit table takes its preferred width, so a short table would cross the page in Word. The second keeps Word's width and gives the grid what Word's fit comes to.
