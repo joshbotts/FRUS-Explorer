@@ -15288,9 +15288,10 @@ final class ParseWorkTally: @unchecked Sendable {
 /// still costs that much because Foundation copies its ICU formatter for each parse.
 ///
 /// `Date.ISO8601FormatStyle`, which is `Sendable`, read the same values in 0.6 µs, but not as this
-/// rule reads them: it refused the one value the corpus pads with leading spaces, and outside the
-/// corpus it read a 60th second and rounded a fraction finer than a millisecond differently. So
-/// the rule keeps the formatters it always used, by L91's choice.
+/// rule reads them. It refused the one value the corpus pads with spaces, a chapter's, which the
+/// parser does not hand the rule; and outside the corpus it read a 60th second, which the formatter
+/// refuses, and rounded a fraction finer than a millisecond otherwise. The formatters read as the
+/// rule always has, by construction, so the rule keeps them, by L91's choice.
 ///
 /// One reader serves every parse, and the Mac parses four volumes at once, so it reads behind a
 /// lock: `ISO8601DateFormatter` documents no thread safety, as `DateFormatter` does. Neither
