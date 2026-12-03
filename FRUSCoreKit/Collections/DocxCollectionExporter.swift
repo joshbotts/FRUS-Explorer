@@ -225,6 +225,12 @@ import Foundation
 ///          no place for, print as their words, as before. With no reference, the package is the one before L68. A
 ///          paragraph or a note that opens on a reference still opens on its first word: the trim of 1.18 reads through
 ///          the hyperlink to the first run inside it (`trimmingLeadingSpace(ofFirstRun:)`)
+///   1.33 — L88 (#2135, R9b's B3): every table names a width and a grid of its columns, which the schema asks of a
+///          `w:tbl` and Pages needs: given neither, Pages drew each column at its narrowest. The width is the
+///          text's, 100 per cent (`w:tblW`), and the grid shares the text's width among the columns by each one's
+///          longest text (`tableWidthAndGridXML(columnLengths:textWidth:)`), for a volume's own tables
+///          (`tableToDocxXML`) and the word cloud's (`cloudTablesXML(_:)`). Word still lays a table out to fit its
+///          contents: its layout stays autofit, and no cell names a width
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -265,6 +271,10 @@ public final class DocxCollectionExporter: CollectionExporter {
     /// The document whose text is being written, and its number in the export (L68): the one a reference in it is read
     /// from, and the one whose notes may carry a bookmark. `nil` outside a document's text.
     private var citingDocument: (volumeId: String, documentId: String, number: Int)?
+
+    /// The width of the text on the body's page, in twentieths of a point (L88): what a table's grid shares among its
+    /// columns. Set for the length of `buildDocx`, from the paper the device chose.
+    private var tableTextWidth = DocxCollectionExporter.textWidthInTwips(paperSize: nil)
 
     /// Creates an exporter.
     ///
@@ -328,6 +338,7 @@ public final class DocxCollectionExporter: CollectionExporter {
         let ctx = DocxRenderContext()
         renderContext = ctx
         footnoteDepth = 0
+        tableTextWidth = Self.textWidthInTwips(paperSize: options.paperSize)
         defer { renderContext = nil }
         let decl = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
 
@@ -498,6 +509,67 @@ public final class DocxCollectionExporter: CollectionExporter {
                 + "w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>"
         }
         return properties.isEmpty ? "<w:sectPr/>" : "<w:sectPr>\(properties)</w:sectPr>"
+    }
+
+    /// The width of the text on the body's page, in twentieths of a point (L88): the paper's less the one-inch margins
+    /// `sectionPropertiesXML(paperSize:pageNumbers:)` writes, or a Letter page's where the device chose no paper, the
+    /// size Word in the United States gives a new document.
+    ///
+    /// - Parameter paperSize: The device's paper, or `nil` for none chosen.
+    /// - Returns: The text's width: 9,360 on Letter, 9,026 on A4.
+    static func textWidthInTwips(paperSize: CollectionPaperSize?) -> Int {
+        (paperSize ?? .letter).widthInTwips - 2 * 1440
+    }
+
+    /// The fewest characters by which a column's share of a table's grid is counted (L88): a column of short numbers
+    /// keeps room for its header.
+    static let gridColumnFloor = 4
+
+    /// The most characters by which a column's share of a table's grid is counted (L88): a column holding a paragraph
+    /// does not take the others' room.
+    static let gridColumnCeiling = 40
+
+    /// A table's width and grid (L88; #2135, R9b's B3), which the schema asks of every `w:tbl` and Pages needs: given
+    /// neither, Pages drew each column at its narrowest. The width is the text's, 100 per cent (`w:tblW`), so it holds
+    /// on any paper; the grid has a `w:gridCol` for each column, sharing `textWidth` among them by each one's longest
+    /// text, counted from `gridColumnFloor` to `gridColumnCeiling` characters, the last column taking what the
+    /// division leaves. Word still lays a table out to fit its contents: its layout stays autofit, the default, and no
+    /// cell names a width, so the grid is where Word's layout starts, as it is where Pages' ends.
+    ///
+    /// - Parameters:
+    ///   - columnLengths: Each column's longest text, in characters.
+    ///   - textWidth: The text's width, in twentieths of a point.
+    /// - Returns: The `w:tblW` that opens the table's properties, and the `w:tblGrid` that follows them.
+    static func tableWidthAndGridXML(columnLengths: [Int], textWidth: Int) -> (width: String, grid: String) {
+        let width = "<w:tblW w:w=\"5000\" w:type=\"pct\"/>"
+        guard !columnLengths.isEmpty else { return (width, "<w:tblGrid/>") }
+        let weights = columnLengths.map { min(max($0, gridColumnFloor), gridColumnCeiling) }
+        let total = weights.reduce(0, +)
+        var widths = weights.map { textWidth * $0 / total }
+        widths[widths.count - 1] += textWidth - widths.reduce(0, +)
+        return (width, "<w:tblGrid>" + widths.map { "<w:gridCol w:w=\"\($0)\"/>" }.joined() + "</w:tblGrid>")
+    }
+
+    /// Each grid column's longest text in a volume's table (L88), in characters: a cell spanning one column counts for
+    /// it, and one spanning several counts for none, as its columns have their own cells elsewhere; a column only
+    /// spanned counts nothing, so takes the floor.
+    ///
+    /// - Parameter rows: The table's rows.
+    /// - Returns: A length for each column the widest row spans.
+    static func columnLengths(of rows: [[TableCell]]) -> [Int] {
+        var lengths: [Int] = []
+        for row in rows {
+            var column = 0
+            for cell in row {
+                let span = max(cell.colSpan, 1)
+                if lengths.count < column + span {
+                    lengths += Array(repeating: 0, count: column + span - lengths.count)
+                }
+                if span == 1 { lengths[column] = max(lengths[column], flatText(of: cell.children).count) }
+                column += span
+            }
+        }
+        return lengths
     }
 
     /// `word/footer1.xml` (L48): one centred paragraph holding the page's number, a `PAGE` field, in the PDF's folio's
@@ -2015,12 +2087,15 @@ public final class DocxCollectionExporter: CollectionExporter {
     /// (#1414) each cell paragraph is a `FootnoteText` paragraph.
     private func tableToDocxXML(_ rows: [[TableCell]], story: DocxStory, footnoteIDMap: [String: Int],
                                  tracker: HighlightPaintTracker? = nil) -> String {
+        // L88: the table's width and grid (`tableWidthAndGridXML(columnLengths:textWidth:)`).
+        let frame = Self.tableWidthAndGridXML(columnLengths: Self.columnLengths(of: rows), textWidth: tableTextWidth)
         var xml = "    <w:tbl>\n"
-        xml += "      <w:tblPr><w:tblBorders>"
+        xml += "      <w:tblPr>\(frame.width)<w:tblBorders>"
         for side in ["top", "left", "bottom", "right", "insideH", "insideV"] {
             xml += "<w:\(side) w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/>"
         }
         xml += "</w:tblBorders></w:tblPr>\n"
+        xml += "      \(frame.grid)\n"
         for row in rows {
             xml += "      <w:tr>"
             for cell in row {
@@ -2341,12 +2416,18 @@ public final class DocxCollectionExporter: CollectionExporter {
             xml += wParaXML(pPr: "<w:pPr><w:pStyle w:val=\"Normal\"/><w:keepNext/><w:spacing w:before=\"240\"/></w:pPr>",
                             runs: "<w:r><w:rPr><w:i/></w:rPr><w:t xml:space=\"preserve\">\(escaped(table.caption))</w:t></w:r>")
             if !table.columns.isEmpty {
+                // L88: the table's width and grid, each column counted by its header and its cells.
+                let lengths = table.columns.indices.map { column in
+                    ([table.columns] + table.rows).map { $0.indices.contains(column) ? $0[column].count : 0 }.max() ?? 0
+                }
+                let frame = Self.tableWidthAndGridXML(columnLengths: lengths, textWidth: tableTextWidth)
                 xml += "    <w:tbl>\n"
-                xml += "      <w:tblPr><w:tblBorders>"
+                xml += "      <w:tblPr>\(frame.width)<w:tblBorders>"
                 for side in ["top", "left", "bottom", "right", "insideH", "insideV"] {
                     xml += "<w:\(side) w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/>"
                 }
                 xml += "</w:tblBorders><w:tblCaption w:val=\"\(escaped(table.caption))\"/></w:tblPr>\n"
+                xml += "      \(frame.grid)\n"
                 xml += "      <w:tr><w:trPr><w:tblHeader/></w:trPr>"
                 for (index, column) in table.columns.enumerated() {
                     xml += cloudCellXML(column, numeric: table.numericColumns.contains(index), header: true)

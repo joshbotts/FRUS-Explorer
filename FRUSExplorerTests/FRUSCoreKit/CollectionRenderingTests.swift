@@ -865,7 +865,11 @@ struct CollectionWordCloudTableTests {
         let tables = String(package[drawing.upperBound..<pageBreak.lowerBound])
         let header = "<w:tc><w:p><w:pPr><w:spacing w:after=\"0\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr>"
             + "<w:t xml:space=\"preserve\">Term</w:t></w:r></w:p></w:tc>"
-        #expect(tables.contains("<w:tblCaption w:val=\"Terms in the word cloud\"/></w:tblPr>\n      <w:tr><w:trPr><w:tblHeader/></w:trPr>" + header))
+        // L88: the table's grid follows its properties, before its header row (the term's 10 characters and the
+        // count's header, 11, share Letter's 9,360 twips of text).
+        #expect(tables.contains("<w:tblCaption w:val=\"Terms in the word cloud\"/></w:tblPr>\n"
+                                + "      <w:tblGrid><w:gridCol w:w=\"4457\"/><w:gridCol w:w=\"4903\"/></w:tblGrid>\n"
+                                + "      <w:tr><w:trPr><w:tblHeader/></w:trPr>" + header))
         #expect(tables.contains("<w:tc><w:p><w:pPr><w:spacing w:after=\"0\"/><w:jc w:val=\"right\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr>"
                                 + "<w:t xml:space=\"preserve\">Occurrences</w:t></w:r></w:p></w:tc></w:tr>"),
                 "the count's header is not bold and to the right")
@@ -961,6 +965,8 @@ struct CollectionWordCloudTableTests {
 ///
 /// Version history:
 ///   1.0 — L88: initial implementation, shown first (decision 183)
+///   1.1 — L88: the fix's values: the width the text's, the grid's share by each column's text, and Word's layout
+///          left to it
 @Suite("L88: each table in the Word package names a width and a grid of its columns")
 struct DocxTableGridTests {
 
@@ -1033,5 +1039,38 @@ struct DocxTableGridTests {
             #expect(grid.count == table.columns && grid.allSatisfy { $0 > 0 },
                     "table \(index + 1)'s grid is \(grid) for \(table.columns) columns")
         }
+    }
+
+    @Test("Each table is as wide as the text, and its grid shares the text's width among its columns")
+    func eachTableIsTheTextsWidth() async throws {
+        let textWidth = DocxCollectionExporter.textWidthInTwips(paperSize: nil)
+        #expect(textWidth == 9_360 && DocxCollectionExporter.textWidthInTwips(paperSize: .a4) == 9_026)
+        for (index, table) in Self.tables(in: try await Self.everythingPackage()).enumerated() {
+            #expect(table.properties.hasPrefix("<w:tblW w:w=\"5000\" w:type=\"pct\"/><w:tblBorders>"),
+                    "table \(index + 1)'s width is not the text's, first in its properties")
+            #expect(table.gridWidths?.reduce(0, +) == textWidth, "table \(index + 1)'s grid is not the text's width")
+        }
+    }
+
+    @Test("The grid shares the width by each column's longest text, counted from the floor to the ceiling")
+    func theGridSharesTheWidthByText() {
+        typealias D = DocxCollectionExporter
+        #expect(D.tableWidthAndGridXML(columnLengths: [10, 11], textWidth: 9_360).grid
+                == "<w:tblGrid><w:gridCol w:w=\"4457\"/><w:gridCol w:w=\"4903\"/></w:tblGrid>")
+        // A column of one-digit numbers counts as the floor, 4, and a paragraph as the ceiling, 40.
+        #expect(D.tableWidthAndGridXML(columnLengths: [1, 400], textWidth: 9_360).grid
+                == "<w:tblGrid><w:gridCol w:w=\"850\"/><w:gridCol w:w=\"8510\"/></w:tblGrid>")
+        #expect(D.tableWidthAndGridXML(columnLengths: [], textWidth: 9_360).grid == "<w:tblGrid/>")
+        // A cell spanning columns counts for none of them, and a column only spanned counts nothing.
+        let cell = { (text: String, span: Int) in TableCell(colSpan: span, children: [.plainText(text)]) }
+        #expect(D.columnLengths(of: [[cell("ab", 1), cell("abcdef", 2)], [cell("x", 1), cell("yy", 1), cell("zzz", 1)]])
+                == [2, 2, 3])
+        #expect(D.columnLengths(of: [[cell("ab", 1), cell("abcdef", 2)]]) == [2, 0, 0])
+    }
+
+    @Test("Word lays the tables out as before: no table's layout is fixed, and no cell names a width")
+    func wordsLayoutIsLeftToIt() async throws {
+        let package = try await Self.everythingPackage()
+        #expect(!package.contains("<w:tblLayout") && !package.contains("<w:tcW"))
     }
 }
