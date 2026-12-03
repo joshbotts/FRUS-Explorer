@@ -10,6 +10,7 @@ import Testing
 import Foundation
 import ActivityKit
 import os
+import UIKit
 @testable import FRUSExplorer
 
 // MARK: - IndexingSummaryCardTests
@@ -713,8 +714,10 @@ struct LiveActivityLifecycleTests {
         // background task to wait for; this read `Task {` until then.
         let saidBeforeItsTask = try Regex(#"appState\.launchIndexPassWillBegin\(\)\n\s*#endif\n\s*appState\.indexWorkInFlight\.start \{"#)
         #expect(source.matches(of: saidBeforeItsTask).count == 3)
-        // The rebuild's call sits in an `if`, so its end follows that `if`'s closing brace.
-        for pass in [#"await appState\.indexAllVolumes\(with: pipeline\)"#,
+        // The rebuild's call sits in an `if`, so its end follows that `if`'s closing brace. The
+        // whole-library pass goes through `runLaunchReindex(with:)` since L82 (#2118), which keeps
+        // the device awake while it runs; it read `indexAllVolumes(with:)` until then.
+        for pass in [#"await appState\.runLaunchReindex\(with: pipeline\)"#,
                      #"await pipeline\.markFTSRebuildReindexComplete\(\)\n\s*\}"#,
                      #"await pipeline\.finishIndexing\(of: waiting\)"#] {
             let endAfterIt = try Regex(pass + #"\n\s*#if os\(iOS\)\n\s*appState\.launchIndexPassDidEnd\(\)"#)
@@ -1078,7 +1081,7 @@ struct LiveActivityQueueTests {
     // MARK: A queue, through AppState's own progress path
 
     /// Writes a volume of `documentCount` small documents into `directory`.
-    private static func writeVolume(_ volumeId: String, in directory: URL, documentCount: Int = 3) throws {
+    fileprivate static func writeVolume(_ volumeId: String, in directory: URL, documentCount: Int = 3) throws {
         let documents = (1...documentCount).map {
             "<div type=\"document\" xml:id=\"d\($0)\"><head>Document \($0)</head><p>Body \($0).</p></div>"
         }.joined()
@@ -1340,6 +1343,225 @@ struct LiveActivityQueueTests {
             #expect(!host.shown.contains { $0.volumeTitle.isEmpty }, "an untitled state was shown")
             #expect(host.grantedIDs.count == 1 && host.ends.count == 1)
         }
+    }
+}
+
+// MARK: - LaunchReindexWakeTests
+
+/// The launch's whole-library re-index keeps the device awake while it runs (L82, #2118).
+///
+/// R9b's devices auto-locked during 1.1 (1863)'s first-launch re-index, and an app whose device has
+/// locked is suspended, so the pass stopped until the reader woke the device: 9 min 34 s of the
+/// iPhone's 29 minutes, and 8 min 23 s of the iPad's 36, read from their own logs. No build held
+/// Auto-Lock off while it re-indexed. These tests drive the launch's entry point,
+/// `AppState.runLaunchReindex(with:)`, which the boot calls, over a real pipeline indexing small
+/// volumes. The first sets the system's own idle timer; the rest put `RecordingWakeHost` in place of
+/// the system's switch, with a notification center of their own on which they post the app's moves
+/// to and from the front, and read the hold at each volume the pass stores (`AtEachVolume`). The
+/// Mac's switch, an activity against App Nap, is compiled by the Mac's build and run by none.
+///
+/// Version history:
+///   1.0 — L82 (#2118): initial implementation
+@Suite("The launch's whole-library re-index keeps the device awake while it runs (L82, #2118)")
+@MainActor
+struct LaunchReindexWakeTests {
+
+    /// `volumeIds` on disk, written as `LiveActivityQueueTests` writes them, with a pipeline over them
+    /// and an `AppState`.
+    private static func withLibrary(
+        _ volumeIds: [String],
+        _ body: (IndexingPipeline, AppState, URL) async throws -> Void
+    ) async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("frus-launch-reindex-wake-\(UUID().uuidString)")
+        let volumes = directory.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        for volumeId in volumeIds { try LiveActivityQueueTests.writeVolume(volumeId, in: volumes) }
+        let databaseURL = directory.appendingPathComponent("test.db")
+        let pipeline = try IndexingPipeline(fts5Store: try FTS5Store(databaseURL: databaseURL),
+                                            databaseURL: databaseURL, volumesDirectory: volumes)
+        try await body(pipeline, AppState(), volumes)
+    }
+
+    /// The gap, shown first (decision 183): at the row's first commit, `82963270`, which only routed
+    /// `v2` @ `911658f9`'s boot through this entry point, the pass left the idle timer alone, and this
+    /// read `[false, false]`. It drives the system's own idle timer, the switch the app sets on a
+    /// device, so it asks first that the test's host is in front, where the timer is the app's.
+    @Test("Auto-Lock is held off while the launch's whole-library pass runs, and given back when it ends")
+    func theLaunchPassHoldsTheIdleTimer() async throws {
+        try #require(UIApplication.shared.applicationState != .background,
+                     "The test's host is in the background, where the idle timer is not the app's")
+        #expect(!UIApplication.shared.isIdleTimerDisabled, "Auto-Lock was held off before the pass began")
+        let seen = OSAllocatedUnfairLock<[Bool]>(initialState: [])
+        try await Self.withLibrary(["frus1969-76v01", "frus1969-76v02"]) { pipeline, appState, _ in
+            await pipeline.setVolumeStoredTestHook { _ in
+                let held = await MainActor.run { UIApplication.shared.isIdleTimerDisabled }
+                seen.withLock { $0.append(held) }
+            }
+            await appState.runLaunchReindex(with: pipeline)
+        }
+        #expect(seen.withLock { $0 } == [true, true],
+                "Auto-Lock was not held off as each volume was stored: \(seen.withLock { $0 })")
+        #expect(!UIApplication.shared.isIdleTimerDisabled, "The pass ended and left Auto-Lock held off")
+    }
+
+    /// The system's switch stood in for: each hold taken (`true`) and given back (`false`), in order.
+    @MainActor
+    final class RecordingWakeHost: LaunchReindexWakeHosting {
+        /// Whether the hold may be taken now; the test moves it.
+        var mayHold = true
+        /// Each call, in order.
+        private(set) var calls: [Bool] = []
+        /// Whether the hold is taken, by the last call.
+        var isHeld: Bool { calls.last ?? false }
+
+        func setHeld(_ held: Bool) { calls.append(held) }
+    }
+
+    /// What the test does as each volume of the pass is stored: it records whether the hold is
+    /// taken, then runs the step given for that volume, if any. The pipeline's hook reaches it on
+    /// the main actor.
+    @MainActor
+    final class AtEachVolume {
+        /// Whether the hold was taken as each volume was stored, before its step ran.
+        private(set) var heldAtStore: [Bool] = []
+        private let host: RecordingWakeHost
+        private let steps: [Int: () -> Void]
+
+        init(_ host: RecordingWakeHost, steps: [Int: () -> Void] = [:]) {
+            self.host = host
+            self.steps = steps
+        }
+
+        func volumeStored() {
+            heldAtStore.append(host.isHeld)
+            steps[heldAtStore.count]?()
+        }
+    }
+
+    /// `appState`'s launch wake over `host`, hearing the app's lifecycle on `center`, with the
+    /// pipeline's hook reporting each stored volume to `script`.
+    private static func arm(_ appState: AppState, _ pipeline: IndexingPipeline, host: RecordingWakeHost,
+                            center: NotificationCenter, script: AtEachVolume) async {
+        appState.launchReindexWake = LaunchReindexWake(host: host, center: center)
+        await pipeline.setVolumeStoredTestHook { _ in await script.volumeStored() }
+    }
+
+    @Test("In front, the hold is taken when the launch's pass begins and given back when it ends")
+    func theHoldSpansThePass() async throws {
+        let host = RecordingWakeHost()
+        let script = AtEachVolume(host)
+        try await Self.withLibrary(["frus1969-76v01", "frus1969-76v02"]) { pipeline, appState, _ in
+            await Self.arm(appState, pipeline, host: host, center: NotificationCenter(), script: script)
+            await appState.runLaunchReindex(with: pipeline)
+            #expect(appState.launchReindexWake.passesRunning == 0)
+        }
+        #expect(script.heldAtStore == [true, true], "Not held while volumes were stored: \(script.heldAtStore)")
+        #expect(host.calls == [true, false], "Taken and given back: \(host.calls)")
+    }
+
+    @Test("Leaving the front gives the hold back, and the app in front again takes it while the pass runs")
+    func leavingTheFrontGivesTheHoldBack() async throws {
+        let host = RecordingWakeHost()
+        let center = NotificationCenter()
+        let script = AtEachVolume(host, steps: [
+            1: { center.post(name: UIApplication.didEnterBackgroundNotification, object: nil) },
+            2: { center.post(name: UIApplication.didBecomeActiveNotification, object: nil) },
+        ])
+        try await Self.withLibrary(["frus1969-76v01", "frus1969-76v02", "frus1969-76v03"]) { pipeline, appState, _ in
+            await Self.arm(appState, pipeline, host: host, center: center, script: script)
+            await appState.runLaunchReindex(with: pipeline)
+        }
+        #expect(script.heldAtStore == [true, false, true],
+                "Held at each stored volume, the app leaving after the first and back after the second: \(script.heldAtStore)")
+        #expect(host.calls == [true, false, true, false], "\(host.calls)")
+    }
+
+    @Test("A pass begun with the app in the background takes the hold when the app comes to the front")
+    func aPassBegunInTheBackgroundHoldsOnceInFront() async throws {
+        let host = RecordingWakeHost()
+        host.mayHold = false
+        let center = NotificationCenter()
+        let script = AtEachVolume(host, steps: [
+            1: {
+                host.mayHold = true
+                center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+            },
+        ])
+        try await Self.withLibrary(["frus1969-76v01", "frus1969-76v02"]) { pipeline, appState, _ in
+            await Self.arm(appState, pipeline, host: host, center: center, script: script)
+            await appState.runLaunchReindex(with: pipeline)
+        }
+        #expect(script.heldAtStore == [false, true], "\(script.heldAtStore)")
+        #expect(host.calls == [true, false], "\(host.calls)")
+    }
+
+    @Test("A pass whose volume fails still gives the hold back")
+    func aPassWithAFailedVolumeGivesTheHoldBack() async throws {
+        let host = RecordingWakeHost()
+        let script = AtEachVolume(host)
+        try await Self.withLibrary(["frus1969-76v01"]) { pipeline, appState, volumes in
+            // Unterminated: its parse throws, and the pass goes on without it.
+            try "<?xml version=\"1.0\"?><TEI><text><body><div type=\"volume\" xml:id=\"frus1969-76v02\">"
+                .write(to: volumes.appendingPathComponent("frus1969-76v02.xml"), atomically: true, encoding: .utf8)
+            await Self.arm(appState, pipeline, host: host, center: NotificationCenter(), script: script)
+            await appState.runLaunchReindex(with: pipeline)
+            #expect(appState.indexedVolumeIds == ["frus1969-76v01"], "\(appState.indexedVolumeIds.sorted())")
+        }
+        #expect(script.heldAtStore == [true], "\(script.heldAtStore)")
+        #expect(host.calls == [true, false], "\(host.calls)")
+    }
+
+    @Test("A pass whose task is cancelled still gives the hold back")
+    func aCancelledPassGivesTheHoldBack() async throws {
+        let host = RecordingWakeHost()
+        let script = AtEachVolume(host)
+        try await Self.withLibrary(["frus1969-76v01", "frus1969-76v02"]) { pipeline, appState, _ in
+            await Self.arm(appState, pipeline, host: host, center: NotificationCenter(), script: script)
+            let pass = Task { @MainActor in await appState.runLaunchReindex(with: pipeline) }
+            pass.cancel()
+            await pass.value
+            #expect(appState.launchReindexWake.passesRunning == 0)
+        }
+        #expect(host.calls == [true, false], "\(host.calls)")
+    }
+
+    @Test("Once the pass has ended, the app's lifecycle moves the hold no more")
+    func afterThePassTheLifecycleIsNotHeard() async throws {
+        let host = RecordingWakeHost()
+        let center = NotificationCenter()
+        try await Self.withLibrary(["frus1969-76v01"]) { pipeline, appState, _ in
+            await Self.arm(appState, pipeline, host: host, center: center, script: AtEachVolume(host))
+            await appState.runLaunchReindex(with: pipeline)
+        }
+        center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        center.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
+        #expect(host.calls == [true, false], "\(host.calls)")
+    }
+
+    @Test("Settings ▸ Rebuild Index holds nothing: only the launch's pass keeps the device awake")
+    func rebuildIndexHoldsNothing() async throws {
+        let host = RecordingWakeHost()
+        try await Self.withLibrary(["frus1969-76v01"]) { pipeline, appState, _ in
+            await Self.arm(appState, pipeline, host: host, center: NotificationCenter(), script: AtEachVolume(host))
+            #expect(await appState.rebuildSearchIndex(pipeline: pipeline))
+        }
+        #expect(host.calls.isEmpty, "\(host.calls)")
+    }
+
+    @Test("Only the system's switch sets the idle timer, so giving the hold back gives back the system's")
+    func onlyTheWakeSetsTheIdleTimer() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        var uses: [String] = []
+        for url in AppSourceTree.swiftFiles(in: root) {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            for line in liveActivityTestCode(text).split(separator: "\n") where line.contains("isIdleTimerDisabled") {
+                uses.append("\(url.lastPathComponent): \(line.trimmingCharacters(in: .whitespaces))")
+            }
+        }
+        #expect(uses == ["AppState.swift: UIApplication.shared.isIdleTimerDisabled = held"],
+                "The idle timer is read or set outside SystemLaunchReindexWakeHost: \(uses)")
     }
 }
 

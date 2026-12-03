@@ -479,9 +479,18 @@ struct IndexedVolumeSetTests {
             #expect(text.contains("await appState.rebuildSearchIndex(pipeline: pipeline)"),
                     "\(hub)'s Rebuild Index does not go through AppState.rebuildSearchIndex(pipeline:)")
         }
+        // L82 (#2118): the boot's date re-index goes through `runLaunchReindex(with:)`, the launch's
+        // own entry point, which runs `indexAllVolumes(with:)` and so re-reads the set after it.
         let app = try #require(byPath["FRUSExplorer/App/FRUSExplorerApp.swift"])
-        #expect(app.contains("await appState.indexAllVolumes(with: pipeline)"),
-                "boot's date re-index does not go through AppState.indexAllVolumes(with:)")
+        #expect(app.contains("await appState.runLaunchReindex(with: pipeline)"),
+                "boot's date re-index does not go through AppState.runLaunchReindex(with:)")
+        let appState = try #require(byPath["FRUSExplorer/App/AppState.swift"])
+        let launch = try #require(appState.range(of: "func runLaunchReindex(with pipeline: IndexingPipeline) async"),
+                                  "AppState.runLaunchReindex(with:) moved")
+        let launchBody = try #require(WindowTargetingTests.balancedBlock(in: appState, from: launch.upperBound),
+                                      "AppState.runLaunchReindex(with:)'s braces never balance")
+        #expect(launchBody.contains("await indexAllVolumes(with: pipeline)"),
+                "AppState.runLaunchReindex(with:) does not go through AppState.indexAllVolumes(with:)")
     }
 }
 
