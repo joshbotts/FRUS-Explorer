@@ -405,12 +405,13 @@ enum CollectionRenderingFixtures {
 ///          cross-reference, so the addresses L68 writes for one change none of the seven outputs, and the other six pins
 ///          hold
 ///   1.12 — L88: the everything and plain packages re-pinned, because each table names its width and a grid of its
-///          columns (#2135, R9b's B3): a `w:tblW` of the text's width opens its properties, 33 bytes, and a `w:tblGrid`
-///          follows them on a line of its own. The everything package grows by 505 bytes (49,439 to 49,944): 109 for
-///          each of the three tables of two columns, the telegram's in d7 and in its second edition's d7 and the
-///          cloud's *Terms in the word cloud*, and 178 for *Distinctive terms*, five; the plain package by 109 (16,110
-///          to 16,219), the telegram's table once. Each growth is those elements' bytes exactly, so nothing else moved.
-///          The pages, BibTeX and RIS hold no Word table, and their five pins hold
+///          columns (#2135, R9b's B3): Word's own width, `w:tblW` `auto`, opens its properties, 31 bytes, and a
+///          `w:tblGrid` follows them on a line of its own. The everything package grows by 495 bytes (49,439 to
+///          49,934): 106 for each of the telegram's two tables, in d7 and in its second edition's d7 (columns of 816
+///          and 2,256 twips), 107 for the cloud's *Terms in the word cloud* (1,416 and 1,536) and 176 for *Distinctive
+///          terms*, five columns scaled to the text's 9,360; the plain package by 106 (16,110 to 16,216), the
+///          telegram's table once. Each growth is those elements' bytes exactly, so nothing else moved. The pages,
+///          BibTeX and RIS hold no Word table, and their five pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -419,11 +420,11 @@ struct CollectionRenderingPinTests {
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
         "everything.html": ("028dcedaf0ca9a3db373fa202b23febdb5ec98180843d2bc476e4709982b6459", 51_816),
-        "everything.docx": ("db878f9b60a856805ff1ea35776708a41031736fb83c50ebb37cbeebf846caef", 49_944),
+        "everything.docx": ("5cf70e1ce11c165e4f7ebbfb6eea8b956c06ce9a94e5e2c6578c4b691c0295cd", 49_934),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
         "plain.html": ("5a41bfa2b0bb869313aff223e99ff4626b49f96cd126df1e9277d67e018e4dc7", 32_923),
-        "plain.docx": ("eee6ccd35cbf5d26719bccacadb9e412b6e2a87cb45ef66444646810ae777558", 16_219),
+        "plain.docx": ("65b61c7ef828bff3bec94ffd39bea7f579aa93a1e78f391cfb138e37307e891b", 16_216),
         "preview.html": ("1447de6a8fcd2a120bedd93690d43e437930da0c51510fc1fb2af9a67aab29b4", 32_446),
     ]
 
