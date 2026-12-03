@@ -7092,3 +7092,33 @@ Row L85 of the plan of record from 2026-11-25 (Wave 9, before R8c): R9b's findin
 **Records.**
 - The plan: L85's record under its brief, decisions 395 and 396, the head's sentence, §4's line, §5's *Found by L85* (a dead cross-reference's dagger takes the footnote branch, as a mark did), and #2138's Merged line at the end of R9b's record, as the first of Wave 9 to land.
 - The orchestrator's notes: the pull request's draft and the hand-over.
+
+## Session 2026-12-02 — L86, on the Mac Tab and Shift-Tab leave a collection's Note, introduction and prose blocks, and Option-Tab types a tab
+
+Row L86 of the plan of record from 2026-11-25 (Wave 9, before R8c), from R9b's finding #2133 (decision 394). Built on `claude/l86-tab-out-of-note`, from `v2` at `911658f9` (#2129), on the orchestrator's "L86: go".
+
+**Shown first** (decision 183): in a scratch app hosting the real editor in the popover's form, in a window and in an `NSPopover`, Tab typed a tab into the Note and the Introduction and kept focus, Shift-Tab did nothing, and Control-Tab moved on; and `RichTextTabKeyTests`, committed alone, failed both its scans on `v2`'s code.
+
+**What changed.**
+- **The rule** (`RichTextTabKey`, in `CollectionRichTextEditor.swift`, compiled by both platforms): Tab's, Shift-Tab's and Option-Tab's commands to an action, none for an editor that keeps Tab.
+- **The Mac editor:** its coordinator answers `textView(_:doCommandBy:)` by the rule: Tab and Shift-Tab perform Control-Tab's and Control-Shift-Tab's own commands, and Option-Tab types a tab. `RichTextEditor.tabTypesTab` keeps Tab for typing; a research note's body passes it.
+- **Tests:** `RichTextTabKeyTests`, the rule and two scans.
+- **The Mac manual:** §9, §12 and §19's tables.
+
+**The row's own choice** (decision 397): the collection's Note, introductions and prose blocks move on; a research note's body keeps Tab, as its plain mode does; the iPad is unchanged.
+
+**What the runs taught.**
+- **A key reaches a text view's delegate as a command.** Tab is `insertTab:`, Shift-Tab `insertBacktab:`, Control-Tab `selectNextKeyView:` and Option-Tab `insertTabIgnoringFieldEditor:`, read from a probe text view's `doCommand(by:)`. So Tab can be made to do exactly what Control-Tab does by performing its command.
+- **AppKit types a line break for Option-Tab in a rich text view on macOS 27.2,** and a tab in a plain one.
+- **Keyboard navigation cannot be faked for one process:** `-AppleKeyboardUIMode 2` as a launch argument left `NSApp.isFullKeyboardAccessEnabled` false.
+
+**Checks** (each through `Scripts/heavy.sh`; the iPhone 17 under iOS 27.0):
+- **Shown first** at `dc7082a3`: `RichTextTabKeyTests` alone, 2 of 2 failed, each on its defect.
+- **A development run** at `2831c08c`: build-for-testing, the two known residues alone; six suites by type, 119 tests, 118 passed and 1 failed, `RichTextRestingCapTests`' colour-picker test on the boot's first run (L33's record has it failing there, base included), which passed in the landing set; the Mac build, Debug and unsigned, the residues alone.
+- **The landing set** at `06e40fa5`, `v2` at `99ab634b` and L85's head `4daddf46` in it, under one lock (23:10 to 23:28 UTC): build-for-testing; the unit target, the app removed first and the TEI mirror set, 9,015 tests in 1,134 suites, 8,997 passed, 17 skipped and the one expected failure with its six known issues, none failed (924 s); the Mac build, the residues alone; `Scripts/check_repo_hygiene.py`, 6 of 6. No `swift test`: no package input.
+- **Owed:** the Mac walk with Keyboard navigation on, in the check copy; its seven steps are in the pull request.
+
+**Records.**
+- The plan: L86's record under its brief, decision 397 and §4's line.
+- The Mac manual; no EditableContent change.
+- The orchestrator's notes: the harness, its scripts and its runs (`L86-tab-harness*`), and the pull request's draft.
