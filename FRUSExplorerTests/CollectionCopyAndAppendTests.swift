@@ -860,6 +860,7 @@ struct HeadnoteWriterChipTests {
 ///
 /// Version history:
 ///   1.0 — L83: initial implementation
+///   1.1 — L94: `regenerateAsksFirst()`, Regenerate's question over a headnote the reader wrote or edited (D5)
 @Suite("A headnote written from a blank start is its compiler's, and an edit of the model's draft stays one (L83)",
        .serialized)
 @MainActor
@@ -910,6 +911,24 @@ struct HeadnoteWriteYourOwnTests {
                                                           seedAuthorship: .aiGenerated, startedBlank: blank) == nil,
                     "the model's own words stay the model's, typed or pasted from a blank start (blank \(blank))")
         }
+    }
+
+    /// L94 (D5 of the owner's Mac sitting of 2026-12-03, answer 148, "Ask first"): Regenerate asks before it replaces a
+    /// headnote the reader wrote or edited, and regenerates an untouched draft, or nothing, at once.
+    @Test("Regenerate asks first over a headnote of the reader's own or their edit of a draft, never over an untouched one")
+    func regenerateAsksFirst() {
+        #expect(CollectionEntryInspector.regenerateAsksFirst(seedAuthorship: .userWritten), "a headnote of the reader's own")
+        #expect(CollectionEntryInspector.regenerateAsksFirst(seedAuthorship: .aiEdited), "an edit of Apple Intelligence's draft")
+        #expect(!CollectionEntryInspector.regenerateAsksFirst(seedAuthorship: .aiGenerated), "an untouched draft")
+        #expect(!CollectionEntryInspector.regenerateAsksFirst(seedAuthorship: nil), "no headnote")
+        // A summary stored before authorship was recorded is the model's, so it regenerates at once.
+        let legacy = GeneratedSummary(documentId: "d475", volumeId: "frus1946v06", promptId: UUID(),
+                                      responseText: Self.summaryText)
+        legacy.authorship = nil
+        #expect(!CollectionEntryInspector.regenerateAsksFirst(
+            seedAuthorship: CollectionEntryInspector.headnoteSeedAuthorship(legacy)))
+        #expect(CollectionEntryInspector.replaceHeadnoteQuestion == "Replace your headnote with a new draft?",
+                "the owner's words (answer 148)")
     }
 
     @Test("Who wrote the text the card shows: a summary stored before authorship was is the model's, an empty one none")

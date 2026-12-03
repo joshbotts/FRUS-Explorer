@@ -380,7 +380,8 @@ enum ResearchDataExporter {
                                                               keys: keys,
                                                               isOpenedComplete: isOpenedComplete),
                 truncation: corpus.truncationAtCapture,
-                isMeaningCapture: corpus.isMeaningCapture)
+                isMeaningCapture: corpus.isMeaningCapture,
+                isDerived: corpus.isDerived)
         }
     }
 

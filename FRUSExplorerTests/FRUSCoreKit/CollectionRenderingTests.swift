@@ -1086,3 +1086,206 @@ struct DocxTableGridTests {
         #expect(!package.contains("<w:tblLayout") && !package.contains("<w:tcW"))
     }
 }
+
+// MARK: - L94: a heading before a long table is kept with its first rows
+
+/// A heading before a table several pages long is not kept with the whole table (L94; D6 of the owner's Mac sitting of
+/// 2026-12-03, answer 150, "Keep with first rows"). The word cloud's *Distinctive terms*, a caption the exporter marked
+/// `<w:keepNext/>` before a table several pages long, opened in Pages 16 alone at the top of a new page, and the table
+/// began on the page after: Pages reads keep-with-next before a table as the whole table. A volume's own table, under
+/// its printed caption, was written the same way.
+///
+/// Read over a collection whose word cloud lists 60 terms and 60 distinctive terms, and whose document prints a table
+/// of 60 rows under its caption.
+///
+/// The fix: a table that may run past a page has its heading as its first row, a header row kept with the row after it,
+/// which Pages 16 kept with the first rows and repeated on each page in L94's probes, and which Word keeps with the
+/// next row; a short table keeps its heading paragraph, kept with it, as before.
+///
+/// Version history:
+///   1.0 — L94: initial implementation, shown first (decision 183)
+///   1.1 — L94: the fix's shape, the long table's rule and the short table's control
+@Suite("L94: a heading before a long table in the Word package is not kept with the whole table")
+struct DocxLongTableHeadingTests {
+
+    typealias F = CollectionRenderingFixtures
+
+    /// How many rows each long table holds, more than any page holds.
+    static let rowCount = 60
+
+    /// A telegram whose table, under its caption, holds a header row and ``rowCount`` rows.
+    static var longTableXML: String {
+        let rows = (1...rowCount).map { "<row><cell>Ship \($0)</cell><cell>Position \($0)</cell></row>" }
+            .joined(separator: "\n        ")
+        return """
+        <div type="document" subtype="historical-document" n="7" xml:id="d7">
+          <head>7. Telegram From the Embassy in France to the Department of State</head>
+          <p>The ships sighted.</p>
+          <table cols="2">
+            <head>Ships sighted on October 22</head>
+            <row role="label"><cell>Ship</cell><cell>Position</cell></row>
+            \(rows)
+          </table>
+          <p>The quarantine holds.</p>
+        </div>
+        """
+    }
+
+    /// A word cloud that lists ``rowCount`` terms and as many distinctive terms.
+    static var longCloud: CollectionWordCloud {
+        CollectionWordCloud(
+            png: F.cloudPNG, pixelWidth: 4, pixelHeight: 1,
+            terms: (1...rowCount).map { .init(term: "term\($0)", count: 1_000 - $0) },
+            counting: .init(documentCount: 1, termCount: 400, dictionaryForms: true),
+            distinctive: .ranked(.init(
+                rows: (1...rowCount).map { .init(term: "term\($0)", keyness: 900 - Double($0), fold: 4.5,
+                                                 count: 1_000 - $0, corpusCount: 2_000) },
+                overRepresentedCount: rowCount, minimumCount: 3, rankedAmongTopFrequent: false,
+                candidateCount: 400, referenceCutoffCount: 20, comparedAsPrinted: false)))
+    }
+
+    /// The collection's Word package, as text: its parts are stored, not compressed.
+    static func package() async throws -> String {
+        let model = try await ListShapeFixtures.renderModel(longTableXML)
+        let metadata = CollectionExportMetadata(name: "Long tables", note: nil, exportDate: F.exportDate)
+        let items: [CollectionExportItem] = [.document(CollectionExportDocument(
+            documentId: "d7", volumeId: "frus1961-63v11", sortOrder: 0, title: "Telegram",
+            bodyText: buildFlatText(from: model),
+            citation: "Foreign Relations of the United States, 1961–1963, Volume XI, Document 7.",
+            renderModel: model))]
+        var options = CollectionExportOptions()
+        options.includeWordCloud = true
+        let data = DocxCollectionExporter().documentData(metadata: metadata, items: items, options: options,
+                                                          wordCloud: longCloud)
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    /// A table of the package and the paragraph written just before it.
+    struct TableAndHeading {
+        /// The text of the paragraph before the table: its runs' text, joined.
+        let headingText: String
+        /// That paragraph's properties, `<w:pPr>…</w:pPr>`, or `""` where it has none.
+        let headingProperties: String
+        /// The table, `<w:tbl>` to `</w:tbl>`, the tables nested in its cells included.
+        let table: String
+        /// Its own rows, `<w:tr>` to `</w:tr>`, without those of the tables nested in its cells.
+        let rows: [String]
+    }
+
+    /// Each table of `package` at the body's own level, with the paragraph written just before it.
+    static func tables(in package: String) -> [TableAndHeading] {
+        var found: [TableAndHeading] = []
+        var searchFrom = package.startIndex
+        while let start = package.range(of: "<w:tbl>", range: searchFrom..<package.endIndex) {
+            var depth = 1, cursor = start.upperBound
+            var rows: [String] = []
+            while depth > 0, let close = package.range(of: "</w:tbl>", range: cursor..<package.endIndex) {
+                let open = package.range(of: "<w:tbl>", range: cursor..<close.lowerBound)
+                let segmentEnd = open?.lowerBound ?? close.lowerBound
+                if depth == 1 {
+                    // `<w:tr>` whole: `<w:tr` alone would split each row again at its `<w:trPr>`.
+                    rows += package[cursor..<segmentEnd].components(separatedBy: "<w:tr>").dropFirst()
+                        .map { "<w:tr>" + ($0.components(separatedBy: "</w:tr>").first ?? "") + "</w:tr>" }
+                }
+                if let open { depth += 1; cursor = open.upperBound } else { depth -= 1; cursor = close.upperBound }
+            }
+            let before = package[package.startIndex..<start.lowerBound]
+            let paragraphStart = [before.range(of: "<w:p>", options: .backwards),
+                                  before.range(of: "<w:p ", options: .backwards)]
+                .compactMap { $0?.lowerBound }.max() ?? before.startIndex
+            let paragraph = String(before[paragraphStart...])
+            let properties = paragraph.range(of: "<w:pPr>").flatMap { open in
+                paragraph.range(of: "</w:pPr>").map { String(paragraph[open.lowerBound..<$0.upperBound]) }
+            } ?? ""
+            let text = paragraph.matches(of: /<w:t(?: [^>]*)?>([^<]*)<\/w:t>/).map { String($0.1) }.joined()
+            found.append(TableAndHeading(headingText: text, headingProperties: properties,
+                                         table: String(package[start.lowerBound..<cursor]), rows: rows))
+            searchFrom = cursor
+        }
+        return found
+    }
+
+    /// The three tables' headings: the paragraph before each on the code before L94, its first row since.
+    static let headings = ["Distinctive terms", "Ships sighted on October 22", "Terms in the word cloud"]
+
+    /// The text of a row's cells, joined.
+    static func text(of row: String) -> String {
+        row.matches(of: /<w:t(?: [^>]*)?>([^<]*)<\/w:t>/).map { String($0.1) }.joined()
+    }
+
+    @Test("No heading before a table of 60 rows is kept with the next block, which Pages reads as the whole table")
+    func noKeepNextBeforeALongTable() async throws {
+        let tables = Self.tables(in: try await Self.package())
+        #expect(tables.count == 3, "the package's tables are not the volume's own and the cloud's two")
+        for table in tables {
+            #expect(table.rows.count > Self.rowCount, "a table holds \(table.rows.count) rows")
+            #expect(!table.headingProperties.contains("<w:keepNext/>"),
+                    "“\(table.headingText)” is kept with the whole table: \(table.headingProperties)")
+        }
+    }
+
+    @Test("Each long table's heading is its first row, a header row kept with the rows after it, across every column")
+    func theHeadingIsTheFirstRow() async throws {
+        let tables = Self.tables(in: try await Self.package())
+        #expect(tables.compactMap { $0.rows.first.map(Self.text(of:)) }.sorted() == Self.headings,
+                "each long table's first row is not its heading")
+        for table in tables {
+            let heading = try #require(table.rows.first)
+            let name = Self.text(of: heading)
+            #expect(!Self.headings.contains(table.headingText), "“\(name)” is printed before its table as well")
+            #expect(heading.hasPrefix("<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr><w:tc><w:tcPr>"),
+                    "“\(name)” is not a header row that keeps together: \(heading.prefix(120))")
+            #expect(heading.contains("<w:tcBorders><w:top w:val=\"nil\"/><w:left w:val=\"nil\"/><w:right w:val=\"nil\"/></w:tcBorders>"),
+                    "“\(name)” is ruled as a cell, not drawn as a heading over the table")
+            #expect(heading.contains("<w:keepNext/>") && heading.contains("<w:i/>"),
+                    "“\(name)” is not kept with the next row, in italics")
+            let columns = table.table.firstMatch(of: /<w:tblGrid>(.*?)<\/w:tblGrid>/)
+                .map { $0.1.components(separatedBy: "<w:gridCol ").count - 1 } ?? 0
+            #expect(heading.contains("<w:gridSpan w:val=\"\(columns)\"/>"), "“\(name)” does not span its \(columns) columns")
+            #expect(heading.components(separatedBy: "<w:tc>").count - 1 == 1, "“\(name)” is more than one cell")
+        }
+        // The cloud's column headers repeat under the heading, kept with the first term; the volume's table has none.
+        for table in tables where table.table.contains("<w:tblCaption ") {
+            let header = try #require(table.rows.dropFirst().first)
+            #expect(header.hasPrefix("<w:tr><w:trPr><w:tblHeader/></w:trPr>"), "the column headers do not repeat")
+            #expect(header.components(separatedBy: "<w:keepNext/>").count - 1 == header.components(separatedBy: "<w:tc>").count - 1,
+                    "the column headers are not kept with the first row under them")
+        }
+    }
+
+    @Test("A table is long where its rows' lines, at its columns' widths in the grid, pass a page's worth")
+    func whatIsLong() {
+        typealias D = DocxCollectionExporter
+        #expect(D.longTableLines == 20)
+        // A row is as many lines as its fullest cell needs at its column's width: 1,416 twips hold 10 characters.
+        #expect(D.estimatedLines(ofRows: [[(length: 10, span: 1), (length: 3, span: 1)]], gridWidths: [1_416, 696]) == 1)
+        #expect(D.estimatedLines(ofRows: [[(length: 25, span: 1), (length: 3, span: 1)]], gridWidths: [1_416, 696]) == 3)
+        // A cell across two columns has both widths, and an empty cell still takes its row's one line.
+        #expect(D.estimatedLines(ofRows: [[(length: 15, span: 2)], [(length: 0, span: 1)]], gridWidths: [1_416, 696]) == 2)
+        // Twenty one-line rows are kept whole with their heading; twenty-one are not.
+        let row = [(length: 6, span: 1)]
+        #expect(D.estimatedLines(ofRows: Array(repeating: row, count: 20), gridWidths: [1_416]) == 20)
+        #expect(D.estimatedLines(ofRows: Array(repeating: row, count: 21), gridWidths: [1_416]) > D.longTableLines)
+    }
+
+    @Test("A short table keeps its heading as the paragraph before it, kept with it, as before L94")
+    func aShortTableKeepsItsHeadingParagraph() async throws {
+        let model = try await ListShapeFixtures.renderModel("""
+            <div type="document" subtype="historical-document" n="7" xml:id="d7">
+              <head>7. Telegram</head>
+              <table cols="2"><head>Ships sighted</head><row><cell>Ship</cell><cell>Position</cell></row>
+                <row><cell>Alpha</cell><cell>North of the line</cell></row></table>
+            </div>
+            """)
+        let metadata = CollectionExportMetadata(name: "Short table", note: nil, exportDate: F.exportDate)
+        let items: [CollectionExportItem] = [.document(CollectionExportDocument(
+            documentId: "d7", volumeId: "frus1961-63v11", sortOrder: 0, title: "Telegram",
+            bodyText: buildFlatText(from: model), renderModel: model))]
+        let package = String(decoding: DocxCollectionExporter().documentData(metadata: metadata, items: items,
+                                                                              options: CollectionExportOptions()),
+                             as: UTF8.self)
+        let table = try #require(Self.tables(in: package).first)
+        #expect(table.headingText == "Ships sighted" && table.headingProperties.contains("<w:keepNext/>"))
+        #expect(!table.table.contains("<w:tblHeader/>") && table.rows.count == 2)
+    }
+}

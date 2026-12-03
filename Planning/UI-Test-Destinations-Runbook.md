@@ -1290,6 +1290,26 @@ kill*, 0 tests executed), once booted by the run and once booted first; R6a met 
 At L83's landing (`d85056cd`, 2026-12-03): 1 passed on the iPhone 17 under 27.0 (410 s) and on the iPad Pro 13-inch
 (M5) under 27.2 (`6F46E6FA`), booted first (568 s), so allow 900 s a test.
 
+**L94 added two tests** (the owner's Mac sitting of 2026-12-03, D4 and D5), each opening d1's card as the first does
+(`openTheCardOnD1()`). `testEditAndWriteYourOwnPutTheCaretInTheEditor` taps **Edit**
+(`collection.inspector.headnote.edit`, found by its label beside Write Your Own where the identifier is missing, as on the
+code before L94). It requires the editor to hold the keyboard's focus, reading XCUI's `hasKeyboardFocus` every 0.25 s for
+5 s, then types with no tap, requires the words in the editor, and cancels (`collection.inspector.headnote.cancel`). It
+does the same after **Write Your Own** and saves. `testRegenerateAsksBeforeReplacingYourHeadnote` saves a headnote
+written from a blank start and taps **Regenerate** (`collection.inspector.headnote.regenerate`). It requires the alert
+*Replace your headnote with a new draft?*, taps **Cancel**, and requires the headnote, its chip *Headnote by Jane Doe*
+and no *Generating…*. It then taps Regenerate again and **Replace**, and requires the question to close. The card offers
+Regenerate only where Apple Intelligence is, and a simulator's answer is its Mac's, so the test fails naming the texts on
+screen where the card offers none. It never asserts the model's new draft. **On the code before L94** (`beb55a8a`, the
+tests alone over `v2` at `19b1a665`, the iPhone 17 under 27.0, 2026-12-03), both failed on their defect: D4 at *Edit opened
+the editor without the caret in it* (224 s), and D5 at *Regenerate replaced the headnote written here without asking*
+(387 s), with Apple Intelligence's new draft already in the headnote's place. **On L94's code** (`f4bfffb8`, test without
+building on one build): 3 tests, 3 passed on the iPhone 17 under 27.0 (459, 532 and 472 s, 1,463 s in all), and
+3 passed on the iPad Pro 13-inch (M5) under 27.2, booted first: Regenerate's test in one run (574 s), and the first two again in a run of their own (633 and 643 s). **Pass both allowance flags, as the command below
+does.** `-maximum-test-execution-time-allowance` only caps the allowance, it never raises it. A run that passed the
+maximum alone at 900 kept the default 600 s, and on the iPad it cut the first two tests at 600 s, each at its last tap,
+the editor's Save. Neither was hung: each was waiting on XCUI's lookups of about 6 s.
+
 ```bash
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \

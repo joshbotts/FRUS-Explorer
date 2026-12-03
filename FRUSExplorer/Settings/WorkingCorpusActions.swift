@@ -39,6 +39,29 @@ extension WorkingCorpusSource {
     }
 }
 
+// MARK: - WorkingCorpusDerivation + the catalogue
+
+extension WorkingCorpusDerivation {
+
+    /// The names a part's description gives the volumes `keys` fall in (L94; D9 of the owner's Mac sitting of
+    /// 2026-12-03), from the catalogue: each volume it holds by its short citation (`volumeName(_:)`). A volume it does
+    /// not hold, one side-loaded and since removed, is left out, and the description names it by its id.
+    ///
+    /// - Parameters:
+    ///   - keys: `"volumeId/documentId"` keys.
+    ///   - manifest: The catalogue.
+    /// - Returns: The names, by volume id.
+    @MainActor static func volumeNames(ofKeys keys: some Sequence<String>, in manifest: ManifestStore) -> [String: String] {
+        var names: [String: String] = [:]
+        for key in keys {
+            guard let volumeId = key.split(separator: "/", maxSplits: 1).first.map(String.init),
+                  names[volumeId] == nil, let entry = manifest.entry(forVolumeId: volumeId) else { continue }
+            names[volumeId] = volumeName(entry)
+        }
+        return names
+    }
+}
+
 // MARK: - WorkingCorpusActionCopy
 
 /// The words of the lists' actions (L66): the action names and the two questions the lists ask.
@@ -274,6 +297,45 @@ struct WorkingCorpusSelectionBar<Actions: View>: View {
     }
 }
 
+// MARK: - WorkingCorpusChoiceRow
+
+/// A row while things are chosen on the Mac (L94; D8 of the owner's Mac sitting of 2026-12-03): Browse's list of working
+/// corpora and a corpus's documents. A click toggles the row, as *Select* promises, where the List's own selection took a
+/// plain click as a new choice of that row alone and only a ⌘-click added one, so the walk's "click two corpora" read
+/// *1 selected*. The mark before the row says whether it is chosen, as iPhone and iPad draw it, and VoiceOver hears the
+/// row selected.
+///
+/// On iPhone and iPad the List's own selection, under Edit mode, already toggles a row with a tap.
+///
+/// Version history:
+///   1.0 — 2026-12-03 (L94): initial implementation
+struct WorkingCorpusChoiceRow<Content: View>: View {
+
+    /// Whether the row is chosen.
+    let isChosen: Bool
+    /// Chooses the row, or lets it go.
+    let toggle: () -> Void
+    /// The row's own texts.
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        Button(action: toggle) {
+            HStack(spacing: 8) {
+                Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
+                    .imageScale(.large)
+                    .foregroundStyle(isChosen ? Color.accentColor : Color.secondary)
+                    .accessibilityHidden(true)
+                content()
+            }
+            // Both modifiers, in this order — the #312 full-row tap-target idiom.
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+}
+
 // MARK: - WorkingCorpusSelectButton
 
 /// *Select*, which starts choosing in a list of working corpora or on a corpus's screen (L66), and *Done*, which ends it.
@@ -314,6 +376,8 @@ private struct WorkingCorpusActionsModifier: ViewModifier {
     let onFinished: () -> Void
 
     @Environment(\.modelContext) private var modelContext
+    /// The catalogue, which names the volumes of a part chosen by hand (L94).
+    @Environment(AppState.self) private var appState
 
     /// The save's question, for a corpus made from others.
     @State private var saveRequest: WorkingCorpusSaveRequest?
@@ -411,8 +475,10 @@ private struct WorkingCorpusActionsModifier: ViewModifier {
         case .inCommon(let corpora):
             derive(WorkingCorpusDerivation.inCommon(corpora.map(WorkingCorpusSource.init), stamp: stamp))
         case .part(let corpus, let chosen, let kept):
-            derive(WorkingCorpusDerivation.part(of: WorkingCorpusSource(corpus), chosenKeys: chosen, kept: kept,
-                                                stamp: stamp))
+            // L94 (D9): the volumes chosen whole are named as a reader cites them, not by their ids.
+            derive(WorkingCorpusDerivation.part(
+                of: WorkingCorpusSource(corpus), chosenKeys: chosen, kept: kept, stamp: stamp,
+                volumeNames: WorkingCorpusDerivation.volumeNames(ofKeys: chosen, in: appState.manifestStore)))
         }
     }
 

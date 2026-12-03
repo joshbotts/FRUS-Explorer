@@ -110,6 +110,9 @@ import SwiftData
 ///          draft; Edit's editor over such a draft says how its save is captioned. The rule is
 ///          ``headnoteSave(draft:seedText:seedAuthorship:startedBlank:)``, and the write, static so a test drives it,
 ///          ``swapHeadnoteDraft(text:authorship:format:for:in:)``
+///   1.21 — L94 (D4 and D5 of the owner's Mac sitting of 2026-12-03): **Edit** and **Write Your Own** open the editor
+///          with the caret in it; **Regenerate** over a headnote the reader wrote, or their edit of a draft, asks
+///          *Replace your headnote with a new draft?* first (answer 148; ``regenerateAsksFirst(seedAuthorship:)``)
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -216,6 +219,11 @@ struct CollectionEntryInspector: View {
     /// Whether the open editor started blank, by **Write Your Own**, rather than on the headnote the card shows, by
     /// **Edit** (L83): what it saves is then the compiler's own, whoever wrote the headnote it replaces.
     @State private var headnoteStartedBlank = false
+    /// Whether the card's editor has the keyboard's focus: given it as the editor opens, so what the reader types goes
+    /// into it (L94; D4 of the owner's Mac sitting of 2026-12-03).
+    @FocusState private var isHeadnoteEditorFocused: Bool
+    /// Whether Regenerate is asking before it replaces a headnote the reader wrote or edited (L94; D5, answer 148).
+    @State private var isAskingToReplaceHeadnote = false
     /// Drives the Regenerate control's in-progress spinner + re-entrancy guard, and surfaces a
     /// user-facing failure inline in the card (Composer redesign 2c-2c Regenerate).
     @State private var isRegenerating = false
@@ -1144,6 +1152,14 @@ struct CollectionEntryInspector: View {
                     .scrollContentBackground(.hidden)
                     .overlay(RoundedRectangle(cornerRadius: 6)
                         .strokeBorder(FRUSTheme.headnotePurpleBorder))
+                    .focused($isHeadnoteEditorFocused)
+                    // L94 (D4): the caret in the editor as it opens, by Edit or Write Your Own, so what is typed goes
+                    // into it; until L94 it went nowhere until a click. A tick's wait lets the editor exist first, the
+                    // repository's pattern for a field focused as it appears (`SearchSheet`'s query field).
+                    .task {
+                        await Task.yield()
+                        isHeadnoteEditorFocused = true
+                    }
                     .accessibilityIdentifier("collection.inspector.headnote.editor")
                 // L83: an edit of Apple Intelligence's text keeps its part in the caption, however much of the text is
                 // replaced, so the editor says so, and where a headnote of the compiler's own is begun.
@@ -1160,6 +1176,7 @@ struct CollectionEntryInspector: View {
                         isEditingHeadnote = false
                     }
                     .buttonStyle(.borderless)
+                    .accessibilityIdentifier("collection.inspector.headnote.cancel")
                     Spacer()
                     Button(String(localized: "collection.inspector.headnote.save", defaultValue: "Save")) {
                         commitHeadnote(seed: summary)
@@ -1184,6 +1201,37 @@ struct CollectionEntryInspector: View {
         .background(FRUSTheme.headnotePurpleFill, in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10)
             .strokeBorder(FRUSTheme.headnotePurpleBorder, lineWidth: 1))
+        // L94 (D5; the owner's answer 148, "Ask first"): Regenerate over a headnote the reader wrote, or an edit of a
+        // draft, asks before Apple Intelligence's new draft takes its place.
+        .alert(Self.replaceHeadnoteQuestion, isPresented: $isAskingToReplaceHeadnote) {
+            Button(String(localized: "collection.inspector.headnote.replace", defaultValue: "Replace"),
+                   role: .destructive) {
+                Task { await regenerateHeadnote() }
+            }
+            Button(String(localized: "common.cancel", defaultValue: "Cancel"), role: .cancel) {}
+        }
+    }
+
+    /// The question Regenerate asks before it replaces a headnote the reader wrote or edited (L94; D5, the owner's words
+    /// in answer 148).
+    static var replaceHeadnoteQuestion: String {
+        String(localized: "collection.inspector.headnote.replace.question",
+               defaultValue: "Replace your headnote with a new draft?")
+    }
+
+    /// Whether Regenerate asks first over the headnote the card shows (L94; D5 of the owner's Mac sitting of 2026-12-03,
+    /// answer 148, "Ask first"): over one the reader wrote, or their edit of a draft, since the new draft takes its place
+    /// and the swap deletes it (``swapHeadnoteDraft(text:authorship:format:for:in:)``). An untouched draft of Apple
+    /// Intelligence's, a stored summary among them, or no headnote, regenerates at once, as it always has. Until L94
+    /// Regenerate replaced a headnote the reader had written at once, with no question.
+    ///
+    /// - Parameter seedAuthorship: Who wrote the text the card shows (``headnoteSeedAuthorship(_:)``), `nil` for none.
+    /// - Returns: `true` where Regenerate asks first.
+    nonisolated static func regenerateAsksFirst(seedAuthorship: SummaryAuthorship?) -> Bool {
+        switch seedAuthorship {
+        case .userWritten?, .aiEdited?: true
+        case .aiGenerated?, nil: false
+        }
     }
 
     /// The headnote card's title, *Key takeaway · headnote*.
@@ -1256,6 +1304,7 @@ struct CollectionEntryInspector: View {
         }
         .buttonStyle(.borderless)
         .disabled(isRegenerating)
+        .accessibilityIdentifier("collection.inspector.headnote.edit")
 
         // L83: offered where Edit's save keeps Apple Intelligence's part, so a headnote of the compiler's own can be begun
         // over the model's text; over a person's headnote, or none, Edit's save is already theirs.
@@ -1274,7 +1323,12 @@ struct CollectionEntryInspector: View {
 
         if aiSummarizationAvailable {
             Button {
-                Task { await regenerateHeadnote() }
+                // L94 (D5): over a headnote the reader wrote or edited, ask first; an untouched draft regenerates at once.
+                if Self.regenerateAsksFirst(seedAuthorship: Self.headnoteSeedAuthorship(summary)) {
+                    isAskingToReplaceHeadnote = true
+                } else {
+                    Task { await regenerateHeadnote() }
+                }
             } label: {
                 if isRegenerating {
                     HStack(spacing: 5) {
@@ -1293,6 +1347,7 @@ struct CollectionEntryInspector: View {
             }
             .buttonStyle(.borderless)
             .disabled(isRegenerating || !documentTextAvailableLocally)
+            .accessibilityIdentifier("collection.inspector.headnote.regenerate")
         }
     }
 
