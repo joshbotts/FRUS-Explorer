@@ -142,6 +142,12 @@ import WebKit
 ///   1.12 — L68: a cross-reference leads to its document's place on the page, which the web view follows as it follows a
 ///          contents row, or to an outside address, which it opens outside as it opens a page on the web, a `mailto:`
 ///          address now among them
+///   1.13 — L84 (#2131): the collection's own parts are parts too, its title page's four lines and its introduction
+///          (`CollectionFrontMatterPart`), which the renderer is told leads the items (`leadsWithIntroduction`); a
+///          click or a tap on one, which the parts script reports with no section, asks the editor to open the
+///          collection's settings with its field in view (`CollectionPreviewPointing.onPointAtFrontMatter`,
+///          `CollectionSettingsReveal`), and on the Mac with keyboard focus in it (`CollectionSettingsRevealFocus`,
+///          `CollectionSettingsRevealEditor`)
 struct CollectionPreviewView: View {
 
     // MARK: - Inputs
@@ -163,9 +169,10 @@ struct CollectionPreviewView: View {
     /// presenting editor, like `renderAll`, so a preview built again lands where the last one was.
     let place: CollectionPreviewPlace
 
-    /// Pointing at a document's parts (L45): *Show Parts*, and what a click on a part does. Passed by the Mac's editor,
-    /// whose settings are a column beside the page, and since L59 by the iPad's, whose settings are a column beside it
-    /// where there is room; `nil` on iPhone, where the page is not marked and nothing changes (the design's §5.3).
+    /// Pointing at a document's parts (L45), and since L84 at the collection's own: *Show Parts*, and what a click on a
+    /// part does. Passed by the Mac's editor, whose settings are a column beside the page, and since L59 by the iPad's,
+    /// whose settings are a column beside it where there is room; `nil` on iPhone, where the page is not marked and
+    /// nothing changes (the design's §5.3).
     var pointing: CollectionPreviewPointing? = nil
 
     // MARK: - Environment
@@ -312,11 +319,16 @@ struct CollectionPreviewView: View {
         return CollectionItemHTMLRenderer.anchorIds(forKeys: keys).firstIndex(of: anchor).map { ids[$0] }
     }
 
-    /// Hands a click on a part to the editor (L45), with the entry it belongs to, or `nil` for a smart collection's
-    /// document or one the outline no longer holds.
+    /// Hands a click on a part to the editor (L45): a document's with the entry it belongs to, or `nil` for a smart
+    /// collection's document or one the outline no longer holds; and since L84 a part of the collection's own.
     private func handOn(_ point: CollectionPreviewPoint) {
-        let entryId = collection.savedSearchId == nil ? Self.entryId(forAnchor: point.anchor, in: entries) : nil
-        pointing?.onPoint(entryId, point.part)
+        switch point {
+        case .document(let anchor, let part):
+            let entryId = collection.savedSearchId == nil ? Self.entryId(forAnchor: anchor, in: entries) : nil
+            pointing?.onPoint(entryId, part)
+        case .frontMatter(let part):
+            pointing?.onPointAtFrontMatter(part)
+        }
     }
 
     // MARK: - Body
@@ -573,6 +585,10 @@ struct CollectionPreviewView: View {
             // L45: the page's parts are marked where the editor points at them (the Mac; the iPad, L59), whether
             // *Show Parts* is on or off, so the switch draws or hides them without a page loaded again.
             renderer.marksParts = pointing != nil
+            // L84: whether the items lead with the introduction, which the page then marks as the collection's own part.
+            // Read, as the title page's lines are below, after the resolve: an introduction changed since the pass began
+            // has changed the fingerprint, which cancels the pass.
+            renderer.leadsWithIntroduction = CollectionContentResolver.leadsWithIntroduction(collection)
             // The export sheet's own builder (#1463), so the preview's title is the exported file's.
             let metadata = CollectionExportMetadata.forExport(
                 of: collection, activeProject: activeProject, modelContext: modelContext)
@@ -805,26 +821,33 @@ struct CollectionPreviewReveal: Equatable, Sendable {
 /// elsewhere; the iPhone passes none, so its preview's page is not marked and nothing on it changes.
 ///
 /// **The parts are the plan's** (L34): a part is a line of a document's plan, marked on the page with the line's role
-/// (`CollectionItemHTMLRenderer.marksParts`), and nothing here lists them a second time.
+/// (`CollectionItemHTMLRenderer.marksParts`), and nothing here lists them a second time. Since L84 the collection's own
+/// parts are parts too, its title page's four lines and its introduction (`CollectionFrontMatterPart`), each set by a
+/// field of the collection's settings.
 struct CollectionPreviewPointing {
 
-    /// *Show Parts*: whether each part of a document is outlined and named. The switch on the preview and the View
-    /// menu's set it.
+    /// *Show Parts*: whether each part of the page is outlined and named. The switch on the preview and the View menu's
+    /// set it.
     var showsParts: Binding<Bool>
 
     /// Called on a click of the pointer on a part with *Show Parts* on: the entry whose document it is, or `nil` for
     /// a document no row holds (a smart collection's), and the part.
     var onPoint: @MainActor (UUID?, CollectionDocumentPlan.Role) -> Void
 
+    /// Called on a click or a tap on a part of the collection's own with *Show Parts* on (L84): a line of its title page,
+    /// or its introduction, whose field the editor brings into view in the collection's settings.
+    var onPointAtFrontMatter: @MainActor (CollectionFrontMatterPart) -> Void
+
     /// The switch's name, on the preview and in the View menu.
     static var showPartsTitle: String {
         String(localized: "collection.preview.showParts", defaultValue: "Show Parts")
     }
 
-    /// What the switch does, as its help tag and VoiceOver's hint.
+    /// What the switch does, as its help tag and VoiceOver's hint. Since L84 it names the collection's own parts with
+    /// its documents', and says what selecting any of them does on both platforms.
     static var showPartsHelp: String {
         String(localized: "collection.preview.showParts.help",
-               defaultValue: "Outlines and names each part of a document. Selecting a part selects its document and shows the setting that changes it.")
+               defaultValue: "Outlines and names each part of the collection and of its documents. Selecting a part shows the setting that changes it.")
     }
 
     /// What VoiceOver says when a click on a part selects its document's row: *Selected Document 475: Source note.
@@ -855,6 +878,155 @@ struct CollectionPreviewPointing {
                               defaultValue: "%@: this document comes from the saved search, so it has no row. Its settings are the collection’s, in Collection Settings."),
                part.partName)
     }
+
+    /// What VoiceOver says when a click or a tap on a part of the collection's own opens the collection's settings
+    /// (L84): *Opened the collection’s settings: Subtitle. Title Page & Introduction is in view.* The part by its name on
+    /// the page, and the section of the settings that holds its field, as the section's header reads.
+    static func openedSettingsAnnouncement(part: CollectionFrontMatterPart,
+                                           section: CollectionFrontMatterSection) -> String {
+        String(format: String(localized: "collection.preview.pointed.settings %@ %@",
+                              defaultValue: "Opened the collection’s settings: %1$@. %2$@ is in view."),
+               part.partName, section.title)
+    }
+}
+
+/// The section of the collection's settings that holds a field of its own parts (L84), which pointing names. The two
+/// platforms place two of the fields apart: the Mac's ⚙ popover has the subtitle and the author line under *Name*, beside
+/// the name, and the iPad's ⚙ sheet, like the iPhone's screen, under *Title Page & Introduction*, beside the
+/// introduction. Each section's header is drawn from here on both.
+///
+/// Version history:
+///   1.0 — L84: initial implementation
+enum CollectionFrontMatterSection: String, Hashable, Sendable, CaseIterable {
+    /// *Name*.
+    case name
+    /// *Note*.
+    case note
+    /// *Title Page & Introduction*.
+    case titlePage
+
+    /// The section that holds `part`'s field: in the Mac's popover where `inMacPopover`, else in the iPad's sheet.
+    static func section(for part: CollectionFrontMatterPart, inMacPopover: Bool) -> CollectionFrontMatterSection {
+        switch part {
+        case .name: return .name
+        case .note: return .note
+        case .introduction: return .titlePage
+        case .subtitle, .authorLine: return inMacPopover ? .name : .titlePage
+        }
+    }
+
+    /// The section's header, in the Mac's popover and in the iPad's sheet and the iPhone's screen.
+    var title: String {
+        switch self {
+        case .name:
+            return String(localized: "collection.editor.name.header", defaultValue: "Name")
+        case .note:
+            return String(localized: "collection.editor.note.header", defaultValue: "Note")
+        case .titlePage:
+            return String(localized: "collection.frontmatter.header", defaultValue: "Title Page & Introduction")
+        }
+    }
+}
+
+/// A part of the collection's own that a click or a tap in the preview pointed at (L84), whose field the collection's
+/// settings bring into view as they open: the part, and the pointing's number, so that pointing at the same part again
+/// brings its field back into view. The settings opened any other way have none.
+struct CollectionSettingsReveal: Equatable, Sendable {
+    /// The part, whose field carries it as its `id`.
+    let part: CollectionFrontMatterPart
+    /// One more than the pointing before it.
+    let serial: Int
+
+    /// The reveal after `previous`, of `part`.
+    static func next(after previous: CollectionSettingsReveal?,
+                     of part: CollectionFrontMatterPart) -> CollectionSettingsReveal {
+        CollectionSettingsReveal(part: part, serial: (previous?.serial ?? 0) + 1)
+    }
+
+    /// The request for keyboard focus this reveal makes of `part`'s field: its number when it names the part, else
+    /// `nil`. Each pointing has a number of its own, so pointing at a part again asks again.
+    func focusRequest(for part: CollectionFrontMatterPart) -> Int? {
+        self.part == part ? serial : nil
+    }
+}
+
+/// Brings the pointed part's field into view in the collection's settings (L84), centred, as they open and each time
+/// pointing names a part again, as a document's inspector brings a part's control into view (L45): a turn of the main
+/// actor later, so the rows a sheet or a popover has just drawn are rows the list holds when it scrolls, and animated
+/// unless the reader reduces motion. Each field carries its part as its `id`.
+///
+/// **The reveal is read through a binding, live.** The Mac's popover hangs on a toolbar button, whose content SwiftUI
+/// built, in a harness on this Mac (L84's record), with the values from before the click that set the reveal and opened
+/// the popover in one update: a value passed in read `nil` there, every time, and the form stayed at its top, where a
+/// binding read the click's part and the form scrolled to it.
+struct CollectionSettingsRevealScroll: ViewModifier {
+    /// The part pointed at, or `nil` for settings opened any other way.
+    @Binding var reveal: CollectionSettingsReveal?
+    /// The settings' scroll reader.
+    let proxy: ScrollViewProxy
+
+    /// Whether the reader reduces motion, which makes the scroll a jump.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// `content`, scrolled to the pointed part's field whenever the reveal changes, and as it appears with one.
+    func body(content: Content) -> some View {
+        content.onChange(of: reveal, initial: true) { _, reveal in
+            guard let part = reveal?.part else { return }
+            let animates = !reduceMotion
+            Task { @MainActor in
+                if animates {
+                    withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(part, anchor: .center) }
+                } else {
+                    proxy.scrollTo(part, anchor: .center)
+                }
+            }
+        }
+    }
+}
+
+/// Gives a text field of the collection's settings keyboard focus when a part of the preview reveals it (L84): the
+/// Mac's ⚙ popover's name, subtitle and author line, each by a focus of its own, a turn of the main actor after the
+/// reveal, and as the field appears with one. The popover takes focus as it opens, and AppKit gave it to its first
+/// field, the name, which the note's and the introduction's reveals scroll out of view: in L84's walk a key pressed
+/// then changed the name unseen. Settings opened any other way keep that first field. The reveal is read through a
+/// binding, as ``CollectionSettingsRevealScroll`` reads it, and focus reached the revealed field in a harness on this
+/// Mac (L84's record); the note and the introduction take it through ``CollectionSettingsRevealEditor``.
+struct CollectionSettingsRevealFocus: ViewModifier {
+    /// The part pointed at, or `nil` for settings opened any other way.
+    @Binding var reveal: CollectionSettingsReveal?
+    /// The part whose field this is.
+    let part: CollectionFrontMatterPart
+
+    /// Whether the field has keyboard focus.
+    @FocusState private var focused: Bool
+
+    /// `content`, given focus when the reveal names its part.
+    func body(content: Content) -> some View {
+        content
+            .focused($focused)
+            .onChange(of: reveal, initial: true) { _, reveal in
+                guard reveal?.focusRequest(for: part) != nil else { return }
+                Task { @MainActor in focused = true }
+            }
+    }
+}
+
+/// The note's or the introduction's editor in the collection's settings, asked for keyboard focus when a part of the
+/// preview reveals it (L84; ``RichTextEditor/focusRequest``), as ``CollectionSettingsRevealFocus`` focuses a text
+/// field: a rich-text editor's text view is AppKit's, which SwiftUI's focus does not reach. It reads the reveal through
+/// a binding, so that an editor built in the Mac's popover is asked with the click's reveal.
+struct CollectionSettingsRevealEditor<Editor: View>: View {
+    /// The part pointed at, or `nil` for settings opened any other way.
+    @Binding var reveal: CollectionSettingsReveal?
+    /// The part whose field this is: the note or the introduction.
+    let part: CollectionFrontMatterPart
+    /// The editor, given the request: the reveal's number when it names `part`, else `nil`.
+    @ViewBuilder let editor: (Int?) -> Editor
+
+    /// The editor, asked with the reveal's request for its part.
+    var body: some View {
+        editor(reveal?.focusRequest(for: part))
+    }
 }
 
 /// What the preview's page is told of *Show Parts* (L45): whether the parts are drawn. Only a page whose editor points
@@ -864,24 +1036,27 @@ struct CollectionPreviewParts: Equatable, Sendable {
     let shown: Bool
 }
 
-/// A click on a part, as the page reports it (L45): the document's section on the page and the part.
-struct CollectionPreviewPoint: Equatable, Sendable {
-    /// The section's anchor: its entry's own (`CollectionItemHTMLRenderer.anchorIds(forKeys:)`).
-    let anchor: String
-    /// The part: the role of the plan's line, as the page's mark names it.
-    let part: CollectionDocumentPlan.Role
+/// A click on a part, as the page reports it (L45): a document's, by its section on the page and the part, or since L84
+/// one of the collection's own, which stands in no section.
+enum CollectionPreviewPoint: Equatable, Sendable {
+    /// A part of a document: its section's anchor, its entry's own (`CollectionItemHTMLRenderer.anchorIds(forKeys:)`),
+    /// and the role of the plan's line, as the page's mark names it.
+    case document(anchor: String, part: CollectionDocumentPlan.Role)
+    /// A part of the collection's own (L84): a line of its title page, or its introduction.
+    case frontMatter(CollectionFrontMatterPart)
 
-    /// A click of these values.
-    init(anchor: String, part: CollectionDocumentPlan.Role) {
-        self.anchor = anchor
-        self.part = part
-    }
-
-    /// The click a page reported, from its message body; `nil` for a body of another shape or a part no line has.
+    /// The click a page reported, from its message body: a part with its section's anchor is a document's, and a part
+    /// with none is the collection's own (L84). `nil` for a body of another shape, or a part neither has.
     init?(messageBody body: Any) {
-        guard let fields = body as? [String: Any], let anchor = fields["anchor"] as? String, !anchor.isEmpty,
-              let raw = fields["part"] as? String, let part = CollectionDocumentPlan.Role(rawValue: raw) else { return nil }
-        self.init(anchor: anchor, part: part)
+        guard let fields = body as? [String: Any], let raw = fields["part"] as? String else { return nil }
+        if let anchor = fields["anchor"] as? String {
+            guard !anchor.isEmpty, let part = CollectionDocumentPlan.Role(rawValue: raw) else { return nil }
+            self = .document(anchor: anchor, part: part)
+        } else if let part = CollectionFrontMatterPart(rawValue: raw) {
+            self = .frontMatter(part)
+        } else {
+            return nil
+        }
     }
 }
 
@@ -1246,7 +1421,7 @@ private struct CollectionPreviewUserDataObserver: View {
 /// the page holds it, else the reader's last place. The page itself is the export's, byte
 /// for byte; the script is added at load, and an export never carries it.
 ///
-/// **Where the editor points** (the Mac, L45) a second script and handler are added the same way:
+/// **Where the editor points** (the Mac, L45; the iPad, L59) a second script and handler are added the same way:
 /// `partsScript` draws *Show Parts* over the parts the page marks, and posts a click of the pointer on
 /// one to `partMessage`. The page is then the export's with each part's mark, which no export carries.
 struct CollectionPreviewWebView {
@@ -1284,12 +1459,13 @@ struct CollectionPreviewWebView {
     /// - **A part is marked, never made a control** (J33): nothing here gives it a role or a tab stop, so the links and
     ///   footnote calls inside it are what they were, to the keyboard and to VoiceOver.
     /// - **A click of the pointer on a part points at it, whatever it lands on** (J34): with the parts shown, a click
-    ///   whose count is one or more, inside a part of a document's section, is stopped before it reaches its target
-    ///   and posted to `partMessage` with the section's id and the part. A link, a term's link or a footnote call it
-    ///   lands on does nothing, so the page does not jump. The second and third clicks of a double or triple click,
-    ///   which select a word or a paragraph, are stopped too, and post nothing more. A link or a call activated from
-    ///   the keyboard, or by VoiceOver, is a click with no count, and does what it always does. With the parts hidden,
-    ///   every click does.
+    ///   whose count is one or more, inside a part, is stopped before it reaches its target and posted to `partMessage`
+    ///   with the part and, for a part of a document's section, the section's id; a part of the collection's own, on
+    ///   its title page or its introduction (L84), stands in no section and is posted without one. A link, a term's
+    ///   link or a footnote call it lands on does nothing, so the page does not jump. The second and third clicks of a
+    ///   double or triple click, which select a word or a paragraph, are stopped too, and post nothing more. A link or a
+    ///   call activated from the keyboard, or by VoiceOver, is a click with no count, and does what it always does. With
+    ///   the parts hidden, every click does.
     /// - **The part pointed at stays where it was when the view's width changes**, as it does when the Mac's settings
     ///   column opens beside the page at the click and the text reflows: for three seconds after the click, a resize
     ///   scrolls the page to the place that puts the part where it was, which several resizes reach alike.
@@ -1320,8 +1496,10 @@ struct CollectionPreviewWebView {
         if (!root.classList.contains('frus-show-parts') || event.detail < 1) { return; }
         var target = event.target && event.target.nodeType === 1 ? event.target : (event.target && event.target.parentElement);
         var part = target ? target.closest('[data-part]') : null;
-        var section = part ? part.closest('section[id^="doc-"]') : null;
-        if (!section) { return; }
+        if (!part) { return; }
+        // A document's part is posted with its section's id. The collection's own, its title page's lines and its
+        // introduction (L84), stand in no section, and are posted without one.
+        var section = part.closest('section[id^="doc-"]');
         event.preventDefault();
         event.stopPropagation();
         // A double or triple click, which selects a word or a paragraph, is stopped too, and points once.
@@ -1329,7 +1507,9 @@ struct CollectionPreviewWebView {
         pointed = { element: part, top: part.getBoundingClientRect().top, until: Date.now() + 3000 };
         var handlers = window.webkit && window.webkit.messageHandlers;
         if (handlers && handlers.\(CollectionPreviewWebView.partMessage)) {
-          handlers.\(CollectionPreviewWebView.partMessage).postMessage({ anchor: section.id, part: part.getAttribute('data-part') });
+          var message = { part: part.getAttribute('data-part') };
+          if (section) { message.anchor = section.id; }
+          handlers.\(CollectionPreviewWebView.partMessage).postMessage(message);
         }
       }, true);
       // Three seconds after the click, the time a column takes to open, or until the reader scrolls: a later resize
