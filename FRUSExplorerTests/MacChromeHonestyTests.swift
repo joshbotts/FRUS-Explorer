@@ -1046,7 +1046,7 @@ struct MacCollectionPopoverScanTests {
         let rows = try Self.rowsCode()
         let follower = MacFocusFollowingScanTests.squeezed(try MacFocusFollowingScanTests.body(
             after: "@MainActor func bringIntoView(_ id: AnyHashable)", in: rows))
-        #expect(follower.contains("guardletevent=NSApp.currentEvent?.type,event==.keyDown||event==.keyUpelse{return}"), """
+        #expect(follower.contains("guardletevent=NSApp.currentEvent?.type,[.keyDown,.keyUp,.flagsChanged].contains(event)else{return}"), """
             The popover would follow focus a click gave too, and scroll away from the field a click in the preview \
             centred (L84)
             """)
