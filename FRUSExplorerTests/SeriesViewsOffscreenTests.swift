@@ -38,6 +38,8 @@ private let seriesOffscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-03 (row L93): `labelsStayInFrame` over the kit's placement rule, which replaced the app's
+///   1.2 — 2026-12-04 (row L97, #2159): a footnote's line alone, against the ground at the graph's whole extent and
+///          closer in
 @Suite("Series views — the graph's links and the chronology's strips, read by pixel", .serialized)
 struct SeriesViewsOffscreenTests {
 
@@ -198,6 +200,58 @@ struct SeriesViewsOffscreenTests {
         // Out of frame: no label.
         #expect(place(CGPoint(x: -1, y: 200)) == nil)
         #expect(place(CGPoint(x: 300, y: 401)) == nil)
+    }
+
+    // MARK: - A footnote's line on the Mac's screen (row L97, #2159)
+
+    /// The WCAG contrast of a colour in bytes against the map's ground.
+    private static func contrast(_ colour: SIMD3<Int>) -> Double {
+        func luminance(_ colour: SIMD3<Int>) -> Double {
+            func linear(_ byte: Int) -> Double {
+                let value = Double(byte) / 255
+                return value <= 0.040_45 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * linear(colour.x) + 0.7152 * linear(colour.y) + 0.0722 * linear(colour.z)
+        }
+        let line = luminance(colour), ground = luminance(Self.ground)
+        return (max(line, ground) + 0.05) / (min(line, ground) + 0.05)
+    }
+
+    /// One footnote's line alone, on a plate 400 pixels by 200, framed at `halfExtent`: its brightest pixel midway.
+    ///
+    /// At 30,000 the plate holds the graph's whole extent, as `SeriesViewsModel` frames it (`frameAll` over the
+    /// layout's grid). The line's ends are 60 pixels either side of the middle at any framing, and it rises 6 pixels
+    /// across them (the suite's note).
+    @MainActor
+    private func loneFootnoteLine(halfExtent: Float) throws -> SIMD3<Int> {
+        let reach = Int16(halfExtent * 0.6), rise = Int16(halfExtent * 0.03)
+        let renderer = try #require(renderer(points: [.init(-reach, -rise), .init(reach, rise)]))
+        renderer.focus(on: SIMD2<Float>(0, 0), halfExtent: halfExtent)
+        setLinks(renderer, [(0, 1)], footnotes: 1)
+        let image = try #require(renderer.renderOffscreen(pixelSize: CGSize(width: 400, height: 200), supersample: 1))
+        return try #require(peak(image, x: 200, rows: 96...104))
+    }
+
+    /// The finding (#2159): at the graph's whole extent a footnote's line, 0.11 of its colour added to the ground, came to
+    /// 1.2:1 against it, and the Mac's screen, whose window holds the graph in fewer pixels than the website's image,
+    /// showed the web as a few bright knots and nothing between them.
+    @Test("A footnote's line alone reads against the ground at the graph's whole extent",
+          .enabled(if: seriesOffscreenHasMetal))
+    @MainActor
+    func aLoneFootnoteLineReads() throws {
+        let line = try loneFootnoteLine(halfExtent: 30_000)
+        #expect(Self.contrast(line) >= 1.85, "\(line): \(Self.contrast(line)):1")
+    }
+
+    @Test("A footnote's line brightens as the camera closes in, until it reads as a line of the text does",
+          .enabled(if: seriesOffscreenHasMetal))
+    @MainActor
+    func aFootnoteLineBrightensCloser() throws {
+        let whole = try loneFootnoteLine(halfExtent: 30_000)
+        let closer = try loneFootnoteLine(halfExtent: 1_500)
+        #expect(Self.contrast(closer) >= 2.8, "\(closer): \(Self.contrast(closer)):1")
+        #expect(Self.contrast(closer) > Self.contrast(whole) * 1.3,
+                "whole \(whole) \(Self.contrast(whole)):1, closer \(closer) \(Self.contrast(closer)):1")
     }
 
     // MARK: - The chronology's strips

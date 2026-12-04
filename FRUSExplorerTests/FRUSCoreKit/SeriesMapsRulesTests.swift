@@ -32,6 +32,7 @@ import SemanticVectorsKit
 ///   1.1 — 2026-12-01 (row L81): the links crossing a scope, their verbs agreeing with their counts (`crossingAgrees`)
 ///   1.2 — 2026-12-03 (row L93): the graph's statement in its own words and naming the ranks its figure draws, the
 ///          headers' lines, and where the graph's names go
+///   1.3 — 2026-12-04 (row L97, #2157): a president's scope held to the documents dated in the term
 @Suite("Series maps — the chronology and the graph under a scope")
 struct SeriesMapsRulesTests {
 
@@ -478,5 +479,53 @@ struct SeriesMapsRulesTests {
         #expect(SeriesGraph.LabelLayout.ranks(placed) == [2, 3, 4])
         #expect(placed.first?.ranks == [2] && placed.first?.leaderEnd == nil)
         #expect(SeriesGraph.LabelLayout.place(Self.candidates(anchors), in: .zero).isEmpty)
+    }
+
+    // MARK: A president's scope (row L97, #2157)
+
+    /// A profile's ISO day (`yyyy-MM-dd`) as the series' day number.
+    private static func day(iso: String) throws -> Int32 {
+        let parts = iso.split(separator: "-").compactMap { Int($0) }
+        try #require(parts.count == 3, "\(iso)")
+        return day(parts[0], parts[1], parts[2])
+    }
+
+    /// The scope the map's Scope menu set for a president until row L97: the volumes the administration's profile
+    /// names, each whole, among the volumes the map places (`SemanticMapSpikeView.administrationMenu` at `v2`
+    /// `4b30135c`, copied). The gap's construction, which the fix replaces with the kit's.
+    private static func presidentsScope(_ profile: AdministrationProfile, map: SemanticMapFixture.Loaded)
+        -> SemanticMapColouring.ScopeMask? {
+        let scopable = Set(map.index.volumes.map(\.volumeID))
+        let ids = profile.volumes.map(\.volumeId).filter { scopable.contains($0) }
+        return SemanticMapColouring.scopeMask(volumeIDs: Set(ids), map: map.map, index: map.index)
+    }
+
+    /// A president's scope is the term's documents (#2157): each document dated in the term by the rule the
+    /// administrations' profiles count with, a day from the term's first up to the successor's first and a span
+    /// reaching into the term, and no other, whatever its volume holds besides.
+    ///
+    /// Theodore Roosevelt's volumes run from the 1890s into the 1910s, and some of John F. Kennedy's into Lyndon B.
+    /// Johnson's term; each scope is held to its profile's own count, its documents dated to a day and its spans.
+    @Test("A scope named for a president holds the documents dated in the term, and no others")
+    func aPresidentsScopeIsTheTerm() throws {
+        let (map, maps) = try Self.bundledMaps()
+        let url = try #require(appBundledURL(forResource: "administration-profiles-index", withExtension: "json"))
+        let profiles = try AdministrationProfilesIndex(contentsOf: url)
+        for id in ["t-roosevelt", "kennedy"] {
+            let profile = try #require(profiles.administrations.first { $0.id == id })
+            let first = try Self.day(iso: profile.start)
+            let endISO = try #require(profile.end)
+            let end = try Self.day(iso: endISO)
+            let mask = try #require(Self.presidentsScope(profile, map: map))
+            var outside = 0
+            maps.dates.forEachRange { row, range in
+                guard row < mask.flags.count, mask.flags[row] == 0 else { return }
+                if !(range.isDated && range.last >= first && range.first < end) { outside += 1 }
+            }
+            let term = profile.pointDocCount + profile.rangeDocCount
+            #expect(outside == 0, "\(profile.president): \(outside) documents in scope from outside the term")
+            #expect(mask.documentCount == term,
+                    "\(profile.president): \(mask.documentCount) documents in scope, \(term) in the term")
+        }
     }
 }
