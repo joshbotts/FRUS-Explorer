@@ -125,6 +125,11 @@ import Observation
 ///          the kit's `DateRange.day(of:in:)` and `firstMoment(ofDay:in:)`, which the word cloud converts through too
 ///   2.19 — 2026-11-29: L73 — `dateRangeRevision`, which the three that set the filter's days from code raise where a
 ///          day moves, and Filters' two date pickers are keyed by, so the Mac's popover draws the days the filter holds
+///   2.20 — 2026-12-04: #2160 (L99) — the date filter holds its two days as days (`dateRangeStartDay`,
+///          `dateRangeEndDay`), which the chip, the search and Visualize read; `dateRangeStart` and `dateRangeEnd` are the
+///          dates Filters' pickers hold for them, made in `dateRangeTimeZone` at each read, so a day picked stays that day
+///          when the device's zone changes, where the date held read as another day; `deviceTimeZoneChanged()` makes the
+///          pickers again
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -183,35 +188,67 @@ final class SearchViewModel {
     /// and because the two ask different questions: this one is start-year containment, matching
     /// the facet's own bucket rule, while the date range is interval overlap. They AND.
     var facetYearKeys: [String]? = nil
-    var dateRangeStart: Date = Calendar.current.date(byAdding: .year, value: -80, to: .now) ?? .distantPast
-    var dateRangeEnd: Date = .now
-    /// How many times code, not the reader, has moved the date filter's days: a hand-off's or a recalled search's
-    /// (``applyDateRange(_:)``), a facet's year (``applyFacetNarrowing(_:)``) and a project's defaults
-    /// (``applyProjectDefaults(_:)``). Filters' two date pickers are keyed by it (`SearchFilterView`), so each is made
-    /// again with its day and its bound together: on the Mac a picker bounded by its partner's day drew the day
-    /// clamped to the partner's old one when code moved both at once, with the popover open (L73). A reader's edit
-    /// leaves it as it is.
+
+    /// The date filter's From, as a `yyyy-MM-dd` day: what the filter holds, and what the *Narrowed by* chip, the search
+    /// (``dateRangeDays``), a search saved from it and Visualize in Corpus Analytics (``dateRangeYears``) read.
+    ///
+    /// Until #2160 the filter held two dates and read each one's day in the device's zone at the time of the read, so a
+    /// change of zone between a pick and a read moved the day: 22 October 1962 picked on Tokyo's time read as the 21st on
+    /// New York's (R9c, on an iPhone 17 Pro). A day held is the same in every zone. The first is the day eighty years
+    /// before the view model was made, in the device's zone then, as the first date was.
+    private(set) var dateRangeStartDay: String = DateRange.day(
+        of: Calendar.current.date(byAdding: .year, value: -80, to: .now) ?? .distantPast, in: .autoupdatingCurrent)
+    /// The date filter's To, held as ``dateRangeStartDay`` holds From. The first is the day the view model was made on, in
+    /// the device's zone then: it stays that day when the zone changes, where until #2160 it followed the device to
+    /// another zone's today.
+    private(set) var dateRangeEndDay: String = DateRange.day(of: .now, in: .autoupdatingCurrent)
+
+    /// From's date, as Filters' picker holds it: the first moment of ``dateRangeStartDay`` in ``dateRangeTimeZone``, made
+    /// at each read, so the picker shows the day held in whatever zone the device is in. A date set here, as a pick sets
+    /// it, is held as the day it falls on in that zone, whatever its time of day: a pick keeps the time of day of the date
+    /// the picker held (L57).
+    var dateRangeStart: Date {
+        get { Self.pickerDate(ofDay: dateRangeStartDay, in: dateRangeTimeZone) }
+        set { dateRangeStartDay = Self.filterDay(of: newValue, in: dateRangeTimeZone) }
+    }
+
+    /// To's date, as Filters' picker holds it, made from ``dateRangeEndDay`` and set as ``dateRangeStart`` is.
+    var dateRangeEnd: Date {
+        get { Self.pickerDate(ofDay: dateRangeEndDay, in: dateRangeTimeZone) }
+        set { dateRangeEndDay = Self.filterDay(of: newValue, in: dateRangeTimeZone) }
+    }
+
+    /// How many times Filters' two date pickers must be made again with the dates that stand for the filter's days: each
+    /// time code, not the reader, moves the days (a hand-off's or a recalled search's, ``applyDateRange(_:)``; a facet's
+    /// year, ``applyFacetNarrowing(_:)``; a project's defaults, ``applyProjectDefaults(_:)``), and each time the device's
+    /// zone changes (``deviceTimeZoneChanged()``), which moves the dates that stand for the same days (#2160). The pickers
+    /// are keyed by it (`SearchFilterView`), so each is made again with its day and its bound together: on the Mac a
+    /// picker bounded by its partner's day drew the day clamped to the partner's old one when code moved both at once,
+    /// with the popover open (L73). A reader's edit leaves it as it is.
     private(set) var dateRangeRevision = 0
 
-    /// The zone the date filter's two days are read and written in: the device's, which is the zone Filters' two date
-    /// pickers show and set ``dateRangeStart`` and ``dateRangeEnd`` in (`SearchFilterView.dateRangeSection`).
+    /// The zone Filters' two date pickers show and set the filter's days in: the device's, at the time of each read
+    /// (`SearchFilterView.dateRangeSection` puts the pickers in it).
     ///
-    /// A day handed to Search becomes the first moment of that day in this zone, so the picker shows that day; and a date
-    /// is written as the day it falls on here, whatever its time of day, so the day written is the day the picker shows.
-    /// Until #2013 both ran in GMT: west of UTC a hand-off's 1 October 1962 showed as 30 September, and a pick, which keeps
-    /// the time of day of the date the picker held (20:00 after that hand-off in New York, measured by L57), was written as
-    /// the day after. The tests set it, to read and write in a zone of their own; nothing else does. The Mac's Search
-    /// window reads and writes its popover's days through this view model too, so in this zone (``applyDateRange(_:)``,
-    /// ``dateRangeDays``, #2033).
+    /// The filter holds days (``dateRangeStartDay``, ``dateRangeEndDay``). A picker's date is the first moment of its day
+    /// in this zone, made at each read (``dateRangeStart``, ``dateRangeEnd``), so the picker shows that day; and a date a
+    /// pick sets is held as the day it falls on here, whatever its time of day, so the day held is the day the picker
+    /// showed. Until #2013 both ran in GMT: west of UTC a hand-off's 1 October 1962 showed as 30 September, and a pick,
+    /// which keeps the time of day of the date the picker held (20:00 after that hand-off in New York, measured by L57),
+    /// was written as the day after. Until #2160 the filter held two dates and read their days in this zone at each read,
+    /// so a change of the device's zone moved them (R9c). The tests set it, to read and write in a zone of their own and
+    /// to change it under a live view model; nothing else does. The Mac's Search window reads and writes its popover's
+    /// days through this view model too (``applyDateRange(_:)``, ``dateRangeDays``, #2033).
     @ObservationIgnored var dateRangeTimeZone: TimeZone = .autoupdatingCurrent
 
-    /// The years the date filter runs from and to, read in ``dateRangeTimeZone``, or `nil` while it is off: what
-    /// Visualize in Corpus Analytics opens its chart on (`SearchView.openSearchInAnalytics()`), so a chart of 1961 to 1963
-    /// followed to Search comes back as 1961 to 1963.
+    /// The years of the date filter's two days, or `nil` while it is off: what Visualize in Corpus Analytics opens its
+    /// chart on (`SearchView.openSearchInAnalytics()`), so a chart of 1961 to 1963 followed to Search comes back as 1961
+    /// to 1963, in any zone and after a change of zone (#2013, #2160).
     var dateRangeYears: (start: Int, end: Int)? {
-        guard dateRangeEnabled else { return nil }
-        let calendar = Self.filterCalendar(in: dateRangeTimeZone)
-        return (calendar.component(.year, from: dateRangeStart), calendar.component(.year, from: dateRangeEnd))
+        guard dateRangeEnabled, let start = Int(dateRangeStartDay.prefix(4)), let end = Int(dateRangeEndDay.prefix(4)) else {
+            return nil
+        }
+        return (start, end)
     }
 
     // MARK: - Tag Filter Parameters
@@ -371,9 +408,8 @@ final class SearchViewModel {
     /// cannot change while the popover is open.
     var advancedFilterSignature: String {
         var parts: [String] = []
-        parts.append(dateRangeEnabled
-            ? "d1|\(dateRangeStart.timeIntervalSinceReferenceDate)|\(dateRangeEnd.timeIntervalSinceReferenceDate)"
-            : "d0")
+        // The days, not the dates the pickers hold for them, which a change of the device's zone moves (#2160).
+        parts.append(dateRangeEnabled ? "d1|\(dateRangeStartDay)|\(dateRangeEndDay)" : "d0")
         // #775: the Years facet's set. Without it macOS's `applyAdvancedFilters` never fires on a
         // year selection — the signature is what tells it the filter state changed — so the set
         // would be applied, shown, and silently ignored by the search. Exactly M-1 again.
@@ -1045,7 +1081,10 @@ final class SearchViewModel {
         if let start = project.defaultDateRangeStart,
            let end = project.defaultDateRangeEnd {
             dateRangeEnabled = true
-            setDateRangeFromCode(start: start, end: end)
+            // A project keeps its range as two dates, which onboarding makes in the device's zone: each is held as the day
+            // it falls on in the device's zone now, as a pick is (#2160).
+            setDateRangeFromCode(startDay: Self.filterDay(of: start, in: dateRangeTimeZone),
+                                 endDay: Self.filterDay(of: end, in: dateRangeTimeZone))
         }
         // Project.defaultSubjectTagIds is deliberately NOT applied: subject-tag
         // filtering is inert since Session 09 (see SearchParameters.subjectTagIds).
@@ -2469,10 +2508,9 @@ final class SearchViewModel {
     func applyFacetNarrowing(_ narrowing: FacetNarrowing) {
         switch narrowing {
         case .year(let year):
-            guard let start = Self.filterDate(ofDay: "\(year)-01-01", in: dateRangeTimeZone),
-                  let end = Self.filterDate(ofDay: "\(year)-12-31", in: dateRangeTimeZone) else { return }
+            guard let start = dayToHold("\(year)-01-01"), let end = dayToHold("\(year)-12-31") else { return }
             dateRangeEnabled = true
-            setDateRangeFromCode(start: start, end: end)
+            setDateRangeFromCode(startDay: start, endDay: end)
         case .volume(let volumeId):
             // Replace rather than add: the facet's count is for that volume alone, so
             // unioning would return more documents than the row promised.
@@ -2530,7 +2568,7 @@ final class SearchViewModel {
     private func narrowingValue(_ id: String) -> String? {
         switch id {
         case "date":
-            return dateRangeEnabled ? "\(shownDay(dateRangeStart))/\(shownDay(dateRangeEnd))" : nil
+            return dateRangeEnabled ? "\(dateRangeStartDay)/\(dateRangeEndDay)" : nil
         case "years":
             return facetYearKeys.map { $0.sorted().joined(separator: ",") }
         case "volume":
@@ -2626,7 +2664,7 @@ final class SearchViewModel {
             out.append(ActiveNarrowing(
                 id: "date",
                 label: String(localized: "search.narrowing.date",
-                              defaultValue: "\(shownDay(dateRangeStart)) to \(shownDay(dateRangeEnd))")))
+                              defaultValue: "\(dateRangeStartDay) to \(dateRangeEndDay)")))
         }
         if let years = facetYearKeys {
             out.append(ActiveNarrowing(
@@ -2873,12 +2911,12 @@ final class SearchViewModel {
         return (subseries, individual)
     }
 
-    // MARK: - The Date Filter's Days (#2013)
+    // MARK: - The Date Filter's Days (#2013, #2160)
 
     /// Sets the date filter to the days `range` names, as a hand-off or a recalled search carries them, or turns it off
-    /// for `nil`. Each day becomes its first moment in ``dateRangeTimeZone`` (``filterDate(ofDay:in:)``), so the pickers
-    /// show the days handed over, a day whose midnight a change of clocks skips among them (#2033); a string that names
-    /// no day leaves its picker's date as it was.
+    /// for `nil`. The filter holds each string that names a day, the same day in every zone: a day whose midnight a
+    /// change of clocks skips among them (#2033), and a day the device's zone skips whole, which its pickers show at the
+    /// day's first moment in GMT (#2160). A string that names no day leaves its day as it was.
     ///
     /// The read of ``applyParameters(_:)`` on iPhone and iPad, and of the Mac's Search window, which mirrors its
     /// parameters into Filters' view model through this (`MacSearchViewModel.mirrorParameters(into:)`). Until #2033 the
@@ -2891,37 +2929,51 @@ final class SearchViewModel {
             return
         }
         dateRangeEnabled = true
-        let zone = dateRangeTimeZone
-        setDateRangeFromCode(start: range.earliest.flatMap { Self.filterDate(ofDay: $0, in: zone) },
-                             end: range.latest.flatMap { Self.filterDate(ofDay: $0, in: zone) })
+        setDateRangeFromCode(startDay: dayToHold(range.earliest), endDay: dayToHold(range.latest))
     }
 
     /// Sets the date filter's days from code, a `nil` keeping a day, and raises ``dateRangeRevision`` where either
     /// moved, so Filters' pickers are made again with the new days (L73).
-    private func setDateRangeFromCode(start: Date?, end: Date?) {
-        let newStart = start ?? dateRangeStart
-        let newEnd = end ?? dateRangeEnd
-        guard newStart != dateRangeStart || newEnd != dateRangeEnd else { return }
-        dateRangeStart = newStart
-        dateRangeEnd = newEnd
+    private func setDateRangeFromCode(startDay: String?, endDay: String?) {
+        let newStart = startDay ?? dateRangeStartDay
+        let newEnd = endDay ?? dateRangeEndDay
+        guard newStart != dateRangeStartDay || newEnd != dateRangeEndDay else { return }
+        dateRangeStartDay = newStart
+        dateRangeEndDay = newEnd
         dateRangeRevision += 1
     }
 
-    /// The date filter's two days, as its pickers show them, or `nil` while it is off: the days a search runs on
-    /// (``searchParameters``), and the days the Mac's Search window writes back from its popover
+    /// `day`, when it names a day (``filterDate(ofDay:in:)``): a day code may set the filter to. It is read in GMT, which
+    /// skips no day, so a day the device's zone skips whole is held as any other, where until #2160 the filter kept the
+    /// day it held. `nil` for no day and for a string that names none (`1962-02-30`), so that the filter keeps its own.
+    private func dayToHold(_ day: String?) -> String? {
+        guard let day, Self.filterDate(ofDay: day, in: .gmt) != nil else { return nil }
+        return day
+    }
+
+    /// Makes Filters' two pickers again, with the dates that stand for the filter's days in the zone the device is in
+    /// now. `SearchFilterView` calls it when the system's zone changes (`NSSystemTimeZoneDidChange`): a picker made
+    /// before the change shows the first moment of its day in the old zone, which falls on the day before or after in
+    /// the new one, until it is given the new zone's date (#2160). The days themselves do not change.
+    func deviceTimeZoneChanged() {
+        dateRangeRevision += 1
+    }
+
+    /// The date filter's two days, as the filter holds them and its pickers show them, or `nil` while it is off: the
+    /// days a search runs on (``searchParameters``), and the days the Mac's Search window writes back from its popover
     /// (`MacSearchViewModel.applyAdvancedFilters()`).
     var dateRangeDays: DateRange? {
         guard dateRangeEnabled else { return nil }
-        return DateRange(earliest: shownDay(dateRangeStart), latest: shownDay(dateRangeEnd))
+        return DateRange(earliest: dateRangeStartDay, latest: dateRangeEndDay)
     }
 
     /// The `yyyy-MM-dd` day `date` falls on in `timeZone`: the day a date picker in that zone shows it on.
     ///
-    /// The date filter writes its two days with this, in ``dateRangeTimeZone`` (``dateRangeDays``, the *Narrowed by*
-    /// chip), so the day written is the day Filters' picker shows at whatever time of day the date stands: a hand-off's
-    /// date is the day's first moment, the filter's first dates are the moment the view model was made, and a pick keeps
-    /// the time of day of the date the picker held. The kit's `DateRange.day(of:in:)` since #2033, which the word cloud
-    /// writes its days with too.
+    /// The date filter holds a date its picker sets as the day this gives in ``dateRangeTimeZone`` (``dateRangeStart``,
+    /// ``dateRangeEnd``), so the day held is the day the picker showed, at whatever time of day the date stands: a pick
+    /// keeps the time of day of the date the picker held. A project's range, which a project keeps as two dates, is held
+    /// so too (``applyProjectDefaults(_:)``). The kit's `DateRange.day(of:in:)` since #2033, which the word cloud writes
+    /// its days with too.
     ///
     /// - Parameters:
     ///   - date: One of the filter's two dates.
@@ -2933,10 +2985,10 @@ final class SearchViewModel {
 
     /// The first moment of the day `day` names in `timeZone`, or `nil` when `day` is not a `yyyy-MM-dd` day there.
     ///
-    /// The date a date picker in that zone shows `day` for, and so what the filter holds for a day that a hand-off, a
-    /// saved search or a facet's year gives it: the day's noon taken back to the day's start, which is not its midnight
-    /// where a change of clocks skips that. The kit's `DateRange.firstMoment(ofDay:in:)` since #2033, which has the
-    /// measurements, and which the word cloud reads its days with too.
+    /// The date a date picker in that zone shows `day` for, and so the date Filters' pickers hold for each day the
+    /// filter holds (``dateRangeStart``, ``dateRangeEnd``): the day's noon taken back to the day's start, which is not its
+    /// midnight where a change of clocks skips that. The kit's `DateRange.firstMoment(ofDay:in:)` since #2033, which has
+    /// the measurements, and which the word cloud reads its days with too.
     ///
     /// - Parameters:
     ///   - day: A day, as `yyyy-MM-dd`.
@@ -2946,15 +2998,10 @@ final class SearchViewModel {
         DateRange.firstMoment(ofDay: day, in: timeZone)
     }
 
-    /// A Gregorian calendar in `timeZone`: the calendar the filter's days are counted in.
-    nonisolated private static func filterCalendar(in timeZone: TimeZone) -> Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
-        return calendar
-    }
-
-    /// The day `date` falls on in ``dateRangeTimeZone``: the day the filter's pickers show it on.
-    private func shownDay(_ date: Date) -> String {
-        Self.filterDay(of: date, in: dateRangeTimeZone)
+    /// The date Filters' picker holds for `day` in `timeZone`: the day's first moment there (``filterDate(ofDay:in:)``).
+    /// A day the zone's clocks skip whole, as Samoa's skipped 30 December 2011, has no moment there, and stands at its
+    /// first moment in GMT, which skips no day; the filter still holds the day, and searches on it.
+    nonisolated private static func pickerDate(ofDay day: String, in timeZone: TimeZone) -> Date {
+        filterDate(ofDay: day, in: timeZone) ?? filterDate(ofDay: day, in: .gmt) ?? .distantPast
     }
 }

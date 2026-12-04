@@ -6,6 +6,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+import Combine
 import SwiftUI
 import SwiftData
 
@@ -64,6 +65,9 @@ import SwiftData
 ///   1.7 — 2026-11-29: L73 — the two date pickers are keyed by `SearchViewModel.dateRangeRevision`, each under a key of
 ///          its own, since in the Mac's `Form` two rows under one key drew the second as the first; so a hand-off with the
 ///          popover open draws the days the filter holds, where From drew a day of the range before
+///   1.8 — 2026-12-04: #2160 (L99) — the date section is in the view model's zone (`dateRangeTimeZone`), and a change
+///          of the system's zone makes its two pickers again (`deviceTimeZoneChanged()`), so each shows the day the filter
+///          holds, which a change of zone no longer moves
 struct SearchFilterView: View {
 
     @Bindable var vm: SearchViewModel
@@ -413,6 +417,12 @@ struct SearchFilterView: View {
                        defaultValue: "Limit by date"),
                 isOn: $vm.dateRangeEnabled
             )
+            // A picker made before the system's zone changed shows its old date in the new zone, the day before or after
+            // the day the filter holds, so both are made again (#2160). On the main queue: the action is the view's.
+            .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)
+                .receive(on: DispatchQueue.main)) { _ in
+                vm.deviceTimeZoneChanged()
+            }
             if vm.dateRangeEnabled {
                 DatePicker(
                     String(localized: "search.daterange.start",
@@ -439,6 +449,8 @@ struct SearchFilterView: View {
             Text(String(localized: "search.section.daterange",
                         defaultValue: "Date Range"))
         }
+        // The pickers show and set their days in the zone the view model makes their dates in, so the two never differ.
+        .environment(\.timeZone, vm.dateRangeTimeZone)
     }
 
     // MARK: - Document Type

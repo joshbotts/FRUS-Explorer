@@ -628,6 +628,11 @@ struct FilterSheetDismissalTests {
 ///          Mac's Filters' read, which failed in all 25 of its cases until L62, and iPhone and iPad's two, which held
 ///   1.2 — L73: code's sets of the filter's days raise `dateRangeRevision`, which keys Filters' two date pickers, and a
 ///          reader's edit does not
+///   1.3 — #2160 (L99): six tests change the zone under a live view model, as `.autoupdatingCurrent` does when the
+///          device's zone changes, which no test here did: a day picked, handed over or given by a facet's year stays
+///          that day in the chip, the pickers, the search, a search saved then and the years Visualize reads. Three
+///          more with the fix: a change of zone makes the pickers again and moves no day, a day the device's zone
+///          skips whole is held and searched, and Filters' pickers are wired to the zone (read from the source)
 @Suite("Search's date filter, in the zone its pickers are in (#2013)")
 @MainActor
 struct SearchDateFilterZoneTests {
@@ -907,6 +912,230 @@ struct SearchDateFilterZoneTests {
         #expect(Self.shownDay(vm.dateRangeStart, in: zone) == "1914-01-01")
         #expect(vm.searchParameters.dateRange == DateRange(earliest: "1914-01-01", latest: "1914-12-31"))
         #expect(vm.dateRangeYears?.start == 1914)
+    }
+
+    // MARK: A change of the device's zone under a live view model (#2160, L99)
+
+    /// The changes of zone the tests below make under a live view model, each from the first zone to the second: R9c's,
+    /// Tokyo to New York, and back; the clock's two ends today, Kiritimati (UTC+14) and Pago Pago (UTC−11), both ways;
+    /// UTC, the CI runner's zone, to Los Angeles; and Sydney to Berlin. The two ends are 25 hours apart today, but not
+    /// in 1962, when Kiritimati kept UTC−10:40 (until 1979; it crossed the date line at the end of 1994): twenty minutes
+    /// from Pago Pago, so a day of 1962 picked there moves only at the first or last twenty minutes of the day, which
+    /// 00:00 and 23:59 below reach.
+    nonisolated static let zoneChanges: [(String, String)] = [
+        ("Asia/Tokyo", "America/New_York"), ("America/New_York", "Asia/Tokyo"),
+        ("Pacific/Kiritimati", "Pacific/Pago_Pago"), ("Pacific/Pago_Pago", "Pacific/Kiritimati"),
+        ("UTC", "America/Los_Angeles"), ("Australia/Sydney", "Europe/Berlin")]
+
+    /// The times of day a pick may keep, since a pick keeps the time of day of the date the picker held (L57). R9c's pick
+    /// in Tokyo held about 02:40, by its guide's reading.
+    nonisolated static let timesOfDay = [(0, 0), (2, 40), (12, 0), (20, 30), (23, 59)]
+
+    /// R9c's §6a, at five times of day: on Tokyo's time 22 October 1962 picked as From read *1962-10-22* in the chip, and
+    /// back on New York's time *1962-10-21*. The view model held a moment and read its day in the device's zone at the
+    /// time of the read, so a day that the new zone puts that moment on was the day the chip, the pickers and the search
+    /// named (#2160).
+    @Test("A day picked stays the day picked when the device's zone changes: the chip, the pickers and the search",
+          arguments: zoneChanges)
+    func aPickedDayAcrossAChangeOfZone(_ fromID: String, _ toID: String) throws {
+        let from = try #require(TimeZone(identifier: fromID))
+        let to = try #require(TimeZone(identifier: toID))
+        let (dir, vm) = try makeViewModel(in: from)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        vm.dateRangeEnabled = true
+        for (hour, minute) in Self.timesOfDay {
+            vm.dateRangeTimeZone = from
+            vm.dateRangeStart = try Self.date(1962, 10, 22, at: hour, minute, in: from)
+            vm.dateRangeEnd = try Self.date(1962, 10, 31, at: hour, minute, in: from)
+            // What `.autoupdatingCurrent` does when the device's zone changes: the same view model reads in the new one.
+            vm.dateRangeTimeZone = to
+            let pick = "picked at \(hour):\(minute) in \(fromID), read in \(toID)"
+            #expect(dateChip(vm) == "1962-10-22 to 1962-10-31", "the chip, \(pick)")
+            #expect(vm.searchParameters.dateRange == DateRange(earliest: "1962-10-22", latest: "1962-10-31"),
+                    "the search, \(pick)")
+            #expect(vm.dateRangeDays == DateRange(earliest: "1962-10-22", latest: "1962-10-31"),
+                    "the days the Mac's Search window writes back, \(pick)")
+            #expect(Self.shownDay(vm.dateRangeStart, in: to) == "1962-10-22", "From, \(pick)")
+            #expect(Self.shownDay(vm.dateRangeEnd, in: to) == "1962-10-31", "To, \(pick)")
+            // A pick in the new zone is written as the day the picker there shows.
+            vm.dateRangeStart = try Self.date(1962, 10, 5, at: hour, minute, in: to)
+            #expect(dateChip(vm) == "1962-10-05 to 1962-10-31", "a pick after the change, at \(hour):\(minute) in \(toID)")
+        }
+    }
+
+    @Test("A hand-off's days and a facet's year stay those days when the device's zone changes", arguments: zoneChanges)
+    func handedDaysAcrossAChangeOfZone(_ fromID: String, _ toID: String) throws {
+        let from = try #require(TimeZone(identifier: fromID))
+        let to = try #require(TimeZone(identifier: toID))
+        let (dir, vm) = try makeViewModel(in: from)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let handed = DateRange(earliest: "1962-10-01", latest: "1962-10-31")
+        vm.applyParameters(SearchParameters(dateRange: handed))
+        vm.dateRangeTimeZone = to
+        #expect(dateChip(vm) == "1962-10-01 to 1962-10-31", "a hand-off in \(fromID), read in \(toID)")
+        #expect(vm.searchParameters.dateRange == handed, "a hand-off in \(fromID), searched in \(toID)")
+        #expect(Self.shownDay(vm.dateRangeStart, in: to) == "1962-10-01", "From, a hand-off in \(fromID), in \(toID)")
+        #expect(Self.shownDay(vm.dateRangeEnd, in: to) == "1962-10-31", "To, a hand-off in \(fromID), in \(toID)")
+        vm.dateRangeTimeZone = from
+        vm.applyFacetNarrowing(.year("1961"))
+        vm.dateRangeTimeZone = to
+        #expect(vm.searchParameters.dateRange == DateRange(earliest: "1961-01-01", latest: "1961-12-31"),
+                "a facet's year in \(fromID), searched in \(toID)")
+        #expect(vm.dateRangeYears?.start == 1961, "a facet's year in \(fromID), Visualize's years in \(toID)")
+        #expect(vm.dateRangeYears?.end == 1961, "a facet's year in \(fromID), Visualize's years in \(toID)")
+    }
+
+    /// The issue's other symptom: a From of 1 January read as 31 December moves the years Visualize in Corpus Analytics
+    /// opens on (`SearchView.openSearchInAnalytics()`).
+    @Test("The years Visualize in Corpus Analytics opens on stay the years picked when the device's zone changes",
+          arguments: zoneChanges)
+    func yearsAcrossAChangeOfZone(_ fromID: String, _ toID: String) throws {
+        let from = try #require(TimeZone(identifier: fromID))
+        let to = try #require(TimeZone(identifier: toID))
+        let (dir, vm) = try makeViewModel(in: from)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        vm.dateRangeEnabled = true
+        for (hour, minute) in Self.timesOfDay {
+            vm.dateRangeTimeZone = from
+            vm.dateRangeStart = try Self.date(1961, 1, 1, at: hour, minute, in: from)
+            vm.dateRangeEnd = try Self.date(1963, 12, 31, at: hour, minute, in: from)
+            vm.dateRangeTimeZone = to
+            let pick = "picked at \(hour):\(minute) in \(fromID), read in \(toID)"
+            #expect(vm.dateRangeYears?.start == 1961, "From's year, \(pick)")
+            #expect(vm.dateRangeYears?.end == 1963, "To's year, \(pick)")
+        }
+    }
+
+    @Test("A search saved after the device's zone changes keeps the days picked, and recalls them", arguments: zoneChanges)
+    func aSearchSavedAfterAChangeOfZone(_ fromID: String, _ toID: String) throws {
+        let from = try #require(TimeZone(identifier: fromID))
+        let to = try #require(TimeZone(identifier: toID))
+        let (dir, vm) = try makeViewModel(in: from)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (recallDir, recalled) = try makeViewModel(in: to)
+        defer { try? FileManager.default.removeItem(at: recallDir) }
+        let picked = DateRange(earliest: "1962-10-22", latest: "1962-10-31")
+        vm.dateRangeEnabled = true
+        for (hour, minute) in Self.timesOfDay {
+            vm.dateRangeTimeZone = from
+            vm.dateRangeStart = try Self.date(1962, 10, 22, at: hour, minute, in: from)
+            vm.dateRangeEnd = try Self.date(1962, 10, 31, at: hour, minute, in: from)
+            vm.dateRangeTimeZone = to
+            let pick = "picked at \(hour):\(minute) in \(fromID), saved in \(toID)"
+            // What More ▸ Save this search saves (`SearchView`'s `SaveSearchRequest`).
+            let saved = SavedSearch(name: "Cuba", parameters: vm.searchParameters)
+            #expect(saved.searchParameters.dateRange == picked, "the saved search, \(pick)")
+            recalled.applyParameters(saved.searchParameters)
+            #expect(dateChip(recalled) == "1962-10-22 to 1962-10-31", "the recalled search's chip, \(pick)")
+            #expect(Self.shownDay(recalled.dateRangeStart, in: to) == "1962-10-22", "the recalled From, \(pick)")
+        }
+    }
+
+    /// The filter's first two days are made with the view model: eighty years before that moment, and that moment. Each
+    /// was read in the device's zone at the time of the read, so the chip's To followed the device to another zone's
+    /// today (#2160). Today Kiritimati is 25 hours ahead of Pago Pago, so their days are never the same, and the test
+    /// does not depend on when it runs.
+    @Test("The filter's first two days stay the days they were when the device's zone changes")
+    func theFirstDaysAcrossAChangeOfZone() throws {
+        let from = try #require(TimeZone(identifier: "Pacific/Kiritimati"))
+        let to = try #require(TimeZone(identifier: "Pacific/Pago_Pago"))
+        let (dir, vm) = try makeViewModel(in: from)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        vm.dateRangeEnabled = true
+        let first = try #require(vm.dateRangeDays)
+        let chip = dateChip(vm)
+        vm.dateRangeTimeZone = to
+        #expect(vm.dateRangeDays == first, "the first days moved from \(first) in Kiritimati")
+        #expect(dateChip(vm) == chip)
+        vm.dateRangeTimeZone = from
+        #expect(vm.dateRangeDays == first)
+    }
+
+    /// The Mac's Search window applies Filters again whenever `advancedFilterSignature` changes (UI audit C4), so a
+    /// change of zone that changed it would run the search again with nothing changed by the reader.
+    @Test("A change of the device's zone alone gives the Mac's Search window nothing to apply again",
+          arguments: zoneChanges)
+    func aChangeOfZoneAloneChangesNoFilter(_ fromID: String, _ toID: String) throws {
+        let from = try #require(TimeZone(identifier: fromID))
+        let to = try #require(TimeZone(identifier: toID))
+        let (dir, vm) = try makeViewModel(in: from)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        vm.dateRangeEnabled = true
+        vm.dateRangeStart = try Self.date(1962, 10, 22, at: 2, 40, in: from)
+        let signature = vm.advancedFilterSignature
+        vm.dateRangeTimeZone = to
+        #expect(vm.advancedFilterSignature == signature, "\(fromID) to \(toID)")
+    }
+
+    /// `SearchFilterView` calls it when the system's zone changes: Filters' pickers are keyed by the revision, so they are
+    /// made again with the dates that stand for the days held in the new zone, where a picker made before the change
+    /// showed its old date, the day before or after the day held.
+    @Test("A change of the device's zone makes Filters' pickers again, and moves no day")
+    func aChangeOfZoneMakesThePickersAgain() throws {
+        let from = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        let to = try #require(TimeZone(identifier: "America/New_York"))
+        let (dir, vm) = try makeViewModel(in: from)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        vm.dateRangeEnabled = true
+        vm.dateRangeStart = try Self.date(1962, 10, 22, at: 2, 40, in: from)
+        vm.dateRangeEnd = try Self.date(1962, 10, 31, at: 2, 40, in: from)
+        let revision = vm.dateRangeRevision
+        let signature = vm.advancedFilterSignature
+        vm.dateRangeTimeZone = to
+        vm.deviceTimeZoneChanged()
+        #expect(vm.dateRangeRevision == revision + 1, "the pickers are not made again")
+        #expect(vm.dateRangeDays == DateRange(earliest: "1962-10-22", latest: "1962-10-31"))
+        #expect(dateChip(vm) == "1962-10-22 to 1962-10-31")
+        #expect(vm.advancedFilterSignature == signature, "a change of zone gave the Mac's Search window a filter to apply")
+        #expect(Self.shownDay(vm.dateRangeStart, in: to) == "1962-10-22")
+        #expect(Self.shownDay(vm.dateRangeEnd, in: to) == "1962-10-31")
+    }
+
+    /// Samoa's clocks skipped 30 December 2011 whole, from the 29th to the 31st. A day held is a day in every zone, so the
+    /// filter holds it, and searches on it, in a zone that has no moment of it; its pickers stand at its first moment in
+    /// GMT, which skips no day. Until #2160 a hand-off of it in Samoa was refused and the filter kept the day it held.
+    @Test("A day the device's zone skips whole is held, and searched, as any other")
+    func aDayTheZoneSkipsWhole() throws {
+        let apia = try #require(TimeZone(identifier: "Pacific/Apia"))
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        #expect(SearchViewModel.filterDate(ofDay: "2011-12-30", in: apia) == nil, "Samoa has a moment of the day it skipped")
+        let firstMomentInGMT = try #require(SearchViewModel.filterDate(ofDay: "2011-12-30", in: .gmt))
+        let skipped = DateRange(earliest: "2011-12-30", latest: "2011-12-30")
+        // A hand-off of the day, in Samoa.
+        let (dir, vm) = try makeViewModel(in: apia)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        vm.applyParameters(SearchParameters(dateRange: skipped))
+        #expect(vm.searchParameters.dateRange == skipped, "a hand-off in Samoa")
+        #expect(dateChip(vm) == "2011-12-30 to 2011-12-30")
+        #expect(vm.dateRangeStart == firstMomentInGMT)
+        #expect(vm.dateRangeEnd == firstMomentInGMT)
+        // The day picked in New York, where it has its moments, and read in Samoa.
+        let (pickDir, picked) = try makeViewModel(in: newYork)
+        defer { try? FileManager.default.removeItem(at: pickDir) }
+        picked.dateRangeEnabled = true
+        picked.dateRangeStart = try Self.date(2011, 12, 30, at: 12, 0, in: newYork)
+        picked.dateRangeEnd = try Self.date(2011, 12, 30, at: 12, 0, in: newYork)
+        picked.dateRangeTimeZone = apia
+        #expect(picked.searchParameters.dateRange == skipped, "a pick in New York, read in Samoa")
+        #expect(picked.dateRangeStart == firstMomentInGMT)
+    }
+
+    /// Filters' pickers are views no unit test makes, so their wiring is read from the source: they show and set their
+    /// days in the zone the view model makes their dates in, and a change of the system's zone makes them again (#2160).
+    @Test("Filters' pickers are in the view model's zone, and a change of the system's zone makes them again")
+    func thePickersFollowTheDevicesZone() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appending(path: "FRUSExplorer/Search/SearchFilterView.swift"),
+                                encoding: .utf8)
+        let start = try #require(source.range(of: "private var dateRangeSection"), "the date section moved")
+        let end = try #require(source.range(of: "// MARK: - Document Type", range: start.upperBound..<source.endIndex))
+        let section = source[start.upperBound..<end.lowerBound]
+        #expect(section.contains(".environment(\\.timeZone, vm.dateRangeTimeZone)"),
+                "the pickers show their days in a zone the view model does not make their dates in")
+        #expect(section.contains("publisher(for: .NSSystemTimeZoneDidChange)"), "nothing hears a change of the system's zone")
+        #expect(section.contains("vm.deviceTimeZoneChanged()"), "a change of the system's zone leaves the pickers as they were")
+        #expect(section.contains(".id(\"from \\(vm.dateRangeRevision)\")"), "From is not keyed by the revision")
+        #expect(section.contains(".id(\"to \\(vm.dateRangeRevision)\")"), "To is not keyed by the revision")
     }
 }
 
