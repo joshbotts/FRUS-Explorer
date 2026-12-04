@@ -928,7 +928,7 @@ struct SearchDateFilterZoneTests {
         ("UTC", "America/Los_Angeles"), ("Australia/Sydney", "Europe/Berlin")]
 
     /// The times of day a pick may keep, since a pick keeps the time of day of the date the picker held (L57). R9c's pick
-    /// in Tokyo held 02:40.
+    /// in Tokyo held about 02:40, by its guide's reading.
     nonisolated static let timesOfDay = [(0, 0), (2, 40), (12, 0), (20, 30), (23, 59)]
 
     /// R9c's §6a, at five times of day: on Tokyo's time 22 October 1962 picked as From read *1962-10-22* in the chip, and
