@@ -15247,6 +15247,18 @@ struct CollectionDeletionTests {
             let item = rest[..<(rest.range(of: "Button(")?.lowerBound ?? rest.endIndex)]
             #expect(item.contains(".disabled(manager?.selectedCollectionId == nil)"), "«\(key)» left the window")
         }
+        // Insert Apparatus is a submenu, and SwiftUI draws a command menu's `Menu` enabled whatever its `.disabled` says
+        // (measured on macOS 27.2), so with no collection to insert into, a dimmed item of its name stands in for it.
+        let apparatus = menu.ranges(of: "\"menu.collection.apparatus\"")
+        #expect(apparatus.count == 2, "the submenu and its dimmed stand-in each name «menu.collection.apparatus»")
+        if apparatus.count == 2, let gate = menu.range(of: "if detail != nil {") {
+            #expect(gate.upperBound <= apparatus[0].lowerBound, "the submenu is drawn with no collection to insert into")
+            #expect(menu[apparatus[0].upperBound..<apparatus[1].lowerBound].contains("} else {"),
+                    "the stand-in is not the other branch of the submenu's gate")
+            #expect(menu[apparatus[1].upperBound...].prefix(120).contains(".disabled(true)"), "the stand-in is not dimmed")
+        } else {
+            Issue.record("Insert Apparatus is not gated on a collection to insert into")
+        }
 
         let present = try Self.block("private func present(_ request: CollectionsWindowRequest) {", in: menu)
         let inWindow = try #require(present.range(of: "case .inWindow:"))

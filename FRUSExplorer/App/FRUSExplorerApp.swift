@@ -4704,18 +4704,26 @@ struct CollectionMenuContent: View {
         }
         .disabled(detail?.hasDocuments != true || detail?.takesHandAddedEntries != true)
 
-        // Apparatus (M1): the five generated-block types, mirroring the ribbon's
+        // Apparatus (M1): the generated-block types, mirroring the ribbon's
         // Apparatus menu so the Collection menu and ribbon drive one action set.
-        Menu(String(localized: "menu.collection.apparatus", defaultValue: "Insert Apparatus")) {
-            ForEach(CollectionGeneratedBlockType.allCases) { blockType in
-                Button {
-                    detail?.addApparatus(blockType)
-                } label: {
-                    Label(blockType.displayName, systemImage: blockType.systemImage)
+        //
+        // L96: SwiftUI draws a `Menu` in a command menu enabled whatever its `.disabled` says (measured on macOS
+        // 27.2: with no Collections window in front, this one was the menu's only item drawn enabled, and it opened
+        // onto nine dimmed ones), so while there is no collection to insert into, a dimmed item stands in for it.
+        if detail != nil {
+            Menu(String(localized: "menu.collection.apparatus", defaultValue: "Insert Apparatus")) {
+                ForEach(CollectionGeneratedBlockType.allCases) { blockType in
+                    Button {
+                        detail?.addApparatus(blockType)
+                    } label: {
+                        Label(blockType.displayName, systemImage: blockType.systemImage)
+                    }
                 }
             }
+        } else {
+            Button(String(localized: "menu.collection.apparatus", defaultValue: "Insert Apparatus")) {}
+                .disabled(true)
         }
-        .disabled(detail == nil)
 
         Divider()
 
