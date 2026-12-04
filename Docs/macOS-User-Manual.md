@@ -220,7 +220,7 @@ Specialized tools open in their own windows so a document can stay open while yo
 
 **Picking up where you left off.** A main window with no document open offers **Continue reading** with the last document you had open — one click to return, nothing opens by itself. The offer comes from your reading history, so it survives reinstalls and follows you from your iPad or iPhone; a document whose volume you have since removed is skipped rather than offered.
 
-**Handing off from your iPad or iPhone.** A document you are reading on your iPad or iPhone, or a map you are looking at in its Series Maps, appears on the Mac as FRUS Explorer's Handoff icon at the end of the Dock. Click it and the document opens in the document window you used last (in a new one when none is open), or the map opens in Series Maps with the scope and colors you left it in, whether FRUS Explorer was in front or behind other apps.
+**Handing off from your iPad or iPhone.** A document you are reading on your iPad or iPhone, or a map you are looking at in its Series Maps, appears on the Mac as FRUS Explorer's Handoff icon at the end of the Dock. Click it and the document opens where you read last, in the main window or a document window (in a new document window when none is open), or the map opens in Series Maps with the scope and colors you left it in, whether FRUS Explorer was in front or behind other apps.
 
 ### 4.6 Discovery Tips
 

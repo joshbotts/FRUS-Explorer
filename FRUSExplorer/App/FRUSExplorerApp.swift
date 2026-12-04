@@ -378,7 +378,7 @@ final class FRUSAppDelegate: NSObject, UIApplicationDelegate {
 ///
 /// The delegate cannot open a window, so it holds what it takes in ``continuations`` until the main
 /// window installs the handler that acts on it (`FRUSExplorerApp.continueActivity(_:)`). Measured in
-/// the scratch app: on a launch by the Handoff click the main window's `.task` ran 63 ms before the
+/// the scratch app: on a launch the activity started, the main window's `.task` ran 63 ms before the
 /// activity arrived, and with every window closed the handler a closed main window had installed
 /// still ran, and opened windows.
 ///
