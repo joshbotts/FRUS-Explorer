@@ -41,6 +41,7 @@ import SemanticVectorsKit
 ///          index's note for the tool's maintainers (the sitting's A1); a figure's labels name the ranks it draws
 ///          (`labelledRanks`, A2); and the lines under the chronology's and the cross-references' titles in the
 ///          window's header (`chronologySource(index:locale:)`, `graphSource(index:locale:)`; the owner's answer 146)
+///   1.3 — 2026-12-04 (row L97, #2157): `scopeDescription` carries a president's term's sentence as well
 public enum SeriesMapsExport {
 
     // MARK: - Days and months
@@ -270,7 +271,7 @@ public enum SeriesMapsExport {
     ///   - scopedDocumentCount: Documents in the scope on the map, or `nil` with no scope.
     ///   - lens: The colour lens's name.
     ///   - scopeDescription: The line the map's caption gives a scope of the reader's own documents
-    ///     (L77), carried after the scope's count; `nil` for any other scope.
+    ///     (L77) or a president's term (L97), carried after the scope's count; `nil` for any other scope.
     ///   - figureTitle: The title, which a figure and a table share.
     ///   - locale: The locale that groups the counts.
     /// - Returns: The statement.
@@ -323,7 +324,8 @@ public enum SeriesMapsExport {
     ///   - scopeLabel: The scope's name, or `nil` for the whole series.
     ///   - scopedDocumentCount: Documents in the scope on the map, or `nil` with no scope.
     ///   - lens: The colour lens's name.
-    ///   - scopeDescription: The map's line for a scope of the reader's own documents (L77), or `nil`.
+    ///   - scopeDescription: The map's line for a scope of the reader's own documents (L77) or a president's term
+    ///     (L97), or `nil`.
     ///   - figureTitle: The title, which a figure and a table share.
     ///   - labelledDocumentCount: For a figure whose host names the most cited from the first down, how many it
     ///     names; `nil` for a table. ``labelledRanks`` takes its place where given.

@@ -7591,3 +7591,33 @@ Row R9c of the plan of record from 2026-11-25 (decisions 352 and 361), the owner
 - The plan: R9c's record under its brief; decisions 450 to 458; the 21 keeps marked in place, with each group's line; Wave 10's five rows in the rows' table and the files' table, where two rows meet, the calendar, the freeze, R11 and R12, with their briefs after R9c's; §4's lines, L82's corrected to decision 414 (B and D in L91, C filed as #2145); §5's *Found by R9c*, each with its row, F3 recorded and the owner's finding not filed; and the Status line and the head's count of rows, seventy-four, which now counts L92 to L95 as well.
 - The records owed after 1863: #2155's Merged line, with the uploads and the tag, at the end of R8c's record (item 33).
 - The orchestrator's notes: `R9c-device-pass-guide.md`, the guide, its findings (F1 to F7) and its log.
+
+## Session 2026-12-04 — L97, the series maps: a president's scope is the term's documents, and a footnote's line reads on the Mac's screen
+
+Row L97 of the plan of record from 2026-11-25 (#2157 and #2159), from the owner's answer after R9c's pass (decision 458). Built on `claude/l97-series-maps-6ce2be` from `v2` at `4b30135c` (R9c, #2161), in the worktree L85, L94 and L95 used, beside L96, L98 and L99.
+
+**Shown first** (`9006860e`; decision 183). Three tests, with no change of behaviour, failed on `v2`'s code: `SeriesMapsRulesTests` and `SeriesViewsOffscreenTests` on the iPhone 17 under iOS 27.0, 19:37 to 19:43 UTC, 32 tests in 2 suites, 3 failed with 7 issues. Theodore Roosevelt's scope held 18,347 documents, 10,780 of them dated outside his term, and John F. Kennedy's 12,009, 1,635 outside. A footnote's line alone came to 1.19:1 against the ground at the graph's whole extent, and was no brighter at twenty times the zoom.
+
+**What changed.**
+- **A president's term** (decisions 459 to 461). *Administration* sets a term from the profile's `start` and `end`, and the kit's mask holds the documents the series' days date in it, by the profiles' own rule, in whatever volumes they fall: Theodore Roosevelt's 7,567 in 22 volumes, Kennedy's 10,374 in 31, each its profile's count. The map, picking, the lasso, the labels, the exports and both views read the one mask. The line names the documents, the term's first and last days and their volumes, with how many are dated to a span. While the dates are read the first time, nothing is in scope and the line says so; where they are refused, the volumes whole. The map's request carries the administration's id beside its volumes, for Handoff and the window. `BundledSeriesMaps.prepare()` makes a second caller wait for a load in flight.
+- **A footnote's line** (decisions 463 and 464). The weight was 0.11 at every zoom. It is now 0.35 with the whole graph in view, rising with the square root of the magnification to the text's 0.55 (0.36 in the Mac's window: a line alone 2.0:1, the median lit pixel 3.7:1). The links blend as a screen, so footnotes that gather brighten toward white without clipping.
+- **The figure** (decision 465), checked against the screen by a simulation of both over the bundled graph: a line alone at least as bright at its core, the brightest gatherings agreeing (16.9:1 against 18.3:1 at the 99th percentile), the middling ones dimmer. Kept as it draws, with two alternatives for the owner.
+- **Archival Analytics** (decision 462) does not follow: its figures are per volume, from bundled data with no document's date.
+- **Tests:** `SeriesMapsRulesTests` +4 (a term's days, a profile's term, the line, the request), and the gap test held to each profile's counts and volumes; `SeriesViewsOffscreenTests` +2 (gatherings brighten; the figure against the screen). The three gap tests pass.
+- **Docs:** both manuals' Series Maps (an *Administration* bullet, the scope's grain, the footnotes); EditableContent's §13.12, three blocks, 92 ranges re-pointed, the Amendment-Log bullet and the recounted blocks.
+
+**The row's own choices:** 459 to 465, for the owner to keep or change.
+
+**What the runs taught.**
+- **A count the app already states is the test of a new rule.** The administrations' profiles state each term's documents. Reproducing them document for document in Python, before any Swift, fixed the rule's two edges: the half-open day of a succession, and a span counted where it meets the term.
+- **A line's weight belongs to the plate's density, not to the line.** The website draws the graph 1,868 pixels across, the Mac's window 1,040, so 0.11 tuned for the one left a line alone at 1.2:1 on the other. The rule reads the plate's pixels per unit, so the screen, a zoom and a figure each take their own.
+- **Averaging after a non-linear blend is not the blend of the averages.** A figure supersampled with doubled weights keeps a line alone and the brightest gatherings, but each texture pixel nears white before it is averaged, so middling gatherings come out dimmer than the screen's. A NumPy model of the rasterizer and the blend, over the bundled files, measured it in seconds, and agreed with the renderer's own pixels in the tests (a lone line's 1.19:1).
+- **Re-point ranges by the test's own check, not by a map of moved lines.** A map from the old lines to the new, run while the view was still being edited, re-pointed 80 ranges and missed 12 that the view's later edits moved; `EditableContentKeyTests` named them. A port of the test's check to Python, run with a fix, re-pointed the 12 and read all 1,803 ranged blocks clean in a second, so it is the check to run before any heavy job.
+- **Start every development job through the side-row loop, even with no flag up.** This row's first run, started with a bare `Scripts/heavy.sh` at 20:05:49 UTC, took the lock a minute before *landing L98* went up and held it to 20:17:09, while L98's landing set waited.
+
+**Checks.**
+- **Development** (20:05:49 to 20:17:09 UTC), in one `Scripts/heavy.sh` call: `swift build --target FRUSCoreKit`, no warning; `swift test` over the four touched kit suites, 52 tests in 4 suites passed; on the iPhone 17 under iOS 27.0, 18 suites by type, 314 tests, 313 passed and one failed, `EditableContentKeyTests`' ranges (12 into `SemanticMapSpikeView.swift`), re-pointed by the port of its check, which read all 1,803 ranged blocks clean.
+
+**Records.**
+- The plan: decisions 459 to 465 and the Status paragraph's clause, L97's file-map row, its record and §4's line.
+- The orchestrator's notes: the pull request's draft and the web edition's hand-over (`L97-*`).
