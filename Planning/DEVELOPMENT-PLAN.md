@@ -7568,3 +7568,26 @@ Row R8c of the plan of record from 2026-11-25 (decisions 352, 360 and 361), in t
 - L95's Merged line (#2154), at the end of its record (records item 32).
 - The owner's keeps of the 21 own choices of L92, L94, L93 and R8c (answers 154 to 174, 00:33:41 to 00:43:36 UTC on 2026-12-04, in the orchestrator's session), marked in place on each decision, with each group's line, §4's four lines and the Status line.
 - The orchestrator's notes: `R8c-prepared.md` and copies of both notes.
+
+## Session 2026-12-04 — R9c, the device pass of 1.1 (1864), on an iPad, two iPhones and the Mac: five findings filed, the Wave 9 rows' 21 choices kept, and Wave 10 from the owner's answer after it
+
+Row R9c of the plan of record from 2026-11-25 (decisions 352 and 361), the owner's pass, a check at a time, on 2026-12-04 (14:04 to 17:53 UTC), guided by its session from `v2` at `d9037ea8`. The guide and its log are in the orchestrator's notes (`R9c-device-pass-guide.md`), each result with the owner's words and its time. This entry and the plan's record are its records pull request, from `v2` at `d9037ea8`.
+
+**What the pass covered.** The first launch's re-index, timed on a second iPhone updated from 1.0 (1861), with L82's hold read in SpringBoard's lines (23 min 52 s in all, 20 min 16 s in front); Wave 8 on the iPad, the Mac and the iPhone; Wave 9, R9b's checks made again on 1864; the Mac sitting's fix rows (L92 to L95); L64 on the Mac, which R9b never made; and R9b's leftovers, L57's evening pick among them. Its record is under R9c's row in the plan.
+
+**What it found, filed on the owner's word** (decision 453): #2156 (Handoff from the iPad to the Mac opens nothing), #2157 (Series Maps' *Administration* scope takes whole volumes), #2158 (the iPad's cluster page names no cluster), #2159 (the Mac's faint footnote links) and #2160 (Search's date filter moves a picked day when the zone changes), with four comments. F3, the iPad's Series Maps window not narrowing to a compact width, is recorded and not filed (decision 454).
+
+**What the runs taught.**
+- **The Mac's log shows Handoff reach the app.** `log show` for useractivityd, the Dock and the app gave each activity's match, its fetch from the iPad and the continue event sent to the app (`aevt,optc`), so #2156 could say the activity arrived and the app dropped it; the other direction, which worked, put the fault on the Mac's receiving side.
+- **SpringBoard's lines time a hold.** The idle timer disabled for the app's scene and given back, in the second iPhone's log, showed L82's hold taken, released as the app left, and taken again on its return. The Live Activity's updates, four a minute after the run's first two minutes, no longer mark a volume each.
+- **An answer's time is the transcript's, and a post's is GitHub's.** Seven answers logged from the clock just after they came were 3 to 13 seconds late, and three comments' times one second late; each was corrected before the record was written.
+- **A change of zone shows a held moment.** L57's evening pick on Tokyo's time held; the day moved only when the zone went back to New York's, because the filter holds the moment the pick made and reads its day in the current zone.
+
+**Choices** (decisions 450 to 452 and 454 to 457): the Wave 9 rows' own choices taken in the pass; the second iPhone used for the timed launch, so no device on 1.0 is left for R12; L82's Mac half left owed; F3 recorded; B3.2 with §6b's walks; L57's evening pick made on Tokyo's time; and the VoiceOver walks, Word and the by-eye checks left for R12. The owner kept all 21 of the Wave 9 rows' own choices (395 to 398, 400 to 412 and 415 to 418), each after its row's checks.
+
+**Then the owner had all five fixed before the freeze** (decision 458; asked by the orchestrator at 17:55:43 UTC and answered at 18:00:33, read in that session's transcript): "Fix all five and also address another finding that I made but didn’t report during the check", the Mac's Collection menu, which has no item that opens the Collections window and is dimmed without it; and an assessment of the series' *Timeline* and *Cross-References* on the iPhone. Wave 10, rows L96 to L100, named by the orchestrator, in both of the plan's tables, each with a brief after R9c's: what happens and where the code starts, what done looks like, and the check by hand R12 makes. L96 to L99 share no file. L100 reports before any code changes, and decision 368 stands until the owner answers.
+
+**Records.**
+- The plan: R9c's record under its brief; decisions 450 to 458; the 21 keeps marked in place, with each group's line; Wave 10's five rows in the rows' table and the files' table, where two rows meet, the calendar, the freeze, R11 and R12, with their briefs after R9c's; §4's lines, L82's corrected to decision 414 (B and D in L91, C filed as #2145); §5's *Found by R9c*, each with its row, F3 recorded and the owner's finding not filed; and the Status line and the head's count of rows, seventy-four, which now counts L92 to L95 as well.
+- The records owed after 1863: #2155's Merged line, with the uploads and the tag, at the end of R8c's record (item 33).
+- The orchestrator's notes: `R9c-device-pass-guide.md`, the guide, its findings (F1 to F7) and its log.
