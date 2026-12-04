@@ -237,9 +237,9 @@ jobs:
           find "$HOME/Library/Logs/DiagnosticReports" -type f -name '*.ips' -newer "$RUNNER_TEMP/test-start" \
             -exec cp -p {} "$out/crash-reports/" \; 2>/dev/null || true
           find "$out" -type f | sort
-      # Three failures are the hosted runner's, not the code's, and a test host started again rides them
-      # out. Each came on v2 between 2026-11-27 and 2026-11-29, in tests that passed in later runs and
-      # in the Mac's landing runs:
+      # Four failures are the hosted runner's, not the code's, and a test host started again rides them
+      # out. Each came on v2 between 2026-11-27 and 2026-12-03, in tests that passed in the runs around
+      # it and on the Mac:
       # - "The test runner timed out while preparing to run tests", on whichever test was running when
       #   XCTest replaced its runner mid-run, 9 to 13 minutes into the first host, with no crash report
       #   for the app: runs 45966752299, 46054712743, 46113924451 and 46203617747, four tests in two
@@ -250,6 +250,13 @@ jobs:
       # - ArchivalLibraryProfileTests' composition bar drawn 0 points high: the GPU pipeline its mask
       #   needs was still compiling (1.6 s) and ImageRenderer "timed out while waiting for phase 6"
       #   (46203617747). A bar drawn but short, the fault that test is for, is not this.
+      # - The three tests that open a footnote's popover and select into it (ListLabelSelectionTests'
+      #   two, FootnoteMarkSelectionTests' one) getting no selection from the bridge. WebKit's GPU
+      #   process exited as idle while the test's page was still using it, and the one started in its
+      #   place never answered: WebKit killed it as unresponsive 79 s later, after the test's 60 s wait
+      #   (47197563315). 46022965606 shows the same exit under the old 5 s wait. The other 61 runs of
+      #   the three, read in 26 logs, passed, three of them with an idle exit inside the test too. Another
+      #   test getting nothing, or one of these failing on its own expectation, is not this.
       # When every failure the bundle records is one of these, those tests run once more, and C passes
       # only if each passes again. Any other failure, or a rerun that fails or runs another number of
       # tests than it asked for, keeps C failed.
@@ -264,6 +271,8 @@ jobs:
               (r"^InAppBrowserCoordinatorTests/webKitAsksTheCoordinator\(\)$",
                r"^Issue recorded: Timed out after [0-9.]+ seconds waiting for (the opening page|WebKit's question about #\w+)$"),
               (r"^ArchivalLibraryProfileTests/composition\w+\(\)$", r"\bthe bar is 0 points high\b"),
+              (r"^(ListLabelSelectionTests|FootnoteMarkSelectionTests)/\w*Popover\w*\(\)$",
+               r"\bthe selection bridge posted nothing$"),
           ]
           try:
               with open(sys.argv[1], encoding="utf-8") as f:

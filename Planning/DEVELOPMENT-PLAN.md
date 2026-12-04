@@ -7457,27 +7457,47 @@ Row L93 of the plan of record from 2026-11-25, from the owner's answers after th
 - The plan: L93's rows in both tables, its brief and record, decisions 433 to 442, beside 419, §4's line.
 - The orchestrator's notes: the pull request's draft, the decisions', the record's and the hand-over's (`L93-*`).
 
-## Session 2026-12-03 — R8c, the third early build: the bump to 1.1 (1864) and both TestFlight notes, all of 1.1 against 1.0 (1861) with Wave 8 and Series Maps, checked on the morning sitting's three rows
+## Session 2026-12-03 — CI fix, two runner failures: the editor host's waits allow 60 s, and C reruns the three popover tests once when the bridge posts nothing
 
-Row R8c of the plan of record from 2026-11-25 (decisions 352, 360 and 361), in two goes from the orchestrator. The first came once the last of Wave 9 had merged, and the owner's answer 143 ("Let's do Mac checks in morning before cutting 1864") limited it to preparation. The second came once the sitting's rows L92 and L94 had merged and L93's was in CI (decision 419). Built on `claude/r8c-build-1864` from `v2` at `19b1a665` (L88's merge, #2149), in the worktree L52 and then R8b had used.
+The CI fix session, on the orchestrator's case "CI fix 6": push run 47197563315 at `627869b1` (#2152) failed C on two tests, and the rerun step refused both. The rest of C passed: 9,102 tests, 9,062 passed, 38 skipped. The session diagnosed the failures read-only and ran the suites on the Mac. The orchestrator agreed to both fixes before they were built. The work is on `claude/v2-ci-fix-editor-settle-popover-rerun` from `v2` at `627869b1`, and closes no issue.
 
-**What changed.**
-- **The bump:** build 1864 in `project.yml` and `project.pbxproj`, the README's line and its mirror, with an Amendment-Log bullet; the version stays 1.1. No `xcodegen generate`.
-- **Both TestFlight notes:** R8b's, against 1.0 (1861), with Wave 8's three features (*Your Research* on the map, framed and ringed; the series' *Chronology* and *Cross-References* beside it on the iPad and the Mac; a volume's page opening on its contents), *Show Parts* as L84 leaves it, and a re-index line for a library from 1.0 or 1862, with each platform's time and the screen kept awake. After the sitting the window is *Series Maps* (L93, answer 146), named in one bullet and in the eighth test. Every fix stays in the one undescribed line, the sitting's among them. iOS 3,986 characters and the Mac 3,985 by Python's `len()` (3,962 and 3,963 as prepared).
-- **The merges:** `v2` at `c0651bc8` (L94, #2151), then L93's pushed head `a2274f43` (#2152), each normally. R8c's records were taken out of the first merge's three conflicts and written again after L93's.
+**Both were the runner's, and #2152 is on neither path.** Its app changes outside the semantic map are labels, help text and comments, and its own suites ran at 21:36 UTC, after both failures. At `627869b1` on the Mac, each suite passed 5 runs of 5 (28 of 28 and 6 of 6), on the iPhone 17 under iOS 27.0.
+- **`CollectionEditorNamingTests/aRenameMadeElsewhereSurvivesTheEditorsNextEdit()`:** "Collection settings did not open over the editor; the bar reads Collection settings", after 9.6 s.
+  - `RealEditorHost.openSettings()`'s second wait, a fixed 5 s, ran out with the push begun.
+  - It failed the same way once before, in push run 45930491832 (2026-11-27).
+  - It is the suite's cold test, the first to build an `AppState` and push the settings screen. In the 23 C runs read in between, it passed in 3.0 to 32.3 s, while the four other tests that open the screen took 0.7 to 2.4 s.
+  - In the failed run, one of those four took 8.8 s, against its usual 1.9 to 3.6 s.
+- **`FootnoteMarkSelectionTests/aSelectionIntoAMarksPopoverIsStillAFootnoteSelection()`:** "the selection bridge posted nothing", after 60.95 s.
+  - 0.86 s into the test, WebKit's GPU process exited as idle while the test's page was still using it (`[PID=63118] WebProcessProxy::gpuProcessExited: reason=IdleExit`).
+  - The GPU process started in its place never answered. WebKit killed it as unresponsive 79 s later, through the same page.
+  - It is the only GPU exit that was not an idle one in 26 C logs (394 were idle).
+  - The three tests that open a footnote's popover and select into it ran 63 times in those logs. Both failures, this one and 46022965606's under the old 5 s wait, had such an exit while the test's page was using it. The other 61 passed.
 
-**The row's own choices** (decisions 443 to 445, provisional under answer 142; 419 to 421 until the sitting's rows took those numbers): the room made by tightening R8b's text, its header's sentence on the Office's next volume left out; *What to test* in eight checks, one of them Series Maps'; and the re-index line's two times.
+**What changed** (`49934e92`):
+- **`FRUSExplorerTests/CollectionTests.swift`:** `RealEditorHost.settle(until:)` allows 60 s, not 5. Its comment names the two runs, and the suite's version history has 1.6. Every use of it waits for a condition to come true, so a pass costs nothing more.
+- **`.github/workflows/ci.yml`:** the rerun step has a fourth `RUNNER` pair, `^(ListLabelSelectionTests|FootnoteMarkSelectionTests)/\w*Popover\w*\(\)$` with `\bthe selection bridge posted nothing$`. Its comment gives the runs. A longer wait cannot outlast a GPU process that never answers, and a popover test that fails every time still fails its rerun.
+- **Not taken:** a `RUNNER` pair for the editor, which would rerun the test and leave its 5 s wait. Nothing in the app changes.
 
-**What the runs taught.**
-- **R8b's notes left 81 and 13 characters free,** so Wave 8 could go in only by taking text out: a first draft came to 4,664. Folding R8b's links and page checks into its export test, and *Templates* into the settings bullet, saved more than any rewording.
-- **A time in the notes needs its library's size.** The Mac's six minutes are for the whole series because the owner's Mac holds all 553 volumes, counted read-only in its container.
-- **Records that wait on other rows are renumbered once.** The first merge's conflicts were all R8c's records beside the sitting's rows'. Taking `v2`'s side there and writing R8c's after L93's merge placed and numbered them once, where resolving each merge in turn would have done it twice.
+**Checks,** on the iPhone 17 under iOS 27.0 by UDID:
+- **The diagnosis,** one `Scripts/heavy.sh` call through the side-row loop, 21:55:33 to 22:03:18 UTC, at `627869b1` before the change:
+  - `build-for-testing` from an empty DerivedData, in 175 s;
+  - each suite five times, alternating, 28 of 28 and 6 of 6 each time.
+- **The development check,** one `Scripts/heavy.sh` call through the side-row loop, 22:13:10 to 22:20:04 UTC, at `49934e92`:
+  - `build-for-testing`: no warning but the two residues.
+  - `CollectionEditorNamingTests`, three runs: 28 of 28 each. It holds every caller of `openSettings()` and `goBack()`, the only users of the changed wait. The test that failed on C took 7.13 s in the first host, then 1.88 and 2.00 s.
+  - The rerun step, read from ci.yml at that commit and run as GitHub's bash runs it, on nine fixtures, each as expected:
+    - the four of CI fix 3: A reran 2 and B reran 1, all passing; C refused; D's count check failed it;
+    - this run's `summary.json` verbatim: refused, on the editor test;
+    - 46022965606's: reran the ListLabel popover test, which passed;
+    - the three popover tests posting nothing: reran, all three passed;
+    - a test that opens no popover, posting nothing: refused;
+    - a popover test failing on its own expectation: refused.
+- **The landing set,** one `Scripts/heavy.sh` call under the flag "landing CI fix", 22:21:06 to 22:37:27 UTC, at `49934e92` (tree `53d0ab8d`), the fix on `v2` at `627869b1`, which the orchestrator named as the base:
+  - `build-for-testing`: no warning but the two residues;
+  - the unit target, with the app removed first: **9,103 tests, 9,085 passed, none failed, 17 skipped and the one expected failure** (920 s; 1,151 suites, six known issues, no restarts). These are the counts of L93's landing set at `54e04f66`. Both tests C failed passed, in 2.37 and 1.36 s;
+  - the fixture run again: all nine as expected.
+- No `swift test`: no package target compiles either file.
+- `Scripts/check_repo_hygiene.py`: all 6 checks passed, in the landing set.
+- This entry and the Merged line were written after the landing set, and only Planning changed. The only unit test that reads either is `planOfRecordMatchesTheVisualMarketingPlan`, which reads just the plan's status and its "§7 struck:" line.
 
-**Checks,** light jobs, none through `Scripts/heavy.sh`:
-- **Prepared** (08:23 to 08:29 UTC): `Scripts/check_repo_hygiene.py`, 6 of 6; `./Scripts/check_cloudkit_schema.py`, live, PASS, 289 of 293 required and Production holding 332, and `--archive-phase` with `ACTION=install`; `./Scripts/fetch-llama-dsyms.sh`, the cache verified, nothing fetched.
-- **On the sitting's rows** (19:49 to 19:51 UTC): the same three again, all passing, Production still holding 332. No CloudKit identifier added, no `@Model` line changed, and no version or stamp constant changed from R8b's merge to `a2274f43`. Both caches are this worktree's.
-- **The checklist, stopped:** started at 19:52:08 UTC on `404487b6` under the flag *landing R8c*, and stopped at 19:54:33 UTC, 145 s into its clean `build-for-testing`, on the orchestrator's hold for the owner's EditableContent review (answer 152). Nothing after it ran, no simulator was booted, and the lock was released.
-
-**Records.**
-- The plan: R8c's record under its brief (*Prepared*, then *Built on the sitting's rows*), decisions 443 to 445 (provisional) after L93's, the Status line, with L93's clause beside L94's, and §4's line.
-- The orchestrator's notes: `R8c-prepared.md` and copies of both notes.
+**Records:** #2152's Merged line, at the end of L93's record in the plan of record (records item 30, moved to this PR by the orchestrator). This PR's own Merged line goes in L95's PR. The findings are in the orchestrator's notes folder (`CI-fix-6-editor-settle-and-popover-gpu-hang-2026-12-03.md`), and the fixtures in its `CI-fix-3-fixture-run/`.
