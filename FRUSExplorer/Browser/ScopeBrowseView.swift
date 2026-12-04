@@ -42,6 +42,7 @@ enum BrowseScopeFilterState: Equatable {
 ///   1.1 — #1364: `subseriesTileCaption(volumes:state:)`, the corpus root's Subseries tile caption
 ///          under each filter state (moved here from `CorpusView`, which counted the series only)
 ///   1.2 — #1374, on merging #1364: the tile caption's counts through `CountCopy.volumes`
+///   1.3 — row L101: a scope's spec names its scope in the page on an iPad (`namesItselfInPage`)
 enum ScopeAxis {
 
     /// The scope's display name — scopes may legitimately be saved unnamed.
@@ -195,7 +196,8 @@ enum ScopeAxis {
 
     /// The R-1 drill spec for one scope: members resolved against the manifest in the
     /// scope's own (sorted) order, with the caption disclosing any entries the current
-    /// catalogue cannot show.
+    /// catalogue cannot show. The caption names no scope, so on an iPad the list begins
+    /// with the scope's name (`namesItselfInPage`, row L101).
     ///
     /// - Parameters:
     ///   - scope: The scope.
@@ -214,7 +216,8 @@ enum ScopeAxis {
             axisKey: "scope:\(scope.id.uuidString)",
             title: displayName(scope),
             volumeIds: resolved,
-            caption: caption
+            caption: caption,
+            namesItselfInPage: true
         )
     }
 

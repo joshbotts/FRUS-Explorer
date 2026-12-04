@@ -477,7 +477,13 @@ struct WorkingCorpusWordCloudButton: View {
 ///   1.2 — 2026-11-29: L66 — documents chosen, and the chosen or the rest saved as a new corpus
 ///   1.3 — 2026-12-03: L94 (D8) — on the Mac a click toggles a document while documents are chosen
 ///          (`WorkingCorpusChoiceRow`)
+///   1.4 — row L101: on an iPad at a regular width the coverage card begins with the corpus's name
+///          (`nameIdentifier`, ``BrowsePageNameRow``), where nothing else on the screen is sure to give it
 struct CorpusDocumentsView: View {
+
+    /// The identifier of the row that names the corpus on an iPad, which `BrowsePageNameTests` reads
+    /// (row L101).
+    static let nameIdentifier = "browser.corpora.documents.name"
 
     /// The corpus under browse, resolved live (a deletion elsewhere becomes the explicit
     /// unavailable state, not a stale list).
@@ -611,8 +617,10 @@ struct CorpusDocumentsView: View {
             .resolve(corpus)
         List(selection: listSelection) {
             // Coverage ONCE at the top, in the resolver's own vocabulary — orange while
-            // incomplete (the WorkingCorporaView precedent). The list below never blocks.
+            // incomplete (the WorkingCorporaView precedent). The list below never blocks. On an iPad
+            // the corpus's name first, where nothing else on the screen is sure to give it (row L101).
             Section {
+                BrowsePageNameRow(name: CorporaAxis.displayName(corpus), identifier: Self.nameIdentifier)
                 Text(resolution.coverageDescription)
                     .font(.caption)
                     .foregroundStyle(resolution.isComplete ? Color.secondary : Color.orange)

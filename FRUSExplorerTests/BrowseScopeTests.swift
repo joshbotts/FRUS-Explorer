@@ -25,6 +25,8 @@ import SwiftData
 ///          the iOS mount offers it — a scan of every mount's call, its closures included; the
 ///          property's default, run; and a sweep of the view for any path to the filter the action
 ///          does not guard
+///   1.2 — row L101: a scope's spec asks for its name in the page on an iPad, and a spec asks for
+///          nothing by default
 @MainActor
 struct BrowseScopeTests {
 
@@ -128,6 +130,15 @@ struct BrowseScopeTests {
         let name = ScopeAxis.displayName(s)
         #expect(!name.isEmpty)
         #expect(ScopeAxis.spec(for: s, manifestIds: ["frus-a"]).title == name)
+    }
+
+    /// Row L101: a scope's caption names no scope, so its list begins with the scope's name on an iPad
+    /// (`BrowsePageNameRow`), and a spec asks for nothing by default, since the other axes' captions
+    /// name what their lists are of.
+    @Test func aScopesListNamesItsScopeAndOtherListsDoNot() {
+        let spec = ScopeAxis.spec(for: scope(volumeIds: ["frus-a"]), manifestIds: ["frus-a"])
+        #expect(spec.namesItselfInPage)
+        #expect(!VolumeListSpec(axisKey: "editor:x", title: "X", volumeIds: ["frus-a"]).namesItselfInPage)
     }
 
     // MARK: Membership mutation (the 3b contracts)

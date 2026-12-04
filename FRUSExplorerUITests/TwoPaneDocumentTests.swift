@@ -1203,6 +1203,8 @@ final class ClusterPageNameTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — 2026-12-04 (row L101): initial implementation
+///   1.1 — 2026-12-04 (row L101): a door on the Browse root clears the sync banner before the tap, which on the
+///          first iPhone run landed on the banner over My Scopes' row
 @MainActor
 final class BrowsePageNameTests: XCTestCase {
 
@@ -1505,13 +1507,18 @@ final class BrowsePageNameTests: XCTestCase {
         app.navigationBars.allElementsBoundByIndex.map(\.identifier)
     }
 
-    /// Swipes the Browse root's own list until `element` is hittable: on an iPad the root is the list pane, which a
-    /// swipe at the window's middle would miss. A SwiftUI `List` is lazy, so a row below the fold is absent from the
-    /// accessibility tree, not merely invisible.
+    /// Swipes the Browse root's own list until `element` is hittable and clear of the shell's sync banner: on an iPad
+    /// the root is the list pane, which a swipe at the window's middle would miss. A SwiftUI `List` is lazy, so a row
+    /// below the fold is absent from the accessibility tree, not merely invisible. The banner rides the bottom safe
+    /// area over the root's last rows, and a row under it reads as hittable while a tap on it lands on the banner: on
+    /// the first iPhone run My Scopes' row sat under it and the tap opened nothing (`BrowseWithinScopeTests` guards
+    /// the same way).
     private func scrollRootUntilHittable(_ element: XCUIElement) {
         let root = app.collectionViews.containing(.textField, identifier: "browse.root.searchField").firstMatch
+        let banner = app.descendants(matching: .any).matching(identifier: "tabShell.syncBanner").firstMatch
         for _ in 0..<6 {
-            if element.exists && element.isHittable { return }
+            if element.exists && element.isHittable,
+               !(banner.exists && element.frame.maxY > banner.frame.minY) { return }
             root.swipeUp(velocity: .slow)
             Thread.sleep(forTimeInterval: 0.4)
         }
