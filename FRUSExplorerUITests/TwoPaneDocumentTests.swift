@@ -1198,8 +1198,9 @@ final class ClusterPageNameTests: XCTestCase {
 /// the tab view's sidebar, reads it again in the other, and asserts once both are read, so a failure names each
 /// representation that lacked the name; `tearDown` puts the install's representation back while the iPad is still in
 /// landscape. Under the 820 pt two-pane gate it skips, naming the width. iPhone 17, upright: each test is the control,
-/// the page as it was, its bar naming it and the page holding no name of its own. No test skips on either device, so one
-/// device alone is not the guard.
+/// the page as it was, its bar naming it and the page holding no name of its own. No test skips on either device: the
+/// iPad's run is the guard, and the iPhone's, the control, passes on the code before the fix too, so an iPhone run alone
+/// guards nothing.
 ///
 /// Version history:
 ///   1.0 — 2026-12-04 (row L101): initial implementation

@@ -836,6 +836,29 @@ Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExp
   -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600
 ```
 
+**`BrowsePageNameTests` (row L101 of the plan of record from 2026-11-25, §5's *Found by L98*, the rest of #2158's question) runs on an iPad and an iPhone, and no test skips on either: the iPad's run is the guard, and the iPhone's is the control, which passes on the code before L101 too, so an iPhone run alone guards nothing.** It lives in `TwoPaneDocumentTests.swift`, after `ClusterPageNameTests`. Each test launches on Browse with the downloaded-only filter off, opens a door on the root and a row on the door's page, taking the page's name from that row as VoiceOver reads it, and reads the page's `List` for an element carrying the page's name identifier or reading the name, which must read it whole. It finds the list by something the page has always carried, so the same test reads the code before the fix.
+- `testASubseriesPageNamesItsSubseries`: Subseries (`browse.root.subseriesTile`) and the first subseries listed (*Subseries 1989-92, 1 volumes*); the page found by its *Published* count; `browser.subseries.name`.
+- `testAScopePageNamesItsScope`: My Scopes (`browse.root.scopesRow`) and the seeded *UI Test Scope* (`FRUS_UI_TEST_SEED_SCOPE=1`); found by its caption (*… in this scope, by volume number.*); `browser.volumeList.name`.
+- `testAWorkingCorpusPageNamesItsCorpus`: Working Corpora (`browse.root.corporaRow`) and the seeded *UI Test Working Corpus* (`FRUS_UI_TEST_SEED_CORPUS=1`); found by its coverage line (*… indexed on this device*); `browser.corpora.documents.name`.
+- `testAnAnnotationLayerPageNamesItsLayer`: Editors' Annotations (`browse.root.annotationsTile`) and its first layer, *People tagged* (`annotations.layer.people`); found by its reach (`annotations.category.reach`); `annotations.category.name`.
+
+On the iPad, turned to landscape, a test requires Browse's two-pane, 820 pt read by `TabBarNavigator.settledContentAreaWidth`, and skips under it naming the width; reads the page in the representation the install has; toggles the tab view's sidebar and reads it again in the other; and asserts once both are read, so a failure names each representation that lacked the name. `tearDown` toggles the install's representation back while the iPad is still in landscape, then turns it back. On the iPhone, upright, each test is the control: the bar names the page (`navigationBars[label]`) and the page holds no name of its own. Each pass keeps a screenshot (*the subseries's page — floating tab bar*, *— sidebar*, *— iPhone*, and so for each page), and the log prints, tagged `[L101]`, the row's words, the name's frame and the bars' identifiers. **As for `ClusterPageNameTests`, the bars are not the oracle:** in both of the iPad's representations the window's bar carries the page's title as its identifier, drawn or not.
+
+**A door near the foot of the iPhone's root lies under the sync banner** (`tabShell.syncBanner`, *Local Only*, in the bottom safe area): My Scopes' row, 719 to 771 points down, read as hittable, and a tap on it landed on the banner, from 722 down, which opened nothing. The test swipes the root's list until the door is clear of the banner before it taps, as `BrowseWithinScopeTests` does; its first iPhone run, before that, lost the scope's door to the banner.
+
+**Measured** on 2026-12-04, each run under the heavy-job lock, one build for the simulator a run. **At `f5da48ea`, the tests alone over `v2` at `ef78f31c`: iPad Pro 13-inch (M5) (`6F46E6FA…`), `OS=27.2`: 4 tests, 4 failed** (3 m 17 s to 4 m 51 s each), each naming both representations, the install's the sidebar, at a content width of 1,096 points, and the floating tab bar's at 1,376, for the pages of *1989-92*, *UI Test Scope*, *UI Test Working Corpus* and *People tagged*; **iPhone 17 (`80CF0F18…`), `OS=27.0`: 4 tests, 3 passed** (52 s to 1 m 43 s), each bar naming its page, and the scope's failed on the banner (above). **At `8d19980d`, the fix: on the iPad, 4 tests, 4 passed** (3 m 37 s to 4 m 41 s), the name read in both representations, its row's frame from 155.5 points down, where L98's cluster row stands, the page's list beginning at 120.5, and 727.5 points wide beside the sidebar and 1,007.5 with the tab bar; **on the iPhone, 4 tests, 4 passed** (59 s to 1 m 50 s), the pages as they were. `ClusterPageNameTests` in the same runs, against the rule's new name: on the iPad 1 passed (232 s) and the iPhone's skipped, on the iPhone 1 passed (53 s) and the iPad's skipped.
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/BrowsePageNameTests \
+  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600
+
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/BrowsePageNameTests \
+  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600
+```
+
 **`WordCloudLensTests` (#1373) is a guard only on an iOS 27.0 simulator.** On iOS 27.0 an
 `NLTagger` scheme whose first use in a process fails stays failed for that process; the app's
 `NaturalLanguageReadiness` warm-up (WordCloudKit) prevents it, and these tests assert that a
