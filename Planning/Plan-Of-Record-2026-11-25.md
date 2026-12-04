@@ -3475,6 +3475,13 @@ The design (`Collections-Customization-Design-2026-11-25.md`, its third form as 
       - the pins' renders (23:32 to 23:33 UTC), above;
       - the app (23:37 to 23:57 UTC), on the tree of `936f73f2` with the README's and the Amendment-Log's records: build-for-testing on the iPhone 17 under iOS 27.0, the two known residues alone; `CollectionTests`, `CodingStandardsAuditTests` and `EditableContentKeyTests`, **227 tests in 3 suites passed**; on the iPhone 17 under iOS 27.0 `SeriesMapsViewsTests/testTheIPhoneKeepsTheMapAlone` 1 of 1 (75 s); on the iPad Pro 13-inch (M5) under iOS 27.2, each alone on a fresh boot, `SeriesMapsViewsTests/testTheViewsBesideTheMap` 1 of 1 (347 s) and `SemanticMapReaderSetScopeTests` 1 of 1 (229 s);
       - `Scripts/check_repo_hygiene.py`, 6 of 6.
+    - **The landing set,** under the orchestrator's *landing L95*. The base was `v2` at `b85831e4` (CI fix 6, #2153), merged in at `22ad8627`. It ran as one `Scripts/heavy.sh` call at `eb3a9d87` (tree `5b6aa759`), 00:02:10 to 00:24:05 UTC on 2026-12-04, and the tree did not change during it:
+      - `swift build --target FRUSCoreKit`: no warning.
+      - `swift test`: 5,773 tests in 693 suites over 40 runs, none failed.
+      - Build-for-testing on the iPhone 17 under 27.0: the residues alone.
+      - The unit target (`-only-testing:FRUSExplorerTests`, the TEI mirror set, the app removed from the booted simulator first): 9,103 tests in 1,151 suites, 9,085 passed, 17 skipped and one test with its six known issues, none failed (968 s).
+      - The `FRUSExplorerMac` build, Debug and unsigned: the residues alone.
+      - `Scripts/check_repo_hygiene.py`: 6 of 6.
     - **For R8c:** its prepared notes (`R8c-TestFlight-Instructions-ios.md` and `-mac.md` in the orchestrator's notes) name **Language** and **Chronology** among Series Maps' views; they are **Meaning** and **Timeline** now.
     - **Owed:** the Privacy block pasted on the website after the merge (the owner's); by hand (R9c), the views' names and headers on an iPad and the Mac.
 

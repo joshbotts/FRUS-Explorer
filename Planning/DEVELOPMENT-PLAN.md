@@ -7502,7 +7502,7 @@ The CI fix session, on the orchestrator's case "CI fix 6": push run 47197563315 
 
 **Records:** #2152's Merged line, at the end of L93's record in the plan of record (records item 30, moved to this PR by the orchestrator). This PR's own Merged line goes in L95's PR. The findings are in the orchestrator's notes folder (`CI-fix-6-editor-settle-and-popover-gpu-hang-2026-12-03.md`), and the fixtures in its `CI-fix-3-fixture-run/`.
 
-- **Merged** as `b85831e4` (#2153), a squash onto `627869b1` (L93, #2152) at 23:23:04 UTC on 2026-12-03, from its head `9add74a3`, whose tree, `77db8141`, it keeps, auto-merge off. It closed no issue. Its checks: A and B passed at `9add74a3` (C does not run on a pull request). L95 records it here, at its own head (records item 31).
+- **Merged** as `b85831e4` (#2153), a squash onto `627869b1` (L93, #2152) at 23:23:04 UTC on 2026-12-03, from its head `9add74a3`, whose tree, `77db8141`, it keeps, auto-merge off. It closed no issue. Its checks: A and B passed at `9add74a3` (C does not run on a pull request). Merged with the skill's `bin/merge-on-green.sh`. L95 records it here, at its own head (records item 31).
 
 ## Session 2026-12-03 — L95, the owner's EditableContent review of 2026-12-03 written back: 82 strings, Meaning and Timeline, the manuals and the Privacy Policy
 
@@ -7531,6 +7531,7 @@ Row L95 of the plan of record from 2026-11-25, from the owner's answers of the e
 - **The pins' renders** (23:32 to 23:33 UTC): the old matched the old pins, and the new differ by the three sentences alone.
 - **The app** (23:37 to 23:57 UTC): build-for-testing, the two known residues alone; `CollectionTests`, `CodingStandardsAuditTests` and `EditableContentKeyTests`, 227 tests in 3 suites passed; the iPhone 17 under iOS 27.0, the Series Maps suite's iPhone case 1 of 1 (75 s); the iPad Pro 13-inch (M5) under iOS 27.2, each alone on a fresh boot, the views case 1 of 1 (347 s) and the set-scope suite 1 of 1 (229 s).
 - **Hygiene**, 6 of 6.
+- **The landing set** at `eb3a9d87` (tree `5b6aa759`), which holds `v2` at `b85831e4` (CI fix 6, #2153), the base the orchestrator named, in one `Scripts/heavy.sh` call under the flag *landing L95* (00:02:10 to 00:24:05 UTC on 2026-12-04), the tree unchanged during it: `swift build --target FRUSCoreKit`, no warning; `swift test`, 40 runs, 5,773 tests in 693 suites, none failed; build-for-testing on the iPhone 17 under iOS 27.0, the residues alone; the unit target, the app removed first (the simulator booted, so the removal took) and the TEI mirror set, 9,103 tests in 1,151 suites, 9,085 passed, 17 skipped and the one test with its six known issues, none failed (968 s); the `FRUSExplorerMac` build, the residues alone; hygiene, 6 of 6. This entry's last lines and the Merged line's clause were written after it, and only Planning changed.
 
 **Records.**
 - The plan: decisions 443 to 446 and the Status paragraph's clause, L95's rows in both tables, its record before R8c's.
