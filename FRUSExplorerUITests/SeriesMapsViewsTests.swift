@@ -15,9 +15,9 @@
 import XCTest
 
 /// The series' chronology and cross-reference graph beside the semantic map (row L76 of the plan of record from
-/// 2026-11-25, #2119): on an iPad the map's window offers *Map*, *Chronology* and *Cross-References*, each view says
-/// under it what it draws, and one choice of scope serves the three; on an iPhone the map stays as it is (decision
-/// 368).
+/// 2026-11-25, #2119): the map's window offers *Meaning*, *Timeline* and *Cross-References*, each view says under it
+/// what it draws, and one choice of scope serves the three. On an iPad and the Mac since L76, and on an iPhone since
+/// L100 (the owner's answer 178), where the three are a menu and the cards keep part of the view in sight.
 ///
 /// ## What it reads
 /// The bundled series maps, which draw the whole series with nothing downloaded, so no volume is seeded. The lines under
@@ -30,14 +30,24 @@ import XCTest
 /// document's card with its first hop; at the end the day's card opens Analytics' Chronology, found by its two compact
 /// date pickers. On both devices the map opens on the card of a document in a cluster, revealed by the seam
 /// `FRUS_UI_TEST_SEMANTIC_MAP_FOCUS`, whose *Show Cluster in Browse* opens the document's cluster on Browse's Semantic
-/// Clusters axis, found by its page's identifier, after the map closes. A view is chosen by its segment, and the
-/// segment's selection is waited for, since a tap as the map draws its first frames can be lost.
+/// Clusters axis, found by its page's identifier, after the map closes. A view is chosen by its segment, or on an
+/// iPhone its menu's item (`SeriesMapsPicker`), and the choice is waited for, since a tap as the map draws its first
+/// frames can be lost.
+///
+/// ## At a compact width (row L100)
+/// On an iPhone (the owner's answer 178), and in an iPad window narrowed to an iPhone's width (answer 179), the picker
+/// is a menu, not segments, and the day's card and the document's card each leave part of their view above them. On an
+/// iPhone the document card's *Cross-Reference Graph* opens the graph in a sheet over the map, whose Done returns to
+/// the card, where until L100 it opened a window, which a phone does not open.
+/// `testANarrowedIPadWindowLaysTheViewsOutAsAnIPhone` narrows the map's window by its corner grip (`WindowedAppsGrip`),
+/// and widens it again, its segments back on the view chosen while it was narrow.
 ///
 /// ## Devices
-/// iPad Pro 13-inch (M5), `OS=27.2`, where the map is a window of its own (CW-9a): `testTheViewsBesideTheMap` runs and
-/// `testTheIPhoneKeepsTheMapAlone` skips; under 27.0 `backboardd` aborted as the map's window opened (#1620). iPhone
-/// 17, `OS=27.0`: the reverse. So one device alone is not the guard. `testTheMapCardOpensItsClusterInBrowse` runs on
-/// both. The Mac's half is walked in the check copy, since no UI suite runs on the Mac.
+/// iPad Pro 13-inch (M5), `OS=27.2`, in Windowed Apps, where the map is a window of its own (CW-9a) and a window
+/// narrows; under 27.0 `backboardd` aborted as the map's window opened (#1620). iPhone 17, `OS=27.0`, and the iPhone SE
+/// (3rd generation), the narrowest, where the iPhone's half runs. On the iPad all three tests run, each alone on a
+/// fresh boot; on an iPhone the narrowed window's case skips. The Mac's half is walked in the check copy, since no UI
+/// suite runs on the Mac.
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
@@ -50,12 +60,16 @@ import XCTest
 ///   1.3 — 2026-12-03 (row L93): the window is *Series Maps* and its map *Language*; each map's header names it and
 ///          says what it is drawn from, the two editorial lines by their shape, and the model's warning shows on
 ///          *Language* alone (the owner's answer 146)
+///   1.5 — 2026-12-04 (row L100): the views on an iPhone too (the owner's answer 178): `testTheViewsBesideTheMap` runs
+///          on both devices, with the iPhone's menu, cards and graph sheet, where `testTheIPhoneKeepsTheMapAlone` held
+///          the iPhone to the map; `testANarrowedIPadWindowLaysTheViewsOutAsAnIPhone`, an iPad window narrowed laid out
+///          as an iPhone (answer 179); a map is chosen through `SeriesMapsPicker`; the frames the record measures are
+///          printed
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
-    /// `SemanticMapSpikeView.seriesViewPickerIdentifier`, `SeriesChronologyView.captionIdentifier` and
-    /// `SeriesGraphView.captionIdentifier`, repeated because a UI-test target cannot import the app.
-    private static let pickerIdentifier = "seriesMaps.viewPicker"
+    /// `SeriesChronologyView.captionIdentifier` and `SeriesGraphView.captionIdentifier`, repeated because a UI-test
+    /// target cannot import the app.
     private static let chronologyCaption = "seriesMaps.chronology.caption"
     private static let graphCaption = "seriesMaps.graph.caption"
     /// `SeriesGraphView.identifier`, `SeriesDayCard`'s and `SeriesDocumentCard`'s, and `SeriesDayCard.chronologyIdentifier`.
@@ -67,6 +81,13 @@ final class SeriesMapsViewsTests: XCTestCase {
     private static let dayCard = "seriesMaps.dayCard"
     private static let documentCard = "seriesMaps.documentCard"
     private static let dayCardChronology = "seriesMaps.dayCard.chronology"
+    /// `SeriesDocumentCard.graphIdentifier`.
+    private static let documentCardGraph = "seriesMaps.documentCard.graph"
+    /// The cross-reference graph's title in its bar (`graph.title`), which names its sheet on an iPhone.
+    private static let graphSheetTitle = "Cross-References"
+    /// The least of a view an iPhone's card leaves above it, in points (row L100). [DRAFT — CALIBRATE from the first
+    /// run's frames on the iPhone 17 and the SE, and from a run with L79's list heights for the control.]
+    private static let viewAboveACard: CGFloat = 60
     /// `SemanticMapSpikeView.showClusterInBrowseIdentifier` and `ClusterDocumentsView.identifier`.
     private static let showClusterInBrowse = "semanticMap.selection.clusterInBrowse"
     private static let clusterPage = "browser.clusters.documents"
@@ -79,8 +100,14 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// Long: the map and the series maps load lazily, and this Mac is not always quiet.
     private static let patience: TimeInterval = 90
 
+    /// How fast a window's corner grip is dragged, in points a second: `RailAtCompactWidthTests`' middle speed. A fast
+    /// corner drag has crashed the simulator's `backboardd` (row L100).
+    private static let gripSpeed: CGFloat = 900
+
     private var app: XCUIApplication!
     private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+    /// Whether the map's window is narrowed, so that `tearDown` widens it before any later case meets it (row L100).
+    private var narrowedMapWindow = false
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -88,6 +115,12 @@ final class SeriesMapsViewsTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        // L100: a map's window left narrow by a failure is widened first, since iPadOS opens it again at its last size.
+        // Found by its header, which it draws with a picker or with none, as on the code before L100.
+        if narrowedMapWindow, let app, app.state == .runningForeground, let window = SeriesMapsPicker.window(in: app) {
+            widenTheMapWindow(from: window.frame)
+        }
+        narrowedMapWindow = false
         // The map is a window on the iPad, which iPadOS restores at the next launch unless it is closed.
         UITestPresentation.dismissAnyPresentation(in: app)
         app?.terminate()
@@ -114,15 +147,23 @@ final class SeriesMapsViewsTests: XCTestCase {
     }
 
     /// *Timeline* and *Cross-References* each draw a view whose line says what it draws; *Administration* ▸ *Kennedy*
-    /// scopes both, as it scopes the map.
+    /// scopes both, as it scopes the map. On both devices since L100; on an iPhone, upright, the picker is a menu, each
+    /// card leaves part of its view above it, and the document's graph opens in a sheet.
     func testTheViewsBesideTheMap() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "The views are offered on an iPad and the Mac.")
+        // L100: on an iPhone in landscape the header and the controls fill the screen's height, and the map's canvas
+        // drew no frame (L79, `testTheMapCardOpensItsClusterInBrowse`); the views are built for a phone held upright.
+        if isPhone { XCUIDevice.shared.orientation = .portrait }
         try openTheMap()
         keepScreenshot(named: "The map, with the three views offered")
         // L93: *Meaning*'s header names the map and carries the model's warning, whole or folded.
         XCTAssertTrue(app.staticTexts[Self.languageTitle].firstMatch.waitForExistence(timeout: 10) || showsWarning(),
                       "Meaning's header is missing. Texts: \(texts())")
         XCTAssertTrue(showsWarning(), "Meaning carries no warning that a model reads the series. Texts: \(texts())")
+        // L100: a compact width's picker is a menu, its three segments too wide for the bar; a regular width's is not.
+        XCTAssertEqual(SeriesMapsPicker.isMenu(in: app), isPhone, """
+            The picker is \(isPhone ? "not a menu" : "a menu") on \(isPhone ? "an iPhone" : "an iPad"). \
+            Buttons: \(buttonLabels())
+            """)
 
         try choose("Timeline")
         // L93: the chronology's own header, its line counted from the bundled index once it is read, and no warning.
@@ -135,18 +176,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCTAssertTrue(matches(chronologyLine.label, #"^[0-9,]+ documents placed on the day each is dated\. Not drawn: .+\.$"#),
                       "The chronology's line: \(chronologyLine.label)")
         keepScreenshot(named: "The chronology, the whole series")
-
-        // L79: a tap on a decade's strip picks a day. The strips scroll, and a row below the view's edge is in the tree
-        // where a tap does not reach it (measured: the 1940s' row at y 866 under a view ending at 823), so the tap goes
-        // to the latest decade wholly on screen, a later decade being busier, two thirds along its strip.
-        let area = element(Self.chronology).frame
-        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{4}s: .*"))
-        let shown = rows.allElementsBoundByIndex.filter { $0.frame.minY >= area.minY && $0.frame.maxY <= area.maxY - 24 }
-        let decade = try XCTUnwrap(shown.last, "No decade's row is wholly on screen. Texts: \(texts())")
-        decade.coordinate(withNormalizedOffset: CGVector(dx: 0.66, dy: 0.8)).tap()
-        XCTAssertTrue(element(Self.dayCard).waitForExistence(timeout: 30), "A tap on \(decade.label) opened no day's card.")
-        XCTAssertTrue(element(Self.dayCardChronology).exists, "The day's card offers no Chronology.")
-        keepScreenshot(named: "The chronology's day card")
+        try openADaysCard(compact: isPhone)
 
         try choose("Cross-References")
         try expectHeader(title: "The entire series’ cross-references",
@@ -157,16 +187,23 @@ final class SeriesMapsViewsTests: XCTestCase {
                               #"^[0-9,]+ links between [0-9,]+ documents; [0-9,]+ of the links stand in footnotes\.$"#),
                       "The graph's line: \(graphLine.label)")
         keepScreenshot(named: "The graph, the whole series")
-
-        // L79: a tap at the graph's centre, the central web, picks a document, and its card lists its first hop.
-        let graph = element(Self.graph)
-        XCTAssertTrue(graph.waitForExistence(timeout: 10))
-        graph.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
-        XCTAssertTrue(element(Self.documentCard).waitForExistence(timeout: 30), "A tap on the graph opened no card.")
-        let cites = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Cites ")).firstMatch
-        let citedBy = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Cited by ")).firstMatch
-        XCTAssertTrue(cites.exists && citedBy.exists, "The document's card lists no first hop. Texts: \(texts())")
-        keepScreenshot(named: "The graph's document card")
+        openADocumentsCard(compact: isPhone)
+        if isPhone {
+            // L100: on a phone the document's graph opens in a sheet over the map, where a window was asked for and a
+            // phone opens none; the sheet's Done returns to the map and its card.
+            let graphButton = element(Self.documentCardGraph)
+            XCTAssertTrue(graphButton.waitForExistence(timeout: 10), "The document's card offers no graph.")
+            graphButton.tap()
+            let sheet = app.navigationBars[Self.graphSheetTitle].firstMatch
+            XCTAssertTrue(sheet.waitForExistence(timeout: Self.patience), """
+                The card's Cross-Reference Graph opened nothing. Bars: \
+                \(app.navigationBars.allElementsBoundByIndex.map(\.identifier))
+                """)
+            keepScreenshot(named: "The document's cross-reference graph, in a sheet over the map")
+            sheet.buttons["Done"].firstMatch.tap()
+            XCTAssertTrue(waitUntil(timeout: 30) { !sheet.exists } && element(Self.documentCard).exists,
+                          "The graph's Done did not return to the map's card. Texts: \(texts())")
+        }
 
         // One scope for the three: Administration ▸ Kennedy, chosen while the graph is shown.
         let menu = app.buttons[Self.administration].firstMatch
@@ -204,6 +241,62 @@ final class SeriesMapsViewsTests: XCTestCase {
         keepScreenshot(named: "Chronology around the day")
     }
 
+    /// An iPad window narrowed to an iPhone's width lays the views out as an iPhone does (row L100, the owner's answer
+    /// 179): the picker a menu, and each card leaving part of its view above it; widened again, the window offers the
+    /// segments, on the view chosen while it was narrow. The map's window is narrowed by its corner grip to its least
+    /// width, which iPadOS centres (`WindowedAppsGrip`, as `RailAtCompactWidthTests` narrows the main window), so the
+    /// case needs Windowed Apps (Settings ▸ Multitasking & Gestures) and skips, naming the setting, where the window
+    /// does not narrow. It skips on an iPhone, whose window is not narrowed: `testTheViewsBesideTheMap` reads the
+    /// iPhone's layout.
+    func testANarrowedIPadWindowLaysTheViewsOutAsAnIPhone() throws {
+        guard !isPhone else {
+            throw XCTSkip("An iPhone's window does not narrow; testTheViewsBesideTheMap reads the iPhone's layout.")
+        }
+        try openTheMap()
+        let wide = mapWindowFrame(picker: .segmentedControl)
+        XCTAssertFalse(wide.isEmpty, "No window holds the map's segments. Buttons: \(buttonLabels())")
+        narrowedMapWindow = true
+        WindowedAppsGrip.drag(from: wide, to: CGPoint(x: wide.minX + 120, y: wide.maxY - WindowedAppsGrip.inset),
+                              speed: Self.gripSpeed)
+        guard waitUntil(timeout: 15, { SeriesMapsPicker.isMenu(in: app) == true }) else {
+            let after = mapWindowFrame(picker: .segmentedControl)
+            if !after.isEmpty, after.width >= wide.width - 1 {
+                narrowedMapWindow = false
+                throw XCTSkip("""
+                    Series Maps' window did not narrow from \(Int(wide.width)) points: run the iPad in Windowed Apps \
+                    (Settings ▸ Multitasking & Gestures).
+                    """)
+            }
+            XCTFail("""
+                Series Maps' window, narrowed from \(Int(wide.width)) points, offers no menu of its views: segments \
+                \(after). Buttons: \(buttonLabels())
+                """)
+            return
+        }
+        let narrow = mapWindowFrame(picker: .button)
+        print("[SeriesMapsViewsTests] the map's window narrowed from \(wide) to \(narrow)")
+        keepScreenshot(named: "The map in a narrowed window, its views in a menu")
+
+        try choose("Timeline")
+        try openADaysCard(compact: true)
+        try choose("Cross-References")
+        openADocumentsCard(compact: true)
+
+        // Widened again, the window offers the segments, on the view it showed while narrow (decision 460).
+        widenTheMapWindow(from: narrow)
+        XCTAssertTrue(waitUntil(timeout: 15) { SeriesMapsPicker.isMenu(in: app) == false }, """
+            The widened window still offers its views in a menu: \(mapWindowFrame(picker: .button)). \
+            Buttons: \(buttonLabels())
+            """)
+        narrowedMapWindow = false
+        let segment = app.segmentedControls[SeriesMapsPicker.identifier].firstMatch
+            .buttons["Cross-References"].firstMatch
+        XCTAssertTrue(segment.isSelected,
+                      "The widened window left the view chosen while narrow. Buttons: \(buttonLabels())")
+        print("[SeriesMapsViewsTests] the map's window widened to \(mapWindowFrame(picker: .segmentedControl))")
+        keepScreenshot(named: "The map's window widened again, on the view chosen")
+    }
+
     /// The map's card opens its document's cluster on Browse's Semantic Clusters axis (row L79), on an iPad, where the
     /// map is a window and closes for it, and on an iPhone, where it is a sheet.
     func testTheMapCardOpensItsClusterInBrowse() throws {
@@ -228,38 +321,86 @@ final class SeriesMapsViewsTests: XCTestCase {
         keepScreenshot(named: "The cluster's page in Browse")
     }
 
-    /// On an iPhone the map's window offers no other view.
-    func testTheIPhoneKeepsTheMapAlone() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "An iPhone's case.")
-        XCUIDevice.shared.orientation = .portrait
-        try openTheMap()
-        XCTAssertFalse(app.segmentedControls[Self.pickerIdentifier].exists, "The iPhone offers the series views")
-        XCTAssertFalse(app.buttons["Timeline"].exists, "The iPhone offers the timeline")
-        // L93: the iPhone's one map carries *Meaning*'s header and its warning.
-        XCTAssertTrue(showsWarning(timeout: 10), "The iPhone's map carries no warning. Texts: \(texts())")
-        keepScreenshot(named: "The iPhone's map")
+    /// Picks one of the three, by its segment or, at a compact width, its menu's item, and waits until it is shown
+    /// (`SeriesMapsPicker`, row L100). A tap as the map draws its first frames can be lost: in L79's landing set (the
+    /// iPad under iOS 27.2, 2026-12-01) the tap on Chronology landed as the map's regions took their colours, and the
+    /// map stayed until the wait for the chronology's line ran out, which the run's recording shows. So the helper
+    /// waits on the choice and taps again, three times at most, as `VolumeAnnotationsSectionTests` does.
+    private func choose(_ name: String) throws {
+        SeriesMapsPicker.choose(name, in: app, timeout: Self.patience)
     }
 
-    /// Picks one of the three in the window's segmented control, and waits until its segment is selected.
-    private func choose(_ name: String) throws {
-        let picker = app.segmentedControls[Self.pickerIdentifier].firstMatch
-        XCTAssertTrue(picker.waitForExistence(timeout: Self.patience), """
-            The map's window offers no Meaning, Timeline and Cross-References. Buttons: \(buttonLabels())
+    /// Whether the suite runs on a phone, where the views are laid out at a compact width (row L100).
+    private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+
+    /// Taps a decade's strip and reads the day's card (row L79). The strips scroll, and a row below the view's edge is
+    /// in the tree where a tap does not reach it (measured: the 1940s' row at y 866 under a view ending at 823), so the
+    /// tap goes to the latest decade wholly on screen, a later decade being busier, two thirds along its strip. At a
+    /// compact width, an iPhone's or a narrowed iPad window's, the card leaves part of the timeline above it (row
+    /// L100).
+    /// - Parameter compact: Whether the timeline is laid out at a compact width.
+    private func openADaysCard(compact: Bool) throws {
+        let area = element(Self.chronology).frame
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{4}s: .*"))
+        let shown = rows.allElementsBoundByIndex
+            .filter { $0.frame.minY >= area.minY && $0.frame.maxY <= area.maxY - 24 }
+        let decade = try XCTUnwrap(shown.last, "No decade's row is wholly on screen. Texts: \(texts())")
+        decade.coordinate(withNormalizedOffset: CGVector(dx: 0.66, dy: 0.8)).tap()
+        XCTAssertTrue(element(Self.dayCard).waitForExistence(timeout: 30),
+                      "A tap on \(decade.label) opened no day's card.")
+        XCTAssertTrue(element(Self.dayCardChronology).exists, "The day's card offers no Chronology.")
+        keepScreenshot(named: "The chronology's day card")
+        let card = element(Self.dayCard).frame
+        // L100: what the record measures, a pass keeping no frame: the timeline's, the tapped row's and the card's.
+        print("[SeriesMapsViewsTests] the timeline \(area); the tapped row \(decade.frame); the day's card \(card)")
+        guard compact else { return }
+        // L100: at a compact width the day's card leaves part of the strips above it, its list scrolling for the rest.
+        XCTAssertGreaterThanOrEqual(card.minY - area.minY, Self.viewAboveACard, """
+            The day's card leaves \(Int(card.minY - area.minY)) points of the timeline above it: card \(card), \
+            view \(area)
             """)
-        let segment = picker.buttons[name].firstMatch
-        XCTAssertTrue(segment.waitForExistence(timeout: 10), "The picker has no \(name). Buttons: \(buttonLabels())")
-        // A tap as the map draws its first frames can be lost. In L79's landing set (the iPad under iOS 27.2,
-        // 2026-12-01) the tap on Chronology landed as the map's regions took their colours, and Map (Language since L93)
-        // stayed selected
-        // until the wait for the chronology's line ran out; the run's recording shows both. So the segment's selection
-        // is the signal, and a lost tap is tapped again, three times at most, as `VolumeAnnotationsSectionTests` does.
-        var taps = 0
-        while !segment.isSelected && taps < 3 {
-            segment.tap()
-            taps += 1
-            _ = waitUntil(timeout: 10) { segment.isSelected }
-        }
-        XCTAssertTrue(segment.isSelected, "\(name) is not selected after \(taps) taps on it. Buttons: \(buttonLabels())")
+    }
+
+    /// Taps the graph's centre, the central web, and reads the document's card with its first hop (row L79). At a
+    /// compact width the card leaves part of the graph above it (row L100).
+    /// - Parameter compact: Whether the graph is laid out at a compact width.
+    private func openADocumentsCard(compact: Bool) {
+        let graph = element(Self.graph)
+        XCTAssertTrue(graph.waitForExistence(timeout: 10))
+        graph.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+        XCTAssertTrue(element(Self.documentCard).waitForExistence(timeout: 30), "A tap on the graph opened no card.")
+        let cites = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Cites ")).firstMatch
+        let citedBy = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Cited by ")).firstMatch
+        XCTAssertTrue(cites.exists && citedBy.exists, "The document's card lists no first hop. Texts: \(texts())")
+        keepScreenshot(named: "The graph's document card")
+        let view = graph.frame
+        let card = element(Self.documentCard).frame
+        // L100: the graph's frame, at which `SeriesViewsPhoneTests` counts the names, and its card's.
+        print("[SeriesMapsViewsTests] the graph \(view); the document's card \(card)")
+        guard compact else { return }
+        // L100: at a compact width the document's card leaves part of the graph above it.
+        XCTAssertGreaterThanOrEqual(card.minY - view.minY, Self.viewAboveACard, """
+            The document's card leaves \(Int(card.minY - view.minY)) points of the graph above it: card \(card), \
+            view \(view)
+            """)
+    }
+
+    /// The frame of the window that holds Series Maps' picker, a segmented control at a regular width and a menu's
+    /// button at a compact one, or an empty rectangle where none does. Typed, as this suite's queries on an iPad are.
+    /// - Parameter picker: The picker's type at the width expected.
+    /// - Returns: The window's frame, in screen points.
+    private func mapWindowFrame(picker: XCUIElement.ElementType) -> CGRect {
+        let window = app.windows.containing(picker, identifier: SeriesMapsPicker.identifier).firstMatch
+        return window.exists ? window.frame : .zero
+    }
+
+    /// Widens the map's window by its corner grip to the screen's right edge, as `WindowedAppsGrip.widen` widens the
+    /// app's first window, and lets the layout settle (row L100).
+    /// - Parameter frame: The window's frame, narrow.
+    private func widenTheMapWindow(from frame: CGRect) {
+        WindowedAppsGrip.drag(from: frame, to: CGPoint(x: WindowedAppsGrip.landscapeScreen.maxX - 2,
+                                                       y: frame.maxY - WindowedAppsGrip.inset), speed: Self.gripSpeed)
+        Thread.sleep(forTimeInterval: 1)
     }
 
     /// Whether *Meaning*'s warning that a model reads the series shows (L93): its line, a static text, or the header
