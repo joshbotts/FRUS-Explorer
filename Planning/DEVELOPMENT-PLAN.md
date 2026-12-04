@@ -7686,7 +7686,7 @@ Row L96 of the plan of record from 2026-11-25 (decision 458): R9c's #2156, Hando
 - **The gap, shown first:** a harness app on this Mac (19:17 to 19:43 UTC), and `v2`'s check copy, built at `4b30135c` and walked from 21:12 to 21:16 UTC: each activity dropped, in front and behind, and the Collection menu dimmed but for *Insert Apparatus*.
 - **The app** at `ec09d03b` (21:12 to 21:18 UTC): build-for-testing, the two known residues alone; the touched suites and the source audits by type, 21 suites, 402 tests passed. At `4c744f11` (21:28 to 21:32 UTC): ten suites, 132 tests passed.
 - **The Mac check copy** at `4c744f11` (21:55 to 21:59 UTC), with no warning in this row's files, and its walk (22:00 to 22:06 UTC): a document, a Spotlight result and a map handed off in front, from behind and with every window closed, each opened; the Collection menu's two items from Series Maps, with the Collections window closed and behind, and ⌥⌘N; the shared preferences put back, none differing.
-- «FILL landing set»
+- **The landing set** at `d5f67c17` (tree `71c57b51`), which holds `v2` at `ef78f31c` (L98, #2162) with L97's head (`0bc5970e`, #2163) and L99's (`58588532`) merged after it, the base the orchestrator named, in one `Scripts/heavy.sh` call under the flag *landing L96* (22:12:29 to 22:31:07 UTC), the tree unchanged during it: build-for-testing on the iPhone 17 under iOS 27.0, the residues alone; the unit target, the app removed first and the TEI mirror set, 9,132 tests in 1,153 suites, 9,114 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone; hygiene, 6 of 6.
 
 **Records.**
 - The plan: decisions 471 to 474 and L96's record under its brief.
