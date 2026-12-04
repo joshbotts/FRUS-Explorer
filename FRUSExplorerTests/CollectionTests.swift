@@ -14986,7 +14986,8 @@ struct CollectionPreviewUserDataTests {
 /// The Mac window's one delete was Manage Collections' `.onDelete`, which on macOS 27.2 is a trackpad swipe and
 /// VoiceOver's Delete only, and asked nothing; the iPhone and iPad list deleted on a full swipe, also without asking, and
 /// renamed only inside the editor. The model half is driven here; the views' wiring is read from source, since the
-/// unit target cannot present a dialog.
+/// unit target cannot present a dialog. Since L96 it also reads the Collection menu's New Collection and Manage
+/// Collections opening the Collections window from any other window (the owner's finding of R9c).
 @Suite("A collection is renamed, duplicated and deleted from either manager, and a delete asks first (#1823)",
        .serialized)
 @MainActor
@@ -15198,7 +15199,10 @@ struct CollectionDeletionTests {
     func macCollectionMenuWiring() throws {
         let app = try Self.source("FRUSExplorer/App/FRUSExplorerApp.swift")
         let menu = try Self.block("struct CollectionMenuContent: View {", in: app)
-        for (key, call) in [("menu.collection.manage", "manager?.manageCollections()"),
+        // Re-taken by L96, from «manager?.manageCollections()»: Manage Collections goes through `present(_:)`, which
+        // calls it while the Collections window is key and opens that window otherwise
+        // (`collectionMenuOpensTheCollectionsWindow`, below).
+        for (key, call) in [("menu.collection.manage", "present(.manageCollections)"),
                             ("menu.collection.rename", "manager?.renameCollection()"),
                             ("menu.collection.duplicate", "manager?.duplicateCollection()"),
                             ("menu.collection.delete", "manager?.deleteCollection()")] {
@@ -15215,6 +15219,71 @@ struct CollectionDeletionTests {
         let commands = try Self.block("private var managerCommands: CollectionManagerCommandActions {", in: mac)
         #expect(commands.contains("pendingDeletion = [c]") && !commands.contains("CollectionDeletion.delete"),
                 "the menu's Delete deletes without asking")
+    }
+
+    /// L96, the owner's finding of R9c: with the Collections window closed, every item in the Collection menu was
+    /// dimmed and none opened that window. The route each takes is `CollectionMenuWindowRoute`'s, driven in
+    /// `CommandFocusedValueTests`; this reads the Mac-only wiring that acts on it, which the iOS unit target cannot run.
+    @Test("New Collection and Manage Collections open the Collections window from any other window (L96)")
+    func collectionMenuOpensTheCollectionsWindow() throws {
+        let app = try Self.source("FRUSExplorer/App/FRUSExplorerApp.swift")
+        #expect(app.contains("CollectionMenuContent(openWindow: openWindow, appState: appState)"),
+                "the menu must be given the window opener and the app state, or it cannot open the window")
+        let menu = try Self.block("struct CollectionMenuContent: View {", in: app)
+        for (key, call) in [("menu.collection.new", "present(.newCollection)"),
+                            ("menu.collection.manage", "present(.manageCollections)")] {
+            let start = try #require(menu.range(of: "\"\(key)\""), "the Collection menu has no «\(key)»")
+            let rest = menu[start.upperBound...]
+            let item = rest[..<(rest.range(of: "Button(")?.lowerBound ?? rest.endIndex)]
+            #expect(item.contains(call), "«\(key)» does not call \(call)")
+            #expect(item.contains(".disabled(windowRoute == .unavailable)"),
+                    "«\(key)» must be enabled in every window but a key Collections window with a sheet up")
+        }
+        // The other three on the manager act on the collection the window shows, which a closed window has not got,
+        // so they stay dimmed until it is key (the owner asked for each item to be assessed; the PR says why).
+        for key in ["menu.collection.rename", "menu.collection.duplicate", "menu.collection.delete"] {
+            let start = try #require(menu.range(of: "\"\(key)\""), "the Collection menu has no «\(key)»")
+            let rest = menu[start.upperBound...]
+            let item = rest[..<(rest.range(of: "Button(")?.lowerBound ?? rest.endIndex)]
+            #expect(item.contains(".disabled(manager?.selectedCollectionId == nil)"), "«\(key)» left the window")
+        }
+
+        let present = try Self.block("private func present(_ request: CollectionsWindowRequest) {", in: menu)
+        let inWindow = try #require(present.range(of: "case .inWindow:"))
+        let openWindow = try #require(present.range(of: "case .openWindow:"))
+        let unavailable = try #require(present.range(of: "case .unavailable:"))
+        #expect(inWindow.upperBound <= openWindow.lowerBound && openWindow.upperBound <= unavailable.lowerBound,
+                "the three arms moved: re-derive this test")
+        let inWindowArm = present[inWindow.upperBound..<openWindow.lowerBound]
+        #expect(inWindowArm.contains("case .newCollection: manager?.newCollection()"))
+        #expect(inWindowArm.contains("case .manageCollections: manager?.manageCollections()"))
+        let openArm = present[openWindow.upperBound..<unavailable.lowerBound]
+        let handOff = try #require(openArm.range(of: "appState.pendingCollectionsWindowRequest = request"),
+                                   "the window would open without the sheet that was asked for")
+        let front = try #require(openArm.range(of: "openWindow.fronting(id: \"frus.collections\")"),
+                                 "the request would wait for a window nothing opened")
+        #expect(handOff.upperBound <= front.lowerBound, "the request must be set before the window comes forward")
+
+        // The window takes the request when that call creates it, and when it is already open.
+        let mac = try Self.source("FRUSExplorer/Collections/MacCollectionManagerView.swift")
+        let tasks = mac.ranges(of: ".task {").compactMap {
+            WindowTargetingTests.balancedBlock(in: mac, from: $0.lowerBound)
+        }
+        let task = try #require(tasks.first { $0.contains("consumePendingCollectionSelection()") },
+                                "the window's hand-off `.task` moved")
+        #expect(task.contains("consumePendingCollectionsWindowRequest()"),
+                "a window the menu creates would come up without the sheet")
+        let onChange = try Self.block(".onChange(of: appState.pendingCollectionsWindowRequest)", in: mac)
+        #expect(onChange.contains("consumePendingCollectionsWindowRequest()"),
+                "a window already open would come forward without the sheet")
+        let consume = try Self.block("private func consumePendingCollectionsWindowRequest() {", in: mac)
+        let clear = try #require(consume.range(of: "appState.pendingCollectionsWindowRequest = nil"))
+        let gate = try #require(consume.range(of: "guard managerCommands.canPresent else { return }"),
+                                "a sheet asked for while one is up would wait behind it")
+        #expect(clear.upperBound <= gate.lowerBound,
+                "a request dropped while a sheet is up must still be cleared, or the window's next `.task` presents it")
+        #expect(consume.contains("case .newCollection: showNewCollection = true"))
+        #expect(consume.contains("case .manageCollections: showManageCollections = true"))
     }
 }
 

@@ -8,6 +8,7 @@
 
 import Testing
 import Foundation
+import CoreSpotlight   // CSSearchableItemActionType (MacContinuationTests, L96)
 @testable import FRUSExplorer
 
 // MARK: - SceneAddressingTests
@@ -613,5 +614,141 @@ struct DeepLinkRouteTests {
         // And the import now refuses anything that is not a file, which is the guard that makes
         // the ordering a defence in depth rather than the only defence.
         #expect(source.contains("guard url.isFileURL else { return }"))
+    }
+}
+
+// MARK: - Mac continuations (#2156, L96)
+
+/// Handoff and Spotlight on the Mac (#2156): what the app delegate takes, how it holds it, and the wiring that acts on it.
+///
+/// SwiftUI on macOS hands a continued activity to a window's `.onContinueUserActivity` only when the activity names a
+/// `targetContentIdentifier`, which none of this app's does, so a document or a map handed off from the iPad was
+/// dropped on the Mac (R9c, measured in a scratch app on macOS 27.2). `FRUSMacAppDelegate` takes them instead.
+///
+/// The kinds and the inbox are rules over values, driven here. The delegate and the App are Mac-only, and the unit
+/// target is iOS-only, so their wiring is read from source; the behaviour was checked on the Mac's check copy by
+/// replaying each activity type to it (the PR has the record).
+///
+/// Version history:
+///   1.0 — L96 (#2156): initial implementation
+@Suite("Mac continuations (#2156)")
+@MainActor
+struct MacContinuationTests {
+
+    private static func repoFile(_ path: String) throws -> String {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+        return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    /// The text of the brace-balanced block that `header` opens in `source`.
+    private static func block(_ header: String, in source: String) throws -> String {
+        let start = try #require(source.range(of: header), "no «\(header)» — re-derive this test")
+        let block = try #require(WindowTargetingTests.balancedBlock(in: source, from: start.lowerBound))
+        return String(block)
+    }
+
+    /// Whether `needle` sits inside an `#if os(macOS)` block of `source`: the nearest directive above it opens one.
+    private static func isMacOnly(_ needle: String, in source: String) throws -> Bool {
+        let at = try #require(source.range(of: needle), "no «\(needle)» — re-derive this test")
+        let above = source[..<at.lowerBound].split(separator: "\n", omittingEmptySubsequences: false)
+        let directive = above.last { $0.trimmingCharacters(in: .whitespaces).hasPrefix("#") }
+        return directive?.trimmingCharacters(in: .whitespaces) == "#if os(macOS)"
+    }
+
+    @Test("The three continued activity types are taken, and any other is declined")
+    func kindsAreTheThreeTypes() {
+        #expect(ContinuedActivityKind(activityType: AppActivityTypes.document) == .document)
+        #expect(ContinuedActivityKind(activityType: AppActivityTypes.semanticMap) == .semanticMap)
+        #expect(ContinuedActivityKind(activityType: CSSearchableItemActionType) == .spotlight)
+        // Another app's type, and the system's web one, which a delegate that took them would claim to have continued.
+        #expect(ContinuedActivityKind(activityType: "com.joshbotts.frus-explorer.search") == nil)
+        #expect(ContinuedActivityKind(activityType: NSUserActivityTypeBrowsingWeb) == nil)
+        #expect(ContinuedActivityKind(activityType: "") == nil)
+    }
+
+    @Test("What arrives before a handler waits, and is handed over in order when one is installed")
+    func inboxHoldsUntilAHandlerThenHandsOverInOrder() {
+        let inbox = ContinuedActivityInbox<String>()
+        inbox.receive("map")
+        inbox.receive("document")
+        #expect(inbox.waitingCount == 2, "an activity that arrives before the main window is up must wait for it")
+        var taken: [String] = []
+        inbox.setHandler { taken.append($0) }
+        #expect(taken == ["map", "document"], "the waiting activities must be handed over oldest first")
+        #expect(inbox.waitingCount == 0, "a handed-over activity must not wait on")
+        inbox.receive("spotlight")
+        #expect(taken == ["map", "document", "spotlight"], "with a handler installed, an activity is handed over at once")
+        #expect(inbox.waitingCount == 0)
+    }
+
+    @Test("A handler installed again replaces the first, and nothing is handed over twice")
+    func inboxReplacesItsHandler() {
+        let inbox = ContinuedActivityInbox<String>()
+        var first: [String] = []
+        var second: [String] = []
+        inbox.setHandler { first.append($0) }
+        inbox.receive("a")
+        // A second main window installs the handler again.
+        inbox.setHandler { second.append($0) }
+        inbox.receive("b")
+        #expect(first == ["a"])
+        #expect(second == ["b"], "the first handler must not see what came after it was replaced, nor the second what came before")
+    }
+
+    @Test("The Mac's app delegate takes the three types and hands them to its inbox")
+    func delegateTakesTheThreeTypes() throws {
+        let app = try Self.repoFile("FRUSExplorer/App/FRUSExplorerApp.swift")
+        let header = "final class FRUSMacAppDelegate: NSObject, NSApplicationDelegate"
+        #expect(try Self.isMacOnly(header, in: app), "the delegate is AppKit's, and must be Mac-only")
+        #expect(try Self.isMacOnly("@NSApplicationDelegateAdaptor(FRUSMacAppDelegate.self) private var macAppDelegate",
+                                   in: app),
+                "the App must adopt the delegate, or SwiftUI forwards nothing to it")
+        let delegate = try Self.block(header, in: app)
+        let method = try Self.block("continue userActivity: NSUserActivity,", in: delegate)
+        let guardLine = try #require(method.range(of:
+            "guard ContinuedActivityKind(activityType: userActivity.activityType) != nil else { return false }"),
+            "the delegate must decline a type the app does not act on")
+        let receive = try #require(method.range(of: "continuations.receive(userActivity)"),
+                                   "the delegate must hand what it takes to its inbox")
+        #expect(guardLine.upperBound <= receive.lowerBound, "the type must be checked before the activity is taken")
+        #expect(delegate.contains("let continuations = ContinuedActivityInbox<NSUserActivity>()"))
+    }
+
+    @Test("The main window installs the handler, which continues each kind as the window handlers do")
+    func mainWindowInstallsTheHandler() throws {
+        let app = try Self.repoFile("FRUSExplorer/App/FRUSExplorerApp.swift")
+        let scene = try Self.block("private var mainWindowScene: some Scene", in: app)
+        let install = ".task { macAppDelegate.continuations.setHandler { continueActivity($0) } }"
+        // In the Mac branch, after iOS's `ContinuationHost`, and before the branch closes.
+        let host = try #require(scene.range(of: ".modifier(ContinuationHost("), "iOS's ContinuationHost moved")
+        let macBranch = try #require(scene[host.upperBound...].range(of: "#else"), "the Mac branch moved")
+        let branchEnd = try #require(scene[macBranch.upperBound...].range(of: "#endif"))
+        #expect(scene[macBranch.upperBound..<branchEnd.lowerBound].contains(install),
+                "the main window must install the delegate's handler in its Mac branch")
+
+        let route = try Self.block("private func continueActivity(_ activity: NSUserActivity)", in: app)
+        #expect(try Self.isMacOnly("private func continueActivity(_ activity: NSUserActivity)", in: app))
+        for call in ["case .document: continueDocumentActivity(activity, from: nil)",
+                     "case .semanticMap: continueSemanticMapActivity(activity, from: nil)",
+                     "case .spotlight: continueSpotlightActivity(activity, from: nil)"] {
+            #expect(route.contains(call), "«\(call)» is missing: that kind would be taken and dropped")
+        }
+    }
+
+    @Test("A continued map opens Series Maps on the Mac, as every other Mac caller of openSemanticMap does")
+    func continuedMapOpensSeriesMaps() throws {
+        let app = try Self.repoFile("FRUSExplorer/App/FRUSExplorerApp.swift")
+        let body = try Self.block("private func continueSemanticMapActivity(", in: app)
+        let open = try #require(body.range(of: "appState.openSemanticMap(request, from: sceneID)"))
+        let front = try #require(body.range(of: "openWindow.fronting(id: \"frus.semanticAnalytics\")"),
+                                 "a map handed off with Series Maps closed would show nothing")
+        #expect(open.upperBound <= front.lowerBound, "the hand-off must be set before the window comes forward")
+        let unbind = try #require(body.range(of: "appState.bindTool(.semanticAnalytics, to: nil)"),
+                                  "a continuation comes from no window: it must clear the map's provenance")
+        #expect(unbind.upperBound <= front.lowerBound)
+        // Mac-only: on iOS `openSemanticMap` presents the map itself, and there is no Series Maps window.
+        let macGuard = try #require(body.range(of: "#if os(macOS)"))
+        #expect(macGuard.upperBound <= unbind.lowerBound)
     }
 }
