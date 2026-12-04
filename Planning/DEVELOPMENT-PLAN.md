@@ -7641,6 +7641,7 @@ Row L97 of the plan of record from 2026-11-25 (#2157 and #2159), from the owner'
 
 **Checks.**
 - **Development** (20:05:49 to 20:17:09 UTC), in one `Scripts/heavy.sh` call: `swift build --target FRUSCoreKit`, no warning; `swift test` over the four touched kit suites, 52 tests in 4 suites passed; on the iPhone 17 under iOS 27.0, 18 suites by type, 314 tests, 313 passed and one failed, `EditableContentKeyTests`' ranges (12 into `SemanticMapSpikeView.swift`), re-pointed by the port of its check, which read all 1,803 ranged blocks clean.
+- **The landing set** (20:36:41 to 20:57:48 UTC), in one `Scripts/heavy.sh` call under *landing L97*, at `9ccd883d` (tree `24338c90`: `v2` at `4b30135c` with L98's head merged): `swift build --target FRUSCoreKit`, no warning; `swift test`, 40 runs, 5,778 tests in 693 suites, none failed; build-for-testing on the iPhone 17 under iOS 27.0, the two known residues alone; the unit target, the app removed first, 9,115 tests, 9,097 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone; hygiene 6 of 6.
 
 **Records.**
 - The plan: decisions 461 to 467 and the Status paragraph's clause, L97's file-map row, its record and §4's line.
