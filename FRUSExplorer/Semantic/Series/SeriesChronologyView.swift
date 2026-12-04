@@ -30,6 +30,8 @@ import SwiftUI
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-01 (row L79): a tap picks a day, marked on its strip, and its card is a sibling of
 ///          the strips, as the map's card is of the map
+///   1.2 — 2026-12-04 (row L100): the day's card is the strips' bottom inset, so every decade scrolls above it, which
+///          on a phone, where the card covers half the view, the last ones could not
 struct SeriesChronologyView: View {
 
     /// The views' model, which holds the strips.
@@ -63,10 +65,13 @@ struct SeriesChronologyView: View {
                                 SeriesChronologyRows.stripWidth(forRowsWidth: proxy.size.width - 32)
                             } action: { stripWidth = $0 }
                     }
-                    // A sibling of the strips, as the map's card is of the map, so its buttons take
-                    // their own taps.
-                    SeriesDayCard(model: model, actions: actions)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    // Outside the strips, as the map's card is a sibling of the map, so its buttons take their own
+                    // taps; and their bottom inset (row L100), so the strips scroll on under it and every decade can
+                    // be brought above it. As a sibling laid over them, the card hid the last decades for good: on a
+                    // phone it covers about half the view. The strips still draw beside and beneath it.
+                    .safeAreaInset(edge: .bottom, alignment: .leading, spacing: 0) {
+                        SeriesDayCard(model: model, actions: actions)
+                    }
                 } else if let message = model.unavailable {
                     ContentUnavailableView(
                         String(localized: "seriesMaps.unavailable", defaultValue: "Series maps unavailable"),
@@ -107,6 +112,7 @@ struct SeriesChronologyView: View {
 ///          decade's busiest day
 ///   1.2 — 2026-12-03 (row L93): the busiest day's mark has a lane of its own between the row's line and its
 ///          strip (``labelSpacing``), where it sat on the line's words, on screen and in the figure (the sitting's A4)
+///   1.3 — 2026-12-04 (row L100): a row's labels stack, each whole, where their one line does not fit, as on a phone
 struct SeriesChronologyRows: View {
 
     /// The decades' strips.
@@ -175,11 +181,21 @@ struct SeriesChronologyRows: View {
                 .frame(width: Self.labelColumn, alignment: .trailing)
                 .padding(.bottom, 2)
             VStack(alignment: .leading, spacing: Self.labelSpacing) {
-                Text(verbatim: labels(row).joined(separator: "  ·  "))
-                    .font(.caption2)
-                    .foregroundStyle(Self.dimText)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                // One line where it fits, as on an iPad, the Mac and every figure, whose height counts one
+                // (``height(rows:)``); else the labels one under another, each whole (row L100). At a phone's
+                // width the line held about 55 of its 90 characters, and cut the busiest day from nearly every row.
+                ViewThatFits(in: .horizontal) {
+                    Text(verbatim: labels(row).joined(separator: "  ·  "))
+                        .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(labels(row), id: \.self) { label in
+                            Text(verbatim: label)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .font(.caption2)
+                .foregroundStyle(Self.dimText)
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .interpolation(.medium)

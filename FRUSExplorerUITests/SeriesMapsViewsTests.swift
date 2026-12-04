@@ -282,7 +282,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         try choose("Cross-References")
         openADocumentsCard(compact: true)
 
-        // Widened again, the window offers the segments, on the view it showed while narrow (decision 460).
+        // Widened again, the window offers the segments, on the view it showed while narrow (decision 480).
         widenTheMapWindow(from: narrow)
         XCTAssertTrue(waitUntil(timeout: 15) { SeriesMapsPicker.isMenu(in: app) == false }, """
             The widened window still offers its views in a menu: \(mapWindowFrame(picker: .button)). \

@@ -399,11 +399,27 @@ struct SeriesGraphLabelLayer: View {
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-03 (row L93): placed by the kit's `SeriesGraph.LabelLayout`, each label measured, so the ten most
 ///          cited are named where they crowd, and a figure says which ranks it names (the sitting's A2)
+///   1.2 — 2026-12-04 (row L100): a label is no wider than two fifths of the frame (``maximumWidth(for:)``), which on a
+///          phone cuts the topic sooner and leaves the placing room; an iPad, the Mac and every figure keep 260
 @MainActor
 enum SeriesGraphLabels {
 
     /// A document's name on a label, at its widest, in points.
     nonisolated static let maximumWidth: CGFloat = 260
+
+    /// The share of a frame's width a label takes at most (row L100). On an iPhone 17 a 260-point label is two thirds
+    /// of the graph's 402 points. `SeriesViewsPhoneTests` holds that at a phone's whole-series frame the share names
+    /// no fewer of the ten than 260 would. [DRAFT — MEASURE before landing: the ranks named with each, from that
+    /// suite's lines at the frames `SeriesMapsViewsTests` prints; drop the share if it names no more.]
+    nonisolated static let maximumShareOfWidth: CGFloat = 0.4
+
+    /// A label's widest in a frame: ``maximumWidth``, or two fifths of the frame where that is less, as on a phone. A
+    /// frame 650 points wide or more, an iPad's, the Mac's and the figure's (1,144), keeps the 260.
+    /// - Parameter size: The frame, in points.
+    /// - Returns: The width, in points.
+    nonisolated static func maximumWidth(for size: CGSize) -> CGFloat {
+        min(maximumWidth, (size.width * maximumShareOfWidth).rounded(.down))
+    }
 
     /// A named document: its row, its name and its count.
     struct Named {
@@ -463,13 +479,17 @@ enum SeriesGraphLabels {
     ///   - model: The views' model.
     ///   - size: The frame, in points.
     ///   - camera: The camera, or the model's when `nil`.
+    ///   - maximumLabelWidth: A label's widest, or the frame's (``maximumWidth(for:)``) when `nil`. A test passes
+    ///     ``maximumWidth`` to count what a phone's graph would name without the share (row L100).
     ///   - volumeLabel: A volume's topic and tag, when known.
     /// - Returns: The labels to draw.
     static func labels(model: SeriesViewsModel, size: CGSize, camera: SemanticMapCamera? = nil,
+                       maximumLabelWidth: CGFloat? = nil,
                        volumeLabel: (String) -> VolumeLabelParts?) -> [SeriesGraphLabel] {
         guard size.width > 0, size.height > 0 else { return [] }
         let named = named(model: model, volumeLabel: volumeLabel).filter { $0.row < model.graphPositions.count }
         var entries: [Int: SeriesGraphLabel.Entry] = [:]
+        let widest = maximumLabelWidth ?? maximumWidth(for: size)
         let candidates = named.map { document -> SeriesGraph.LabelLayout.Candidate in
             let grid = model.graphPositions[document.row]
             let anchor = SemanticMapLabelLayout.project(SIMD2<Float>(Float(grid.x), Float(grid.y)),
@@ -477,7 +497,8 @@ enum SeriesGraphLabels {
             let entry = SeriesGraphLabel.Entry(row: document.row, rank: document.rank, topic: document.topic,
                                                tag: document.tag, detail: document.documentID + " · " + document.citedBy)
             entries[document.rank] = entry
-            return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor, size: measure(entry))
+            return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor,
+                                                     size: measure(entry, maximumWidth: widest))
         }
         return SeriesGraph.LabelLayout.place(candidates, in: size).map { placement in
             SeriesGraphLabel(entries: placement.ranks.compactMap { entries[$0] }, frame: placement.frame,
@@ -498,14 +519,20 @@ enum SeriesGraphLabels {
     /// "d684 · Cited by 144 docume…" on the label whose count was its wider line.
     nonisolated static let widthSlack: CGFloat = 8
 
-    /// A document's label's size: its name's line, no wider than ``maximumWidth``, over its count's, in the label's two
+    /// A document's label's size: its name's line, no wider than `widest`, over its count's, in the label's two
     /// fonts, as the platform measures them, with ``widthSlack`` beside. A point either way does not move a label:
-    /// placing keeps 4 points between labels.
-    private static func measure(_ entry: SeriesGraphLabel.Entry) -> CGSize {
+    /// placing keeps 4 points between labels. The count's line is never cut (`SeriesGraphLabelText`), so a label is
+    /// at least as wide as it, whatever `widest` says (row L100).
+    /// - Parameters:
+    ///   - entry: The document.
+    ///   - widest: The frame's widest label (``maximumWidth(for:)``).
+    /// - Returns: The label's size, in points.
+    private static func measure(_ entry: SeriesGraphLabel.Entry, maximumWidth widest: CGFloat) -> CGSize {
         let name = entry.topic.isEmpty ? entry.tag : entry.topic + " · " + entry.tag
         let nameLine = textSize(name, weight: .medium)
         let detailLine = textSize(entry.detail, weight: .regular)
-        return CGSize(width: min(maximumWidth, max(nameLine.width, detailLine.width) + widthSlack),
+        let widest = max(widest, detailLine.width + widthSlack)
+        return CGSize(width: min(widest, max(nameLine.width, detailLine.width) + widthSlack),
                       height: nameLine.height + detailLine.height)
     }
 

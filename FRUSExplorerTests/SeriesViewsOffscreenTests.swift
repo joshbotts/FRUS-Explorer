@@ -501,3 +501,60 @@ struct SeriesViewsSittingTests {
         #expect(document.labelTail == "1961-63 v2 · d309")
     }
 }
+
+/// The cross-reference graph's names on a phone (row L100, the owner's answer 178). A label takes at most two fifths
+/// of the graph's width (`SeriesGraphLabels.maximumWidth(for:)`), about 160 points on an iPhone's 402, where 260 was
+/// two thirds of the screen; an iPad, the Mac and a figure, drawn 1,144 points wide, keep 260. At each phone's
+/// whole-series frame, as `SeriesMapsViewsTests` reads the graph's frame held upright, the labels lie inside the frame
+/// and on no other label, and the share names no fewer of the ten most cited than 260 would: the reason for it.
+///
+/// Version history:
+///   1.0 — 2026-12-04 (row L100): initial implementation
+@Suite("Series views — the graph's names on a phone (L100)", .serialized)
+@MainActor
+struct SeriesViewsPhoneTests {
+
+    /// The graph's frame held upright on an iPhone 17 and on an iPhone SE (3rd generation). [DRAFT — CALIBRATE from
+    /// the `[SeriesMapsViewsTests] the graph` lines of the UI suite's runs on the two phones.]
+    private static let phoneFrames = [CGSize(width: 402, height: 350), CGSize(width: 375, height: 210)]
+
+    @Test("A label's widest is two fifths of a phone's graph, and 260 points from a frame 650 wide")
+    func aLabelTakesAShareOfTheWidth() {
+        #expect(SeriesGraphLabels.maximumWidth(for: CGSize(width: 402, height: 350)) == 160)
+        #expect(SeriesGraphLabels.maximumWidth(for: CGSize(width: 375, height: 210)) == 150)
+        let widest: CGFloat = SeriesGraphLabels.maximumWidth
+        #expect(SeriesGraphLabels.maximumWidth(for: CGSize(width: 650, height: 400)) == widest)
+        #expect(SeriesGraphLabels.maximumWidth(for: CGSize(width: 1_144, height: 900)) == widest)
+    }
+
+    @Test("At a phone's frame the labels keep inside it and clear of one another, and name no fewer than 260 would",
+          .enabled(if: seriesOffscreenHasMetal))
+    func aPhoneGraphNamesNoFewer() async throws {
+        let model = SeriesViewsModel()
+        await model.prepare()
+        try #require(model.maps != nil, "the bundled series maps did not load: \(model.unavailable ?? "no reason")")
+        let manifest = ManifestStore()
+        let volumeLabel: (String) -> VolumeLabelParts? = { volumeID in
+            manifest.entry(forVolumeId: volumeID).map(SeriesGraphLabels.volumeLabelParts(for:))
+        }
+        for size in Self.phoneFrames {
+            let placed = SeriesGraphLabels.labels(model: model, size: size, volumeLabel: volumeLabel)
+            let wide = SeriesGraphLabels.labels(model: model, size: size,
+                                                maximumLabelWidth: SeriesGraphLabels.maximumWidth,
+                                                volumeLabel: volumeLabel)
+            let ranks = SeriesGraphLabels.ranks(placed)
+            let wideRanks = SeriesGraphLabels.ranks(wide)
+            print("[SeriesViewsPhoneTests] at \(size) the graph names ranks \(ranks), and at 260 points \(wideRanks)")
+            #expect(!ranks.isEmpty, "\(size): nothing named")
+            #expect(ranks.count >= wideRanks.count, "\(size): the share names \(ranks), and 260 points \(wideRanks)")
+            for label in placed {
+                #expect(label.frame.minX >= 0 && label.frame.minY >= 0
+                        && label.frame.maxX <= size.width && label.frame.maxY <= size.height,
+                        "\(size): \(label.frame) leaves the frame")
+                for other in placed where other.id != label.id {
+                    #expect(!label.frame.intersects(other.frame), "\(size): \(label.frame) lies on \(other.frame)")
+                }
+            }
+        }
+    }
+}

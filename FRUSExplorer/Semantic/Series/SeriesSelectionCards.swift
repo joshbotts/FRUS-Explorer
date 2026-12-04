@@ -109,6 +109,7 @@ enum SeriesMapsReaderEntry {
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L79): initial implementation
+///   1.1 — 2026-12-04 (row L100): at a compact width its list is about four rows high (``SeriesCardListHeight``)
 struct SeriesDayCard: View {
 
     /// The views' model, which holds the selected day.
@@ -158,7 +159,7 @@ struct SeriesDayCard: View {
                         }
                     }
                 }
-                .frame(maxHeight: 200)
+                .modifier(SeriesCardListHeight(regular: SeriesCardListHeight.day))
                 Button(String(localized: "seriesMaps.card.day.openChronology", defaultValue: "Open in Chronology")) {
                     actions.openChronology(day)
                 }
@@ -215,6 +216,7 @@ struct SeriesDayCard: View {
 /// Version history:
 ///   1.0 — 2026-12-01 (row L79): initial implementation
 ///   1.1 — 2026-12-03 (row L93): its lists name a document with the volume's topic cut once and the tag kept whole
+///   1.2 — 2026-12-04 (row L100): at a compact width its lists are about four rows high (``SeriesCardListHeight``)
 struct SeriesDocumentCard: View {
 
     /// The views' model, which holds the selected document.
@@ -278,7 +280,7 @@ struct SeriesDocumentCard: View {
                                    neighbours: hop.citedBy)
                     }
                 }
-                .frame(maxHeight: 240)
+                .modifier(SeriesCardListHeight(regular: SeriesCardListHeight.firstHop))
             }
             .padding(12)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
@@ -314,6 +316,40 @@ struct SeriesDocumentCard: View {
                 .accessibilityValue(neighbour.kind == .footnote ? SeriesGraphKey.footnoteText : SeriesGraphKey.textText)
             }
         }
+    }
+}
+
+// MARK: - A card's list's height
+
+/// A series card's list's height (row L100): as L79 built it on an iPad and the Mac, about ten rows, and at a compact
+/// width about four, so that a card leaves the view it sits on in sight. On an iPhone 17 the views have about 350
+/// points, and a card with a ten-row list took nearly all of them. The list scrolls for the rest, as it did.
+///
+/// Version history:
+///   1.0 — 2026-12-04 (row L100): initial implementation
+struct SeriesCardListHeight: ViewModifier {
+
+    /// The day's list's height on an iPad and the Mac.
+    static let day: CGFloat = 200
+    /// The first hop's lists' height on an iPad and the Mac.
+    static let firstHop: CGFloat = 240
+    /// Either list's height at a compact width: about four rows of the lists' caption.
+    static let compact: CGFloat = 96
+
+    /// The height at a regular width.
+    let regular: CGFloat
+
+    #if os(iOS)
+    /// The width the card is laid out at: an iPhone, and an iPad window narrowed, are compact.
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.frame(maxHeight: horizontalSizeClass == .compact ? Self.compact : regular)
+        #else
+        content.frame(maxHeight: regular)
+        #endif
     }
 }
 
