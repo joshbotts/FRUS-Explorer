@@ -7645,4 +7645,5 @@ Row L97 of the plan of record from 2026-11-25 (#2157 and #2159), from the owner'
 
 **Records.**
 - The plan: decisions 461 to 467 and the Status paragraph's clause, L97's file-map row, its record and §4's line.
+- #2162's Merged line (L98), at the end of L98's record, from the orchestrator's facts, read again from gh and git.
 - The orchestrator's notes: the pull request's draft and the web edition's hand-over (`L97-*`).
