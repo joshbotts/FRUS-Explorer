@@ -7501,3 +7501,38 @@ The CI fix session, on the orchestrator's case "CI fix 6": push run 47197563315 
 - This entry and the Merged line were written after the landing set, and only Planning changed. The only unit test that reads either is `planOfRecordMatchesTheVisualMarketingPlan`, which reads just the plan's status and its "§7 struck:" line.
 
 **Records:** #2152's Merged line, at the end of L93's record in the plan of record (records item 30, moved to this PR by the orchestrator). This PR's own Merged line goes in L95's PR. The findings are in the orchestrator's notes folder (`CI-fix-6-editor-settle-and-popover-gpu-hang-2026-12-03.md`), and the fixtures in its `CI-fix-3-fixture-run/`.
+
+- **Merged** as `b85831e4` (#2153), a squash onto `627869b1` (L93, #2152) at 23:23:04 UTC on 2026-12-03, from its head `9add74a3`, whose tree, `77db8141`, it keeps, auto-merge off. It closed no issue. Its checks: A and B passed at `9add74a3` (C does not run on a pull request). L95 records it here, at its own head (records item 31).
+
+## Session 2026-12-03 — L95, the owner's EditableContent review of 2026-12-03 written back: 82 strings, Meaning and Timeline, the manuals and the Privacy Policy
+
+Row L95 of the plan of record from 2026-11-25, from the owner's answers of the evening of 2026-12-03 (152, "before cutting 1864, i'd like to do an editable content review and revision", and 153, "Since my last pass"; decisions 443 and 444). Built on `claude/l95-ec-review` from `v2` at `627869b1`, in the worktree L85 and L94 used.
+
+**The review file.** Every block of `Docs/EditableContent/` that changed, was added or went between the review written back for 1861 (`115ff410`, #1959) and L93's head (`0f69619d`, #2152): 34 strings changed in 36 blocks, 491 new and 12 gone, each verbatim, matched by key, with re-keys paired by version suffix and by role and one split shown as such. Two extractions written apart agreed on every count, and the second held every block in the file to its area file byte for byte. The owner handed it back at 22:46:45 UTC with 78 edits, four of them `[[…]]` notes.
+
+**What changed.**
+- **73 strings as the owner wrote them**, in 73 blocks, and **four settled with the owner one at a time** (decision 445): the Export Overrides caption, Chronology's save sentence, the graph's position sentence in plain words, the Same Settings footer.
+- **Carried past the blocks** (decision 446): the four date-line sentences after the titles sentence in the past tense; both manuals' §15.6 (*Meaning*, *Timeline*, the new headers); *Selected* in the inspector's two selection captions and *colors* in the passages caption; seven slips mended, as stated to the owner with a default.
+- **82 strings in all**, 51 in ten kit files and 31 in 14 app files, with their 83 blocks; no key, block or `lines:` range moves.
+- **The Privacy Policy's iCloud sentence**, dated December 3, with its page and paste (`privacy.txt` `07f9c17f` → `6a54df17`), for the owner to paste after the merge.
+- **Tests** (decision 9): 31 assertions in ten suites, the layout test held to the sentence's plain words and the bundled note to the algorithms' names, and the everything collection's page and package re-pinned, each 11 bytes shorter.
+- **Records**: EditableContent's headers recounted with the README's table, its README section and Amendment-Log bullet, and the returned file in `History/`; the UI runbook's two entries and the index's row.
+
+**The row's own choices**: none the owner did not make; the owner's are decisions 445 and 446.
+
+**What the runs taught.**
+- **A string's grammar can lean on the string before it.** The Note on the Text joins a titles sentence and a date line's sentence with a space, so the owner's past tense in one left the other's *So is* out of step; a review shown block by block cannot show it. Read each edited string where its assembly puts it.
+- **A search of the tests by runs of five words misses an assertion on one word.** Two assertions, on the roll's caveat and on the word *compiler*, were found by the kit's run and not by the search; a fragment search's hits are to be read, and each word an edit removes searched alone.
+- **A pin re-take is shown by rendering the old words and the new in one run.** Swapping `v2`'s ten kit files in under one `Scripts/heavy.sh` call, with a trap that puts the row's back, rendered the old outputs byte for byte as their pins, and the diff held only the three changed sentences.
+- **A merged PR's facts come from GitHub and git, not from a note:** `gh pr view 2153` and `git rev-parse` gave CI fix 6's line below.
+
+**Checks.**
+- **The kit** at the write-back (23:28 to 23:31 UTC): its build; `swift test --filter FRUSCoreKitTests`, 3,663 tests, 4 issues (the two assertions and the two pins); after them (23:34 to 23:36 UTC), 3,663 passed.
+- **The pins' renders** (23:32 to 23:33 UTC): the old matched the old pins, and the new differ by the three sentences alone.
+- **The app** (23:37 to 23:57 UTC): build-for-testing, the two known residues alone; `CollectionTests`, `CodingStandardsAuditTests` and `EditableContentKeyTests`, 227 tests in 3 suites passed; the iPhone 17 under iOS 27.0, the Series Maps suite's iPhone case 1 of 1 (75 s); the iPad Pro 13-inch (M5) under iOS 27.2, each alone on a fresh boot, the views case 1 of 1 (347 s) and the set-scope suite 1 of 1 (229 s).
+- **Hygiene**, 6 of 6.
+
+**Records.**
+- The plan: decisions 443 to 446 and the Status paragraph's clause, L95's rows in both tables, its record before R8c's.
+- CI fix 6's Merged line, above, at the end of its entry (records item 31).
+- The orchestrator's notes: the owner's decisions, the review's scripts, the pull request's draft and the web edition's hand-over (`L95-*`).

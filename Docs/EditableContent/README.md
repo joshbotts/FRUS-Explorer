@@ -12,6 +12,7 @@ wave) has written your review back. Eight of your edits were held — a test pin
 text describes the screen the other way round, it lost words mid-sentence, or it read as a note rather than app copy — and three more ship with a name or phrase changed so they describe the screen as it is; each of the eleven sits under its block in a ✎ box that says why. Your close-out pass, [below](#close-out-pass-2026-09-30), settles them one at a time; the table counts what is still open. The
 amendment history that used to fill this paragraph is now the last section, [Amendment-Log.md](Amendment-Log.md).
 Your review of 2026-11-20, of what changed since the close-out, is written back too, for 1.0 (1861): [below](#written-back-2026-11-20-your-review-of-what-changed-since-the-close-out).
+Your review of 2026-12-03, of what changed since then, is written back for 1.1 (1864): [below](#written-back-2026-12-03-your-review-of-what-changed-since-2026-11-20).
 
 ## The files
 
@@ -20,14 +21,14 @@ The single `Docs/EditableContent.md` was split by app area on 2026-09-28 so each
 | File | Area | Size | Blocks | ✎ held or changed | ⚑ issues still open |
 |---|---|---|---|---|---|
 | [01-About-and-Onboarding.md](01-About-and-Onboarding.md) | About & Onboarding | 14 KB | 13 | 0 | — |
-| [02-Research-Guide.md](02-Research-Guide.md) | FRUS Research Guide | 42 KB | 11 | 0 | — |
+| [02-Research-Guide.md](02-Research-Guide.md) | FRUS Research Guide | 40 KB | 11 | 0 | — |
 | [03-Repository-README.md](03-Repository-README.md) | Repository README | 12 KB | 1 | 0 | — |
-| [04-Series-Analytics.md](04-Series-Analytics.md) | Series Analytics (About the Series dashboards) | 24 KB | 33 | 0 | — |
+| [04-Series-Analytics.md](04-Series-Analytics.md) | Series Analytics (About the Series dashboards) | 23 KB | 33 | 0 | — |
 | [05-Analytics.md](05-Analytics.md) | Analytics — Corpus, Person, Cross-Reference, Chronology, Word Cloud, and Series Maps: the semantic map and the series' chronology and cross-references | 197 KB | 375 | 0 | — |
-| [06-Archives.md](06-Archives.md) | Archives — Archival Analytics, Source Explorer, Archives Visits | 134 KB | 274 | 0 | — |
-| [07-Search-and-Browse.md](07-Search-and-Browse.md) | Search & Browse | 245 KB | 575 | 0 | — |
-| [08-Reading-Research-Collections.md](08-Reading-Research-Collections.md) | Reading, Research & Collections (and export method statements) | 344 KB | 564 | 0 | — |
-| [09-Settings-and-App.md](09-Settings-and-App.md) | Settings & app-wide messages | 157 KB | 243 | 0 | — |
+| [06-Archives.md](06-Archives.md) | Archives — Archival Analytics, Source Explorer, Archives Visits | 135 KB | 275 | 0 | — |
+| [07-Search-and-Browse.md](07-Search-and-Browse.md) | Search & Browse | 245 KB | 592 | 0 | — |
+| [08-Reading-Research-Collections.md](08-Reading-Research-Collections.md) | Reading, Research & Collections (and export method statements) | 344 KB | 630 | 0 | — |
+| [09-Settings-and-App.md](09-Settings-and-App.md) | Settings & app-wide messages | 157 KB | 351 | 0 | — |
 
 ## How to read this file
 
@@ -53,6 +54,17 @@ The single `Docs/EditableContent.md` was split by app area on 2026-09-28 so each
   result-set copy; §8 the repository README; §9 Archival Analytics; §10 Export method statements; §11 Source
   Explorer; §12 Word Cloud keyness; §13 Series Maps (Semantic Analytics until L93); §14 Short strings bumped since build 42; §15
   Archives Visits; §16 Browse axis captions; §17 Browse load failures; §18 Prose this file had never carried.
+
+## Written back 2026-12-03 (your review of what changed since 2026-11-20)
+
+*You reviewed the blocks that changed or were added between that write-back (`115ff410`, #1959) and L93's Series Maps (`0f69619d`, #2152), in a file of those blocks alone (34 strings changed, 491 new blocks, 12 gone), and handed it back on 2026-12-03 with 78 edits; it is kept as [History/2026-12-03 EditableContent-Review.md](History/2026-12-03%20EditableContent-Review.md). Written back for 1.1 (1864), before 1864 is cut, by row L95 (your answers 152 and 153).*
+
+- **73 strings as you wrote them, in 73 blocks:** Series Maps’ three headers and the names of two of its views, now *Meaning* and *Timeline*; the Series Maps exports’ sentences on dating, reading the timeline, the footnotes, the labels and the lens; the graph’s save note on cited pages; Flows’ popover and the archival export’s scope; the Archives Visit Documents footer and the rolls note; the working corpora footers, their delete and subtract messages and a derived corpus’s line; the Note on the Text’s titles, summaries, citations, footnotes, quoted passages and labels; the Documents Cited and Archival Files Cited lines, the roll caveat and the Chronology line; the word cloud tables’ notes; the inspector’s section and passages captions and its date line; the templates footer and hint; three composition lines; the statement of sources’ sentence on your own titles; Settings’ Erase warning; the summarizer’s two corpus messages; and the Privacy Policy’s iCloud paragraph.
+- **Your four `[[…]]` notes, settled with you in the session, one at a time:** the Export Overrides caption (“Use B”), Chronology’s save sentence (“Use B”), the graph’s position sentence in plain words, the algorithms’ names left to the layout’s own note (“C as shown”), and the Same Settings footer (“Use C”).
+- **As you wrote them, but for fixes stated to you and not refused:** “txt” is “text”; “Footnotes’ text is left out”; *Every document’s title* reads “the _As published:_ line shows”, as its two siblings do; “One label uses…”; a label for one document names it by “its” short form; “The entire series’ cross-references”; and curly apostrophes throughout.
+- **Carried past your blocks, on your word in the session:** “Selected” for “Checked” in the inspector’s two selection captions, “colors” in the passages caption, the four date-line sentences after the titles sentence in the past tense (“Yes, So was”), and *Meaning*, *Timeline* and the new headers in both user manuals (“Yes, both manuals”).
+- **The Privacy Policy** carries its paragraph and the date December 3, 2026, as do its website copy and its paste: the live page changes when you paste the Privacy block again.
+- **No key changes**, no block is added or retired, and no `lines:` range moves: every string keeps its lines in the Swift source (*Meaning*’s source line is rewrapped in its three). Each file’s block count is recounted, here and in its header: rows since 2026-11-20 had added blocks without counting them.
 
 ## Written back 2026-11-20 (your review of what changed since the close-out)
 
