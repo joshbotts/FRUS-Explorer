@@ -7601,11 +7601,11 @@ Row L96 of the plan of record from 2026-11-25 (decision 458): R9c's #2156, Hando
 - **The menu.** Its body reads two values only the Collections window publishes, nil while any other window is in front, so every item was dimmed, *New Collection…* and *Manage Collections…* with the rest.
 
 **What changed.**
-- `FRUSMacAppDelegate`, adopted with `@NSApplicationDelegateAdaptor`, takes the three types and declines any other; `ContinuedActivityInbox` holds what comes before the main window installs its handler, which continues each kind through the functions the window's handlers call. The window's handlers stay, for an activity that names an identifier (decision 459).
-- On the Mac a continued map clears Series Maps' provenance, as its menu-bar item does, and opens and brings the window forward (decision 460).
-- *New Collection…* and *Manage Collections…* open or raise the Collections window from any window and hand it the request, which it presents as it appears or as the request changes; in front they act there, as before (decision 461). The other items stay with the window (decision 462), and while the window publishes no collection a dimmed item of *Insert Apparatus*'s name stands in for its submenu.
+- `FRUSMacAppDelegate`, adopted with `@NSApplicationDelegateAdaptor`, takes the three types and declines any other; `ContinuedActivityInbox` holds what comes before the main window installs its handler, which continues each kind through the functions the window's handlers call. The window's handlers stay, for an activity that names an identifier (decision 471).
+- On the Mac a continued map clears Series Maps' provenance, as its menu-bar item does, and opens and brings the window forward (decision 472).
+- *New Collection…* and *Manage Collections…* open or raise the Collections window from any window and hand it the request, which it presents as it appears or as the request changes; in front they act there, as before (decision 473). The other items stay with the window (decision 474), and while the window publishes no collection a dimmed item of *Insert Apparatus*'s name stands in for its submenu.
 
-**Choices** (decisions 459 to 462), the row's own, each for the owner to keep or change: the delegate on the receiving side, so an iPad on 1.0 or 1.1 hands off as it is; a handed-off map opens Series Maps as its menu-bar item does; *New Collection…* and *Manage Collections…* open the window with their sheets, and no item of their own; the menu's other items stay with the window.
+**Choices** (decisions 471 to 474), the row's own, each for the owner to keep or change: the delegate on the receiving side, so an iPad on 1.0 or 1.1 hands off as it is; a handed-off map opens Series Maps as its menu-bar item does; *New Collection…* and *Manage Collections…* open the window with their sheets, and no item of their own; the menu's other items stay with the window.
 
 **What the runs taught.**
 - **A Swift 6 default value meets AppKit's initializer.** A `@MainActor` class's initializer as a stored property's default in an `NSObject` subclass does not type-check under Swift 6 ("main actor-isolated default value in a nonisolated context"); the inbox's initializer is `nonisolated`. Found by type-checking the delegate and the inbox in a probe under `-swift-version 6 -strict-concurrency=complete` before the first build took the lock.
@@ -7619,7 +7619,7 @@ Row L96 of the plan of record from 2026-11-25 (decision 458): R9c's #2156, Hando
 - «FILL landing set»
 
 **Records.**
-- The plan: decisions 459 to 462 and L96's record under its brief.
+- The plan: decisions 471 to 474 and L96's record under its brief.
 - The Mac manual: 4.1a's Collection row, 4.5's Collections row and §12's paragraph on the Collection menu, and a paragraph on Handoff from the iPad or iPhone after *Picking up where you left off*; the Quick Start's ⌥⌘N.
 - EditableContent: 12 ranges re-pointed, and the Amendment Log's bullet.
 - «FILL the previous pull request's Merged line»
