@@ -170,6 +170,8 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
 ///   1.2 — 2026-11-30: row L77 of the plan of record from 2026-11-25 (#2120) — a scope of the reader's own documents:
 ///          ``scopeMask(documentKeys:map:index:)``, ``ScopeMask/unplacedDocumentCount``, ``ScopeMask/documentsByVolume``
 ///          and ``scopeSummary(reading:mask:indexedVolumeIDs:locale:)``
+///   1.3 — 2026-12-04: row L97 (#2157) — a president's term: ``scopeMask(term:dates:map:index:)``,
+///          ``ScopeMask/spanDocumentCount`` and ``scopeSummary(term:mask:locale:)``
 public enum SemanticMapColouring {
 
     /// How many palette slots the renderer holds.
@@ -272,8 +274,12 @@ public enum SemanticMapColouring {
         /// reads to say how many are in volumes the device has not indexed, which a count over the device's index, as
         /// the word cloud's, leaves out (decision 355). Kept with the mask, which is made once for a scope, so that the
         /// line, drawn again at every move of the camera, sums a few volumes rather than walking the rows. Empty for a
-        /// scope of volumes, whose volumes are in scope whole.
+        /// scope of volumes, whose volumes are in scope whole; filled for a president's term (L97), whose are not.
         public let documentsByVolume: [String: Int]
+        /// For a president's term (row L97, #2157), how many of its documents are dated to a span rather than a day:
+        /// each is in scope because its span meets the term, and may begin before the term or end after it, which the
+        /// line says. 0 for every other scope; a default, so that every mask built before L97 is built as it was.
+        public var spanDocumentCount = 0
     }
 
     /// Builds the scope mask for a set of volumes.
@@ -364,6 +370,48 @@ public enum SemanticMapColouring {
                          documentsByVolume: byVolume)
     }
 
+    /// Builds the scope mask for a president's term (row L97, #2157): the documents the series' dates put in the term,
+    /// whatever else their volumes hold.
+    ///
+    /// **Not the administration's volumes, which the Scope menu lit whole until L97.** A volume's documents run across
+    /// terms, and the map, the timeline and the cross-reference graph read one mask: Theodore Roosevelt's 22 volumes on
+    /// the map hold 18,347 documents and his term 7,567, so all three drew 10,780 documents of other terms as his. A
+    /// document is in the term by ``SemanticMapTerm/holds(_:)``, the administrations' profiles' rule, so the count is the
+    /// profile's own; a volume is in scope when one of its documents is, as for a set of documents.
+    ///
+    /// - Parameters:
+    ///   - term: The term.
+    ///   - dates: Each row's days, in the map's row order: `series-dates.bin`, which the series maps hold to the map's
+    ///     rows when they load.
+    ///   - map: The mapped placements, for cluster membership.
+    ///   - index: The vector index, for the volumes' rows.
+    /// - Returns: The mask, never `nil`: a term with no document on the map is a scope of none, never the whole series.
+    public static func scopeMask(
+        term: SemanticMapTerm,
+        dates: SeriesDates,
+        map: SemanticMapVectors,
+        index: SemanticVectorIndex
+    ) -> ScopeMask {
+        var flags = [UInt8](repeating: 1, count: map.documentCount)
+        var documents = 0
+        var spans = 0
+        dates.forEachRange { row, range in
+            guard row < flags.count, term.holds(range) else { return }
+            flags[row] = 0
+            documents += 1
+            if !range.isSingleDay { spans += 1 }
+        }
+        var byVolume: [String: Int] = [:]
+        for volume in index.volumes {
+            guard let rows = index.rows(forVolume: volume.volumeID) else { continue }
+            let inScope = rows.reduce(0) { $0 + ($1 < flags.count && flags[$1] == 0 ? 1 : 0) }
+            if inScope > 0 { byVolume[volume.volumeID, default: 0] += inScope }
+        }
+        return ScopeMask(flags: flags, documentCount: documents, volumeCount: byVolume.count,
+                         regionCounts: regionCounts(inScope: flags, map: map), unplacedDocumentCount: 0,
+                         documentsByVolume: byVolume, spanDocumentCount: spans)
+    }
+
     /// The documents in scope in each region, from the flags: one pass over the placements, which both masks share.
     ///
     /// - Parameters:
@@ -388,8 +436,9 @@ public enum SemanticMapColouring {
     /// How much of the corpus a scope holds, and at what grain.
     ///
     /// **It says "every document in", and that phrase is the honest part.** Every scope this control
-    /// offers is a set of VOLUMES — a subseries, an administration's volumes, a detected topic's
-    /// volumes — so scoping to *Nuclear Nonproliferation* lights all 7,702 documents in the 26
+    /// offers is a set of VOLUMES — a subseries, a detected topic's volumes, and an administration's
+    /// volumes where the series' dates cannot be read, which its term otherwise takes (row L97,
+    /// ``scopeSummary(term:mask:locale:)``) — so scoping to *Nuclear Nonproliferation* lights all 7,702 documents in the 26
     /// volumes carrying that tag, not the documents about nonproliferation. On a chart that
     /// distinction hides inside a bar; on a map the reader watches those documents land in regions
     /// named `salmon constantinople`, and without this sentence the obvious reading is that the
@@ -414,6 +463,54 @@ public enum SemanticMapColouring {
             localized: "semanticMap.scope.summary.v3 %@ %lld %lld",
             defaultValue: "In scope: %@ mapped documents — whole volumes, %lld of %lld."),
             documents.formatted(.number), Int64(volumes), Int64(ofVolumes))
+    }
+
+    /// How much of the map a president's scope holds (row L97, #2157): the line under the controls, and what the exports
+    /// say of the scope.
+    ///
+    /// **It must not say "whole volumes"**, which the volumes' sentence must: it names the documents dated in the term,
+    /// the days that bound it and the volumes the documents fall in. The days are the ones the term holds, its first and
+    /// the day before its successor's first, which is the successor's: John F. Kennedy's run to 21 November 1963. A
+    /// document dated to a span is in scope where the span meets the term, so it may begin before the term or end after
+    /// it, and the line says how many are.
+    ///
+    /// - Parameters:
+    ///   - term: The term.
+    ///   - mask: The mask its documents made (``scopeMask(term:dates:map:index:)``).
+    ///   - locale: The locale that groups the counts and names the days; the reader's own unless a test passes one.
+    /// - Returns: The sentence, or the sentences, one after another.
+    public static func scopeSummary(term: SemanticMapTerm, mask: ScopeMask,
+                                    locale: Locale = .autoupdatingCurrent) -> String {
+        guard mask.documentCount > 0 else {
+            return String(localized: "semanticMap.scope.empty",
+                          defaultValue: "No mapped documents in this scope.")
+        }
+        let documents = CountCopy.documents(mask.documentCount, locale: locale)
+        let volumes = CountCopy.volumes(mask.volumeCount, locale: locale)
+        let first = SeriesMapsExport.dayName(term.firstDay, locale: locale)
+        var sentence: String
+        if let endDay = term.endDay {
+            sentence = String(format: String(
+                localized: "semanticMap.scope.term %@ %@ %@ %@",
+                defaultValue: "In scope: the %1$@ on the map dated in the term, %2$@ to %3$@, in %4$@."),
+                documents, first, SeriesMapsExport.dayName(endDay - 1, locale: locale), volumes)
+        } else {
+            sentence = String(format: String(
+                localized: "semanticMap.scope.term.sitting %@ %@ %@",
+                defaultValue: "In scope: the %1$@ on the map dated in the term, from %2$@, in %3$@."),
+                documents, first, volumes)
+        }
+        if mask.spanDocumentCount == 1 {
+            sentence += " " + String(
+                localized: "semanticMap.scope.term.spans.one",
+                defaultValue: "One of them is dated to a span rather than a day, and is in scope because the span meets the term.")
+        } else if mask.spanDocumentCount > 1 {
+            sentence += " " + String(format: String(
+                localized: "semanticMap.scope.term.spans.many %@",
+                defaultValue: "%@ of them are dated to a span rather than a day, and are in scope because the span meets the term."),
+                mask.spanDocumentCount.formatted(.number.locale(locale)))
+        }
+        return sentence
     }
 
     /// How much of the map a scope of the reader's own documents holds (L77, #2120): the sentence under the controls
@@ -739,5 +836,78 @@ public struct SemanticMapScopeReading: Equatable, Sendable {
         self.kind = kind
         self.documentKeys = documentKeys
         self.source = source
+    }
+}
+
+// MARK: - SemanticMapTerm
+
+/// A president's term, as a scope of the map holds it (row L97 of the plan of record from 2026-11-25, #2157).
+///
+/// **The rule is the administrations' profiles', so the scope's count is its profile's.** A document dated to a day is in
+/// the term from the term's first day up to the day its successor's begins, which is the successor's: the half-open
+/// interval `AdministrationProfilesIndexGenerator` counts with, which gives the day of a succession to the president sworn
+/// in on it. A document dated to a span is in every term the span meets, as the profiles count a range-dated document,
+/// and an undated document is in none. So Theodore Roosevelt's scope holds his profile's 7,532 documents dated to a day
+/// and its 35 dated to a span, 7,567 in all.
+///
+/// Version history:
+///   1.0 — 2026-12-04: L97 — initial implementation
+public struct SemanticMapTerm: Hashable, Sendable {
+    /// The administration's id in the profiles index (`"kennedy"`, `"cleveland-1"`), which the map's request carries.
+    public let administrationID: String
+    /// The president, as the profiles index names them.
+    public let president: String
+    /// The term's first day, as the series counts days (``SeriesMapArtifacts/day(year:month:day:)``).
+    public let firstDay: Int32
+    /// The first day of the successor's term, which this term does not hold, or `nil` for the sitting administration.
+    public let endDay: Int32?
+
+    /// A term.
+    ///
+    /// - Parameters:
+    ///   - administrationID: The administration's id in the profiles index.
+    ///   - president: The president.
+    ///   - firstDay: The term's first day.
+    ///   - endDay: The successor's first day, or `nil` for the sitting administration.
+    public init(administrationID: String, president: String, firstDay: Int32, endDay: Int32?) {
+        self.administrationID = administrationID
+        self.president = president
+        self.firstDay = firstDay
+        self.endDay = endDay
+    }
+
+    /// The term an administration's profile gives, or `nil` where its dates are not days (`yyyy-MM-dd`) or it would end
+    /// before it begins.
+    ///
+    /// - Parameter profile: The administration's profile, from the bundled profiles index.
+    public init?(profile: AdministrationProfile) {
+        guard let first = Self.day(iso: profile.start) else { return nil }
+        var end: Int32?
+        if let iso = profile.end {
+            guard let day = Self.day(iso: iso), day > first else { return nil }
+            end = day
+        }
+        self.init(administrationID: profile.id, president: profile.president, firstDay: first, endDay: end)
+    }
+
+    /// Whether a document dated `range` is in the term: dated to a day in it, or to a span that meets it.
+    ///
+    /// - Parameter range: The document's days, from the series' dates.
+    /// - Returns: Whether the term holds it; never for an undated document.
+    public func holds(_ range: SeriesMapArtifacts.DayRange) -> Bool {
+        guard range.isDated else { return false }
+        if let endDay, range.first >= endDay { return false }
+        return range.last >= firstDay
+    }
+
+    /// A profile's day, `yyyy-MM-dd`, as the series counts days.
+    ///
+    /// - Parameter iso: The day.
+    /// - Returns: Its number, or `nil` where it is not a day.
+    private static func day(iso: String) -> Int32? {
+        let parts = iso.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 3, let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]),
+              (1...12).contains(month), (1...31).contains(day) else { return nil }
+        return SeriesMapArtifacts.day(year: year, month: month, day: day)
     }
 }

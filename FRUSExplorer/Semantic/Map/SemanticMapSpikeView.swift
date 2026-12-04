@@ -122,12 +122,15 @@ final class SemanticMapModel {
     private(set) var sliceScale: SliceScale?
 
     /// What a scope can be asked for as (L77): a set of volumes, or the whole series as `nil`; or a set of documents, by
-    /// their `"volumeId/documentId"` keys, which one of the reader's own sets gives.
+    /// their `"volumeId/documentId"` keys, which one of the reader's own sets gives; or a president's term (L97).
     enum ScopeRequest: Equatable {
         /// The volumes in scope, or `nil` for the whole series.
         case volumes(Set<String>?)
         /// The documents in scope. An empty list is a scope of no documents, never the whole series.
         case documents([String])
+        /// A president's term (row L97, #2157): the documents the series' dates put in it. `volumes` are the
+        /// administration's volumes on the map, which the scope falls back to, whole, where the dates are refused.
+        case term(SemanticMapTerm, volumes: Set<String>)
     }
 
     /// The scope the reader asked for, whether or not it could be applied yet.
@@ -145,9 +148,23 @@ final class SemanticMapModel {
         guard let requestedScope, scope == nil else { return false }
         switch requestedScope {
         case .volumes(let ids): return !(ids?.isEmpty ?? true)
-        case .documents: return true
+        case .documents, .term: return true
         }
     }
+
+    /// The term whose documents' dates are being read (row L97), or `nil`: the series' dates load when a series view is
+    /// first shown, or when a president is chosen before then.
+    private(set) var termAwaitingDates: SemanticMapTerm?
+
+    /// Whether the scope asked for is a president's term whose dates are still being read, which the line says.
+    var isReadingTermDates: Bool {
+        guard termAwaitingDates != nil, case .term = requestedScope else { return false }
+        return true
+    }
+
+    /// The term the current mask was made from by its documents' dates (row L97), or `nil`: any other scope, or a term
+    /// whose dates were refused, which fell back to its volumes and is said as volumes are.
+    private(set) var scopeTerm: SemanticMapTerm?
 
     /// Poles asked for before the artifact was ready (W-2, the F-28 slice-poles deferral).
     ///
@@ -285,6 +302,39 @@ final class SemanticMapModel {
         setScope(.documents(documentKeys))
     }
 
+    /// Narrows the map to a president's term (row L97, #2157): the documents the series' dates put in it, by the
+    /// kit's mask (`SemanticMapColouring.scopeMask(term:dates:map:index:)`), which the renderer, picking, the lasso,
+    /// the labels, the exports and the two series views read as they read any other.
+    ///
+    /// The dates are the series maps', which load when one of their views is first shown; a term chosen before then
+    /// loads them, and nothing is in scope while they are read (``isReadingTermDates``), as for a set whose search runs.
+    /// Where they are refused the term falls back to `volumes`, whole, as before L97, and the line says so.
+    ///
+    /// - Parameters:
+    ///   - term: The term.
+    ///   - volumes: The administration's volumes on the map.
+    func setScope(term: SemanticMapTerm, volumes: Set<String>) {
+        setScope(.term(term, volumes: volumes))
+        readTermDatesIfOwed()
+    }
+
+    /// Reads the series' dates for a term asked for before they were read, once the map has loaded, and applies the
+    /// scope asked for when they arrive or are refused (row L97). The map's load calls this too, for a term that a
+    /// continuation asked for while it loaded.
+    private func readTermDatesIfOwed() {
+        guard case .term(let term, _) = requestedScope, BundledSeriesMaps.maps == nil,
+              BundledSeriesMaps.unavailableReason == .pending,
+              BundledSemanticMap.vectors != nil, termAwaitingDates == nil else { return }
+        termAwaitingDates = term
+        Task { [weak self] in
+            await BundledSeriesMaps.prepare()
+            guard let self else { return }
+            termAwaitingDates = nil
+            // The scope asked for now, which a later choice may have changed meanwhile.
+            if let requested = requestedScope, case .term = requested { setScope(requested) }
+        }
+    }
+
     /// Applies a scope of either grain, remembering it first.
     ///
     /// - Parameter request: The scope.
@@ -296,10 +346,15 @@ final class SemanticMapModel {
         // the load — or on a build where the map is dead — was thrown away while the chip went on
         // showing its name. That is the sixth control on this surface to render and do nothing.
         requestedScope = request
-        // L80: a scope of volumes never moves the camera, and takes the place of a set's frame still owed.
-        if case .volumes = request { owesScopeFrame = false }
+        // L80: a scope of volumes never moves the camera, and takes the place of a set's frame still owed; nor does a
+        // president's term (L97), which is as wide.
+        switch request {
+        case .volumes, .term: owesScopeFrame = false
+        case .documents: break
+        }
         guard let map = BundledSemanticMap.vectors, let index else { return }
         scope = Self.mask(for: request, map: map, index: index)
+        scopeTerm = Self.termByDates(request)
         scopeGeneration += 1
         // A selection or a lasso made before the scope may name documents the scope excludes. Both
         // are dropped rather than filtered: a card that survived a scope change would be showing a
@@ -326,7 +381,7 @@ final class SemanticMapModel {
         markedDocumentCount = renderer?.uploadedMarkerCount ?? 0
     }
 
-    /// The mask a scope request comes to over the loaded map: the kit's, by volumes or by documents.
+    /// The mask a scope request comes to over the loaded map: the kit's, by volumes, by documents or by a term's dates.
     ///
     /// - Parameters:
     ///   - request: The scope.
@@ -340,7 +395,28 @@ final class SemanticMapModel {
             return SemanticMapColouring.scopeMask(volumeIDs: volumeIDs, map: map, index: index)
         case .documents(let keys):
             return SemanticMapColouring.scopeMask(documentKeys: keys, map: map, index: index)
+        case .term(let term, let volumes):
+            if let dates = BundledSeriesMaps.maps?.dates {
+                return SemanticMapColouring.scopeMask(term: term, dates: dates, map: map, index: index)
+            }
+            if let reason = BundledSeriesMaps.unavailableReason, reason != .pending {
+                // Refused, as a build whose series files do not match its map would refuse them: the administration's
+                // volumes, whole, as before L97, under the line that says "whole volumes".
+                return SemanticMapColouring.scopeMask(volumeIDs: volumes, map: map, index: index)
+            }
+            // Not read yet: nothing is known to be in the term until they are, as for a set whose search runs (L77).
+            return SemanticMapColouring.scopeMask(documentKeys: [], map: map, index: index)
         }
+    }
+
+    /// The term a request's mask is made from by its documents' dates, or `nil`: another scope, or a term whose dates
+    /// are not read, whose mask is its volumes' or none (row L97).
+    ///
+    /// - Parameter request: The scope.
+    /// - Returns: The term, when the series' dates made its mask.
+    private static func termByDates(_ request: ScopeRequest) -> SemanticMapTerm? {
+        guard case .term(let term, _) = request, BundledSeriesMaps.maps != nil else { return nil }
+        return term
     }
 
     /// Loads the bundled map into the renderer. Idempotent.
@@ -394,6 +470,7 @@ final class SemanticMapModel {
         // a few lines later in the view's `.task`, for the same reason and after the same race.
         if let requestedScope {
             scope = Self.mask(for: requestedScope, map: map, index: vectorIndex)
+            scopeTerm = Self.termByDates(requestedScope)
             scopeGeneration += 1
         }
         renderer.setScopeFlags(scope?.flags ?? [])
@@ -407,6 +484,8 @@ final class SemanticMapModel {
               provenanceForVolume: provenanceForVolume)
         // L80: a set chosen while the map loaded is framed now, from the whole map just framed above.
         payOwedScopeFrame()
+        // L97: a president's term asked for while the map loaded reads its documents' dates now the map is here.
+        readTermDatesIfOwed()
     }
 
     /// Selects the document nearest a tap, or clears the selection when the tap found nothing.
@@ -1338,6 +1417,11 @@ struct SemanticMapSpikeView: View {
     /// The reader's own set the map is scoped to (L77, #2120): a tag, a collection, a working corpus or a saved search,
     /// by its record's kind and id; `nil` for a scope of volumes, or none. Its request carries this, never its documents.
     @State private var scopeRecord: SemanticMapScopeRecord?
+    /// The administration whose term the map is scoped to (row L97, #2157), by its profile's id, or `nil` for any other
+    /// scope. The chip names its president (`scopeLabel`) and `scopeVolumeIds` holds its volumes on the map, which a
+    /// request carries beside the id for a build that reads no term; the mask is the term's, by its documents' dates
+    /// (`SemanticMapModel.setScope(term:volumes:)`).
+    @State private var scopeAdministrationID: String?
     /// What that set came to when it was read, which the caption and the exports say; `nil` while a search reads it.
     @State private var scopeReading: SemanticMapScopeReading?
     /// A set whose search is running, which the body's `.task(id:)` waits on.
@@ -1576,7 +1660,9 @@ struct SemanticMapSpikeView: View {
                                                   axisPositiveVolumeID: model.slice != nil
                                                       ? model.poles.positive : nil,
                                                   // L77: a set travels as its record, never as its documents.
-                                                  scopeRecord: scopeRecord)) { request, activity in
+                                                  scopeRecord: scopeRecord,
+                                                  // L97: a term travels as its administration, beside its volumes.
+                                                  administrationID: scopeAdministrationID)) { request, activity in
             activity.title = request.scopeLabel ?? Self.windowName
             activity.userInfo = request.userInfo
             activity.isEligibleForHandoff = true
@@ -1926,6 +2012,11 @@ struct SemanticMapSpikeView: View {
         if let record = continued.scopeRecord, let kind = record.kind {
             applyRecord(record, label: scopeReader.name(of: kind, id: record.id)
                         ?? continued.scopeLabel ?? SemanticMapScopeReader.kindName(kind), frames: false)
+        } else if let id = continued.administrationID,
+                  let profile = appState.administrationProfilesStore.index?.administrations.first(where: { $0.id == id }) {
+            // L97: a president's term, read from this device's profiles; its volumes are the sender's, which are the
+            // ones the map falls back to. An administration this device does not know opens the map as its volumes.
+            applyAdministration(profile, volumes: continued.volumeIDs ?? [])
         } else {
             applyScope(continued.volumeIDs, label: continued.scopeLabel)
         }
@@ -3178,6 +3269,15 @@ struct SemanticMapSpikeView: View {
             }
             if scopeRecord != nil {
                 readerSetCaption
+            } else if model.isReadingTermDates {
+                termReadingCaption
+            } else if let sentence = termScopeSentence {
+                // L97: a president's term, which names the documents dated in it and never whole volumes.
+                Text(verbatim: sentence)
+                    .font(.caption2)
+                    .foregroundStyle((model.scope?.documentCount ?? 0) == 0 ? Color.orange : Color.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier(Self.scopeCaptionIdentifier)
             } else if let scope = model.scope {
                 // The denominator, always. A reader looking at a scoped map is looking at a subset
                 // whose size they cannot see — most of the screen is still the corpus — and "12
@@ -3246,6 +3346,36 @@ struct SemanticMapSpikeView: View {
                                                  indexedVolumeIDs: appState.indexedVolumeIds)
     }
 
+    /// The sentence a president's term comes to (row L97, #2157), once its documents' dates are read and the map is
+    /// loaded: the kit's (`SemanticMapColouring.scopeSummary(term:mask:locale:)`), which names the documents dated in the
+    /// term, the days that bound it and the volumes they fall in. The caption and every export read this one value.
+    /// `nil` for any other scope, and for a term whose dates were refused, whose mask is its volumes' and whose line is
+    /// theirs.
+    private var termScopeSentence: String? {
+        guard scopeRecord == nil, let term = model.scopeTerm, let scope = model.scope else { return nil }
+        return SemanticMapColouring.scopeSummary(term: term, mask: scope)
+    }
+
+    /// The scope's own line in an export (L77, L97): a set's, or a term's, or `nil` for a scope of volumes, whose count
+    /// the statement gives itself.
+    private var scopeExportSentence: String? {
+        readerSetScopeSentence ?? termScopeSentence
+    }
+
+    /// What the map shows while a president's term reads its documents' dates (row L97): nothing is in scope until they
+    /// are read, as for a set whose search runs, and the line says so rather than letting the chip's name stand over an
+    /// empty map.
+    private var termReadingCaption: some View {
+        HStack(spacing: 6) {
+            ProgressView().controlSize(.mini)
+            Text(String(localized: "semanticMap.scope.term.reading",
+                        defaultValue: "Reading the documents’ dates…"))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     /// The menu of the reader's own sets, beside *Administration* (L77): their tags, collections, working corpora and
     /// saved searches. A choice scopes the map to the set's documents.
     private var readerSetsMenu: some View {
@@ -3282,6 +3412,7 @@ struct SemanticMapSpikeView: View {
         // A kind this build does not have, from a newer build's request, cannot be read: the map keeps its scope.
         guard let kind = record.kind else { return }
         scopeRecord = record
+        scopeAdministrationID = nil
         scopeVolumeIds = nil
         scopeLabel = label
         savedCorpusName = nil
@@ -3351,8 +3482,9 @@ struct SemanticMapSpikeView: View {
             //
             // L77: under one of the reader's own sets the bar is handed no volumes rather than none, so its chip
             // names the set (`scopeLabel`) where it would otherwise say *Whole corpus* beside a scoped map; a set
-            // names documents, and no volume is in scope whole. Any choice in the bar leaves the set.
-            scopeVolumeIds: Binding(get: { scopeRecord != nil ? [] : scopeVolumeIds },
+            // names documents, and no volume is in scope whole. Any choice in the bar leaves the set. L97: and so
+            // under a president's term, which names the documents dated in it.
+            scopeVolumeIds: Binding(get: { scopeRecord != nil || scopeAdministrationID != nil ? [] : scopeVolumeIds },
                                     set: { applyScope($0, label: scopeLabel) }),
             scopeLabel: Binding(get: { scopeLabel },
                                 set: { applyScope(scopeVolumeIds, label: $0) }),
@@ -3363,11 +3495,13 @@ struct SemanticMapSpikeView: View {
             presentation: .chip)
     }
 
-    /// Scope to one presidential administration's volumes.
+    /// Scope to one president's term.
     ///
-    /// A second menu rather than a row inside the bar, matching Archival Analytics: an administration
-    /// here is a volume SET taken from the bundled profile index, not a year range, so it composes
-    /// with a map that has no time axis at all until a slice gives it one.
+    /// A second menu rather than a row inside the bar, matching Archival Analytics. **Since L97 (#2157) a choice scopes
+    /// the map to the documents dated in the term** (`applyAdministration(_:volumes:)`), and not to the administration's
+    /// volumes whole, which held 18,347 documents for Theodore Roosevelt's term against the 7,567 dated in it: a volume
+    /// is listed under every administration its documents reach, so the volumes of a term also hold its neighbours'.
+    /// The volumes still decide which presidents the menu offers, and are the fallback where the dates are refused.
     ///
     /// - Parameter scopable: The volumes in the artifact.
     /// - Returns: The menu, or nothing when the profiles are unavailable.
@@ -3391,7 +3525,7 @@ struct SemanticMapSpikeView: View {
                             .foregroundStyle(.secondary)
                     } else {
                         Button(profile.president) {
-                            applyScope(ids.sorted(), label: profile.president)
+                            applyAdministration(profile, volumes: ids.sorted())
                         }
                     }
                 }
@@ -3406,8 +3540,6 @@ struct SemanticMapSpikeView: View {
         }
     }
 
-    /// Applies a scope to the map and remembers what to call it.
-    ///
     // MARK: - Export (UI review M-20 / F-28)
 
     /// Writes the regions table with its methods statement and hands it to the shared delivery.
@@ -3425,8 +3557,8 @@ struct SemanticMapSpikeView: View {
             scopedDocumentCount: model.scope?.documentCount,
             lens: lens,
             indexedVolumeCount: appState.indexedVolumeIds.count,
-            // L77: a set's scope says in the file what its caption says on screen.
-            scopeDescription: readerSetScopeSentence)
+            // L77: a set's scope says in the file what its caption says on screen; L97: and so does a term's.
+            scopeDescription: scopeExportSentence)
         exportBox.deliver(table, provenance)
     }
 
@@ -3479,7 +3611,7 @@ struct SemanticMapSpikeView: View {
             frame: SemanticMapExport.FigureFrame(camera: model.camera,
                                                  size: mapPoints,
                                                  labelledRegionCount: labels.count),
-            scopeDescription: readerSetScopeSentence)
+            scopeDescription: scopeExportSentence)
         // L81: a small scope's markers are drawn larger than the map's points, and the figure says so.
         if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: model.markedDocumentCount) {
             provenance.extraCaveats.append(markers)
@@ -3499,7 +3631,7 @@ struct SemanticMapSpikeView: View {
         SeriesMapsExport.chronologyProvenance(
             index: index, chronology: chronology, scopeLabel: scopeLabel,
             scopedDocumentCount: model.scope?.documentCount, lens: lens.displayName,
-            scopeDescription: readerSetScopeSentence, figureTitle: figureTitle)
+            scopeDescription: scopeExportSentence, figureTitle: figureTitle)
     }
 
     /// The graph's methods statement, for its table or its figure: a figure's names by the ranks it draws (row L93).
@@ -3509,7 +3641,7 @@ struct SemanticMapSpikeView: View {
             index: maps.index, mask: seriesModel.linkMask,
             linkedDocuments: seriesModel.groups?.linkedDocuments ?? 0, links: maps.links,
             scopeLabel: scopeLabel, scopedDocumentCount: model.scope?.documentCount, lens: lens.displayName,
-            scopeDescription: readerSetScopeSentence, figureTitle: figureTitle,
+            scopeDescription: scopeExportSentence, figureTitle: figureTitle,
             labelledRanks: labelledRanks)
     }
 
@@ -3662,6 +3794,8 @@ struct SemanticMapSpikeView: View {
             defaultValue: "mostly %1$@"), era.label)
     }
 
+    /// Applies a scope of volumes to the map and remembers what to call it.
+    ///
     /// - Parameters:
     ///   - ids: The volumes in scope, or `nil` for the whole series.
     ///   - label: The scope's name.
@@ -3675,7 +3809,10 @@ struct SemanticMapSpikeView: View {
         // search still reading the set. L80: it leaves the camera where the set put it, so the set's neighbourhood
         // shows in colour, and drops a frame the graph still owed the set; the map's model drops its own.
         let leavesASet = scopeRecord != nil
-        let changed = leavesASet || ids.map(Set.init) != scopeVolumeIds.map(Set.init)
+        // L97: and so is leaving a president's term, whose volumes may be the ones asked for now, whole.
+        let leavesATerm = scopeAdministrationID != nil
+        let changed = leavesASet || leavesATerm || ids.map(Set.init) != scopeVolumeIds.map(Set.init)
+        scopeAdministrationID = nil
         if leavesASet {
             scopeRecord = nil
             scopeReading = nil
@@ -3687,6 +3824,37 @@ struct SemanticMapSpikeView: View {
         guard changed else { return }
         model.setScope(volumeIDs: ids.map(Set.init))
         savedCorpusName = nil
+    }
+
+    /// Scopes the map to a president's term (row L97, #2157): the documents the series' dates put in it, in whatever
+    /// volume they are, by the model's term mask (`SemanticMapModel.setScope(term:volumes:)`).
+    ///
+    /// The chip names the president, and `scopeVolumeIds` keeps the administration's volumes on the map, which a request
+    /// carries beside the term for a build that reads none, and which the mask falls back to, whole, where the dates are
+    /// refused. A choice in the bar or of one of the reader's sets leaves the term (`applyScope(_:label:)`,
+    /// `applyRecord(_:label:frames:)`). A term is as wide as a scope of volumes, so it moves no camera, and it drops a
+    /// frame the graph still owed a set it leaves. A profile whose days cannot be read is scoped by its volumes, as
+    /// before L97.
+    ///
+    /// - Parameters:
+    ///   - profile: The administration.
+    ///   - ids: Its volumes on the map.
+    private func applyAdministration(_ profile: AdministrationProfile, volumes ids: [String]) {
+        guard let term = SemanticMapTerm(profile: profile) else {
+            applyScope(ids, label: profile.president)
+            return
+        }
+        if scopeRecord != nil {
+            scopeRecord = nil
+            scopeReading = nil
+            pendingSetSearch = nil
+            seriesModel.dropScopeFrame()
+        }
+        scopeAdministrationID = profile.id
+        scopeVolumeIds = ids
+        scopeLabel = profile.president
+        savedCorpusName = nil
+        model.setScope(term: term, volumes: Set(ids))
     }
 
     /// How much of the corpus a scope holds, and at what grain: the kit's sentence

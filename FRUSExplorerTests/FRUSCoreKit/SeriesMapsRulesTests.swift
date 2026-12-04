@@ -32,6 +32,7 @@ import SemanticVectorsKit
 ///   1.1 — 2026-12-01 (row L81): the links crossing a scope, their verbs agreeing with their counts (`crossingAgrees`)
 ///   1.2 — 2026-12-03 (row L93): the graph's statement in its own words and naming the ranks its figure draws, the
 ///          headers' lines, and where the graph's names go
+///   1.3 — 2026-12-04 (row L97, #2157): a president's scope held to the documents dated in the term
 @Suite("Series maps — the chronology and the graph under a scope")
 struct SeriesMapsRulesTests {
 
@@ -478,5 +479,172 @@ struct SeriesMapsRulesTests {
         #expect(SeriesGraph.LabelLayout.ranks(placed) == [2, 3, 4])
         #expect(placed.first?.ranks == [2] && placed.first?.leaderEnd == nil)
         #expect(SeriesGraph.LabelLayout.place(Self.candidates(anchors), in: .zero).isEmpty)
+    }
+
+    // MARK: A president's scope (row L97, #2157)
+
+    /// A profile's ISO day (`yyyy-MM-dd`) as the series' day number.
+    private static func day(iso: String) throws -> Int32 {
+        let parts = iso.split(separator: "-").compactMap { Int($0) }
+        try #require(parts.count == 3, "\(iso)")
+        return day(parts[0], parts[1], parts[2])
+    }
+
+    /// The scope the map's Scope menu sets for a president since row L97: the kit's mask of the documents the series'
+    /// days put in the term (`SemanticMapColouring.scopeMask(term:dates:map:index:)`), from the term the map's view makes
+    /// of the same profile (`SemanticMapTerm(profile:)`). Until L97 it was the volumes the profile names, each whole
+    /// (`SemanticMapSpikeView.administrationMenu` at `v2` `4b30135c`), which this test failed on: Theodore Roosevelt's
+    /// held 18,347 documents, 10,780 of them from outside the term, and John F. Kennedy's 12,009, 1,635 from outside.
+    private static func presidentsScope(_ profile: AdministrationProfile, map: SemanticMapFixture.Loaded,
+                                        dates: SeriesDates) throws -> SemanticMapColouring.ScopeMask {
+        let term = try #require(SemanticMapTerm(profile: profile), "\(profile.id)")
+        return SemanticMapColouring.scopeMask(term: term, dates: dates, map: map.map, index: map.index)
+    }
+
+    /// A president's scope is the term's documents (#2157): each document dated in the term by the rule the
+    /// administrations' profiles count with, a day from the term's first up to the successor's first and a span
+    /// reaching into the term, and no other, whatever its volume holds besides.
+    ///
+    /// Theodore Roosevelt's volumes run from the 1890s into the 1910s, and some of John F. Kennedy's into Lyndon B.
+    /// Johnson's term; each scope is held to its profile's own count, its documents dated to a day and its spans.
+    @Test("A scope named for a president holds the documents dated in the term, and no others")
+    func aPresidentsScopeIsTheTerm() throws {
+        let (map, maps) = try Self.bundledMaps()
+        let url = try #require(appBundledURL(forResource: "administration-profiles-index", withExtension: "json"))
+        let profiles = try AdministrationProfilesIndex(contentsOf: url)
+        for id in ["t-roosevelt", "kennedy"] {
+            let profile = try #require(profiles.administrations.first { $0.id == id })
+            let first = try Self.day(iso: profile.start)
+            let endISO = try #require(profile.end)
+            let end = try Self.day(iso: endISO)
+            let mask = try Self.presidentsScope(profile, map: map, dates: maps.dates)
+            var outside = 0
+            maps.dates.forEachRange { row, range in
+                guard row < mask.flags.count, mask.flags[row] == 0 else { return }
+                if !(range.isDated && range.last >= first && range.first < end) { outside += 1 }
+            }
+            let term = profile.pointDocCount + profile.rangeDocCount
+            #expect(outside == 0, "\(profile.president): \(outside) documents in scope from outside the term")
+            #expect(mask.documentCount == term,
+                    "\(profile.president): \(mask.documentCount) documents in scope, \(term) in the term")
+            // The spans the line counts are the profile's own, and so are the volumes the term's documents fall in.
+            #expect(mask.spanDocumentCount == profile.rangeDocCount,
+                    "\(profile.president): \(mask.spanDocumentCount) spans in scope, \(profile.rangeDocCount) in the term")
+            #expect(mask.documentsByVolume.values.reduce(0, +) == mask.documentCount)
+            #expect(mask.volumeCount == mask.documentsByVolume.count && mask.unplacedDocumentCount == 0)
+            #expect(mask.volumeCount == profile.volumeCount,
+                    "\(profile.president): \(mask.volumeCount) volumes in scope, \(profile.volumeCount) in the profile")
+        }
+    }
+
+    /// Lyndon B. Johnson's first day, 22 November 1963, as the series counts days.
+    private static let succession = day(1963, 11, 22)
+
+    /// John F. Kennedy's term, which ends where Lyndon B. Johnson's begins.
+    private static let kennedy = SemanticMapTerm(administrationID: "kennedy", president: "John F. Kennedy",
+                                                 firstDay: day(1961, 1, 20), endDay: succession)
+
+    /// A document dated to one day.
+    private static func on(_ year: Int, _ month: Int, _ day: Int) -> SeriesMapArtifacts.DayRange {
+        let number = Self.day(year, month, day)
+        return SeriesMapArtifacts.DayRange(first: number, last: number)
+    }
+
+    @Test("A term holds its first day and not its successor's, a span that meets it, and no undated document")
+    func aTermHoldsItsDays() {
+        let term = Self.kennedy
+        #expect(term.holds(Self.on(1961, 1, 20)) && term.holds(Self.on(1963, 11, 21)))
+        #expect(!term.holds(Self.on(1961, 1, 19)))
+        // The rule the profiles count with: the day of a succession is the successor's.
+        #expect(!term.holds(Self.on(1963, 11, 22)), "the day of the succession is Lyndon B. Johnson's")
+        // A span is in the term where it meets it, whichever end it leaves by.
+        #expect(term.holds(SeriesMapArtifacts.DayRange(first: Self.day(1960, 11, 9), last: Self.day(1961, 1, 20))))
+        #expect(!term.holds(SeriesMapArtifacts.DayRange(first: Self.day(1960, 11, 9), last: Self.day(1961, 1, 19))))
+        #expect(term.holds(SeriesMapArtifacts.DayRange(first: Self.day(1963, 11, 21), last: Self.day(1964, 3, 1))))
+        #expect(!term.holds(SeriesMapArtifacts.DayRange(first: Self.succession, last: Self.day(1964, 3, 1))))
+        #expect(term.holds(SeriesMapArtifacts.DayRange(first: Self.day(1960, 1, 1), last: Self.day(1965, 1, 1))))
+        #expect(!term.holds(.undated))
+        // A sitting administration's term has no end.
+        let sitting = SemanticMapTerm(administrationID: "trump-2", president: "Donald J. Trump",
+                                      firstDay: Self.day(2025, 1, 20), endDay: nil)
+        #expect(sitting.holds(Self.on(2026, 12, 4)) && !sitting.holds(Self.on(2025, 1, 19)))
+    }
+
+    /// A profile for the term's tests, whose counts and volumes they do not read.
+    private static func profile(_ id: String, start: String, end: String?) -> AdministrationProfile {
+        AdministrationProfile(id: id, number: 35, president: "John F. Kennedy", party: "Democratic", start: start,
+                              end: end, pointDocCount: 0, rangeDocCount: 0, volumeCount: 0, volumeCountPointOnly: 0,
+                              coverageEarliest: nil, coverageLatest: nil, volumes: [])
+    }
+
+    @Test("A profile's term runs from its first day to its successor's, and a profile whose days cannot be read has none")
+    func aProfilesTerm() throws {
+        let term = try #require(SemanticMapTerm(profile: Self.profile("kennedy", start: "1961-01-20", end: "1963-11-22")))
+        #expect(term == Self.kennedy)
+        let sitting = try #require(SemanticMapTerm(profile: Self.profile("trump-2", start: "2025-01-20", end: nil)))
+        #expect(sitting.endDay == nil && sitting.firstDay == Self.day(2025, 1, 20))
+        // Not a day, or a term that ends before it begins: the map scopes such a profile by its volumes, as before L97.
+        for (start, end) in [("1961", "1963-11-22"), ("1961-01-20", "1963-11"), ("1961-13-20", "1963-11-22"),
+                             ("", nil), ("1963-11-22", "1961-01-20"), ("1961-01-20", "1961-01-20")] as [(String, String?)] {
+            #expect(SemanticMapTerm(profile: Self.profile("x", start: start, end: end)) == nil, "\(start) to \(end ?? "now")")
+        }
+        // Every administration the bundled profiles name has a term.
+        let url = try #require(appBundledURL(forResource: "administration-profiles-index", withExtension: "json"))
+        let profiles = try AdministrationProfilesIndex(contentsOf: url).administrations
+        #expect(!profiles.isEmpty)
+        #expect(profiles.filter { SemanticMapTerm(profile: $0) == nil }.map(\.id).isEmpty)
+    }
+
+    /// A mask of `documents` in `volumes`, `spans` of them dated to a span.
+    private static func termMask(_ documents: Int, in volumes: Int, spans: Int) -> SemanticMapColouring.ScopeMask {
+        var mask = SemanticMapColouring.ScopeMask(flags: [], documentCount: documents, volumeCount: volumes,
+                                                  regionCounts: [:], unplacedDocumentCount: 0, documentsByVolume: [:])
+        mask.spanDocumentCount = spans
+        return mask
+    }
+
+    @Test("A term's line names its documents, the days it holds and their volumes, never whole volumes, and its spans")
+    func aTermsLine() {
+        let line = { (mask: SemanticMapColouring.ScopeMask, term: SemanticMapTerm) in
+            SemanticMapColouring.scopeSummary(term: term, mask: mask, locale: Self.english)
+        }
+        // Kennedy's line as the map draws it, which the manuals quote: his profile's 10,374 documents in 31 volumes,
+        // 946 of them dated to a span. The last day named is the last the term holds, the day before the successor's.
+        #expect(line(Self.termMask(10_374, in: 31, spans: 946), Self.kennedy)
+                == "In scope: the 10,374 documents on the map dated in the term, January 20, 1961 to November 21, 1963, in 31 volumes. "
+                + "946 of them are dated to a span rather than a day, and are in scope because the span meets the term.")
+        #expect(line(Self.termMask(2, in: 1, spans: 1), Self.kennedy)
+                == "In scope: the 2 documents on the map dated in the term, January 20, 1961 to November 21, 1963, in 1 volume. "
+                + "One of them is dated to a span rather than a day, and is in scope because the span meets the term.")
+        #expect(line(Self.termMask(1_200, in: 3, spans: 1_025), Self.kennedy).hasSuffix(
+            "1,025 of them are dated to a span rather than a day, and are in scope because the span meets the term."))
+        let sitting = SemanticMapTerm(administrationID: "trump-2", president: "Donald J. Trump",
+                                      firstDay: Self.day(2025, 1, 20), endDay: nil)
+        #expect(line(Self.termMask(1, in: 1, spans: 0), sitting)
+                == "In scope: the 1 document on the map dated in the term, from January 20, 2025, in 1 volume.")
+        #expect(line(Self.termMask(0, in: 0, spans: 0), Self.kennedy) == "No mapped documents in this scope.")
+        #expect(!line(Self.termMask(10_374, in: 31, spans: 946), Self.kennedy).contains("whole"))
+    }
+
+    @Test("The request carries a president's term beside its volumes in both encodings; an older payload reads without it")
+    func theRequestCarriesTheTerm() throws {
+        let volumes = ["frus1961-63v05", "frus1961-63v10"]
+        let request = SemanticMapRequest(volumeIDs: volumes, scopeLabel: "John F. Kennedy", lensRawValue: "era",
+                                         administrationID: "kennedy")
+        let decoded = try JSONDecoder().decode(SemanticMapRequest.self, from: JSONEncoder().encode(request))
+        #expect(decoded == request && decoded.administrationID == "kennedy")
+        let continued = try #require(SemanticMapRequest.from(userInfo: request.userInfo))
+        #expect(continued == request)
+        #expect(request.userInfo["administration"] as? String == "kennedy")
+        // The volumes travel beside the term, so a build before L97 opens the map it opened before.
+        #expect(continued.volumeIDs == volumes)
+
+        let older = try JSONDecoder().decode(SemanticMapRequest.self, from: Data(
+            #"{"lensRawValue":"era","volumeIDs":["frus1961-63v05"],"scopeLabel":"John F. Kennedy"}"#.utf8))
+        #expect(older.administrationID == nil)
+        let olderInfo = try #require(SemanticMapRequest.from(userInfo: ["lens": "era", "volumeIds": ["frus1961-63v05"]]))
+        #expect(olderInfo.administrationID == nil)
+        // Part of the window's identity: the term and its volumes, whole, are two maps.
+        #expect(request != SemanticMapRequest(volumeIDs: volumes, scopeLabel: "John F. Kennedy", lensRawValue: "era"))
     }
 }
