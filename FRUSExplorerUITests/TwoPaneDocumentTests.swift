@@ -910,3 +910,262 @@ final class BrowseRootSelectionTests: XCTestCase {
         return condition()
     }
 }
+
+// MARK: - ClusterPageNameTests
+
+/// A cluster's page in Browse names its cluster on the iPad, by the label Browse's list uses (row L98 of the plan of
+/// record from 2026-11-25, #2158).
+///
+/// ## The defect
+/// `ClusterDocumentsView` named its cluster only by its navigation title. On an iPad at regular width that title is
+/// the one name left, since the breadcrumb is suppressed there (#238), and in the floating tab-bar representation
+/// iPadOS draws no inline title at all (#1430). R9c met it on an iPad with the tab bar showing, from the semantic map's
+/// *Show Cluster in Browse*, and could tell which cluster had opened only by matching its document count.
+///
+/// ## What it reads
+/// Browse ▸ Clusters ▸ a cluster from the list, whose label the test takes from the row as VoiceOver reads it
+/// (`<label>, <count> documents`), then the page's name: an element inside the page carrying
+/// `ClusterDocumentsView.nameIdentifier` or reading the label, which must read the label whole. The map's card opens the same view with the same label (`BrowseClusterTarget`), so the way into the
+/// page does not change what it draws. Each representation's page is kept as a screenshot, with the bars' identifiers
+/// and the name's frame printed, for a reader to see whether the bar drew the title.
+///
+/// ## Devices
+/// iPad Pro 13-inch (M5): `testTheIPadPageNamesItsClusterInBothRepresentations` reads the page in the representation
+/// the install has, toggles to the other, reads it again there, and asserts once both are read, so a failure names
+/// each representation that lacked the name; `tearDown` puts the install's representation back while the device is
+/// still in landscape. Under the 820 pt two-pane gate it skips, naming the width. iPhone 17:
+/// `testTheIPhonePageLeavesItsNameToTheBar` is the control, the page as it was, named by its bar and holding no name
+/// of its own. Each test skips on the other idiom, so one device alone is not the guard.
+///
+/// Version history:
+///   1.0 — 2026-12-04 (row L98, #2158): initial implementation
+@MainActor
+final class ClusterPageNameTests: XCTestCase {
+
+    /// Resolves tab destinations across every representation.
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    private var app: XCUIApplication!
+
+    /// The `.sidebarAdaptable` representation this launch found, restored in `tearDown`.
+    private var baselineSidebarExpanded = false
+
+    /// The orientation the test found, restored in `tearDown` after the representation.
+    private var baselineOrientation: UIDeviceOrientation = .portrait
+
+    /// `CorpusView`'s Clusters door.
+    private static let clustersDoor = "browse.root.clustersTile"
+
+    /// `ClusterDocumentsView.identifier` and `ClusterDocumentsView.nameIdentifier`, repeated because a UI-test target
+    /// cannot import the app.
+    private static let clusterPage = "browser.clusters.documents"
+    private static let clusterName = "browser.clusters.documents.name"
+
+    /// A cluster's row on Browse ▸ Clusters as VoiceOver reads it (`browser.clusters.row.a11y`): its terms joined by
+    /// " · ", then its document count.
+    private static let clusterRowLabel = #"^.+ · .+, [0-9][0-9,.]* documents$"#
+
+    /// `BrowseTwoPaneMetrics.minimumWidth`, which this target cannot import.
+    private static let twoPaneGate: CGFloat = 820
+
+    /// Long: the cluster list waits for the bundled map, and the page for its cluster's membership scan.
+    private static let patience: TimeInterval = 90
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        let found = XCUIDevice.shared.orientation
+        baselineOrientation = found.isValidInterfaceOrientation ? found : .portrait
+        // A 13-inch iPad in landscape is two-pane in both representations; an iPhone stands upright.
+        XCUIDevice.shared.orientation = UIDevice.current.userInterfaceIdiom == .pad ? .landscapeLeft : .portrait
+    }
+
+    override func tearDown() async throws {
+        // Restore the install's representation while still in landscape, and wait for it to read as found before
+        // rotating back (#1367's review measured the order).
+        if app != nil, UIDevice.current.userInterfaceIdiom == .pad,
+           navigator.sidebarIsExpanded != baselineSidebarExpanded,
+           let toggle = navigator.sidebarToggleButton(timeout: 2) {
+            toggle.tap()
+            _ = waitUntil(5) { navigator.sidebarIsExpanded == baselineSidebarExpanded }
+        }
+        UITestPresentation.dismissAnyPresentation(in: app)
+        XCUIDevice.shared.orientation = baselineOrientation
+        app?.terminate()
+        app = nil
+    }
+
+    // MARK: - Tests
+
+    /// On an iPad the cluster's page names its cluster in both tab-bar representations, by the label Browse's list
+    /// gave it.
+    func testTheIPadPageNamesItsClusterInBothRepresentations() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "An iPad's case; the iPhone's is the control.")
+        launch()
+        try openBrowseTwoPane()
+        let label = try openFirstCluster()
+
+        // Read the page in each representation before asserting, so a failure names both.
+        var unnamed: [String] = []
+        for pass in 0..<2 {
+            let representation = representationName
+            if pass == 1 {
+                let width = try contentWidth(representation)
+                guard width >= Self.twoPaneGate else {
+                    print("[L98] \(representation): content \(Int(width)) pt, under the two-pane gate; not read")
+                    break
+                }
+            }
+            XCTAssertTrue(page.waitForExistence(timeout: Self.patience),
+                          "The cluster's page is not on screen in the \(representation) representation")
+            let named = readName(label, representation)
+            keepScreenshot(named: "The cluster's page — \(representation)")
+            if !named { unnamed.append(representation) }
+            if pass == 0 {
+                let toggle = try XCTUnwrap(navigator.sidebarToggleButton(timeout: 5), """
+                    No sidebar toggle, so the other representation cannot be reached [\(representation)]
+                    """)
+                toggle.tap()
+                XCTAssertTrue(waitUntil { navigator.sidebarIsExpanded != baselineSidebarExpanded },
+                              "The toggle did not change the tab-bar representation from \(representation)")
+            }
+        }
+        XCTAssertTrue(unnamed.isEmpty, """
+            The cluster's page does not name its cluster “\(label)” in the \(unnamed.joined(separator: " or the ")) \
+            representation. Bars: \(barIdentifiers)
+            """)
+    }
+
+    /// On an iPhone the page is as it was: its bar names the cluster, and the page holds no name of its own.
+    func testTheIPhonePageLeavesItsNameToTheBar() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The iPhone's control.")
+        launch()
+        XCTAssertTrue(navigator.select(.browse, resolveTimeout: 10).tapped, "No Browse tab")
+        let label = try openFirstCluster()
+        XCTAssertTrue(page.waitForExistence(timeout: Self.patience), "The cluster's page is not on screen")
+        XCTAssertTrue(app.navigationBars[label].waitForExistence(timeout: 10), """
+            The iPhone's bar does not name the cluster “\(label)”. Bars: \(barIdentifiers)
+            """)
+        keepScreenshot(named: "The cluster's page — iPhone")
+        XCTAssertFalse(nameElement(label).exists, """
+            The iPhone's page draws a name of its own for “\(label)”, which its bar and breadcrumb already give
+            """)
+    }
+
+    // MARK: - Steps and oracles
+
+    /// Launches on Browse, the downloaded-only filter off so the root draws every door, and records the
+    /// representation found.
+    private func launch() {
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        // Every assertion reads a screen at rest (CLAUDE.md: the iOS 27 idle-counter stall).
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        app.launchArguments = UITestLaunch.arguments() + ["-frus.filterDownloadedOnly", "NO"]
+        app.launch()
+        // Read the representation once the tab chrome is drawn, not before it.
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            _ = navigator.sidebarToggleButton(timeout: 10)
+            baselineSidebarExpanded = navigator.sidebarIsExpanded
+        }
+    }
+
+    /// Selects Browse and requires its two-pane: under the gate it skips, naming the width.
+    private func openBrowseTwoPane() throws {
+        XCTAssertTrue(navigator.select(.browse, resolveTimeout: 10).tapped, "No Browse tab [\(representationName)]")
+        let representation = representationName
+        let width = try contentWidth(representation)
+        try XCTSkipIf(width < Self.twoPaneGate, """
+            Browse's content area is \(Int(width)) pt in the \(representation) representation, under the 820 pt \
+            two-pane gate. Run on iPad Pro 13-inch in landscape.
+            """)
+        print("[L98] representation=\(representation) window=\(app.windows.firstMatch.frame.width)pt content=\(width)pt")
+    }
+
+    /// Opens Browse ▸ Clusters and the first cluster row found, and returns the label the row gave the cluster.
+    private func openFirstCluster() throws -> String {
+        let door = app.descendants(matching: .any).matching(identifier: Self.clustersDoor).firstMatch
+        XCTAssertTrue(door.waitForExistence(timeout: 15), "The Browse root has no Clusters door")
+        scrollUntilHittable(door, attempts: 6)
+        door.tap()
+        let row = app.buttons.matching(NSPredicate(format: "label MATCHES %@", Self.clusterRowLabel)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: Self.patience), "Browse ▸ Clusters lists no cluster")
+        let spoken = row.label
+        let comma = try XCTUnwrap(spoken.range(of: ", ", options: .backwards), "The row reads \(spoken)")
+        let label = String(spoken[..<comma.lowerBound])
+        print("[L98] the cluster row reads “\(spoken)”; its label is “\(label)”")
+        row.tap()
+        return label
+    }
+
+    /// Whether the page names its cluster by `label`, printing what was read.
+    private func readName(_ label: String, _ representation: String) -> Bool {
+        let name = nameElement(label)
+        guard name.waitForExistence(timeout: 10) else {
+            print("[L98] \(representation): no name in the page. Bars: \(barIdentifiers)")
+            return false
+        }
+        let bar = app.navigationBars.firstMatch
+        print("""
+            [L98] \(representation): the page's name reads “\(name.label)”, id “\(name.identifier)”, \
+            frame \(name.frame), hittable \(name.isHittable); first bar \(bar.identifier) at \(bar.frame); \
+            bars \(barIdentifiers)
+            """)
+        return name.label == label
+    }
+
+    /// The page's name: an element inside the page carrying the name's identifier, or reading `label`, in case a
+    /// container's identifier has replaced the row's own. Nothing else in the page reads a cluster's label: its rows
+    /// are counts, eras, actions, volumes and documents.
+    private func nameElement(_ label: String) -> XCUIElement {
+        page.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ OR label == %@", Self.clusterName, label))
+            .firstMatch
+    }
+
+    /// The cluster's page: its `List`, which carries the page's identifier once the cluster has loaded.
+    private var page: XCUIElement { app.collectionViews[Self.clusterPage].firstMatch }
+
+    /// The width Browse's gates measure, settled — see `TabBarNavigator.settledContentAreaWidth`.
+    private func contentWidth(_ representation: String,
+                              file: StaticString = #filePath, line: UInt = #line) throws -> CGFloat {
+        try XCTUnwrap(navigator.settledContentAreaWidth(logTag: "[L98] [\(representation)]"),
+                      "Browse's content width never settled [\(representation)]", file: file, line: line)
+    }
+
+    /// Which `.sidebarAdaptable` representation is up.
+    private var representationName: String {
+        navigator.sidebarIsExpanded ? "sidebar" : "floating tab bar"
+    }
+
+    /// The navigation bars' identifiers, for a failure message.
+    private var barIdentifiers: [String] {
+        app.navigationBars.allElementsBoundByIndex.map(\.identifier)
+    }
+
+    /// Swipes up until `element` is present and hittable. A SwiftUI `List` is lazy, so a row below the fold is absent
+    /// from the accessibility tree, not merely invisible.
+    private func scrollUntilHittable(_ element: XCUIElement, attempts: Int) {
+        for _ in 0..<attempts {
+            if element.exists && element.isHittable { return }
+            app.swipeUp(velocity: .slow)
+        }
+    }
+
+    /// Keeps a screenshot in the result bundle, for a reader to see whether the bar drew the title.
+    private func keepScreenshot(named name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// Polls `condition` until it holds or `timeout` passes.
+    private func waitUntil(_ timeout: TimeInterval = 10, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if condition() { return true }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        return condition()
+    }
+}
