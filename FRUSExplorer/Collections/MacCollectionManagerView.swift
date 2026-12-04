@@ -182,6 +182,8 @@ import UniformTypeIdentifiers
 ///          the control the keyboard moves focus to into view (`CollectionSettingsFocusFollow`, C3); and a document's
 ///          row opens the reader from a book and history.state.gov from a globe, each named for VoiceOver by what it
 ///          opens (D3; answer 149)
+///   1.36 — L96 (the owner's finding of R9c): the window presents the New Collection or Manage Collections sheet the
+///          Collection menu asked for while it was closed or behind another (`pendingCollectionsWindowRequest`)
 struct MacCollectionManagerView: View {
 
     @Environment(AppState.self) private var appState
@@ -411,9 +413,18 @@ struct MacCollectionManagerView: View {
         // the window is freshly created by that `openWindow(id:)`; `.onChange` consumes
         // one arriving while the window is already open. Consume-and-clear, mirroring
         // the `pendingSearch` pattern, so each hand-off fires once.
-        .task { consumePendingCollectionSelection() }
+        //
+        // L96: the same two for the sheet the Collection menu's New Collection… or Manage
+        // Collections… asked for while this window was closed or behind another.
+        .task {
+            consumePendingCollectionSelection()
+            consumePendingCollectionsWindowRequest()
+        }
         .onChange(of: appState.pendingCollectionSelection) { _, id in
             if id != nil { consumePendingCollectionSelection() }
+        }
+        .onChange(of: appState.pendingCollectionsWindowRequest) { _, request in
+            if request != nil { consumePendingCollectionsWindowRequest() }
         }
         // #1823: the Collection menu's Rename Collection… and Delete Collection… present here.
         .collectionRenameAlert($renaming, name: $renameText)
@@ -477,6 +488,20 @@ struct MacCollectionManagerView: View {
         guard let id = appState.pendingCollectionSelection else { return }
         appState.pendingCollectionSelection = nil
         selectedId = id
+    }
+
+    /// Presents the sheet a `pendingCollectionsWindowRequest` asks for, then clears it so it fires once (L96).
+    ///
+    /// A request that comes while one of this window's own sheets or dialogs is up is dropped rather than queued: a
+    /// second sheet would wait behind the first, and the window comes forward showing the one that is up.
+    private func consumePendingCollectionsWindowRequest() {
+        guard let request = appState.pendingCollectionsWindowRequest else { return }
+        appState.pendingCollectionsWindowRequest = nil
+        guard managerCommands.canPresent else { return }
+        switch request {
+        case .newCollection: showNewCollection = true
+        case .manageCollections: showManageCollections = true
+        }
     }
 
     /// Resolves a smart collection's saved search now and materializes the results into a new

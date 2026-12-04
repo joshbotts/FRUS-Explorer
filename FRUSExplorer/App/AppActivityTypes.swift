@@ -7,6 +7,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 import Foundation
+import CoreSpotlight   // CSSearchableItemActionType, Spotlight's activity type
 /// Handoff / NSUserActivity type identifiers.
 ///
 /// The activity type strings must be registered in each target's `Info.plist`
@@ -28,6 +29,91 @@ enum AppActivityTypes {
     /// remembers a scope, and the view re-applies it after `prepare()` beside its deferred-reveal
     /// retry — so a continued map arrives sliced along the same axis the sender built.
     static let semanticMap = "com.joshbotts.frus-explorer.semanticMap"
+}
+
+/// The continued activities this app acts on, by their type: a document or a semantic map handed off
+/// from another device, and a Spotlight result.
+///
+/// The Mac's app delegate takes these and declines any other (`FRUSMacAppDelegate`, #2156): SwiftUI on
+/// macOS delivers a continued activity to a window's `.onContinueUserActivity` only when it names a
+/// `targetContentIdentifier`, which none of these does, so the delegate receives them in its place.
+///
+/// Version history:
+///   1.0 — L96 (#2156): initial implementation
+enum ContinuedActivityKind: Equatable, Sendable {
+
+    /// A document handed off from another device (``AppActivityTypes/document``).
+    case document
+
+    /// A semantic map handed off from another device (``AppActivityTypes/semanticMap``).
+    case semanticMap
+
+    /// A Spotlight result the reader chose (`CSSearchableItemActionType`).
+    case spotlight
+
+    /// The kind an activity of `activityType` continues, or `nil` for a type this app does not act on.
+    ///
+    /// - Parameter activityType: The activity's `activityType`.
+    init?(activityType: String) {
+        switch activityType {
+        case AppActivityTypes.document: self = .document
+        case AppActivityTypes.semanticMap: self = .semanticMap
+        case CSSearchableItemActionType: self = .spotlight
+        default: return nil
+        }
+    }
+}
+
+/// Continued activities held until the app can act on them, then handed over in the order they came.
+///
+/// The Mac's app delegate receives Handoff and Spotlight continuations (#2156), and cannot open a window;
+/// the main window installs the handler that can. On a launch by the Handoff click the window may install
+/// it after the activity has arrived, so `receive(_:)` holds an activity while there is no handler, and
+/// `setHandler(_:)` hands over what was held. Once installed, the handler takes each activity as it comes,
+/// and it stays installed when the window that installed it closes.
+///
+/// Generic over what it holds so a test can drive it with plain values; the app holds `NSUserActivity`.
+///
+/// Version history:
+///   1.0 — L96 (#2156): initial implementation
+@MainActor
+final class ContinuedActivityInbox<Activity> {
+
+    /// What arrived while there was no handler, oldest first.
+    private var held: [Activity] = []
+
+    /// What acts on an activity; `nil` until the app installs it.
+    private var handler: (@MainActor (Activity) -> Void)?
+
+    /// Makes an empty inbox with no handler.
+    ///
+    /// `nonisolated` so an `NSObject` subclass can hold one as a stored property's default value: the app delegate's
+    /// initializer is AppKit's, which is not isolated to the main actor, and Swift 6 refuses a main-actor default there.
+    nonisolated init() {}
+
+    /// How many activities are waiting for a handler.
+    var waitingCount: Int { held.count }
+
+    /// Hands `activity` to the handler, or holds it until there is one.
+    ///
+    /// - Parameter activity: The continued activity.
+    func receive(_ activity: Activity) {
+        if let handler {
+            handler(activity)
+        } else {
+            held.append(activity)
+        }
+    }
+
+    /// Installs `handler`, replacing any before it, and hands it every activity held, oldest first.
+    ///
+    /// - Parameter handler: What acts on a continued activity.
+    func setHandler(_ handler: @escaping @MainActor (Activity) -> Void) {
+        self.handler = handler
+        let waiting = held
+        held.removeAll()
+        for activity in waiting { handler(activity) }
+    }
 }
 
 // `SemanticMapRequest`, the map this activity carries, is FRUSCoreKit's since FRUS Explorer Light's S28a

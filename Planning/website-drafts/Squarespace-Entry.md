@@ -491,7 +491,7 @@ this table:
 | [paste/privacy.txt](paste/privacy.txt) | `/privacy` | 12,977 bytes | `6a54df17` |
 | [paste/support.txt](paste/support.txt) | `/support` | 6,761 bytes | `a6b818f5` |
 | [paste/quick-start-ios.txt](paste/quick-start-ios.txt) | `/quick-start-ios` | 26,523 bytes | `bb9f168e` |
-| [paste/quick-start-mac.txt](paste/quick-start-mac.txt) | `/quick-start-mac` | 27,204 bytes | `591c1335` |
+| [paste/quick-start-mac.txt](paste/quick-start-mac.txt) | `/quick-start-mac` | 27,221 bytes | `2dab26db` |
 | [paste/footer.txt](paste/footer.txt) | the footer of every page | 1,253 bytes | `6a78a398` |
 | [paste/home-coming-soon.txt](paste/home-coming-soon.txt) | `/`, until release day | 12,247 bytes | `244b26b1` |
 | [paste/home-launch.txt](paste/home-launch.txt) | `/`, from release day | 12,088 bytes | `8ff2dd6e` |

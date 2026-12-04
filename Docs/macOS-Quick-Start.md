@@ -168,7 +168,7 @@ Much of this is answered offline from data that ships with the app. A free NARA 
 
 *The Research window.*
 
-**Collections** (⇧⌘K) are ordered sets of documents, with your own section headings and prose: a source packet for a paper, or a reader for a course. Pick or make one with the collection menu at the left of the window's toolbar (**New Collection…** is ⌥⌘N). Add documents from the rail's **Collections** section, by right-clicking a search result, or with **＋ → Add Documents…** (⇧⌘A), and export with the share button (⇧⌘E) as PDF, HTML or Word.
+**Collections** (⇧⌘K) are ordered sets of documents, with your own section headings and prose: a source packet for a paper, or a reader for a course. Pick or make one with the collection menu at the left of the window's toolbar (**New Collection…** is ⌥⌘N, from any window). Add documents from the rail's **Collections** section, by right-clicking a search result, or with **＋ → Add Documents…** (⇧⌘A), and export with the share button (⇧⌘E) as PDF, HTML or Word.
 
 ![The Collections window on The Long Telegram and Its Readers: the collection menu and toolbar at the top, the Contents outline with section headings, documents and a prose block, the live preview of the HTML export in the middle, and the selected document's settings on the right.](screenshots/macos/collections.png)
 
