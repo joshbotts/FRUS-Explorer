@@ -7591,3 +7591,27 @@ Row R9c of the plan of record from 2026-11-25 (decisions 352 and 361), the owner
 - The plan: R9c's record under its brief; decisions 450 to 458; the 21 keeps marked in place, with each group's line; Wave 10's five rows in the rows' table and the files' table, where two rows meet, the calendar, the freeze, R11 and R12, with their briefs after R9c's; §4's lines, L82's corrected to decision 414 (B and D in L91, C filed as #2145); §5's *Found by R9c*, each with its row, F3 recorded and the owner's finding not filed; and the Status line and the head's count of rows, seventy-four, which now counts L92 to L95 as well.
 - The records owed after 1863: #2155's Merged line, with the uploads and the tag, at the end of R8c's record (item 33).
 - The orchestrator's notes: `R9c-device-pass-guide.md`, the guide, its findings (F1 to F7) and its log.
+
+## Session 2026-12-04 — L98, Browse's cluster page names its cluster on the iPad: its label heads the page's card where nothing else on the screen gives it
+
+Row L98 of the plan of record from 2026-11-25 (decision 458, #2158), one session from `v2` at `4b30135c`, beside L96, L97 and L99, which share no file with it. The record is under L98's brief in the plan.
+
+**What it does.** On an iPad at a regular width, a cluster's page in Browse (`ClusterDocumentsView`) begins its card with the cluster's label, the one Browse's list draws, in the headline type a volume's page titles itself with. The page had named its cluster only by its navigation title, and there Browse draws no breadcrumb (#238) and, with the floating tab bar, iPadOS draws no inline title (#1430), so R9c could tell which cluster *Show Cluster in Browse* had opened only by its document count. The rule is `ClusterPageName`, the breadcrumb's gate. The Mac and the iPhone are as they were.
+
+**Shown first** (decision 183): `ClusterPageNameTests`, committed alone, failed on the iPad Pro 13-inch (M5) under 27.2 in both representations, and its control passed on the iPhone 17 under 27.0. Then the fix passed both: the iPad's case in 268 s, its page beginning with the label under the bar in both representations, and the iPhone's control in 92 s, its page as it was.
+
+**What the runs taught.**
+- **A bar's identifier is not what it draws.** In both of the iPad's representations the window's navigation bar carried the cluster's label as its identifier; only the sidebar's drew it, and with the floating tab bar the tab bar took its place. So the test reads the page, and the screenshots, not `navigationBars[label]`, say what the bar showed.
+- **The volume page's title under the tab bar is its first row.** R9c's comment on #2158 saw a volume's title "on the bar" with the tab bar showing. A volume's page asks the bar for the same inline title as a cluster's; what shows is `VolumeMetadataView`'s headline, the page's first row, which is the precedent the fix follows.
+- **A landscape screenshot is saved in a portrait frame,** its right edge cut off: the PNG is stored 2,752 by 2,064 with an orientation of 8 in its EXIF and XMP, and every viewer that honours it draws the window upright in a portrait frame, under a black band. The left of the window was enough to read both the bar and the page's top.
+- **The largest cluster lists quickly.** Its 37,899 documents were listed by XCUI's first check, about 4 s after the tap, so the name comes with the list and the spinner stands alone, as before.
+
+**Choices** (decisions 459 and 460, the row's own, the owner's to keep or change): the name as the card's first row, in a volume title's type; and drawn wherever Browse draws no breadcrumb, an iPad at a regular width, however the tab view is shown, so with the sidebar the cluster is named on the bar and at the top of the page, as a volume is.
+
+**Found** (§5, *Found by L98, unfiled*): four other Browse pages name themselves only on the bar, read from the code: a subseries's volumes, a custom scope's volumes, a working corpus's documents and an editors' annotation layer's page.
+
+**Records.**
+- The plan: L98's record under its brief; decisions 459 and 460; §4's line; §5's *Found by L98*.
+- `.claude/rules/ui-tests.md`: `ClusterPageNameTests`' row; `Planning/UI-Test-Destinations-Runbook.md`: its entry.
+- `Docs/iOS-User-Manual.md` §6.1h; `Docs/EditableContent/`: two ranges re-pointed, the Amendment Log's bullet.
+- Stale: the iPad capture of a cluster's page (`Docs/screenshots/ipad/browse-clusters-detail.png`), a retake the owner's.
