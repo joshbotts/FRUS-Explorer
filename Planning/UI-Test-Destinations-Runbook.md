@@ -817,6 +817,25 @@ xcodebuild test \
 
 **Settled by R5 (2026-11-18), in test code.** The fixture volume's page opens on its Editors' Annotations (#1860), which in a 13-inch iPad's landscape detail pane fill it, so the compilation's row starts below the fold, out of the lazy List's tree: the failure's saved tree ended in the annotations' rows (*Marked editorial omissions*, two documents). The test now scrolls to the row, up to eight swipes, before it requires it. Measured after on the same iPad, warmed and given 600 s: passed (274 s).
 
+**`ClusterPageNameTests` (row L98 of the plan of record from 2026-11-25, #2158) runs on an iPad and an iPhone: the iPad's case and the iPhone's each skip on the other device, so one device alone is not the guard.** It lives in `TwoPaneDocumentTests.swift`, beside `BrowseRootSelectionTests`. It launches on Browse with the downloaded-only filter off, opens the root's Clusters door (`browse.root.clustersTile`) and the first cluster on the list, the largest, taking the cluster's label from its row as VoiceOver reads it (*terms · joined, N documents*), and reads the page (`browser.clusters.documents`, its `List`) for an element carrying `browser.clusters.documents.name` or reading the label, which must read the label whole. It seeds nothing: the clusters are the bundled map's, and the page draws a volume not on the simulator as a grey row.
+- `testTheIPadPageNamesItsClusterInBothRepresentations` (iPad): turned to landscape, it requires Browse's two-pane, 820 pt read by `TabBarNavigator.settledContentAreaWidth`, and skips under it naming the width; reads the page in the representation the install has; toggles the tab view's sidebar and reads it again in the other, a pass it skips under the gate; and asserts once both are read, so a failure names each representation that lacked the name. `tearDown` toggles the install's representation back while the iPad is still in landscape, then turns it back.
+- `testTheIPhonePageLeavesItsNameToTheBar` (iPhone): the control, the page as it was: the bar names the cluster (`navigationBars[label]`) and the page holds no name of its own.
+
+Each pass keeps a screenshot (*The cluster's page — floating tab bar*, *— sidebar*, *— iPhone*), and the log prints the bars' identifiers and the name's frame. **Read the screenshots, not the bars' identifiers, for what the bar draws:** in both of the iPad's representations the window's bar carries the cluster's label as its identifier, and only the sidebar's draws it; with the floating tab bar the tab bar takes the title's place (#1430). That is why the test reads the page and not the bar. A landscape screenshot is saved in a portrait frame, its right edge cut off.
+
+**Measured** on 2026-12-04, each run under the heavy-job lock. **At `754519ec`, the test alone over `v2` at `4b30135c`: iPad Pro 13-inch (M5) (`6F46E6FA…`), `OS=27.2`: 2 tests, 1 failed (231 s) and the iPhone's skipped**, the failure naming both representations, the install's the sidebar, at a content width of 1,096 points, and the floating tab bar's at 1,376, for the page of *nanking · shanghai · chinese · tientsin* (37,899 documents), listed by XCUI's first check about 4 s after the tap; **iPhone 17 (`80CF0F18…`), `OS=27.0`: 2 tests, 1 passed (87 s) and the iPad's skipped**, its bar and its breadcrumb naming the cluster. **At `ddd7e402`, the fix: on the iPad, 2 tests, 1 passed (268 s) and the iPhone's skipped**, the name read in both representations, its row's frame from 155.5 points down, under the bar, which ends at 86, and 727.5 points wide beside the sidebar and 1,007.5 with the tab bar; **on the iPhone, 2 tests, 1 passed (92 s) and the iPad's skipped**, the page as it was.
+```bash
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -only-testing FRUSExplorerUITests/ClusterPageNameTests \
+  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600
+
+Scripts/heavy.sh xcodebuild test -project FRUSExplorer.xcodeproj -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPhone 17,OS=27.0" \
+  -only-testing FRUSExplorerUITests/ClusterPageNameTests \
+  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600
+```
+
 **`WordCloudLensTests` (#1373) is a guard only on an iOS 27.0 simulator.** On iOS 27.0 an
 `NLTagger` scheme whose first use in a process fails stays failed for that process; the app's
 `NaturalLanguageReadiness` warm-up (WordCloudKit) prevents it, and these tests assert that a
