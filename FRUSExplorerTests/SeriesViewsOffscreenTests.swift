@@ -38,6 +38,9 @@ private let seriesOffscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-03 (row L93): `labelsStayInFrame` over the kit's placement rule, which replaced the app's
+///   1.2 — 2026-12-04 (row L97, #2159): a footnote's line alone, against the ground at the graph's whole extent and
+///          closer in; footnotes gathered on one path, on the screen and in a figure; and a figure's line against the
+///          Mac's screen's
 @Suite("Series views — the graph's links and the chronology's strips, read by pixel", .serialized)
 struct SeriesViewsOffscreenTests {
 
@@ -198,6 +201,128 @@ struct SeriesViewsOffscreenTests {
         // Out of frame: no label.
         #expect(place(CGPoint(x: -1, y: 200)) == nil)
         #expect(place(CGPoint(x: 300, y: 401)) == nil)
+    }
+
+    // MARK: - A footnote's line on the Mac's screen (row L97, #2159)
+
+    /// The WCAG contrast of a colour in bytes against the map's ground.
+    private static func contrast(_ colour: SIMD3<Int>) -> Double {
+        func luminance(_ colour: SIMD3<Int>) -> Double {
+            func linear(_ byte: Int) -> Double {
+                let value = Double(byte) / 255
+                return value <= 0.040_45 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * linear(colour.x) + 0.7152 * linear(colour.y) + 0.0722 * linear(colour.z)
+        }
+        let line = luminance(colour), ground = luminance(Self.ground)
+        return (max(line, ground) + 0.05) / (min(line, ground) + 0.05)
+    }
+
+    /// One footnote's line alone, on a plate 400 pixels by 200, framed at `halfExtent`: its brightest pixel midway.
+    ///
+    /// At 30,000 the plate holds the graph's whole extent, as `SeriesViewsModel` frames it (`frameAll` over the
+    /// layout's grid). The line's ends are 60 pixels either side of the middle at any framing, and it rises 6 pixels
+    /// across them (the suite's note).
+    @MainActor
+    private func loneFootnoteLine(halfExtent: Float) throws -> SIMD3<Int> {
+        let reach = Int16(halfExtent * 0.6), rise = Int16(halfExtent * 0.03)
+        let renderer = try #require(renderer(points: [.init(-reach, -rise), .init(reach, rise)]))
+        renderer.focus(on: SIMD2<Float>(0, 0), halfExtent: halfExtent)
+        setLinks(renderer, [(0, 1)], footnotes: 1)
+        let image = try #require(renderer.renderOffscreen(pixelSize: CGSize(width: 400, height: 200), supersample: 1))
+        return try #require(peak(image, x: 200, rows: 96...104))
+    }
+
+    /// The finding (#2159): at the graph's whole extent a footnote's line, 0.11 of its colour added to the ground, came to
+    /// 1.2:1 against it, and the Mac's screen, whose window holds the graph in fewer pixels than the website's image,
+    /// showed the web as a few bright knots and nothing between them.
+    @Test("A footnote's line alone reads against the ground at the graph's whole extent",
+          .enabled(if: seriesOffscreenHasMetal))
+    @MainActor
+    func aLoneFootnoteLineReads() throws {
+        let line = try loneFootnoteLine(halfExtent: 30_000)
+        #expect(Self.contrast(line) >= 1.85, "\(line): \(Self.contrast(line)):1")
+    }
+
+    @Test("A footnote's line brightens as the camera closes in, until it reads as a line of the text does",
+          .enabled(if: seriesOffscreenHasMetal))
+    @MainActor
+    func aFootnoteLineBrightensCloser() throws {
+        let whole = try loneFootnoteLine(halfExtent: 30_000)
+        let closer = try loneFootnoteLine(halfExtent: 1_500)
+        #expect(Self.contrast(closer) >= 2.8, "\(closer): \(Self.contrast(closer)):1")
+        #expect(Self.contrast(closer) > Self.contrast(whole) * 1.3,
+                "whole \(whole) \(Self.contrast(whole)):1, closer \(closer) \(Self.contrast(closer)):1")
+    }
+
+    /// `count` footnotes' lines on one path through the middle of a plate of `plate` pixels, rendered at `supersample`
+    /// as a figure is, framed at the graph's whole extent: the brightest pixel the path reaches across the plate's
+    /// middle 65 columns.
+    ///
+    /// The widest of the middle columns, because a figure's plate is supersampled: its line is drawn a pixel wide in a
+    /// texture twice the plate's size, and is brightest where it falls inside one of the plate's rows, and spread over
+    /// two where it crosses between them. Across 65 columns the path rises by six of the texture's rows, so it falls
+    /// inside one somewhere. On a plate drawn once, as the screen is, every pixel of the line is the same.
+    @MainActor
+    private func footnotes(_ count: Int, plate: CGSize, supersample: Int) throws -> SIMD3<Int> {
+        let halfExtent: Float = 30_000
+        let reach = Int16(halfExtent * 0.6), rise = Int16(halfExtent * 0.03)
+        let renderer = try #require(renderer(points: [.init(-reach, -rise), .init(reach, rise)]))
+        renderer.focus(on: SIMD2<Float>(0, 0), halfExtent: halfExtent)
+        setLinks(renderer, Array(repeating: (0, 1), count: count), footnotes: count)
+        let image = try #require(renderer.renderOffscreen(pixelSize: plate, supersample: supersample))
+        let (data, width, height) = try #require(pixels(of: image))
+        var brightest = SIMD3<Int>(0, 0, 0)
+        for x in (width / 2 - 32)...(width / 2 + 32) {
+            for y in (height / 2 - 6)...(height / 2 + 6) {
+                let i = (y * width + x) * 4
+                let here = SIMD3<Int>(Int(data[i]), Int(data[i + 1]), Int(data[i + 2]))
+                if here.x + here.y + here.z > brightest.x + brightest.y + brightest.z { brightest = here }
+            }
+        }
+        return brightest
+    }
+
+    /// The Mac's screen as the sitting of 2026-12-03 measured it, 2,220 pixels by 1,040 (#2159), drawn once.
+    private static let macScreen = CGSize(width: 2_220, height: 1_040)
+
+    /// The graph's figure's plate, as `exportGraphFigure` asks for it: the analytics figure's width less its margins
+    /// and 900 points tall, at the exporter's scale of 2, and supersampled twice.
+    private static let figurePlate = CGSize(width: 2 * (1_200 - 56), height: 2 * 900)
+
+    /// The places where footnotes gather (#2159's *Done*): each line over another brightens the pixel toward white,
+    /// blended as a screen, so ten read apart from three and thirty from ten, where lines added at the weights a line
+    /// alone needs would clip to white at four or five and every gathering would read as one.
+    @Test("Footnotes gathered on one path brighten it toward white, each gathering apart from the next",
+          .enabled(if: seriesOffscreenHasMetal))
+    @MainActor
+    func gatheredFootnotesBrighten() throws {
+        let plate = CGSize(width: 400, height: 200)
+        let ladder = try [1, 3, 10, 30].map { Self.contrast(try footnotes($0, plate: plate, supersample: 1)) }
+        #expect(ladder[0] < ladder[1] && ladder[1] < ladder[2] && ladder[2] < ladder[3], "\(ladder)")
+        #expect(ladder[1] > ladder[0] * 2 && ladder[2] > ladder[1] * 2, "\(ladder)")
+        #expect(ladder[2] >= 7, "ten footnotes on one path: \(ladder[2]):1")
+    }
+
+    /// The figure checked against the screen (#2159's *Done*). The figure's plate holds the graph in 1,800 pixels where
+    /// the Mac's window holds it in 1,040, so a footnote's line there takes a little more weight by the rule, 0.47
+    /// against 0.36; drawn in a texture twice the plate's size, at twice that, and averaged down, it is at least as
+    /// bright at its core as the screen's.
+    ///
+    /// Its gatherings brighten too, but flatter than the screen's: the texture's pixels near white before they are
+    /// averaged with the ground beside them, so ten lines on one path reach about 5:1 in the figure against 15:1 on the
+    /// screen. Over the whole graph, where lines gather from every side, the brightest places agree, and the row's
+    /// record gives the measure.
+    @Test("A figure draws a footnote's line at least as bright as the Mac's screen does, and brightens where they gather",
+          .enabled(if: seriesOffscreenHasMetal))
+    @MainActor
+    func aFigureDrawsFootnotesAsTheScreenDoes() throws {
+        let screen = try footnotes(1, plate: Self.macScreen, supersample: 1)
+        let figure = try footnotes(1, plate: Self.figurePlate, supersample: 2)
+        #expect(Self.contrast(figure) >= Self.contrast(screen),
+                "figure \(figure) \(Self.contrast(figure)):1, screen \(screen) \(Self.contrast(screen)):1")
+        let ladder = try [1, 3, 10].map { Self.contrast(try footnotes($0, plate: Self.figurePlate, supersample: 2)) }
+        #expect(ladder[0] < ladder[1] && ladder[1] < ladder[2], "\(ladder)")
     }
 
     // MARK: - The chronology's strips

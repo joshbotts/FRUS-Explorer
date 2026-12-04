@@ -84,6 +84,10 @@ import simd
 ///   1.5 — 2026-12-01 (row L81, decision 383): a small scope's markers — `setMarkers(rows:)`,
 ///         drawn last in the same pass by an indexed draw over the marked rows, a ring, a gap and a
 ///         core in the lens's colour at `markerDiameter` points, scaled in an export as the points are
+///   1.6 — 2026-12-04 (row L97, #2159): a footnote's line reads on the Mac's screen — its weight 0.35
+///         where the whole graph fills a thousand pixels or fewer, rising with the square root of the
+///         magnification to the text's 0.55 (`footnoteLinkWeight(pixelsPerUnit:)`), and the links blended
+///         as a screen, so that where many gather they near white rather than clipping to it
 @MainActor
 final class SemanticMapRenderer: NSObject, MTKViewDelegate {
 
@@ -125,11 +129,55 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
         var textWeight: Float
     }
 
-    /// What one footnote's line adds, on screen: faint, so that only where the editors' footnotes
-    /// gather does the web brighten, as on the website's image, whose tool accumulates the same way.
-    static let footnoteLinkWeight: Float = 0.11
-    /// What one line of an editorial note or the text adds: bright enough to read alone.
+    /// What one footnote's line adds where the plate holds the graph's whole extent in a thousand
+    /// pixels or fewer (row L97, #2159): fainter than a line of the text, so that the web brightens
+    /// where the editors' footnotes gather, and bright enough that a line alone still reads.
+    ///
+    /// **0.11 until L97, which the Mac's screen did not show** (#2159). It followed the website's
+    /// image, which the series maps tool draws (`tools/series-maps/maps_graph.py`) on a canvas of
+    /// 3,840 pixels by 2,160 at twice that size, the graph 1,868 pixels across, each footnote's line
+    /// adding 0.27 of its colour to a sum the tool turns to brightness as `1 − exp(−sum)`. The Mac's
+    /// window holds the graph in 1,040 pixels, where 42% of the lit pixels hold a line alone and 77%
+    /// three or fewer: at 0.11, added, a line alone came to 1.2:1 against the ground and the median
+    /// lit pixel to 1.5:1, so the web read as a few bright knots on black. At 0.35, blended as a
+    /// screen (0.36 in that window, by the rule below), a line alone comes to 2.0:1 and the median
+    /// lit pixel to 3.7:1, while 2.3% of the lit pixels near full brightness, so the places where
+    /// footnotes gather still stand out.
+    static let footnoteLinkBaseWeight: Float = 0.35
+    /// The plate's pixels per grid unit at which a footnote's line takes its base weight: a thousand
+    /// pixels across the graph's whole extent of 60,000 units, as the series' layout frames it.
+    static let footnoteLinkReferenceDensity: Float = 1_000 / 60_000
+    /// What one line of an editorial note or the text adds: bright enough to read alone, and the
+    /// most a footnote's line rises to.
     static let textLinkWeight: Float = 0.55
+
+    /// What one footnote's line adds on a plate of `pixelsPerUnit` pixels for each grid unit (row
+    /// L97, #2159): ``footnoteLinkBaseWeight`` wherever the graph is held as small as a thousand
+    /// pixels across its whole extent, rising with the square root of the magnification beyond that,
+    /// as the camera closes in or a figure's plate grows, until it is ``textLinkWeight``.
+    ///
+    /// **The square root is the row's choice, measured, not a law.** A camera that closes in spreads
+    /// the lines apart, so fewer of them meet in a pixel and the web dims; a weight that rose with the
+    /// magnification itself would hold the web's brightness and draw a line alone as brightly as the
+    /// text's at twice the zoom, and one that did not rise would leave a line alone at 2.0:1 however
+    /// close the reader came. Between them, a footnote's line takes the text's weight, and a line alone
+    /// 3.1:1, at about 2.4 times the whole view on the Mac.
+    ///
+    /// **A figure's plate is denser than the screen**, 1,800 pixels for the graph's height against
+    /// the Mac window's 1,040, so its lines take 0.47 by this rule. Drawn in a texture twice the
+    /// plate's size and averaged down, a line alone is at least as bright at its core as the
+    /// screen's, and the brightest gatherings agree (the 99th percentile of the lit pixels 16.9:1
+    /// against 18.3:1, measured over the bundled graph); the middling ones are dimmer, since each of
+    /// the texture's pixels nears white before it is averaged with the ground beside it.
+    ///
+    /// - Parameter pixelsPerUnit: The plate's pixels for each grid unit under the camera, from its
+    ///   shorter side (``pixelsPerUnit(plate:)``).
+    /// - Returns: The weight.
+    static func footnoteLinkWeight(pixelsPerUnit: Float) -> Float {
+        guard pixelsPerUnit.isFinite, pixelsPerUnit > 0 else { return footnoteLinkBaseWeight }
+        let magnification = max(1, pixelsPerUnit / footnoteLinkReferenceDensity)
+        return min(textLinkWeight, footnoteLinkBaseWeight * magnification.squareRoot())
+    }
 
     // MARK: - Frame statistics (DEBUG only)
     //
@@ -554,7 +602,11 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
         descriptor.colorAttachments[0].isBlendingEnabled = true
         descriptor.colorAttachments[0].rgbBlendOperation = .add
         descriptor.colorAttachments[0].alphaBlendOperation = .add
-        descriptor.colorAttachments[0].sourceRGBBlendFactor = .one
+        // A screen, 1 − (1 − ground)(1 − line), since L97 (#2159): a line alone adds what it adds on
+        // the ground, and lines drawn over one another brighten toward white without clipping to it,
+        // so a gathering of three footnotes still reads apart from one of thirty. Added, as until L97,
+        // the brighter weights a line alone needs would turn every crossing white.
+        descriptor.colorAttachments[0].sourceRGBBlendFactor = .oneMinusDestinationColor
         descriptor.colorAttachments[0].destinationRGBBlendFactor = .one
         descriptor.colorAttachments[0].sourceAlphaBlendFactor = .zero
         descriptor.colorAttachments[0].destinationAlphaBlendFactor = .one
@@ -824,6 +876,16 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
         camera.halfExtent /= factor
     }
 
+    /// A plate's pixels for each grid unit under the camera (row L97): its shorter side over the
+    /// extent the camera keeps across it, which `SemanticMapCamera.scale(aspect:)` fits to the
+    /// shorter side whatever the plate's shape.
+    ///
+    /// - Parameter plate: The plate's size in pixels: the drawable's, or a figure's before supersampling.
+    /// - Returns: The density, which a footnote's line weight is read from.
+    func pixelsPerUnit(plate: CGSize) -> Float {
+        Float(min(plate.width, plate.height)) / (2 * max(camera.halfExtent, .leastNormalMagnitude))
+    }
+
     /// Pans by a gesture translation in points.
     ///
     /// Converts through the real viewport rather than a constant. The first version divided by a
@@ -894,6 +956,7 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
             scopeActive: isScoped ? 1 : 0)
 
         encode(into: descriptor, buffer: buffer, uniforms: &uniforms,
+               pixelsPerUnit: pixelsPerUnit(plate: drawablePixelSize),
                markerPixels: markerDiameter * pixelsPerPoint)
 
         // GPU timestamps, not wall time around `commit`: the command buffer has barely begun when
@@ -931,7 +994,8 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
     /// The link layer, when one is set (L76), is drawn first, under the points, in the same pass:
     /// `linkScale` multiplies its weights, which the offscreen export raises by its supersampling
     /// factor, since a line one pixel wide in the oversized texture covers a fraction of a pixel once
-    /// it is downsampled, and would otherwise come out fainter than the screen drew it.
+    /// it is downsampled, and would otherwise come out fainter than the screen drew it. A footnote's
+    /// weight is read from `pixelsPerUnit`, the plate's own density before any supersampling (L97).
     ///
     /// A small scope's markers, when set (L81), are drawn last, over the points, in the same pass,
     /// at `markerPixels` wide: the screen's ``markerDiameter`` in its pixels, which the export scales
@@ -940,12 +1004,14 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
                         buffer: MTLCommandBuffer,
                         uniforms: inout Uniforms,
                         linkScale: Float = 1,
+                        pixelsPerUnit: Float,
                         markerPixels: Float) {
         if let encoder = buffer.makeRenderCommandEncoder(descriptor: descriptor) {
             if let pointBuffer, pointCount > 0, let linkBuffer, let linkPipeline, linkCount > 0 {
                 var linkUniforms = LinkUniforms(
                     footnoteCount: UInt32(footnoteLinkCount), scopeActive: uniforms.scopeActive,
-                    footnoteWeight: Self.footnoteLinkWeight * linkScale * uniforms.alpha,
+                    footnoteWeight: Self.footnoteLinkWeight(pixelsPerUnit: pixelsPerUnit) * linkScale
+                        * uniforms.alpha,
                     textWeight: Self.textLinkWeight * linkScale * uniforms.alpha)
                 encoder.setRenderPipelineState(linkPipeline)
                 encoder.setVertexBuffer(pointBuffer, offset: 0, index: 0)
@@ -1046,6 +1112,7 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
         // L81: a marker is scaled as the point size is (Trap 1), the same share of the plate as of the
         // screen.
         encode(into: pass, buffer: buffer, uniforms: &uniforms, linkScale: Float(factor),
+               pixelsPerUnit: pixelsPerUnit(plate: CGSize(width: width / factor, height: height / factor)),
                markerPixels: markerDiameter * pixelsPerPoint * Float(height)
                    / Float(max(1, drawablePixelSize.height)))
 
@@ -1300,7 +1367,8 @@ final class SemanticMapRenderer: NSObject, MTKViewDelegate {
         float2 view = (float2(p.position) - uniforms.centre) / uniforms.scale;
         RasterLink out;
         out.position = float4(view, 0.0, 1.0);
-        // The website's two colours: a footnote's blue-grey, faint, and the text's amber, bright.
+        // The website's two colours: a footnote's blue-grey, fainter, and the text's amber, bright. Each
+        // line's weight is the renderer's, a footnote's rising as the camera closes in (L97).
         bool footnote = link < linkUniforms.footnoteCount;
         float3 rgb = footnote ? float3(0.55, 0.62, 0.78) : float3(1.00, 0.74, 0.30);
         float weight = footnote ? linkUniforms.footnoteWeight : linkUniforms.textWeight;

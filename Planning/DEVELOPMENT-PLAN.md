@@ -7592,16 +7592,71 @@ Row R9c of the plan of record from 2026-11-25 (decisions 352 and 361), the owner
 - The records owed after 1863: #2155's Merged line, with the uploads and the tag, at the end of R8c's record (item 33).
 - The orchestrator's notes: `R9c-device-pass-guide.md`, the guide, its findings (F1 to F7) and its log.
 
+## Session 2026-12-04 — L98, Browse's cluster page names its cluster on the iPad: its label heads the page's card where nothing else on the screen gives it
+
+Row L98 of the plan of record from 2026-11-25 (decision 458, #2158), one session from `v2` at `4b30135c`, beside L96, L97 and L99, which share no file with it. The record is under L98's brief in the plan.
+
+**What it does.** On an iPad at a regular width, a cluster's page in Browse (`ClusterDocumentsView`) begins its card with the cluster's label, the one Browse's list draws, in the headline type a volume's page titles itself with. The page had named its cluster only by its navigation title, and there Browse draws no breadcrumb (#238) and, with the floating tab bar, iPadOS draws no inline title (#1430), so R9c could tell which cluster *Show Cluster in Browse* had opened only by its document count. The rule is `ClusterPageName`, the breadcrumb's gate. The Mac and the iPhone are as they were.
+
+**Shown first** (decision 183): `ClusterPageNameTests`, committed alone, failed on the iPad Pro 13-inch (M5) under 27.2 in both representations, and its control passed on the iPhone 17 under 27.0. Then the fix passed both: the iPad's case in 268 s, its page beginning with the label under the bar in both representations, and the iPhone's control in 92 s, its page as it was.
+
+**What the runs taught.**
+- **A bar's identifier is not what it draws.** In both of the iPad's representations the window's navigation bar carried the cluster's label as its identifier; only the sidebar's drew it, and with the floating tab bar the tab bar took its place. So the test reads the page, and the screenshots, not `navigationBars[label]`, say what the bar showed.
+- **The volume page's title under the tab bar is its first row.** R9c's comment on #2158 saw a volume's title "on the bar" with the tab bar showing. A volume's page asks the bar for the same inline title as a cluster's; what shows is `VolumeMetadataView`'s headline, the page's first row, which is the precedent the fix follows.
+- **A landscape screenshot is saved in a portrait frame,** its right edge cut off: the PNG is stored 2,752 by 2,064 with an orientation of 8 in its EXIF and XMP, and every viewer that honours it draws the window upright in a portrait frame, under a black band. The left of the window was enough to read both the bar and the page's top.
+- **The largest cluster lists quickly.** Its 37,899 documents were listed by XCUI's first check, about 4 s after the tap, so the name comes with the list and the spinner stands alone, as before.
+
+**Choices** (decisions 459 and 460, the row's own, the owner's to keep or change): the name as the card's first row, in a volume title's type; and drawn wherever Browse draws no breadcrumb, an iPad at a regular width, however the tab view is shown, so with the sidebar the cluster is named on the bar and at the top of the page, as a volume is.
+
+**Found** (§5, *Found by L98, unfiled*): four other Browse pages name themselves only on the bar, read from the code: a subseries's volumes, a custom scope's volumes, a working corpus's documents and an editors' annotation layer's page.
+
+**Records.**
+- The plan: L98's record under its brief; decisions 459 and 460; §4's line; §5's *Found by L98*.
+- `.claude/rules/ui-tests.md`: `ClusterPageNameTests`' row; `Planning/UI-Test-Destinations-Runbook.md`: its entry.
+- `Docs/iOS-User-Manual.md` §6.1h; `Docs/EditableContent/`: two ranges re-pointed, the Amendment Log's bullet.
+- Stale: the iPad capture of a cluster's page (`Docs/screenshots/ipad/browse-clusters-detail.png`), a retake the owner's.
+
+## Session 2026-12-04 — L97, the series maps: a president's scope is the term's documents, and a footnote's line reads on the Mac's screen
+
+Row L97 of the plan of record from 2026-11-25 (#2157 and #2159), from the owner's answer after R9c's pass (decision 458). Built on `claude/l97-series-maps-6ce2be` from `v2` at `4b30135c` (R9c, #2161), in the worktree L85, L94 and L95 used, beside L96, L98 and L99.
+
+**Shown first** (`9006860e`; decision 183). Three tests, with no change of behaviour, failed on `v2`'s code: `SeriesMapsRulesTests` and `SeriesViewsOffscreenTests` on the iPhone 17 under iOS 27.0, 19:37 to 19:43 UTC, 32 tests in 2 suites, 3 failed with 7 issues. Theodore Roosevelt's scope held 18,347 documents, 10,780 of them dated outside his term, and John F. Kennedy's 12,009, 1,635 outside. A footnote's line alone came to 1.19:1 against the ground at the graph's whole extent, and was no brighter at twenty times the zoom.
+
+**What changed.**
+- **A president's term** (decisions 461 to 463). *Administration* sets a term from the profile's `start` and `end`, and the kit's mask holds the documents the series' days date in it, by the profiles' own rule, in whatever volumes they fall: Theodore Roosevelt's 7,567 in 22 volumes, Kennedy's 10,374 in 31, each its profile's count. The map, picking, the lasso, the labels, the exports and both views read the one mask. The line names the documents, the term's first and last days and their volumes, with how many are dated to a span. While the dates are read the first time, nothing is in scope and the line says so; where they are refused, the volumes whole. The map's request carries the administration's id beside its volumes, for Handoff and the window. `BundledSeriesMaps.prepare()` makes a second caller wait for a load in flight.
+- **A footnote's line** (decisions 465 and 466). The weight was 0.11 at every zoom. It is now 0.35 with the whole graph in view, rising with the square root of the magnification to the text's 0.55 (0.36 in the Mac's window: a line alone 2.0:1, the median lit pixel 3.7:1). The links blend as a screen, so footnotes that gather brighten toward white without clipping.
+- **The figure** (decision 467), checked against the screen by a simulation of both over the bundled graph: a line alone at least as bright at its core, the brightest gatherings agreeing (16.9:1 against 18.3:1 at the 99th percentile), the middling ones dimmer. Kept as it draws, with two alternatives for the owner.
+- **Archival Analytics** (decision 464) does not follow: its figures are per volume, from bundled data with no document's date.
+- **Tests:** `SeriesMapsRulesTests` +4 (a term's days, a profile's term, the line, the request), and the gap test held to each profile's counts and volumes; `SeriesViewsOffscreenTests` +2 (gatherings brighten; the figure against the screen). The three gap tests pass.
+- **Docs:** both manuals' Series Maps (an *Administration* bullet, the scope's grain, the footnotes); EditableContent's §13.12, three blocks, 92 ranges re-pointed, the Amendment-Log bullet and the recounted blocks.
+
+**The row's own choices:** 461 to 467, for the owner to keep or change.
+
+**What the runs taught.**
+- **A count the app already states is the test of a new rule.** The administrations' profiles state each term's documents. Reproducing them document for document in Python, before any Swift, fixed the rule's two edges: the half-open day of a succession, and a span counted where it meets the term.
+- **A line's weight belongs to the plate's density, not to the line.** The website draws the graph 1,868 pixels across, the Mac's window 1,040, so 0.11 tuned for the one left a line alone at 1.2:1 on the other. The rule reads the plate's pixels per unit, so the screen, a zoom and a figure each take their own.
+- **Averaging after a non-linear blend is not the blend of the averages.** A figure supersampled with doubled weights keeps a line alone and the brightest gatherings, but each texture pixel nears white before it is averaged, so middling gatherings come out dimmer than the screen's. A NumPy model of the rasterizer and the blend, over the bundled files, measured it in seconds, and agreed with the renderer's own pixels in the tests (a lone line's 1.19:1).
+- **Re-point ranges by the test's own check, not by a map of moved lines.** A map from the old lines to the new, run while the view was still being edited, re-pointed 80 ranges and missed 12 that the view's later edits moved; `EditableContentKeyTests` named them. A port of the test's check to Python, run with a fix, re-pointed the 12 and read all 1,803 ranged blocks clean in a second, so it is the check to run before any heavy job.
+- **Start every development job through the side-row loop, even with no flag up.** This row's first run, started with a bare `Scripts/heavy.sh` at 20:05:49 UTC, took the lock a minute before *landing L98* went up and held it to 20:17:09, while L98's landing set waited.
+
+**Checks.**
+- **Development** (20:05:49 to 20:17:09 UTC), in one `Scripts/heavy.sh` call: `swift build --target FRUSCoreKit`, no warning; `swift test` over the four touched kit suites, 52 tests in 4 suites passed; on the iPhone 17 under iOS 27.0, 18 suites by type, 314 tests, 313 passed and one failed, `EditableContentKeyTests`' ranges (12 into `SemanticMapSpikeView.swift`), re-pointed by the port of its check, which read all 1,803 ranged blocks clean.
+- **The landing set** (20:36:41 to 20:57:48 UTC), in one `Scripts/heavy.sh` call under *landing L97*, at `9ccd883d` (tree `24338c90`: `v2` at `4b30135c` with L98's head merged): `swift build --target FRUSCoreKit`, no warning; `swift test`, 40 runs, 5,778 tests in 693 suites, none failed; build-for-testing on the iPhone 17 under iOS 27.0, the two known residues alone; the unit target, the app removed first, 9,115 tests, 9,097 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone; hygiene 6 of 6.
+
+**Records.**
+- The plan: decisions 461 to 467 and the Status paragraph's clause, L97's file-map row, its record and §4's line.
+- The orchestrator's notes: the pull request's draft and the web edition's hand-over (`L97-*`).
+
 ## Session 2026-12-04 — L99, Search's date filter keeps a picked day when the device's time zone changes: its two days held as days, and Filters' pickers made again in the new zone
 
 Row L99 of the plan of record from 2026-11-25 (decision 458; #2160), started by the orchestrator session ("Development session orchestration") on its "L99: go". Branch `claude/l99-date-filter-day-0c746b` from `v2` at `4b30135c` (R9c, #2161). Commits: `30f1ae97` (shown first), `c405efc2` (the fix), then the records.
 
 **Shown first** (decision 183): six tests in `SearchDateFilterZoneTests` change the zone under a live view model, as `.autoupdatingCurrent` does when the device's zone changes, over six changes of zone and a pick at five times of day. On the code of `v2`, on the iPhone 17 under iOS 27.0, 5 of them failed with 146 issues, and the one that must hold, a change of zone leaving the Mac's signature, held. R9c's case failed as R9c saw it: 22 October picked at 02:40 on Tokyo's time read as the 21st on New York's, in the chip, the pickers, the search and a search saved then; a From of 1 January moved Visualize's years; and To followed the device to the other zone's today.
 
-**The cause:** the filter held two moments and read each one's day in the device's zone at the time of the read. **The fix** (decision 459): it holds the two days as days, and the dates Filters' pickers bind to are made from them at each read, the day's first moment in the device's zone. Filters' pickers are put in that zone and made again when the system's zone changes (decision 460), and a day the device's zone skips whole is held as any other (decision 461). The Mac's chip and search read the window's own days, which did not move; its popover's pickers are Filters', and its signature now holds the days.
+**The cause:** the filter held two moments and read each one's day in the device's zone at the time of the read. **The fix** (decision 468): it holds the two days as days, and the dates Filters' pickers bind to are made from them at each read, the day's first moment in the device's zone. Filters' pickers are put in that zone and made again when the system's zone changes (decision 469), and a day the device's zone skips whole is held as any other (decision 470). The Mac's chip and search read the window's own days, which did not move; its popover's pickers are Filters', and its signature now holds the days.
 
 **What the runs taught.** Kiritimati and Pago Pago, 25 hours apart today, stood twenty minutes apart in 1962 (Kiritimati kept UTC−10:40 until 1979), so the pair moved a day of 1962 at one time of day each, not at every one; the tests' comment says so. A test that changes the zone under a live view model is what the suite lacked: each of its earlier tests pinned one zone, in which a moment and its day never part. `SwiftUICore` imports Combine without re-exporting it, so `SearchFilterView` imports Combine for `.receive(on:)`.
 
 **Checked:** at `c405efc2`, on the iPhone 17 under iOS 27.0: `SearchDateFilterZoneTests`, 23 tests, with 34 suites more by type over the same code, 325 tests in 35 suites, all passed, and the build's warnings were the two known residues alone; L57's UI guard, `FilterDateRangeHandOffTests`, 2 passed on the iPhone 17 and 2 on the iPad Pro 13-inch (M5), each test alone there on a fresh boot. `Scripts/check_repo_hygiene.py` over the records: six checks passed.
 
-**The rest:** both manuals' §7.4 *Filters* say the two are days, which stay the days set when the zone changes; no string changed, and 12 EditableContent ranges are re-pointed, with the Amendment Log's bullet. The plan: L99's record under its brief, decisions 459 to 461, §4's line, §5's *Found by L99, unfiled* (Chronology's two pickers, read from the code), and the Status line. Nothing stored: no `@Model`, no CloudKit field, no index version, and no kit code.
+**The rest:** both manuals' §7.4 *Filters* say the two are days, which stay the days set when the zone changes; no string changed, and 12 EditableContent ranges are re-pointed, with the Amendment Log's bullet. The plan: L99's record under its brief, decisions 468 to 470, §4's line, §5's *Found by L99, unfiled* (Chronology's two pickers, read from the code), and the Status line. Nothing stored: no `@Model`, no CloudKit field, no index version, and no kit code.
