@@ -1310,13 +1310,15 @@ struct CollectionFileDefectTests {
                                               title: "Volume — d1", titleOverride: "The Long Telegram",
                                               bodyText: "Text.", citation: "A citation.")
         let lines = CollectionColophon.sourceLines(for: [.document(titled)], embedsWordCloud: false)
-        #expect(lines.contains { $0.contains("compiler") },
+        // L95: the owner’s words from the EditableContent review of 2026-12-03 name the compiler the collection’s
+        // author (decision 9).
+        #expect(lines.contains { $0.contains("set by the collection’s author") },
                 "the statement says nothing of the title the compiler wrote: \(lines)")
         // A document with no line of the compiler's prints no such sentence.
         let plain = CollectionExportDocument(documentId: "d1", volumeId: "frus1961-63v11", sortOrder: 0,
                                              title: "Volume — d1", bodyText: "Text.", citation: "A citation.")
         #expect(!CollectionColophon.sourceLines(for: [.document(plain)], embedsWordCloud: false)
-            .contains { $0.contains("compiler") })
+            .contains { $0.contains("set by the collection’s author") })
     }
 }
 
@@ -1357,14 +1359,15 @@ struct NoteOnTheTextTests {
                                     Note.Document(number: 2),
                                     Note.Document(number: 3, hasTitle: true)])
         let paragraph = try #require(some.paragraphs.first)
-        #expect(paragraph.hasPrefix("The titles of documents 1 and 3 are the compiler’s;"), "\(paragraph)")
+        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
+        #expect(paragraph.hasPrefix("The titles of documents 1 and 3 were set by this collection’s author;"), "\(paragraph)")
         #expect(paragraph.contains("_As published:_"))
-        #expect(paragraph.hasSuffix("So is the date line under the title of document 1."), "\(paragraph)")
+        #expect(paragraph.hasSuffix("So was the date line under the title of document 1."), "\(paragraph)")
 
         let every = Note(documents: [Note.Document(number: 1, hasTitle: true, hasDateLine: true),
                                      Note.Document(number: 2, hasTitle: true, hasDateLine: true)])
-        #expect(every.paragraphs.first?.hasPrefix("Every document’s title is the compiler’s;") == true)
-        #expect(every.paragraphs.first?.hasSuffix("So is the date line under each title.") == true)
+        #expect(every.paragraphs.first?.hasPrefix("Every document’s title was set by this collection’s author;") == true)
+        #expect(every.paragraphs.first?.hasSuffix("So was the date line under each title.") == true)
         // A date line with no title prints nowhere (J41), so the Note says nothing of it.
         #expect(Note(documents: [Note.Document(number: 1, hasDateLine: true)]).paragraphs.isEmpty)
     }
@@ -1378,18 +1381,19 @@ struct NoteOnTheTextTests {
             Note.Document(number: 4, includesFootnotes: false, includesSourceNote: false),
         ])
         let paragraph = try #require(note.paragraphs.first)
-        #expect(paragraph == "Document 2 is given as a summary written by Apple Intelligence, in place of its text. "
-                + "Document 3 is given by its citation alone. "
-                + "Footnotes are left out of documents 1 and 4; their numbers remain in the text. "
+        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
+        #expect(paragraph == "Document 2 is summarized by Apple Intelligence, in place of its text. "
+                + "Document 3 is listed by its citation alone. "
+                + "Footnotes’ text is left out of documents 1 and 4; their numbers remain in the text. "
                 + "The archival source notes of documents 3 and 4 are left out.", "\(paragraph)")
 
         let all = Note(documents: [Note.Document(number: 1, includesFootnotes: false, includesSourceNote: false),
                                    Note.Document(number: 2, includesFootnotes: false, includesSourceNote: false)])
-        #expect(all.paragraphs == ["Footnotes are left out; their numbers remain in the text. "
+        #expect(all.paragraphs == ["Footnotes’ text is left out; their numbers remain in the text. "
                                    + "The archival source notes are left out."])
         let summaries = Note(documents: [Note.Document(number: 1, bodyDepth: .summaryOnly),
                                          Note.Document(number: 2, bodyDepth: .summaryOnly)])
-        #expect(summaries.paragraphs == ["Every document is given as a summary written by Apple Intelligence, in place of its text."])
+        #expect(summaries.paragraphs == ["Every document is summarized by Apple Intelligence, in place of its text."])
     }
 
     @Test("Headnotes: one sentence for each writer, by name, and one for all where one writer wrote them all")
@@ -1417,7 +1421,8 @@ struct NoteOnTheTextTests {
         let note = Note(documents: [Note.Document(number: 1)], quotedPassageCount: 2, wording: wording)
         #expect(note.paragraphs.count == 2)
         #expect(note.paragraphs.first?.hasPrefix("The 2 passages quoted in this collection are excerpts") == true)
-        #expect(note.paragraphs.last == "The compiler’s own words stand for the app’s in these labels: "
+        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
+        #expect(note.paragraphs.last == "These labels use the collection author’s own words in place of the app’s defaults: "
                 + "_Commentary_ for Research Note and _Works Cited_ for Bibliography.", "\(note.paragraphs)")
     }
 
@@ -1446,8 +1451,9 @@ struct NoteOnTheTextTests {
             #expect(block.title == "Note on the Text")
             let text = block.rows.map(\.text).joined(separator: "\n")
             // d8 has a title of the compiler's; d9 is in an index-depth section; one passage is quoted.
-            #expect(text.contains("The title of document 2 is the compiler’s"), "\(text)")
-            #expect(text.contains("Document 3 is given by its citation alone."), "\(text)")
+            // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
+            #expect(text.contains("The title of document 2 was set by this collection’s author"), "\(text)")
+            #expect(text.contains("Document 3 is listed by its citation alone."), "\(text)")
             #expect(text.contains("The passage quoted in this collection"), "\(text)")
             #expect(!text.contains(CollectionGeneratedBlocks.emptyRowText))
             if case .generated(let last)? = items.last {
@@ -2448,12 +2454,14 @@ struct DocumentsCitedTests {
             Self.reference("pg_543"), Self.reference("pg_531"), Self.reference("pg_532"), Self.reference("pg_542"),
             Self.reference("pg_531", from: "d2"),
         ], numbers: ["w/d659": "659", "w/d660": "660"])
-        // p. 531, cited by both, first; then a volume's pages by their first page.
+        // p. 531, cited by both, first; then a volume's pages by their first page. L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
         #expect(Self.lines(block) == [
             "Vol w, p. 531.", "  d1.", "  d2.",
-            "Vol w, p. 80. | Documents 40 and 41 are printed on this page; the note does not say which.", "  d2.",
+            "Vol w, p. 80. | Documents 40 and 41 are printed on this page; the note does not specify which the FRUS "
+                + "editor meant to reference.", "  d2.",
             "Vol w, pp. 532, 542 and 543.", "  d1.",
-            "Vol w, p. 931. | Documents 659 and 660 begin on this page; the note does not say which.", "  d1.",
+            "Vol w, p. 931. | Documents 659 and 660 begin on this page; the note does not specify which the FRUS "
+                + "editor meant to reference.", "  d1.",
         ].map { $0.replacingOccurrences(of: "  d", with: "  Short v d") })
     }
 
@@ -3468,11 +3476,13 @@ struct ArchivalFilesCitedTests {
 
     @Test("Its line says what the grammar reads, for which years, with or without rows; and it has no layer")
     func theLine() async {
+        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
         #expect(CollectionGeneratedBlocks.archivalFilesCitedLine == """
             Lists the archival files the documents’ footnotes name: lot files and presidential library collections; \
             the Department’s central files by decimal number (to 1963) and by subject (1963–1973); and the Central \
             Foreign Policy File (from 1973). A subject file named without a number, such as POL US–USSR, is not \
-            listed. A file is listed wherever a note names it, even the file a document was itself printed from.
+            listed. An archival location is listed wherever a note names it, even the file a document was itself printed \
+            from.
             """)
         #expect(CollectionGeneratedBlockType.archivalFilesCited.coverageLayer == nil)
         let listed = await CollectionGeneratedBlocks.resolve(type: .archivalFilesCited, documents: Self.documents,
@@ -3663,7 +3673,9 @@ struct ThreeBlocksGapTests {
                 "Harry S. Truman, 1945–1953",
             ], "\(rows)")
             #expect(rows.map(\.indent) == [0, 1, 0, 1, 0, 1, 1, 1, 1, 1], "\(rows)")
-            #expect(html.contains("A heading opens each president’s documents."), "the page does not say how they fall")
+            // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
+            #expect(html.contains("A heading opens each presidential administration’s documents."),
+                    "the page does not say how they fall")
         }
     }
 }
@@ -3937,7 +3949,9 @@ struct ThreeBlocksTests {
         let roll = try #require(rolls.first, "the bundled index holds no roll for case 5727")
         let one = try #require(block.rows.first { $0.text == "Document 1" })
         #expect(one.url == indexes.rollScans?.scan(forNaId: roll.naId)?.rollPDFURL?.absoluteString ?? roll.catalogURL)
-        #expect(one.secondaryText?.hasPrefix("This is the scan of the microfilm roll that holds the case") == true, "\(one)")
+        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
+        #expect(one.secondaryText?.hasPrefix("This is the scan of the entire microfilm roll that holds the case") == true,
+                "\(one)")
         let two = try #require(block.rows.first { $0.text == "Document 2" })
         guard case .multipleRanges(let ranges) = try #require(indexes.digitizedRanges).match(decimalClass: "763.72", serial: 1476)
         else { Issue.record("763.72/1476 is in more than one range in the bundled index"); return }

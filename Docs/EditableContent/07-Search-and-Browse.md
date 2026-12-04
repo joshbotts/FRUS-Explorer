@@ -1,8 +1,8 @@
 # EditableContent — Search & Browse
 
-Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave) and your 2026-11-20 review was written back for 1.0 (1861); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
+Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §7, §16, §17, §18.1, §18.7, §18.8, §19, §20. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 519 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 592 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -716,7 +716,7 @@ These are the closest matches that contain your words, not a sample across time 
 
 <!-- SOURCE: FRUSExplorer/Settings/WorkingCorporaView.swift | key: corpora.footer -->
 
-A working corpus is a fixed set of documents, captured once. The whole set syncs to your other devices. A count taken inside it therefore means the same thing on every device, even where fewer of its volumes are indexed. Combining corpora, or taking one from another, makes a new corpus and leaves each as it was.
+A working corpus is a fixed set of documents, captured once. The whole set syncs to your other devices. A count taken inside it therefore means the same thing on every device, even where fewer of its volumes are indexed. Combining corpora, or taking one from another, makes a new corpus and leaves each of its seeds as it was.
 
 <!-- END SOURCE: corpora.footer -->
 
@@ -1042,7 +1042,7 @@ Delete %@ Working Corpora?
 
 <!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.deleteMessage | lines: 125–126 | key: corpora.delete.message | shared: iOS+macOS (single edit point) -->
 
-A delete syncs, and removes what it deletes from every device. A corpus made from one stays as it is.
+A delete syncs, and removes what it deletes from every device. If you used this corpus as a seed for other corpora, they will not be affected.
 
 <!-- END SOURCE: corpora.delete.message -->
 
@@ -1058,7 +1058,7 @@ Subtract Which?
 
 <!-- SOURCE: FRUSExplorer/Settings/WorkingCorpusActions.swift | WorkingCorpusActionCopy.subtractMessage | lines: 136–137 | key: corpora.subtract.message | shared: iOS+macOS (single edit point) -->
 
-The new corpus holds the documents of the first that the second does not hold. Both stay as they are.
+The new corpus holds the documents of the first that the second does not hold. Both seeds stay as they are.
 
 <!-- END SOURCE: corpora.subtract.message -->
 
@@ -3378,7 +3378,7 @@ A working corpus is a fixed set of documents captured from a result set — use 
 #### Footer — A corpus is captured from a result set — in Search results…
 <!-- SOURCE: FRUSExplorer/Browser/CorpusBrowseView.swift | CorporaIndexView.body | lines: 279–280 | key: browser.corpora.footer -->
 
-A corpus is captured from a result set — in Search results or with the semantic map’s lasso — and syncs via iCloud. Select corpora to make a new one from them; each stays as it was.
+A corpus is captured from a result set — in Search results, a cross-reference graph, a date range in Chronology, or with the semantic map’s lasso — and syncs via iCloud. Select corpora to build a new one from your existing captures; each seed corpus stays as it was.
 
 <!-- END SOURCE: browser.corpora.footer -->
 
@@ -3406,7 +3406,7 @@ The closest match of a Meaning search
 <!-- L94 (D7 of the Mac sitting of 2026-12-03), new: the line under a corpus made from others (combined, the documents in common, one subtracted from another, or a part chosen by hand) where one it was made from was cut short at its capture, in Browse's corpus list and Project Home's tiles, and in the method appendix after the corpus's name. In amber. The sitting read "The capture stopped short of every match" under a combination, which has no capture of its own. -->
 <!-- SOURCE: FRUSCoreKit/Models/WorkingCorpusResolver.swift | CorpusCaptureTruncation.line | lines: 274–275 | key: browser.corpora.derived.truncated -->
 
-Made from a capture that stopped short of every match
+Made from a truncated capture of a set of results that was too large to hold
 
 <!-- END SOURCE: browser.corpora.derived.truncated -->
 

@@ -284,7 +284,7 @@ public struct ChronologyRangeSave: Equatable, Sendable {
     /// into *Other*: the filter does not narrow the save (decision 185).
     public static var legendFilterSentence: String {
         String(localized: "chronology.save.legendFilter",
-               defaultValue: "The legend’s filter narrows the list and not the save, which holds every volume’s documents.")
+               defaultValue: "This saves every volume’s documents in the range, not just the ones you’re showing.")
     }
 
     /// What the screen says when the range holds no document, so there is nothing to ask about: which only an index

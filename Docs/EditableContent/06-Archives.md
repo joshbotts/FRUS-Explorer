@@ -1,8 +1,8 @@
 # EditableContent — Archives — Archival Analytics, Source Explorer, Archives Visits
 
-Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §9, §11, §15, §18.3, §18.9, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave) and your 2026-11-20 review was written back for 1.0 (1861); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
+Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §9, §11, §15, §18.3, §18.9, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 267 blocks · no ⚑ wording issues
+**In this file:** 275 blocks · no ⚑ wording issues
 
 ---
 
@@ -670,9 +670,9 @@ What Flows reads, and what it does not
      roughly three times the number of pointers that lead somewhere new. -->
 <!-- SOURCE: FRUSExplorer/Theme/FRUSTheme.swift | key: archival.info.flows.scope.detail -->
 
-This layer reads three kinds of citation: State Department lot files, collections in the presidential libraries, and central-file numbers such as 763.72/10417 or, from February 1963, POL 27 VIET S. The first two are ways of filing that came in after 1945; the third is how the earlier volumes cite.
+This layer reads three kinds of citation: central-file indexing classifications (such as 763.72/10417 or, from February 1963, POL 27 VIET S), State Department lot files, and collections in the presidential libraries. The latter two filing methods emerged after 1945.
 
-Most central-file citations point at the citing document’s own file rather than somewhere else — about three in five, and closer to three in four before 1946. Those are counted where a class is ranked, because the class was still cited, but they are not drawn as movement between separate archival locations. A count of central-file citations is therefore roughly three times the number of pointers that actually lead somewhere different.
+Most central-file citations point at the citing document’s immediate archival neighbors that share its own source file rather than somewhere else — about three in five, and closer to three in four before 1946. FRUS Explorer counts these self-references to the same file when ranking archival locations but not when tracing archival flows annotated by FRUS editors.
 
 <!-- END SOURCE: archival.info.flows.scope.detail -->
 
@@ -2174,7 +2174,7 @@ Cited as “Ibid.” — inherited from the preceding footnote’s citation.
 #### Footer — the two switches
 <!-- SOURCE: FRUSExplorer/TripPacket/ArchiveVisitEditorView.swift | lines: 1309–1310 | key: archiveVisit.documents.footer -->
 
-Each document contributes through two switches: its own source note (drawn from) and its footnotes’ citations to unprinted material (pointed at). References beyond FRUS exist on only about 11% of documents — where a half is absent, the control acts as a caption instead of a dead switch.
+Each document contributes through two kinds of annotation: its own source note (drawn from) and its footnotes’ citations to unprinted material (pointed at). References beyond FRUS exist on only about 11% of documents, and the control discloses when only one annotation type can provide Archives Visits research targets.
 
 <!-- END SOURCE: archiveVisit.documents.footer -->
 
@@ -2415,7 +2415,7 @@ An enclosure was often filmed in its own series rather than with the document th
 #### This document’s dateline prints no date, so its rolls below…
 <!-- SOURCE: FRUSCoreKit/SourceExplorer/CentralFilesClassifier.swift | CountrySeriesRollDates.indexedNote | lines: 1351–1352 | key: centralFiles.rolls.indexedNote -->
 
-This document’s dateline prints no date, so its rolls below are those that cover the date the Office of the Historian’s edition gives it.
+This document’s dateline prints no date, so its rolls below are those that cover the date the Office of the Historian’s editors gave it.
 
 <!-- END SOURCE: centralFiles.rolls.indexedNote -->
 

@@ -124,7 +124,7 @@ enum BatchRunBlocker: Equatable, Sendable {
                           defaultValue: "None of this scope’s volumes are downloaded. Summarization reads the volume text, so download at least one first.")
         case .workingCorpusNotDownloaded:
             return String(localized: "bg.summarizer.blocked.workingCorpusNotDownloaded",
-                          defaultValue: "None of this corpus’s documents are in a downloaded volume. Summarization reads the volume text, so download at least one of its volumes first.")
+                          defaultValue: "None of this corpus’s documents are in a downloaded volume. Summarization requires the volume text, so download at least one of its volumes to proceed.")
         }
     }
 }

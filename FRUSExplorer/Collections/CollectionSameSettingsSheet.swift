@@ -200,7 +200,7 @@ struct CollectionSameSettingsSheet: View {
                                            defaultValue: "The settings of %@"), name(of: source)))
             } footer: {
                 Text(String(localized: "collection.sameSettings.source.footer",
-                            defaultValue: "These eight are given as this document has them. One that follows is given as following, so a document that takes it follows its own section, or the collection. Never given: a title, a date line, which notes and highlights print, or a headnote’s text. Each document keeps its own."))
+                            defaultValue: "Gives the eight settings above, as they are here. A setting on “Follow” stays “Follow”, so a document elsewhere in the collection may get a different value. Titles, date lines, selected notes and highlights, and headnote text are never changed."))
             }
 
             Section {

@@ -885,7 +885,7 @@ struct CollectionGeneratedEntryRow: View {
         // L58: the Note on the Text is no list of the documents; it says what they print, or nothing.
         if type == .noteOnTheText {
             return String(localized: "collection.entry.generated.noteOnTheText.caption",
-                          defaultValue: "Written from what this collection’s documents print: your titles, dates and headnotes, and what is left out. Prints nothing where there is nothing to say.")
+                          defaultValue: "Written from your overrides on what the collection’s documents print: your titles, dates and headnotes, and what is left out. Prints nothing where there is nothing to say.")
         }
         let base = String(localized: "collection.entry.generated.caption",
                           defaultValue: "Generated from this collection’s documents at export and in the preview.")

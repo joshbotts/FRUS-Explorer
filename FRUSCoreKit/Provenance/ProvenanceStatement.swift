@@ -93,6 +93,6 @@ public enum ProvenanceStatement {
     /// volumes and the app's model had written every word.
     public static var compilersLinesSentence: String {
         String(localized: "provenance.collection.compilersLines",
-               defaultValue: "Titles, date lines and headnotes of the compiler’s own stand apart from the volumes’ text: a title and the date line under it stand above the words “As published:”, and a headnote names its writer.")
+               defaultValue: "Titles, date lines and headnotes set by the collection’s author are distinguished from the volumes’ text: a title and the date line under it stand above the words “As published:”, and a headnote names its writer.")
     }
 }

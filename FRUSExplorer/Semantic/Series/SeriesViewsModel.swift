@@ -66,9 +66,9 @@ final class SeriesViewsModel {
         var title: String {
             switch self {
             case .map:
-                return String(localized: "seriesMaps.kind.language", defaultValue: "Language")
+                return String(localized: "seriesMaps.kind.language", defaultValue: "Meaning")
             case .chronology:
-                return String(localized: "seriesMaps.kind.chronology", defaultValue: "Chronology")
+                return String(localized: "seriesMaps.kind.chronology", defaultValue: "Timeline")
             case .crossReferences:
                 return String(localized: "seriesMaps.kind.crossReferences", defaultValue: "Cross-References")
             }
