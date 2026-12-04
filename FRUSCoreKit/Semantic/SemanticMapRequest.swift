@@ -45,6 +45,8 @@ import Foundation
 ///         public, so a host builds and reads the links that name a document or a region as the app does
 ///   1.3 — 2026-11-30: row L77 of the plan of record from 2026-11-25 (#2120) — ``scopeRecord``, one of the reader's
 ///         own sets the map is scoped to, by its record's kind and id, in both encodings
+///   1.4 — 2026-12-04: row L97 (#2157) — ``administrationID``, the president whose term the map is scoped to, in both
+///         encodings
 public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
 
     /// The volumes the map is scoped to, or `nil` for the whole series, or for a map scoped to one of the reader's own
@@ -113,17 +115,27 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
     /// absent from every payload written before L77, which decodes with `nil` and opens the map as it opened before.
     public var scopeRecord: SemanticMapScopeRecord?
 
+    /// The president whose term the map is scoped to (row L97, #2157), by the administration's id in the profiles index
+    /// (`"kennedy"`), or `nil` for any other scope.
+    ///
+    /// **Beside ``volumeIDs``, never instead of them**: the request carries the administration's volumes on the map as
+    /// well, which a build before L97 reads as it always did, scoping to them whole, and which the device falls back to
+    /// where it cannot read the series' dates. Part of the window identity, and absent from every payload written before
+    /// L97, which decodes with `nil`.
+    public var administrationID: String?
+
     /// Creates a request.
     /// - Parameters:
     ///   - volumeIDs: Scope, or `nil` for the whole series.
     ///   - scopeLabel: The scope's name.
     ///   - lensRawValue: The colour lens's raw value.
     ///   - scopeRecord: One of the reader's own sets the map is scoped to (L77), or `nil`.
+    ///   - administrationID: The president whose term the map is scoped to (L97), or `nil`.
     public init(volumeIDs: [String]?, scopeLabel: String?, lensRawValue: String,
                 focusDocumentKey: String? = nil,
                 focusClusterID: Int? = nil, focusClusterDigest: String? = nil,
                 axisNegativeVolumeID: String? = nil, axisPositiveVolumeID: String? = nil,
-                scopeRecord: SemanticMapScopeRecord? = nil) {
+                scopeRecord: SemanticMapScopeRecord? = nil, administrationID: String? = nil) {
         self.volumeIDs = volumeIDs
         self.scopeLabel = scopeLabel
         self.lensRawValue = lensRawValue
@@ -133,6 +145,7 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
         self.axisNegativeVolumeID = axisNegativeVolumeID
         self.axisPositiveVolumeID = axisPositiveVolumeID
         self.scopeRecord = scopeRecord
+        self.administrationID = administrationID
     }
 
     /// The unscoped whole-series map at the default lens — what the Browse menu's Semantic
@@ -161,6 +174,7 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
         static let axisPositive = "axisPositive"
         static let scopeRecordKind = "scopeRecordKind"
         static let scopeRecordID = "scopeRecordId"
+        static let administration = "administration"
     }
 
     /// The payload to hand to `NSUserActivity.userInfo`.
@@ -168,7 +182,7 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
     /// Plist-safe types only — `[String]` and `String`. A `nil` scope is expressed by omitting the
     /// key rather than by encoding `NSNull`, because the receiver reads with `as?` and an absent
     /// key and a null both have to mean "whole series" anyway. A set's record travels as two
-    /// strings, its kind and its id, both or neither.
+    /// strings, its kind and its id, both or neither; a president's term as the administration's id (L97).
     public var userInfo: [String: Any] {
         var info: [String: Any] = [Key.lens: lensRawValue]
         if let volumeIDs { info[Key.volumeIDs] = volumeIDs }
@@ -182,6 +196,7 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
             info[Key.scopeRecordKind] = scopeRecord.kindRawValue
             info[Key.scopeRecordID] = scopeRecord.id.uuidString
         }
+        if let administrationID { info[Key.administration] = administrationID }
         return info
     }
 
@@ -208,7 +223,8 @@ public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
             lensRawValue: lens,
             axisNegativeVolumeID: userInfo?[Key.axisNegative] as? String,
             axisPositiveVolumeID: userInfo?[Key.axisPositive] as? String,
-            scopeRecord: record)
+            scopeRecord: record,
+            administrationID: userInfo?[Key.administration] as? String)
     }
 }
 

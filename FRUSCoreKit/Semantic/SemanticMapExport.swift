@@ -66,6 +66,7 @@ import SemanticVectorsKit
 ///         public, CoreGraphics behind `canImport`; `FigureFrame`'s initialiser spelt out for a host
 ///   1.5 — 2026-11-30: row L77 of the plan of record from 2026-11-25 (#2120) — `scopeDescription`, the sentence of
 ///         a scope of the reader's own documents, which the corpus statement carries after the scope's count
+///   1.6 — 2026-12-04: row L97 (#2157) — `scopeDescription` carries a president's term's sentence as well
 public enum SemanticMapExport {
 
     // MARK: - The figure's frame
@@ -138,7 +139,9 @@ public enum SemanticMapExport {
     ///   - scopeDescription: Non-nil for a scope of the reader's own documents (L77): the sentence under the map,
     ///     ``SemanticMapColouring/scopeSummary(reading:mask:indexedVolumeIDs:locale:)``, which says the scope is a set's own documents
     ///     and not whole volumes, how many of them have no point on the map, and, for a search, the volumes it ran
-    ///     over. The corpus statement carries it after the scope's count, so a file says what the screen said.
+    ///     over; and for a president's term (L97), ``SemanticMapColouring/scopeSummary(term:mask:locale:)``, which
+    ///     names the documents dated in it. The corpus statement carries it after the scope's count, so a file says
+    ///     what the screen said.
     public static func provenance(index: SemanticMapArtifacts.MapIndex,
                                   scopeLabel: String?,
                                   scopedDocumentCount: Int?,
@@ -198,7 +201,7 @@ public enum SemanticMapExport {
             defaultValue: "The current scope covers %1$lld of those documents; every count in this export is taken inside that scope."),
             Int64(scopedDocumentCount))
         // A scope of the reader's own documents says what the screen said of it (L77): the set's documents and not
-        // whole volumes, those with no point, and a search's reach.
+        // whole volumes, those with no point, and a search's reach; and so does a president's term (L97).
         return scopeDescription.map { scoped + " " + $0 } ?? scoped
     }
 

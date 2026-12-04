@@ -27,6 +27,8 @@ import Foundation
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
+///   1.1 — 2026-12-04 (row L97, #2157): a second caller waits for a load in flight, since a president's scope on the
+///          map reads the days too
 @MainActor
 public enum BundledSeriesMaps {
 
@@ -36,6 +38,8 @@ public enum BundledSeriesMaps {
     private static var loadStarted = false
     /// Why the load failed, when it did.
     private static var failure: SemanticUnavailable?
+    /// The load running now, which a second caller waits for.
+    private static var inFlight: Task<Void, Never>?
 
     /// Whether the series maps are ready to draw.
     public static var isAvailable: Bool { loaded != nil }
@@ -52,8 +56,25 @@ public enum BundledSeriesMaps {
     ///
     /// Requires `BundledSemanticMap` to have loaded first, because its index is the identity the
     /// files must name and its rows are the rows they are in.
+    ///
+    /// **A second caller waits for a load in flight** (row L97). The series views ask, and since L97
+    /// a president's scope on the map asks for the days; a caller that returned at once while the
+    /// other's load ran would read neither the set nor a refusal, only `.pending`, and the series
+    /// views would say so and never draw.
     public static func prepare() async {
+        if let inFlight {
+            await inFlight.value
+            return
+        }
         guard !loadStarted else { return }
+        let task = Task { await load() }
+        inFlight = task
+        await task.value
+        inFlight = nil
+    }
+
+    /// The load itself, which ``prepare()`` runs one at a time.
+    private static func load() async {
         await BundledSemanticMap.prepare()
         guard let mapIndex = BundledSemanticMap.index else {
             // The map's own reason stands for the series maps': without the map no row has a document.
@@ -103,6 +124,7 @@ public enum BundledSeriesMaps {
         loaded = nil
         loadStarted = false
         failure = nil
+        inFlight = nil
     }
     #endif
 }
