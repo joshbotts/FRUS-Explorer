@@ -297,14 +297,14 @@ public enum SeriesMapsExport {
             countingUnit: String(localized: "seriesMaps.export.unit", defaultValue: "Documents"),
             datingRule: String(format: String(
                 localized: "seriesMaps.chronology.export.dating %@",
-                defaultValue: "Dating: each document is drawn on the day it is dated, read from its frus:doc-dateTime-min and -max by the app’s own rule for a day, and only when both name one day on or after 1 January %@. A document dated to a span of days, months or years is counted and not drawn, and so is one dated earlier."),
+                defaultValue: "Dating: each document is drawn on the day it is dated, read from its frus:doc-dateTime-min and -max by the app’s own rule for a day, and only when both name one day on or after 1 January %@. A document dated earlier, or to a span of days, months or years, is counted and not drawn."),
                 String(SeriesChronology.firstDecade)),
             corpusStatement: corpusStatement(rowCount: index.rowCount, scopedDocumentCount: scopedDocumentCount,
                                              scopeDescription: scopeDescription, locale: locale),
             extraCaveats: [
                 chronologySummary(chronology, isScoped: scopedDocumentCount != nil, locale: locale),
                 String(localized: "seriesMaps.chronology.export.reading",
-                       defaultValue: "How to read it: each row is a decade and each column a day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so a quiet decade still shows its texture; its colours stack the documents by the color lens. Each row names its densest month, shaded, and marks its busiest day."),
+                       defaultValue: "How to read it: each row is a decade and each column a day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so a quiet decade still shows its texture; its colors stack the documents by the color lens. Each row names its densest month, shaded, and marks its busiest day."),
                 lensSentence(lens),
                 artifactSentence(index),
             ],
@@ -347,7 +347,7 @@ public enum SeriesMapsExport {
             graphSummary(links: links, linkedDocuments: linkedDocuments, mask: mask, locale: locale),
             String(format: String(
                 localized: "seriesMaps.graph.export.footnotes %@ %@",
-                defaultValue: "%1$@ of the %2$@ stand in footnotes: they chart the editors’ annotation practice, not a relation between the documents themselves."),
+                defaultValue: "%1$@ of the %2$@ stand in footnotes. These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described."),
                 links.footnoteCount.formatted(.number.locale(locale)),
                 Self.links(links.linkCount, locale: locale)),
             // L93 (the sitting's A1): the layout in words of its own. Until L93 this pasted the index's
@@ -356,7 +356,7 @@ public enum SeriesMapsExport {
             // `SeriesMapsRulesTests.positionSentenceDescribesTheBundledLayout` holds the words to the bundled method.
             String(format: String(
                 localized: "seriesMaps.graph.export.layout.v2 %@",
-                defaultValue: "How to read position: the largest connected group of documents, the central web, is laid out by igraph’s DrL algorithm and turned so that its eras run clockwise; the smaller groups are set around it as discs, each laid out by the Fruchterman–Reingold algorithm at the circular mean of its documents’ dates, the smallest nearest the rim; and the documents with no link stand on the rim, clockwise by date from 1860. The layout’s random seed is %@, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out."),
+                defaultValue: "How to read position: the drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock. Documents linked by citations tend to sit near one another, since each citation pulls two documents together like a spring while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is %@, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out."),
                 String(index.layout.seed)),
             String(localized: "seriesMaps.graph.export.links",
                    defaultValue: "Every line is a citation from one printed document to another: blue-grey in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it."),
@@ -367,7 +367,7 @@ public enum SeriesMapsExport {
             caveats.append(labelsSentence(ranks: labelledRanks, locale: locale))
             caveats.append(String(
                 localized: "seriesMaps.graph.export.labels.placed",
-                defaultValue: "A label sits above its document, or beside it where it would cover another label or document, joined to it by a line; documents drawn on top of one another share a label, their entries in order of rank."))
+                defaultValue: "A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited."))
         } else if let labelledDocumentCount, labelledDocumentCount > 0 {
             caveats.append(labelsSentence(ranks: Array(1...labelledDocumentCount), locale: locale))
         }
@@ -375,7 +375,7 @@ public enum SeriesMapsExport {
             figureTitle: figureTitle ?? String(localized: "seriesMaps.graph.export.title",
                                                defaultValue: "The series’ cross-references"),
             axisLabel: String(localized: "seriesMaps.graph.export.axis",
-                              defaultValue: "Documents and the links between them"),
+                              defaultValue: "Documents and the editorial cross-references between them"),
             scopeLabel: scopeLabel,
             indexedVolumeCount: 0,
             appliesDocumentDating: false,
@@ -401,22 +401,22 @@ public enum SeriesMapsExport {
         switch (isFromTheFirst, ranks.count == 1) {
         case (true, true):
             return String(localized: "seriesMaps.graph.export.labels.one",
-                          defaultValue: "A label names the most cited in the scope, by the documents anywhere in the series that cite it, and by a short form of its volume’s title, its subject, years and number, and its id: the files carry no document’s heading.")
+                          defaultValue: "A label names the document most cited in the scope from anywhere in the series using its short form volume and id.")
         case (true, false):
             return String(format: String(
                 localized: "seriesMaps.graph.export.labels %@",
-                defaultValue: "Labels name the %@ most cited in the scope, by the documents anywhere in the series that cite each, and by a short form of their volume’s title, its subject, years and number, and their id: the files carry no document’s heading."),
+                defaultValue: "Labels name the %@ documents in the scope most cited from anywhere in the series using their short form volume and id."),
                 count)
         case (false, true):
             return String(format: String(
                 localized: "seriesMaps.graph.export.labels.rank %@",
-                defaultValue: "A label names one of the most cited in the scope, the one ranked %@ by the documents anywhere in the series that cite each; the others are left out where a label would cover another or a document lies outside the frame. It names its document by a short form of its volume’s title, its subject, years and number, and its id: the files carry no document’s heading."),
+                defaultValue: "A label names one of the documents most cited in the scope, the one ranked %@ from anywhere in the series; the others are left out where a label would cover another or a document lies outside the frame. It names its document using its short form volume and id."),
                 ranks[0].formatted(.number.locale(locale)))
         case (false, false):
             let list = ranks.map { $0.formatted(.number.locale(locale)) }.formatted(.list(type: .and).locale(locale))
             return String(format: String(
                 localized: "seriesMaps.graph.export.labels.ranks %@ %@",
-                defaultValue: "Labels name %1$@ of the most cited in the scope, those ranked %2$@ by the documents anywhere in the series that cite each; the others are left out where a label would cover another or a document lies outside the frame. They name each document by a short form of its volume’s title, its subject, years and number, and its id: the files carry no document’s heading."),
+                defaultValue: "Labels name %1$@ of the documents most cited in the scope, those ranked %2$@ from anywhere in the series; the others are left out where a label would cover another or a document lies outside the frame. They name each document using their short form volume and id."),
                 count, list)
         }
     }
@@ -481,7 +481,7 @@ public enum SeriesMapsExport {
     private static func lensSentence(_ lens: String) -> String {
         String(format: String(
             localized: "seriesMaps.export.lens %@",
-            defaultValue: "Color lens in effect when this export was taken: %@, the semantic map’s. The lens changes only what the documents are colored by."),
+            defaultValue: "Color lens in effect when this export was taken: %@, the semantic map’s. The lens changes only how the documents are colored."),
             lens)
     }
 

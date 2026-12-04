@@ -639,7 +639,7 @@ struct CollectionDocumentsStep: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(CollectionSetting.seeAlso.displayName)
                     Text(String(localized: "composition.seeAlso.subtitle",
-                                defaultValue: "Under each document, the documents it cites that are also in this collection."))
+                                defaultValue: "Under each document, the documents it cites that are also part of this collection."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -797,7 +797,7 @@ struct CollectionDocumentsStep: View {
             Text(String(localized: "collection.savedTemplate.header", defaultValue: "Your Templates"))
         } footer: {
             Text(String(localized: "collection.savedTemplate.footer",
-                        defaultValue: "Save the seven settings below under a name to choose them for another collection. A template you save is listed here for every collection, on each of your devices. Renaming or deleting one changes no collection."))
+                        defaultValue: "Save the seven settings below as a named template so you can reuse them for other collections. Templates you save are listed here for every collection, on each of your devices. Renaming or deleting templates doesn’t affect collections that use them."))
         }
     }
 
@@ -811,7 +811,7 @@ struct CollectionDocumentsStep: View {
         }
         .disabled(refusal != nil)
         .accessibilityHint(refusal ?? String(localized: "collection.savedTemplate.saveAction.hint",
-                                             defaultValue: "Keeps the seven settings below under a name you type."))
+                                             defaultValue: "Keeps the seven settings below as a template you name."))
         .accessibilityIdentifier("collection.savedTemplate.save")
         .collectionSettingsStop("collection.savedTemplate.save")
         if let refusal {
@@ -1245,7 +1245,7 @@ struct CollectionApparatusStep: View {
                            CollectionApparatusStep.wantsNoteOnTheText(collection) {
                             // L58 (the design's §3.6): what the Note would say, where the collection has none.
                             Text(String(localized: "composition.noteOnTheText.line",
-                                        defaultValue: "This collection’s export changes what its volumes print: it adds your titles or headnotes, or leaves something out. A Note on the Text would say so."))
+                                        defaultValue: "This collection’s export adds your own changes to what FRUS volumes printed: it adds your titles or headnotes, or leaves something out. A Note on the Text would say so."))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -1424,7 +1424,7 @@ struct CollectionCitationsRows: View {
 
     private var wordingSubtitle: String {
         String(localized: "composition.wording.subtitle",
-               defaultValue: "Your own words for the labels an export prints. A word left empty prints the app’s.")
+               defaultValue: "Your own words for the labels an export prints. A word left empty prints the app’s default.")
     }
 
     private var wordingLabel: some View {

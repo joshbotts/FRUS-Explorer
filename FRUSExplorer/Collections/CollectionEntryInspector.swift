@@ -461,7 +461,7 @@ struct CollectionEntryInspector: View {
                      ? String(localized: "collection.inspector.dateLine.caption",
                               defaultValue: "Prints under your title, above the words As published: and the volume’s own heading and dateline.")
                      : String(localized: "collection.inspector.dateLine.withoutTitle",
-                              defaultValue: "Not printed: a date line prints only under a title of yours. Give the document a title to print it."))
+                              defaultValue: "Not printed: a date line that you set prints only under a title of yours. Give the document a title to print it."))
                     .font(.caption).foregroundStyle(.secondary)
             }
             .id(CollectionInspectorControl.dateLine)
@@ -616,7 +616,7 @@ struct CollectionEntryInspector: View {
                     }
                 }
                 Text(String(localized: "collection.inspector.note.selectionCaption",
-                            defaultValue: "Checked notes are included when research notes apply to this document. Unselecting every note turns notes off for it."))
+                            defaultValue: "Selected notes are included when research notes apply to this document. Unselecting every note turns notes off for it."))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -709,7 +709,7 @@ struct CollectionEntryInspector: View {
                 // answer 6); with none checked the document prints its heading only (answer 3).
                 if !highlightChoices.isEmpty {
                     Text(String(localized: "collection.inspector.highlight.passagesCaption",
-                                defaultValue: "At Selected passages, the checked passages are this document’s text, and the rest of it is left out. Unchecking every one prints its heading only. Highlights in body says whether the passages print in their colours."))
+                                defaultValue: "At Selected passages, the selected passages are this document’s text, and the rest of it is left out. Unselecting every one prints the document’s heading only. Highlights in body says whether the passages print in their colors."))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -722,7 +722,7 @@ struct CollectionEntryInspector: View {
                 }
             } else if !highlightChoices.isEmpty {
                 Text(String(localized: "collection.inspector.highlight.selectionCaption",
-                            defaultValue: "Checked passages are included when highlights apply to this document. Unselecting every passage turns highlights off for it."))
+                            defaultValue: "Selected passages are included when highlights apply to this document. Unselecting every passage turns highlights off for it."))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -771,9 +771,9 @@ struct CollectionEntryInspector: View {
         }
         Text(importedPassagesPrint
              ? String(localized: "collection.inspector.passages.fromFile.prints",
-                      defaultValue: "These passages came with the collection file, and print until you check passages of your own above.")
+                      defaultValue: "These passages came with the collection file, and print until you select passages of your own above.")
              : String(localized: "collection.inspector.passages.fromFile.kept",
-                      defaultValue: "These passages came with the collection file. They are kept, and print again if no passage of yours is checked."))
+                      defaultValue: "These passages came with the collection file. They are kept, and print again if no passage of yours is selected."))
             .font(.caption2)
             .foregroundStyle(.secondary)
     }
@@ -891,7 +891,7 @@ struct CollectionEntryInspector: View {
                 .id(CollectionInspectorControl.bodyDepth)
             overrideControls
             Text(String(localized: "collection.inspector.overrides.caption.v2",
-                        defaultValue: "A setting that follows takes its section’s value where the section sets one, else the collection’s. On and Off are this document’s own."))
+                        defaultValue: "“Follow” uses the setting of the section this document is in, or the collection’s if no section sets one. Any other choice applies to this document only, and later changes to the section or collection won’t change it."))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
@@ -915,7 +915,7 @@ struct CollectionEntryInspector: View {
             .pickerStyle(.menu)
             .accessibilityIdentifier("collection.inspector.sectionHeadnote.picker")
             Text(String(localized: "collection.inspector.sectionDefaults.caption.v2",
-                        defaultValue: "Documents in this section follow these settings unless they set their own. A setting that follows takes the value of the section around this one, else the collection’s."))
+                        defaultValue: "Documents in this section adopt these settings as their defaults. You can override them for each document."))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }

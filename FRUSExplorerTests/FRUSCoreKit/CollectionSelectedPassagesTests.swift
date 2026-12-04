@@ -476,7 +476,9 @@ struct CollectionSelectedPassagesNoteTests {
         let note = Note(documents: [passages(1, offered: 3, printed: 2), passages(2, offered: 0, printed: 0),
                                     passages(3, offered: 1, printed: 0)]).paragraphs.joined(separator: "\n")
         #expect(note.contains("Document 1 is given in selected passages;"), "\(note)")
-        #expect(note.contains("Documents 2 and 3 have no passage to print, and are given by their citations alone."), "\(note)")
+        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
+        #expect(note.contains("Documents 2 and 3 have no passage to print, and are included with their citations alone."),
+                "\(note)")
         #expect(note.contains("2 passages chosen in documents 1 and 3 are left out: their words are not found"), "\(note)")
         let single = Note(documents: [passages(1, offered: 2, printed: 1)]).paragraphs.joined()
         #expect(single.contains("One passage chosen in document 1 is left out: its words are not found"), "\(single)")
@@ -484,7 +486,7 @@ struct CollectionSelectedPassagesNoteTests {
         let noFootnotes = Note(documents: [Note.Document(number: 1, bodyDepth: .selectedPassages, includesFootnotes: false,
                                                          passages: R(origin: .allHighlights, offered: 0, printed: 0,
                                                                      notFound: 0, placed: true))])
-        #expect(!noFootnotes.paragraphs.joined().contains("Footnotes are left out"))
+        #expect(!noFootnotes.paragraphs.joined().contains("Footnotes’ text is left out"))
     }
 
     @Test("Where the host has not read a document's passages, the Note names it in passages and says no more")

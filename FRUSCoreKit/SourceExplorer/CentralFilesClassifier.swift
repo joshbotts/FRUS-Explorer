@@ -1349,7 +1349,7 @@ public enum CountrySeriesRollDates: Sendable, Equatable {
     /// What the pre-1906 section says when it lists rolls for the index's date rather than the dateline's.
     public static var indexedNote: String {
         String(localized: "centralFiles.rolls.indexedNote",
-               defaultValue: "This document’s dateline prints no date, so its rolls below are those that cover the date the Office of the Historian’s edition gives it.")
+               defaultValue: "This document’s dateline prints no date, so its rolls below are those that cover the date the Office of the Historian’s editors gave it.")
     }
 }
 

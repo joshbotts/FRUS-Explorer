@@ -542,7 +542,9 @@ struct WorkingCorpusDerivationL94Tests {
     @Test("A corpus made from a capture cut short says so of what it was made from, not of its own capture")
     func derivedLines() {
         let cut = CorpusCaptureTruncation.truncated(total: nil)
-        #expect(cut.line(documentCount: 12, isDerived: true) == "Made from a capture that stopped short of every match")
+        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
+        #expect(cut.line(documentCount: 12, isDerived: true)
+                == "Made from a truncated capture of a set of results that was too large to hold")
         #expect(cut.line(documentCount: 12) == "The capture stopped short of every match",
                 "a capture's own line is as it was")
         #expect(CorpusCaptureTruncation.unrecorded.line(documentCount: 12, isDerived: true)

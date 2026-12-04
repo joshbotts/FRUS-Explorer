@@ -1847,8 +1847,9 @@ struct ChronologyRangeSaveTests {
                 + "Oct 3, 1962, the last whole day that fits. To save the rest, save again from Oct 4, 1962.")
         #expect(cut.notes(legendFiltered: false, locale: Self.english)
                 == [cutLine, "3 are dated inside the range, 2 extend beyond the range, and 1 spans more than a year."])
+        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
         #expect(cut.notes(legendFiltered: true, locale: Self.english).last
-                == "The legend’s filter narrows the list and not the save, which holds every volume’s documents.")
+                == "This saves every volume’s documents in the range, not just the ones you’re showing.")
         let whole = try #require(Self.saved(ChronologyRangeSave.plan(
             entries: Self.week, startISO: Self.weekStart, endISO: Self.weekEnd)))
         #expect(whole.cutSentence(locale: Self.english) == nil)

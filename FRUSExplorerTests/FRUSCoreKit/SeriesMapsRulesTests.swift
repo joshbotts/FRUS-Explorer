@@ -329,7 +329,10 @@ struct SeriesMapsRulesTests {
 
     /// The sentence describes the layout in words of its own, so the bundled index's note for the tool's maintainers is
     /// what keeps it true: each step the sentence names is a step the note names. A new layout in the tool fails here,
-    /// and the sentence is written again with it.
+    /// and the sentence is written again with it. Since L95 the sentence says each step in plain words, the owner's
+    /// choice in the EditableContent review of 2026-12-03 ("C as shown", over the algorithms named in brackets): the
+    /// note alone names DrL, Fruchterman-Reingold and the circular mean, and the sentence is held to its clock, its
+    /// central web, its groups' average dates, its rim and its first year (decision 9).
     @Test("The position sentence names the steps of the bundled layout")
     func positionSentenceDescribesTheBundledLayout() throws {
         let (_, maps) = try Self.bundledMaps()
@@ -341,7 +344,7 @@ struct SeriesMapsRulesTests {
             index: maps.index, mask: nil, linkedDocuments: maps.index.links.linkedDocuments, links: maps.links,
             scopeLabel: nil, scopedDocumentCount: nil, lens: "Regions", locale: Locale(identifier: "en_US"))
         let position = try #require(statement.extraCaveats.first { $0.hasPrefix("How to read position") })
-        for words in ["DrL", "clockwise", "Fruchterman–Reingold", "circular mean", "rim", "from 1860"] {
+        for words in ["clockwise", "central web", "average date", "rim", "from 1860"] {
             #expect(position.contains(words), "the sentence leaves out \(words): \(position)")
         }
     }
@@ -351,16 +354,17 @@ struct SeriesMapsRulesTests {
     @Test("A figure's labels are named by count where they are the first ranks, and by rank where they skip some")
     func labelsSentenceNamesTheRanksDrawn() throws {
         let locale = Locale(identifier: "en_US")
+        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
         #expect(SeriesMapsExport.labelsSentence(ranks: Array(1...10), locale: locale)
-            .hasPrefix("Labels name the 10 most cited in the scope,"))
+            .hasPrefix("Labels name the 10 documents in the scope most cited from anywhere in the series"))
         #expect(SeriesMapsExport.labelsSentence(ranks: [1], locale: locale)
-            .hasPrefix("A label names the most cited in the scope,"))
+            .hasPrefix("A label names the document most cited in the scope from anywhere in the series"))
         // The sitting's figure: three labels, ranks 1, 2 and 5, which it called "the 3 most cited".
         let skipping = SeriesMapsExport.labelsSentence(ranks: [5, 1, 2], locale: locale)
-        #expect(skipping.hasPrefix("Labels name 3 of the most cited in the scope, those ranked 1, 2, and 5 "),
+        #expect(skipping.hasPrefix("Labels name 3 of the documents most cited in the scope, those ranked 1, 2, and 5 "),
                 "\(skipping)")
         #expect(SeriesMapsExport.labelsSentence(ranks: [4], locale: locale)
-            .hasPrefix("A label names one of the most cited in the scope, the one ranked 4 "))
+            .hasPrefix("A label names one of the documents most cited in the scope, the one ranked 4 "))
         let (_, maps) = try Self.bundledMaps()
         let statement = SeriesMapsExport.graphProvenance(
             index: maps.index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: nil,
@@ -371,7 +375,7 @@ struct SeriesMapsRulesTests {
         let counted = SeriesMapsExport.graphProvenance(
             index: maps.index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: nil,
             scopedDocumentCount: nil, lens: "Regions", labelledDocumentCount: 3, locale: locale)
-        #expect(counted.extraCaveats.contains { $0.hasPrefix("Labels name the 3 most cited in the scope,") })
+        #expect(counted.extraCaveats.contains { $0.hasPrefix("Labels name the 3 documents in the scope most cited") })
         #expect(!counted.extraCaveats.contains { $0.hasPrefix("A label sits above its document") })
         let table = SeriesMapsExport.graphProvenance(
             index: maps.index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: nil,

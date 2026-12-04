@@ -261,6 +261,7 @@ final class WorkingCorpusCloudUITests: XCTestCase {
 ///   1.1 — 2026-12-01 (L80): the tag's frame on the map, and on an iPad on the graph, and *Whole corpus* leaving the
 ///          camera where it is
 ///   1.2 — 2026-12-01 (L81): the tag's three documents marked on the map and the graph, and none after *Whole corpus*
+///   1.4 — 2026-12-03 (L95): the map's segment is *Meaning*, the owner's word in the EditableContent review
 ///   1.3 — 2026-12-03 (L93): the window is opened as *Series Maps*, and its map's segment is *Language*
 @MainActor
 final class SemanticMapReaderSetScopeTests: XCTestCase {
@@ -370,7 +371,7 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
             XCTAssertEqual(app.staticTexts[Self.graphMarkersIdentifier].firstMatch.label, "3 marked",
                            "The graph does not mark the tag's three documents")
             keepScreenshot(named: "The graph, scoped to the tag")
-            try choose("Language", in: picker)
+            try choose("Meaning", in: picker)
             XCTAssertTrue(mapCamera.waitForExistence(timeout: Self.patience))
             XCTAssertEqual(mapCamera.label, framed, "The map lost the tag's frame while the graph was shown")
         }

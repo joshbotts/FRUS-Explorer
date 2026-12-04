@@ -1,8 +1,8 @@
 # EditableContent — Analytics — Corpus, Person, Cross-Reference, Chronology, Word Cloud, semantic map
 
-Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §5, §12, §13, §18.2, §18.6, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave) and your 2026-11-20 review was written back for 1.0 (1861); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
+Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §5, §12, §13, §18.2, §18.6, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 226 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 375 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -330,7 +330,7 @@ The graph holds no document within the brushed dates, so there is nothing to sav
 
 <!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.pagesNote(locale:) | lines: 1516–1517 | key: graph.save.pages.one %@ -->
 
-The graph’s %@ cited page is not a document and is left out.
+The graph’s %@ cited page could not be resolved to a document and is left out.
 
 <!-- END SOURCE: graph.save.pages.one %@ -->
 
@@ -340,7 +340,7 @@ The graph’s %@ cited page is not a document and is left out.
 
 <!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | CrossReferenceGraphCapture.pagesNote(locale:) | lines: 1518–1519 | key: graph.save.pages.many %@ -->
 
-The graph’s %@ cited pages are not documents and are left out.
+The graph’s %@ cited pages could not be resolved to documents and are left out.
 
 <!-- END SOURCE: graph.save.pages.many %@ -->
 
@@ -817,7 +817,7 @@ Chronology, %@: every document whose dates overlap the range
 
 <!-- SOURCE: FRUSCoreKit/Chronology/ChronologyRangeSave.swift | ChronologyRangeSave.legendFilterSentence | lines: 286–287 | key: chronology.save.legendFilter -->
 
-The legend’s filter narrows the list and not the save, which holds every volume’s documents.
+This saves every volume’s documents in the range, not just the ones you’re showing.
 
 <!-- END SOURCE: chronology.save.legendFilter -->
 
@@ -1917,7 +1917,7 @@ unpacked it, that is a defect — say so and it goes back.
 #### Language: its heading
 <!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.language | lines: 240–241 | key: seriesMaps.header.language.title | shared: iOS+macOS (single edit point) -->
 
-How the series’ language sits
+A model’s reading of the series
 
 <!-- END SOURCE: seriesMaps.header.language.title -->
 
@@ -1926,7 +1926,7 @@ How the series’ language sits
 
 <!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.language | lines: 260–265 | key: seriesMaps.header.language.source | shared: iOS+macOS (single edit point) -->
 
-Every document placed by an AI model’s reading of the meaning of its language. Regions are named by the vocabulary that distinguishes them. Select a document to open it, draw a lasso to keep a set, or pick two poles to see the series along an axis you set.
+Every document placed by an AI model’s measurement of its meaning. Regions are named by the vocabulary that distinguishes them. Select a document to open it, draw a lasso to keep a set, or pick two poles to see the series along an axis you set.
 
 <!-- END SOURCE: seriesMaps.header.language.source -->
 
@@ -1935,7 +1935,7 @@ Every document placed by an AI model’s reading of the meaning of its language.
 
 <!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.language | lines: 271–272 | key: seriesMaps.header.language.experimental | shared: iOS+macOS (single edit point) -->
 
-Experimental: a model’s reading, not an editorial fact; unmeasured before 1900.
+Experimental: a model’s reading, not an editorial fact; editorial annotations sufficient to corroborate similarity measurements absent before 1900.
 
 <!-- END SOURCE: seriesMaps.header.language.experimental -->
 
@@ -1944,7 +1944,7 @@ Experimental: a model’s reading, not an editorial fact; unmeasured before 1900
 #### Chronology: its heading
 <!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.body | lines: 194–195 | key: seriesMaps.header.chronology.title | shared: iOS+macOS (single edit point) -->
 
-When the series’ documents are dated
+A timeline of the entire series
 
 <!-- END SOURCE: seriesMaps.header.chronology.title -->
 
@@ -1969,7 +1969,7 @@ Every document on the day the editors dated it.
 #### Cross-References: its heading
 <!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.body | lines: 200–201 | key: seriesMaps.header.graph.title | shared: iOS+macOS (single edit point) -->
 
-How the series’ documents cite one another
+The entire series’ cross-references
 
 <!-- END SOURCE: seriesMaps.header.graph.title -->
 
@@ -2510,14 +2510,14 @@ Show
 <!-- *Map* until L93 (the owner's answer 146), a word that named all three. -->
 <!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.Kind.title | lines: 69–69 | key: seriesMaps.kind.language | shared: iOS+macOS (single edit point) -->
 
-Language
+Meaning
 
 <!-- END SOURCE: seriesMaps.kind.language -->
 
 #### Choosing the view: the chronology
 <!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesViewsModel.swift | SeriesViewsModel.Kind.title | lines: 71–71 | key: seriesMaps.kind.chronology | shared: iOS+macOS (single edit point) -->
 
-Chronology
+Timeline
 
 <!-- END SOURCE: seriesMaps.kind.chronology -->
 
@@ -2728,14 +2728,14 @@ Documents
 #### The chronology's export: its dating rule
 <!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyProvenance | lines: 299–300 | key: seriesMaps.chronology.export.dating %@ | shared: iOS+macOS (single edit point) -->
 
-Dating: each document is drawn on the day it is dated, read from its frus:doc-dateTime-min and -max by the app’s own rule for a day, and only when both name one day on or after 1 January %@. A document dated to a span of days, months or years is counted and not drawn, and so is one dated earlier.
+Dating: each document is drawn on the day it is dated, read from its frus:doc-dateTime-min and -max by the app’s own rule for a day, and only when both name one day on or after 1 January %@. A document dated earlier, or to a span of days, months or years, is counted and not drawn.
 
 <!-- END SOURCE: seriesMaps.chronology.export.dating %@ -->
 
 #### The chronology's export: how to read it
 <!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyProvenance | lines: 306–307 | key: seriesMaps.chronology.export.reading | shared: iOS+macOS (single edit point) -->
 
-How to read it: each row is a decade and each column a day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so a quiet decade still shows its texture; its colours stack the documents by the color lens. Each row names its densest month, shaded, and marks its busiest day.
+How to read it: each row is a decade and each column a day. A column’s height counts the documents dated to that day, on a square-root scale against the busiest day in the series, so a quiet decade still shows its texture; its colors stack the documents by the color lens. Each row names its densest month, shaded, and marks its busiest day.
 
 <!-- END SOURCE: seriesMaps.chronology.export.reading -->
 
@@ -2800,7 +2800,7 @@ The series’ cross-references
 #### The graph's export: its grouping
 <!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 377–378 | key: seriesMaps.graph.export.axis | shared: iOS+macOS (single edit point) -->
 
-Documents and the links between them
+Documents and the editorial cross-references between them
 
 <!-- END SOURCE: seriesMaps.graph.export.axis -->
 
@@ -2814,7 +2814,7 @@ Links
 #### The graph's export: the footnotes
 <!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 349–350 | key: seriesMaps.graph.export.footnotes %@ %@ | shared: iOS+macOS (single edit point) -->
 
-%1$@ of the %2$@ stand in footnotes: they chart the editors’ annotation practice, not a relation between the documents themselves.
+%1$@ of the %2$@ stand in footnotes. These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described.
 
 <!-- END SOURCE: seriesMaps.graph.export.footnotes %@ %@ -->
 
@@ -2822,7 +2822,7 @@ Links
 <!-- L93 (the sitting's A1): the layout in words of its own, the seed from the index. L76's sentence took the index's note for the tool's maintainers as its %1$@, and read "laid out by The largest connected web laid out by igraph's DrL … (tools/series-maps/maps_graph.py) with seed 18610810". A test holds each step named here to the bundled index's note, so a new layout fails it until this sentence is written again. -->
 <!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 358–359 | key: seriesMaps.graph.export.layout.v2 %@ | shared: iOS+macOS (single edit point) -->
 
-How to read position: the largest connected group of documents, the central web, is laid out by igraph’s DrL algorithm and turned so that its eras run clockwise; the smaller groups are set around it as discs, each laid out by the Fruchterman–Reingold algorithm at the circular mean of its documents’ dates, the smallest nearest the rim; and the documents with no link stand on the rim, clockwise by date from 1860. The layout’s random seed is %@, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
+How to read position: the drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock. Documents linked by citations tend to sit near one another, since each citation pulls two documents together like a spring while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is %@, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
 
 <!-- END SOURCE: seriesMaps.graph.export.layout.v2 %@ -->
 
@@ -2839,28 +2839,28 @@ Every line is a citation from one printed document to another: blue-grey in a fo
 <!-- L93 (the sitting's A2): said only when the labels are the first ranks with none skipped; the three sentences after it say the rest. Until L93 a figure named "the 3 most cited" while its three labels named ranks 1, 2 and 5. -->
 <!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 407–408 | key: seriesMaps.graph.export.labels %@ | shared: iOS+macOS (single edit point) -->
 
-Labels name the %@ most cited in the scope, by the documents anywhere in the series that cite each, and by a short form of their volume’s title, its subject, years and number, and their id: the files carry no document’s heading.
+Labels name the %@ documents in the scope most cited from anywhere in the series using their short form volume and id.
 
 <!-- END SOURCE: seriesMaps.graph.export.labels %@ -->
 
 #### The graph's export: one label, on the most cited
 <!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 403–404 | key: seriesMaps.graph.export.labels.one | shared: iOS+macOS (single edit point) -->
 
-A label names the most cited in the scope, by the documents anywhere in the series that cite it, and by a short form of its volume’s title, its subject, years and number, and its id: the files carry no document’s heading.
+A label names the document most cited in the scope from anywhere in the series using its short form volume and id.
 
 <!-- END SOURCE: seriesMaps.graph.export.labels.one -->
 
 #### The graph's export: one label, on another rank
 <!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 412–413 | key: seriesMaps.graph.export.labels.rank %@ | shared: iOS+macOS (single edit point) -->
 
-A label names one of the most cited in the scope, the one ranked %@ by the documents anywhere in the series that cite each; the others are left out where a label would cover another or a document lies outside the frame. It names its document by a short form of its volume’s title, its subject, years and number, and its id: the files carry no document’s heading.
+A label names one of the documents most cited in the scope, the one ranked %@ from anywhere in the series; the others are left out where a label would cover another or a document lies outside the frame. It names its document using its short form volume and id.
 
 <!-- END SOURCE: seriesMaps.graph.export.labels.rank %@ -->
 
 #### The graph's export: labels that skip a rank
 <!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 418–419 | key: seriesMaps.graph.export.labels.ranks %@ %@ | shared: iOS+macOS (single edit point) -->
 
-Labels name %1$@ of the most cited in the scope, those ranked %2$@ by the documents anywhere in the series that cite each; the others are left out where a label would cover another or a document lies outside the frame. They name each document by a short form of its volume’s title, its subject, years and number, and its id: the files carry no document’s heading.
+Labels name %1$@ of the documents most cited in the scope, those ranked %2$@ from anywhere in the series; the others are left out where a label would cover another or a document lies outside the frame. They name each document using their short form volume and id.
 
 <!-- END SOURCE: seriesMaps.graph.export.labels.ranks %@ %@ -->
 
@@ -2869,7 +2869,7 @@ Labels name %1$@ of the most cited in the scope, those ranked %2$@ by the docume
 #### The graph's export: where a label sits
 <!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphProvenance | lines: 369–370 | key: seriesMaps.graph.export.labels.placed | shared: iOS+macOS (single edit point) -->
 
-A label sits above its document, or beside it where it would cover another label or document, joined to it by a line; documents drawn on top of one another share a label, their entries in order of rank.
+A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
 
 <!-- END SOURCE: seriesMaps.graph.export.labels.placed -->
 
@@ -2932,7 +2932,7 @@ The current scope covers %@ of them; every count in this export is taken inside 
 #### Both exports: the color lens
 <!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.lensSentence(_:) | lines: 483–484 | key: seriesMaps.export.lens %@ | shared: iOS+macOS (single edit point) -->
 
-Color lens in effect when this export was taken: %@, the semantic map’s. The lens changes only what the documents are colored by.
+Color lens in effect when this export was taken: %@, the semantic map’s. The lens changes only how the documents are colored.
 
 <!-- END SOURCE: seriesMaps.export.lens %@ -->
 
@@ -3067,14 +3067,14 @@ Show Cluster in Browse
 #### A figure's sentence when it marks one document
 <!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.figureCaveat(markedDocumentCount:locale:) | lines: 81–82 | key: semanticMap.export.caveat.markers.one | shared: iOS+macOS (single edit point) -->
 
-The scope’s one document on the map is drawn as a ringed marker, larger than the map’s points, so that it can be seen; the marker’s size says nothing about the document.
+The scope’s one document on the map is drawn as a ringed marker, larger than other documents’ points, so that it can be seen; the marker’s size says nothing about the document.
 
 <!-- END SOURCE: semanticMap.export.caveat.markers.one -->
 
 #### A figure's sentence when it marks several documents
 <!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.figureCaveat(markedDocumentCount:locale:) | lines: 84–85 | key: semanticMap.export.caveat.markers.many %@ | shared: iOS+macOS (single edit point) -->
 
-The scope’s %@ documents on the map are each drawn as a ringed marker, larger than the map’s points, so that each can be seen; a marker’s size says nothing about its document.
+The scope’s %@ documents on the map are each drawn as a ringed marker, larger than other documents’ points, so that each can be seen; a marker’s size says nothing about its document.
 
 <!-- END SOURCE: semanticMap.export.caveat.markers.many %@ -->
 

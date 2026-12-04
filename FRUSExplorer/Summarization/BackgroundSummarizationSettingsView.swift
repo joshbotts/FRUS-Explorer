@@ -361,7 +361,7 @@ struct BackgroundSummarizationSettingsView: View {
             if let corpus = selectedCorpus {
                 if selectedCorpusDownloadedCount == 0 {
                     Text(String(localized: "bg.summarizer.scope.workingCorpus.noneDownloaded",
-                                defaultValue: "None of this corpus’s documents are in a downloaded volume yet — download its volumes first."))
+                                defaultValue: "None of this corpus’s documents are in a downloaded volume. Summarization requires the volume text, so download at least one of its volumes to proceed."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {

@@ -123,7 +123,7 @@ enum WorkingCorpusActionCopy {
     /// The delete question's message: a delete syncs.
     static var deleteMessage: String {
         String(localized: "corpora.delete.message",
-               defaultValue: "A delete syncs, and removes what it deletes from every device. A corpus made from one stays as it is.")
+               defaultValue: "A delete syncs, and removes what it deletes from every device. If you used this corpus as a seed for other corpora, they will not be affected.")
     }
 
     /// The subtraction's question: which corpus keeps its documents.
@@ -134,7 +134,7 @@ enum WorkingCorpusActionCopy {
     /// The subtraction's message.
     static var subtractMessage: String {
         String(localized: "corpora.subtract.message",
-               defaultValue: "The new corpus holds the documents of the first that the second does not hold. Both stay as they are.")
+               defaultValue: "The new corpus holds the documents of the first that the second does not hold. Both seeds stay as they are.")
     }
 
     /// One of the subtraction's two answers: “A” without “B”.

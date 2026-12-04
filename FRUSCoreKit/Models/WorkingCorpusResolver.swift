@@ -272,7 +272,7 @@ public enum CorpusCaptureTruncation: Equatable, Sendable {
                          documentCount.formatted(.number.locale(locale)))
         case .truncated where isDerived:
             return String(localized: "browser.corpora.derived.truncated",
-                          defaultValue: "Made from a capture that stopped short of every match")
+                          defaultValue: "Made from a truncated capture of a set of results that was too large to hold")
         case .truncated(let total?):
             return String(localized: "browser.corpora.truncated",
                           defaultValue: "Saved \(documentCount) of \(total) matches", locale: locale)

@@ -1307,7 +1307,7 @@ struct ArchiveVisitEditorView: View {
                     // line; the WrappingFooterSection draws it as a row there, where it wraps (#1475).
                     VStack(alignment: .leading, spacing: 4) {
                         Text(String(localized: "archiveVisit.documents.footer",
-                                    defaultValue: "Each document contributes through two switches: its own source note (drawn from) and its footnotes’ citations to unprinted material (pointed at). References beyond FRUS exist on only about 11% of documents — where a half is absent, the control acts as a caption instead of a dead switch."))
+                                    defaultValue: "Each document contributes through two kinds of annotation: its own source note (drawn from) and its footnotes’ citations to unprinted material (pointed at). References beyond FRUS exist on only about 11% of documents, and the control discloses when only one annotation type can provide Archives Visits research targets."))
                             .fixedSize(horizontal: false, vertical: true)
                         if let sparsity, sparsity.indexed > 0 {
                             Text(measuredSparsityLine(sparsity))

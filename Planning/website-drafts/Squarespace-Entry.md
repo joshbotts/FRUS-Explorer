@@ -488,7 +488,7 @@ this table:
 
 | File | Goes in | Size | Fingerprint |
 |---|---|---|---|
-| [paste/privacy.txt](paste/privacy.txt) | `/privacy` | 12,963 bytes | `07f9c17f` |
+| [paste/privacy.txt](paste/privacy.txt) | `/privacy` | 12,977 bytes | `6a54df17` |
 | [paste/support.txt](paste/support.txt) | `/support` | 6,761 bytes | `a6b818f5` |
 | [paste/quick-start-ios.txt](paste/quick-start-ios.txt) | `/quick-start-ios` | 26,523 bytes | `bb9f168e` |
 | [paste/quick-start-mac.txt](paste/quick-start-mac.txt) | `/quick-start-mac` | 27,204 bytes | `591c1335` |
