@@ -86,7 +86,10 @@ final class ContinuedActivityInbox<Activity> {
     private var handler: (@MainActor (Activity) -> Void)?
 
     /// Makes an empty inbox with no handler.
-    init() {}
+    ///
+    /// `nonisolated` so an `NSObject` subclass can hold one as a stored property's default value: the app delegate's
+    /// initializer is AppKit's, which is not isolated to the main actor, and Swift 6 refuses a main-actor default there.
+    nonisolated init() {}
 
     /// How many activities are waiting for a handler.
     var waitingCount: Int { held.count }
