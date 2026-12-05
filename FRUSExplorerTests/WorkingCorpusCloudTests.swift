@@ -26,6 +26,8 @@ import Testing
 //   1.1 — 2026-11-30 (L77): the semantic map's reading of the same four sets (`SemanticMapScopeReaderTests`)
 //   1.2 — L106 (#2104): a volume removed in Volumes & Storage, and the clouds of the series and of a volume opened again
 //          (`WordCloudMemoryAfterRemovalTests`), shown first
+//   1.3 — L106 (answer 213): Corpus Analytics' counts after the same removal (`CorpusAnalyticsMemoryAfterRemovalTests`),
+//          shown first; the two suites' index is `TwoVolumeRemovalFixture`'s, lifted from the first
 
 // MARK: - The gap, shown first
 
@@ -332,25 +334,14 @@ struct WorkingCorpusCloudLoadTests {
 
 // MARK: - A volume removed, and the cloud's memory (L106)
 
-/// #2104: the cloud's count is kept in memory under the scope's signature, the lens, the limit and the settings
-/// (`WordFrequencyService`), and the memory is emptied when a volume finishes indexing and at a reset. L65 put the
-/// documents into the signature of a scope the reader builds. The whole series, a volume, a subseries and a date range
-/// keep their bare signatures, and a removal in Volumes & Storage (`DownloadedVolumesListModel.removeVolumes(_:in:context:
-/// remeasure:)`, the routing both hubs call) emptied nothing: a cloud opened again in the same launch gave the count from
-/// before the removal, the documents the device no longer has among them.
-///
-/// Over two volumes of ``PrintedFormFixture``'s three documents each. The series' cloud is also kept on disk, under a
-/// count of the index's documents, so its entries are taken out after the test, as every test that writes one does.
-@Suite("L106 — a volume removed in Volumes & Storage is not counted from memory (#2104)", .serialized)
+/// Two volumes of ``PrintedFormFixture``'s three documents each, indexed, behind an `AppState` holding the services a
+/// removal in Volumes & Storage and a read of the counts use: the pipeline, the search, the word counts, Corpus
+/// Analytics and a download manager over the volumes' files (L106: #2104, and answer 213).
 @MainActor
-struct WordCloudMemoryAfterRemovalTests {
+private enum TwoVolumeRemovalFixture {
 
-    /// The cloud's term limit in these cases.
-    private static let limit = 50
-
-    /// `body` over an index of `vol1` and `vol2`, behind an `AppState` holding the services a removal and a cloud use:
-    /// the pipeline, the search, the word counts and a download manager over the volumes' files.
-    private func withTwoVolumes(
+    /// `body` over the index of `vol1` and `vol2`, with a model container for the removal's context.
+    static func run(
         _ body: @MainActor (AppState, ModelContext, IndexingPipeline) async throws -> Void
     ) async throws {
         let dir = FileManager.default.temporaryDirectory
@@ -374,6 +365,7 @@ struct WordCloudMemoryAfterRemovalTests {
         state.indexingPipeline = pipeline
         state.searchService = SearchService(fts5Store: store, pipeline: pipeline)
         state.wordFrequencyService = WordFrequencyService(pipeline: pipeline)
+        state.analyticsService = CorpusAnalyticsService(fts5Store: store, pipeline: pipeline)
         state.downloadManager = DownloadManager(volumesDirectory: volumes,
                                                 downloadTask: { _ in throw URLError(.cancelled) },
                                                 onStateChanged: { _ in }, preferences: preferences)
@@ -383,6 +375,23 @@ struct WordCloudMemoryAfterRemovalTests {
         try await body(state, container.mainContext, pipeline)
         withExtendedLifetime(container) {}
     }
+}
+
+/// #2104: the cloud's count is kept in memory under the scope's signature, the lens, the limit and the settings
+/// (`WordFrequencyService`), and the memory is emptied when a volume finishes indexing and at a reset. L65 put the
+/// documents into the signature of a scope the reader builds. The whole series, a volume, a subseries and a date range
+/// keep their bare signatures, and a removal in Volumes & Storage (`DownloadedVolumesListModel.removeVolumes(_:in:context:
+/// remeasure:)`, the routing both hubs call) emptied nothing: a cloud opened again in the same launch gave the count from
+/// before the removal, the documents the device no longer has among them.
+///
+/// Over ``TwoVolumeRemovalFixture``'s two volumes. The series' cloud is also kept on disk, under a count of the index's
+/// documents, so its entries are taken out after the test, as every test that writes one does.
+@Suite("L106 — a volume removed in Volumes & Storage is not counted from memory (#2104)", .serialized)
+@MainActor
+struct WordCloudMemoryAfterRemovalTests {
+
+    /// The cloud's term limit in these cases.
+    private static let limit = 50
 
     /// The cloud of `scope` as the Word Cloud loads it.
     private func cloud(_ scope: WordCloudScope, _ state: AppState,
@@ -402,7 +411,7 @@ struct WordCloudMemoryAfterRemovalTests {
 
     @Test("The series' cloud and a volume's, opened again after a volume is removed, count what the device has")
     func aRemovedVolumeIsNotCountedFromMemory() async throws {
-        try await withTwoVolumes { state, context, pipeline in
+        try await TwoVolumeRemovalFixture.run { state, context, pipeline in
             var diskKeys = [seriesDiskKey(fingerprint: try await pipeline.documentCacheCount())]
             defer { discardWordCloudDiskEntries(diskKeys) }
             // Each cloud opened once before the removal, as a reader would have: its count is in memory now.
@@ -421,6 +430,57 @@ struct WordCloudMemoryAfterRemovalTests {
                     "the removed volume's cloud gave its count from before the removal")
             // The control: a volume the removal did not touch counts as it did.
             #expect(try await cloud(.volume(volumeId: "vol1"), state, context).documentCount == 3)
+        }
+    }
+}
+
+// MARK: - A volume removed, and Corpus Analytics' memory (L106, answer 213)
+
+/// L106's finding (a), which the owner had the row take (answer 213): Corpus Analytics keeps its counts in memory under
+/// the term and the volumes asked for (`CorpusAnalyticsService`), and the memory is emptied when a volume finishes
+/// indexing and at a reset. Its own doc says to empty it after a volume is "indexed or deleted", but a removal in
+/// Volumes & Storage emptied the word cloud's memory alone (#2104), so a term's chart, read again in the same launch,
+/// gave its counts from before the removal, the removed volume's documents among them.
+///
+/// Over ``TwoVolumeRemovalFixture``'s two volumes, counted by volume, the axis that needs no date: *admirals* is in two
+/// documents of each.
+@Suite("L106 — a volume removed in Volumes & Storage is not counted from Corpus Analytics' memory", .serialized)
+@MainActor
+struct CorpusAnalyticsMemoryAfterRemovalTests {
+
+    /// The documents holding `term` in each volume, as Corpus Analytics counts them by volume over `volumeIds`.
+    private func counts(_ term: String, _ state: AppState,
+                        in volumeIds: Set<String>? = nil) async throws -> [String: Int] {
+        let service = try #require(state.analyticsService)
+        let rows = try await service.termFrequencyByVolume(term: term, volumeIds: volumeIds)
+        return Dictionary(uniqueKeysWithValues: rows.map { ($0.volumeId, $0.count) })
+    }
+
+    @Test("A term's counts over the series and over a volume, read again after a volume is removed, count what the device has")
+    func aRemovedVolumeIsNotCountedFromMemory() async throws {
+        // Each count is read into a constant before it is compared. A closure whose only `try`s sit inside `#expect`
+        // is inferred not to throw, since the macros expand after that inference, and the build then fails on each.
+        try await TwoVolumeRemovalFixture.run { state, context, pipeline in
+            // Each read once before the removal, as a chart would have: its counts are in memory now.
+            let seriesBefore = try await counts("admirals", state)
+            let removedBefore = try await counts("admirals", state, in: ["vol2"])
+            let keptBefore = try await counts("admirals", state, in: ["vol1"])
+            #expect(seriesBefore == ["vol1": 2, "vol2": 2])
+            #expect(removedBefore == ["vol2": 2])
+            #expect(keptBefore == ["vol1": 2])
+
+            await DownloadedVolumesListModel().removeVolumes(["vol2"], in: state, context: context, remeasure: {})
+            #expect(!state.indexedVolumeIds.contains("vol2"), "the removal did not reach the index")
+            let documents = try await pipeline.documentCacheCount()
+            #expect(documents == 3, "the removal left the volume's documents in the index")
+
+            let series = try await counts("admirals", state)
+            let removed = try await counts("admirals", state, in: ["vol2"])
+            let kept = try await counts("admirals", state, in: ["vol1"])
+            #expect(series == ["vol1": 2], "the series' counts held the removed volume's two documents from memory")
+            #expect(removed == [:], "the removed volume's counts were given from before the removal")
+            // The control: a volume the removal did not touch counts as it did.
+            #expect(kept == ["vol1": 2])
         }
     }
 }
