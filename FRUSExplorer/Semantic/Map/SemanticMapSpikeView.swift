@@ -1272,8 +1272,9 @@ final class SemanticMapModel {
 ///         device, an iPhone and an iPad window at a compact width included, where decision 368 kept them to an iPad
 ///         at a regular width and the Mac; at a compact width the picker is a menu that names the map shown
 ///         (`seriesViewPicker`), a series view's card stands under the view in the controls' place
-///         (`compactSeriesCard`), and on a phone a document card's cross-reference graph opens in a sheet over the
-///         map, where `openWindow` opened nothing
+///         (`compactSeriesCard`), taking its height before the view upright (`compactSeriesCardLeads`), and on a
+///         phone a document card's cross-reference graph opens in a sheet over the map, where `openWindow` opened
+///         nothing
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -1363,6 +1364,9 @@ struct SemanticMapSpikeView: View {
     // question and not a contract to state. Recorded in the plan rather than half-answered here.
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    /// Whether the window is short, as an iPhone held sideways is: there a series card keeps the share of the height a
+    /// stack gives it, so the view keeps the few points it has (row L100, `compactSeriesCardLeads`).
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
     /// Which action card compact width shows, when more than one has content.
     ///
@@ -1556,6 +1560,9 @@ struct SemanticMapSpikeView: View {
                     compactSeriesCard
                 }
             }
+            // The card's height first, the view's after it (`compactSeriesCardLeads`): offered a share as the view is,
+            // a card was cut short, half a row of its list and a line of its headline on an iPhone SE.
+            .layoutPriority(compactSeriesCardLeads ? 1 : 0)
         }
         // Matches the window, the menu item and the toolbar row. It used to say "Semantic Map",
         // which titled the macOS window differently from every door that opens it. L93 (the owner's
@@ -1845,6 +1852,22 @@ struct SemanticMapSpikeView: View {
         case .map:
             return false
         }
+    }
+
+    /// Whether the compact series card takes the height it needs before the view takes the rest (row L100, decision
+    /// 484): upright, yes. A stack offers its flexible children equal shares, and the view and the card, whose list
+    /// scrolls, are both flexible, so the card took about half the height under the header and cut itself short: on an
+    /// iPhone SE (3rd generation) its headline lost its second line and its list all but half a row, and on an iPhone
+    /// 17 the last row of its list lost the foot of its letters. Taking its height first, the card leaves the view the
+    /// rest, which `SeriesMapsViewsTests` holds to at least 80 points on both phones (`leastViewBesideACard`). Held
+    /// sideways, where the header and the controls take most of the height (decision 481), the card keeps its share,
+    /// since taking its height first would leave the view none.
+    private var compactSeriesCardLeads: Bool {
+        #if os(iOS)
+        return showsCompactSeriesCard && verticalSizeClass != .compact
+        #else
+        return false
+        #endif
     }
 
     /// The shown view's card, under the view in the controls' place at a compact width (row L100). Its × closes it, and
