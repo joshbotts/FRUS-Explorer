@@ -6,7 +6,7 @@ description: Run a plan of record's rows to a build across many Claude sessions 
 # Orchestrating a sprint across sessions
 
 Generalized from the session "Development session orchestration", 2026-11-26 to 2026-11-29. It ran
-`Planning/Plan-Of-Record-2026-11-25.md` from 1.1's first early build (1862) to its second (1863):
+`Planning/Completed/Plan-Of-Record-2026-11-25.md` from 1.1's first early build (1862) to its second (1863):
 dozens of row sessions, often five developing at once, PRs landing back to back, about every hour on
 the busiest day. Read this file once at the start. The messages are in `templates.md`, and the
 scripts are in `bin/`.
