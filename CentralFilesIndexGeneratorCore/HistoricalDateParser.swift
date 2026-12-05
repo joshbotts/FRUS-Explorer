@@ -43,8 +43,9 @@ public struct DateRangeISO: Sendable, Equatable {
 ///   before the first date (`Volume 64: February 1 - March 31, 1883`), a full stop or a comma where the punctuation
 ///   wavers (`Mar. 7. 1889`, `Nov, 12, 1846`), an end that gives its day alone (`Dec. 6-31, 1864`), a start that
 ///   names its month alone (`Aug. &-Dec. 31, 1880`), a register's two-digit end year (`Register- 1814-70`), Central
-///   America's slash titles, a month run into its day (`Sept.17, 1784`), and the catalogue's OCR in a year (`l858`,
-///   `1.879`, `l.892`, `1S45`) or a month (`]an.`, `0ct.`, `Novem ber`)
+///   America's slash titles, a month run into its day (`Sept.17, 1784`) or a space before its stop (`Mar . 19,
+///   1874`), and the catalogue's OCR in a year (`l858`, `1.879`, `l.892`, `1S45`), a month (`]an.`, `0ct.`,
+///   `Novem ber`, `)une`, `Feburary`, `Jw1e`) or a day (`Sept. l, 1888`)
 /// - since L105 too, a title naming three full dates or more, a register's span with its volumes', which runs from the
 ///   earliest of them to the latest (`compoundRange(_:)`)
 ///
@@ -150,10 +151,29 @@ public enum HistoricalDateParser {
         (try? NSRegularExpression(pattern: #"\bNovem ber\b"#), "November"),
         (try? NSRegularExpression(pattern: #"\b0ec\b"#), "Dec"),
         (try? NSRegularExpression(pattern: #"\bAugugst\b"#), "August"),
+        (try? NSRegularExpression(pattern: #"\]une\b|\)une\b"#), "June"),
+        (try? NSRegularExpression(pattern: #"\]uly\b|\bIuly\b"#), "July"),
+        (try? NSRegularExpression(pattern: #"\)an\b"#), "Jan"),
+        (try? NSRegularExpression(pattern: #"\bJanauary\b|\bJnauary\b|\banuary\b"#), "January"),
+        (try? NSRegularExpression(pattern: #"\bFeburary\b|\bFebruaury\b"#), "February"),
+        (try? NSRegularExpression(pattern: #"\bApr\.il\b"#), "April"),
+        (try? NSRegularExpression(pattern: #"\bSeptemer\b"#), "September"),
+        (try? NSRegularExpression(pattern: #"\bOtober\b|\bOcober\b"#), "October"),
+        (try? NSRegularExpression(pattern: #"\bDecem ber\b"#), "December"),
+        (try? NSRegularExpression(pattern: #"\bDeco\b"#), "Dec"),
+        // Each a June: the next volume begins on 17 June 1861, 24 June 1899 and 7 June 1902.
+        (try? NSRegularExpression(pattern: #"\bJw1e\b|\bJtme\b|\bJillle\b"#), "June"),
     ]
+    /// A space before a month's full stop, `Mar . 19, 1874`, which keeps the day from the month.
+    private static let spacedStop = try? NSRegularExpression(pattern: #"(?<=[A-Za-z]) \.(?=\s*\d)"#)
+    /// A day printed with a letter for its 1 after a word, `Sept. l, 1888` or `Aug. l4, 1902`: read again only
+    /// where the word is a month and a year follows.
+    private static let misreadDayToken =
+        try? NSRegularExpression(pattern: #"\b([A-Za-z]{3,9})(?:[.,]\s*|\s+)([lI]|[lI]\d|\d[lI])(?=\s*[,.]\s*\d{4})"#)
 
-    /// `text` with the years and months the catalogue's OCR misread as they were printed. A year token is read
-    /// again only when it holds at least two digits and reads as a year of the series, so `Volume 113A` stays.
+    /// `text` with the years, months and days the catalogue's OCR misread as they were printed, and without a space
+    /// before a month's full stop. A year token is read again only when it holds at least two digits and reads as a
+    /// year of the series, so `Volume 113A` stays; a day only after a month and before a year.
     private static func correctingOCR(_ text: String) -> String {
         var text = replacing(letterOneYear, in: text, with: "1$1")
         text = replacing(dottedYear, in: text, with: "$1$2")
@@ -178,6 +198,18 @@ public enum HistoricalDateParser {
             text = corrected as String
         }
         for (regex, month) in misreadMonths { text = replacing(regex, in: text, with: month) }
+        text = replacing(spacedStop, in: text, with: ".")
+        if let misreadDayToken {
+            // After the months, so a misread month's day is read too; a word that is not a month keeps its letter.
+            let corrected = NSMutableString(string: text)
+            let matches = misreadDayToken.matches(in: text, range: NSRange(location: 0, length: corrected.length))
+            for match in matches.reversed() where monthNumber(corrected.substring(with: match.range(at: 1))) != nil {
+                let day = corrected.substring(with: match.range(at: 2))
+                corrected.replaceCharacters(in: match.range(at: 2),
+                                            with: String(day.map { $0 == "l" || $0 == "I" ? "1" : $0 }))
+            }
+            text = corrected as String
+        }
         return text
     }
 
