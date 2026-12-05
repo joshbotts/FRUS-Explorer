@@ -890,10 +890,12 @@ struct ExportProofTests {
         document.export("The image and the CSV, by frequency")
         document.caption(Self.cloudCaption(corpus, drawn: drawn))
         document.csv(Self.cloudStatement(corpus))
+        // The floor the app's ranking states (`KeynessCloud.minimumScopeCount(for:)`, L106's rule for #2080): the
+        // measure's own or the count's minimum, whichever is higher, 3 at the defaults.
         var distinctive = corpus
         distinctive.ranking = KeynessCloud.Ranking(
             scores: [], candidateCount: termLimit, rankedAmongTopFrequent: true,
-            minimumScopeCount: Keyness.defaultMinimumScopeCount,
+            minimumScopeCount: KeynessCloud.minimumScopeCount(for: Self.cloudTuning),
             referenceRetained: reference.terms.count, referenceDistinct: reference.distinctTerms,
             referenceCutoffCount: reference.cutoffCount, generated: baseline.generated, wordForm: .dictionary)
         distinctive.offeredTerms = overRepresented
