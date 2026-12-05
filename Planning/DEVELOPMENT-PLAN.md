@@ -7766,10 +7766,10 @@ Row L102 of the plan of record from 2026-11-25 (the owner's answer 181, decision
 **Checks.**
 - **Development** at `d1fef3d2` (tree `673081f5`), one `Scripts/heavy.sh` job through the side-row loop, 01:13:09 to 01:22:57 UTC: `swift build --target FRUSCoreKit`, no warning; the kit's Chronology suites (`swift test --filter 'FRUSCoreKitTests\.Chronology'`), 70 tests in 11 suites, all passed; build-for-testing on the iPhone 17 under iOS 27.0, the two known residues alone; there, 32 unit suites by type, 386 tests, all passed. `Scripts/check_repo_hygiene.py`: all 6 checks passed.
 - **UI** at `d1fef3d2`, one job, 03:46:02 to 04:07:05 UTC: on the iPhone 17 under iOS 27.0, Chronology's three UI suites, 5 tests, all passed; on the iPad Pro 13-inch (M5) under iOS 27.2, each alone on a fresh boot with the app removed, the first range, the Tokyo hand-off and the series maps' views case (the day's card opening Chronology's window with the map's days), 3 tests, all passed.
-- **The landing set** {LANDING}
+- **The landing set** at `2293aea6` (tree `cd8ecd13`), one `Scripts/heavy.sh` call under the flag *landing L102*, 04:26:01 to 04:48:53 UTC, the tree unchanged during it: the kit's build without a warning; `swift test`, 5,781 tests in 40 runs, all passed; build-for-testing with the two known residues alone; the unit target on the iPhone 17 under 27.0, 9,146 tests, 9,128 passed, 17 skipped, 1 expected failure, none failed; the Mac build; hygiene, 6 of 6. Then `v2` at `2a3ebf2f` (#2167) merged in at `01758672`, which changed no file.
 
 **Records.**
 - The plan: L102's row in §1's Wave 10 with its record, §5's *Found by L99* moved into it, decisions 492 to 496, §4's line, §5's *Found by L102*, both tables' rows, the Status line, the rows' count, Wave 10's lines, the timetable, and R11's and R12's lines.
 - `Docs/iOS-User-Manual.md` §15.7 and `Docs/macOS-User-Manual.md`'s Chronology; `Docs/EditableContent/`: 17 ranges re-pointed, the Amendment Log's bullet.
-- {PREV_MERGED}
+- #2167's Merged line (L103), at the end of L103's record in the plan, from the orchestrator's facts, read again from gh and git.
 - The web edition: `ChronologyParameters` changed; the hand-over is posted on the pull request after the merge.
