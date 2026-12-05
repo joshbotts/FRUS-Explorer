@@ -28,7 +28,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — L48: initial implementation
-///   1.1 — L107: a page of the volume turning between two blocks breaks no page in Word (#2077); printed, the web page
+///   1.1 — L107: a page of the volume turning between two blocks breaks no page in Word, and between two tables keeps them two (#2077); printed, the web page
 ///          prints each note once, in its list, and its call (#2015), and the bundled print stylesheet is the page's own
 @Suite("The page: Letter or A4, a new page for each document or run on, page numbers in Word (L48)")
 struct CollectionPageRuleTests {
@@ -214,6 +214,27 @@ struct CollectionPageRuleTests {
         let package = Self.package(fixture, figures: false) { $0.documentBreak = documentBreak }
         let between = try Self.part(package, from: "The meeting began at ten.", through: "It ended at noon.")
         #expect(!between.contains("<w:br w:type=\"page\"/>") && !between.contains("<w:pageBreakBefore/>"), "\(between)")
+    }
+
+    /// #2077's fix, where the volume's page turned between two tables (L107): the tables stay two in Word, with no break
+    /// between them. Word joins two tables with nothing between them into one, and until L107 the paragraph that held
+    /// the page's break kept them apart, so where it stood the package writes an empty paragraph. The 553 volumes hold 76
+    /// such turns in 39 volumes, between tables that are two: `frus1969-76ve16`'s d11 has a table of 7 columns, the
+    /// page's turn and one of 11.
+    @Test("A page of the volume turning between two tables keeps them two tables in Word, with no break between them")
+    func wordPageTurnBetweenTables() async throws {
+        let model = try await ListShapeFixtures.renderModel("""
+            <div type="document" n="12" xml:id="d12"><head>12. Memorandum for the Record</head><table><row><cell>The first table.</cell></row></table><pb n="13" xml:id="pg_13" facs="0013"/><table><row><cell>The second table.</cell><cell>Its second column.</cell></row></table></div>
+            """)
+        let document = CollectionExportDocument(documentId: "d12", volumeId: "frus1961-63v11", sortOrder: 0, title: "d12",
+                                                bodyText: buildFlatText(from: model), renderModel: model)
+        let fixture = (metadata: CollectionExportMetadata(name: "", note: nil, exportDate: F.exportDate),
+                       items: [CollectionExportItem.document(document)], options: CollectionExportOptions())
+        let package = Self.package(fixture, figures: false) { $0.documentBreak = .runOn }
+        let tables = try Self.part(package, from: "The first table.", through: "The second table.")
+        let gap = try Self.part(String(tables), from: "</w:tbl>", through: "<w:tbl>")
+        #expect(gap.contains("<w:p"), "nothing stands between the two tables, and Word joins them: \(gap)")
+        #expect(!gap.contains("<w:br w:type=\"page\"/>") && !gap.contains("<w:pageBreakBefore/>"), "\(gap)")
     }
 
     // MARK: The printed web page
