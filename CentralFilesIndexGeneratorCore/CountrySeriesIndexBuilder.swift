@@ -120,7 +120,7 @@ public enum CountrySeriesIndexBuilder {
     ///   (`Despatches: January 3, 1883 - February 15, 1866` ends by 3 April 1886). Where both dates or neither lie in
     ///   order, it stays.
     ///
-    /// The rolls it leaves (12 with one date and 22 inverted of 6,654, measured 2026-12-05) stay in the hands of the
+    /// The rolls it leaves (9 with one date and 22 inverted of 6,654, measured 2026-12-05) stay in the hands of the
     /// guards the app reads them through. A file-unit roll has no file unit above it and is never bounded.
     ///
     /// - Parameter rolls: A series' rolls, dated by their titles alone.

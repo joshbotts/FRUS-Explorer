@@ -284,13 +284,13 @@ struct CentralFilesClassifierTests {
         #expect(index.series(category: .notesFrom)?.rolls(geoKey: "mexico", dateISO: "1865-07-15").map(\.naId)
                 == ["188142848"])
         // What neither the titles nor the neighbours date stays in the guards' hands (`CountryRoll.matchesDates`): a
-        // regenerated index that brings the class back fails here. 2026-12-05: 12 rolls with one bound, 22 inverted,
+        // regenerated index that brings the class back fails here. 2026-12-05: 9 rolls with one bound, 22 inverted,
         // of 6,654 (they were 406 and 155).
         let rolls = index.countrySeries.flatMap(\.rolls)
         let oneBound = rolls.filter { ($0.startISO == nil) != ($0.endISO == nil) }.count
         let inverted = rolls.filter { roll in roll.startISO.flatMap { start in roll.endISO.map { start > $0 } } ?? false }
             .count
-        #expect(oneBound <= 12, "\(oneBound) rolls with one bound")
+        #expect(oneBound <= 9, "\(oneBound) rolls with one bound")
         #expect(inverted <= 22, "\(inverted) inverted rolls")
     }
 }
@@ -876,6 +876,10 @@ struct AddresseeRuleTests {
     static let washburn = chief("washburn-charles-ames", surname: "Washburn", forename: "Charles Ames",
                                 display: "Charles A. Washburn", role: "Minister Resident", territory: "paraguay",
                                 first: "1863-01-19", last: "1868-09-10")
+    /// Minister resident at The Hague, as the bundled POCOM index gives `gorham-charles-t`.
+    static let gorham = chief("gorham-charles-t", surname: "Gorham", forename: "Charles T.",
+                              display: "Charles T. Gorham", role: "Minister Resident", territory: "netherlands",
+                              first: "1870-07-12", last: "1875-07-09")
 
     /// `frus1863p2/d573`, the type case: opened from the iPad Research tab, it showed no reels at all.
     static let d573Header = "Mr. Seward to Mr. Dayton."
@@ -1107,19 +1111,23 @@ struct AddresseeRuleTests {
         #expect(homes.first?.chiefOfMission == Self.marsh)
     }
 
-    /// frus1861/d119. The rule decides this letter is an instruction, but the only reel covering the date is
-    /// Notes to Foreign Missions. Removing it would leave "no match", which is false; it stays at Possible (D2).
+    /// frus1874/d500. The rule decides this letter is an instruction, but the only reel covering the date is
+    /// Notes to Foreign Missions: the index holds the Netherlands' instructions to 12 September 1864 and from
+    /// 10 October 1888, and no volume between. Removing the reel would leave "no match", which is false; it stays
+    /// at Possible (D2). Until L105 (#2070) the test read frus1861/d119, Seward to Dayton on 22 April 1861, which the
+    /// index's France instructions missed only because it read `Apr. 12, 1844 - Jw1e 17, 1861` as ending on
+    /// 1 January 1861.
     @Test("A Notes-to-only home is kept at Possible even when the rule decides")
     func notesToOnlyHomeKept() throws {
-        let header = "Mr. Seward to Mr. Dayton ."
-        let dateline = "Department of State , Washington , April 22, 1861 ."
-        #expect(Self.daytonRoster.decide(header: header, dateline: dateline, geoKeys: ["france"]) == Self.dayton,
+        let header = "No. 498. Mr. Fish to Mr. Gorham."
+        let dateline = "Department of State, Washington, April 16, 1874."
+        let roster = ChiefsOfMissionRoster(chiefsByTerritory: ["netherlands": [Self.gorham]])
+        #expect(roster.decide(header: header, dateline: dateline, geoKeys: ["netherlands"]) == Self.gorham,
                 "fixture guard: the rule must decide, or keeping the reel proves nothing")
         let homes = CentralFilesClassifier.documentHomes(
-            header: header, dateline: dateline, sectionPath: ["Instructions and despatches", "France"],
-            index: try index(), roster: Self.daytonRoster)
+            header: header, dateline: dateline, sectionPath: ["Netherlands."], index: try index(), roster: roster)
         #expect(homes.map(\.classification.category) == [.notesTo])
-        #expect(homes.flatMap { $0.rolls.map(\.naId) } == ["216905138"])
+        #expect(homes.flatMap { $0.rolls.map(\.naId) } == ["216921153"])
         #expect(homes.first?.classification.confidence == .medium)
         #expect(homes.first?.chiefOfMission == nil)
     }
