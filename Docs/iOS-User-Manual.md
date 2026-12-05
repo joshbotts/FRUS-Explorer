@@ -458,11 +458,11 @@ Tap a layer for its page, which on an iPad begins with the layer's name:
 - **What the editors did**, in a sentence or two.
 - **Era by era**: when the series made the layer standard (*Standard in the volumes covering 1955 on*), or, for a practice no era made standard, where it is most common; and the strip at full size, each era under its first year. With VoiceOver, each era reads its own count.
 - **In the app**: what the app does with the layer, or that nothing reads it yet. People tagged links to the People browser (Section 6.5), and source notes to Archives (Section 6.1g).
-- **Volumes**: the volumes with it and the volumes without it, each with its count, such as *279/280* documents. Source notes add a list for each form, and the front and back matter has one list per section. Each list says how many volumes it holds and by what rule a volume counts, and its toolbar has **Save as Scope…**.
+- **Volumes**: the volumes with it and the volumes without it, each with its count, such as *279/280* documents. Source notes add a list for each form, and the front and back matter has one list per section. Each list says how many volumes it holds and by what rule a volume counts, and its toolbar has **Save as Scope…**. On an iPad a list begins with its name, the layer and which half, such as *Without: People tagged*, or the form or the section.
 
 A volume that prints a List of Persons but links none of its names to it is marked in its list, as is one that prints a List of Abbreviations without links. Like the volume page's section, the axis ships with the app, so it covers volumes you have not downloaded.
 
-On an iPad the strips stack into a matrix: the eras' first years head each group, and each cell opens that era's volumes that carry the layer, such as the 114 volumes covering 1955–1968 that tag people. With VoiceOver, a cell reads its layer, its era and its count.
+On an iPad the strips stack into a matrix: the eras' first years head each group, and each cell opens that era's volumes that carry the layer, such as the 114 volumes covering 1955–1968 that tag people, in a list that begins with its name, *People tagged, 1955–1968*. With VoiceOver, a cell reads its layer, its era and its count.
 
 ![The Editors’ Annotations axis on iPad — under Who is named, each layer with its count of volumes, such as People tagged in 288 of 553, and its strip of eras from 1861 to the retrospective volumes, shaded by the share of each era's volumes that carry it.](screenshots/ipad/browse-annotations.png)
 
