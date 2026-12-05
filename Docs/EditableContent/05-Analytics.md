@@ -1915,7 +1915,7 @@ unpacked it, that is a defect — say so and it goes back.
 **Language.** *The semantic map, as the window opens.*
 
 #### Language: its heading
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.language | lines: 240–241 | key: seriesMaps.header.language.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.language | lines: 247–248 | key: seriesMaps.header.language.title | shared: iOS+macOS (single edit point) -->
 
 A model’s reading of the series
 
@@ -1924,7 +1924,7 @@ A model’s reading of the series
 #### Language: what the map is
 <!-- The four verbs a reader can act on — select, lasso, two poles, and (build 42) arriving from a document. “Select”, not “tap”, since #1380: the Mac shows this banner too. L93 kept the second and third sentences, which say what Language's own controls do, after the preview's first. -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.language | lines: 260–265 | key: seriesMaps.header.language.source | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.language | lines: 267–272 | key: seriesMaps.header.language.source | shared: iOS+macOS (single edit point) -->
 
 Every document placed by an AI model’s measurement of its meaning. Regions are named by the vocabulary that distinguishes them. Select a document to open it, draw a lasso to keep a set, or pick two poles to see the series along an axis you set.
 
@@ -1933,7 +1933,7 @@ Every document placed by an AI model’s measurement of its meaning. Regions are
 #### Language: experimental standing
 <!-- Not hedging. The blind panel that would have graded early-era quality was retired as a gate, so pre-1900 IS unmeasured, and this is the sentence that says so. The header folds to its own line, “Experimental — a model’s reading of the language”, which brings the rest back. -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.language | lines: 271–272 | key: seriesMaps.header.language.experimental | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.language | lines: 278–279 | key: seriesMaps.header.language.experimental | shared: iOS+macOS (single edit point) -->
 
 Experimental: a model’s reading, not an editorial fact; editorial annotations sufficient to corroborate similarity measurements absent before 1900.
 
@@ -1942,7 +1942,7 @@ Experimental: a model’s reading, not an editorial fact; editorial annotations 
 **Chronology.** *Its count is the bundled index's, read when the map is first shown; until then the line is its first sentence alone.*
 
 #### Chronology: its heading
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.body | lines: 194–195 | key: seriesMaps.header.chronology.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.body | lines: 201–202 | key: seriesMaps.header.chronology.title | shared: iOS+macOS (single edit point) -->
 
 A timeline of the entire series
 
@@ -1967,7 +1967,7 @@ Every document on the day the editors dated it.
 **Cross-References.**
 
 #### Cross-References: its heading
-<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.body | lines: 200–201 | key: seriesMaps.header.graph.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/SemanticAnalyticsView.swift | SeriesMapsHeader.body | lines: 207–208 | key: seriesMaps.header.graph.title | shared: iOS+macOS (single edit point) -->
 
 The entire series’ cross-references
 
@@ -2647,21 +2647,21 @@ Not drawn: %@.
 **The graph's key, labels and line.** *A label names a document as the map's selection card does, by its volume's title and its id (decision 370).*
 
 #### The graph's key, labels and line: the key: a footnote's line
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesGraphView.swift | SeriesGraphKey.body | lines: 227–227 | key: seriesMaps.graph.key.footnote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesGraphView.swift | SeriesGraphKey.body | lines: 229–229 | key: seriesMaps.graph.key.footnote | shared: iOS+macOS (single edit point) -->
 
 In a footnote
 
 <!-- END SOURCE: seriesMaps.graph.key.footnote -->
 
 #### The graph's key, labels and line: the key: a line of an editorial note or the text
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesGraphView.swift | SeriesGraphKey.body | lines: 231–232 | key: seriesMaps.graph.key.text | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesGraphView.swift | SeriesGraphKey.body | lines: 233–234 | key: seriesMaps.graph.key.text | shared: iOS+macOS (single edit point) -->
 
 In an editorial note or other text
 
 <!-- END SOURCE: seriesMaps.graph.key.text -->
 
 #### The graph's key, labels and line: under a label
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesGraphView.swift | SeriesGraphLabels.named(model:volumeTitle:) | lines: 477–478 | key: seriesMaps.graph.citedBy %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesGraphView.swift | SeriesGraphLabels.named(model:volumeTitle:) | lines: 502–503 | key: seriesMaps.graph.citedBy %@ | shared: iOS+macOS (single edit point) -->
 
 Cited by %@
 
