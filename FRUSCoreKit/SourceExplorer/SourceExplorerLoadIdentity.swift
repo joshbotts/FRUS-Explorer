@@ -159,6 +159,10 @@ public struct SourceExplorerDocumentContext: Sendable, Equatable {
                             datelineApparentTypo: Bool) -> Int? {
         let printed = CentralFilesClassifier.documentYear(fromDateline: dateline)
         let office = indexDateISO.flatMap { Int($0.prefix(4)) }
+        if let office, DatelineMisprint.officeDateWins(printedYear: printed, volumeId: volumeId,
+                                                       apparentTypo: datelineApparentTypo) {
+            return office
+        }
         return printed ?? office
     }
 

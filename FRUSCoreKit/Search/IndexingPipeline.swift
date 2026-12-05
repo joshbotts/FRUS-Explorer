@@ -620,6 +620,11 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         corpus's instant, and reads both through two formatters the process keeps
 ///         (`ISOInstantReader`), where it built one for each value. `ParseWorkTally` counts that work
 ///         for a test. Nothing stored changes, so no index version
+///  4.76 — 2026-12-05 (plan of record row L105, #2071, the owner's answers 210 and 212):
+///         `currentDateIndexVersion` → 78 — `document_cache.dateline_apparent_typo`, whether the Office marks the
+///         dateline's date as an apparent typo (`extractDatelineApparentTypo(from:)`), read into
+///         `SourceExplorerFacts.datelineApparentTypo`; and `extractDateRange` dates a document to one day where the
+///         corpus's two values name one moment. See the v78 note
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -1865,7 +1870,23 @@ public actor IndexingPipeline {
     ///     innermost division with an `xml:id` — and each plate's break inside a document, which
     ///     `PageLink` reads after the page index and the divisions that begin on a page
     ///     (`divisions(printing:inVolume:)`, `holder(ofPageBreak:inVolume:)`).
-    public static let currentDateIndexVersion: Int = 77
+    /// - v77→78 — the one index of version 1.1's row L105 (plan of record of 2026-12-05, #2071, the owner's answers
+    ///   210 and 212). What a re-index stores more:
+    ///   - **The Office's mark on a dateline's date** (#2071): `document_cache.dateline_apparent_typo`, `1` where a
+    ///     `<date>` in the document's own dateline carries one of the Office's `#date_apparent-typo-…` pointers
+    ///     (`extractDatelineApparentTypo(from:)`). Source Explorer reads a marked document's year and its rolls'
+    ///     days by the Office's date, as it reads one whose dateline prints a year ten or more years outside its
+    ///     volume's (`SourceExplorerDocumentContext.year(dateline:indexDateISO:volumeId:datelineApparentTypo:)`):
+    ///     `frus1910` d91 prints *February 5, 1914*. The mark is stored because hydration reads the index and not
+    ///     the file: without it, History, a restored window and the Mac rail would give 20 of the rule's 41
+    ///     documents another year than the reader. Additive, `ALTER TABLE ADD COLUMN`, as `despatch_serial` was; a
+    ///     read-only open of an index from before 78 reads every dateline as unmarked.
+    ///   - **One day for a document the corpus dates to one moment** (the owner's answer 212): where
+    ///     `frus:doc-dateTime-min` and `-max` are one value with a time, the end is the start's day.
+    ///     `frus1981-88v13` d322 was stored 1982-06-04 to 1982-06-03, the start from the Paris dateline's `<date>`
+    ///     naming that moment and the end from a later dateline's `@notAfter` at −05:00, so no date filter could
+    ///     match it; it is the only row this moves.
+    public static let currentDateIndexVersion: Int = 78
 
     /// UserDefaults key under which the installed date-index version is persisted.
     public static let dateIndexVersionKey = "frusExplorer.dateIndexVersion"
@@ -3674,6 +3695,31 @@ public actor IndexingPipeline {
     /// which runs no migration), and its volumes list in rowid order, as they always did.
     private var documentOrderColumn: Bool?
 
+    /// Whether this index's `document_cache` has `dateline_apparent_typo` (#2071, index version 78), read once,
+    /// as ``documentOrderColumn`` is: an index from before 78 opened read-only has none, and reads every dateline
+    /// as unmarked rather than failing Source Explorer's read (``sourceExplorerFacts(volumeId:documentId:)``).
+    private var datelineApparentTypoColumn: Bool?
+
+    /// The expression ``sourceExplorerFacts(volumeId:documentId:)`` reads the dateline's typo mark by:
+    /// the column, or `0` on an index without it (``datelineApparentTypoColumn``).
+    private var datelineApparentTypoExpression: String {
+        if datelineApparentTypoColumn == nil {
+            var stmt: OpaquePointer?
+            defer { sqlite3_finalize(stmt) }
+            var found = false
+            if sqlite3_prepare_v2(auxDb, "PRAGMA table_info(document_cache)", -1, &stmt, nil) == SQLITE_OK {
+                while sqlite3_step(stmt) == SQLITE_ROW {
+                    if let name = sqlite3_column_text(stmt, 1), String(cString: name) == "dateline_apparent_typo" {
+                        found = true
+                        break
+                    }
+                }
+            }
+            datelineApparentTypoColumn = found
+        }
+        return datelineApparentTypoColumn == true ? "dc.dateline_apparent_typo" : "0"
+    }
+
     /// The `ORDER BY` a volume's `document_cache` rows are read in: `document_order, rowid`, or
     /// `rowid` on an index with no `document_order` (``documentOrderColumn``).
     private var volumeOrder: String {
@@ -4356,7 +4402,8 @@ public actor IndexingPipeline {
     /// Explorer views and which read the serial alone through a raw `sqlite3_step`.
     public func sourceExplorerFacts(volumeId: String, documentId: String) throws -> SourceExplorerFacts? {
         let stmt = try auxPrepare("""
-            SELECT dc.header, dc.dateline, dc.despatch_serial, dd.date_iso, dd.date_iso_max
+            SELECT dc.header, dc.dateline, dc.despatch_serial, dd.date_iso, dd.date_iso_max,
+                   \(datelineApparentTypoExpression)
             FROM document_cache dc
             LEFT JOIN document_dates dd ON dd.volume_id = dc.volume_id AND dd.document_id = dc.document_id
             WHERE dc.volume_id = ? AND dc.document_id = ?
@@ -4372,7 +4419,8 @@ public actor IndexingPipeline {
             dateline: blank ? nil : dateline,
             despatchSerial: auxColumnString(stmt, 2),
             dateISO: auxColumnString(stmt, 3),
-            dateISOMax: auxColumnString(stmt, 4))
+            dateISOMax: auxColumnString(stmt, 4),
+            datelineApparentTypo: sqlite3_column_int(stmt, 5) != 0)
     }
 
     /// Returns the Browser structure persisted for a volume at index time, or `nil`
@@ -7238,7 +7286,8 @@ public actor IndexingPipeline {
                 isEditorialNote: isEditorialNote,
                 isFrontMatter: astDoc.isFrontMatter,
                 despatchSerial: despatchSerial,
-                documentOrder: position
+                documentOrder: position,
+                datelineApparentTypo: Self.extractDatelineApparentTypo(from: astDoc.nodes)
             ))
             seededParses.append(seededParse)
         }
@@ -8938,11 +8987,23 @@ public actor IndexingPipeline {
             min = extractStructuredDate(from: nodes)
         }
 
-        let max: String?
+        var max: String?
         if let dtMax = dateTimeMax {
             max = sameInstantDay(instant: dtMax,
                                  attribute: winningMaxDateAttribute(from: dateNodes))
                 ?? normalizeToEndDate(dtMax)
+            // The owner's answer 212 (#2071, index version 78): where the corpus's two values are one moment, the
+            // document is dated to one day, the start's. #1326 reads each end from its own `<date>`, and in
+            // `frus1981-88v13` d322 the two are different `<date>`s: the start is the Paris dateline's
+            // `1982-06-04T00:00:00+01:00`, the moment both values name, and the end a later dateline's
+            // `@notAfter`, which names another, so the end fell back to the value's −05:00 day, 3 June, before
+            // the start. Of 314,616 documents with both values at corpus `216cdb764`, it is the only one this
+            // moves. The values compare as written, since the corpus's build writes both at −05:00, so no
+            // instant is read for it; a value with no time (`1982`, the whole year) names no moment and keeps
+            // its end.
+            if let dtMin = dateTimeMin, dtMin == dtMax, dtMax.contains("T"), let min {
+                max = min
+            }
         } else {
             // Derive max from the date nodes, then fall back to expanding min to end-of-period
             // so that a year-only min of "1969-01-01" also produces a max of "1969-12-31".
@@ -9355,6 +9416,7 @@ public actor IndexingPipeline {
                 is_front_matter   INTEGER NOT NULL DEFAULT 0,
                 despatch_serial   TEXT,
                 document_order    INTEGER,
+                dateline_apparent_typo INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (volume_id, document_id)
             )
             """)
@@ -9402,6 +9464,10 @@ public actor IndexingPipeline {
         // or a corrected file added listed last. `NULL` until the volume's next pass, which the
         // version's re-index runs; `documents(forVolume:)` then falls back to rowid order.
         try? exec("ALTER TABLE document_cache ADD COLUMN document_order INTEGER")
+        // #2071, index version 78: whether the Office marks the dateline's date as an apparent typo, which
+        // Source Explorer reads where it opens without the reader's parse. Additive, as `despatch_serial` is:
+        // `0` until the volume's next pass, which the version's re-index runs.
+        try? exec("ALTER TABLE document_cache ADD COLUMN dateline_apparent_typo INTEGER NOT NULL DEFAULT 0")
         // R-5 §8.2 Q-9: which parse version wrote a revision row, so a volume removed and
         // re-downloaded across a parse change is REBASELINED rather than stamped as changed.
         // `CREATE TABLE IF NOT EXISTS` is a no-op on an existing table, so without this the column
@@ -10137,8 +10203,8 @@ public actor IndexingPipeline {
         INSERT INTO document_cache
         (volume_id, document_id, document_number, header, dateline, source_note, body_text,
          subject_tag_ids, user_tag_ids, summary_text, note_text, is_editorial_note,
-         is_front_matter, despatch_serial, document_order)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         is_front_matter, despatch_serial, document_order, dateline_apparent_typo)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(volume_id, document_id) DO UPDATE SET
           document_number   = excluded.document_number,
           header            = excluded.header,
@@ -10149,7 +10215,8 @@ public actor IndexingPipeline {
           is_editorial_note = excluded.is_editorial_note,
           is_front_matter   = excluded.is_front_matter,
           despatch_serial   = excluded.despatch_serial,
-          document_order    = excluded.document_order
+          document_order    = excluded.document_order,
+          dateline_apparent_typo = excluded.dateline_apparent_typo
         """
 
     private func auxInsertDocumentCache(_ rows: [DocumentCacheRow]) throws {
@@ -10195,6 +10262,7 @@ public actor IndexingPipeline {
                 } else {
                     sqlite3_bind_null(stmt, 15)
                 }
+                sqlite3_bind_int(stmt, 16, row.datelineApparentTypo ? 1 : 0)
                 try auxStep(stmt)
             }
         }
@@ -16309,6 +16377,10 @@ struct DocumentCacheRow: Sendable {
     /// long the library has kept it. `nil` for a row read back by ``IndexingPipeline/fetchCache``,
     /// which does not read it.
     var documentOrder: Int? = nil
+    /// Whether the Office marks the dateline's date as an apparent typo
+    /// (``IndexingPipeline/extractDatelineApparentTypo(from:)``, #2071, index version 78). `false` for a row read
+    /// back by ``IndexingPipeline/fetchCache``, which does not read it.
+    var datelineApparentTypo: Bool = false
 }
 
 // MARK: - IndexingError
