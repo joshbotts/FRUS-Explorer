@@ -33,6 +33,7 @@ import SemanticVectorsKit
 ///   1.2 — 2026-12-03 (row L93): the graph's statement in its own words and naming the ranks its figure draws, the
 ///          headers' lines, and where the graph's names go
 ///   1.3 — 2026-12-04 (row L97, #2157): a president's scope held to the documents dated in the term
+///   1.4 — 2026-12-05 (row L100): a graph's name kept clear of a box the host draws over the frame, its key
 @Suite("Series maps — the chronology and the graph under a scope")
 struct SeriesMapsRulesTests {
 
@@ -479,6 +480,25 @@ struct SeriesMapsRulesTests {
         #expect(SeriesGraph.LabelLayout.ranks(placed) == [2, 3, 4])
         #expect(placed.first?.ranks == [2] && placed.first?.leaderEnd == nil)
         #expect(SeriesGraph.LabelLayout.place(Self.candidates(anchors), in: .zero).isEmpty)
+    }
+
+    @Test("A label keeps clear of a box drawn over the frame, as the graph's key, and its document is still named")
+    func aLabelKeepsClearOfTheKey() {
+        // The key in the frame's top leading corner, as the graph draws it (row L100), over a document whose label
+        // above it would lie on the key: the label is set beside the document, the labels' padding from the key.
+        let key = CGRect(x: 12, y: 12, width: 206, height: 48)
+        let anchor = CGPoint(x: 100, y: 70)
+        let size = CGSize(width: 600, height: 400)
+        let unreserved = SeriesGraph.LabelLayout.place(Self.candidates([anchor]), in: size)
+        #expect(unreserved.first.map { Self.overlap($0.frame, key, by: 0) } == true,
+                "the fixture's label lies clear of the key without it: \(unreserved.map(\.frame))")
+        let placed = SeriesGraph.LabelLayout.place(Self.candidates([anchor]), in: size, avoiding: [key])
+        #expect(SeriesGraph.LabelLayout.ranks(placed) == [1])
+        #expect(placed.first?.leaderEnd != nil, "the label is not set beside its document")
+        for label in placed {
+            #expect(!Self.overlap(label.frame, key, by: SeriesGraph.LabelLayout.padding),
+                    "\(label.frame) lies on \(key)")
+        }
     }
 
     // MARK: A president's scope (row L97, #2157)

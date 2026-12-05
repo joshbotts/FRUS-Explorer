@@ -40,6 +40,7 @@ import SemanticVectorsKit
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-03 (row L93): where the graph's names go (``LabelLayout``), each of the most cited named, a label
 ///          set beside its documents with a line to each where it cannot sit above them
+///   1.2 — 2026-12-05 (row L100): a name keeps clear of what the host draws over the graph, its key
 public enum SeriesGraph {
 
     /// A link's place against a scope.
@@ -235,8 +236,9 @@ extension SeriesGraph {
     ///   of the group; its entries stack in rank order.
     /// - **A label sits above its documents where it can**, as before, and otherwise is set beside them, the side away
     ///   from the frame's centre first, at the nearest of ``reaches`` where it fits, and **a line joins it to each**.
-    /// - **It fits** where it lies inside the frame by ``inset``, keeps ``padding`` from every label placed before it,
-    ///   and covers no named document by ``clearance``; a label that fits nowhere is left out, with its ranks.
+    /// - **It fits** where it lies inside the frame by ``inset``, keeps ``padding`` from every label placed before it
+    ///   and from every box the host draws over the frame, its key among them (row L100), and covers no named document
+    ///   by ``clearance``; a label that fits nowhere is left out, with its ranks.
     /// - The most cited are placed first, so where two labels want the same room the more cited has it. A label left
     ///   out need not be the least cited's: one whose documents are drawn near the frame's edge can find no room that a
     ///   less cited one, drawn elsewhere, finds. A figure names the ranks it draws for that reason
@@ -247,6 +249,9 @@ extension SeriesGraph {
     ///
     /// Version history:
     ///   1.0 — 2026-12-03 (row L93): initial implementation
+    ///   1.1 — 2026-12-05 (row L100): a label keeps clear of the boxes a host draws over the frame (`avoiding`): the
+    ///          graph's key, in its top leading corner, lay on the names placed there, on an iPhone SE (3rd generation)
+    ///          two of them at the whole series
     public enum LabelLayout {
 
         /// A document the graph would name: its rank among the scope's most cited, 1 the most, where it is drawn,
@@ -306,8 +311,12 @@ extension SeriesGraph {
         /// - Parameters:
         ///   - candidates: The documents to name, the most cited first; one drawn outside the frame is not named.
         ///   - size: The frame, in points.
+        ///   - reserved: Boxes the host draws over the frame, in its points, which a label keeps ``padding`` from as it
+        ///     does from another label: the graph's key (row L100). A document under one is still named where its
+        ///     label fits beside it.
         /// - Returns: The labels placed, in the order placed.
-        public static func place(_ candidates: [Candidate], in size: CGSize) -> [Placement] {
+        public static func place(_ candidates: [Candidate], in size: CGSize,
+                                 avoiding reserved: [CGRect] = []) -> [Placement] {
             guard size.width > 0, size.height > 0 else { return [] }
             let shown = candidates.filter {
                 $0.anchor.x >= 0 && $0.anchor.x <= size.width && $0.anchor.y >= 0 && $0.anchor.y <= size.height
@@ -329,7 +338,7 @@ extension SeriesGraph {
                                  height: group.map(\.size.height).reduce(0, +)
                                     + entrySpacing * CGFloat(group.count - 1))
                 guard let frame = firstFit(box: box, centre: centre, in: size, named: named,
-                                           placed: placed.map(\.frame)) else { continue }
+                                           placed: reserved + placed.map(\.frame)) else { continue }
                 placed.append(Placement(ranks: group.map(\.rank), anchors: group.map(\.anchor), frame: frame.rect,
                                         leaderEnd: frame.isAbove ? nil : leaderEnd(of: frame.rect, from: centre)))
             }

@@ -217,8 +217,8 @@ struct SeriesGraphView: View {
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-01 (row L79): the two colours and their words as constants, which the selection
 ///          card's lists mark each link with
-///   1.2 — 2026-12-05 (row L100): its box in the graph, measured as a label is (``box``), and the numbers it is drawn
-///          by named, so the box and the drawing are one measure
+///   1.2 — 2026-12-05 (row L100): its box in the graph, measured as a label is (``box``), which the labels keep clear
+///          of, and the numbers it is drawn by named, so the box and the drawing are one measure
 struct SeriesGraphKey: View {
     /// A footnote's link.
     static let footnoteColour = Color(red: 0.55, green: 0.62, blue: 0.78)
@@ -243,10 +243,10 @@ struct SeriesGraphKey: View {
     /// The space between a swatch and its words, in points.
     private static let swatchSpacing: CGFloat = 6
 
-    /// The key's box in the graph's frame, in points (row L100): its two lines measured in the caption font as a
-    /// label's are, with the room SwiftUI draws a caption wider than the platform measures it
-    /// (`SeriesGraphLabels.widthSlack`). Drawn over the graph's corner, the key lies on the names placed there, on an
-    /// iPhone SE (3rd generation) two of them at the whole series.
+    /// The key's box in the graph's frame, in points, which the graph's labels keep clear of (row L100): its two lines
+    /// measured in the caption font as a label's are, with the room SwiftUI draws a caption wider than the platform
+    /// measures it (`SeriesGraphLabels.widthSlack`). Drawn over the graph's corner, the key had lain on the names
+    /// placed there, on an iPhone SE (3rd generation) two of them at the whole series.
     static var box: CGRect {
         let lines = [footnoteText, textText].map { SeriesGraphLabels.textSize($0, weight: .regular) }
         let words = (lines.map(\.width).max() ?? 0) + SeriesGraphLabels.widthSlack
@@ -432,6 +432,8 @@ struct SeriesGraphLabelLayer: View {
 ///          cited are named where they crowd, and a figure says which ranks it names (the sitting's A2)
 ///   1.2 — 2026-12-04 (row L100): a label is no wider than two fifths of the frame (``maximumWidth(for:)``), which on a
 ///          phone cuts the topic sooner and leaves the placing room; an iPad, the Mac and every figure keep 260
+///   1.3 — 2026-12-05 (row L100): no label on the key (`SeriesGraphKey.box`), which the screen and the figure draw over
+///          the graph's top leading corner, where it had lain on the names placed there
 @MainActor
 enum SeriesGraphLabels {
 
@@ -505,7 +507,8 @@ enum SeriesGraphLabels {
 
     /// The labels for a frame: each named document projected through the camera, its label measured, and the labels
     /// placed by the kit's rule (`SeriesGraph.LabelLayout`): above a document where they fit, else beside it with a
-    /// line to it, documents drawn on top of one another sharing one, and a document out of frame not named.
+    /// line to it, documents drawn on top of one another sharing one, a document out of frame not named, and none on
+    /// the key, which the screen and the figure draw in the frame's corner (`SeriesGraphKey.box`, row L100).
     /// - Parameters:
     ///   - model: The views' model.
     ///   - size: The frame, in points.
@@ -531,7 +534,7 @@ enum SeriesGraphLabels {
             return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor,
                                                      size: measure(entry, maximumWidth: widest))
         }
-        return SeriesGraph.LabelLayout.place(candidates, in: size).map { placement in
+        return SeriesGraph.LabelLayout.place(candidates, in: size, avoiding: [SeriesGraphKey.box]).map { placement in
             SeriesGraphLabel(entries: placement.ranks.compactMap { entries[$0] }, frame: placement.frame,
                              anchors: placement.anchors, leaderEnd: placement.leaderEnd)
         }
