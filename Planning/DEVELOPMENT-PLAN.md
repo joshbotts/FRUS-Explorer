@@ -7914,3 +7914,41 @@ Row R10c of the plan of record from 2026-12-05 (decision 507; the owner's answer
 - `Planning/New-Volume-Release-Plan.md`: the head's paragraph for this use, and D-c0's note.
 - `Planning/Generators-Runbook.md`: a record each under ManifestGenerator, ResolvedEdgeIndexGenerator and VolumeAnnotationsIndexGenerator.
 - The kit's files carry their own history (`FRUSDocumentParser` 2.19, `VolumeStructure` 2.4, `CorrectedVolumeReindexTests` 1.2). No app text changes, so no manual, and no `Docs/EditableContent/` block cites either file.
+
+
+## Session 2026-12-05 — Copy-1, proofs of the analytics exports' finished text and a baseline against the copy strategy's budgets: nine proofs a test writes, three builders that take a locale, and the figures and findings the next copy rows start from
+
+Row Copy-1 of the plan of record from 2026-12-05 (decision 501, and the row's own choice, decision 514), one session from `v2` at `42f7521c` (#2171), with `v2` merged in at `6f075b0a` (R10c, #2172), in the worktree `wonderful-albattani-6c53f7`. The record is under Copy-1's brief in the plan.
+
+**What it does.** It changes no app text.
+- **The proofs.** `ExportProofTests` (`FRUSExplorerTests/FRUSCoreKit/`) builds the finished text of every analytics export built on `AnalyticsProvenance`: the plate under a figure, the Word Cloud's one-line caption, and each CSV's preamble. It uses real values from the bundled files, under one fixed host (FRUS Explorer 1.1, en_US, UTC, 5 December 2026 at 12:00 UTC), and compares the text with nine proofs committed in `Docs/EditableContent/Proofs/`. Together they hold 72 exports, in two or three situations each. Only the package's run writes; it fails once, naming each proof it rewrote. Xcode's run compares and never writes, so a change that moves an export's text fails the unit target until its proofs are rewritten.
+- **The keys.** Each paragraph is followed by its number, its role on the plate and the keys of the strings it was built from. `ExportProofKeyMatcher` reads them from the text, against the strings of the files the export is built from.
+- **The views' wiring** (decision 514). Corpus, Cross-Reference and Person Analytics, and the Word Cloud, build their statements in their views, which the package cannot call. The suite copies that wiring and the app's strings into `ExportProofAppStrings.swift`. Xcode's run holds the copy to the app (`ExportProofAppStringsTests`): each value to its literal, each call to its keys, each default to the source, and each copied function to the SHA-256 of its source.
+- **The locale.** `SemanticMapExport.provenance`, `ArchivalAnalyticsExport.ranking` and `.flows` (through `ArchivalCounts` and `ArchivalWeight.countPhrase`) take `locale:`, the reader's own by default, as #1973's builders do.
+- **The baseline.** `Planning/app-copy-strategy/Baseline-2026-12-05.md`, measured by `proof_metrics.py` against §3.3's budgets.
+
+**Shown first** (decision 183). At `42f7521c`, `ExportLocaleTests` was written against the builders as they were, which could take no locale. Under a German host (de_DE) it failed 3 tests with 7 issues: the map's corpus statement, the archival ranking's five counts and the flows' footnote share were written in the machine's locale (en_US). With the change, 3 of 3 passed.
+
+**What the baseline found.**
+- **All 60 plates are over 100 words**: the shortest has 127 words, the longest 508 and the median 203. The lines every plate carries take 52 to 100 of the 100 words before any sentence of its own. The Word Cloud's captions are within their 40.
+- **Seven statements are wrong or misleading** under real values, the worst being that every Archival Analytics export drawn from the whole series says its counts "cover only the 3 volumes indexed on this device". No archival builder passes a corpus statement. The plan's record lists all seven for the rows that will meet them.
+
+**What the runs taught.**
+- **A key list read from text over-lists until it knows what wrote what.** The first pass named "Department of State" (an archival custodian's label) under every plate's credit. It named "%1$@ and %2$@" under any paragraph with an "and", and seven keys from four features for "Documents". Three rules cut those without losing a true key: a value inside another value's own words is that value's text; a value that opens on a placeholder needs a short value at the start of a sentence, clause or list item; and glue needs short values. A list of the files each proof is built from cut more. A Python model of the matcher, checked first to reproduce all 825 printed lists exactly, measured each rule in seconds before a package run did: 178 lists changed, each by dropping keys, and none gained or emptied. The package's run then wrote the model's lists, all 825 of them.
+- **Xcode's build compiles what the package's cannot.** The package ran the proofs twice, the second run green, and build-for-testing then failed on a line neither run had compiled. The suite that holds the copy to the app sits inside `#if !SWIFT_PACKAGE`, and its one test that reads the app's figure width (`AnalyticsFigureExporter.defaultWidth`, on a `@MainActor` enum) was not on the main actor. The test is now `@MainActor`.
+- **A proof shows what no template does.** The archival corpus sentence reads correctly as a template. Under real values it sits one line above "Scope: the whole published series, not this device's library".
+- **The splitter joins two sentences.** `stats.py`'s rule splits a sentence only before a capital, a quotation mark or a parenthesis, so "…in 31 volumes. 946 of them…" counts as one sentence of 37 words. The baseline reads each flag by hand and confirms 11 of 13.
+
+**Checks**, on the heavy lock as development jobs (the orchestrator's go: filtered runs while a landing flag is up):
+- shown first, at `42f7521c` under a German host: `ExportLocaleTests` failed 3 tests with 7 issues;
+- `swift test --filter "ExportProofTests|ExportLocaleTests"`: the run that writes failed once by design, with 9 issues, one for each proof it rewrote, and the next passed 13 of 13;
+- Xcode on the iPhone 17 under iOS 27.0: build-for-testing failed once, on the isolation error above; with the test on the main actor, at `ba19c9e5`: build-for-testing (incremental) with the AppIntents note alone, and the three suites alone, 18 tests in 3 suites, all passed;
+- `Scripts/check_repo_hygiene.py`: 6 of 6.
+
+**The landing set** is owed, at the base the orchestrator names.
+
+**Records.**
+- The plan: decision 514 and Copy-1's record.
+- `Docs/EditableContent/`: `Proofs/` with its README, the folder's paragraph in `README.md`, and the amendment log's bullet. `EditableContentKeyTests`' doc comment says the suite does not read `Proofs/` (1.6).
+- `Planning/app-copy-strategy/`: `proof_metrics.py` and `Baseline-2026-12-05.md`.
+- The kit's three files carry their own history (`SemanticMapExport` 1.7, `ArchivalAnalyticsExport` 1.9, `ArchivalCounts` 1.4).
