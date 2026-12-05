@@ -111,7 +111,7 @@ struct SeriesGraphView: View {
                             }
                             .onEnded { _ in zoom = 1 })
                 SeriesGraphKey()
-                    .padding(12)
+                    .padding(SeriesGraphKey.margin)
                     .allowsHitTesting(false)
                 #if DEBUG
                 // L80: where the graph's camera looks, which a UI test cannot read from the Metal surface: a set's
@@ -217,6 +217,8 @@ struct SeriesGraphView: View {
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-01 (row L79): the two colours and their words as constants, which the selection
 ///          card's lists mark each link with
+///   1.2 — 2026-12-05 (row L100): its box in the graph, measured as a label is (``box``), and the numbers it is drawn
+///          by named, so the box and the drawing are one measure
 struct SeriesGraphKey: View {
     /// A footnote's link.
     static let footnoteColour = Color(red: 0.55, green: 0.62, blue: 0.78)
@@ -230,20 +232,41 @@ struct SeriesGraphKey: View {
     static var textText: String {
         String(localized: "seriesMaps.graph.key.text", defaultValue: "In an editorial note or other text")
     }
+    /// The space the screen and the figure keep around the key in the graph's top leading corner, in points.
+    static let margin: CGFloat = 12
+    /// The space inside the key's box, around its lines, in points.
+    private static let inset: CGFloat = 8
+    /// The space between its two lines, in points.
+    private static let lineSpacing: CGFloat = 4
+    /// A line's swatch, in points.
+    private static let swatchWidth: CGFloat = 18
+    /// The space between a swatch and its words, in points.
+    private static let swatchSpacing: CGFloat = 6
+
+    /// The key's box in the graph's frame, in points (row L100): its two lines measured in the caption font as a
+    /// label's are, with the room SwiftUI draws a caption wider than the platform measures it
+    /// (`SeriesGraphLabels.widthSlack`). Drawn over the graph's corner, the key lies on the names placed there, on an
+    /// iPhone SE (3rd generation) two of them at the whole series.
+    static var box: CGRect {
+        let lines = [footnoteText, textText].map { SeriesGraphLabels.textSize($0, weight: .regular) }
+        let words = (lines.map(\.width).max() ?? 0) + SeriesGraphLabels.widthSlack
+        return CGRect(x: margin, y: margin, width: inset + swatchWidth + swatchSpacing + words + inset,
+                      height: inset + lines.map(\.height).reduce(0, +) + lineSpacing + inset)
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Self.lineSpacing) {
             entry(colour: Self.footnoteColour, text: Self.footnoteText)
             entry(colour: Self.textColour, text: Self.textText)
         }
-        .padding(8)
+        .padding(Self.inset)
         .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
     }
 
     /// One line of the key.
     private func entry(colour: Color, text: String) -> some View {
-        HStack(spacing: 6) {
-            Rectangle().fill(colour).frame(width: 18, height: 2)
+        HStack(spacing: Self.swatchSpacing) {
+            Rectangle().fill(colour).frame(width: Self.swatchWidth, height: 2)
             Text(verbatim: text)
                 .font(.caption2)
                 .foregroundStyle(Color(white: 0.85))
@@ -544,8 +567,8 @@ enum SeriesGraphLabels {
                       height: nameLine.height + detailLine.height)
     }
 
-    /// A line's size in the caption font the labels draw in.
-    private static func textSize(_ text: String, weight: PlatformFont.Weight) -> CGSize {
+    /// A line's size in the caption font the labels and the key draw in.
+    fileprivate static func textSize(_ text: String, weight: PlatformFont.Weight) -> CGSize {
         let base = PlatformFont.preferredFont(forTextStyle: .caption2)
         let font = PlatformFont.systemFont(ofSize: base.pointSize, weight: weight)
         let size = (text as NSString).size(withAttributes: [.font: font])
@@ -645,7 +668,7 @@ struct SeriesGraphFigureContent: View {
             SeriesGraphLabelLayer(labels: labels)
                 .frame(width: size.width, height: size.height)
             SeriesGraphKey()
-                .padding(12)
+                .padding(SeriesGraphKey.margin)
         }
         .frame(width: size.width, height: size.height)
         .clipped()

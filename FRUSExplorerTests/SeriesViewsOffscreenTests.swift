@@ -403,6 +403,8 @@ struct SeriesViewsOffscreenTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-03 (row L93): initial implementation
+///   1.1 — 2026-12-05 (row L100): the labels off the key (`SeriesGraphKey.box`) at the figure's size and the two
+///          windows (`labelsKeepClearOfOneAnother`)
 @Suite("Series views — what the graph names, the chronology's mark and the reader's entry (L93)", .serialized)
 @MainActor
 struct SeriesViewsSittingTests {
@@ -435,7 +437,7 @@ struct SeriesViewsSittingTests {
         #expect(ranks == Array(1...SeriesViewsModel.labelledDocumentLimit), "the graph names ranks \(ranks)")
     }
 
-    @Test("At the figure's size and a narrow window, the labels lie inside the frame and on no other label",
+    @Test("At the figure's size and a narrow window, the labels lie in the frame, on no other label and off the key",
           .enabled(if: seriesOffscreenHasMetal))
     func labelsKeepClearOfOneAnother() async throws {
         let model = try await preparedModel()
@@ -449,6 +451,8 @@ struct SeriesViewsSittingTests {
                 for other in placed where other.id != label.id {
                     #expect(!label.frame.intersects(other.frame), "\(size): \(label.frame) lies on \(other.frame)")
                 }
+                // L100: the key, which the screen and the figure draw in the graph's corner, lies on no label.
+                #expect(!label.frame.intersects(SeriesGraphKey.box), "\(size): \(label.frame) lies on the key")
                 // A label beside its documents is joined to each by a line; one above them needs none.
                 if let end = label.leaderEnd {
                     #expect(end.x == label.frame.minX || end.x == label.frame.maxX, "\(size): \(end) \(label.frame)")
@@ -506,10 +510,13 @@ struct SeriesViewsSittingTests {
 /// of the graph's width (`SeriesGraphLabels.maximumWidth(for:)`), about 160 points on an iPhone's 402, where 260 was
 /// two thirds of the screen; an iPad, the Mac and a figure, drawn 1,144 points wide, keep 260. At each phone's
 /// whole-series frame, as `SeriesMapsViewsTests` reads the graph's frame held upright, the labels lie inside the frame
-/// and on no other label, and the share names no fewer of the ten most cited than 260 would: the reason for it.
+/// and on no other label, and the share names no fewer of the ten most cited than 260 would: the reason for it. At
+/// those frames and with a document's card open under the graph, no label lies on the key (`SeriesGraphKey.box`).
 ///
 /// Version history:
 ///   1.0 — 2026-12-04 (row L100): initial implementation
+///   1.1 — 2026-12-05 (row L100): no label on the key, at each phone's frame with a document's card open and without,
+///          where on an iPhone SE (3rd generation) the key lay on two names at the whole series
 @Suite("Series views — the graph's names on a phone (L100)", .serialized)
 @MainActor
 struct SeriesViewsPhoneTests {
@@ -518,6 +525,9 @@ struct SeriesViewsPhoneTests {
     /// with no card open, from the `[SeriesMapsViewsTests] the graph` lines of the UI suite's runs on the two phones
     /// under iOS 27.0 (2026-12-04): the view, 352 and 220 points high, less its line, 26.3 and 26.5.
     private static let phoneFrames = [CGSize(width: 402, height: 325.67), CGSize(width: 375, height: 193.5)]
+    /// The same with a document's card open under the graph, from the same lines of the UI suite's runs at `e559bfa1`
+    /// (2026-12-05): the view, 265 and 133.5 points high, less its line.
+    private static let phoneFramesWithACard = [CGSize(width: 402, height: 238.67), CGSize(width: 375, height: 107)]
 
     @Test("A label's widest is two fifths of a phone's graph, and 260 points from a frame 650 wide")
     func aLabelTakesAShareOfTheWidth() {
@@ -555,6 +565,26 @@ struct SeriesViewsPhoneTests {
                 for other in placed where other.id != label.id {
                     #expect(!label.frame.intersects(other.frame), "\(size): \(label.frame) lies on \(other.frame)")
                 }
+            }
+        }
+    }
+
+    @Test("At a phone's frame, with a document's card open under the graph and without, no label lies on the key",
+          .enabled(if: seriesOffscreenHasMetal))
+    func noLabelLiesOnTheKey() async throws {
+        let model = SeriesViewsModel()
+        await model.prepare()
+        try #require(model.maps != nil, "the bundled series maps did not load: \(model.unavailable ?? "no reason")")
+        let manifest = ManifestStore()
+        let key = SeriesGraphKey.box
+        for size in Self.phoneFrames + Self.phoneFramesWithACard {
+            let placed = SeriesGraphLabels.labels(model: model, size: size, volumeLabel: { volumeID in
+                manifest.entry(forVolumeId: volumeID).map(SeriesGraphLabels.volumeLabelParts(for:))
+            })
+            let ranks = SeriesGraphLabels.ranks(placed)
+            print("[SeriesViewsPhoneTests] at \(size), its key \(key), the graph names ranks \(ranks)")
+            for label in placed {
+                #expect(!label.frame.intersects(key), "\(size): \(label.frame) lies on the key \(key)")
             }
         }
     }
