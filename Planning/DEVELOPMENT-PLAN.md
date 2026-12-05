@@ -8503,3 +8503,20 @@ Row L118 of the plan of record from 2026-12-05 (Copy-1's findings 1 to 3; the ow
 - **`Docs/EditableContent/`:** answer 237's 3 blocks added and 135 ranges re-pointed; answer 260's corpus block re-keyed, 5 added, 4 retired and 77 re-pointed; answers 261's and 263's 2 re-keyed in place, 13 added, 3 retired and 131 re-pointed; the README's table, the files' headers and three Amendment Log bullets; three proofs rewritten.
 - **§3's *Found by L116*:** its second item marked as taken by L118 (answer 258).
 - **Owed after the merge:** the web edition's hand-over, as a comment on the PR, and the memory hub's record.
+
+## Session 2026-12-05 — Copy-2a, the voice trial: 27 pieces of the app's text before and after D2's voice, with their figures, a coverage matrix and a blind pick
+
+Row Copy-2a of the plan of record from 2026-12-05 (decisions 501 and 502), in the session that made Copy-1, from `v2` at `12a07bcf`, in the worktree `wonderful-albattani-6c53f7`. The record is under Copy-2a's brief in the plan.
+
+**What it does.** It changes no app text and ran no heavy job. `Planning/app-copy-strategy/voice-trial/` holds the review file, the blind pick, its answer key and `voice_trial.py`, which writes each item's figures, the summary, the coverage matrix and the blind pick from the items, and fails under `--check` if any is stale.
+
+**How the items were chosen.** A screen of EditableContent's 2,284 blocks found where each rule bites: "we" in 2 blocks, British spellings in 10, `%lld` in 110, "given" in 25, em dashes in 322, machine names in 48, algorithm names in 8 and "the reader" or "users" in 34. Items were taken by kind in §3.5's order, so that every choice and rule changes something somewhere. The plates are Copy-1's proofs, exactly. The rest was read from the code, with values from the bundled files where there are some (the 7,500-document ceiling, `frus1961-63v05`'s title, the libraries' table).
+
+**What the trial found.** See the record. In short: the voice clears what the baseline flags at a cost of 2.5% more words, and it does not fix length, which is D1's and D3's.
+
+**What the runs taught.**
+- **Plain words cost more than symbols.** The map's method line grew from 29 words to 69 at the first pass, and to 42 when each algorithm was named in the sentence that says what it does (A17), with the plate's other paragraphs giving the words back.
+- **A first pass in the voice runs long.** The first draft grew the 27 items by 5% and pushed three over their budgets. Writing each rule's change in its fewest faithful words brought that to 2.5%, with none pushed over. The trial measures the voice as an editor would apply it, not as a checklist would.
+- **A rule read word for word can fail where it was never meant to apply.** "The app" on screen, read literally, renames the welcome. The trial shows both readings and asks.
+
+**Records.** The plan: Copy-2a's record. No EditableContent block, Appendix A or app file changes until the owner rules.
