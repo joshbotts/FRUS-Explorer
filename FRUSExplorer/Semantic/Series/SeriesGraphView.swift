@@ -442,8 +442,8 @@ enum SeriesGraphLabels {
 
     /// The share of a frame's width a label takes at most (row L100). On an iPhone 17 a 260-point label is two thirds
     /// of the graph's 402 points. At each phone's whole-series frame the share names no fewer of the ten than 260
-    /// would, and the most cited among them, which 260 leaves out (`SeriesViewsPhoneTests`, at 402 by 325.7 points on
-    /// an iPhone 17 and 375 by 193.5 on an iPhone SE (3rd generation), the frames the UI suite measured; decision 487).
+    /// would, and the most cited among them, which 260 leaves out (`SeriesViewsPhoneTests`, at 402 by 377.7 points on
+    /// an iPhone 17 and 375 by 245.5 on an iPhone SE (3rd generation), the frames the UI suite measured; decision 487).
     nonisolated static let maximumShareOfWidth: CGFloat = 0.4
 
     /// A label's widest in a frame: ``maximumWidth``, or two fifths of the frame where that is less, as on a phone. A

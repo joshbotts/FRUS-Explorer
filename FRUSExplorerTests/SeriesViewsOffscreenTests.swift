@@ -517,17 +517,20 @@ struct SeriesViewsSittingTests {
 ///   1.0 — 2026-12-04 (row L100): initial implementation
 ///   1.1 — 2026-12-05 (row L100): no label on the key, at each phone's frame with a document's card open and without,
 ///          where on an iPhone SE (3rd generation) the key lay on two names at the whole series
+///   1.2 — 2026-12-05 (row L100): the phones' frames measured again with the bar's title inline, each the height of the
+///          bar's empty band taller (the owner's question)
 @Suite("Series views — the graph's names on a phone (L100)", .serialized)
 @MainActor
 struct SeriesViewsPhoneTests {
 
     /// The graph's frame held upright on an iPhone 17 and on an iPhone SE (3rd generation), the drawing above its line
     /// with no card open, from the `[SeriesMapsViewsTests] the graph` lines of the UI suite's runs on the two phones
-    /// under iOS 27.0 (2026-12-04): the view, 352 and 220 points high, less its line, 26.3 and 26.5.
-    private static let phoneFrames = [CGSize(width: 402, height: 325.67), CGSize(width: 375, height: 193.5)]
-    /// The same with a document's card open under the graph, from the same lines of the UI suite's runs at `e559bfa1`
-    /// (2026-12-05): the view, 265 and 133.5 points high, less its line.
-    private static let phoneFramesWithACard = [CGSize(width: 402, height: 238.67), CGSize(width: 375, height: 107)]
+    /// under iOS 27.0 at `bbad6b2b` (2026-12-05), the bar's title inline: the view, 404 and 272 points high, less its
+    /// line, 26.33 and 26.5. Under the bar's empty band, before it, the views were 352 and 220 points high.
+    private static let phoneFrames = [CGSize(width: 402, height: 377.67), CGSize(width: 375, height: 245.5)]
+    /// The same with a document's card open under the graph, from the same lines: the drawing above its line, with the
+    /// card. Under the band, 238.67 and 107.
+    private static let phoneFramesWithACard = [CGSize(width: 402, height: 290.67), CGSize(width: 375, height: 177)]
 
     @Test("A label's widest is two fifths of a phone's graph, and 260 points from a frame 650 wide")
     func aLabelTakesAShareOfTheWidth() {
