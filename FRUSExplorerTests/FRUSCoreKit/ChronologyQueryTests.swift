@@ -1535,6 +1535,170 @@ struct ChronologyLabelLocaleTests {
     }
 }
 
+// MARK: - ChronologyBucketZoneTests
+
+/// Chronology's sections and bars stand at their bucket's first moment in the zone a caller passes (L106).
+/// `ChronologyGrouping.group(_:viewBucket:ascending:locale:timeZone:)` and
+/// `makeChart(fromCounts:viewBucket:maxSeries:locale:timeZone:)` make each section's and bar's date there, through
+/// `bucketStart(forKey:in:)`, and `ChronologyDateGroup.redated(in:)` and `ChronologyChartBucket.redated(in:)` make it again
+/// in another, as the app does when the device's zone changes under a chart already drawn. Until L106 the dates were made
+/// in the process's zone alone, and a chart drawn in a zone west of it binned each bar a bucket early. With no zone passed
+/// they are made in the process's zone, as they were, and in every zone a label names its key's day.
+///
+/// The expected moments are written from each zone's offset on the day, read from the time zone database by a probe on
+/// macOS 27.2 for L106: Kiritimati −10:40 (until 1979), Pago Pago −11, New York −5 in January and −4 until 28 October
+/// 1962, Berlin +1 and Sydney +10 (neither kept summer time then), Tokyo +9.
+///
+/// Version history:
+///   1.0 — L106: initial implementation
+@Suite("FRUSCoreKit — Chronology's sections and bars, in the zone a caller passes (L106)")
+struct ChronologyBucketZoneTests {
+
+    /// A zone and its offset from GMT, in seconds, on 1 January, 1 October and 22 October 1962.
+    struct ZoneOffsets: Sendable, CustomStringConvertible {
+        let identifier: String
+        let january: Int
+        let october: Int
+        var zone: TimeZone { TimeZone(identifier: identifier)! }
+        var description: String { identifier }
+    }
+
+    static let zones = [
+        ZoneOffsets(identifier: "Pacific/Kiritimati", january: -38_400, october: -38_400),
+        ZoneOffsets(identifier: "Pacific/Pago_Pago", january: -39_600, october: -39_600),
+        ZoneOffsets(identifier: "America/New_York", january: -18_000, october: -14_400),
+        ZoneOffsets(identifier: "Europe/Berlin", january: 3_600, october: 3_600),
+        ZoneOffsets(identifier: "Asia/Tokyo", january: 32_400, october: 32_400),
+        ZoneOffsets(identifier: "Australia/Sydney", january: 36_000, october: 36_000),
+    ]
+
+    private static let gmt = TimeZone(secondsFromGMT: 0)!
+    private static let unitedStates = Locale(identifier: "en_US")
+
+    /// Midnight at the start of `year`-`month`-`day` in GMT.
+    private static func gmtMidnight(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = gmt
+        return calendar.date(from: DateComponents(year: year, month: month, day: day))!
+    }
+
+    /// One row on `iso`, of `precision`, in `volume`.
+    private static func row(_ doc: String, _ iso: String, _ isoMax: String, _ precision: DatePrecision,
+                            volume: String = "frus1961-63v10") -> ChronologyRow {
+        ChronologyRow(volumeId: volume, documentId: doc, header: "Header \(doc)", dateline: nil, summary: nil,
+                      dateISO: iso, dateISOMax: isoMax, precision: precision, certainty: .exact,
+                      isEditorialNote: false, isFrontMatter: false, documentNumber: nil)
+    }
+
+    /// Three days of October 1962, the last on the day New York left summer time, a document dated to November alone
+    /// and one dated to 1963 alone.
+    private static let rows = [
+        row("a", "1962-10-01", "1962-10-01", .day),
+        row("b", "1962-10-22", "1962-10-22", .day),
+        row("c", "1962-10-28", "1962-10-28", .day, volume: "frus1961-63v11"),
+        row("d", "1962-11-01", "1962-11-30", .month),
+        row("e", "1963-01-01", "1963-12-31", .year),
+    ]
+
+    /// A section, every field of it, so that two can be compared whole.
+    private static func describe(_ group: ChronologyDateGroup) -> String {
+        "\(group.bucketKey) \(group.granularity) \(group.sortDate.timeIntervalSinceReferenceDate) \(group.displayLabel) "
+            + "\(group.rows.map(\.id)) \(group.volumeCount) \(group.subseriesCount) \(group.editorialNoteCount)"
+    }
+
+    /// A bar, every field of it.
+    private static func describe(_ bucket: ChronologyChartBucket) -> String {
+        "\(bucket.bucketKey) \(bucket.label) \(bucket.date.timeIntervalSinceReferenceDate) "
+            + "\(bucket.segments.map { "\($0.seriesKey)=\($0.count)" })"
+    }
+
+    @Test("A year's, a month's and a day's key stand at the first moment of their first day in the zone passed",
+          arguments: ChronologyBucketZoneTests.zones)
+    func aKeyStandsAtItsFirstMomentThere(_ offsets: ZoneOffsets) {
+        let zone = offsets.zone
+        let january = TimeInterval(-offsets.january), october = TimeInterval(-offsets.october)
+        #expect(ChronologyGrouping.bucketStart(forKey: "1962", in: zone) == Self.gmtMidnight(1962, 1, 1) + january)
+        #expect(ChronologyGrouping.bucketStart(forKey: "1962-10", in: zone) == Self.gmtMidnight(1962, 10, 1) + october)
+        #expect(ChronologyGrouping.bucketStart(forKey: "1962-10-22", in: zone) == Self.gmtMidnight(1962, 10, 22) + october)
+        #expect(ChronologyGrouping.bucketStart(forKey: "", in: zone) == nil)
+        #expect(ChronologyGrouping.bucketStart(forKey: "undated", in: zone) == nil)
+    }
+
+    @Test("A day whose midnight the clocks skip begins at the first moment it has: São Paulo's 4 November 2018, at 01:00")
+    func aSkippedMidnightBeginsAtTheDaysFirstMoment() throws {
+        let saoPaulo = try #require(TimeZone(identifier: "America/Sao_Paulo"))
+        // 01:00 at −2, the zone's summer time, which began at that midnight: 03:00 in GMT.
+        #expect(ChronologyGrouping.bucketStart(forKey: "2018-11-04", in: saoPaulo) == Self.gmtMidnight(2018, 11, 4) + 3 * 3_600)
+        #expect(ChronologyGrouping.bucketStart(forKey: "2018-11", in: saoPaulo) == Self.gmtMidnight(2018, 11, 1) + 3 * 3_600)
+    }
+
+    @Test("Each section and each capped bar stands at its key's first moment in the zone passed, and its label is the same in every zone",
+          arguments: ChronologyBucketZoneTests.zones)
+    func sectionsAndBarsStandThere(_ offsets: ZoneOffsets) {
+        let zone = offsets.zone
+        for view in [DateBucket.day, .month, .year] {
+            let groups = ChronologyGrouping.group(Self.rows, viewBucket: view, ascending: true,
+                                                  locale: Self.unitedStates, timeZone: zone)
+            for group in groups {
+                #expect(group.sortDate == ChronologyGrouping.bucketStart(forKey: group.bucketKey, in: zone),
+                        "\(group.bucketKey) at \(view)")
+            }
+            let inGMT = ChronologyGrouping.group(Self.rows, viewBucket: view, ascending: true,
+                                                 locale: Self.unitedStates, timeZone: Self.gmt)
+            #expect(groups.map(\.displayLabel) == inGMT.map(\.displayLabel), "\(view)")
+            #expect(groups.map(\.bucketKey) == inGMT.map(\.bucketKey), "\(view)")
+        }
+        #expect(ChronologyGrouping.group(Self.rows, viewBucket: .day, ascending: true, locale: Self.unitedStates,
+                                         timeZone: zone).map(\.displayLabel)
+                == ["October 1, 1962", "October 22, 1962", "October 28, 1962", "November 1962", "1963"])
+
+        let counts: [(bucketKey: String, volumeId: String, count: Int)] = [
+            ("1962-10", "frus1961-63v10", 2), ("1962-11", "frus1961-63v11", 1), ("1963-01", "frus1961-63v10", 4),
+        ]
+        let chart = ChronologyGrouping.makeChart(fromCounts: counts, viewBucket: .month, maxSeries: 5,
+                                                 locale: Self.unitedStates, timeZone: zone)
+        #expect(chart.buckets.map(\.label) == ["October 1962", "November 1962", "January 1963"])
+        #expect(chart.buckets.first?.date == Self.gmtMidnight(1962, 10, 1) + TimeInterval(-offsets.october))
+        for bucket in chart.buckets {
+            #expect(bucket.date == ChronologyGrouping.bucketStart(forKey: bucket.bucketKey, in: zone), "\(bucket.bucketKey)")
+        }
+    }
+
+    @Test("A section and a bar made again in another zone are what that zone would have made, and keep their order",
+          arguments: ChronologyBucketZoneTests.zones)
+    func redatingMakesWhatTheOtherZoneWould(_ offsets: ZoneOffsets) throws {
+        let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        for view in [DateBucket.day, .month, .year] {
+            for ascending in [true, false] {
+                let made = ChronologyGrouping.group(Self.rows, viewBucket: view, ascending: ascending, timeZone: tokyo)
+                let there = ChronologyGrouping.group(Self.rows, viewBucket: view, ascending: ascending, timeZone: offsets.zone)
+                #expect(made.map { Self.describe($0.redated(in: offsets.zone)) } == there.map(Self.describe),
+                        "\(view), ascending \(ascending)")
+                let bars = ChronologyGrouping.makeChart(from: made, maxSeries: 5).buckets
+                #expect(bars.map { Self.describe($0.redated(in: offsets.zone)) }
+                        == ChronologyGrouping.makeChart(from: there, maxSeries: 5).buckets.map(Self.describe),
+                        "\(view), ascending \(ascending)")
+            }
+        }
+    }
+
+    @Test("With no zone passed, sections and bars stand where they stood, in the process's zone")
+    func withNoZoneTheyStandInTheProcesssZone() {
+        for view in [DateBucket.day, .month, .year] {
+            let groups = ChronologyGrouping.group(Self.rows, viewBucket: view, ascending: true)
+            #expect(groups.map(Self.describe)
+                    == ChronologyGrouping.group(Self.rows, viewBucket: view, ascending: true, timeZone: .current).map(Self.describe))
+            for group in groups {
+                // The rule the kit read the date by before L106: a Gregorian calendar's date for the key, in the process's zone.
+                let parts = group.bucketKey.split(separator: "-").map { Int($0)! }
+                let before = Calendar(identifier: .gregorian).date(from: DateComponents(
+                    year: parts[0], month: parts.count > 1 ? parts[1] : 1, day: parts.count > 2 ? parts[2] : 1))
+                #expect(group.sortDate == before, "\(group.bucketKey)")
+            }
+        }
+    }
+}
+
 // MARK: - ChronologyMagnifierLabelTests
 
 /// The Mac's hover magnifier names a year's months in a locale (#1971). `ChronologyGrouping`'s month label read
