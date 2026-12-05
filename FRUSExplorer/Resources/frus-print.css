@@ -2,31 +2,24 @@
  * frus-print.css
  * Print-specific CSS overrides for FRUS Explorer collection exports.
  *
- * Included in the HTMLCollectionExporter output after frus-document.css.
- * The Swift source of truth is the printCSS constant in HTMLCollectionExporter.swift.
+ * The same rules as the printCSS constant in FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift, which a
+ * collection's web page embeds after the reader's stylesheet; CollectionPageRuleTests holds the two alike. The app
+ * bundles this file and reads it nowhere.
  *
  * Session history:
  *   1.0 — Session 146: initial implementation
+ *   1.1 — L107 (#2015): a note prints once, in the list under its document's text, and its call prints
  */
 
 @media print {
   /* Each .frus-document div starts a new page in multi-document exports */
   .frus-document { page-break-after: always; }
 
-  /* Footnote popover triggers are meaningless on paper — hide them */
-  .fn-marker { display: none; }
-
-  /* Re-show footnote <aside popover> elements inline since popover API
-     is invisible in print — override the UA popover display:none */
-  .footnote {
-    display: block !important;
-    font-size: 0.85em;
-    margin-top: 1em;
-    border: 1px solid #ccc;
-    border-radius: 0;
-    box-shadow: none;
-    padding: 0.5em 0.75em;
-  }
+  /* A note prints once, in the list under its document's text, as the reader's own page prints it.
+     The page also writes each note as an <aside popover>, which on paper keeps the popover's fixed
+     place, over the text, so the popovers are hidden, an open one too. The selector is the screen
+     rule's, aside.footnote, and the calls (.fn-marker) print. */
+  aside.footnote { display: none; }
 
   /* Table of contents entries: title left, page number right */
   .toc-entry {

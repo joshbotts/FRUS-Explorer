@@ -28,6 +28,8 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — L48: initial implementation
+///   1.1 — L107: a page of the volume turning between two blocks breaks no page in Word, and between two tables keeps them two (#2077); printed, the web page
+///          prints each note once, in its list, and its call (#2015), and the bundled print stylesheet is the page's own
 @Suite("The page: Letter or A4, a new page for each document or run on, page numbers in Word (L48)")
 struct CollectionPageRuleTests {
 
@@ -194,6 +196,47 @@ struct CollectionPageRuleTests {
         #expect(DocxCollectionExporter.withPageBreakBefore("") == "")
     }
 
+    /// #2077 (L107): a page of the volume turning between two blocks of a document turns no page of the Word file. Until
+    /// L107 Word wrote a paragraph holding a page break wherever the volume's `<pb/>` stood between two blocks, so under
+    /// every choice a document broke where its volume's page had turned, Run on's included, which asks for no break at
+    /// all. A `<pb/>` inside a paragraph, a list or a note has always printed nothing, and the PDF and the web page break
+    /// at none.
+    @Test("A page of the volume turning between two paragraphs breaks no page in Word, under each choice",
+          arguments: [CollectionDocumentBreak?.none, .runOn, .newPage])
+    func wordVolumePageTurns(documentBreak: CollectionDocumentBreak?) async throws {
+        let model = try await ListShapeFixtures.renderModel("""
+            <div type="document" n="12" xml:id="d12"><head>12. Memorandum for the Record</head><p>The meeting began at ten.</p><pb n="13" xml:id="pg_13" facs="0013"/><p>It ended at noon.</p></div>
+            """)
+        let document = CollectionExportDocument(documentId: "d12", volumeId: "frus1961-63v11", sortOrder: 0, title: "d12",
+                                                bodyText: buildFlatText(from: model), renderModel: model)
+        let fixture = (metadata: CollectionExportMetadata(name: "", note: nil, exportDate: F.exportDate),
+                       items: [CollectionExportItem.document(document)], options: CollectionExportOptions())
+        let package = Self.package(fixture, figures: false) { $0.documentBreak = documentBreak }
+        let between = try Self.part(package, from: "The meeting began at ten.", through: "It ended at noon.")
+        #expect(!between.contains("<w:br w:type=\"page\"/>") && !between.contains("<w:pageBreakBefore/>"), "\(between)")
+    }
+
+    /// #2077's fix, where the volume's page turned between two tables (L107): the tables stay two in Word, with no break
+    /// between them. Word joins two tables with nothing between them into one, and until L107 the paragraph that held
+    /// the page's break kept them apart, so where it stood the package writes an empty paragraph. The 553 volumes hold 76
+    /// such turns in 39 volumes, between tables that are two: `frus1969-76ve16`'s d11 has a table of 7 columns, the
+    /// page's turn and one of 11.
+    @Test("A page of the volume turning between two tables keeps them two tables in Word, with no break between them")
+    func wordPageTurnBetweenTables() async throws {
+        let model = try await ListShapeFixtures.renderModel("""
+            <div type="document" n="12" xml:id="d12"><head>12. Memorandum for the Record</head><table><row><cell>The first table.</cell></row></table><pb n="13" xml:id="pg_13" facs="0013"/><table><row><cell>The second table.</cell><cell>Its second column.</cell></row></table></div>
+            """)
+        let document = CollectionExportDocument(documentId: "d12", volumeId: "frus1961-63v11", sortOrder: 0, title: "d12",
+                                                bodyText: buildFlatText(from: model), renderModel: model)
+        let fixture = (metadata: CollectionExportMetadata(name: "", note: nil, exportDate: F.exportDate),
+                       items: [CollectionExportItem.document(document)], options: CollectionExportOptions())
+        let package = Self.package(fixture, figures: false) { $0.documentBreak = .runOn }
+        let tables = try Self.part(package, from: "The first table.", through: "The second table.")
+        let gap = try Self.part(String(tables), from: "</w:tbl>", through: "<w:tbl>")
+        #expect(gap.contains("<w:p"), "nothing stands between the two tables, and Word joins them: \(gap)")
+        #expect(!gap.contains("<w:br w:type=\"page\"/>") && !gap.contains("<w:pageBreakBefore/>"), "\(gap)")
+    }
+
     // MARK: The printed web page
 
     @Test("The printed web page: no rule of the page's own until a choice is set, then one for that choice after 1.0's")
@@ -228,6 +271,53 @@ struct CollectionPageRuleTests {
         for anchor in CollectionItemHTMLRenderer.anchorIds(forDocuments: fixture.items.documents) {
             #expect(anchor.hasPrefix("doc-") && unchosen.contains("<section id=\"\(anchor)\""))
         }
+    }
+
+    /// #2015 (L107): printed, a note prints once, in the list under its document's text, as the reader's own page prints
+    /// it and the PDF does, and its call prints. The page writes each note it prints twice, as a popover inside the
+    /// document and in that list. Until L107 the print rule showed the popovers, which kept the popover's fixed place, and
+    /// hid the calls: WebKit printed every note over the first page and Chromium over every page, and each again in its
+    /// list (measured on three documents of `frus1946v06` with 30 notes: 54 and 420 printings). The issue's first rule, the
+    /// popovers set in the text, printed each note twice in both engines, so the popovers are hidden on paper instead,
+    /// by a rule with the screen rule's selector.
+    @Test("Printed, a note prints once, in the list under its document, and its call prints")
+    func webPagePrintsEachNoteOnce() async throws {
+        let fixture = try await F.everything()
+        let html = CollectionItemHTMLRenderer(options: fixture.options).pageHTML(metadata: fixture.metadata,
+                                                                                 items: fixture.items)
+        let css = try Self.part(html, from: "<style>", through: "</style>")
+        let paper = ReaderPageTests.rules(in: String(css)).filter { ReaderPageTests.isPrintOnly($0.atRule) }
+        #expect(paper.contains { $0.selectors.contains("aside.footnote") && $0.declarations["display"] == "none" },
+                "the popovers are not hidden on paper")
+        for rule in paper {
+            let display = rule.declarations["display"]?.replacingOccurrences(of: " !important", with: "")
+            if rule.selectors.contains(where: { $0.hasSuffix(".footnote") }) {
+                #expect(display == nil || display == "none", "\(rule.selectors) shows a note's popover on paper")
+            }
+            if rule.selectors.contains(where: { $0.hasSuffix(".fn-marker") || $0.hasSuffix(".footnotes-section")
+                                                || $0.hasSuffix(".fn-list") }) {
+                #expect(display != "none", "\(rule.selectors) hides a call or a document's list of notes on paper")
+            }
+        }
+        // The page writes the notes' list and their calls that print.
+        #expect(html.contains("<section class=\"footnotes-section\">") && html.contains("<button class=\"fn-marker"))
+    }
+
+    /// The app bundles the page's print rules as `frus-print.css`, written alike in Session 146 and read by nothing since;
+    /// #2015's fix is made in both (L107), and this keeps them so.
+    @Test("The bundled print stylesheet holds the rules the page prints by")
+    func bundledPrintStylesheetIsThePagesOwn() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let bundled = try String(contentsOf: root.appending(path: "FRUSExplorer/Resources/frus-print.css"),
+                                 encoding: .utf8)
+        func rules(_ css: String) -> [String] {
+            ReaderPageTests.rules(in: css).map { rule in
+                "\(rule.atRule ?? "") \(rule.selectors) \(rule.declarations.sorted { $0.key < $1.key })"
+            }
+        }
+        #expect(!rules(bundled).isEmpty)
+        #expect(rules(bundled) == rules(CollectionItemHTMLRenderer.printCSS))
     }
 
     // MARK: The collection file
