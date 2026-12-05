@@ -71,6 +71,11 @@ public struct GoldenCheck: Sendable, Equatable {
 ///                 then exit. Applies the #321 policy (drop the candidate mis-resolutions the
 ///                 removed null-record-group fallback let in) to the shipped index without a
 ///                 full re-harvest.
+///   REPARSE_COUNTRY_ROLLS — `1`/`true`: offline mode (NO API key, L105 #2070) — read every
+///                 country-series roll's dates again from its stored title through today's
+///                 grammar (`CountryRollReparse`), check the country golden checks, and rewrite
+///                 the index, then exit. Only the rolls' dates move; the lot files and the
+///                 Numerical File are written as read.
 ///
 /// Exit code is non-zero if any golden check fails, so the harvest signals correctness.
 ///
@@ -83,6 +88,7 @@ public struct GoldenCheck: Sendable, Equatable {
 ///         consular-tail series, keyless)
 ///   1.5 — W-8 remainder: the mode grows to the full tail (Domestic Letters, Letters
 ///         Received, both Special Agents series) and is renamed TAIL_FROM_HARVEST
+///   1.6 — 2026-12-05 (L105, #2070): REPARSE_COUNTRY_ROLLS offline mode
 public struct CentralFilesIndexGeneratorRunner {
 
     /// NARA series NAID for the 1906–1910 Numerical File.
@@ -622,6 +628,43 @@ public struct CentralFilesIndexGeneratorRunner {
         }
     }
 
+    /// The `REPARSE_COUNTRY_ROLLS` mode (L105, #2070): reads every country roll's dates again from its stored title
+    /// (`CountryRollReparse`), prints each roll that moved, and rewrites `outputPath` only when the country golden
+    /// checks still pass. Exits non-zero, writing nothing, on a refusal or a failed check.
+    static func reparseCountryRolls(outputPath: String, generated: String) {
+        guard let index = try? CentralFilesIndexWriter.read(from: outputPath) else {
+            print("[CentralFilesIndexGenerator] ✗ REPARSE_COUNTRY_ROLLS: cannot read \(outputPath)")
+            exit(1)
+        }
+        let outcome: CountryRollReparse.Outcome
+        do {
+            outcome = try CountryRollReparse.reparse(index)
+        } catch {
+            print("[CentralFilesIndexGenerator] ✗ REPARSE_COUNTRY_ROLLS: \(error) — refusing to write")
+            exit(1)
+        }
+        for change in outcome.changes {
+            print("    \(change.category) \(change.naId)  \(change.oldStart ?? "……")–\(change.oldEnd ?? "……")"
+                  + " → \(change.newStart ?? "……")–\(change.newEnd ?? "……")  “\(change.title)”")
+        }
+        let rolls = index.countrySeries.reduce(0) { $0 + $1.rolls.count }
+        print("[CentralFilesIndexGenerator] REPARSE_COUNTRY_ROLLS: \(outcome.changes.count) of \(rolls) rolls move; "
+              + "\(outcome.geographyKept) whose geography the build reads otherwise keep it as stored")
+        guard runCountryGoldenChecks(against: outcome.index) else {
+            print("[CentralFilesIndexGenerator] ✗ REPARSE_COUNTRY_ROLLS: a golden check failed — refusing to write")
+            exit(1)
+        }
+        var written = outcome.index
+        written.generated = generated
+        do {
+            try CentralFilesIndexWriter.write(written, to: outputPath)
+            print("[CentralFilesIndexGenerator] ✓ REPARSE_COUNTRY_ROLLS: wrote \(outputPath)")
+        } catch {
+            print("[CentralFilesIndexGenerator] ✗ REPARSE_COUNTRY_ROLLS: failed to write: \(error)")
+            exit(1)
+        }
+    }
+
     /// Merges a fresh lot harvest with the existing bundle's lots, **preserving valid old NAIDs
     /// against NARA control-number index drift** (#352). A lot that resolved in an earlier harvest
     /// but whose `variantControlNumber_is` search now returns nothing still holds a valid, stable
@@ -863,9 +906,10 @@ public struct CentralFilesIndexGeneratorRunner {
 
     /// Runs the Phase 1 harvest. Calls `exit(1)` on a fatal error or golden-check failure.
     ///
-    /// Also the entry point for the three offline, keyless modes the type header
-    /// lists — `FOLD_VOLUME_SOURCES`, `PRUNE_FLAGGED_LOTS`, `ENRICH_LOTS` — each of
-    /// which rewrites the existing index and returns before the API-key guard.
+    /// Also the entry point for the offline, keyless modes the type header lists —
+    /// `PRUNE_FLAGGED_LOTS`, `SUPPLEMENT_FROM_HARVEST`, `FOLD_VOLUME_SOURCES`,
+    /// `TAIL_FROM_HARVEST` and `REPARSE_COUNTRY_ROLLS` — each of which rewrites the existing
+    /// index and returns before the API-key guard.
     public static func run() async {
         let env = ProcessInfo.processInfo.environment
 
@@ -912,6 +956,14 @@ public struct CentralFilesIndexGeneratorRunner {
                 harvestDir: env["HARVEST_DIR"]
                     ?? "/Users/jbotts/Development/nara-record-group-catalog",
                 generated: generatorDateStamp(override: env["GENERATED_DATE"]))
+            return
+        }
+
+        // L105 (#2070): the country rolls' dates read again from their stored titles. Keyless: the index stores
+        // every title and file-unit title the builder reads.
+        if ["1", "true", "yes"].contains((env["REPARSE_COUNTRY_ROLLS"] ?? "").lowercased()) {
+            reparseCountryRolls(outputPath: env["OUTPUT_PATH"] ?? defaultOutputPath,
+                                generated: generatorDateStamp(override: env["GENERATED_DATE"]))
             return
         }
 
