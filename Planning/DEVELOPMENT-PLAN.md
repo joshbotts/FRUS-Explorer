@@ -7950,6 +7950,37 @@ Row L107 of the plan of record from 2026-12-05 (Wave 11: #2105, #2015, #2077 and
 - `Docs/iOS-User-Manual.md` and `Docs/macOS-User-Manual.md`: the format table's **HTML** row and the cross-references paragraph. `Docs/EditableContent/`: 18 ranges re-pointed, and the Amendment Log's bullet.
 - The web edition: the hand-over, posted on the pull request after the merge.
 
+## Session 2026-12-05 — L106, the word cloud and Chronology after a change: Distinctive states the floor that held, a removed volume leaves no counts in memory, and Chronology's chart follows a change of time zone and keeps the last Show's unit
+
+Row L106 of the plan of record from 2026-12-05 (Wave 11, wrong data: #2080, #2104, and the finding the 2026-11-25 plan's §5 holds as *Found by L102*), with two findings of its own the owner had it take (answers 213 and 214). One session from `v2` at `d8fe7403` (L100, #2170), with `v2` at `42f7521c` (#2171, this plan) merged in. The record is under L106's brief in the plan.
+
+**What it does.**
+- **#2080:** *Distinctive* states the floor that held: the higher of 3 and the minimum count set in Settings → Research → Word Cloud. One rule in the kit, `KeynessCloud.minimumScopeCount(for:)`, which the screen's ranking and the export now share.
+- **#2104 and answer 213:** a volume removed in Volumes & Storage leaves no counts in memory. The removal flushes the word cloud's and Corpus Analytics', the two flushes the end of a volume's indexing makes.
+- **Chronology's chart** follows a change of the device's zone. The kit makes its sections' and bars' dates in the zone passed; on a change, the view model makes the chart's two ends and those dates again, loading nothing; and the screen bins each bar in a calendar of that zone.
+- **Answer 214:** the chart draws its bars at the unit of the last *Show*, as its two ends already were, where it took the unit from the pickers as they stood.
+
+**Shown first** (decision 183): three tests at `46a8bf0a`, 3 issues in the kit's #2080 case and, on the iPhone 17 under iOS 27.0, 76 tests with 308 issues, all in the three suites; then (a)'s test at `e809ef1a`, 51 suites, 397 tests, 2 issues, both in its suite: the series' counts and the removed volume's, given from memory; then (b)'s at `d27308da`, its suite's 4 tests, 2 issues, both in it: the screen's rule read the pickers' dates, not the view model's unit.
+
+**What the work taught.**
+- **Swift Charts bins a dated bar in the calendar passed with it, and with none in the process's own calendar, not the environment's.** A probe drew one bar in a process set to New York's zone: with no calendar it stood over New York's day whether the environment's calendar was Tokyo's, Los Angeles' or unset; passed Tokyo's, over Tokyo's day. The shown-first drawing set only the environment's calendar, so the screen now passes `chartCalendar` with each date. A later chart of dates made in a chosen zone meets the same rule.
+- **A cache whose key says nothing of what the index held needs a flush at every change of the index,** and the end of indexing was not the only change: the hub's removal flushed neither cache. Reopening the read-only stores after a removal (#275) is not such a flush: a connection made again does not empty an actor's counted results.
+- **A test closure whose only `try`s sit inside `#expect` does not compile.** Its effects are inferred before the macros expand, so it is inferred not to throw, and each expansion's `try` then fails as "errors thrown from here are not handled". Read each value into a constant first, as `CorpusAnalyticsMemoryAfterRemovalTests` does.
+
+**Choices** (decisions 517 and 518, the row's own, kept by the owner: answer 228): the kit's two makers take a zone, the process's by default; a change of zone makes the chart's dates again, loading nothing. Decisions 519 and 520 are the owner's answers 213 and 214.
+
+**Found** (§3, *Found by L106*), read from the code, not seen, and taken into L117 by the owner (answers 225 and 226): (c) the word cloud's disk cache knows the index by its document count alone; (d) a tap or a hover on a bar's right half picks the next bucket.
+
+**Checks.**
+- **Development,** two `Scripts/heavy.sh` calls, the unit runs on the iPhone 17 under iOS 27.0: at `e809ef1a` and `61766b59` (20:39 to 20:54 UTC), the kit's build with no warning, `swift test` over the kit's suites the row reaches (164 tests in 22 suites), 51 unit suites with (a)'s 2 issues alone (397 tests), then 152 tests in 12 suites, passed; at `d27308da` and `a97501f5` (20:56 to 21:02 UTC), (b)'s 2 issues in 4 tests, then 205 tests in 20 suites, passed.
+- **The landing set,** one `Scripts/heavy.sh` call at `df087133` (tree `db800083`), on L107's tested head `e9d759e9` and `v2` at `6f075b0a`, the corpus clone at `e971439bc` (21:37 to 21:59 UTC): the kit's build with no warning; the whole of `swift test`, 5,795 tests in 695 suites; build-for-testing; the full unit target on the iPhone 17 under iOS 27.0, 9,171 tests in 1,160 suites, none failed; the Mac build; hygiene, 6 of 6. At the head `v2` at `5a9e2081` (#2173) merged in as `7a58de71`, bringing L107's records alone, and only records after it.
+- **Not run:** a change of zone under the running app. The owner left the Mac's zone alone (answer 216); R12's device pass walks it beside L102's.
+
+**Records.**
+- The plan: L106's brief with its *By hand (R12)* lines and its record; decisions 517 to 520; §3's *Found by L106, taken into L117*; and #2173's Merged line, closing L107's record.
+- `Docs/iOS-User-Manual.md` and `Docs/macOS-User-Manual.md`, §15.2 and §15.7; `Docs/EditableContent/`: 19 ranges re-pointed, with the Amendment Log's bullet.
+- The web edition: `KeynessCloud` and `ChronologyGrouping` changed; the hand-over is posted on the pull request after the merge.
+
 ## Session 2026-12-05 — Copy-1, proofs of the analytics exports' finished text and a baseline against the copy strategy's budgets: nine proofs a test writes, three builders that take a locale, and the figures and findings the next copy rows start from
 
 Row Copy-1 of the plan of record from 2026-12-05 (decision 501, and the row's own choice, decision 514), one session from `v2` at `42f7521c` (#2171), with `v2` merged in at `6f075b0a` (R10c, #2172), in the worktree `wonderful-albattani-6c53f7`. The record is under Copy-1's brief in the plan.
