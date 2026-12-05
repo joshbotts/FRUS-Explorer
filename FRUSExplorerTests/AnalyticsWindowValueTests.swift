@@ -596,6 +596,7 @@ struct ChronologyRangeZoneTests {
 ///          the screen's wiring, read from its source (`theChartBinsInTheViewModelsCalendar`)
 ///   1.2 — L106 (answer 214): the unit the screen draws its bars at, read from its source (`theChartDrawsAtTheLoadedUnit`),
 ///          the defect first (decision 183)
+///   1.3 — L106 (answer 214), with the fix: the view model's unit, read by behaviour (`theChartKeepsTheLoadedUnitUntilShow`)
 @Suite("Chronology's chart across a change of the device's zone (L106)")
 @MainActor
 struct ChronologyChartZoneTests {
@@ -922,5 +923,26 @@ struct ChronologyChartZoneTests {
         #expect(!rule.contains("vm.rangeStart") && !rule.contains("vm.rangeEnd"),
                 "the chart's unit is read from the pickers' dates, which a reader moves before Show: \(rule)")
         #expect(rule.contains("vm.chartUnit"), "the chart's unit is not the one the view model loaded: \(rule)")
+    }
+
+    /// The rule the screen reads (L106, answer 214): the chart's unit is the granularity of the last load, which the
+    /// pickers do not change until *Show*. A month loaded by day, then two years set in the pickers, whose sections and
+    /// bars would be months.
+    @Test("The chart's unit is the last load's until Show loads the pickers' range")
+    func theChartKeepsTheLoadedUnitUntilShow() async throws {
+        // Before a load there are no bars, and the unit is the pickers' range's: a year, by day.
+        #expect(ChronologyViewModel(startDay: "1969-01-01", endDay: "1969-12-31").chartUnit == .day)
+        let zone = try #require(TimeZone(identifier: "America/New_York"))
+        try await withDatedIndex { pipeline in
+            let vm = try await loaded(Self.ranges[0], in: zone, pipeline: pipeline)
+            #expect(vm.chartUnit == .day)
+            vm.setRange(startDay: "1962-01-01", endDay: "1963-12-31")
+            #expect(vm.chartUnit == .day, "the pickers' two years redrew the loaded days")
+            #expect(vm.chartBuckets.map(\.bucketKey) == Self.ranges[0].keys, "the bars changed without Show")
+            await vm.reload()
+            #expect(vm.errorMessage == nil)
+            #expect(vm.chartUnit == .month)
+            #expect(vm.chartBuckets.map(\.bucketKey) == Self.ranges[1].keys)
+        }
     }
 }

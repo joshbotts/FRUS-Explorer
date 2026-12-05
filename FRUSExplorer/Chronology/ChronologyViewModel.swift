@@ -66,6 +66,8 @@ import Observation
 ///          and granularity (`loadedViewBucket`, `chartDomain(startISO:endISO:bucket:in:)`), where they stood in the
 ///          zone of the load and a bar could stand in the slot before its own until the next Show; the chart bins its
 ///          bars in `chartCalendar`, a calendar of that zone
+///   1.17 — L106 (answer 214): `chartUnit`, the unit the chart draws its bars at, the granularity of the last load,
+///          which the pickers do not change until Show; the screen read it from the pickers' dates
 @Observable
 @MainActor
 final class ChronologyViewModel {
@@ -109,11 +111,25 @@ final class ChronologyViewModel {
 
     /// The calendar the chart bins each bar in: Gregorian, in ``rangeTimeZone``, the zone the bars' dates are made in
     /// (L106). `ChronologyView.distributionChart` passes it with each bar's date and unit, so a bar's slot is the day,
-    /// month or year its key names in that zone, and not a slot of whatever calendar Swift Charts would read otherwise.
+    /// month or year its key names in that zone. Passed none, Swift Charts bins a bar in the process's own calendar,
+    /// whatever calendar the environment holds (a probe for L106), and that need not be the zone the dates are made in.
     var chartCalendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = rangeTimeZone
         return calendar
+    }
+
+    /// The unit the chart draws its bars at: the granularity the last load bucketed them by (L106, answer 214), so a
+    /// range moved in the pickers redraws nothing until *Show* loads it. Before a load, the pickers' range's, by the
+    /// sections' own rule (`ChronologyGrouping.bucket(forDaysBetween:and:calendar:)`); there are no bars then.
+    var chartUnit: Calendar.Component {
+        let bucket = loadedViewBucket ?? Self.bucket(forDaysBetween: min(rangeStart, rangeEnd),
+                                                     and: max(rangeStart, rangeEnd), calendar: chartCalendar)
+        switch bucket {
+        case .day: return .day
+        case .month: return .month
+        case .year: return .year
+        }
     }
 
     /// Sort oldest-first when `true`.
