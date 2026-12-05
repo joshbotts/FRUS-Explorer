@@ -7724,7 +7724,7 @@ Row L101 of the plan of record from 2026-11-25 (the owner's answer 180, decision
 
 ## Session 2026-12-05 — L103, an editors' annotation layer's lists name the layer and the half or the era on the iPad, and VoiceOver reads a one-volume subseries in the singular
 
-Row L103 of the plan of record from 2026-11-25 (the owner's answer 182, decision ⟨Da⟩; §5's *Found by L101*), one session from L101's head, `d2711c37`, the last row of Wave 10, landing after L102. The record is under L103's brief in the plan.
+Row L103 of the plan of record from 2026-11-25 (the owner's answer 182, decision 489; §5's *Found by L101*), one session from L101's head, `d2711c37`, with `v2` merged in at `cddb606e` (#2166, L101's squash): a row of Wave 10 that lands after L101 and ahead of L100 and L102, being ready first. The record is under L103's brief in the plan.
 
 **What it does.** On an iPad at a regular width every list an editors' annotation layer opens begins its first card with its name, which only the bar drew: a layer's *Volumes with it* and *Volumes without it* (*With: People tagged*, *Without: People tagged*), a form of source note and a printed aid by their names, and a cell of the matrix (*People tagged, 1955–1968*). With the tab bar showing the bar draws no title (#1430), so *Without: People tagged* read only *265 of 553 volumes.* and the rule a volume counts by, as if it listed the volumes that tag people. `AnnotationsAxis.spec(…)`, the one builder of every drill's list, sets L101's `VolumeListSpec.namesItselfInPage`, so each list draws L101's `BrowsePageNameRow` by `BrowsePageName`'s rule. And VoiceOver reads Browse ▸ Subseries' row of a one-volume subseries as *Subseries 1989-92, 1 volume*, where it read *1 volumes* on 40 of the 107: its count goes through `CountCopy`, under a new key. The Mac and the iPhone are as they were on screen.
 
@@ -7735,12 +7735,12 @@ Row L103 of the plan of record from 2026-11-25 (the owner's answer 182, decision
 - **An `Int` interpolated into `String(localized:)` is grouped by the locale,** so the old label's count was right past 999 (*12,067 volumes* in the test, on the code before the fix too), and the plural was its one fault.
 - **A run script needs its execute bit.** `Scripts/heavy.sh` runs the script itself, and the first development job, whose script lacked it, took the lock and exited 126 at once.
 
-**Choices** (decisions ⟨Db⟩ and ⟨Dc⟩, the row's own, the owner's to keep or change): every drill named by L101's row through its spec, not a caption that names the half, which changes decision 478's *a scope's alone*; and the spoken count through `CountCopy` under a new key, as #1761 re-keyed the Administrations row's.
+**Choices** (decisions 490 and 491, the row's own, the owner's to keep or change): every drill named by L101's row through its spec, not a caption that names the half, which changes decision 478's *a scope's alone*; and the spoken count through `CountCopy` under a new key, as #1761 re-keyed the Administrations row's.
 
 **Found** (§5, *Found by L103, unfiled*): four more of Browse's spoken counts are not made singular, read from the code: a custom scope's row (*1 volumes*), a working corpus's (*1 documents*), a person's mentions (*1 mentions*) and Archival Neighbors (*1 indexed documents*). A cluster's row has the same form, but no bundled cluster holds fewer than 254 documents. And, seen in the runs and not looked into: on the iPad a layer's page opens with its last row across the sync banner's top edge, where on the iPhone one swipe brings it clear.
 
 **Records.**
-- The plan: L103's row in §1's Wave 10 with its record, §5's *Found by L101* moved into it, decisions ⟨Da⟩ to ⟨Dc⟩ with a note on 478, both tables' rows, §4's line, §5's *Found by L103*, and the Status line, the rows' count and Wave 10's lines.
+- The plan: L103's row in §1's Wave 10 with its record, §5's *Found by L101* moved into it, decisions 489 to 491 with a note on 478 (479 to 488 are L100's, drafted before it lands), both tables' rows, §4's line, §5's *Found by L103*, the Status line, the rows' count, Wave 10's lines, the timetable's, R11's notes and R12's Wave 10 line, and #2166's Merged line under L101's record.
 - `.claude/rules/ui-tests.md`: `BrowsePageNameTests`' row; `Planning/UI-Test-Destinations-Runbook.md`: its entry.
 - `Docs/iOS-User-Manual.md` §6.1i. `Docs/EditableContent/`: nothing to change.
 - No capture is stale: the iPad's captures of the axis and of a volume's annotations show no list.
