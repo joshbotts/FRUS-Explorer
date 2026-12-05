@@ -8004,14 +8004,22 @@ Every full citation read the manifest's title, so a document of the 1877 Appendi
 - **Gate a script on what success prints.** The kit's suites log the XML parser's own `[TEIParser] Parse error:` lines by design, so a grep for `error: ` stopped a run whose tests had built and run. The second run looked for Swift Testing's `Test run with` line, and for `: error: `, the compiler's form.
 - **A self-closing element defeats a lazy regex.** A check of the TEI's volume numbers read `<title type="volume-number"/>` through to the next `</title>`, and gave `frus1877app` its volume title as its number. Read with the empty form handled, 69 volume numbers are empty, the 1877 Appendix's among them.
 
-**Choices** (decisions 521 and 522, the row's own, the owner's to keep or change): the id read as the short form reads it, its words placed where the volumes' own titles place them; and Citation Lookup matching against the same title. **The owner's answer** (decision 523, answer 209): the six volume titles added from a table in the kit, with `manifest.json` left alone, and a test that holds the table to the corpus where the TEI mirror is present.
+**Choices** (decisions 521 and 522, the row's own, which the owner kept, answer 229): the id read as the short form reads it, its words placed where the volumes' own titles place them; and Citation Lookup matching against the same title. **The owner's answer** (decision 523, answer 209): the six volume titles added from a table in the kit, with `manifest.json` left alone, and a test that holds the table to the corpus where the TEI mirror is present.
 
 **Found** (§3, *Found by L104*): the screens show the manifest's title. So the 1877 Appendix still reads as the 1877 volume in Browse, Search's filter, Citation Lookup's row and elsewhere, and the 1872 parts without their title. Read from the code, not seen.
 
 **Checks.**
 - **Development, points 1 to 3,** at `e01c409f` (tree `3a19c382`), one `Scripts/heavy.sh` call through the side-row loop, 19:09:43 to 19:21:45 UTC: `swift build --target FRUSCoreKit`, no warning; the kit's suites (`swift test --filter 'FRUSCoreKitTests\.'`), 3,678 tests in 457 suites, all passed; build-for-testing on the iPhone 17 under iOS 27.0, with the two known residues alone; 27 suites, 432 tests, all passed.
 - **Development, point 4,** over `4c24382e` with the table (committed unchanged as `c909d9f7`), 21:04:18 to 21:12:57 UTC: no warning; the kit's suites, 3,681 tests in 458 suites, all passed, a throwaway composer's suite of one test among them; build-for-testing, the residues alone; 28 suites with the TEI mirror, 436 tests, all passed and none skipped, `CitationTitleCorpusTests`' two and `CollectionRenderingPinTests`' seven among them.
-- **The landing set** ⟪LANDING⟫
+- **The landing set** at `eafcf6f6` (tree `32e7e7e1`), the base the orchestrator named: `v2` at `6f075b0a` with L107's pushed head `51b7d443` and L106's tested head `df087133` merged in, L104's decisions renumbered 521 to 523, and the corpus clone at `e971439bc`. One `Scripts/heavy.sh` call under the flag *landing L104*, 22:02:18 to 22:27:42 UTC, with the tree unchanged:
+  - `swift build --target FRUSCoreKit`, no warning;
+  - `swift test`: 40 test targets, 5,803 tests in 696 suites, none failed;
+  - build-for-testing on the iPhone 17 under iOS 27.0, with the residues alone;
+  - the unit target there, the app removed first and the TEI mirror set: 9,181 tests (L106's 9,171 and this row's ten), 9,162 passed, 17 skipped, 1 expected failure, and 1 failed, `RichTextRestingCapTests.theColorPickerKeepsTheBlockOpen` (#1360) on the boot's first run;
+  - the Mac build, with the residues alone;
+  - hygiene, 6 of 6.
+
+  The #1360 suite alone, rerun from the same build three times in one boot under a second flag (22:41:02 to 22:43:51 UTC): the boot's first run failed the colour picker again, and the second and third passed 21 of 21, the pattern the memory note records.
 
 **Records.**
 - The plan: L104's record under its brief, decisions 521 to 523, and §3's *Found by L104*.

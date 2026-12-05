@@ -152,14 +152,14 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 ### L104's, 2026-12-05
 
-521. **L104: a full citation names a volume by its title and by what its id names, read as L49's short form reads the id** (the row's own choice, the owner's to keep or change, §2).
+521. **L104: a full citation names a volume by its title and by what its id names, read as L49's short form reads the id** (the row's own choice, which the owner kept on 2026-12-05: "Keep both", over "One by one" and "Tell me more", answered at 21:38:01 UTC; answer 229).
     - **What it does:** `VolumeManifestEntry.citationTitle` (FRUSCoreKit) is the manifest's title, its whitespace normalized as before, with what the volume's id names where the title does not say it. Every full citation reads it, through `FRUSVolumeMetadata.init(_:)`.
     - **Where the words go:** where the volumes' own titles place them. An appendix follows the title, as the 1894 and 1902 appendices' titles place theirs: "…, December 3, 1877, Appendix", "…, 1894, Appendix II". "Microfiche Supplement" follows the volume's number, as the other four supplements' titles place it.
     - **One reading of the id:** L49's own functions, `FRUSShortCitation.appendix(volumeId:)` and `namesMicroficheSupplement(volumeId:)`. So the full citation and the short form name the same appendix and supplement, and a new appendix or supplement is named by its id.
     - **The id's words change three of the 553 titles:** `frus1877app`'s, `frus1894app2`'s and `frus1961-63v07-09mSupp`'s. `manifest.json` stays as the generator wrote it, as the brief preferred.
     - **Not chosen:** the manifest's title. A generator rule that appends the TEI's volume number where the title lacks it would change five titles, the three 1873 parts beside two of these, and would not reach `frus1877app`, whose TEI volume number is empty.
 
-522. **L104: Citation Lookup matches a citation's title against the same title** (the row's own choice, the owner's to keep or change, §2).
+522. **L104: Citation Lookup matches a citation's title against the same title** (the row's own choice, which the owner kept on 2026-12-05: "Keep both", over "One by one" and "Tell me more", answered at 21:38:01 UTC; answer 229).
     - **What it does:** `CitationMatchingEngine` (2.4) reads `citationTitle` at its four title reads, where it read the manifest's. So the app's own citations of these volumes find them, and `ownCitationsAreNeverBestGuesses` excuses no volume, where it excused `frus1877app` and `frus1894app2`.
     - **It changes the lookup only where a title changes,** for the eight volumes:
       - "Foreign Relations, 1894, Appendix II" finds `frus1894app2`, where it found 1902's Appendix II;
@@ -354,7 +354,7 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **Done:** each volume's citation names it, in every style (Chicago, Turabian, BibTeX, RIS, Zotero), shown first with a failing test.
   - **Files:** `FRUSCoreKit/Citation/CitationFormatter.swift`, and the manifest's title where the row finds the fix belongs there. A regenerated `manifest.json` owes `swift test`, the unit target and its provenance row. Prefer a fix in the kit that leaves the manifest alone.
   - **Owed:** `swift test`; the web hand-over.
-  - **Record (2026-12-05, `claude/l104-volume-citations-1f08a2`).** From `v2` at `d8fe7403` (L100, #2170), in L100's worktree, `l100-series-iphone-20f3cc`; `v2` merged in at `42f7521c` (#2171, this plan) as `052c9455`, and at `6f075b0a` (R10c, #2172) as `e327daa0`. Commits: `d555733d` (points 1 to 3 shown first), `e01c409f` (their fix, with the EditableContent ranges), `4c24382e` (point 4 shown first, after the owner's answer 209), `c909d9f7` (the six titles' table), and these records. Decisions 521 and 522 are the row's own choices, and 523 is the owner's answer 209. No stop was met: nothing is stored, no index version or CloudKit field changes, and `manifest.json` is as it was. The kit changes, so `swift build --target FRUSCoreKit` and `swift test` ran, and the web edition's hand-over is owed after the merge.
+  - **Record (2026-12-05, `claude/l104-volume-citations-1f08a2`).** From `v2` at `d8fe7403` (L100, #2170), in L100's worktree, `l100-series-iphone-20f3cc`; `v2` merged in at `42f7521c` (#2171, this plan) as `052c9455`, and at `6f075b0a` (R10c, #2172) as `e327daa0`. Commits: `d555733d` (points 1 to 3 shown first), `e01c409f` (their fix, with the EditableContent ranges), `4c24382e` (point 4 shown first, after the owner's answer 209), `c909d9f7` (the six titles' table), and these records. Decisions 521 and 522 are the row's own choices, which the owner kept (answer 229), and 523 is the owner's answer 209. No stop was met: nothing is stored, no index version or CloudKit field changes, and `manifest.json` is as it was. The kit changes, so `swift build --target FRUSCoreKit` and `swift test` ran, and the web edition's hand-over is owed after the merge.
     - **What it found.** Every full citation read the volume's complete title as the manifest carries it (`FRUSVolumeMetadata.init(_:)`), and three of those titles say less than their ids:
       - `frus1877app`'s is `frus1877`'s, word for word;
       - `frus1894app2`'s stops at *Foreign Relations of the United States, 1894*, where its TEI's volume number reads *Appendix II*;
@@ -384,7 +384,17 @@ The order is decision 506's. Rows are developed side by side where their files d
     - **Development checks,** each one `Scripts/heavy.sh` call through the side-row loop, on the iPhone 17 under iOS 27.0 (by its UDID):
       - **Points 1 to 3,** at `e01c409f` (tree `3a19c382`), 19:09:43 to 19:21:45 UTC: `swift build --target FRUSCoreKit`, no warning; the kit's suites (`swift test --filter 'FRUSCoreKitTests\.'`), 3,678 tests in 457 suites, all passed; build-for-testing with the two known residues alone; 27 suites, 432 tests, all passed.
       - **Point 4,** over `4c24382e` with the table (committed unchanged as `c909d9f7`), in the call that showed its app half first, 21:04:18 to 21:12:57 UTC: no warning; the kit's suites, 3,681 tests in 458 suites, all passed, a throwaway composer's suite of one test among them; build-for-testing, the residues alone; 28 suites with the TEI mirror, 436 tests, all passed and none skipped, `CitationTitleCorpusTests`' two and `CollectionRenderingPinTests`' seven among them.
-    - **The landing set,** ⟪LANDING⟫
+    - **The landing set,** on the orchestrator's flag *landing L104* (raised at 21:59:11 UTC), as one `Scripts/heavy.sh` call at `eafcf6f6` (tree `32e7e7e1`). That commit is the base the orchestrator named, `v2` at `6f075b0a` with L107's pushed head `51b7d443` (#2173) and L106's tested head `df087133` merged in (`cd1a6747`, `eafcf6f6`), and L104's decisions renumbered 521 to 523. The corpus clone was at `e971439bc`. It ran from 22:02:18 to 22:27:42 UTC, after Copy-1's job, with the tree unchanged:
+      - `swift build --target FRUSCoreKit`, 8 s, no warning;
+      - `swift test`, 248 s: 40 `Test run with` lines, one per test target, 5,803 tests in 696 suites (L106's 5,795 and this row's eight), none failed (XCTest ran none);
+      - build-for-testing on the iPhone 17 under iOS 27.0 (by its UDID), 224 s, with the two known residues alone: `GeneratedSummary`'s conformance (4 lines) and the AppIntents note (2);
+      - the full unit target there (`-only-testing:FRUSExplorerTests`), the app removed first and the TEI mirror set, 976 s: 9,181 tests in 1,162 suites (L106's 9,171 and this row's ten), 9,162 passed, 17 skipped, 1 expected failure, and 1 failed: `RichTextRestingCapTests.theColorPickerKeepsTheBlockOpen` (#1360), whose Text Color presented no colour picker on the boot's first run. It is the presentation test CI's job C skips by name, which L27's and L33's landings met too, at the base as well in L33's. The simulator was shut down after;
+      - the Mac build, 50 s, with the residues alone (4 lines and 1);
+      - `Scripts/check_repo_hygiene.py`, 6 of 6.
+
+      **The suite alone, rerun** under a second flag *landing L104* (raised at 22:31:15 UTC), as one `Scripts/heavy.sh` call from the same build (`test-without-building` at `eafcf6f6`), three times in one boot of the same simulator, 22:41:02 to 22:43:51 UTC: on the boot's first run the colour picker failed again (20 of 21 passed); the second and third runs passed 21 of 21. That is the pattern `env_fresh_simulator_fails_rich_text_cap_tests` records, so the failure is the simulator's, not this row's, which touches no file the suite reaches.
+
+      ⟪HEAD⟫
     - **Found, not taken:** the screens show the manifest's title, so on them the eight volumes read as their citations did before (§3, *Found by L104*). Read from the code.
     - **Owed after the merge:** the web edition's hand-over, as a comment on the pull request.
 
