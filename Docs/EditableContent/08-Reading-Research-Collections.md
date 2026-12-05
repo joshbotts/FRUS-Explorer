@@ -4506,14 +4506,14 @@ Volume identified — downloaded but not yet indexed; look it up again once it i
 <!-- END SOURCE: citation.match.notYetIndexed -->
 
 #### Tooltip — Find other FRUS documents drawn from the same archival…
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.nodeContextMenuItems | lines: 1094–1095 | key: graph.contextMenu.archivalNeighbors.help -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.nodeContextMenuItems | lines: 1100–1101 | key: graph.contextMenu.archivalNeighbors.help -->
 
 Find other FRUS documents drawn from the same archival source — lot file, central file, collection, or library
 
 <!-- END SOURCE: graph.contextMenu.archivalNeighbors.help -->
 
 #### Tooltip — Timeline arranges documents chronologically along a date…
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.filterToolbar | lines: 1540–1541 | key: graph.layout.help -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.filterToolbar | lines: 1546–1547 | key: graph.layout.help -->
 
 Timeline arranges documents chronologically along a date axis; Network uses the spring layout. Timeline is unavailable when too few documents have dates.
 
@@ -4533,7 +4533,7 @@ Timeline arranges documents chronologically along a date axis; Network uses the 
 
 #### 1 document in a volume you have not downloaded also cites this one… (L94)
 <!-- L94, new: the banner's form for one document, which a volume not on this device holds. The app ships no localization, so each count has a sentence of its own. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1785–1786 | key: graph.banner.undownloaded.oneVolume.one %@ -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1791–1792 | key: graph.banner.undownloaded.oneVolume.one %@ -->
 
 %@ document in a volume you have not downloaded also cites this one. It is shown without its title until you download the volume. *(%@ is 1.)*
 
@@ -4541,7 +4541,7 @@ Timeline arranges documents chronologically along a date axis; Network uses the 
 
 #### %@ documents in a volume you have not downloaded also cite this one… (L94)
 <!-- L94, new: several documents, all in one volume not on this device. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1787–1788 | key: graph.banner.undownloaded.oneVolume.many %@ -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1793–1794 | key: graph.banner.undownloaded.oneVolume.many %@ -->
 
 %@ documents in a volume you have not downloaded also cite this one. They are shown without titles until you download the volume.
 
@@ -4549,7 +4549,7 @@ Timeline arranges documents chronologically along a date axis; Network uses the 
 
 #### %1$@ documents in %2$@ volumes you have not downloaded also cite this one… (L94)
 <!-- L94: the retired block's words, its counts grouped (1,204, not 1204). Two volumes or more always hold two documents or more, so it has one form. -->
-<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1792–1793 | key: graph.banner.undownloaded.volumes %@ %@ -->
+<!-- SOURCE: FRUSExplorer/CrossReference/CrossReferenceGraphView.swift | CrossReferenceGraphView.undownloadedCitingSentence(documentCount:volumeCount:locale:) | lines: 1798–1799 | key: graph.banner.undownloaded.volumes %@ %@ -->
 
 %1$@ documents in %2$@ volumes you have not downloaded also cite this one. They are shown without titles until you download them.
 

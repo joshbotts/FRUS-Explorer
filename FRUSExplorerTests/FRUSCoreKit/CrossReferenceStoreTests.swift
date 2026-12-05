@@ -1213,13 +1213,14 @@ struct UndatedEndpointTests {
 
     /// The graph's display nodes and their timeline layout, as the view model builds them.
     private func timeline(of graph: CrossReferenceGraph)
-        -> (nodes: [DisplayNode], layout: (positions: [String: GraphPoint], ticks: [TimelineTick], axisY: Double, hasParkedNodes: Bool)) {
+        -> (nodes: [DisplayNode], layout: (positions: [String: GraphPoint], ticks: [TimelineTick], axisY: Double,
+                                           axisEndX: Double, hasParkedNodes: Bool)) {
         let centralKey = "frus1946v06/d475"
-        let (nodes, _) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
+        let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: graph, centralKey: centralKey, expandedClusterKeys: [],
             downloadedVolumeIds: ["frus1946v06", "frus1943v03"])
         let layout = CrossReferenceGraphDisplay.timelineLayout(
-            nodes: nodes, dateValues: CrossReferenceGraphDisplay.buildDateValues(for: nodes),
+            nodes: nodes, edges: edges, dateValues: CrossReferenceGraphDisplay.buildDateValues(for: nodes),
             centralKey: centralKey, canvasWidth: 800, canvasHeight: 600)
         return (nodes, layout)
     }

@@ -72,6 +72,9 @@ import FTS5Store
 ///   1.12 — L51: `citedReferences(forDocuments:)`, the first read of index version 76's `cited_page_id` and
 ///          `page_resolution` (decision 190): a collection's documents' references, each with the page a pass resolved
 ///          and how, and for a page left open what it names, from the device's page index or the bundled page map
+///   1.13 — L114 (#2083): every read steps through `step(_:)`, which throws `queryFailed` for a step
+///          that neither gives a row nor ends the statement, where each read's loop took it for the
+///          end and returned what it had read so far
 public actor CrossReferenceStore {
 
     // MARK: - SQLite handle
@@ -496,7 +499,7 @@ public actor CrossReferenceStore {
             for (i, doc) in documentIds.enumerated() {
                 sqlite3_bind_text(stmt, Int32(i + 2), doc, -1, SQLITE_TRANSIENT_CR)
             }
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try step(stmt) {
                 guard let doc = columnString(stmt, 0), let header = columnString(stmt, 1) else { continue }
                 result["\(volumeId)/\(doc)"] = header
             }
@@ -539,7 +542,7 @@ public actor CrossReferenceStore {
             for (i, doc) in documentIds.enumerated() {
                 sqlite3_bind_text(stmt, Int32(i + 2), doc, -1, SQLITE_TRANSIENT_CR)
             }
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try step(stmt) {
                 if let doc = columnString(stmt, 0) { result.insert("\(volumeId)/\(doc)") }
             }
         }
@@ -584,7 +587,7 @@ public actor CrossReferenceStore {
             for (i, doc) in documentIds.enumerated() {
                 sqlite3_bind_text(stmt, Int32(i + 2), doc, -1, SQLITE_TRANSIENT_CR)
             }
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try step(stmt) {
                 guard let doc = columnString(stmt, 0) else { continue }
                 // Empty is nil here, matching `documentHeaders`. The whole point of this type is
                 // that the caller has something to say when it IS nil.
@@ -680,7 +683,7 @@ public actor CrossReferenceStore {
         let stmt = try prepare(sql)
         defer { sqlite3_finalize(stmt) }
         var result: [(volumeId: String, documentId: String, userTagIds: [UUID])] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try step(stmt) {
             let vol = columnString(stmt, 0) ?? ""
             let doc = columnString(stmt, 1) ?? ""
             let raw = columnString(stmt, 2) ?? ""
@@ -791,7 +794,7 @@ public actor CrossReferenceStore {
             for (offset, documentId) in documentIds.enumerated() {
                 sqlite3_bind_text(stmt, Int32(offset + 2), documentId, -1, SQLITE_TRANSIENT_CR)
             }
-            while sqlite3_step(stmt) == SQLITE_ROW {
+            while try step(stmt) {
                 references.append(CitedReference(
                     sourceVolumeId: columnString(stmt, 0) ?? "",
                     sourceDocumentId: columnString(stmt, 1) ?? "",
@@ -835,7 +838,7 @@ public actor CrossReferenceStore {
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_CR)
         var rows: [(documentId: String, isStart: Bool, pageInt: Int)] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try step(stmt) {
             guard let documentId = columnString(stmt, 0) else { continue }
             rows.append((documentId, sqlite3_column_int(stmt, 1) != 0, Int(sqlite3_column_int64(stmt, 2))))
         }
@@ -910,7 +913,7 @@ public actor CrossReferenceStore {
         sqlite3_bind_int(stmt, col, Int32(max(0, limit)))
 
         var results: [RelatedCitationCandidate] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try step(stmt) {
             results.append(RelatedCitationCandidate(
                 volumeId:        columnString(stmt, 0) ?? "",
                 documentId:      columnString(stmt, 1) ?? "",
@@ -945,7 +948,7 @@ public actor CrossReferenceStore {
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_text(stmt, 1, volumeId,   -1, SQLITE_TRANSIENT_CR)
         sqlite3_bind_text(stmt, 2, documentId, -1, SQLITE_TRANSIENT_CR)
-        guard sqlite3_step(stmt) == SQLITE_ROW,
+        guard try step(stmt),
               let lot = columnString(stmt, 1), !lot.isEmpty else { return nil }
         return (
             repository:   columnString(stmt, 0),
@@ -987,7 +990,7 @@ public actor CrossReferenceStore {
         sqlite3_bind_text(stmt, 2, excludingVolumeId,   -1, SQLITE_TRANSIENT_CR)
         sqlite3_bind_text(stmt, 3, excludingDocumentId, -1, SQLITE_TRANSIENT_CR)
         var results: [(volumeId: String, documentId: String, repository: String?, header: String?)] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try step(stmt) {
             results.append((
                 volumeId:   columnString(stmt, 0) ?? "",
                 documentId: columnString(stmt, 1) ?? "",
@@ -1058,7 +1061,7 @@ public actor CrossReferenceStore {
         }
 
         var result: [VolumeConnectionEdge] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try step(stmt) {
             let src = columnString(stmt, 0) ?? ""
             let tgt = columnString(stmt, 1) ?? ""
             let cnt = Int(sqlite3_column_int64(stmt, 2))
@@ -1117,7 +1120,7 @@ public actor CrossReferenceStore {
 
     private func collectVolumeEdges(_ stmt: OpaquePointer) throws -> [VolumeConnectionEdge] {
         var edges: [VolumeConnectionEdge] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try step(stmt) {
             let src = columnString(stmt, 0) ?? ""
             let tgt = columnString(stmt, 1) ?? ""
             let cnt = Int(sqlite3_column_int64(stmt, 2))
@@ -1159,7 +1162,7 @@ public actor CrossReferenceStore {
         sqlite3_bind_text(stmt, 2, volumeId,   -1, SQLITE_TRANSIENT_CR)
         sqlite3_bind_text(stmt, 3, documentId, -1, SQLITE_TRANSIENT_CR)
         sqlite3_bind_text(stmt, 4, volumeId,   -1, SQLITE_TRANSIENT_CR)
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return 0 }
+        guard try step(stmt) else { return 0 }
         return Int(sqlite3_column_int64(stmt, 0))
     }
 
@@ -1301,7 +1304,7 @@ public actor CrossReferenceStore {
         col = Self.bindVolumeScope(scope, to: stmt, from: col)
         sqlite3_bind_int(stmt, col, Int32(max(0, limit)))
         var result: [(volumeId: String, documentId: String, inDegree: Int, header: String?)] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try step(stmt) {
             result.append((
                 volumeId:   columnString(stmt, 0) ?? "",
                 documentId: columnString(stmt, 1) ?? "",
@@ -1342,7 +1345,7 @@ public actor CrossReferenceStore {
         let col = Self.bindDateRange(yearRange, to: stmt, from: 1)
         _ = Self.bindVolumeScope(scope, to: stmt, from: col)
         var result: [Int] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try step(stmt) {
             result.append(Int(sqlite3_column_int64(stmt, 0)))
         }
         return result
@@ -1370,7 +1373,7 @@ public actor CrossReferenceStore {
         defer { sqlite3_finalize(stmt) }
         let col = Self.bindDateRange(yearRange, to: stmt, from: 1)
         _ = Self.bindVolumeScope(scope, to: stmt, from: col)
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return 0 }
+        guard try step(stmt) else { return 0 }
         return Int(sqlite3_column_int64(stmt, 0))
     }
 
@@ -1400,7 +1403,7 @@ public actor CrossReferenceStore {
         let col = Self.bindDateRange(yearRange, to: stmt, from: 1)
         _ = Self.bindVolumeScope(scope, to: stmt, from: col)
         var result: [Int] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try step(stmt) {
             result.append(Int(sqlite3_column_int64(stmt, 0)))
         }
         return result
@@ -1445,7 +1448,7 @@ public actor CrossReferenceStore {
         let col = Self.bindDateRange(yearRange, to: stmt, from: 1)
         _ = Self.bindVolumeScope(scope, to: stmt, from: col)
         var result: [(source: DocumentNodeKey, target: DocumentNodeKey)] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try step(stmt) {
             let src = DocumentNodeKey(volumeId: columnString(stmt, 0) ?? "",
                                       documentId: columnString(stmt, 1) ?? "")
             let tgt = DocumentNodeKey(volumeId: columnString(stmt, 2) ?? "",
@@ -1473,7 +1476,7 @@ public actor CrossReferenceStore {
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_text(stmt, 1, volumeId,   -1, SQLITE_TRANSIENT_CR)
         sqlite3_bind_text(stmt, 2, documentId, -1, SQLITE_TRANSIENT_CR)
-        guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
+        guard try step(stmt) else { return nil }
         return CrossReferenceNodeMetadata(
             documentId: documentId,
             volumeId:   volumeId,
@@ -1536,7 +1539,7 @@ public actor CrossReferenceStore {
         defer { sqlite3_finalize(stmt) }
         sqlite3_bind_text(stmt, 1, volumeId, -1, SQLITE_TRANSIENT_CR)
         sqlite3_bind_int64(stmt, 2, Int64(page))
-        guard sqlite3_step(stmt) == SQLITE_ROW,
+        guard try step(stmt),
               let first = columnString(stmt, 0), let last = columnString(stmt, 1) else { return nil }
         return first...max(first, last)
     }
@@ -1649,7 +1652,7 @@ public actor CrossReferenceStore {
 
     private func collectEdges(_ stmt: OpaquePointer) throws -> [CrossReferenceEdge] {
         var edges: [CrossReferenceEdge] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while try step(stmt) {
             let srcVol  = columnString(stmt, 0) ?? ""
             let srcDoc  = columnString(stmt, 1) ?? ""
             let tgtVol  = columnString(stmt, 2) ?? ""
@@ -1677,6 +1680,26 @@ public actor CrossReferenceStore {
             throw CrossReferenceError.queryFailed(message: msg)
         }
         return s
+    }
+
+    /// Steps `stmt` once: `true` for a row, `false` once the statement is done, and an error for
+    /// any other result, so a read that cannot finish throws rather than returning the rows it read
+    /// before it stopped (#2083). Until L114 each read looped while a step gave a row, and took any
+    /// other result for the end: a file locked past the five-second wait, or a page that cannot be
+    /// read, ended a batch read short, or empty, with no error. Every read in the store steps here,
+    /// which `CrossReferenceStoreFailedStepTests` checks in this file's source.
+    ///
+    /// - Throws: `CrossReferenceError.queryFailed` with SQLite's own message.
+    private func step(_ stmt: OpaquePointer) throws -> Bool {
+        switch sqlite3_step(stmt) {
+        case SQLITE_ROW:
+            return true
+        case SQLITE_DONE:
+            return false
+        default:
+            let msg = db.map { String(cString: sqlite3_errmsg($0)) } ?? "connection closed"
+            throw CrossReferenceError.queryFailed(message: msg)
+        }
     }
 
     private func columnString(_ stmt: OpaquePointer, _ col: Int32) -> String? {
