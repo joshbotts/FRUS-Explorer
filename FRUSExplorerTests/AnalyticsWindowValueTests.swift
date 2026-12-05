@@ -594,6 +594,8 @@ struct ChronologyRangeZoneTests {
 ///   1.1 — L106, with the fix: the drawing passes each bar the view model's chart calendar, as the screen now does, where
 ///          it left the bar to the calendar Swift Charts reads by default, which the environment's did not decide; and
 ///          the screen's wiring, read from its source (`theChartBinsInTheViewModelsCalendar`)
+///   1.2 — L106 (answer 214): the unit the screen draws its bars at, read from its source (`theChartDrawsAtTheLoadedUnit`),
+///          the defect first (decision 183)
 @Suite("Chronology's chart across a change of the device's zone (L106)")
 @MainActor
 struct ChronologyChartZoneTests {
@@ -904,5 +906,21 @@ struct ChronologyChartZoneTests {
         #expect(marks.contains("bucket.date, unit: chartUnit, calendar: vm.chartCalendar"),
                 "a bar is binned in a calendar the view model does not make its date in")
         #expect(marks.components(separatedBy: "BarMark(").count == 2, "the chart draws another kind of bar")
+    }
+
+    /// The bars are bucketed at the granularity the last *Show* loaded, so the screen draws them at that unit until the
+    /// next *Show*, whatever the pickers hold meanwhile (L106's finding (b), answer 214). The unit is chosen in the view,
+    /// which no unit test makes, so its rule is read from the source, as the bars' calendar is above.
+    @Test("The screen draws its bars at the unit they were loaded at, not at the unit of the pickers' range")
+    func theChartDrawsAtTheLoadedUnit() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appending(path: "FRUSExplorer/Chronology/ChronologyView.swift"),
+                                encoding: .utf8)
+        let start = try #require(source.range(of: "private var chartUnit: Calendar.Component {"), "the chart's unit moved")
+        let end = try #require(source.range(of: "\n    }\n", range: start.upperBound..<source.endIndex))
+        let rule = source[start.upperBound..<end.lowerBound]
+        #expect(!rule.contains("vm.rangeStart") && !rule.contains("vm.rangeEnd"),
+                "the chart's unit is read from the pickers' dates, which a reader moves before Show: \(rule)")
+        #expect(rule.contains("vm.chartUnit"), "the chart's unit is not the one the view model loaded: \(rule)")
     }
 }
