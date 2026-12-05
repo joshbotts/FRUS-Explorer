@@ -680,6 +680,18 @@ struct CitationMatchingEngineTests {
         #expect(try await firstVolume("Foreign Relations, 1877, p. 5.") == "frus1877")
     }
 
+    @Test("CitationMatchingEngineTest: a volume title the manifest's complete title leaves out finds its volume — 1894's Affairs in Hawaii, not Appendix I (L104, the owner's answer 209)")
+    func volumeTitleLeftOutIsFound() async throws {
+        let engine = manifestEngine(try testManifestEntries())
+        let parser = CitationParser()
+        // frus1894app2's complete title stops at the year, so until L104 the 1894 title holding most of
+        // this citation's words was Appendix I's, which names "Affairs at Bluefields" and "Affairs in the
+        // Samoan Islands". Its citation title names "Affairs in Hawaii", as its TEI's volume title reads.
+        let first = try await engine.match(input: parser.parse("Foreign Relations, 1894, Affairs in Hawaii, p. 5."))
+            .first?.volumeId
+        #expect(first == "frus1894app2")
+    }
+
     @Test("CitationMatchingEngineTest: of two titles a citation prints whole, the longer comes first, whatever the manifest's order (#1505)")
     func longerWholeTitleFirst() async {
         // Both titles hold every word of the fragment, and the citation prints every word of both
