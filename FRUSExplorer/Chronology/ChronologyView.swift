@@ -8,6 +8,7 @@
 
 import SwiftUI
 import Charts
+import Combine
 
 // MARK: - ChronologyView
 
@@ -57,6 +58,10 @@ import Charts
 ///   1.10 — L73: the seed and `apply(_:)` set the range through `ChronologyViewModel.setRange(start:end:)`, and the two
 ///          date pickers are keyed by its count, each under a key of its own, so on the Mac the From field draws the
 ///          day the range holds, where it drew *12/31/1969* on a fresh open
+///   1.11 — L102: the range is two days (`ChronologyViewModel.rangeStartDay`, `rangeEndDay`), a hand-off's too
+///          (`ChronologyParameters.startDay`, `endDay`); the range bar is in the view model's zone (`rangeTimeZone`), and
+///          a change of the system's zone makes its two pickers again (`deviceTimeZoneChanged()`), so each shows the day
+///          the range holds, which a change of zone no longer moves
 struct ChronologyView: View {
 
     @Environment(AppState.self) private var appState
@@ -71,8 +76,8 @@ struct ChronologyView: View {
     #endif
 
     @State private var vm = ChronologyViewModel(
-        rangeStart: ChronologyView.defaultStart,
-        rangeEnd: ChronologyView.defaultEnd
+        startDay: ChronologyView.defaultStartDay,
+        endDay: ChronologyView.defaultEndDay
     )
     @State private var navigationPath: [DocumentBrowserEntry] = []
     @State private var expandedSections: Set<String> = []
@@ -192,10 +197,9 @@ struct ChronologyView: View {
 
     /// Placeholder range used before the manifest is consulted — a representative FRUS
     /// year, replaced on first appearance by the corpus's most recent year.
-    private static let defaultStart = Calendar(identifier: .gregorian)
-        .date(from: DateComponents(year: 1969, month: 1, day: 1)) ?? .distantPast
-    private static let defaultEnd = Calendar(identifier: .gregorian)
-        .date(from: DateComponents(year: 1969, month: 12, day: 31)) ?? .now
+    private static let defaultStartDay = "1969-01-01"
+    /// The placeholder range's last day.
+    private static let defaultEndDay = "1969-12-31"
 
     /// On first appearance, point the VM at the pipeline and default the range to the
     /// corpus's most recent year (unless a handoff seeds an explicit range).
@@ -227,6 +231,7 @@ struct ChronologyView: View {
         }
         guard !didSeedDefaults else { return }
         didSeedDefaults = true
+        // Dates made now, in the zone the device is in now, whose days the range takes in that zone (L102).
         let corpus = appState.manifestStore.corpusDateRange
         let cal = Calendar(identifier: .gregorian)
         vm.setRange(start: cal.date(byAdding: .year, value: -1, to: corpus.upperBound) ?? corpus.lowerBound,
@@ -240,19 +245,23 @@ struct ChronologyView: View {
     /// from its stored value, as one left open at a quit is, decodes it again. Taken as a hand-off's
     /// range, it set neither day and loaded the placeholder year, 1969, at once, where the iPhone's
     /// sheet, given `nil`, opens on the corpus's latest year and waits for Show. A value that names
-    /// either day is a hand-off's, as the word cloud's View in Chronology passes one.
+    /// either day is a hand-off's, as the word cloud's View in Chronology passes one. A string that names
+    /// no day (`1962-02-30`) names none here either, since the range would keep its own (L102).
     ///
     /// - Parameter params: The value the screen was opened with, or `nil`.
     /// - Returns: `params` where it names a day, else `nil`.
     nonisolated static func handOffRange(from params: ChronologyParameters?) -> ChronologyParameters? {
-        guard let params, params.rangeStart != nil || params.rangeEnd != nil else { return nil }
+        guard let params,
+              [params.startDay, params.endDay].contains(where: { day in
+                  day.flatMap { DateRange.firstMoment(ofDay: $0, in: .gmt) } != nil
+              }) else { return nil }
         return params
     }
 
     /// Applies a seeded date range and loads immediately.
     private func apply(_ params: ChronologyParameters) {
         didSeedDefaults = true
-        vm.setRange(start: params.rangeStart, end: params.rangeEnd)
+        vm.setRange(startDay: params.startDay, endDay: params.endDay)
         reload()
     }
 
@@ -349,6 +358,9 @@ struct ChronologyView: View {
                     showButton
                 }
             }
+            // The pickers show and set their days in the zone the view model makes their dates in, so the two never
+            // differ (L102).
+            .environment(\.timeZone, vm.rangeTimeZone)
             if vm.hasLoaded && !vm.groups.isEmpty {
                 HStack(spacing: 12) {
                     Text(summaryLine)
@@ -372,6 +384,12 @@ struct ChronologyView: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+        // A picker made before the system's zone changed shows its old date in the new zone, the day before or after the
+        // day the range holds, so both are made again (L102). On the main queue: the action is the view's.
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)
+            .receive(on: DispatchQueue.main)) { _ in
+            vm.deviceTimeZoneChanged()
+        }
     }
 
     private var summaryLine: String {

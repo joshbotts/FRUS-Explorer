@@ -56,26 +56,49 @@ import Observation
 ///          `loadedRangeHoldsDocuments`, when it is offered
 ///   1.14 — L73: `setRange(start:end:)` and `rangeRevision`: code's sets of the range raise a count that the screen's
 ///          two date pickers are keyed by, so each is made again with its day and its bound together
-///   1.15 — L102: `rangeTimeZone`, the zone `reload()` reads the range's two days in: `.autoupdatingCurrent`, the
-///          device's zone at each load, which `Calendar(identifier:)` and `isoDay(_:)` read before; a test sets it
+///   1.15 — L102: the range holds its two days as days (`rangeStartDay`, `rangeEndDay`), which `reload()` loads and
+///          `loadedRange` passes on; `rangeStart` and `rangeEnd` are the dates the pickers hold for them, made in
+///          `rangeTimeZone` at each read, so a day picked stays that day when the device's zone changes, where the date
+///          held read as another day. `setRange(startDay:endDay:)` takes a hand-off's days, `setRange(start:end:)` the
+///          days its dates fall on now, and `deviceTimeZoneChanged()` makes the pickers again
 @Observable
 @MainActor
 final class ChronologyViewModel {
 
     // MARK: - Inputs
 
-    /// Inclusive lower bound of the displayed range.
-    var rangeStart: Date
-    /// Inclusive upper bound of the displayed range.
-    var rangeEnd: Date
-    /// How many times code, not the reader, has moved the range (``setRange(start:end:)``): the seed, a hand-off, a UI
-    /// test's range. The screen's two date pickers are keyed by it (`.id`), so each is made again with its day and its
-    /// bound together. On the Mac a compact picker bounded by its partner's day drew the day clamped to the partner's
-    /// old day when code moved both at once, *12/31/1969* on every fresh open while the range held the latest year
-    /// (L73). A reader's edit moves one day through its own picker and leaves the count as it is.
+    /// The range's first day, `yyyy-MM-dd`, inclusive: the day From shows and ``reload()`` loads from.
+    private(set) var rangeStartDay: String
+    /// The range's last day, `yyyy-MM-dd`, inclusive: the day To shows and ``reload()`` loads to.
+    private(set) var rangeEndDay: String
+
+    /// From's date, as its picker holds it: the first moment of ``rangeStartDay`` in ``rangeTimeZone``, made at each
+    /// read, so the picker shows the day the range holds in the zone the device is in. A date a pick sets is held as the
+    /// day it falls on in that zone, whatever its time of day, which is the day the picker showed: a pick keeps the time
+    /// of day of the date the picker held (L57).
+    var rangeStart: Date {
+        get { Self.pickerDate(ofDay: rangeStartDay, in: rangeTimeZone) }
+        set { rangeStartDay = DateRange.day(of: newValue, in: rangeTimeZone) }
+    }
+    /// To's date, as its picker holds it, made from ``rangeEndDay`` and set as ``rangeStart`` is.
+    var rangeEnd: Date {
+        get { Self.pickerDate(ofDay: rangeEndDay, in: rangeTimeZone) }
+        set { rangeEndDay = DateRange.day(of: newValue, in: rangeTimeZone) }
+    }
+
+    /// How many times the screen's two date pickers must be made again with the dates that stand for the range's days:
+    /// each time code, not the reader, moves the days (``setRange(startDay:endDay:)``: the seed, a hand-off, a UI test's
+    /// range), and each time the device's zone changes (``deviceTimeZoneChanged()``), which moves the dates that stand
+    /// for the same days (L102). The pickers are keyed by it (`.id`), so each is made again with its day and its bound
+    /// together. On the Mac a compact picker bounded by its partner's day drew the day clamped to the partner's old day
+    /// when code moved both at once, *12/31/1969* on every fresh open while the range held the latest year (L73). A
+    /// reader's edit moves one day through its own picker and leaves the count as it is.
     private(set) var rangeRevision = 0
-    /// The zone ``reload()`` reads the range's two days in: the device's, at the time of each load. The tests set it, to
-    /// read in a zone of their own and to change it under a live view model; nothing else does.
+
+    /// The zone the two date pickers show and set the range's days in, and ``reload()`` makes the chart's range in: the
+    /// device's, at the time of each read (`ChronologyView.rangeBar` puts the pickers in it). Until L102 the range held two
+    /// dates and read their days in this zone at each read, so a change of the device's zone moved them. The tests set it,
+    /// to read and write in a zone of their own and to change it under a live view model; nothing else does.
     @ObservationIgnored var rangeTimeZone: TimeZone = .autoupdatingCurrent
     /// Sort oldest-first when `true`.
     var ascending: Bool = true
@@ -111,8 +134,8 @@ final class ChronologyViewModel {
     var loadedEndISO: String = ""
 
     /// The range the screen shows, as a date filter: the two days `reload()` last loaded, which the
-    /// list, the chips and the chart are drawn from, and which the hand-offs pass on (#2012). Written
-    /// once, in the device's zone (`isoDay(_:)`), so no hand-off formats a day of its own, and the
+    /// list, the chips and the chart are drawn from, and which the hand-offs pass on (#2012). They are
+    /// the days the range held at the load (L102), so no hand-off formats a day of its own, and the
     /// pickers, which a reader can move without pressing Show, are not read. `nil` before a load.
     var loadedRange: DateRange? {
         guard !loadedStartISO.isEmpty, !loadedEndISO.isEmpty else { return nil }
@@ -184,27 +207,69 @@ final class ChronologyViewModel {
 
     // MARK: - Init
 
-    init(rangeStart: Date, rangeEnd: Date) {
-        self.rangeStart = rangeStart
-        self.rangeEnd = rangeEnd
-        self.chartDomainStart = rangeStart
-        self.chartDomainEnd = rangeEnd
+    /// A view model holding the range `startDay`…`endDay`, whose first moments the chart's domain holds until a load.
+    ///
+    /// - Parameters:
+    ///   - startDay: The range's first day, as `yyyy-MM-dd`.
+    ///   - endDay: The range's last day, as `yyyy-MM-dd`.
+    init(startDay: String, endDay: String) {
+        self.rangeStartDay = startDay
+        self.rangeEndDay = endDay
+        self.chartDomainStart = ChronologyViewModel.pickerDate(ofDay: startDay, in: .autoupdatingCurrent)
+        self.chartDomainEnd = ChronologyViewModel.pickerDate(ofDay: endDay, in: .autoupdatingCurrent)
+    }
+
+    /// Moves the range from code to the days `start` and `end` fall on in ``rangeTimeZone`` now, a `nil` keeping a day
+    /// (``setRange(startDay:endDay:)``). The seed's dates come through here, made a moment before in the device's zone,
+    /// so their days are the days they were made for; a value that is kept, as a hand-off's is, names days (L102).
+    ///
+    /// - Parameters:
+    ///   - start: A moment of the range's new first day, or `nil` to keep it.
+    ///   - end: A moment of the range's new last day, or `nil` to keep it.
+    func setRange(start: Date?, end: Date?) {
+        setRange(startDay: start.map { DateRange.day(of: $0, in: rangeTimeZone) },
+                 endDay: end.map { DateRange.day(of: $0, in: rangeTimeZone) })
     }
 
     /// Moves the range from code: a day given replaces the one held and a `nil` keeps it, and ``rangeRevision`` rises
     /// where either day moved, so the date pickers are made again with the new days (L73). The seed, a hand-off and a
-    /// UI test's range come through here; a reader's edit goes straight to ``rangeStart`` or ``rangeEnd``.
+    /// UI test's range come through here; a reader's edit goes straight to ``rangeStart`` or ``rangeEnd``. A string that
+    /// names no day (`1962-02-30`) keeps its day as `nil` does. A day the device's zone skips whole, as Samoa's skipped
+    /// 30 December 2011, is held as any other, and its picker stands at its first moment in GMT (L102).
     ///
     /// - Parameters:
-    ///   - start: The range's new first day, or `nil` to keep it.
-    ///   - end: The range's new last day, or `nil` to keep it.
-    func setRange(start: Date?, end: Date?) {
-        let newStart = start ?? rangeStart
-        let newEnd = end ?? rangeEnd
-        guard newStart != rangeStart || newEnd != rangeEnd else { return }
-        rangeStart = newStart
-        rangeEnd = newEnd
+    ///   - startDay: The range's new first day, as `yyyy-MM-dd`, or `nil` to keep it.
+    ///   - endDay: The range's new last day, as `yyyy-MM-dd`, or `nil` to keep it.
+    func setRange(startDay: String?, endDay: String?) {
+        let newStart = Self.dayToHold(startDay) ?? rangeStartDay
+        let newEnd = Self.dayToHold(endDay) ?? rangeEndDay
+        guard newStart != rangeStartDay || newEnd != rangeEndDay else { return }
+        rangeStartDay = newStart
+        rangeEndDay = newEnd
         rangeRevision += 1
+    }
+
+    /// Makes the two date pickers again, with the dates that stand for the range's days in the zone the device is in
+    /// now. `ChronologyView` calls it when the system's zone changes (`NSSystemTimeZoneDidChange`): a picker made before
+    /// the change shows the first moment of its day in the old zone, which falls on the day before or after in the new
+    /// one, until it is given the new zone's date (L102). The days themselves do not change.
+    func deviceTimeZoneChanged() {
+        rangeRevision += 1
+    }
+
+    /// `day`, when it names a day, read in GMT, which skips no day: a day code may set the range to. `nil` for no day
+    /// and for a string that names none (`1962-02-30`), so that the range keeps its own.
+    nonisolated private static func dayToHold(_ day: String?) -> String? {
+        guard let day, DateRange.firstMoment(ofDay: day, in: .gmt) != nil else { return nil }
+        return day
+    }
+
+    /// The date a picker holds for `day` in `timeZone`: the day's first moment there (the kit's
+    /// `DateRange.firstMoment(ofDay:in:)`). A day the zone's clocks skip whole, as Samoa's skipped 30 December 2011, has
+    /// no moment there, and stands at its first moment in GMT, which skips no day; the range still holds the day, and
+    /// loads it.
+    nonisolated private static func pickerDate(ofDay day: String, in timeZone: TimeZone) -> Date {
+        DateRange.firstMoment(ofDay: day, in: timeZone) ?? DateRange.firstMoment(ofDay: day, in: .gmt) ?? .distantPast
     }
 
     // MARK: - Loading
@@ -218,11 +283,12 @@ final class ChronologyViewModel {
 
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = rangeTimeZone
-        // Normalize the bounds to whole days so the inclusive end day is captured.
-        let startDay = cal.startOfDay(for: min(rangeStart, rangeEnd))
-        let endDay = cal.startOfDay(for: max(rangeStart, rangeEnd))
-        let startISO = DateRange.day(of: startDay, in: rangeTimeZone)
-        let endISO = DateRange.day(of: endDay, in: rangeTimeZone)
+        // The two days the range holds, in order (`yyyy-MM-dd` sorts as its days do), and, for the chart, their first
+        // moments in the zone the device is in now (L102).
+        let startISO = min(rangeStartDay, rangeEndDay)
+        let endISO = max(rangeStartDay, rangeEndDay)
+        let startDay = Self.pickerDate(ofDay: startISO, in: rangeTimeZone)
+        let endDay = Self.pickerDate(ofDay: endISO, in: rangeTimeZone)
         let range = DateRange(earliest: startISO, latest: endISO)
 
         do {
@@ -514,12 +580,5 @@ final class ChronologyViewModel {
     /// The view's grouping granularity for a range: `ChronologyGrouping.bucket(forDaysBetween:and:calendar:)`.
     nonisolated private static func bucket(forDaysBetween start: Date, and end: Date, calendar: Calendar) -> DateBucket {
         ChronologyGrouping.bucket(forDaysBetween: start, and: end, calendar: calendar)
-    }
-
-    // MARK: - Formatting
-
-    /// The `yyyy-MM-dd` day string for a date, in the user's local timezone: `ChronologyGrouping.isoDay(_:)`.
-    nonisolated private static func isoDay(_ date: Date) -> String {
-        ChronologyGrouping.isoDay(date)
     }
 }

@@ -226,18 +226,62 @@ public struct ChronologyMagnifierBar: Sendable, Identifiable {
 ///
 /// Mirrors the role `AnalyticsParameters` plays for `pendingAnalytics`.
 ///
+/// The range is two days, `yyyy-MM-dd`, which are the same days in every zone (L102). Until then it was two dates, each
+/// the first moment of its day in the zone of the device that made it, and the screen read their days in the zone it
+/// was in when it read them. So a value kept across a change of zone named other days west of where it was made: the
+/// iPad's window, whose value SwiftUI stores and decodes again when it rebuilds the window, opened on the day before.
+///
 /// Version history:
 ///   1.0 — Session 163: initial implementation
-/// `Codable & Hashable` since CW-9b, so the same value can key the iOS `chronologyScene` window.
-/// Both fields are `Date?`, so both conformances are synthesised.
+///   1.1 — CW-9b: `Codable & Hashable`, so the same value can key the iOS `chronologyScene` window
+///   1.2 — L102: two days (`startDay`, `endDay`) where it held two dates (`rangeStart`, `rangeEnd`). A value stored as
+///          two dates, as a window left open under an earlier build keeps it, decodes as the days its dates fall on in
+///          the zone it is decoded in
 public struct ChronologyParameters: Sendable, Equatable, Codable, Hashable {
-    /// Lower bound of the range to display. `nil` keeps the view's default.
-    public var rangeStart: Date?
-    /// Upper bound of the range to display. `nil` keeps the view's default.
-    public var rangeEnd: Date?
+    /// The range's first day, as `yyyy-MM-dd`. `nil` keeps the view's own.
+    public var startDay: String?
+    /// The range's last day, as `yyyy-MM-dd`. `nil` keeps the view's own.
+    public var endDay: String?
 
-    public init(rangeStart: Date? = nil, rangeEnd: Date? = nil) {
-        self.rangeStart = rangeStart
-        self.rangeEnd = rangeEnd
+    /// A value naming the range's two days, either of which may be left to the view.
+    ///
+    /// - Parameters:
+    ///   - startDay: The range's first day, as `yyyy-MM-dd`, or `nil`.
+    ///   - endDay: The range's last day, as `yyyy-MM-dd`, or `nil`.
+    public init(startDay: String? = nil, endDay: String? = nil) {
+        self.startDay = startDay
+        self.endDay = endDay
+    }
+
+    /// The keys of the two days, and of the two dates a value stored before L102 holds.
+    private enum CodingKeys: String, CodingKey {
+        case startDay, endDay
+        case rangeStart, rangeEnd
+    }
+
+    /// Decodes the two days. A value stored before L102 holds two dates instead, and decodes as the days they fall on in
+    /// the zone the device is in now: the days they were made for, unless the zone has changed since.
+    ///
+    /// - Parameter decoder: The decoder to read from.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        if container.contains(.startDay) || container.contains(.endDay) {
+            startDay = try container.decodeIfPresent(String.self, forKey: .startDay)
+            endDay = try container.decodeIfPresent(String.self, forKey: .endDay)
+        } else {
+            startDay = try container.decodeIfPresent(Date.self, forKey: .rangeStart)
+                .map { DateRange.day(of: $0, in: .current) }
+            endDay = try container.decodeIfPresent(Date.self, forKey: .rangeEnd)
+                .map { DateRange.day(of: $0, in: .current) }
+        }
+    }
+
+    /// Encodes the two days, under their own keys.
+    ///
+    /// - Parameter encoder: The encoder to write to.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(startDay, forKey: .startDay)
+        try container.encodeIfPresent(endDay, forKey: .endDay)
     }
 }
