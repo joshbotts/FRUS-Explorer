@@ -7836,3 +7836,49 @@ Row L100 of the plan of record from 2026-11-25 (decision 458), from the owner's 
 - The plan: decisions 479 to 488, 497 and 498, with notes on 368, 376, 454, 458, 482, 484, 485, 487 and 497; the Status paragraph, Wave 10's paragraph, L100's rows in both tables, the schedule, R12's line, L100's brief's answers and record, and §4's lines.
 - #2169's Merged line (L102), at the end of L102's record in the plan, from the orchestrator's facts, read again from gh and git.
 - The orchestrator's notes: `L100-report.md`, and the pull request's draft.
+
+## Session 2026-12-05 — 1.1 planning: a new plan of record for the rest of 1.1, with the copy strategy's early rows, Wave 11's ten rows and the owner's priorities
+
+**Goal.** The owner's handover of 2026-12-05 asked for three things: an assessment of the 2026-11-25 plan against `v2`, GitHub and the Mac; the owner's decisions on what else goes into 1.1, one at a time, written into the plan as rows; and a new orchestrator briefed to build them and take 1.1 through its release. Planning only: no app code, no build and no test.
+
+**Checked (18:18 UTC).**
+- `v2` at `d8fe7403` (#2170, L100), with CI's push run passed: A, B and C, run 47546608935, 1 h 0 m.
+- No PR open. 30 issues open, as the handover counted.
+- The corpus: its only change since 1.1.5 is `HistoryAtState/frus#477`, a correction to `frus1917-72PubDip.xml` that removes a front-matter `div` with wrong dates.
+- #2015's print rule unfixed.
+- The Mac: 48 GB free; `CoreSimulator/Devices` at 334 GB; no heavy job; the landing flag down; the kept v77 index present.
+
+**The owner's answers** (188 to 199, decisions 502 to 512 of the new plan, with answers 185 to 187 as decisions 499 to 501):
+- D2: all six of Appendix A's choices.
+- Copy-2 to Copy-5 and Copy-6's main paths go into 1.1 if the voice trial works.
+- Wave 11 takes all four groups of fixes, and #2145 with a device run.
+- Copy lands alongside the fixes, not after them.
+- Corrections are taken in before the freeze; new volumes are not.
+- Wave 10's 34 own choices are kept.
+- D1 and D3 to D5 are put after the trial.
+- The freeze starts on the owner's word.
+- The new orchestrator merges this PR.
+- GitHub's automatic deletion of head branches is on (set with `gh api`, read back true).
+
+**Records.**
+- `Planning/Plan-Of-Record-2026-12-05.md`, new. It holds:
+  - decisions 499 to 512;
+  - rows Copy-1, R10c, Copy-2a, L104 to L113 and Copy-2 to Copy-6m, each with a brief;
+  - R11 to R13;
+  - where each open issue goes.
+
+  It cites the 2026-11-25 plan for decisions 145 to 498 and its §5 backlog.
+- `Planning/Completed/Plan-Of-Record-2026-11-25.md`, moved, with:
+  - its head marked superseded in one paragraph;
+  - L100's Merged line written at L100's record, from the last orchestrator's records item 42, read again from gh.
+- `Planning/App-Copy-Strategy-2026-12-04.md`: the status, §4's Copy-2a, §5's trial, and D2 and D6 answered in §6.
+- Pointers moved:
+  - the orchestration skill;
+  - `Completed/README.md`, with the move's entry;
+  - `Cross-Platform-UI-Adversarial-Review/STATUS.md`;
+  - the status lines of `UI-UX-Adversarial-Review-2026-11-15.md` and the Collections design.
+- The plan-of-record test's two conditions read by hand:
+  - one `Plan-Of-Record-*.md` at `Planning/`'s root, with no superseded marker;
+  - its struck line equal to `Visual-Marketing-Plan.md` §7's struck rows (0 to 4, 6 to 11, 14, 15).
+
+  The orchestrator runs the suite before it merges.
