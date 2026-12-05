@@ -2303,8 +2303,8 @@ struct WordCloudView: View {
         let target = closeWindow.handOffTarget(from: sceneID)
         appState.openChronology(
             ChronologyParameters(
-                rangeStart: WordCloudScope.day(fromISO: startISO),
-                rangeEnd: WordCloudScope.day(fromISO: endISO)
+                startDay: startISO,
+                endDay: endISO
             ),
             from: target
         )

@@ -1963,9 +1963,9 @@ struct FRUSExplorerApp: App {
 
     /// Value-based `WindowGroup(for:)` for Chronology on iOS (UI review F-11).
     ///
-    /// `ChronologyParameters` is two optional `Date`s, so it keys a window with synthesised
-    /// conformances. Same iOS-only reasoning as `corpusAnalyticsScene`: macOS has
-    /// `frus.chronology` already.
+    /// `ChronologyParameters` is two optional days (L102), so it keys a window, and a window rebuilt
+    /// from its stored value opens on the same days in any zone. Same iOS-only reasoning as
+    /// `corpusAnalyticsScene`: macOS has `frus.chronology` already.
     private var chronologyScene: some Scene {
         WindowGroup(for: ChronologyParameters.self) { $params in
             ChronologyView(initialParameters: params)
