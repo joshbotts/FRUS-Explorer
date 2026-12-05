@@ -239,22 +239,23 @@ final class WorkingCorpusCloudUITests: XCTestCase {
 /// Choosing the tag frames its three documents. The camera is read from the DEBUG readout under the map's frame counter
 /// (`SemanticMapSpikeView.cameraReadout`, *camera x, y · half-extent*), since no element of the Metal surface says where
 /// it looks: the map opens on its whole grid, 30,000, and the tag brings the half-extent under a third of it (2,802 on
-/// the bundled map at L80, about 11 times closer). On an iPad the graph frames the tag too when *Cross-References* is
-/// first shown, read from its own readout; the iPhone has no graph (decision 368). *Whole corpus* then leaves the
+/// the bundled map at L80, about 11 times closer). The graph frames the tag too when *Cross-References* is first shown,
+/// read from its own readout, on an iPhone as well since L100 (the owner's answer 178). *Whole corpus* then leaves the
 /// camera where the tag put it. The numbers a release's map moves are not pinned: only that the frame closes in, and
 /// that leaving the tag does not move it.
 ///
 /// ## The markers (row L81, decision 383)
 /// A scope of a hundred documents on the map or fewer draws each as a ringed marker. The DEBUG readouts under the
 /// cameras say how many each view marks (`semanticMap.debug.markers`, `seriesMaps.debug.graphMarkers`): *3 marked* for
-/// the tag on the map and on an iPad's graph, and *0 marked* once *Whole corpus* has left it. What a marker looks like
+/// the tag on the map and on the graph, and *0 marked* once *Whole corpus* has left it. What a marker looks like
 /// is read pixel by pixel in `SemanticMapOffscreenTests`, and on this suite's screenshots in L81's record.
 ///
 /// ## Devices
 /// iPad Pro 13-inch (M5), where the map is a window of its own (CW-9a); L77 ran it under `OS=27.0`, and L80 under
 /// `OS=27.2` on a fresh boot, as `SeriesMapsViewsTests`' iPad cases run, since under 27.0 `backboardd` aborted as the
-/// map's window opened (#1620). Nothing skips, so an iPhone 17 (`OS=27.0`) runs it too, in the map's sheet, without the
-/// graph's step. The Mac's half is walked in the check copy, since no UI suite runs on the Mac.
+/// map's window opened (#1620). Nothing skips, so an iPhone 17 (`OS=27.0`) runs it too, in the map's sheet, the graph's
+/// step included since L100, its map chosen from the picker's menu. The Mac's half is walked in the check copy, since
+/// no UI suite runs on the Mac.
 ///
 /// Version history:
 ///   1.0 — 2026-11-30 (L77): initial implementation
@@ -263,6 +264,7 @@ final class WorkingCorpusCloudUITests: XCTestCase {
 ///   1.2 — 2026-12-01 (L81): the tag's three documents marked on the map and the graph, and none after *Whole corpus*
 ///   1.4 — 2026-12-03 (L95): the map's segment is *Meaning*, the owner's word in the EditableContent review
 ///   1.3 — 2026-12-03 (L93): the window is opened as *Series Maps*, and its map's segment is *Language*
+///   1.5 — 2026-12-04 (L100): the graph's step on an iPhone too, a map chosen through `SeriesMapsPicker`
 @MainActor
 final class SemanticMapReaderSetScopeTests: XCTestCase {
 
@@ -283,8 +285,6 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
     /// each view draws as markers (L81).
     private static let mapMarkersIdentifier = "semanticMap.debug.markers"
     private static let graphMarkersIdentifier = "seriesMaps.debug.graphMarkers"
-    /// `SemanticMapSpikeView.seriesViewPickerIdentifier`, on an iPad and the Mac.
-    private static let pickerIdentifier = "seriesMaps.viewPicker"
     /// The whole map's half-extent, the map's grid (`semantic-map-index.json`'s `gridExtent`) and the graph's.
     private static let wholeExtent = 30_000
     /// Long: the map loads its 314,616 points lazily, and this Mac is not always quiet.
@@ -359,22 +359,20 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
         XCTAssertEqual(app.staticTexts[Self.mapMarkersIdentifier].firstMatch.label, "3 marked",
                        "The map does not mark the tag's three documents")
 
-        // L80: on an iPad the graph frames the tag in its own layout when it is first shown, and the map keeps its frame.
-        let picker = app.segmentedControls[Self.pickerIdentifier].firstMatch
-        if picker.exists {
-            try choose("Cross-References", in: picker)
-            let graphCamera = app.staticTexts[Self.graphCameraIdentifier].firstMatch
-            XCTAssertTrue(graphCamera.waitForExistence(timeout: Self.patience), "The graph's camera readout is not on "
-                          + "screen. Texts: \(texts())")
-            XCTAssertNotNil(settledCamera(graphCamera, below: Self.wholeExtent / 3),
-                            "The graph did not frame the tag: \(graphCamera.label)")
-            XCTAssertEqual(app.staticTexts[Self.graphMarkersIdentifier].firstMatch.label, "3 marked",
-                           "The graph does not mark the tag's three documents")
-            keepScreenshot(named: "The graph, scoped to the tag")
-            try choose("Meaning", in: picker)
-            XCTAssertTrue(mapCamera.waitForExistence(timeout: Self.patience))
-            XCTAssertEqual(mapCamera.label, framed, "The map lost the tag's frame while the graph was shown")
-        }
+        // L80: the graph frames the tag in its own layout when it is first shown, and the map keeps its frame; on an
+        // iPhone too since L100, whose picker is a menu (`SeriesMapsPicker`).
+        SeriesMapsPicker.choose("Cross-References", in: app, timeout: Self.patience)
+        let graphCamera = app.staticTexts[Self.graphCameraIdentifier].firstMatch
+        XCTAssertTrue(graphCamera.waitForExistence(timeout: Self.patience), "The graph's camera readout is not on "
+                      + "screen. Texts: \(texts())")
+        XCTAssertNotNil(settledCamera(graphCamera, below: Self.wholeExtent / 3),
+                        "The graph did not frame the tag: \(graphCamera.label)")
+        XCTAssertEqual(app.staticTexts[Self.graphMarkersIdentifier].firstMatch.label, "3 marked",
+                       "The graph does not mark the tag's three documents")
+        keepScreenshot(named: "The graph, scoped to the tag")
+        SeriesMapsPicker.choose("Meaning", in: app, timeout: Self.patience)
+        XCTAssertTrue(mapCamera.waitForExistence(timeout: Self.patience))
+        XCTAssertEqual(mapCamera.label, framed, "The map lost the tag's frame while the graph was shown")
 
         // The bar's chip offers Whole corpus, which leaves the tag: the line goes with it.
         let chip = app.buttons["Analysis scope"].firstMatch
@@ -414,21 +412,6 @@ final class SemanticMapReaderSetScopeTests: XCTestCase {
     private static func halfExtent(in label: String) -> Int? {
         guard let dot = label.range(of: "· ", options: .backwards) else { return nil }
         return Int(label[dot.upperBound...])
-    }
-
-    /// Picks one of the window's three views and waits until its segment is selected, tapping again when a tap is
-    /// lost, three times at most, as `SeriesMapsViewsTests` picks one (L79's lost tap, §5).
-    private func choose(_ name: String, in picker: XCUIElement) throws {
-        let segment = picker.buttons[name].firstMatch
-        XCTAssertTrue(segment.waitForExistence(timeout: 10), "The picker has no \(name). Buttons: \(buttonLabels())")
-        var taps = 0
-        while !segment.isSelected && taps < 3 {
-            segment.tap()
-            taps += 1
-            let selected = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: segment)
-            _ = XCTWaiter().wait(for: [selected], timeout: 10)
-        }
-        XCTAssertTrue(segment.isSelected, "\(name) is not selected after \(taps) taps on it. Buttons: \(buttonLabels())")
     }
 
     /// The labels of the static texts on screen, for a failure's message.

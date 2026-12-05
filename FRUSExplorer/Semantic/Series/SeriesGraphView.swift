@@ -45,6 +45,8 @@ import UIKit
 ///   1.3 — 2026-12-01 (row L81): in DEBUG, how many documents the graph marks, under the camera's place
 ///   1.4 — 2026-12-03 (row L93): the labels are placed by the kit's rule and drawn as one layer with the figure's,
 ///          lines joining a label set beside its documents, and each document's topic cut once beside its tag
+///   1.5 — 2026-12-04 (row L100): at a compact width the map's window draws the document's card under the view, in
+///          the controls' place, where it covered most of a phone's graph (`showsCard`)
 struct SeriesGraphView: View {
 
     /// The views' model, which holds the graph's renderer.
@@ -54,6 +56,9 @@ struct SeriesGraphView: View {
     let volumeLabel: (String) -> VolumeLabelParts?
     /// The window's doors, which the selection card opens.
     let actions: SeriesCardActions
+    /// Whether the view draws the document's card over its foot: at a regular width. At a compact width the map's
+    /// window draws it under the view, in the controls' place, so it covers none of the graph (row L100).
+    var showsCard = true
 
     /// The surface's size, which places the labels.
     @State private var surfaceSize = CGSize.zero
@@ -106,7 +111,7 @@ struct SeriesGraphView: View {
                             }
                             .onEnded { _ in zoom = 1 })
                 SeriesGraphKey()
-                    .padding(12)
+                    .padding(SeriesGraphKey.margin)
                     .allowsHitTesting(false)
                 #if DEBUG
                 // L80: where the graph's camera looks, which a UI test cannot read from the Metal surface: a set's
@@ -126,9 +131,12 @@ struct SeriesGraphView: View {
                 .allowsHitTesting(false)
                 #endif
                 // A SIBLING of the gestured surface, as the map's card is, so its buttons take their own
-                // taps: as an overlay on the surface the map's Open highlighted and opened nothing.
-                SeriesDocumentCard(model: model, actions: actions)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                // taps: as an overlay on the surface the map's Open highlighted and opened nothing. At a compact
+                // width the card is not here (`showsCard`, row L100).
+                if showsCard {
+                    SeriesDocumentCard(model: model, actions: actions)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                }
             }
             if let maps = model.maps {
                 Text(verbatim: SeriesMapsExport.graphSummary(
@@ -209,6 +217,8 @@ struct SeriesGraphView: View {
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-01 (row L79): the two colours and their words as constants, which the selection
 ///          card's lists mark each link with
+///   1.2 — 2026-12-05 (row L100): its box in the graph, measured as a label is (``box``), which the labels keep clear
+///          of, and the numbers it is drawn by named, so the box and the drawing are one measure
 struct SeriesGraphKey: View {
     /// A footnote's link.
     static let footnoteColour = Color(red: 0.55, green: 0.62, blue: 0.78)
@@ -222,20 +232,41 @@ struct SeriesGraphKey: View {
     static var textText: String {
         String(localized: "seriesMaps.graph.key.text", defaultValue: "In an editorial note or other text")
     }
+    /// The space the screen and the figure keep around the key in the graph's top leading corner, in points.
+    static let margin: CGFloat = 12
+    /// The space inside the key's box, around its lines, in points.
+    private static let inset: CGFloat = 8
+    /// The space between its two lines, in points.
+    private static let lineSpacing: CGFloat = 4
+    /// A line's swatch, in points.
+    private static let swatchWidth: CGFloat = 18
+    /// The space between a swatch and its words, in points.
+    private static let swatchSpacing: CGFloat = 6
+
+    /// The key's box in the graph's frame, in points, which the graph's labels keep clear of (row L100): its two lines
+    /// measured in the caption font as a label's are, with the room SwiftUI draws a caption wider than the platform
+    /// measures it (`SeriesGraphLabels.widthSlack`). Drawn over the graph's corner, the key had lain on the names
+    /// placed there, on an iPhone SE (3rd generation) two of them at the whole series.
+    static var box: CGRect {
+        let lines = [footnoteText, textText].map { SeriesGraphLabels.textSize($0, weight: .regular) }
+        let words = (lines.map(\.width).max() ?? 0) + SeriesGraphLabels.widthSlack
+        return CGRect(x: margin, y: margin, width: inset + swatchWidth + swatchSpacing + words + inset,
+                      height: inset + lines.map(\.height).reduce(0, +) + lineSpacing + inset)
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Self.lineSpacing) {
             entry(colour: Self.footnoteColour, text: Self.footnoteText)
             entry(colour: Self.textColour, text: Self.textText)
         }
-        .padding(8)
+        .padding(Self.inset)
         .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
     }
 
     /// One line of the key.
     private func entry(colour: Color, text: String) -> some View {
-        HStack(spacing: 6) {
-            Rectangle().fill(colour).frame(width: 18, height: 2)
+        HStack(spacing: Self.swatchSpacing) {
+            Rectangle().fill(colour).frame(width: Self.swatchWidth, height: 2)
             Text(verbatim: text)
                 .font(.caption2)
                 .foregroundStyle(Color(white: 0.85))
@@ -399,11 +430,29 @@ struct SeriesGraphLabelLayer: View {
 ///   1.0 — 2026-12-01 (row L76, #2119): initial implementation
 ///   1.1 — 2026-12-03 (row L93): placed by the kit's `SeriesGraph.LabelLayout`, each label measured, so the ten most
 ///          cited are named where they crowd, and a figure says which ranks it names (the sitting's A2)
+///   1.2 — 2026-12-04 (row L100): a label is no wider than two fifths of the frame (``maximumWidth(for:)``), which on a
+///          phone cuts the topic sooner and leaves the placing room; an iPad, the Mac and every figure keep 260
+///   1.3 — 2026-12-05 (row L100): no label on the key (`SeriesGraphKey.box`), which the screen and the figure draw over
+///          the graph's top leading corner, where it had lain on the names placed there
 @MainActor
 enum SeriesGraphLabels {
 
     /// A document's name on a label, at its widest, in points.
     nonisolated static let maximumWidth: CGFloat = 260
+
+    /// The share of a frame's width a label takes at most (row L100). On an iPhone 17 a 260-point label is two thirds
+    /// of the graph's 402 points. At each phone's whole-series frame the share names no fewer of the ten than 260
+    /// would, and the most cited among them, which 260 leaves out (`SeriesViewsPhoneTests`, at 402 by 377.7 points on
+    /// an iPhone 17 and 375 by 245.5 on an iPhone SE (3rd generation), the frames the UI suite measured; decision 487).
+    nonisolated static let maximumShareOfWidth: CGFloat = 0.4
+
+    /// A label's widest in a frame: ``maximumWidth``, or two fifths of the frame where that is less, as on a phone. A
+    /// frame 650 points wide or more, an iPad's, the Mac's and the figure's (1,144), keeps the 260.
+    /// - Parameter size: The frame, in points.
+    /// - Returns: The width, in points.
+    nonisolated static func maximumWidth(for size: CGSize) -> CGFloat {
+        min(maximumWidth, (size.width * maximumShareOfWidth).rounded(.down))
+    }
 
     /// A named document: its row, its name and its count.
     struct Named {
@@ -458,18 +507,23 @@ enum SeriesGraphLabels {
 
     /// The labels for a frame: each named document projected through the camera, its label measured, and the labels
     /// placed by the kit's rule (`SeriesGraph.LabelLayout`): above a document where they fit, else beside it with a
-    /// line to it, documents drawn on top of one another sharing one, and a document out of frame not named.
+    /// line to it, documents drawn on top of one another sharing one, a document out of frame not named, and none on
+    /// the key, which the screen and the figure draw in the frame's corner (`SeriesGraphKey.box`, row L100).
     /// - Parameters:
     ///   - model: The views' model.
     ///   - size: The frame, in points.
     ///   - camera: The camera, or the model's when `nil`.
+    ///   - maximumLabelWidth: A label's widest, or the frame's (``maximumWidth(for:)``) when `nil`. A test passes
+    ///     ``maximumWidth`` to count what a phone's graph would name without the share (row L100).
     ///   - volumeLabel: A volume's topic and tag, when known.
     /// - Returns: The labels to draw.
     static func labels(model: SeriesViewsModel, size: CGSize, camera: SemanticMapCamera? = nil,
+                       maximumLabelWidth: CGFloat? = nil,
                        volumeLabel: (String) -> VolumeLabelParts?) -> [SeriesGraphLabel] {
         guard size.width > 0, size.height > 0 else { return [] }
         let named = named(model: model, volumeLabel: volumeLabel).filter { $0.row < model.graphPositions.count }
         var entries: [Int: SeriesGraphLabel.Entry] = [:]
+        let widest = maximumLabelWidth ?? maximumWidth(for: size)
         let candidates = named.map { document -> SeriesGraph.LabelLayout.Candidate in
             let grid = model.graphPositions[document.row]
             let anchor = SemanticMapLabelLayout.project(SIMD2<Float>(Float(grid.x), Float(grid.y)),
@@ -477,9 +531,10 @@ enum SeriesGraphLabels {
             let entry = SeriesGraphLabel.Entry(row: document.row, rank: document.rank, topic: document.topic,
                                                tag: document.tag, detail: document.documentID + " · " + document.citedBy)
             entries[document.rank] = entry
-            return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor, size: measure(entry))
+            return SeriesGraph.LabelLayout.Candidate(rank: document.rank, anchor: anchor,
+                                                     size: measure(entry, maximumWidth: widest))
         }
-        return SeriesGraph.LabelLayout.place(candidates, in: size).map { placement in
+        return SeriesGraph.LabelLayout.place(candidates, in: size, avoiding: [SeriesGraphKey.box]).map { placement in
             SeriesGraphLabel(entries: placement.ranks.compactMap { entries[$0] }, frame: placement.frame,
                              anchors: placement.anchors, leaderEnd: placement.leaderEnd)
         }
@@ -498,19 +553,25 @@ enum SeriesGraphLabels {
     /// "d684 · Cited by 144 docume…" on the label whose count was its wider line.
     nonisolated static let widthSlack: CGFloat = 8
 
-    /// A document's label's size: its name's line, no wider than ``maximumWidth``, over its count's, in the label's two
+    /// A document's label's size: its name's line, no wider than `widest`, over its count's, in the label's two
     /// fonts, as the platform measures them, with ``widthSlack`` beside. A point either way does not move a label:
-    /// placing keeps 4 points between labels.
-    private static func measure(_ entry: SeriesGraphLabel.Entry) -> CGSize {
+    /// placing keeps 4 points between labels. The count's line is never cut (`SeriesGraphLabelText`), so a label is
+    /// at least as wide as it, whatever `widest` says (row L100).
+    /// - Parameters:
+    ///   - entry: The document.
+    ///   - widest: The frame's widest label (``maximumWidth(for:)``).
+    /// - Returns: The label's size, in points.
+    private static func measure(_ entry: SeriesGraphLabel.Entry, maximumWidth widest: CGFloat) -> CGSize {
         let name = entry.topic.isEmpty ? entry.tag : entry.topic + " · " + entry.tag
         let nameLine = textSize(name, weight: .medium)
         let detailLine = textSize(entry.detail, weight: .regular)
-        return CGSize(width: min(maximumWidth, max(nameLine.width, detailLine.width) + widthSlack),
+        let widest = max(widest, detailLine.width + widthSlack)
+        return CGSize(width: min(widest, max(nameLine.width, detailLine.width) + widthSlack),
                       height: nameLine.height + detailLine.height)
     }
 
-    /// A line's size in the caption font the labels draw in.
-    private static func textSize(_ text: String, weight: PlatformFont.Weight) -> CGSize {
+    /// A line's size in the caption font the labels and the key draw in.
+    fileprivate static func textSize(_ text: String, weight: PlatformFont.Weight) -> CGSize {
         let base = PlatformFont.preferredFont(forTextStyle: .caption2)
         let font = PlatformFont.systemFont(ofSize: base.pointSize, weight: weight)
         let size = (text as NSString).size(withAttributes: [.font: font])
@@ -610,7 +671,7 @@ struct SeriesGraphFigureContent: View {
             SeriesGraphLabelLayer(labels: labels)
                 .frame(width: size.width, height: size.height)
             SeriesGraphKey()
-                .padding(12)
+                .padding(SeriesGraphKey.margin)
         }
         .frame(width: size.width, height: size.height)
         .clipped()

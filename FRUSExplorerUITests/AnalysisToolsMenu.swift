@@ -203,3 +203,122 @@ enum UITestPresentation {
         }
     }
 }
+
+// MARK: - SeriesMapsPicker
+
+/// Series Maps' picker among *Meaning*, *Timeline* and *Cross-References*, for the two suites that choose a map
+/// (`SeriesMapsViewsTests` and `SemanticMapReaderSetScopeTests`): a segmented control at a regular width, and since
+/// row L100 a menu at a compact one, an iPhone's and an iPad window's narrowed, which names the map shown.
+///
+/// **What says a choice took.** A segment's `isSelected`. A menu keeps no selection XCUI reads, so there the chosen
+/// map's header, `SeriesMapsHeader`'s `seriesMaps.header.<kind>`, which the window draws for the map it shows. Either
+/// way a lost tap is tapped again, three times at most: in L79's landing set a tap as the map drew its first frames
+/// was lost, and the map stayed (the iPad under iOS 27.2).
+///
+/// Version history:
+///   1.0 — 2026-12-04 (row L100): from the two suites' copies, which read the segmented control alone
+@MainActor
+enum SeriesMapsPicker {
+
+    /// `SemanticMapSpikeView.seriesViewPickerIdentifier`, repeated because a UI-test target cannot import the app.
+    static let identifier = "seriesMaps.viewPicker"
+    /// `SeriesMapsHeader.identifierPrefix`.
+    private static let headerPrefix = "seriesMaps.header."
+    /// Each map's name in the picker, and the raw value of its `SeriesViewsModel.Kind`, which its header's
+    /// identifier ends with.
+    private static let kinds = ["Meaning": "map", "Timeline": "chronology", "Cross-References": "crossReferences"]
+
+    /// Whether the window offers its maps in a menu, as at a compact width, rather than as segments. `nil` while
+    /// neither is on screen.
+    /// - Parameter app: The application under test.
+    /// - Returns: `true` for a menu, `false` for segments.
+    static func isMenu(in app: XCUIApplication) -> Bool? {
+        if app.segmentedControls[identifier].firstMatch.exists { return false }
+        if app.buttons[identifier].firstMatch.exists { return true }
+        return nil
+    }
+
+    /// The window that shows Series Maps, found by the shown map's header, which the window draws at every width
+    /// since L93, with a picker or with none, as at a compact width on the code before L100; `nil` where no window
+    /// does. Typed (`otherElements`), as the suites' queries on an iPad are.
+    /// - Parameter app: The application under test.
+    /// - Returns: The window, or `nil`.
+    static func window(in app: XCUIApplication) -> XCUIElement? {
+        for kind in kinds.values {
+            let window = app.windows.containing(.other, identifier: headerPrefix + kind).firstMatch
+            if window.exists { return window }
+        }
+        return nil
+    }
+
+    /// Chooses a map by its name in the picker, and waits until the window shows it.
+    /// - Parameters:
+    ///   - name: *Meaning*, *Timeline* or *Cross-References*.
+    ///   - app: The application under test.
+    ///   - timeout: How long the picker may take to appear: the map loads lazily.
+    static func choose(_ name: String, in app: XCUIApplication, timeout: TimeInterval,
+                       file: StaticString = #filePath, line: UInt = #line) {
+        guard let kind = kinds[name] else {
+            XCTFail("Series Maps has no map named \(name)", file: file, line: line)
+            return
+        }
+        let deadline = Date().addingTimeInterval(timeout)
+        var isMenu = isMenu(in: app)
+        while isMenu == nil && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.25)
+            isMenu = Self.isMenu(in: app)
+        }
+        switch isMenu {
+        case false?:
+            chooseSegment(name, in: app, file: file, line: line)
+        case true?:
+            chooseFromMenu(name, header: app.otherElements[headerPrefix + kind].firstMatch, in: app,
+                           file: file, line: line)
+        case nil:
+            XCTFail("The map's window offers no Meaning, Timeline and Cross-References. Buttons: \(buttons(in: app))",
+                    file: file, line: line)
+        }
+    }
+
+    /// Taps the map's segment until it is selected.
+    private static func chooseSegment(_ name: String, in app: XCUIApplication, file: StaticString, line: UInt) {
+        let segment = app.segmentedControls[identifier].firstMatch.buttons[name].firstMatch
+        XCTAssertTrue(segment.waitForExistence(timeout: 10), "The picker has no \(name). Buttons: \(buttons(in: app))",
+                      file: file, line: line)
+        var taps = 0
+        while !segment.isSelected && taps < 3 {
+            segment.tap()
+            taps += 1
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"),
+                                                     object: segment)
+            _ = XCTWaiter().wait(for: [selected], timeout: 10)
+        }
+        XCTAssertTrue(segment.isSelected,
+                      "\(name) is not selected after \(taps) taps on it. Buttons: \(buttons(in: app))",
+                      file: file, line: line)
+    }
+
+    /// Opens the menu and chooses the map's item until its header shows. The item is any button of the map's name but
+    /// the menu's own, whose label may name the map shown.
+    private static func chooseFromMenu(_ name: String, header: XCUIElement, in app: XCUIApplication,
+                                       file: StaticString, line: UInt) {
+        let menu = app.buttons[identifier].firstMatch
+        let item = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", name, identifier))
+            .firstMatch
+        var taps = 0
+        while !header.exists && taps < 3 {
+            menu.tap()
+            taps += 1
+            if item.waitForExistence(timeout: 10) { item.tap() }
+            _ = header.waitForExistence(timeout: 10)
+        }
+        XCTAssertTrue(header.exists, "\(name)'s header is not shown after \(taps) tries of the menu. Buttons: "
+                      + buttons(in: app), file: file, line: line)
+    }
+
+    /// The labels of the buttons on screen, for a failure's message.
+    private static func buttons(in app: XCUIApplication) -> String {
+        app.buttons.allElementsBoundByIndex.prefix(40).map { $0.label.isEmpty ? $0.identifier : $0.label }
+            .joined(separator: " | ")
+    }
+}

@@ -109,12 +109,17 @@ enum SeriesMapsReaderEntry {
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L79): initial implementation
+///   1.1 — 2026-12-04 (row L100): at a compact width its list is as tall as its rows, up to about four
+///          (``SeriesCardListHeight``)
 struct SeriesDayCard: View {
 
     /// The views' model, which holds the selected day.
     let model: SeriesViewsModel
     /// The window's doors.
     let actions: SeriesCardActions
+
+    /// The height of the list's rows, which a compact width's list is no taller than (row L100).
+    @State private var rowsHeight: CGFloat? = nil
 
     /// The card's identifier, which the UI tests find it by.
     static let identifier = "seriesMaps.dayCard"
@@ -157,8 +162,9 @@ struct SeriesDayCard: View {
                             ForEach(documents.others, id: \.self) { row in documentRow(row) }
                         }
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowsHeight = $0 }
                 }
-                .frame(maxHeight: 200)
+                .modifier(SeriesCardListHeight(regular: SeriesCardListHeight.day, rowsHeight: rowsHeight))
                 Button(String(localized: "seriesMaps.card.day.openChronology", defaultValue: "Open in Chronology")) {
                     actions.openChronology(day)
                 }
@@ -215,12 +221,17 @@ struct SeriesDayCard: View {
 /// Version history:
 ///   1.0 — 2026-12-01 (row L79): initial implementation
 ///   1.1 — 2026-12-03 (row L93): its lists name a document with the volume's topic cut once and the tag kept whole
+///   1.2 — 2026-12-04 (row L100): at a compact width its lists are as tall as their rows, up to about four
+///          (``SeriesCardListHeight``)
 struct SeriesDocumentCard: View {
 
     /// The views' model, which holds the selected document.
     let model: SeriesViewsModel
     /// The window's doors.
     let actions: SeriesCardActions
+
+    /// The height of the lists' rows, which a compact width's list is no taller than (row L100).
+    @State private var rowsHeight: CGFloat? = nil
 
     /// The card's identifier, which the UI tests find it by.
     static let identifier = "seriesMaps.documentCard"
@@ -277,8 +288,9 @@ struct SeriesDocumentCard: View {
                                                  CountCopy.documents(hop.citedBy.count)),
                                    neighbours: hop.citedBy)
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowsHeight = $0 }
                 }
-                .frame(maxHeight: 240)
+                .modifier(SeriesCardListHeight(regular: SeriesCardListHeight.firstHop, rowsHeight: rowsHeight))
             }
             .padding(12)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
@@ -314,6 +326,75 @@ struct SeriesDocumentCard: View {
                 .accessibilityValue(neighbour.kind == .footnote ? SeriesGraphKey.footnoteText : SeriesGraphKey.textText)
             }
         }
+    }
+}
+
+// MARK: - A card's list's height
+
+/// A series card's list's height (row L100): as L79 built it on an iPad and the Mac, about ten rows, and at a compact
+/// width as tall as its rows, up to about four. At a compact width the card stands under its view in the controls'
+/// place (`SemanticMapSpikeView.compactSeriesCard`), so every point the list takes is a point the view gives up: on an
+/// iPhone SE (3rd generation) the timeline has about 175 points, and a list kept at four rows for a day of one
+/// document left three of them empty. The list scrolls for the rest, as it did. A scroll view takes the height it is
+/// offered, so the rows' own height is measured (`rowsHeight`) and the frame is no taller.
+///
+/// Version history:
+///   1.0 — 2026-12-04 (row L100): initial implementation, with the rows' height read out in a DEBUG build
+///          (`rowsReadoutIdentifier`)
+struct SeriesCardListHeight: ViewModifier {
+
+    /// The day's list's height on an iPad and the Mac.
+    static let day: CGFloat = 200
+    /// The first hop's lists' height on an iPad and the Mac.
+    static let firstHop: CGFloat = 240
+    /// Either list's greatest height at a compact width: about four rows of the lists' caption.
+    static let compact: CGFloat = 96
+    /// The identifier of the list's readout in a DEBUG build (row L100): an element over the list, whose frame is the
+    /// list's and whose value is its rows' height, by which `SeriesMapsViewsTests` requires the list no shorter than
+    /// its rows. The frames XCUI gives the rows themselves ran 9 points above a list that held them whole.
+    static let rowsReadoutIdentifier = "seriesMaps.debug.cardRows"
+
+    /// The height at a regular width.
+    let regular: CGFloat
+    /// The height of the list's rows, once measured: at a compact width the list is no taller.
+    let rowsHeight: CGFloat?
+
+    #if os(iOS)
+    /// The width the card is laid out at: an iPhone, and an iPad window narrowed, are compact.
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
+
+    /// The list's greatest height: at a compact width its rows', up to `compact`, and at a regular one `regular`.
+    private var maximumHeight: CGFloat {
+        #if os(iOS)
+        return horizontalSizeClass == .compact ? min(rowsHeight ?? Self.compact, Self.compact) : regular
+        #else
+        return regular
+        #endif
+    }
+
+    #if DEBUG
+    /// The readout's value: the rows' height to a tenth of a point, or `unmeasured` until it is measured.
+    /// - Parameter height: The rows' height, once measured.
+    /// - Returns: The value `SeriesMapsViewsTests` reads.
+    static func rowsReadout(_ height: CGFloat?) -> String {
+        height.map { String(format: "%.1f", $0) } ?? "unmeasured"
+    }
+    #endif
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxHeight: maximumHeight)
+            #if DEBUG
+            .overlay {
+                Color.clear
+                    .allowsHitTesting(false)
+                    .accessibilityElement()
+                    .accessibilityLabel(Text(verbatim: "Rows"))
+                    .accessibilityValue(Text(verbatim: Self.rowsReadout(rowsHeight)))
+                    .accessibilityIdentifier(Self.rowsReadoutIdentifier)
+            }
+            #endif
     }
 }
 

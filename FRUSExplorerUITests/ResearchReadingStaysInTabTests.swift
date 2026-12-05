@@ -2141,10 +2141,12 @@ final class RailAtCompactWidthTests: XCTestCase {
 // MARK: - WindowedAppsGrip
 
 /// Resizes the app's window in Windowed Apps by its bottom-right corner grip, as a reader does, for
-/// `RailAtCompactWidthTests` (R6a, F8) and `FacetsAtCompactWidthTests` (R6a, the Facets check).
+/// `RailAtCompactWidthTests` (R6a, F8), `FacetsAtCompactWidthTests` (R6a, the Facets check) and
+/// `SeriesMapsViewsTests` (row L100), which drags the series maps' own window by its frame.
 ///
 /// Version history:
 ///   1.0 — R6a: lifted from `RailAtCompactWidthTests` for a second suite
+///   1.1 — 2026-12-04 (row L100): a third suite, `SeriesMapsViewsTests`
 @MainActor
 enum WindowedAppsGrip {
     /// How far inside the window's bottom-right corner its grip is taken.

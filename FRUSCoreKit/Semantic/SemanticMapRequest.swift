@@ -24,10 +24,10 @@ import Foundation
 /// the reader chose: **which volumes are in scope, or which of the reader's own sets (L77), what
 /// to call that scope, and the colour lens.**
 ///
-/// `Codable` so it can round-trip through `NSUserActivity.userInfo`, which the app's other
-/// analytics request types are not — none of `AnalyticsParameters`, `ChronologyParameters`,
-/// `WordCloudScope` or `ArchivalScopeRequest` is, because none of them has ever needed to leave the
-/// device.
+/// `Codable` so it can round-trip through `NSUserActivity.userInfo`. The app's other analytics request types,
+/// `AnalyticsParameters`, `ChronologyParameters`, `WordCloudScope` and `ArchivalScopeRequest`, are `Codable` too, but
+/// only so that each can key a window of its own on the iPad (CW-9b, CW-9c and #752), a value SwiftUI keeps on the
+/// device: Handoff carries none of them.
 ///
 /// `Hashable` so the same value can key a `WindowGroup(for:)` (CW-9a). That conformance is what
 /// made the iPad map window nearly free: `openWindow(value:)` and `AppState.openAuxWindow` both
@@ -47,6 +47,8 @@ import Foundation
 ///         own sets the map is scoped to, by its record's kind and id, in both encodings
 ///   1.4 — 2026-12-04: row L97 (#2157) — ``administrationID``, the president whose term the map is scoped to, in both
 ///         encodings
+///   1.5 — 2026-12-05: row L100 — the comment says the app's other analytics request types are `Codable` too, to key an
+///         iPad window, where it said none was (L102's finding)
 public struct SemanticMapRequest: Codable, Equatable, Hashable, Sendable {
 
     /// The volumes the map is scoped to, or `nil` for the whole series, or for a map scoped to one of the reader's own

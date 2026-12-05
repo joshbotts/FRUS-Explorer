@@ -330,6 +330,8 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///          forwards them to where it dropped them, and a map handed off opens Series Maps; the Collection menu's
 ///          New Collection… and Manage Collections… open the Collections window from any window
 ///          (`CollectionMenuWindowRoute`, `CollectionsWindowRequest`)
+///   4.45 — L100: the iPad's map window declares no default size, which iPadOS held it to, so it narrows to an
+///          iPhone's width and lays the map and the series' views out as an iPhone does (decisions 480 and 488)
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -1887,6 +1889,16 @@ struct FRUSExplorerApp: App {
     /// `SemanticMapSpikeView.isCompactWidth` flips and the iPad stops getting the phone stack for
     /// free. That, not the absence of a dimming backdrop, is what this buys.
     ///
+    /// ## A window narrowed to an iPhone's width is compact, on purpose (row L100)
+    /// The window still opens at a regular width, and a reader who narrows it to an iPhone's gets
+    /// the iPhone's layout of the map and of the series' views: the owner's answer 179 (decision
+    /// 480). So the scene declares **no default size**. iPadOS 27 would not narrow the window below
+    /// the size it declared, 900 by 720 points until L100, chosen for the projection, and 900 is a
+    /// regular width (R9c's F3, decision 454). Measured on the iPad Pro 13-inch (M5) under iOS
+    /// 27.2, in Windowed Apps: with that default the window stopped narrowing at 900 points, where
+    /// the main window, which declares none, narrows to 375; with none a new map window opened
+    /// 1,333 points wide and narrowed to 375 (decision 488).
+    ///
     /// ## Why this one first
     /// It is the sixth analytics sheet and the only one that pushes a **reader** into itself, so
     /// the modality costs more here than anywhere else: the depth reached was Browse tab → map
@@ -1923,9 +1935,7 @@ struct FRUSExplorerApp: App {
                 .auxWindowCloseOnly(appState)
                 #endif
         }
-        // Wider and taller than the two sibling scenes on purpose: this one draws a 314,616-point
-        // projection, where they show a list.
-        .defaultSize(width: 900, height: 720)
+        // No `.defaultSize`, since L100: iPadOS 27 would not narrow the window below it (the doc comment above).
     }
 
     /// Value-based `WindowGroup(for:)` for Corpus Analytics on iOS (UI review F-11, and the fix

@@ -1268,6 +1268,13 @@ final class SemanticMapModel {
 ///         alone; a document opens in the reader under its heading, read from the index (`openInReader`, the
 ///         sitting's D1); the graph's names come apart, topic and tag (A3), and its figure names the ranks it draws
 ///         (A2)
+///   1.9 — 2026-12-04: row L100 (the owner's answers 178 and 179) — the timeline and the cross-references on every
+///         device, an iPhone and an iPad window at a compact width included, where decision 368 kept them to an iPad
+///         at a regular width and the Mac; at a compact width the picker is a menu that names the map shown
+///         (`seriesViewPicker`), a series view's card stands under the view in the controls' place
+///         (`compactSeriesCard`), taking its height before the view upright (`compactSeriesCardLeads`), and on a
+///         phone a document card's cross-reference graph opens in a sheet over the map, where `openWindow` opened
+///         nothing
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -1357,6 +1364,9 @@ struct SemanticMapSpikeView: View {
     // question and not a contract to state. Recorded in the plan rather than half-answered here.
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    /// Whether the window is short, as an iPhone held sideways is: there a series card keeps the share of the height a
+    /// stack gives it, so the view keeps the few points it has (row L100, `compactSeriesCardLeads`).
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
     /// Which action card compact width shows, when more than one has content.
     ///
@@ -1430,6 +1440,17 @@ struct SemanticMapSpikeView: View {
     #if os(iOS)
     /// The document to push, when the reader opens one.
     @State private var openedDocument: DocumentBrowserEntry?
+    /// Whether a door opens a window of its own: an iPad with windows, never a phone, the iPhone Duo included
+    /// (`AuxWindowGate`). Row L100: a series card's *Cross-Reference Graph* opened a window on every device, and on a
+    /// phone `openWindow` opens nothing.
+    @AuxWindowGate private var opensAuxWindows
+    /// The document whose cross-reference graph the sheet over the map shows, on a phone (row L100), as the reader's
+    /// rail shows one there.
+    @State private var graphSheetEntry: DocumentBrowserEntry?
+    /// That sheet's height: the whole screen at first, as the reader opens its graph (Session 161), and half on a drag.
+    @State private var graphSheetDetent: PresentationDetent = .large
+    /// The scene this map renders in, which the graph's sheet is given, since a sheet does not reliably inherit it.
+    @Environment(\.sceneID) private var sceneID
     #endif
     /// Opens windows: the Mac's document and tool windows, and on both platforms a document's
     /// cross-reference graph (`GraphWindowRequest`, row L79).
@@ -1440,7 +1461,7 @@ struct SemanticMapSpikeView: View {
             // L93 (the owner's answer 146): a header for the map shown, its title and the line saying what it is drawn
             // from, where one header for the window said of all three that it placed documents "by an AI model's
             // scoring … not by citations", which the Cross-References view is.
-            SeriesMapsHeader(kind: shownSeriesKind, index: seriesModel.maps?.index)
+            SeriesMapsHeader(kind: shownView, index: seriesModel.maps?.index)
             // The surface is ALWAYS present, and an unavailability is drawn OVER it rather than
             // replacing it. Not because a swap would destroy the renderer — it would not, the model
             // owns it — but because a transient or premature unavailable state would otherwise tear
@@ -1450,7 +1471,7 @@ struct SemanticMapSpikeView: View {
             // attached to, so the surface's `SpatialTapGesture` swallowed the Open button: the
             // button highlighted and nothing opened. A sibling in the ZStack gets its own hits.
             // L76: the series' chronology and its cross-reference graph take the map's place, under its scope and lens,
-            // when the reader picks one, on an iPad and the Mac; the controls below serve the three.
+            // when the reader picks one, on every device since L100; the controls below serve the three.
             if showsSeriesView {
                 seriesArea
             } else {
@@ -1526,7 +1547,22 @@ struct SemanticMapSpikeView: View {
             }
             provenanceCaveat
             }
-            controls
+            // L100 (decision 484): at a compact width a series view's card takes the controls' place, under its view,
+            // until it is closed, so the view stays whole. Laid over the view, a day's card with its list was taller
+            // than an iPhone SE's timeline. The controls stay laid out beneath the card, hidden, for the observers
+            // they carry (the lens's, and the indexed volumes').
+            ZStack(alignment: .topLeading) {
+                controls
+                    .opacity(showsCompactSeriesCard ? 0 : 1)
+                    .allowsHitTesting(!showsCompactSeriesCard)
+                    .accessibilityHidden(showsCompactSeriesCard)
+                if showsCompactSeriesCard {
+                    compactSeriesCard
+                }
+            }
+            // The card's height first, the view's after it (`compactSeriesCardLeads`): offered a share as the view is,
+            // a card was cut short, half a row of its list and a line of its headline on an iPhone SE.
+            .layoutPriority(compactSeriesCardLeads ? 1 : 0)
         }
         // Matches the window, the menu item and the toolbar row. It used to say "Semantic Map",
         // which titled the macOS window differently from every door that opens it. L93 (the owner's
@@ -1548,18 +1584,20 @@ struct SemanticMapSpikeView: View {
         // #1565, so the toggle was drawn but could not be tapped — the drag kept panning. A mode
         // switch has to be reachable whatever transient chrome the app is showing.
         .toolbar {
-            // L76: which of the three the window shows, on an iPad and the Mac (decisions 367 and 368).
-            if offersSeriesViews {
+            // L76: which of the three the window shows (decision 367), on every device since L100 (the owner's answers
+            // 178 and 179, where decision 368 kept the iPhone and a narrow iPad to the map alone). At a compact width
+            // the three segments do not fit the bar beside Export and Done, so they fold to a menu, which names the map
+            // shown as its label, as Archival Analytics' modes fold (UI review P-8). `pickerStyle` takes a concrete
+            // type, hence a branch over two items and one picker, which keeps the two from drifting.
+            if isCompactWidth {
                 ToolbarItem(placement: .principal) {
-                    Picker(String(localized: "seriesMaps.kind.picker", defaultValue: "Show"),
-                           selection: $shownView) {
-                        ForEach(SeriesViewsModel.Kind.allCases) { kind in
-                            Text(kind.title).tag(kind)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .fixedSize()
-                    .accessibilityIdentifier(Self.seriesViewPickerIdentifier)
+                    seriesViewPicker.pickerStyle(.menu)
+                }
+            } else {
+                ToolbarItem(placement: .principal) {
+                    seriesViewPicker
+                        .pickerStyle(.segmented)
+                        .fixedSize()
                 }
             }
             #if os(macOS)
@@ -1624,14 +1662,14 @@ struct SemanticMapSpikeView: View {
                         ? seriesModel.maps != nil && BundledSemanticVectors.index != nil
                         : BundledSemanticMap.index != nil && !model.clusters.isEmpty,
                     exportCSV: {
-                        switch shownSeriesKind {
+                        switch shownView {
                         case .chronology: exportChronologyCSV()
                         case .crossReferences: exportGraphCSV()
                         case .map: exportRegionsCSV()
                         }
                     },
                     exportFigure: { format in
-                        switch shownSeriesKind {
+                        switch shownView {
                         case .chronology: exportChronologyFigure(format)
                         case .crossReferences: exportGraphFigure(format)
                         case .map: exportMapFigure(format)
@@ -1686,6 +1724,26 @@ struct SemanticMapSpikeView: View {
             // still returns to the map itself.
             DocumentView(entry: entry, onNavigateToDocument: { next, _ in openedDocument = next })
         }
+        // Row L100: a series card's cross-reference graph on a phone, in a sheet over the map, as the reader's rail
+        // opens one there (`DocumentView.openCrossReferenceGraph()`), since a phone opens no second window. A sheet and
+        // not a push: the graph's view carries a stack of its own, and its Done.
+        .sheet(item: $graphSheetEntry) { entry in
+            if let store = appState.crossReferenceStore {
+                CrossReferenceGraphView(entry: entry, crossReferenceStore: store,
+                                        indexingPipeline: appState.indexingPipeline,
+                                        downloadedVolumeIds: downloadedVolumeIDs)
+                    .presentationDetents([.medium, .large], selection: $graphSheetDetent)
+                    // Sheets do not reliably inherit the scene (#752, audit L-39), which a cross-reference followed
+                    // inside the graph's stack posts to.
+                    .environment(\.sceneID, sceneID)
+            } else {
+                // The store opens after the first frame, and again after a re-index (#757): "not yet", not "nothing".
+                BootPlaceholderView(
+                    detail: String(localized: "graphSheet.preparing.detail",
+                                   defaultValue: "The cross-reference graph will appear in a moment."))
+                    .presentationDetents([.medium, .large], selection: $graphSheetDetent)
+            }
+        }
         #endif
         // Set before `prepare`, so the very first focus a deferred request performs already obeys
         // it, and re-applied on change so toggling the setting takes effect without a relaunch.
@@ -1722,7 +1780,7 @@ struct SemanticMapSpikeView: View {
         .task(id: pendingSetSearch) { await runPendingSetSearch() }
         // L76: the series maps load when one of their views is first shown, and take the map's lens and scope then and
         // at every change; the graph takes the point size the reader set.
-        .task(id: shownSeriesKind) {
+        .task(id: shownView) {
             guard showsSeriesView else { return }
             await seriesModel.prepare()
             seriesModel.graphRenderer?.pointSize = Float(pointSize)
@@ -1744,36 +1802,83 @@ struct SemanticMapSpikeView: View {
         String(localized: "seriesMaps.title", defaultValue: "Series Maps")
     }
 
-    /// Whether this window offers the chronology and the graph: on an iPad at a regular width and on
-    /// the Mac, never on an iPhone (decision 368). The idiom and the width together, as
-    /// Browse's own iPad layouts gate theirs, since an iPhone held wide reports a regular width too.
-    private var offersSeriesViews: Bool {
-        #if os(macOS)
-        return true
-        #else
-        return UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
-        #endif
-    }
-
-    /// What the window shows: the reader's choice where the views are offered, else the map.
-    private var shownSeriesKind: SeriesViewsModel.Kind {
-        offersSeriesViews ? shownView : .map
+    /// The picker among the map, the chronology and the graph, in the toolbar's centre: a segmented control at a
+    /// regular width and a menu at a compact one (row L100), its style set where it is placed. One picker for both,
+    /// as Archival Analytics' `modePicker` is, so the two arrangements cannot drift in their options or identifier.
+    ///
+    /// Offered on every device since L100 (the owner's answers 178 and 179): decision 368 had kept the iPhone, and an
+    /// iPad narrowed to a compact width, to the map alone, by a gate on the idiom and the width together.
+    private var seriesViewPicker: some View {
+        Picker(String(localized: "seriesMaps.kind.picker", defaultValue: "Show"), selection: $shownView) {
+            ForEach(SeriesViewsModel.Kind.allCases) { kind in
+                Text(kind.title).tag(kind)
+            }
+        }
+        .accessibilityIdentifier(Self.seriesViewPickerIdentifier)
     }
 
     /// Whether the chronology or the graph is shown in the map's place.
-    private var showsSeriesView: Bool { shownSeriesKind != .map }
+    private var showsSeriesView: Bool { shownView != .map }
 
     /// Whether the graph is shown, whose camera the Mac's zoom commands then drive.
-    private var showsSeriesGraph: Bool { shownSeriesKind == .crossReferences }
+    private var showsSeriesGraph: Bool { shownView == .crossReferences }
 
-    /// The chronology or the graph, in the map's place.
+    /// The chronology or the graph, in the map's place. Each draws its card itself at a regular width; at a compact
+    /// width this window draws it under the view (`compactSeriesCard`, row L100).
     @ViewBuilder
     private var seriesArea: some View {
-        switch shownSeriesKind {
+        switch shownView {
         case .chronology:
-            SeriesChronologyView(model: seriesModel, actions: seriesCardActions)
+            SeriesChronologyView(model: seriesModel, actions: seriesCardActions, showsCard: !isCompactWidth)
         case .crossReferences:
-            SeriesGraphView(model: seriesModel, volumeLabel: volumeLabel, actions: seriesCardActions)
+            SeriesGraphView(model: seriesModel, volumeLabel: volumeLabel, actions: seriesCardActions,
+                            showsCard: !isCompactWidth)
+        case .map:
+            EmptyView()
+        }
+    }
+
+    /// Whether a series view's card stands in the controls' place (row L100, decision 484): at a compact width, while
+    /// the timeline has a day selected or the graph a document, on the conditions each card draws on, so the
+    /// controls are never hidden behind nothing.
+    private var showsCompactSeriesCard: Bool {
+        guard isCompactWidth else { return false }
+        switch shownView {
+        case .chronology:
+            return seriesModel.selectedDay != nil && seriesModel.dayDocuments != nil
+        case .crossReferences:
+            return seriesModel.firstHop != nil
+                && seriesModel.selectedGraphRow.flatMap { seriesCardDocument(row: $0) } != nil
+        case .map:
+            return false
+        }
+    }
+
+    /// Whether the compact series card takes the height it needs before the view takes the rest (row L100, decision
+    /// 484): upright, yes. A stack offers its flexible children equal shares, and the view and the card, whose list
+    /// scrolls, are both flexible, so the card took about half the height under the header and cut itself short: on an
+    /// iPhone SE (3rd generation) its headline lost its second line and its list all but half a row, and on an iPhone
+    /// 17 the last row of its list lost the foot of its letters. Taking its height first, the card leaves the view the
+    /// rest, which `SeriesMapsViewsTests` holds to at least 80 points on both phones (`leastViewBesideACard`). Held
+    /// sideways, where the header and the controls take most of the height (decision 481), the card keeps its share,
+    /// since taking its height first would leave the view none.
+    private var compactSeriesCardLeads: Bool {
+        #if os(iOS)
+        return showsCompactSeriesCard && verticalSizeClass != .compact
+        #else
+        return false
+        #endif
+    }
+
+    /// The shown view's card, under the view in the controls' place at a compact width (row L100). Its × closes it, and
+    /// the controls come back.
+    @ViewBuilder
+    private var compactSeriesCard: some View {
+        switch shownView {
+        case .chronology:
+            SeriesDayCard(model: seriesModel, actions: seriesCardActions)
+        case .crossReferences:
+            SeriesDocumentCard(model: seriesModel, actions: seriesCardActions)
         case .map:
             EmptyView()
         }
@@ -1881,12 +1986,28 @@ struct SemanticMapSpikeView: View {
     }
 
     /// Opens a document's cross-reference graph in a window of its own, as the Research rail's Graph
-    /// tile does, on both platforms.
+    /// tile does, where a window opens: the Mac, and an iPad with windows. On a phone (row L100), in a
+    /// sheet over the map, as the reader's rail opens one there, where `openWindow` opened nothing.
     private func openCrossReferenceGraph(for document: SeriesCardDocument) {
         appState.currentGraphEntry = document.graphEntry
         appState.bindTool(.graph, to: appState.provenance(of: .semanticAnalytics))
+        #if os(iOS)
+        guard opensAuxWindows else {
+            graphSheetEntry = document.graphEntry
+            return
+        }
+        #endif
         openWindow(value: GraphWindowRequest(entry: document.graphEntry))
     }
+
+    #if os(iOS)
+    /// The volumes whose files are on this device, which the graph's sheet draws as readable, read as the
+    /// graph's window reads them (`CrossReferenceGraphWindowView`).
+    private var downloadedVolumeIDs: Set<String> {
+        let entries = appState.manifestStore.diffResult?.known ?? appState.manifestStore.bundledEntries
+        return Set(entries.compactMap { entry in isReadable(entry.volumeId) ? entry.volumeId : nil })
+    }
+    #endif
 
     // MARK: - The map card's door to Browse (row L79)
 
