@@ -156,6 +156,50 @@ struct HistoricalDateParserTests {
         #expect(Self.range("Volume 72: September 10 - Novem ber 25, 1884") == ["1884-09-10", "1884-11-25"])
         #expect(Self.range("Jan. 8-0ec. 10, 1655") == ["1855-01-08", "1855-12-10"])
         #expect(Self.range("Feb. 1-0ct. 30, 1869") == ["1869-02-01", "1869-10-30"])
+        // A bracket or a parenthesis for the J, and a letter dropped, doubled or swapped: each of these sides read as
+        // its year alone, so the roll ran to the year's last day or from its first.
+        #expect(Self.range("Dec. 8, 1870-]une 29. 1871") == ["1870-12-08", "1871-06-29"])
+        #expect(Self.range("Nov. 23, 1870--]uly 5, 1871") == ["1870-11-23", "1871-07-05"])
+        #expect(Self.range("Apr. 1, 1894--)une 22, 1895") == ["1894-04-01", "1895-06-22"])
+        #expect(Self.range("Volume 46: August 10 - Decem ber 18, 1877") == ["1877-08-10", "1877-12-18"])
+        #expect(Self.range("Despatches: Feburary 17, 1864 - April 4, 1866") == ["1864-02-17", "1866-04-04"])
+        #expect(Self.range("Volume 102- February 15-Apr.il 5, 1870") == ["1870-02-15", "1870-04-05"])
+        #expect(Self.range("Despatches: Otober 24, 1820 - December 21, 1838") == ["1820-10-24", "1838-12-21"])
+        #expect(Self.range("Volume 106: January 1 - Iuly 28, 1899") == ["1899-01-01", "1899-07-28"])
+        #expect(Self.range("Despatches: Volume 6: anuary 10, 1858 - November 4, 1859") == ["1858-01-10", "1859-11-04"])
+        #expect(Self.range("Despatches: Jnauary 8, 1864 - December 6, 1867") == ["1864-01-08", "1867-12-06"])
+        #expect(Self.range("Despatches: Janauary 20, 1842 - October 30, 1850") == ["1842-01-20", "1850-10-30"])
+        #expect(Self.range("Despatches: October 14, 1881 - Septemer 30, 1884") == ["1881-10-14", "1884-09-30"])
+        #expect(Self.range("38/Central America/Guatemala/and/Honduras/Pierce M. B. young/D. Lynch Pringle/Macgrane Coxe/January 1, 1896/Februaury 28, 1897/257-321, 1- 68/Department of State")
+                == ["1896-01-01", "1897-02-28"])
+        #expect(Self.range("39/Central America/Guatemala/and/Honduras/Macgrane Coxe/d. Lynch Pringle/March 1, 1897/Ocober 31, 1897/690195/Department of State")
+                == ["1897-03-01", "1897-10-31"])
+        // Each of these three ends in June, where the next volume begins: 17 June 1861, 24 June 1899 and 7 June 1902.
+        #expect(Self.range("Volume 15: France: Apr. 12, 1844 - Jw1e 17, 1861") == ["1844-04-12", "1861-06-17"])
+        #expect(Self.range("Volume 5: China: June 5, 1893 - Jtme 23, 1899") == ["1893-06-05", "1899-06-23"])
+        #expect(Self.range("Volume 7: Turkey: Dec. 23, 1896 - Jillle 5, 1902") == ["1896-12-23", "1902-06-05"])
+        // `)an.` is January. Its year, 1688, reads as 1888 by the century rule, though the next roll begins on
+        // 1 February 1886, so 1886 was printed: no rule of the grammar reads that.
+        #expect(Self.range("May 5, 1885-)an. 21, 1688") == ["1885-05-05", "1888-01-21"])
+    }
+
+    @Test("A space before a month's full stop does not hide its day")
+    func spaceBeforeTheMonthsStop() {
+        #expect(Self.range("Despatches: Volumes 12 - 13: Mar . 19, 1874 - April 28, 1879") == ["1874-03-19", "1879-04-28"])
+        #expect(Self.range("Despatches: Volumes 20 - 21: January 1, 1885 - Mar . 31, 1887") == ["1885-01-01", "1887-03-31"])
+        // With a misread month at its end: the volumes before and after end on 2 September 1861 and begin on 5 January 1865.
+        #expect(Self.range("Volume 5 Sept .8, 1861-Deco 28, 1864") == ["1861-09-08", "1864-12-28"])
+    }
+
+    @Test("A day the catalogue's OCR printed with a letter for its 1 is read as the day it was")
+    func misreadDays() {
+        #expect(Self.range("Sept. l, 1888--Aug. 30, 1889") == ["1888-09-01", "1889-08-30"])
+        #expect(Self.range("Mar. 20, 1826-Dec. l, 1831") == ["1826-03-20", "1831-12-01"])
+        #expect(Self.range("Feb, l, 1886-June 30, 1687") == ["1886-02-01", "1887-06-30"])
+        #expect(Self.range("Volume 76-Germany: Mar. 3-Aug. l4, 1902") == ["1902-03-03", "1902-08-14"])
+        #expect(Self.range("Despatches: January 12, 1904 - August l, 1906") == ["1904-01-12", "1906-08-01"])
+        // Only after a month: a word that is not one keeps its letter, and the report's years stand alone.
+        #expect(Self.range("Annual report of consul general, 1903 - 1904") == ["1903-01-01", "1904-12-31"])
     }
 
     @Test("Central America's slash titles run from their first full date to their last")
