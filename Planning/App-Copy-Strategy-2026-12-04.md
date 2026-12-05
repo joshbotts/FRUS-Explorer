@@ -1,9 +1,13 @@
 # App copy: straightforward, conversational and clear, on screen and in every export
 
-**Status: PROPOSED, 2026-12-04.** Written on your word ("Yes, write it up"). Base: `v2` at
-`cddb606e`. Nothing in the app changes because of this document. The live plan of record
-(`Plan-Of-Record-2026-11-25.md`) has no rows for it yet: §6's decisions come first, and §4's rows
-wait on them.
+**Status: PROPOSED, 2026-12-04; D2 and D6 taken on 2026-12-05.** Written on your word ("Yes,
+write it up"). Base: `v2` at `cddb606e`. Nothing in the app changes because of this document.
+The live plan of record, `Plan-Of-Record-2026-12-05.md`, takes its rows:
+- Copy-1 and the voice trial, Copy-2a, are early rows (its decision 501).
+- If the trial shows the rules work, Copy-2 to Copy-5 and Copy-6's main paths go into 1.1 (503).
+- D2 is all six of Appendix A's choices (502); D1 and D3 to D5 wait for the trial (509).
+
+§6 records each answer. Appendix A stays a draft until Copy-2 adopts it, as the trial amends it.
 
 **What you asked.** You want the app's user-facing text, export text included, to read
 "straight-forward and conversational" and clear. Your EditableContent passes have been the way to
@@ -382,13 +386,15 @@ watch, not text for you to read.
 
 ## 4. Proposed rows
 
-None of these is in the plan of record. On your word they would go to its §4, "Waiting on the
-owner", until D1 and D2 are taken. Copy-1 needs no decision and could start at any time.
+Since 2026-12-05 these are rows of `Plan-Of-Record-2026-12-05.md` (its §1). Copy-2a, the voice
+trial, was added there on your suggestion (its decision 501). Copy-1 needs no decision and starts at
+once.
 
 | Row | What | Waits on | Done when |
 |---|---|---|---|
 | **Copy-1** | **Proofs and a baseline.** The proof suite; proofs for the plates and CSV preambles of every export built on `AnalyticsProvenance`, the three map plates among them; a metrics report against §3.3's budgets | — | Proofs committed; the suite passes under `swift test` and the unit target; the report is in `Planning/app-copy-strategy/` |
-| **Copy-2** | **The voice guide**, `.claude/rules/copy.md`, from Appendix A as you amend it | D2 | The rules file merged; Appendix A marked adopted |
+| **Copy-2a** | **The voice trial:** 25 to 30 items of existing text, by kind in §3.5's order, each composed with real values, before and after D2's choices and Appendix A's rules, each change tagged with the rule that made it; a plate rewritten at its current length, so D1 doesn't decide it; §5's figures per item; a blind pick | D2, Copy-1 (proofs where they exist) | Your rulings recorded and Appendix A amended; a rule that fails is changed or dropped |
+| **Copy-2** | **The voice guide**, `.claude/rules/copy.md`, from Appendix A as you amend it | D2, Copy-2a | The rules file merged; Appendix A marked adopted |
 | **Copy-3** | **Pilot: the three map plates**, rewritten to the guide and the plate policy | D1, D2, Copy-1, Copy-2 | The proofs show the new text; you compare old and new blind (§5); pins re-taken with their reasons |
 | **Copy-4** | **Checks:** the three scans of §3.4 and the readability report | D3 | Scans and baselines merged; the report runs |
 | **Copy-5** | **Rollout to the other exports**, in §3.5's order: the analytics plates, the collection exports' generated blocks, the trip packet, the query method appendix, the provenance statement's lines | Copy-3 | Each surface's proof at its budget, or the gap stated |
@@ -422,6 +428,11 @@ owner", until D1 and D2 are taken. Copy-1 needs no decision and could start at a
 - **A blind comparison, as in October.** The pilot's old and new plates go side by side in a
   seeded order, and you choose without knowing which is which. A model judge can run first on your
   rubric; your choice decides.
+- **The voice trial (Copy-2a), before any of this.** The same figures for each of its items, old
+  and new, then a blind pick in a seeded order. Unlike Copy-3's comparison, it tests the voice
+  alone: a plate is rewritten at its current length, so the plate policy (D1) can't decide it.
+  It covers more than the plates: §3.5's kinds of text, chosen so that each of D2's choices and
+  Appendix A's main rules changes something.
 - **Targets for the pilot:**
   - each of the three plates at its budget;
   - no internal names;
@@ -442,7 +453,9 @@ owner", until D1 and D2 are taken. Copy-1 needs no decision and could start at a
 Under (a) or (c), the sources sentence and the "what the numbers cover" sentence stay on every
 plate, one sentence each. `plateCaveatLines` already keeps them whatever a list names.
 
-**D2. The voice.** Appendix A is the draft. Within it, six choices are yours:
+**D2. The voice.** *Taken on 2026-12-05: all six as recommended below* (the plan's decision 502,
+your answer 188). The voice trial tests them before Copy-2 adopts Appendix A. Appendix A is the
+draft. Within it, six choices are yours:
 - **The reader:** a researcher, such as a historian, student, teacher, journalist or analyst, who
   knows what FRUS is but not how the app works inside. *Recommended.*
 - **"You":** yes. Your edits add it.
@@ -469,8 +482,12 @@ plate, one sentence each. `plateCaveatLines` already keeps them whatever a list 
 **D5. Cadence, and who drafts.** *Recommended:* once per wave. A copy-editing session drafts to
 the guide, and you choose among two or three wordings.
 
-**D6. Where it goes in the plan.**
-- *Recommended:* Copy-1 as soon as you like, since it changes no app text.
+**D6. Where it goes in the plan.** *Answered on 2026-12-05* (the plan's decision 501, your answer
+187): "if the voice rules work effectively, then implementing the tone and clarity strategy will
+be a priority for 1.1." Copy-1, D2 and the voice trial come early. If the trial shows the rules
+work, Copy-2 to Copy-5 and Copy-6's main paths go into 1.1 (decision 503), and they land alongside
+the fixes (506). Copy-6's rest and Copy-7 come after 1.1. What was recommended here:
+- Copy-1 as soon as you like, since it changes no app text.
 - The rest as a short wave after 1.1, starting with the pilot.
 
 ---
