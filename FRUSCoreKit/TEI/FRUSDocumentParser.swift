@@ -179,6 +179,9 @@ import SourceNoteKit
 ///          schema's spelling, is promoted beside `acknowledgments`. `frus1917-72PubDip` prints it
 ///          since corpus `e971439bc` (HistoryAtState/frus#477), and its Acknowledgements had no row
 ///          after the correction; no other file of the corpus's 744 spells it so
+///   2.20 — 2026-12-05 (L105, #2071, index version 78): a `<date>`'s `@ana` is kept on `.date`
+///          (`FRUSASTNode` 1.5), so the index can store where the Office of the Historian marks a
+///          dateline's date as an apparent typo; nothing the reader draws changes
 public actor FRUSDocumentParser {
 
     public init() {}
