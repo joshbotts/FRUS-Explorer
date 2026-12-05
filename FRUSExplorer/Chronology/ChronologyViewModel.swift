@@ -56,6 +56,8 @@ import Observation
 ///          `loadedRangeHoldsDocuments`, when it is offered
 ///   1.14 — L73: `setRange(start:end:)` and `rangeRevision`: code's sets of the range raise a count that the screen's
 ///          two date pickers are keyed by, so each is made again with its day and its bound together
+///   1.15 — L102: `rangeTimeZone`, the zone `reload()` reads the range's two days in: `.autoupdatingCurrent`, the
+///          device's zone at each load, which `Calendar(identifier:)` and `isoDay(_:)` read before; a test sets it
 @Observable
 @MainActor
 final class ChronologyViewModel {
@@ -72,6 +74,9 @@ final class ChronologyViewModel {
     /// old day when code moved both at once, *12/31/1969* on every fresh open while the range held the latest year
     /// (L73). A reader's edit moves one day through its own picker and leaves the count as it is.
     private(set) var rangeRevision = 0
+    /// The zone ``reload()`` reads the range's two days in: the device's, at the time of each load. The tests set it, to
+    /// read in a zone of their own and to change it under a live view model; nothing else does.
+    @ObservationIgnored var rangeTimeZone: TimeZone = .autoupdatingCurrent
     /// Sort oldest-first when `true`.
     var ascending: Bool = true
 
@@ -211,12 +216,13 @@ final class ChronologyViewModel {
         errorMessage = nil
         defer { isLoading = false }
 
-        let cal = Calendar(identifier: .gregorian)
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = rangeTimeZone
         // Normalize the bounds to whole days so the inclusive end day is captured.
         let startDay = cal.startOfDay(for: min(rangeStart, rangeEnd))
         let endDay = cal.startOfDay(for: max(rangeStart, rangeEnd))
-        let startISO = Self.isoDay(startDay)
-        let endISO = Self.isoDay(endDay)
+        let startISO = DateRange.day(of: startDay, in: rangeTimeZone)
+        let endISO = DateRange.day(of: endDay, in: rangeTimeZone)
         let range = DateRange(earliest: startISO, latest: endISO)
 
         do {

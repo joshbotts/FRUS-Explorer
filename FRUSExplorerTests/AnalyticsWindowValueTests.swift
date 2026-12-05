@@ -317,3 +317,130 @@ struct ChronologyRangeRevisionTests {
         #expect(vm.rangeRevision == 3)
     }
 }
+
+// MARK: - ChronologyRangeZoneTests (L102)
+
+/// L102: Chronology's range stays the days picked when the device's time zone changes, in both pickers, in what *Show*
+/// loads, and so in what the range's hand-offs pass on.
+///
+/// ## The defect
+/// Chronology held its range as two moments (`ChronologyViewModel.rangeStart`, `rangeEnd`) and read their days in the
+/// device's zone at the time of the read, as Search's date filter did until #2160 (L99). A picker shows the day its
+/// moment falls on in the device's zone, so after a change of zone From and To showed the day before or after the day
+/// picked, and *Show* loaded the moved days. The value that hands Chronology a range (`ChronologyParameters`) held two
+/// moments too, and on the iPad it keys Chronology's window, which the system keeps to make the window again.
+///
+/// ## How a change of zone is made here
+/// As `SearchDateFilterZoneTests` makes it: the view model reads in `rangeTimeZone`, which is `.autoupdatingCurrent`
+/// otherwise and which a test sets to the zone before and then the zone after, so the same view model reads in the new
+/// one. The changes, the times of day and the two helpers that read a picker's day are that suite's, so the two
+/// screens are held to the same cases. A picker's day is read by a formatter in the zone, not by the code under test.
+///
+/// Version history:
+///   1.0 — L102: initial implementation, three tests that change the zone under a live view model: a range picked, the
+///          first range, which code sets from two dates, and a range handed over in a window's value
+@Suite("Chronology's range across a change of the device's zone (L102)")
+@MainActor
+struct ChronologyRangeZoneTests {
+
+    /// A view model over an empty index, reading its range's days in `zone`, on the screen's placeholder year.
+    private func makeViewModel(in zone: TimeZone) throws -> (dir: URL, vm: ChronologyViewModel) {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSChronologyZone-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dbURL = dir.appendingPathComponent("zone.sqlite")
+        let volDir = dir.appendingPathComponent("volumes")
+        try FileManager.default.createDirectory(at: volDir, withIntermediateDirectories: true)
+        let store = try FTS5Store(databaseURL: dbURL)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: dbURL, volumesDirectory: volDir,
+                                            concurrencyLimit: 1)
+        let vm = ChronologyViewModel(rangeStart: try SearchDateFilterZoneTests.date(1969, 1, 1, in: zone),
+                                     rangeEnd: try SearchDateFilterZoneTests.date(1969, 12, 31, in: zone))
+        vm.rangeTimeZone = zone
+        vm.pipeline = pipeline
+        return (dir, vm)
+    }
+
+    /// The day the picker for `date` shows in `zone`.
+    private func shownDay(_ date: Date, in zone: TimeZone) -> String {
+        SearchDateFilterZoneTests.shownDay(date, in: zone)
+    }
+
+    /// #2160's case on Chronology's screen, at five times of day: a pick keeps the time of day of the date the picker
+    /// held (L57), so a day picked is a moment at some time of that day, which a zone further west puts on the day
+    /// before and one further east on the day after.
+    @Test("A day picked stays the day picked when the device's zone changes: both pickers and what Show loads",
+          arguments: SearchDateFilterZoneTests.zoneChanges)
+    func aPickedRangeAcrossAChangeOfZone(_ fromID: String, _ toID: String) async throws {
+        let from = try #require(TimeZone(identifier: fromID))
+        let to = try #require(TimeZone(identifier: toID))
+        let (dir, vm) = try makeViewModel(in: from)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for (hour, minute) in SearchDateFilterZoneTests.timesOfDay {
+            vm.rangeTimeZone = from
+            // A reader's picks, through the pickers' bindings.
+            vm.rangeStart = try SearchDateFilterZoneTests.date(1962, 10, 22, at: hour, minute, in: from)
+            vm.rangeEnd = try SearchDateFilterZoneTests.date(1962, 10, 31, at: hour, minute, in: from)
+            // What `.autoupdatingCurrent` does when the device's zone changes: the same view model reads in the new one.
+            vm.rangeTimeZone = to
+            let pick = "picked at \(hour):\(minute) in \(fromID), read in \(toID)"
+            #expect(shownDay(vm.rangeStart, in: to) == "1962-10-22", "From, \(pick)")
+            #expect(shownDay(vm.rangeEnd, in: to) == "1962-10-31", "To, \(pick)")
+            // Show, whose two days are the ones the list, its chips and the range's three hand-offs read.
+            await vm.reload()
+            #expect(vm.errorMessage == nil)
+            #expect(vm.loadedRange == DateRange(earliest: "1962-10-22", latest: "1962-10-31"), "Show, \(pick)")
+            // A pick in the new zone is held as the day the picker there shows.
+            vm.rangeStart = try SearchDateFilterZoneTests.date(1962, 10, 5, at: hour, minute, in: to)
+            await vm.reload()
+            #expect(vm.loadedRange == DateRange(earliest: "1962-10-05", latest: "1962-10-31"),
+                    "Show after a pick at \(hour):\(minute) in \(toID)")
+        }
+    }
+
+    /// `ChronologyView` seeds the screen with the corpus's latest year, from the manifest's last day and a year before
+    /// it, two dates made in the device's zone (`ManifestStore.corpusYearEnd(_:)`), through `setRange(start:end:)`.
+    @Test("The first range, which code sets from two dates, stays its days when the device's zone changes",
+          arguments: SearchDateFilterZoneTests.zoneChanges)
+    func theFirstRangeAcrossAChangeOfZone(_ fromID: String, _ toID: String) async throws {
+        let from = try #require(TimeZone(identifier: fromID))
+        let to = try #require(TimeZone(identifier: toID))
+        let (dir, vm) = try makeViewModel(in: from)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        vm.setRange(start: try SearchDateFilterZoneTests.date(1991, 12, 31, in: from),
+                    end: try SearchDateFilterZoneTests.date(1992, 12, 31, in: from))
+        vm.rangeTimeZone = to
+        #expect(shownDay(vm.rangeStart, in: to) == "1991-12-31", "From, set in \(fromID), read in \(toID)")
+        #expect(shownDay(vm.rangeEnd, in: to) == "1992-12-31", "To, set in \(fromID), read in \(toID)")
+        await vm.reload()
+        #expect(vm.errorMessage == nil)
+        #expect(vm.loadedRange == DateRange(earliest: "1991-12-31", latest: "1992-12-31"),
+                "Show, set in \(fromID), read in \(toID)")
+    }
+
+    /// The word cloud's *View in Chronology* and the map's *Open in Chronology* hand Chronology a range in a
+    /// `ChronologyParameters`. On the iPad that value keys Chronology's window, and the system keeps it to make the window
+    /// again, as for a window left open at a quit; the window's screen applies it as `ChronologyView.apply(_:)` does. A
+    /// value encoded and decoded is that value kept.
+    @Test("A range handed over in a window's value is its days when the window is made again in another zone",
+          arguments: SearchDateFilterZoneTests.zoneChanges)
+    func aHandedRangeAcrossAChangeOfZone(_ fromID: String, _ toID: String) async throws {
+        let from = try #require(TimeZone(identifier: fromID))
+        let to = try #require(TimeZone(identifier: toID))
+        // The value as the two hand-offs make it, in the device's zone then.
+        let handed = ChronologyParameters(rangeStart: WordCloudScope.day(fromISO: "1962-10-22", in: from),
+                                          rangeEnd: WordCloudScope.day(fromISO: "1962-10-31", in: from))
+        let kept = try JSONDecoder().decode(ChronologyParameters.self, from: JSONEncoder().encode(handed))
+        // The window made again after the device's zone changed.
+        let (dir, vm) = try makeViewModel(in: to)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let range = try #require(ChronologyView.handOffRange(from: kept), "the kept value names no day")
+        vm.setRange(start: range.rangeStart, end: range.rangeEnd)
+        #expect(shownDay(vm.rangeStart, in: to) == "1962-10-22", "From, handed over in \(fromID), read in \(toID)")
+        #expect(shownDay(vm.rangeEnd, in: to) == "1962-10-31", "To, handed over in \(fromID), read in \(toID)")
+        await vm.reload()
+        #expect(vm.errorMessage == nil)
+        #expect(vm.loadedRange == DateRange(earliest: "1962-10-22", latest: "1962-10-31"),
+                "Show, handed over in \(fromID), read in \(toID)")
+    }
+}
