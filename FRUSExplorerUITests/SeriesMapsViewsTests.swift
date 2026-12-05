@@ -64,7 +64,8 @@ import XCTest
 ///          on both devices, with the iPhone's menu, cards and graph sheet, where `testTheIPhoneKeepsTheMapAlone` held
 ///          the iPhone to the map; `testANarrowedIPadWindowLaysTheViewsOutAsAnIPhone`, an iPad window narrowed laid out
 ///          as an iPhone (answer 179); a map is chosen through `SeriesMapsPicker`; the frames the record measures are
-///          printed
+///          printed; and at a compact width each card is laid out whole, its list as tall as its rows
+///          (`assertTheCardIsWhole`)
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -90,6 +91,10 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// iPhone SE (3rd generation) 176.5 and 176, on the iPhone 17 308.7 and 241.8. A document's card with a full list
     /// and the warning that its volume is not on the device would leave the SE's graph about 90.
     private static let leastViewBesideACard: CGFloat = 80
+    /// The tallest a card's list stands at a compact width, in points: `SeriesCardListHeight.compact`, about four rows
+    /// of the lists' caption, repeated because a UI-test target cannot import the app (row L100). A list whose rows
+    /// need less is as tall as its rows.
+    private static let compactListCap: CGFloat = 96
     /// The administrations as *Administration* names them, oldest first (`administration-profiles-index.json`), by
     /// which its open menu's list is found wherever it is scrolled (row L100).
     private static let presidents = [
@@ -212,7 +217,7 @@ final class SeriesMapsViewsTests: XCTestCase {
                               #"^[0-9,]+ links between [0-9,]+ documents; [0-9,]+ of the links stand in footnotes\.$"#),
                       "The graph's line: \(graphLine.label)")
         keepScreenshot(named: "The graph, the whole series")
-        openADocumentsCard(compact: isPhone)
+        try openADocumentsCard(compact: isPhone)
         if isPhone {
             // L100: on a phone the document's graph opens in a sheet over the map, where a window was asked for and a
             // phone opens none; the sheet's Done returns to the map and its card.
@@ -308,7 +313,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         try choose("Timeline")
         try openADaysCard(compact: true)
         try choose("Cross-References")
-        openADocumentsCard(compact: true)
+        try openADocumentsCard(compact: true)
 
         // Widened again, the window offers the segments, on the view it showed while narrow (decision 480).
         widenTheMapWindow(from: narrow)
@@ -400,6 +405,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         if isPhone {
             XCTAssertFalse(controlsShow, "The controls still show beside the day's card. Buttons: \(buttonLabels())")
         }
+        try assertTheCardIsWhole(Self.dayCard)
     }
 
     /// Whether the map's controls show, which a compact width's card hides while it is open (row L100). Hidden, they
@@ -412,7 +418,7 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// Taps the graph's centre, the central web, and reads the document's card with its first hop (row L79). At a
     /// compact width the card stands under the graph, which it covers none of (row L100).
     /// - Parameter compact: Whether the graph is laid out at a compact width.
-    private func openADocumentsCard(compact: Bool) {
+    private func openADocumentsCard(compact: Bool) throws {
         let graph = element(Self.graph)
         XCTAssertTrue(graph.waitForExistence(timeout: 10))
         let before = graph.frame
@@ -439,6 +445,32 @@ final class SeriesMapsViewsTests: XCTestCase {
                                     "The document's card covers the graph: card \(card), view \(view)")
         XCTAssertGreaterThanOrEqual(line.minY - view.minY, Self.leastViewBesideACard, """
             The document's card leaves the graph \(Int(line.minY - view.minY)) points: card \(card), view \(view)
+            """)
+        try assertTheCardIsWhole(Self.documentCard)
+    }
+
+    /// Requires a card at a compact width laid out whole (row L100, decision 484): its list as tall as its rows, up to
+    /// `compactListCap`. Offered a share of the height, as a stack offers its flexible children, a card under its view
+    /// was cut short with every other check passing (`acb52ce0`): on the iPhone SE (3rd generation) the document's
+    /// card showed half a row of its list and one line of its headline's two, which only the run's screenshots showed.
+    /// A list's rows keep their frames where the list cuts them off, so their extent is what the list needs.
+    /// - Parameter identifier: The card's identifier.
+    private func assertTheCardIsWhole(_ identifier: String) throws {
+        let card = element(identifier)
+        let list = card.scrollViews.firstMatch
+        XCTAssertTrue(list.exists, "The card \(identifier) has no list. Texts: \(texts())")
+        let rows = list.descendants(matching: .any).allElementsBoundByIndex.map(\.frame).filter { $0.height > 0 }
+        let top = try XCTUnwrap(rows.map(\.minY).min(), "The card \(identifier) lists nothing. Texts: \(texts())")
+        let bottom = try XCTUnwrap(rows.map(\.maxY).max())
+        let needed = min(bottom - top, Self.compactListCap)
+        // What the record measures: the list's frame, its rows' extent and the card's.
+        print("""
+            [SeriesMapsViewsTests] \(identifier)'s list \(list.frame), its rows \(top) to \(bottom), in the card \
+            \(card.frame)
+            """)
+        XCTAssertGreaterThanOrEqual(list.frame.height, needed - 0.5, """
+            The card \(identifier) cuts its list short: \(list.frame.height) points of the \(needed) its rows need; \
+            list \(list.frame), card \(card.frame)
             """)
     }
 
