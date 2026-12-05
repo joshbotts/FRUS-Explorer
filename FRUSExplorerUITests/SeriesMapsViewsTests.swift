@@ -86,8 +86,20 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// The cross-reference graph's title in its bar (`graph.title`), which names its sheet on an iPhone.
     private static let graphSheetTitle = "Cross-References"
     /// The least height a view keeps at a compact width with its card open under it, in points (row L100): the
-    /// timeline's scroll, or the graph above its line. [DRAFT — CALIBRATE from the SE's frames.]
+    /// timeline's scroll, or the graph above its line. Measured on 2026-12-04 with the cards the suite opens: on the
+    /// iPhone SE (3rd generation) 176.5 and 176, on the iPhone 17 308.7 and 241.8. A document's card with a full list
+    /// and the warning that its volume is not on the device would leave the SE's graph about 90.
     private static let leastViewBesideACard: CGFloat = 80
+    /// The administrations as *Administration* names them, oldest first (`administration-profiles-index.json`), by
+    /// which its open menu's list is found wherever it is scrolled (row L100).
+    private static let presidents = [
+        "Abraham Lincoln", "Andrew Johnson", "Ulysses S. Grant", "Rutherford B. Hayes", "James A. Garfield",
+        "Chester A. Arthur", "Grover Cleveland", "Benjamin Harrison", "William McKinley", "Theodore Roosevelt",
+        "William H. Taft", "Woodrow Wilson", "Warren G. Harding", "Calvin Coolidge", "Herbert Hoover",
+        "Franklin D. Roosevelt", "Harry S. Truman", "Dwight D. Eisenhower", "John F. Kennedy", "Lyndon B. Johnson",
+        "Richard M. Nixon", "Gerald R. Ford", "Jimmy Carter", "Ronald Reagan", "George H. W. Bush",
+        "William J. Clinton", "George W. Bush", "Barack Obama", "Donald J. Trump", "Joseph R. Biden Jr."
+    ]
     /// `SemanticMapSpikeView.showClusterInBrowseIdentifier` and `ClusterDocumentsView.identifier`.
     private static let showClusterInBrowse = "semanticMap.selection.clusterInBrowse"
     private static let clusterPage = "browser.clusters.documents"
@@ -225,7 +237,8 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCTAssertTrue(menu.waitForExistence(timeout: 10))
         menu.tap()
         let kennedy = app.buttons[Self.kennedy].firstMatch
-        XCTAssertTrue(kennedy.waitForExistence(timeout: 10), "Administration has no \(Self.kennedy). Buttons: \(buttonLabels())")
+        XCTAssertTrue(revealInAdministrationMenu(kennedy),
+                      "Administration has no \(Self.kennedy). Buttons: \(buttonLabels())")
         kennedy.tap()
         let scopedGraph = expectation(for: NSPredicate(format: "label BEGINSWITH %@", "In scope: "), evaluatedWith: graphLine)
         XCTAssertEqual(XCTWaiter().wait(for: [scopedGraph], timeout: Self.patience), .completed,
@@ -437,6 +450,25 @@ final class SeriesMapsViewsTests: XCTestCase {
         dismiss.tap()
         XCTAssertTrue(waitUntil(timeout: 15) { controlsShow },
                       "Closing the card did not bring the controls back. Buttons: \(buttonLabels())")
+    }
+
+    /// Brings an item of *Administration*'s open menu into reach (row L100). On a phone the menu opens upward from the
+    /// controls with its first item, Lincoln, nearest the button, scrolled to its end, so Kennedy, the twentieth, is
+    /// out of sight above Woodrow Wilson (measured on the iPhone 17 and the iPhone SE (3rd generation): *Vertical
+    /// scroll bar, 3 pages*, at 100%). The menu is swiped down until the item stands below its top edge, as
+    /// `SearchTipsSheetTests.scrollMenu` swipes its own up; an iPad's menu shows Kennedy as it opens.
+    /// - Parameters:
+    ///   - item: The menu's item.
+    ///   - maxSwipes: The most swipes to try.
+    /// - Returns: Whether the item is in reach.
+    private func revealInAdministrationMenu(_ item: XCUIElement, maxSwipes: Int = 6) -> Bool {
+        let menu = app.collectionViews.containing(NSPredicate(format: "label IN %@", Self.presidents)).firstMatch
+        guard menu.waitForExistence(timeout: 10) else { return false }
+        for _ in 0..<maxSwipes {
+            if item.exists, item.frame.minY >= menu.frame.minY, item.isHittable { return true }
+            menu.swipeDown()
+        }
+        return item.exists && item.frame.minY >= menu.frame.minY && item.isHittable
     }
 
     /// The frame of the window that holds Series Maps' picker, a segmented control at a regular width and a menu's

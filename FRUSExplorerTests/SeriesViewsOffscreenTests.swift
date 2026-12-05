@@ -514,9 +514,10 @@ struct SeriesViewsSittingTests {
 @MainActor
 struct SeriesViewsPhoneTests {
 
-    /// The graph's frame held upright on an iPhone 17 and on an iPhone SE (3rd generation). [DRAFT — CALIBRATE from
-    /// the `[SeriesMapsViewsTests] the graph` lines of the UI suite's runs on the two phones.]
-    private static let phoneFrames = [CGSize(width: 402, height: 350), CGSize(width: 375, height: 210)]
+    /// The graph's frame held upright on an iPhone 17 and on an iPhone SE (3rd generation), the drawing above its line
+    /// with no card open, from the `[SeriesMapsViewsTests] the graph` lines of the UI suite's runs on the two phones
+    /// under iOS 27.0 (2026-12-04): the view, 352 and 220 points high, less its line, 26.3 and 26.5.
+    private static let phoneFrames = [CGSize(width: 402, height: 325.67), CGSize(width: 375, height: 193.5)]
 
     @Test("A label's widest is two fifths of a phone's graph, and 260 points from a frame 650 wide")
     func aLabelTakesAShareOfTheWidth() {
