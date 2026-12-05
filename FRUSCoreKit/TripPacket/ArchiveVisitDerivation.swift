@@ -440,7 +440,9 @@ public enum ArchiveVisitDerivation {
 /// stores, so its row, if a plan holds one, is an orphan. A class whose own spelling changes is
 /// followed by two rules: index version 69's dash, and version 77's one spelling (the owner's answer
 /// "As proposed": `760d.61` is `760D.61`, `462.00-R` is `462.00R`), which `sameTarget(stored:derived:)`
-/// reads a stored `class|` key under.
+/// reads a stored `class|` key under. Since L105 (#2073) it reads it under the class's fold
+/// (``classFold(_:)``), which holds the one spelling and the spellings it leaves apart, and a class the
+/// packet's rows print two ways is one target (``sharedClassKeys(_:)``).
 ///
 /// **Several rows can answer for one target** since decision 62: a target that had a row of its
 /// own and a note whose row now follows it there, two notes of one file that each had a row, or a
@@ -542,9 +544,11 @@ public enum ArchiveVisitTargetKeys {
     }
 
     /// Whether the stored key `stored` names the target derived as `derived`, across a re-index
-    /// that only removed spaces from the note both were built from.
+    /// that only removed spaces from the note both were built from, or a spelling of a class the
+    /// packet lists under another.
     ///
-    /// Equal keys, keys equal once spaces are removed, two `class|` keys that differ only where
+    /// Equal keys, two `class|` keys of one class however printed (``classFold(_:)``), keys equal once
+    /// spaces are removed, two `class|` keys that differ only where
     /// one has a hyphen and the other a space, or two `coll|` keys whose series were cut
     /// at ``IndexingPipeline/foreignArchiveSeriesLength`` characters where the shorter, once spaces
     /// are removed, begins the longer: the cut takes more of the printed text once its spaces are
@@ -556,11 +560,13 @@ public enum ArchiveVisitTargetKeys {
     /// minted on version 69 and read by a device still on 68.
     public static func sameTarget(stored: String, derived: String) -> Bool {
         if stored == derived { return true }
-        // A class stored under one of its old spellings (index version 77, the owner's answer "As proposed"): `760d.61`
-        // is `760D.61`, `462.00-R` is `462.00R`, `740.0011EW` is `740.0011-EW`.
-        if stored.hasPrefix("class|"), derived.hasPrefix("class|"),
-           SourceNoteParser.canonicalDecimalSpelling(String(stored.dropFirst("class|".count)))
-            == SourceNoteParser.canonicalDecimalSpelling(String(derived.dropFirst("class|".count))) {
+        // A class stored under another of its spellings: an old one (index version 77, the owner's answer "As
+        // proposed": `760d.61` is `760D.61`, `462.00-R` is `462.00R`, `740.0011EW` is `740.0011-EW`), or one the
+        // packet lists under another its rows print (L105, #2073: `123.EN3` is `123.En3`, `740.00112-AEW` is
+        // `740.00112A-EW`). The fold reads the one spelling first, so it holds every class version 77 joined.
+        if stored.hasPrefix(classPrefix), derived.hasPrefix(classPrefix),
+           classFold(String(stored.dropFirst(classPrefix.count)))
+            == classFold(String(derived.dropFirst(classPrefix.count))) {
             return true
         }
         let a = spacingInsensitive(stored), b = spacingInsensitive(derived)
