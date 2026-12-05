@@ -41,6 +41,9 @@ import Foundation
 ///          so the reading order can put a chapter's opening subsection before its documents;
 ///          `frontMatterKinds` and `proseReadableKinds` take the prose kinds the index now
 ///          promotes, so Browse opens them and the index flags the front-matter ones.
+///   2.4 — 2026-12-05 (R10c, decision 513): both take `acknowledgements`, the corpus schema's
+///          spelling, which `frus1917-72PubDip` prints since corpus `e971439bc`, so its
+///          Acknowledgements are flagged front matter and open in the reader again.
 public struct VolumeSection: Sendable, Identifiable, Codable, Hashable {
 
     /// The `xml:id` attribute of the enclosing `<div>`, or a generated stable string
@@ -108,6 +111,9 @@ public struct VolumeSection: Sendable, Identifiable, Codable, Hashable {
         "note-on-covert-actions", "message", "message1", "editorial-policies",
         "acknowledgments", "report", "recommendations", "abstract", "united-states",
         "translation-of-the-memorandum",
+        // `frus1917-72PubDip`'s Acknowledgements, under the schema's spelling since corpus
+        // `e971439bc` (R10c, decision 513).
+        "acknowledgements",
     ]
 
     /// Kinds whose content is prose (or a rendered list) that `DocumentView` can
@@ -136,6 +142,9 @@ public struct VolumeSection: Sendable, Identifiable, Codable, Hashable {
         "note-on-covert-actions", "message", "message1", "editorial-note", "editorial-policies",
         "acknowledgments", "report", "recommendations", "abstract", "united-states",
         "translation-of-the-memorandum",
+        // `frus1917-72PubDip`'s Acknowledgements, under the schema's spelling since corpus
+        // `e971439bc` (R10c, decision 513).
+        "acknowledgements",
     ]
 
     /// `true` when this section belongs in the browser's "Front Matter" group.
