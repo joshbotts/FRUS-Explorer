@@ -66,6 +66,8 @@ import XCTest
 ///          as an iPhone (answer 179); a map is chosen through `SeriesMapsPicker`; the frames the record measures are
 ///          printed; and at a compact width each card is laid out whole, its list as tall as its rows
 ///          (`assertTheCardIsWhole`)
+///   1.6 — 2026-12-05 (row L100, the owner's question): each map's header stands directly under the bar
+///          (`expectTheHeaderUnderTheBar`), where a large title's band, empty, had stood over it
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -93,6 +95,11 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// volume is not on the device. A list at its cap, 96 points, would leave the SE's timeline about 95 and its graph
     /// about 87.
     private static let leastViewBesideACard: CGFloat = 80
+    /// The most space the bar's picker may leave above the shown map's header, in points, to the header's content (row
+    /// L100): less than a large title's band, 52 points, which a bar whose principal item is set kept under itself,
+    /// empty, until the bar's title was made inline. With the band the iPhone 17 left 78.7 (L100's gap run), its
+    /// header's inset and the bar's foot, about 27, and the band.
+    private static let mostSpaceAboveTheHeader: CGFloat = 52
     /// The tallest a card's list stands at a compact width, in points: `SeriesCardListHeight.compact`, about four rows
     /// of the lists' caption, repeated because a UI-test target cannot import the app (row L100). A list whose rows
     /// need less is as tall as its rows.
@@ -186,11 +193,13 @@ final class SeriesMapsViewsTests: XCTestCase {
             The picker is \(isPhone ? "not a menu" : "a menu") on \(isPhone ? "an iPhone" : "an iPad"). \
             Buttons: \(buttonLabels())
             """)
+        try expectTheHeaderUnderTheBar("map")
 
         try choose("Timeline")
         // L93: the chronology's own header, its line counted from the bundled index once it is read, and no warning.
         try expectHeader(title: "A timeline of the entire series",
                          line: #"^Every document on the day the editors dated it\. [0-9,]+ dated only to a span are counted, not drawn\.$"#)
+        try expectTheHeaderUnderTheBar("chronology")
         let chronologyLine = app.staticTexts[Self.chronologyCaption].firstMatch
         XCTAssertTrue(chronologyLine.waitForExistence(timeout: Self.patience), """
             The chronology has no line under it. Texts: \(texts())
@@ -216,6 +225,7 @@ final class SeriesMapsViewsTests: XCTestCase {
         try choose("Cross-References")
         try expectHeader(title: "The entire series’ cross-references",
                          line: #"^Every citation the editors printed from one document to another; [0-9,]+ of [0-9,]+ are in footnotes\.$"#)
+        try expectTheHeaderUnderTheBar("crossReferences")
         let graphLine = app.staticTexts[Self.graphCaption].firstMatch
         XCTAssertTrue(graphLine.waitForExistence(timeout: Self.patience), "The graph has no line under it. Texts: \(texts())")
         XCTAssertTrue(matches(graphLine.label,
@@ -549,6 +559,38 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCTAssertTrue(line.waitForExistence(timeout: Self.patience),
                       "The header's line under \(title) does not read as it should. Texts: \(texts())")
         XCTAssertFalse(showsWarning(), "The model's warning shows under \(title). Texts: \(texts())")
+    }
+
+    /// Requires the shown map's header to stand directly under the bar (row L100, the owner's question of 2026-12-05).
+    /// A navigation stack keeps a large title's band, 52 points, under a bar whose principal item is set, and empty
+    /// where the view gives no title: the picker's menu brought it to the iPhone, over every map's header, and the
+    /// iPad's segments had carried it since decision 368. Measured from the picker, which stands in the bar on every
+    /// device, segments or a menu, to the header's content, its topmost text, image or button. Not to the header's own
+    /// frame, which begins at the sheet's top, under the bar, as far as its background reaches: measured so, the check
+    /// passed on the code with the band (its first run, on the iPhone 17).
+    /// - Parameter kind: The shown map's kind, which its header's identifier ends with (`seriesMaps.header.<kind>`).
+    private func expectTheHeaderUnderTheBar(_ kind: String) throws {
+        let header = app.otherElements["seriesMaps.header." + kind].firstMatch
+        let picker = SeriesMapsPicker.isMenu(in: app) == true
+            ? app.buttons[SeriesMapsPicker.identifier].firstMatch
+            : app.segmentedControls[SeriesMapsPicker.identifier].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: Self.patience) && picker.exists, """
+            No header or no picker for \(kind). Buttons: \(buttonLabels())
+            """)
+        let content = [header.staticTexts, header.images, header.buttons]
+            .flatMap(\.allElementsBoundByIndex)
+            .map(\.frame)
+            .filter { !$0.isEmpty }
+        let top = try XCTUnwrap(content.map(\.minY).min(), "\(kind)'s header shows nothing: \(header.debugDescription)")
+        let space = top - picker.frame.maxY
+        // What the record measures: the picker's frame, and where the header's content begins.
+        print("""
+            [SeriesMapsViewsTests] \(kind): the picker \(picker.frame), the header's content from \(top), \
+            the header \(header.frame)
+            """)
+        XCTAssertLessThanOrEqual(space, Self.mostSpaceAboveTheHeader, """
+            The bar leaves \(Int(space)) points above \(kind)'s header: picker \(picker.frame), its content from \(top)
+            """)
     }
 
     /// Polls `condition` every quarter second for up to `timeout` seconds, as `AuxWindowCloseTests` waits.
