@@ -30,6 +30,16 @@ file they wrote. What the run found, and the row's brief, brought these up to da
 to 20c (an update's version page, *What's New*, the website's figures and the documents that state
 them), §8's CI, D-1's line for decision 148 in §11, and §12's costs, measured.
 
+**Used for a corrected volume again on 2026-12-05**, by row R10c of the plan of record from
+2026-12-05 (its decision 507): `HistoryAtState/frus#477` (`e971439bc`) removed seven non-document
+wrappers from `frus1917-72PubDip`'s back matter and respelt its Acknowledgements' `subtype`. D-c0
+found its 44 documents unchanged, text for text, so D-c1 to D-c4 did not apply. Of the files the
+change reaches, `manifest.json` and `volume-annotations-index.json` moved, and the edge pair did
+not. The new spelling was one the parser did not promote, which D-c0 cannot see: a parse of the
+volume alone, old against new, found it, and the kit was fixed in the same row (decision 513). It
+added the note under D-c0. That day's R10c entry in `DEVELOPMENT-PLAN.md` and R10c's record in the
+plan of record are the record of the run.
+
 **What this document is for.** When OH publishes a volume, the work is not "add a row to the
 manifest". It is a **release**: 45 bundled data resources, 56.7 MB of them (56,657,409 bytes,
 counted 2026-12-01; 36 when this was written — `accession-series-index.json`,
@@ -713,6 +723,15 @@ exists and has no force option, so a correction is invisible to it until its sto
   text): 553 volumes in 35 seconds, read-only. A volume whose list of ids differs must be harvested
   again; one whose text alone differs is the case the last bullet below waives. On 2026-10-10 that
   was two and five.
+  *D-c0 reads documents alone* (added 2026-12-05). A correction to front or back matter changes
+  nothing D-c0 compares and can still change the index: `frus1917-72PubDip`'s respelt a section's kind
+  to one the parser did not promote, and the section lost its row (R10c, decision 513 of the plan
+  of record from 2026-12-05). So parse the corrected volume alone through the kit's pipeline, from
+  the old file and from the new, before regenerating anything: a run of
+  `VolumeAnnotationsIndexGenerator` over a `VOLUMES_DIR` holding that file, with a `MANIFEST` naming
+  that volume alone and `INDEX_DIR` to keep the index, takes a second. Then compare the two indexes'
+  `document_cache`, `document_dates`, `document_revisions` (both hashes) and `division_start_pages`
+  row by row, and `volume_structures` read as JSON.
 - **D-c1.** Delete the corrected volume's entry from the raw store (its vectors, text and
   `head.json`) on the harvest machine, then run step 10. Snapshot `run-manifest.json` first, as
   for a new volume (§4.2). *Move the four files to a dated folder beside the store, and keep

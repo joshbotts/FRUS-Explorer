@@ -175,6 +175,10 @@ import SourceNoteKit
 ///          with an `xml:id` around a break no document holds, and the document around a plate's
 ///          break. A break whose `@n` is a misprint and the editors' bracketed reading is
 ///          `PageNumber.misnumbered`; nothing the reader draws changes
+///   2.19 — 2026-12-05 (R10c, decision 513, no index version): `acknowledgements`, the corpus
+///          schema's spelling, is promoted beside `acknowledgments`. `frus1917-72PubDip` prints it
+///          since corpus `e971439bc` (HistoryAtState/frus#477), and its Acknowledgements had no row
+///          after the correction; no other file of the corpus's 744 spells it so
 public actor FRUSDocumentParser {
 
     public init() {}
@@ -1113,7 +1117,9 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
     /// (`frus1945-50Intel`'s eight chapter introductions and four notes on the Paris
     /// conference's minutes: 176,510), the Secretary of State's report of 1896 (`report`,
     /// 79,369), the recommendations of 1876 (`recommendations`, 72,998), four statements of
-    /// editorial policy (`editorial-policies`, 33,434), two `acknowledgments`, two abstracts of
+    /// editorial policy (`editorial-policies`, 33,434), two Acknowledgements (`acknowledgments`;
+    /// `frus1917-72PubDip`'s is `acknowledgements`, the schema's spelling, since its correction
+    /// at corpus `e971439bc`, and is promoted under it too: R10c, decision 513), two abstracts of
     /// the Treaty of Washington papers (`abstract`), a translated memorandum and a report's
     /// title block in `frus1902app2` (`united-states`). Still out, as lists or title lines: a
     /// microfiche supplement's list of documents (`lod`, `documents`), the lists of a subseries'
@@ -1127,7 +1133,7 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
         "press-release", "volume-summary", "about-frus-series",
         "historical-document",
         "note-on-covert-actions", "message", "message1", "editorial-note",
-        "editorial-policies", "acknowledgments", "report", "recommendations",
+        "editorial-policies", "acknowledgments", "acknowledgements", "report", "recommendations",
         "abstract", "united-states", "translation-of-the-memorandum",
     ]
 

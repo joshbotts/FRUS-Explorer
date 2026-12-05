@@ -18,7 +18,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-11-25.md`, marked supersede
   - accessibility;
   - small polish and features;
   - plus #2145, a faster re-index, which lands only after a device run (decision 505).
-- **No row bumps the index version or adds a stored property to a `@Model`.** A row that finds it needs either stops and asks the owner.
+- **One row bumps the index version: L105, to 78** (answers 210 and 212). #2071's rule stores the Office's typo mark, and the same bump mends `frus1981-88v13` d322's backwards range. No other row bumps it or adds a stored property to a `@Model`, and a row that finds it needs either still stops and asks the owner.
 - **One corpus row, R10c,** takes in `frus1917-72PubDip`'s correction (decision 507). A later correction before the freeze is taken the same way. A new volume waits for the update after 1.1.
 - **Then the release:** R11 (the freeze, the checklist, the release candidate, T3), R12 (its device pass) and R13 (submission).
 - **The calendar is arithmetic, not a promise.** Pace from the last plan:
@@ -110,6 +110,14 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 512. **GitHub deletes a merged pull request's head branch** (answer 199): the repository's *Automatically delete head branches* is on, set by the planning session with `gh api` and read back true. A session's local branch is not deleted.
 
+### R10c's, 2026-12-05
+
+513. **R10c folds in the fix for Acknowledgements under the schema's spelling, with no index version** (answer 208, by 19:12:47 UTC: "Yes, fold it in", over "Separate row" and "Leave it", which would have reported the spelling to the Office).
+    - **The defect:** `HistoryAtState/frus#477` (`3fc49d440`) respells `frus1917-72PubDip`'s Acknowledgements `subtype` from `acknowledgments` to `acknowledgements`, the spelling of the corpus's schema (`schema/frus.odd`). The index promoted only the first. A reader who downloads or updates the volume now, on 1.0 or on 1.1 as built, gets no row for the section: Search doesn't find it, and Browse lists it under Front Matter, because `<front>` holds it, but opens it to "No documents in this section." Measured by a parse of the volume through the kit's pipeline on `v2`'s code: 61 rows become 60.
+    - **The fix:** `acknowledgements` beside `acknowledgments` in the parser's `promotableQuasiDocumentKinds` and in `VolumeSection.frontMatterKinds` and `proseReadableKinds`. A failing test in `CorrectedVolumeReindexTests` shows the defect first, indexing the corrected file's Acknowledgements as printed.
+    - **No index version of its own.** At `e971439bc` the new spelling is in one file of the corpus's 744, PubDip's. At `216cdb764`, the corpus 1.1's bundle was built from, it is in none. So the fix changes no parse a device has made, except of the corrected file.
+    - **A device that took the correction before this build** holds the corrected file indexed without the row. The file won't change again, so the corrections check won't parse it again. 1.1's launch re-index brings the row back: the owner chose an index bump for 1.1 (answer 210, at 19:17:35 UTC), which L105 makes, 77 → 78, after this row. If that bump were cut, App Store users would still re-index everything moving from 1.0 (index version 75) to 1.1, but a tester on builds 1862–1864 who had taken the correction would need the search index rebuilt. Browse reads the kinds as it draws, so it would offer the page again at once (read from the code); Search would not find the section until then.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -154,7 +162,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | Row | What | Issues and findings | Group | Shared code |
 |---|---|---|---|---|
 | **Copy-1** | Proofs and a baseline | — | copy, early | yes |
-| **R10c** | `frus1917-72PubDip`'s correction taken in | `HistoryAtState/frus#477` | corpus | bundled files |
+| **R10c** | `frus1917-72PubDip`'s correction taken in | `HistoryAtState/frus#477` | corpus | bundled files, and the kit (decision 513) |
 | **Copy-2a** | The voice trial | — | copy, early | no |
 | L104 | A full citation says which volume it is | #2076 | wrong data | yes |
 | L105 | Source Explorer and the Archives Visit read their keys alike | #2070, #2071, #2073 | wrong data | yes |
@@ -196,6 +204,62 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **What readers see:** 1.0's and 1.1's corrections check already offers *Update* for the volume to a reader who downloaded it. The row says what the update changes on the reader's screen: the supplement's section, its dates in Chronology and Search.
   - **The queue pauses** while its heavy jobs run (decision 152's form). It runs early, since the correction is already in the corpus.
   - **Owed:** the owner's confirmation before any metered or keyed harvest; the generators' control runs (`env_generator_control_runs.md`).
+  - **Record (2026-12-05, `claude/r10c-pubdip-correction-426b65`).** From `v2` at `d8fe7403` (L100, #2170), in the worktree `l17-app-review-checks-4f6817`; `v2` merged in at `42f7521c` (#2171, this plan), a fast-forward. Commits: `b29f3795` (shown first), `27f69b16` (the fix), and these records with the two regenerated files. Decision 513 is the owner's answer 208. One stop was met and answered: the correction needed a fix to the kit, made with no index version (decision 513), so the landing set owes `swift build --target FRUSCoreKit` and `swift test`, and the web edition a hand-over after the merge. No CloudKit field changes. Nothing was harvested, packed or pushed.
+    - **The corpus.** `git fetch origin master` in `~/Development/frus` (answer 206): `origin/master` is `e971439bc`. The clone's HEAD and working tree stay at `216cdb764`, whose `volumes/` equal `6170e4b32`'s, the commit the bundled files name. PubDip's blob goes `ba148a871` → `1a730071e`, 530,615 → 527,904 bytes. The runs read a scratch corpus, an APFS clone of `volumes/` holding `e971439bc`'s PubDip, its hash checked.
+    - **The diff.** The 44 document `div`s, the `teiHeader` and the whole `<body>` are byte-identical, and so are the 123 `pb`s, 422 `xml:id`s, 58 `ref` targets, 53 `date`s, 47 `source` elements and 182 notes. Whitespace aside, the correction is +8 −29 lines:
+      - the seven *online-supplement* wrappers of appendices A.5–A.8 and A.10–A.12 are gone, each one's `<head>` now a `<p rend="sectiontitleital">` with the same text (*Online Video Supplement* twice, *Online Document Supplement* five times);
+      - the Acknowledgements' `subtype` is respelt `acknowledgments` → `acknowledgements` (`3fc49d440`).
+    - **D-c0: no change.** 44 documents with the same ids, and all 44 texts byte-equal to the store's `text/frus1917-72PubDip.jsonl.gz` rows (89 chunks, 218,105 characters). Nothing to harvest, pack or push, and nothing waived. D-c1 to D-c4 do not apply.
+    - **A parse of PubDip alone,** through the kit's pipeline on `v2`'s code (`b29f3795`, release: VolumeAnnotationsIndexGenerator over a one-volume corpus, with `INDEX_DIR`), each pair of indexes read table by table:
+      - The wrappers alone change no stored row. `document_cache`, `document_dates` and `document_revisions` (both hashes) are equal in 61 of 61 rows, and so are `division_start_pages` and the outline.
+      - The spelling alone drops the Acknowledgements' row, 61 → 60. The other 58 rows' `document_order` moves by one. The outline keeps the section under `front-1`, as `acknowledgements`, with no documents.
+      - With the fix (`27f69b16`), the corrected file's parse equals the old file's in all 61 rows. The outline differs in the kind's name alone.
+    - **Shown first** (decision 183): `CorrectedVolumeReindexTests.acknowledgementsUnderTheSchemasSpelling` (the suite's 1.2) indexes the Acknowledgements under the old spelling, then as the corrected file prints them (its lines 1343–1366).
+      - On `v2`'s code it failed with 4 issues: no front-matter row after the correction, no search hit, the section not a front-matter kind, and not a page (Browse's "No documents in this section.").
+      - With the fix its suite passed, 4 tests of 4.
+    - **The fix** (decision 513): `acknowledgements` beside `acknowledgments` in `promotableQuasiDocumentKinds` (`FRUSDocumentParser`, 2.19), and in `VolumeSection.frontMatterKinds` and `proseReadableKinds` (`VolumeStructure`, 2.4).
+    - **One `Scripts/heavy.sh` call** under the flag *critical R10c* (19:23:24 to 19:42:02 UTC, 1,118 s). It ran the parse and the test on `v2`'s code, restored the fix, ran the test again, and ran the generators on the fixed code from the corrected corpus, each at the shipped file's stamp:
+      - `manifest.json` (ManifestGenerator's offline overlay on the shipped file): PubDip's `sizeBytes`, 530,615 → 527,904, and nothing else. The library goes 3,339,186,418 → 3,339,183,707 bytes. Committed.
+      - `resolved-edge-index.json` and `cited-page-map.json` (ResolvedEdgeIndexGenerator, `GENERATED_DATE=2026-11-06`, building a full index): the shipped files byte for byte. Not committed.
+      - `volume-annotations-index.json` (VolumeAnnotationsIndexGenerator, `INDEX_DB` on that index, `CORPUS_COMMIT=e971439bc`, `GENERATED_DATE=2026-11-08`):
+        - `corpusCommit` goes `6170e4b32` → `e971439bc`;
+        - the section kinds go 44 → 45 with `acknowledgements` (`frus1917-72PubDipv06` keeps `acknowledgments`);
+        - the list is sorted, so the new kind, at 2, moves every volume's raw entry, 553 of 553; decoded, only PubDip's changes, in its kind's spelling;
+        - no layer's count moves, since Acknowledgements are not a printed aid the page names;
+        - 71,939 → 71,959 bytes. Committed.
+      - **Controls** on the clone (`216cdb764`), with the same code and stamps: the manifest and the annotations index both gave the shipped files byte for byte. The edge pair needed none.
+      - **Timings:**
+        - the release build from empty, 87 s;
+        - the test on `v2`'s code, 118 s, and on the fix, 34 s;
+        - the rebuilds, 101 s;
+        - the manifest, 30 s, and its control, 31 s;
+        - the edge pair with its full index, 263 s;
+        - the annotations, 132 s, and their control, building its own index, 321 s.
+
+        68 GB was free after.
+    - **Which generators the fix reaches.** None reads the three sets. ResolvedEdgeIndexGenerator and VolumeAnnotationsIndexGenerator build their index through the parser, so both ran once, on the fixed code. ManifestGenerator reads no parse. Not run, since their inputs are byte-identical: SourceProvenance, CrossRefValidation, AdministrationProfiles, CloudVectors, the semantic tier, the series maps and Phase B.
+    - **The full index against the kept v77 index** (`~/Library/Caches/FRUS-Explorer/l91/runs/full-l91-ios/frus.db`, read immutable):
+      - `document_revisions` holds 321,749 rows on both sides, with no hash changed in any volume, PubDip's included;
+      - `volume_structures`, read as JSON, differs in PubDip's alone, the `acknowledge` section's kind;
+      - PubDip's `document_cache`, `document_dates`, `document_revisions` and `division_start_pages` are equal, 61 rows.
+    - **What a reader who updates the volume sees,** on a build with the fix (read from the rows and the code, not seen on a device):
+      - The Acknowledgements as before: a row, found by Search, and a page Browse opens under Front Matter.
+      - In appendices A.5–A.8 and A.10–A.12, *Online Video Supplement* or *Online Document Supplement* is an ordinary paragraph, where it was a heading in the document heading's style.
+      - No change banner and no highlight to review: no document's content hash or body hash moves.
+      - No date moves in Chronology or Search: the app read the wrappers as transparent and never read their dates.
+      - The catalogue gives the volume as 527,904 bytes once the app is updated.
+      - On a build without the fix (1.0, and 1.1's builds 1862 to 1864) the update loses the Acknowledgements' row and page (decision 513).
+    - **Answer 210** (19:17:35 UTC): L105 bumps `currentDateIndexVersion` 77 → 78 after this row. 1.1's launch re-index gives the row back to a device that took the correction from live `master` before this build. L105 regenerates `volume-annotations-index.json` from this row's file.
+    - **The landing set,** on the orchestrator's flag *landing R10c* (raised at 19:52:17 UTC), as one `Scripts/heavy.sh` call at `37e4e7a6` (tree `f20d84d9`). That commit is `v2` at `42f7521c`, the base the orchestrator named, with this row's commits and two record edits made on its word: #2171's Merged line and the *In brief* line on index versions. No pull request was ahead in CI. The call waited from 19:54:31 UTC behind L107's development job, which had taken the lock at 19:52:09, and ran from 20:02:26 to 20:25:36 UTC with the tree unchanged:
+      - `swift build --target FRUSCoreKit`, 4 s, no warning;
+      - `swift test`, 178 s: 40 `Test run with` lines, one per test target, 5,783 tests in 694 suites, none failed (XCTest ran none);
+      - build-for-testing on the iPhone 17 under iOS 27.0 (by its UDID), 213 s, with the two known residues alone: `GeneratedSummary`'s conformance (4 lines) and the AppIntents note (3);
+      - the full unit target there (`-only-testing:FRUSExplorerTests`), the app removed first and the TEI mirror set, 929 s: 9,151 tests (L100's 9,150 and this row's one), 9,133 passed, 17 skipped, 1 expected failure, none failed. The simulator was shut down after;
+      - the Mac build, 50 s, with the residues alone (4 lines and 1);
+      - `Scripts/check_repo_hygiene.py`, 6 of 6.
+
+      After it only records changed: this bullet and the session log's.
+    - **Owed after the merge:** the web edition's hand-over, as a comment on the pull request; and step 7, the clone's working tree moved to `e971439bc`, on the orchestrator's word.
 
 - **Copy-2a: the voice trial** (decisions 501 and 502). A gate between D2 and Copy-2. It changes no app text and needs no heavy job. A copy-editing session drafts it as a review file, the way the EditableContent passes are made. Copy-1's proofs are used where they exist.
   - **The task, in the owner's words:** "a useful way for me to confirm the voice decisions, as applied, will actually advance my goals".
@@ -468,6 +532,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 
 ## 6. The documents, as this change leaves them
 
+- **Merged:** #2171 as `42f7521c`, a squash onto `d8fe7403` at 19:05:45 UTC, keeping head `cf323cb9`'s tree `ba47dc09`; it closed no issue. The orchestrator merged it on green (answer 200's first use, decision 511). Recorded by R10c, the first row to land.
 - **New:** this plan.
 - **Moved to `Completed/`:** `Plan-Of-Record-2026-11-25.md`. Its head is marked superseded in one paragraph, so its lines keep their numbers. L100's Merged line was written at the end of L100's record first, from the last orchestrator's records item 42.
 - **Pointers updated:**
