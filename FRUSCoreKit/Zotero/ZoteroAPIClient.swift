@@ -67,7 +67,7 @@ public actor ZoteroAPIClient {
     /// `Retry-After`, or a `Backoff`. It is above the 30 s a 429 or a 503 waits when its
     /// `Retry-After` gives no seconds the client can use, so that default, and any well-formed
     /// value up to a minute, waits as it always has. Zotero's documentation names two forms of
-    /// rate limiting, and a `Retry-After` on a 503 during maintenance, and the client treats them apart:
+    /// rate limiting and a third wait, a 503's during maintenance, and the client treats each apart:
     /// - A 429 is the hard limit: the request was refused, and Zotero asks for none before its
     ///   `Retry-After`. Past this wait the 429 reaches the caller at once, as
     ///   `ZoteroAPIError.rateLimited`, rather than a retry before Zotero's time, which breaks its

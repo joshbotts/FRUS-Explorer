@@ -118,6 +118,23 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **No index version of its own.** At `e971439bc` the new spelling is in one file of the corpus's 744, PubDip's. At `216cdb764`, the corpus 1.1's bundle was built from, it is in none. So the fix changes no parse a device has made, except of the corrected file.
     - **A device that took the correction before this build** holds the corrected file indexed without the row. The file won't change again, so the corrections check won't parse it again. 1.1's launch re-index brings the row back: the owner chose an index bump for 1.1 (answer 210, at 19:17:35 UTC), which L105 makes, 77 → 78, after this row. If that bump were cut, App Store users would still re-index everything moving from 1.0 (index version 75) to 1.1, but a tester on builds 1862–1864 who had taken the correction would need the search index rebuilt. Browse reads the kinds as it draws, so it would offer the page again at once (read from the code); Search would not find the section until then.
 
+### L108's, 2026-12-05
+
+The row's own choices, each the owner's to keep or change (§2).
+
+524. **A 503 is Zotero's maintenance when it carries a `Retry-After`, and is waited as a 429 is** (#2044). Zotero's documentation gives a 503 a `Retry-After` "when the server is undergoing maintenance" (*Basics*, *Rate Limiting*, read 2026-12-05), and names no wait for any other 503.
+    - The `Retry-After` is read as a 429's: its seconds, or those until its date, or 30 when it gives none the client can use. The 503 shares a 429's three retries and its bound of a minute, and each wait says *Zotero is down for maintenance: trying again in 30 seconds…*.
+    - One the client can't wait out reaches the caller as a new case, `ZoteroAPIError.unavailable(retryAfter:)`: *Zotero is down for maintenance. Try again later.*, where it was *Zotero returned an unexpected error (HTTP 503).* Connecting an account in Settings says the same and doesn't try again, as for a 429 (L41).
+    - It isn't a refusal: Zotero may have taken the write that drew it (#1923's rule for a 5xx). So a stop keeps the write in flight, and a finish sends it again under its token.
+    - A 503 with no `Retry-After` is the server error it was, `http(503)`, and isn't tried again.
+
+525. **A write Zotero took though it answered that 503 is settled in the send, as a finish settles one** (#2044). The retry goes out under the write's own token, which is what makes it safe. Zotero keeps a token only for a request that succeeded (*Write Requests*, `Zotero-Write-Token`), so a 412 on the retry says Zotero took the attempt that drew the 503, as something in front of Zotero might answer when its own wait runs out.
+    - Read as the refusal a 412 otherwise is, it would clear the write in flight, and a finish would send the write twice.
+    - So the send reads what the write made, as L64's finish does, and goes on.
+    - A fourth such write in one send stops it there, as `http(412)`, with that write in flight for a finish to read.
+
+526. **A `Backoff` on a refused attempt runs alongside its `Retry-After`** (#2045). Both count from the answer, so the retry waits for whichever ends later, never their sum, and each attempt still waits a minute at most. A `Backoff` on a refusal that stops the send holds the account's next request, from this send's finish or the next send, as one on a 2xx does.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -505,6 +522,10 @@ The order is decision 506's. Rows are developed side by side where their files d
 | #1972 | Waits for the web edition (decision 210) |
 
 **The 2026-11-25 plan's §5 backlog stays there,** in `Completed/Plan-Of-Record-2026-11-25.md` §5. It holds the unfiled findings by row, P2, *Parked*, *Deferred* and *Closed*. Its five findings this plan takes are named in the rows above: L102's, L84's, L55's and L103's two. The rest wait for a triage after 1.1. A finding a row here makes goes in this plan's §3, under a heading *Found by LNN*, until the owner's word.
+
+### Found by L108
+
+- **A `Backoff` Zotero gives when an account is connected holds nothing.** `ZoteroAPIClient.resolveAccount(key:)` reads no `Backoff`, on a success or a refusal, so one on the answer to `GET /keys/<key>` sets no deadline for the account's first send. Zotero's documentation says a `Backoff` "can be included in any response". Read from the code beside the documentation, not seen. It matters only when a send follows a connection within the pause, at most a minute as the client bounds it.
 
 ---
 
