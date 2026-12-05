@@ -7746,3 +7746,23 @@ Row L103 of the plan of record from 2026-11-25 (the owner's answer 182, decision
 - `.claude/rules/ui-tests.md`: `BrowsePageNameTests`' row; `Planning/UI-Test-Destinations-Runbook.md`: its entry.
 - `Docs/iOS-User-Manual.md` §6.1i. `Docs/EditableContent/`: nothing to change.
 - No capture is stale: the iPad's captures of the axis and of a volume's annotations show no list.
+
+## Session 2026-12-04 — App copy: a strategy for straightforward, conversational text on screen and in exports, and a draft voice guide from the owner's own edits
+
+On the owner's word ("Yes, write it up"), after the owner asked how to make every user-facing string, export text included, "straight-forward and conversational" and clear. One session from `v2` at `cddb606e`, planning only: no app text, test or plan-of-record row changed.
+
+**What it wrote.** `Planning/App-Copy-Strategy-2026-12-04.md`, PROPOSED.
+- Why EditableContent's templates cannot show finished text: the three series-map plates traced to file and line. The cross-references plate states its footnote count twice; the chronology plate names `frus:doc-dateTime-min`; the semantic map's "Corpus:" paragraph joins four strings and prints a `%lld` count without its comma.
+- A plate's length is a rule: `AnalyticsProvenance.plateCaveats` is set by no export, so every plate prints the CSV's whole method block.
+- Five moves: a path-loaded voice guide; committed proofs of the finished text; a plate policy and word budgets; three copy scans with shrink-only baselines; the owner reviewing proofs, not blocks.
+- Rows Copy-1 to Copy-7, and decisions D1 to D6 for the owner.
+- Appendix A, a draft voice guide of 20 rules. Thirteen come from the owner's own edits: 318 before→after pairs from six EditableContent write-backs (`4429e786` to `744e8ac7`), and 117 from the website revisions in `3d0ef2c0`, with the 8 applied session proposals left out. Four come from October's R1, and three from the plates.
+
+**Measured.**
+- String keys went from 5,402 on 1 October to 6,566, and EditableContent blocks from 1,252 to 2,284. Between 1.0 and the 12-03 pass, keys arrived at 44 a day.
+- The owner's edited sentences went from 18.1 to 18.6 words; #794's from 19.8 to 12.6. In the owner's edits, "given" went from 11 to 0.
+- After #794, the long sentences came back. Counting single-line literals' sentences over 30 words: 51 before it, 5 after, 71 today.
+
+**Records.** `Planning/app-copy-strategy/` holds the four read-only scripts that measured the pairs (`extract_pairs.py`, `web_pairs.py`, `stats.py`, `evidence.py`); the doc's §8 gives each command. The plan of record is unchanged: §4 of the doc names where the rows would go on the owner's word. The memory note on the copy voice now points at the doc.
+
+**Checks.** `Scripts/check_repo_hygiene.py` passed. No build or test ran: no code changed.
