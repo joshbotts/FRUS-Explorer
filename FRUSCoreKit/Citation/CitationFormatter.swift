@@ -344,7 +344,8 @@ public enum CitableDocumentNumber {
 /// Constructed from a `VolumeManifestEntry`. The `title` field stores the
 /// full TEI title with normalized whitespace (the raw TEI value may contain
 /// embedded newlines from XML pretty-printing), and since L104 with what the
-/// volume's id names where the title does not (`VolumeManifestEntry.citationTitle`).
+/// volume's id names, and the volume's own title, where the title does not say
+/// them (`VolumeManifestEntry.citationTitle`).
 ///
 /// Publisher is inferred from the publication year:
 /// - pre-2014: "Government Printing Office"
@@ -352,7 +353,8 @@ public enum CitableDocumentNumber {
 /// (GPO was renamed by Congress in December 2014.)
 public struct FRUSVolumeMetadata: Sendable {
     /// Full volume title from the TEI `<titleStmt>`, whitespace-normalized, with the appendix or the
-    /// microfiche supplement the volume's id names where the title does not (L104).
+    /// microfiche supplement the volume's id names, and the volume's own title, where the title does not
+    /// say them (L104).
     /// e.g., "Foreign Relations of the United States, 1969–1976, Volume I,
     ///        Foundations of Foreign Policy, 1969–1972"
     public let title: String
@@ -374,8 +376,8 @@ public struct FRUSVolumeMetadata: Sendable {
     }
 
     public init(_ entry: VolumeManifestEntry) {
-        // The title as a citation names it: its whitespace normalized, and the appendix or the microfiche
-        // supplement its id names where the title does not (L104).
+        // The title as a citation names it: its whitespace normalized, with the appendix or the microfiche
+        // supplement its id names, and the volume's own title, where the title does not say them (L104).
         title = entry.citationTitle
         editors = entry.editors
         generalEditor = entry.generalEditor
@@ -427,19 +429,24 @@ public struct FRUSVolumeMetadata: Sendable {
 extension VolumeManifestEntry {
 
     /// The volume's complete title as a full citation names it (L104, #2076): the manifest's title, its whitespace
-    /// normalized, with what the volume's id names where the title does not say it.
+    /// normalized, with what the volume's id names, and the volume's own title, where the title does not say them.
     ///
-    /// Three complete titles say less than their volumes. `frus1877app`'s is `frus1877`'s, word for word;
+    /// Three complete titles say less than their ids. `frus1877app`'s is `frus1877`'s, word for word;
     /// `frus1894app2`'s stops at "Foreign Relations of the United States, 1894", where its TEI's volume number reads
     /// "Appendix II"; and `frus1961-63v07-09mSupp`'s does not say that it is a microfiche supplement, which its id
-    /// and its TEI do. The id is read as the short form reads it (``FRUSShortCitation``, L49), and its words go where
-    /// the volumes' own titles place them:
+    /// and its TEI do. Six leave out the volume's own title, which the TEI holds apart (`<title type="volume">`):
+    /// `frus1894app2`'s "Affairs in Hawaii", and "Papers Relating to the Treaty of Washington" for the five 1872
+    /// Part II volumes. The id is read as the short form reads it (``FRUSShortCitation``, L49), and each addition
+    /// goes where the volumes' own titles place it:
     /// - **An appendix** the title does not name follows the title, as the 1894 and 1902 appendices' titles place
     ///   theirs: "…, December 3, 1877, Appendix", "…, 1894, Appendix II".
+    /// - **The volume's own title** follows the appendix or the number, as the other volumes' titles place it after
+    ///   their number: "…, 1894, Appendix II, Affairs in Hawaii", "…, December 2, 1872, Part II, Volume I, Papers
+    ///   Relating to the Treaty of Washington" (``volumeTitlesLeftOut``, the owner's answer 209).
     /// - **"Microfiche Supplement"** follows the volume's number, as the other four supplements' titles place it:
     ///   "…, Volumes VII, VIII, IX, Microfiche Supplement, Arms Control; …".
     ///
-    /// Of the 553 catalogue volumes it changes those three titles alone; the rest are the manifest's, their whitespace
+    /// Of the 553 catalogue volumes it changes those eight titles alone; the rest are the manifest's, their whitespace
     /// normalized as before (`FullCitationNamesItsVolumeTests`). Every full citation reads it, through
     /// ``FRUSVolumeMetadata/init(_:)``, in every style and record, and Citation Lookup matches a citation's title
     /// against it, so a lookup finds the volume its citation names (`CitationMatchingEngine`). `manifest.json` is
@@ -453,6 +460,9 @@ extension VolumeManifestEntry {
            text.range(of: #"(?<![A-Za-z])Appendix(?![A-Za-z])"#, options: .regularExpression) == nil {
             text += ", " + appendix
         }
+        if let volumeTitle = Self.volumeTitlesLeftOut[volumeId], !text.contains(volumeTitle) {
+            text += ", " + volumeTitle
+        }
         if FRUSShortCitation.namesMicroficheSupplement(volumeId: volumeId), !text.contains("Microfiche Supplement"),
            let pattern = FRUSVolumeTitle.volumeNumberPattern,
            let found = pattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
@@ -461,6 +471,20 @@ extension VolumeManifestEntry {
         }
         return text
     }
+
+    /// The volume titles that six complete titles leave out, by volume id, as each volume's TEI reads them
+    /// (`<title type="volume">`), which ``citationTitle`` adds (L104, the owner's answer 209). The manifest carries
+    /// the complete title alone, so the kit holds what it lacks. Measured in the corpus clone at `216cdb764`: 521 of
+    /// the 553 catalogue volumes have a volume title, and the complete title holds every word of it for all but these
+    /// six. `CitationTitleCorpusTests` holds the table to the corpus where the TEI mirror is present.
+    static let volumeTitlesLeftOut: [String: String] = [
+        "frus1872p2v1": "Papers Relating to the Treaty of Washington",
+        "frus1872p2v2": "Papers Relating to the Treaty of Washington",
+        "frus1872p2v3": "Papers Relating to the Treaty of Washington",
+        "frus1872p2v4": "Papers Relating to the Treaty of Washington",
+        "frus1872p2v5": "Papers Relating to the Treaty of Washington",
+        "frus1894app2": "Affairs in Hawaii",
+    ]
 }
 
 // MARK: - HistoryAtStateCitationFormatter
@@ -912,9 +936,10 @@ public enum FRUSNoteHead {
 /// `frus1969-76v21` "in *Foreign Relations of the United States, 1969–1976*, ed. Adam Howard, vol. 21, *Chile,
 /// 1969–1973*".
 ///
-/// It reads the one title the manifest carries (`VolumeManifestEntry.title`, the TEI's complete title). The TEI's
-/// title statement also holds the parts apart (`<title type="series">`, `"volume-number"`, `"volume"`), which the
-/// manifest does not carry, so the title is read by its form:
+/// It reads the title a full citation names (`VolumeManifestEntry.citationTitle`: the TEI's complete title, which
+/// the manifest carries, with what L104 adds where it says less than its volume). The TEI's title statement also
+/// holds the parts apart (`<title type="series">`, `"volume-number"`, `"volume"`), which the manifest does not
+/// carry, so the title is read by its form:
 /// - **The series** is the title's opening series name: "Foreign Relations of the United States" (with "Diplomatic
 ///   Papers" where the title has it), "Papers Relating to the Foreign Relations of the United States" or "Papers
 ///   Relating to Foreign Affairs", with the years that follow it ("1969–1976", "1946").
@@ -929,7 +954,8 @@ public enum FRUSNoteHead {
 /// Measured on 2026-11-27 against the TEI's own parts in the corpus clone, for the 553 catalogue volumes: the volume
 /// title read here is the TEI's for 515. Of the other 38, 30 titles have no volume number and are cited whole, the
 /// 1860s parts and the 1894 and 1902 appendices among them; five are the 1872 Treaty of Washington volumes, whose
-/// TEI title does not appear in their complete title; two are Japan, 1931–1941, whose TEI puts "Japan, 1931–1941"
+/// TEI title does not appear in their complete title, and which since L104 their citation title adds, so it is read
+/// as their volume title; two are Japan, 1931–1941, whose TEI puts "Japan, 1931–1941"
 /// in the volume number; and one, `frus1941v03`, capitalizes "The Near East" where its TEI does not.
 ///
 /// Version history:

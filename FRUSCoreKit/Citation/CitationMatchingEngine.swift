@@ -199,10 +199,10 @@ import Foundation
 ///          not print finds the document of its digits as a best guess
 ///          (`ConfidenceLabels.numberNotPrinted`, the owner's choice), except beside a link
 ///   2.4 — L104 (#2076): a volume's title is read as its full citation names it
-///          (`VolumeManifestEntry.citationTitle`), with the appendix or the microfiche supplement
-///          its id names, so `Foreign Relations, 1894, Appendix II` finds `frus1894app2`, not
-///          1902's Appendix II, and `Foreign Relations, 1877, Appendix` finds `frus1877app`, not
-///          the 1877 volume
+///          (`VolumeManifestEntry.citationTitle`: what its id names, and six volume titles), so
+///          `Foreign Relations, 1894, Appendix II` finds `frus1894app2`, not 1902's Appendix II,
+///          as `Foreign Relations, 1894, Affairs in Hawaii` does, not 1894's Appendix I, and
+///          `Foreign Relations, 1877, Appendix` finds `frus1877app`, not the 1877 volume
 public actor CitationMatchingEngine {
 
     // MARK: - Dependencies

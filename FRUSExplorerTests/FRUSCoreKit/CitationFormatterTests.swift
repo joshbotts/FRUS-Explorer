@@ -1098,6 +1098,22 @@ struct CitationTitleCorpusTests {
         #expect(unnamed.isEmpty,
                 "\(unnamed.count) citation titles leave out their volume's title:\n\(unnamed.joined(separator: "\n"))")
     }
+
+    /// The kit's table (`VolumeManifestEntry.volumeTitlesLeftOut`) is the corpus's: the volumes whose complete title,
+    /// as the manifest carries it, lacks a word of their TEI volume title, each with that title as the TEI reads it.
+    /// So a volume re-titled or added upstream fails here rather than being cited without its title.
+    @Test("The kit's table of volume titles is the volumes whose complete title leaves theirs out, as the TEI reads them")
+    func tableIsTheCorpus() throws {
+        let entries = try testManifestEntries()
+        let read = try Self.volumeTitles(of: entries, in: try #require(RealTEICorpus.volumesDirectory))
+        var leftOut: [String: String] = [:]
+        for entry in entries {
+            guard let volumeTitle = read.titles[entry.volumeId],
+                  !Self.words(volumeTitle).isSubset(of: Self.words(entry.title)) else { continue }
+            leftOut[entry.volumeId] = volumeTitle
+        }
+        #expect(leftOut == VolumeManifestEntry.volumeTitlesLeftOut)
+    }
 }
 
 /// Reads the `<title type="volume">` of a TEI header's title statement, and stops at the statement's end.
