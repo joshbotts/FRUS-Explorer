@@ -1579,9 +1579,12 @@ public final class DocxCollectionExporter: CollectionExporter {
     /// `nodes` one after another, each as `blockNodeToDocxXML` prints it in `story`, except where the volume's page turned
     /// between two tables: there the story's empty paragraph (`closingCellParagraph`, the one a table cell ending in a
     /// table closes on) keeps them two tables (L107). Word joins two tables with nothing between them into one, and
-    /// until L107 the paragraph that held the page's break kept them apart (#2077). The 553 volumes hold 76 such turns,
-    /// in 39 volumes, between tables that are two: `frus1969-76ve16`'s d11 has a table of 7 columns, the page's turn and
-    /// one of 11. Two tables the volume prints with nothing between them are written as they always were.
+    /// until L107 the paragraph that held the page's break kept them apart (#2077). The 553 volumes' documents hold 58
+    /// such turns with nothing else printed between the tables, in 28 volumes: `frus1955-57v06`'s d19 has a table of 4
+    /// columns, the page's turn and one of 11. Where the second table prints its caption first, as one short enough for
+    /// a page does (L94), the caption keeps the two apart. Two tables the volume prints with nothing between them are
+    /// written as they always were, and so are two a page turned between inside a `<p>`, whose content
+    /// `paragraphsDocx` writes, the turn as a run that prints nothing.
     private func blocksDocxXML(_ nodes: [FRUSRenderNode], story: DocxStory, footnoteIDMap: [String: Int],
                                tracker: HighlightPaintTracker? = nil) -> String {
         var xml = ""
