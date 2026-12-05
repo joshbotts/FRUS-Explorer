@@ -7902,7 +7902,7 @@ Row R10c of the plan of record from 2026-12-05 (decision 507; the owner's answer
 **Checks**, in one `Scripts/heavy.sh` call under the flag *critical R10c* (19:23:24 to 19:42:02 UTC, 1,118 s): the parse and the test on `v2`'s code; the test on the fix; the three generators on the fixed code from the corrected corpus at the shipped stamps; and the controls on the corpus as shipped (`216cdb764`), where the manifest and the annotations index both gave the bundled files byte for byte. Then, read-only, the run's full index against the kept v77 index: `document_revisions` 321,749 rows on both sides with no hash changed, and `volume_structures` different in PubDip's one kind.
 
 **Records.**
-- The plan: decision 513 (answers 208 and 210), R10c's record, and the row's table cell, which now names the kit.
+- The plan: decision 513 (answers 208 and 210), R10c's record, and the row's table cell, which now names the kit. Also, on the orchestrator's word: #2171's Merged line, at the head of §6, since R10c lands first; and the *In brief* line on index versions, which now names L105's bump to 78 (answers 210 and 212).
 - `Planning/New-Volume-Release-Plan.md`: the head's paragraph for this use, and D-c0's note.
 - `Planning/Generators-Runbook.md`: a record each under ManifestGenerator, ResolvedEdgeIndexGenerator and VolumeAnnotationsIndexGenerator.
 - The kit's files carry their own history (`FRUSDocumentParser` 2.19, `VolumeStructure` 2.4, `CorrectedVolumeReindexTests` 1.2). No app text changes, so no manual, and no `Docs/EditableContent/` block cites either file.

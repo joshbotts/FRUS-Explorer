@@ -18,7 +18,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-11-25.md`, marked supersede
   - accessibility;
   - small polish and features;
   - plus #2145, a faster re-index, which lands only after a device run (decision 505).
-- **No row bumps the index version or adds a stored property to a `@Model`.** A row that finds it needs either stops and asks the owner.
+- **One row bumps the index version: L105, to 78** (answers 210 and 212). #2071's rule stores the Office's typo mark, and the same bump mends `frus1981-88v13` d322's backwards range. No other row bumps it or adds a stored property to a `@Model`, and a row that finds it needs either still stops and asks the owner.
 - **One corpus row, R10c,** takes in `frus1917-72PubDip`'s correction (decision 507). A later correction before the freeze is taken the same way. A new volume waits for the update after 1.1.
 - **Then the release:** R11 (the freeze, the checklist, the release candidate, T3), R12 (its device pass) and R13 (submission).
 - **The calendar is arithmetic, not a promise.** Pace from the last plan:
@@ -523,6 +523,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 
 ## 6. The documents, as this change leaves them
 
+- **Merged:** #2171 as `42f7521c`, a squash onto `d8fe7403` at 19:05:45 UTC, keeping head `cf323cb9`'s tree `ba47dc09`; it closed no issue. The orchestrator merged it on green (answer 200's first use, decision 511). Recorded by R10c, the first row to land.
 - **New:** this plan.
 - **Moved to `Completed/`:** `Plan-Of-Record-2026-11-25.md`. Its head is marked superseded in one paragraph, so its lines keep their numbers. L100's Merged line was written at the end of L100's record first, from the last orchestrator's records item 42.
 - **Pointers updated:**
