@@ -69,10 +69,7 @@ struct SubseriesDirectoryView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(
-                        String(localized: "browser.corpus.subseries.a11y",
-                               defaultValue: "Subseries \(group.subseries), \(group.totalVolumes) volumes")
-                    )
+                    .accessibilityLabel(Self.spokenRow(subseries: group.subseries, volumes: group.totalVolumes))
                     .help(String(
                         localized: "browser.corpus.subseries.help",
                         defaultValue: "Browse the volumes and documents in this subseries"
@@ -118,6 +115,18 @@ struct SubseriesDirectoryView: View {
         #else
         return nil
         #endif
+    }
+
+    /// What VoiceOver reads for a subseries's row: "Subseries 1961-63, 25 volumes". The name stays first, since the UI
+    /// suites drill into a subseries by the label's beginning ("Subseries 1961-63").
+    ///
+    /// - Parameters:
+    ///   - subseries: The subseries's name, as the row prints it.
+    ///   - volumes: How many volumes the row lists.
+    /// - Returns: The label.
+    nonisolated static func spokenRow(subseries: String, volumes: Int) -> String {
+        String(localized: "browser.corpus.subseries.a11y",
+               defaultValue: "Subseries \(subseries), \(volumes) volumes")
     }
 
     /// The subseries' total document count via the R-2 accessor, or `nil` when the index

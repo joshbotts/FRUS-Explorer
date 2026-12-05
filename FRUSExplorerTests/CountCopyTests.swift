@@ -126,10 +126,20 @@ struct CountCopyTests {
 ///   1.3 — 2026-10-09: #1586 — Related Documents' archival chip and its pool-cut footer
 ///   1.4 — 2026-10-21: #1761 — a working corpus's coverage line
 ///   1.5 — 2026-11-15: #1905 (L15) — the shared-subjects chip reads *subjects: …*
+///   1.6 — 2026-12-05: row L103 of the plan of record from 2026-11-25 — Browse ▸ Subseries' row, as VoiceOver reads it
 struct CountCopySiteTests {
 
     /// 12,067 as this host groups it.
     static let big = 12_067.formatted()
+
+    /// Browse ▸ Subseries' row, to VoiceOver (row L103, §5's *Found by L101*): "Subseries 1989-92, 1 volumes" on the 40
+    /// of the bundled catalogue's 107 subseries that hold one volume, where the row itself prints "1 vol.".
+    @Test("A subseries's row tells VoiceOver one volume in the singular, and groups many")
+    func subseriesRowSpokenLabel() {
+        #expect(SubseriesDirectoryView.spokenRow(subseries: "1989-92", volumes: 1) == "Subseries 1989-92, 1 volume")
+        #expect(SubseriesDirectoryView.spokenRow(subseries: "1969-76", volumes: 12_067)
+                == "Subseries 1969-76, \(Self.big) volumes")
+    }
 
     /// Corpus Analytics' totals footnote and its VoiceOver value: the `%lld` forms printed
     /// "1 documents matched" and an ungrouped number.
