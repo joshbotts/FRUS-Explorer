@@ -51,6 +51,8 @@ import SwiftUI
 ///         iOS: a sheet closes first, a window after, and Browse shows the hand-off
 ///   1.5 — row L93 (2026-12-03, the owner's answers 145 and 146): the header is the shown map's
 ///         (`SeriesMapsHeader`), drawn by the map's view, which alone knows which of the three is shown
+///   1.6 — row L100 (2026-12-05, the owner's question): the bar's title inline on iOS, so the bar keeps no large
+///         title's band, empty, over the header
 struct SemanticAnalyticsView: View {
 
     /// The app state the map's lenses and open actions need.
@@ -102,6 +104,11 @@ struct SemanticAnalyticsView: View {
             // of dismissing it, leaving only the thin about-strip and the toolbar as places the
             // gesture works at all.
             #if os(iOS)
+            // The bar's title inline (row L100, the owner's question of 2026-12-05). A stack's default, large titles,
+            // keeps a large title's band, 52 points, under a bar whose principal item is set, and the map gives no
+            // title, so the band stood empty over the map's header: on every iPhone once the picker's menu took the
+            // bar's principal place, and in the iPad's map window since its segments did (decision 368).
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "semanticAnalytics.done", defaultValue: "Done")) {
