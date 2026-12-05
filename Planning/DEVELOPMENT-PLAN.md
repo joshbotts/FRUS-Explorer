@@ -7746,3 +7746,30 @@ Row L103 of the plan of record from 2026-11-25 (the owner's answer 182, decision
 - `.claude/rules/ui-tests.md`: `BrowsePageNameTests`' row; `Planning/UI-Test-Destinations-Runbook.md`: its entry.
 - `Docs/iOS-User-Manual.md` §6.1i. `Docs/EditableContent/`: nothing to change.
 - No capture is stale: the iPad's captures of the axis and of a volume's annotations show no list.
+
+## Session 2026-12-05 — L102, Chronology's range keeps its picked days when the time zone changes: its two days held as days, the value that hands it a range named in days, and the pickers made again in the new zone
+
+Row L102 of the plan of record from 2026-11-25 (the owner's answer 181, decision 492; §5's *Found by L99*, #2160's cause in Chronology), one session from `v2` at `ebbc4ae0` (L99, #2164), in L99's worktree, with the landing base the orchestrator named merged in, `v2` at `cddb606e` (#2166, L101's squash) and L103's pushed head `ba76a088` (#2167): a row of Wave 10 that lands after L103, which was ready first, and ahead of L100. The record is under L102's brief in the plan.
+
+**What it does.** Chronology held its range as two moments and read their days in the device's zone at each read, as Search's filter did before L99. It holds two days now (`rangeStartDay`, `rangeEndDay`), which *Show* loads; the pickers' dates are made from them in the device's zone at each read, the pickers are put in the view model's zone, and a change of the system's zone makes them again through L73's `rangeRevision`. The value that hands Chronology a range, the kit's `ChronologyParameters`, names two days too: on the iPad it keys Chronology's window, which the system stores and decodes again, so a window rebuilt after a change of zone westward opened on the day before. A value an earlier build stored, two dates, decodes as the days they fall on then.
+
+**Shown first** (decision 183): `ChronologyRangeZoneTests`, three tests committed alone at `7094f392` with L99's six changes of zone and five times of day, failed with 72 issues on the iPhone 17 under iOS 27.0: a range picked moved in all six changes, in both pickers and in what *Show* loaded, 12 of the 30 cases; the first range and a range handed over in the window's value moved in the four changes westward. L73's test passed. Then the fix passed all seven of the suite.
+
+**What the work taught.**
+- **A saved state carried the flaw, a hand-off in memory did not.** A hand-off is applied as it arrives, before any change of zone; the iPad's window value is kept by the system across launches, and that is where a moment read later in another zone named another day. So the kit's value changed, with a decoding of the old keys.
+- **A day set by code is checked in GMT,** which skips no day, as L99's are, so Samoa's 30 December 2011 is held and loaded, and a string that names no day is no hand-off.
+
+**Choices** (decisions 493 to 496, the row's own, the owner's to keep or change): the two days held as days; the hand-off's value as two days; the pickers in the view model's zone, made again on a change; a skipped day held, a non-day refused.
+
+**Found** (§5, *Found by L102, unfiled*): after a change of zone, Chronology's chart may draw each bar a bucket off until the next *Show*, its moments made in the zone of the load. Read from the code, not seen.
+
+**Checks.**
+- **Development** at `d1fef3d2` (tree `673081f5`), one `Scripts/heavy.sh` job through the side-row loop, 01:13:09 to 01:22:57 UTC: `swift build --target FRUSCoreKit`, no warning; the kit's Chronology suites (`swift test --filter 'FRUSCoreKitTests\.Chronology'`), 70 tests in 11 suites, all passed; build-for-testing on the iPhone 17 under iOS 27.0, the two known residues alone; there, 32 unit suites by type, 386 tests, all passed. `Scripts/check_repo_hygiene.py`: all 6 checks passed.
+- **UI** at `d1fef3d2`, one job, 03:46:02 to 04:07:05 UTC: on the iPhone 17 under iOS 27.0, Chronology's three UI suites, 5 tests, all passed; on the iPad Pro 13-inch (M5) under iOS 27.2, each alone on a fresh boot with the app removed, the first range, the Tokyo hand-off and the series maps' views case (the day's card opening Chronology's window with the map's days), 3 tests, all passed.
+- **The landing set** {LANDING}
+
+**Records.**
+- The plan: L102's row in §1's Wave 10 with its record, §5's *Found by L99* moved into it, decisions 492 to 496, §4's line, §5's *Found by L102*, both tables' rows, the Status line, the rows' count, Wave 10's lines, the timetable, and R11's and R12's lines.
+- `Docs/iOS-User-Manual.md` §15.7 and `Docs/macOS-User-Manual.md`'s Chronology; `Docs/EditableContent/`: 17 ranges re-pointed, the Amendment Log's bullet.
+- {PREV_MERGED}
+- The web edition: `ChronologyParameters` changed; the hand-over is posted on the pull request after the merge.
