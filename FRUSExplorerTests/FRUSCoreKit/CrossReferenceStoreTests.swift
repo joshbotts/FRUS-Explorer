@@ -1383,3 +1383,129 @@ struct UndatedEndpointTests {
         #expect(day.contains("11") && day.contains("1943") && !day.contains("–"), "\(day)")
     }
 }
+
+// MARK: - A step that fails (#2083)
+
+/// A read whose step fails is reported, and not handed back short (#2083).
+///
+/// The store's reads stepped `while sqlite3_step(stmt) == SQLITE_ROW`, so a step that failed ended a
+/// read as its last row would, and the read returned what it had so far with no error: a database
+/// locked for longer than the store's five-second wait read as no rows, and a page that could not be
+/// read partway through a scan as the rows before it. Each fixture is a database of its own, in
+/// rollback-journal mode so that a second connection can lock the store out, with `document_cache`
+/// holding the columns the two reads select.
+///
+/// Version history:
+///   1.0 — 2026-12-05 (#2083, L114): initial implementation
+@Suite("A read whose step fails throws, and returns nothing short (#2083)")
+struct CrossReferenceStoreFailedStepTests {
+
+    /// `rows` documents of volume `v`, each with a user tag and `padding` bytes besides, in a file of
+    /// 4,096-byte pages with no index, so every page after the first two is a leaf of the table.
+    private func makeDatabase(rows: Int, padding: Int) throws -> (dir: URL, url: URL) {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSCrossRefStep-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("step.sqlite")
+        var db: OpaquePointer?
+        try #require(sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nil) == SQLITE_OK)
+        defer { sqlite3_close_v2(db) }
+        var sql = """
+            PRAGMA page_size = 4096;
+            PRAGMA journal_mode = DELETE;
+            CREATE TABLE document_cache (volume_id TEXT NOT NULL, document_id TEXT NOT NULL,
+                                         header TEXT NOT NULL, user_tag_ids TEXT, padding TEXT);
+            BEGIN;
+
+            """
+        let pad = String(repeating: "x", count: padding)
+        for i in 0..<rows {
+            sql += "INSERT INTO document_cache VALUES ('v', 'd\(i)', 'Document \(i)', '\(UUID().uuidString)', '\(pad)');\n"
+        }
+        sql += "COMMIT;"
+        try #require(sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK, "fixture: \(String(cString: sqlite3_errmsg(db)))")
+        return (dir, url)
+    }
+
+    /// The rows a plain scan of `document_cache` reads, and the code of the step that ended it.
+    private func scan(_ url: URL) throws -> (rows: Int, end: Int32) {
+        var db: OpaquePointer?
+        try #require(sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK)
+        defer { sqlite3_close_v2(db) }
+        var stmt: OpaquePointer?
+        try #require(sqlite3_prepare_v2(db, "SELECT rowid FROM document_cache", -1, &stmt, nil) == SQLITE_OK)
+        defer { sqlite3_finalize(stmt) }
+        var rows = 0
+        var rc = sqlite3_step(stmt)
+        while rc == SQLITE_ROW {
+            rows += 1
+            rc = sqlite3_step(stmt)
+        }
+        return (rows, rc)
+    }
+
+    @Test("A page that cannot be read partway through a scan is an error, not the rows read before it")
+    func unreadablePageIsAnError() async throws {
+        let total = 120
+        // About three rows to a page: forty-odd leaves.
+        let (dir, url) = try makeDatabase(rows: total, padding: 1_200)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let whole = try scan(url)
+        try #require(whole.rows == total && whole.end == SQLITE_DONE, "the fixture reads whole: \(whole)")
+
+        // Zero the page in the middle of the file, a leaf, with no lock and no reader open.
+        let pageCount = try Data(contentsOf: url).count / 4_096
+        let page = pageCount / 2 + 1
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.seek(toOffset: UInt64((page - 1) * 4_096))
+        try handle.write(contentsOf: Data(count: 4_096))
+        try handle.close()
+        let broken = try scan(url)
+        try #require(broken.rows > 0 && broken.rows < total && broken.end == SQLITE_CORRUPT,
+                     "SQLite alone reads some rows of page \(page) of \(pageCount), then fails: \(broken)")
+
+        let store = try CrossReferenceStore(databaseURL: url, volumes: [], resolvedEdgeIndex: nil, citedPageMap: nil)
+        do {
+            let tagged = try await store.documentsWithUserTags()
+            Issue.record("a scan that failed at page \(page) came back with \(tagged.count) of \(total) rows and no error")
+        } catch let CrossReferenceError.queryFailed(message) {
+            #expect(message.contains("malformed"), "the error is SQLite's own: \(message)")
+        }
+    }
+
+    @Test("A database locked for longer than the store waits is an error, not an empty read")
+    func lockedDatabaseIsAnError() async throws {
+        let (dir, url) = try makeDatabase(rows: 3, padding: 0)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = try CrossReferenceStore(databaseURL: url, volumes: [], resolvedEdgeIndex: nil, citedPageMap: nil)
+        let keys = (0..<3).map { (volumeId: "v", documentId: "d\($0)") }
+        let unlocked = try await store.documentHeaders(for: keys)
+        #expect(unlocked.count == 3, "the fixture reads whole before the lock: \(unlocked)")
+
+        // A second connection holds the file exclusively, so the store's next step waits its five
+        // seconds and is refused.
+        var writer: OpaquePointer?
+        try #require(sqlite3_open_v2(url.path, &writer, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK)
+        defer { sqlite3_close_v2(writer) }
+        try #require(sqlite3_exec(writer, "BEGIN EXCLUSIVE", nil, nil, nil) == SQLITE_OK)
+        defer { sqlite3_exec(writer, "ROLLBACK", nil, nil, nil) }
+        do {
+            let headers = try await store.documentHeaders(for: keys)
+            Issue.record("a read locked out for the store's five seconds came back with \(headers.count) of 3 headers and no error")
+        } catch let CrossReferenceError.queryFailed(message) {
+            #expect(message.contains("locked"), "the error is SQLite's own: \(message)")
+        }
+    }
+
+    @Test("Every read in the store steps through the one call that reports a failed step")
+    func everyReadStepsThroughOneCall() throws {
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("FRUSCoreKit/CrossReference/CrossReferenceStore.swift")
+        let code = try String(contentsOf: file, encoding: .utf8)
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .map { line in line.range(of: "//").map { String(line[..<$0.lowerBound]) } ?? String(line) }
+        let calls = code.indices.filter { code[$0].contains("sqlite3_step(") }.map { $0 + 1 }
+        #expect(calls.count == 1, "one call steps a statement, the one that reports a failed step; SQLite's own is called at lines \(calls)")
+    }
+}

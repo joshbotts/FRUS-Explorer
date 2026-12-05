@@ -1018,6 +1018,36 @@ struct CrossReferenceGraphTests {
             """)
         #expect(unit.metadata == nil, "a unit stands for an archive, not a document")
     }
+
+    /// A network small enough for the three columns (#2081): 21 nodes or fewer, none two hops out.
+    /// The columns place the central document, the documents citing it and the ones it cites, and
+    /// no archival node, so L42 saw `frus1952-54v02p1` d16 at one hop draw none of its four units
+    /// in the network, where the timeline drew all four.
+    @Test("A small network draws its archival nodes (#2081)")
+    @MainActor
+    func smallNetworkDrawsItsArchivalNodes() throws {
+        let vm = CrossReferenceGraphViewModel(centralDocumentId: "d0", centralVolumeId: "vol1")
+        vm.graph = makeTestGraph(inboundCount: 3, outboundCount: 2)
+        vm.unitsByDocument = [
+            "vol1/d0": [DisplayNode(id: "unit/vol1/d0/lot:A", kind: .unit(collectionId: "lot:A", name: "A Collection"),
+                                    metadata: nil, isDownloaded: true),
+                        DisplayNode(id: "class/vol1/d0/711.5611", kind: .centralFileClass(key: "711.5611", gloss: nil),
+                                    metadata: nil, isDownloaded: true)],
+            "vol-src/d-in-1": [DisplayNode(id: "unit/vol-src/d-in-1/lot:B", kind: .unit(collectionId: "lot:B", name: "B"),
+                                           metadata: nil, isDownloaded: true)],
+        ]
+        vm.rebuildDisplay()
+        vm.onCanvasSizeChanged(canvasSize, reduceMotion: true)
+        #expect(vm.layoutMode == .network, "precondition: the fixture's documents carry no dates")
+        #expect(vm.displayNodes.count == 9 && vm.displayNodes.filter(\.terminatesWalk).count == 3,
+                "precondition: six documents and three archival nodes, \(vm.displayNodes.map(\.id))")
+        let unplaced = vm.displayNodes.filter { vm.nodePositions[$0.id] == nil }.map(\.id)
+        #expect(unplaced.isEmpty, "the network draws no node for \(unplaced)")
+        for (key, point) in vm.nodePositions {
+            #expect(point.x >= 0 && point.x <= canvasSize.width && point.y >= 0 && point.y <= canvasSize.height,
+                    "\(key) at \(point) is off the \(canvasSize) canvas")
+        }
+    }
     #endif
 
     /// The VoiceOver label is the only description a screen-reader user gets — the canvas is
@@ -2593,5 +2623,104 @@ struct CrossReferenceGraphCaptureTests {
         let both = model.targets.first { $0.key == "class|611.61" }
         #expect(both?.drawnFrom.map(\.documentId) == ["d1"])
         #expect(both?.pointedAt.map(\.documentId) == ["d2"], "one target with both claims")
+    }
+}
+
+// MARK: - The timeline's archival nodes (#2081)
+
+/// Where the timeline draws the archival nodes, which have no date: in its Undated column, clear of
+/// the axis's dates, and only while the document citing each is drawn (#2081).
+///
+/// L42 saw both defects in `frus1952-54v02p1` d16 on an iPad. At three hops its 81 archival nodes
+/// filled the Undated column for six columns leftward from the canvas's trailing edge, over the
+/// dated documents of the axis's last years; and under a brushed range the column held the archival
+/// nodes of documents the range hides.
+///
+/// Version history:
+///   1.0 — 2026-12-05 (#2081, L114): initial implementation
+@Suite("The timeline's archival nodes: clear of the axis, and only beside a drawn document (#2081)")
+struct TimelineArchivalNodeTests {
+
+    let canvasWidth = 800.0, canvasHeight = 600.0
+
+    private func day(_ iso: String) -> TimeInterval {
+        CrossReferenceGraphDisplay.date(fromISO: iso, calendar: Calendar(identifier: .gregorian))!
+            .timeIntervalSinceReferenceDate
+    }
+
+    /// A timeline of 1950 to 1960: the central document on 15 July 1955, and twelve documents citing
+    /// it, one every eleven months from January 1950, each citing `perDocument` archival nodes,
+    /// alternately a unit and a central-file class, with the edge `attachingUnits` gives each.
+    private func timeline(perDocument: Int) -> (nodes: [DisplayNode], edges: [DisplayEdge], central: String) {
+        func document(_ id: String, _ kind: DisplayNode.Kind, _ iso: String) -> DisplayNode {
+            DisplayNode(id: "v/\(id)", kind: kind,
+                        metadata: CrossReferenceNodeMetadata(documentId: id, volumeId: "v", documentNumber: nil,
+                                                             header: nil, dateline: nil, dateISO: iso),
+                        isDownloaded: true)
+        }
+        var nodes = [document("d0", .central, "1955-07-15")]
+        var edges: [DisplayEdge] = []
+        for i in 1...12 {
+            let month = (i - 1) * 11
+            let iso = String(format: "%04d-%02d-15", 1950 + month / 12, month % 12 + 1)
+            nodes.append(document("d\(i)", .inbound, iso))
+            edges.append(DisplayEdge(source: "v/d\(i)", target: "v/d0", referenceType: .footnote, context: nil))
+        }
+        for i in 1...12 {
+            for j in 0..<perDocument {
+                let archival = j.isMultiple(of: 2)
+                    ? DisplayNode(id: "unit/v/d\(i)/lot:\(i)-\(j)", kind: .unit(collectionId: "lot:\(i)-\(j)", name: "Lot \(i)-\(j)"),
+                                  metadata: nil, isDownloaded: true)
+                    : DisplayNode(id: "class/v/d\(i)/\(i).\(j)", kind: .centralFileClass(key: "\(i).\(j)", gloss: nil),
+                                  metadata: nil, isDownloaded: true)
+                nodes.append(archival)
+                edges.append(DisplayEdge(source: "v/d\(i)", target: archival.id, referenceType: .footnote, context: nil))
+            }
+        }
+        return (nodes, edges, "v/d0")
+    }
+
+    @Test("However many archival nodes the Undated column holds, it stands clear of the axis's dated documents")
+    func undatedColumnStandsClearOfTheDates() throws {
+        let (nodes, _, central) = timeline(perDocument: 3)
+        let values = CrossReferenceGraphDisplay.buildDateValues(for: nodes)
+        let layout = CrossReferenceGraphDisplay.timelineLayout(
+            nodes: nodes, dateValues: values, centralKey: central,
+            canvasWidth: canvasWidth, canvasHeight: canvasHeight)
+        let archival = nodes.filter(\.terminatesWalk)
+        let parked = archival.compactMap { layout.positions[$0.id] }
+        #expect(parked.count == 36, "every archival node is drawn: \(parked.count) of 36")
+        let dated = nodes.filter { values[$0.id] != nil }.compactMap { layout.positions[$0.id] }
+        #expect(dated.count == 13)
+        // A document's disc is at most 22 pt across the radius and the central's 24; an archival node's 12.
+        let datesEnd = (dated.map(\.x).max() ?? 0) + 24
+        let columnStart = (parked.map(\.x).min() ?? 0) - 12
+        #expect(columnStart > datesEnd, """
+            The Undated column's 36 archival nodes start at x = \(columnStart), over the dated documents, \
+            which reach x = \(datesEnd) on a canvas \(canvasWidth) pt wide.
+            """)
+    }
+
+    @Test("Under a brushed range, the archival nodes of the documents the range hides are not drawn")
+    func brushedRangeHidesTheArchivalNodesOfHiddenDocuments() throws {
+        let (nodes, _, central) = timeline(perDocument: 2)
+        let values = CrossReferenceGraphDisplay.buildDateValues(for: nodes)
+        let range = day("1952-01-01")...day("1958-12-31")
+        let layout = CrossReferenceGraphDisplay.timelineLayout(
+            nodes: nodes, dateValues: values, centralKey: central,
+            canvasWidth: canvasWidth, canvasHeight: canvasHeight, domain: range)
+        for i in 1...12 {
+            let document = "v/d\(i)"
+            let isInRange = range.contains(values[document] ?? 0)
+            #expect((layout.positions[document] != nil) == isInRange, "precondition: \(document) is drawn only in range")
+            let own = nodes.filter { $0.terminatesWalk && $0.id.contains("/v/d\(i)/") }
+            #expect(own.count == 2)
+            for node in own {
+                #expect((layout.positions[node.id] != nil) == isInRange, """
+                    \(node.id) is \(layout.positions[node.id] == nil ? "not drawn" : "drawn") while the document \
+                    citing it, \(document), is \(isInRange ? "drawn" : "hidden by the range")
+                    """)
+            }
+        }
     }
 }
