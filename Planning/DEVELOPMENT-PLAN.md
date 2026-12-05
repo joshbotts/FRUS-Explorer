@@ -7711,8 +7711,13 @@ Row L101 of the plan of record from 2026-11-25 (the owner's answer 180, decision
 
 **Found** (§5, *Found by L101, unfiled*): an annotation layer's volume lists, *With* and *Without* among them, say neither the layer nor which half they are but on the bar, so on an iPad with the tab bar showing *Without: People tagged* reads *265 of 553 volumes.* and the rule a volume counts by; and VoiceOver reads a one-volume subseries's row as *1 volumes*, 40 of the catalogue's 107.
 
+**Checks.**
+- **Development** at `8d19980d` (23:11:05 to 23:47:46 UTC), one `Scripts/heavy.sh` job: build-for-testing on the iPad Pro 13-inch (M5) under 27.2, the two known residues alone; the two UI suites on both devices, as above; thirteen unit suites, 181 tests, all passed; the Mac build, the residues alone. Hygiene, 6 of 6, at `d2711c37`.
+- **The landing set** at `6277ff25` (tree `08376b6a`), which holds `v2` at `ebbc4ae0` (L99, #2164) with L96's head (`9f679218`, #2165) merged after it, the base the orchestrator named, in one `Scripts/heavy.sh` call under the flag *landing L101* (00:03:41 to 00:24:03 UTC on 2026-12-05), the tree unchanged during it: build-for-testing on the iPhone 17 under iOS 27.0, the residues alone; the unit target, the app removed first and the TEI mirror set, 9,133 tests in 1,153 suites, 9,115 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone; hygiene, 6 of 6. At the head, `v2` at `c22d67db` (#2165's squash) merged in, the tree unchanged.
+
 **Records.**
 - The plan: L101's row in §1's Wave 10 with its record, §5's *Found by L98* moved into it, decisions 475 to 478, §4's line, §5's *Found by L101*, and the Status line, the rows' count and Wave 10's lines.
 - `.claude/rules/ui-tests.md`: `BrowsePageNameTests`' row; `Planning/UI-Test-Destinations-Runbook.md`: its entry.
 - `Docs/iOS-User-Manual.md` §6.1a, 6.1e, 6.1f and 6.1i; `Docs/EditableContent/`: five ranges re-pointed, the Amendment Log's bullet.
 - Stale: the iPad capture of a working corpus's documents (`Docs/screenshots/ipad/browse-corpus-drill.png`), a retake the owner's. No capture shows a subseries's, a scope's or a layer's page on the iPad.
+- #2165's Merged line (L96), at the end of L96's record, from the orchestrator's facts, read again from gh and git.
