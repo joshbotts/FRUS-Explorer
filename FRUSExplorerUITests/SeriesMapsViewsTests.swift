@@ -67,7 +67,8 @@ import XCTest
 ///          printed; and at a compact width each card is laid out whole, its list as tall as its rows
 ///          (`assertTheCardIsWhole`)
 ///   1.6 — 2026-12-05 (row L100, the owner's question): each map's header stands directly under the bar
-///          (`expectTheHeaderUnderTheBar`), where a large title's band, empty, had stood over it
+///          (`expectTheHeaderUnderTheBar`), where a large title's band, empty, had stood over it; the header read
+///          from one snapshot
 @MainActor
 final class SeriesMapsViewsTests: XCTestCase {
 
@@ -567,7 +568,10 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// iPad's segments had carried it since decision 368. Measured from the picker, which stands in the bar on every
     /// device, segments or a menu, to the header's content, its topmost text, image or button. Not to the header's own
     /// frame, which begins at the sheet's top, under the bar, as far as its background reaches: measured so, the check
-    /// passed on the code with the band (its first run, on the iPhone 17).
+    /// passed on the code with the band (its first run, on the iPhone 17). The header is read from one snapshot, as
+    /// `CollectionEditorTitleTests.snapshotFrames` reads the editor: read element by element, a query each, its frames
+    /// took 2.7 s apiece and 29 s a header on the iPhone 17, and the views case 525 s of its 600 (L100's run at
+    /// `bbad6b2b`).
     /// - Parameter kind: The shown map's kind, which its header's identifier ends with (`seriesMaps.header.<kind>`).
     private func expectTheHeaderUnderTheBar(_ kind: String) throws {
         let header = app.otherElements["seriesMaps.header." + kind].firstMatch
@@ -577,19 +581,24 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCTAssertTrue(header.waitForExistence(timeout: Self.patience) && picker.exists, """
             No header or no picker for \(kind). Buttons: \(buttonLabels())
             """)
-        let content = [header.staticTexts, header.images, header.buttons]
-            .flatMap(\.allElementsBoundByIndex)
-            .map(\.frame)
-            .filter { !$0.isEmpty }
-        let top = try XCTUnwrap(content.map(\.minY).min(), "\(kind)'s header shows nothing: \(header.debugDescription)")
-        let space = top - picker.frame.maxY
+        let root = try header.snapshot()
+        var content: [CGRect] = []
+        var stack = [root]
+        while let node = stack.popLast() {
+            if [.staticText, .image, .button].contains(node.elementType), !node.frame.isEmpty {
+                content.append(node.frame)
+            }
+            stack.append(contentsOf: node.children)
+        }
+        let top = try XCTUnwrap(content.map(\.minY).min(), "\(kind)'s header shows nothing: \(root.frame)")
+        let bar = picker.frame
+        let space = top - bar.maxY
         // What the record measures: the picker's frame, and where the header's content begins.
         print("""
-            [SeriesMapsViewsTests] \(kind): the picker \(picker.frame), the header's content from \(top), \
-            the header \(header.frame)
+            [SeriesMapsViewsTests] \(kind): the picker \(bar), the header's content from \(top), the header \(root.frame)
             """)
         XCTAssertLessThanOrEqual(space, Self.mostSpaceAboveTheHeader, """
-            The bar leaves \(Int(space)) points above \(kind)'s header: picker \(picker.frame), its content from \(top)
+            The bar leaves \(Int(space)) points above \(kind)'s header: picker \(bar), its content from \(top)
             """)
     }
 
