@@ -510,6 +510,8 @@ struct DocumentWindowIDTests {
 ///   2. every fact the menu renders or gates on (enablement booleans, toggle
 ///      state, document/collection identity) MUST participate, or the menu
 ///      would go stale when only that fact changed.
+/// Since L96 it also drives `CollectionMenuWindowRoute`, where the Collection menu's New Collection and Manage
+/// Collections go from what the Collections window publishes.
 @MainActor
 struct CommandFocusedValueTests {
 
@@ -654,6 +656,24 @@ struct CommandFocusedValueTests {
         b.duplicateCollection()
         b.deleteCollection()
         #expect(fired == ["new", "manage", "rename", "duplicate", "delete"])
+    }
+
+    /// L96, the owner's finding of R9c: with the Collections window closed, every item in the Collection menu was
+    /// dimmed and none opened that window. New Collection and Manage Collections now open it from any other window, and
+    /// present their sheets there as before while it is key; while it is key with a sheet or dialog up, they wait.
+    /// The menu's wiring to these three routes is read from source in `CollectionDeletionTests`, since the unit target
+    /// cannot draw the Mac's menu bar.
+    @Test("The Collection menu's New and Manage open the Collections window unless it is key (L96)")
+    func collectionMenuWindowRoute() {
+        #expect(CollectionMenuWindowRoute(manager: nil) == .openWindow,
+                "with the Collections window closed or behind, New and Manage must open it")
+        #expect(CollectionMenuWindowRoute(manager: managerActions(canPresent: true)) == .inWindow,
+                "with the Collections window key, New and Manage present their sheets there, as before L96")
+        #expect(CollectionMenuWindowRoute(manager: managerActions(canPresent: false)) == .unavailable,
+                "with one of the window's own sheets up, a second would wait behind it")
+        // The selection does not take part: New and Manage need none.
+        #expect(CollectionMenuWindowRoute(manager: managerActions(canPresent: true, selectedCollectionId: UUID()))
+                == .inWindow)
     }
 
     #if os(iOS)

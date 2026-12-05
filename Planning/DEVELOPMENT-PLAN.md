@@ -7662,9 +7662,41 @@ Row L99 of the plan of record from 2026-11-25 (decision 458; #2160), started by 
 
 **The rest:** both manuals' §7.4 *Filters* say the two are days, which stay the days set when the zone changes; no string changed, and 12 EditableContent ranges are re-pointed, with the Amendment Log's bullet. The plan: L99's record under its brief, decisions 468 to 470, §4's line, §5's *Found by L99, unfiled* (Chronology's two pickers, read from the code), and the Status line. Nothing stored: no `@Model`, no CloudKit field, no index version, and no kit code. At the head, #2163's Merged line (L97), at the end of L97's record, from the orchestrator's facts, read again from gh and git.
 
+## Session 2026-12-04 — L96, the Mac's windows: Handoff from the iPad opens what it hands, and the Collection menu opens the Collections window from any window
+
+Row L96 of the plan of record from 2026-11-25 (decision 458): R9c's #2156, Handoff from the iPad to the Mac opening nothing, and the owner's own finding after the pass, the Mac's Collection menu dimmed whole with no Collections window and no item to open it. One session, from `v2` at `4b30135c` (R9c's merge, #2161), in the worktree `l84-show-parts-5bc7b8`, beside L97 to L99. App code only; its record is under L96's row in the plan.
+
+**What was wrong.**
+- **Handoff.** SwiftUI on macOS gives a window's `.onContinueUserActivity` only an activity that names a `targetContentIdentifier`. The iPad's document and map name none, so the Mac's three handlers, for a document, a map and a Spotlight result, never ran: AppKit fetched the activity, built it and released it, and nothing opened, in front or behind. R9c's log had shown the activity reach the app; a harness app on this Mac showed where it went. With Series Maps closed a map would not have opened even had its handler run, since `continueSemanticMapActivity` put the request where only an open Series Maps reads it and opened no window; in R9c's try that window was open.
+- **The menu.** Its body reads two values only the Collections window publishes, nil while any other window is in front, so every item was dimmed, *New Collection…* and *Manage Collections…* with the rest.
+
+**What changed.**
+- `FRUSMacAppDelegate`, adopted with `@NSApplicationDelegateAdaptor`, takes the three types and declines any other; `ContinuedActivityInbox` holds what comes before the main window installs its handler, which continues each kind through the functions the window's handlers call. The window's handlers stay, for an activity that names an identifier (decision 471).
+- On the Mac a continued map clears Series Maps' provenance, as its menu-bar item does, and opens and brings the window forward (decision 472).
+- *New Collection…* and *Manage Collections…* open or raise the Collections window from any window and hand it the request, which it presents as it appears or as the request changes; in front they act there, as before (decision 473). The other items stay with the window (decision 474), and while the window publishes no collection a dimmed item of *Insert Apparatus*'s name stands in for its submenu.
+
+**Choices** (decisions 471 to 474), the row's own, each for the owner to keep or change: the delegate on the receiving side, so an iPad on 1.0 or 1.1 hands off as it is; a handed-off map opens Series Maps as its menu-bar item does; *New Collection…* and *Manage Collections…* open the window with their sheets, and no item of their own; the menu's other items stay with the window.
+
+**What the runs taught.**
+- **A Swift 6 default value meets AppKit's initializer.** A `@MainActor` class's initializer as a stored property's default in an `NSObject` subclass does not type-check under Swift 6 ("main actor-isolated default value in a nonisolated context"); the inbox's initializer is `nonisolated`. Found by type-checking the delegate and the inbox in a probe under `-swift-version 6 -strict-concurrency=complete` before the first build took the lock.
+- **LaunchServices replays a Handoff.** `LSApplicationWorkspace`'s `openUserActivity:withApplicationProxy:options:completionHandler:` hands an app an activity as the Dock's click does (`aevt,optc`), which let the harness and the check copy be tried in front, behind, at a launch the activity started and with every window closed, without an iPad. Every row's check copy shares one bundle id, so the replay names the copy by its path and refuses to run unless that copy is the only one up.
+- **A command menu's `Menu` ignores `.disabled`.** On macOS 27.2 SwiftUI draws a `Menu` inside a `CommandMenu` enabled whatever its `.disabled` says, as a modifier on it, with every item in it disabled, with an empty body or with a label view: the walk of `v2`'s copy found *Insert Apparatus* the menu's one item drawn enabled, opening onto nine dimmed ones, and a harness tried each form. Only a disabled `Button` in its place is dimmed, so the menu draws the submenu while there is a collection to insert into and the stand-in otherwise.
+
+**Checks.**
+- **The gap, shown first:** a harness app on this Mac (19:17 to 19:43 UTC), and `v2`'s check copy, built at `4b30135c` and walked from 21:12 to 21:16 UTC: each activity dropped, in front and behind, and the Collection menu dimmed but for *Insert Apparatus*.
+- **The app** at `ec09d03b` (21:12 to 21:18 UTC): build-for-testing, the two known residues alone; the touched suites and the source audits by type, 21 suites, 402 tests passed. At `4c744f11` (21:28 to 21:32 UTC): ten suites, 132 tests passed.
+- **The Mac check copy** at `4c744f11` (21:55 to 21:59 UTC), with no warning in this row's files, and its walk (22:00 to 22:06 UTC): a document, a Spotlight result and a map handed off in front, from behind and with every window closed, each opened; the Collection menu's two items from Series Maps, with the Collections window closed and behind, and ⌥⌘N; the shared preferences put back, none differing.
+- **The landing set** at `d5f67c17` (tree `71c57b51`), which holds `v2` at `ef78f31c` (L98, #2162) with L97's head (`0bc5970e`, #2163) and L99's (`58588532`) merged after it, the base the orchestrator named, in one `Scripts/heavy.sh` call under the flag *landing L96* (22:12:29 to 22:31:07 UTC), the tree unchanged during it: build-for-testing on the iPhone 17 under iOS 27.0, the residues alone; the unit target, the app removed first and the TEI mirror set, 9,132 tests in 1,153 suites, 9,114 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone; hygiene, 6 of 6.
+
+**Records.**
+- The plan: decisions 471 to 474 and L96's record under its brief.
+- The Mac manual: 4.1a's Collection row, 4.5's Collections row and §12's paragraph on the Collection menu, and a paragraph on Handoff from the iPad or iPhone after *Picking up where you left off*; the Quick Start's ⌥⌘N.
+- EditableContent: 12 ranges re-pointed, and the Amendment Log's bullet.
+- #2164's Merged line (L99), at the end of L99's record, from the orchestrator's facts, read again from gh and git.
+
 ## Session 2026-12-04 — L101, four more Browse pages name themselves on the iPad: a subseries's, a custom scope's, a working corpus's and an annotation layer's, by L98's rule and one row
 
-Row L101 of the plan of record from 2026-11-25 (the owner's answer 180, decision 475; §5's *Found by L98*, the rest of #2158's question), one session from `v2` at `ef78f31c`, the last row of Wave 10, landing after L100. The record is under L101's brief in the plan.
+Row L101 of the plan of record from 2026-11-25 (the owner's answer 180, decision 475; §5's *Found by L98*, the rest of #2158's question), one session from `v2` at `ef78f31c`, the last row of Wave 10, which lands after L96 and ahead of L100, since it was ready first and shares no code with L100. The record is under L101's brief in the plan.
 
 **What it does.** On an iPad at a regular width four more of Browse's pages begin their first card with their names: a subseries's volumes (`SubseriesView`), a custom scope's volumes opened from My Scopes (`VolumeListView`), a working corpus's documents (`CorpusDocumentsView`) and an editors' annotation layer's page (`AnnotationCategoryView`). Each draws the label of the row that opened it, which is its title and its breadcrumb's label, and which with the tab bar showing nothing on the screen gave: Browse draws no breadcrumb there (#238), and iPadOS draws no title on the bar (#1430). L98's rule, `ClusterPageName`, is `BrowsePageName` now, beside the breadcrumb whose gate it is, and the cluster page's row is `BrowsePageNameRow`, which the five pages draw. A scope's list asks for it through its spec (`VolumeListSpec.namesItselfInPage`), since its caption names no scope, where the other axes' captions name theirs. The Mac and the iPhone are as they were.
 
@@ -7679,11 +7711,16 @@ Row L101 of the plan of record from 2026-11-25 (the owner's answer 180, decision
 
 **Found** (§5, *Found by L101, unfiled*): an annotation layer's volume lists, *With* and *Without* among them, say neither the layer nor which half they are but on the bar, so on an iPad with the tab bar showing *Without: People tagged* reads *265 of 553 volumes.* and the rule a volume counts by; and VoiceOver reads a one-volume subseries's row as *1 volumes*, 40 of the catalogue's 107.
 
+**Checks.**
+- **Development** at `8d19980d` (23:11:05 to 23:47:46 UTC), one `Scripts/heavy.sh` job: build-for-testing on the iPad Pro 13-inch (M5) under 27.2, the two known residues alone; the two UI suites on both devices, as above; thirteen unit suites, 181 tests, all passed; the Mac build, the residues alone. Hygiene, 6 of 6, at `d2711c37`.
+- **The landing set** at `6277ff25` (tree `08376b6a`), which holds `v2` at `ebbc4ae0` (L99, #2164) with L96's head (`9f679218`, #2165) merged after it, the base the orchestrator named, in one `Scripts/heavy.sh` call under the flag *landing L101* (00:03:41 to 00:24:03 UTC on 2026-12-05), the tree unchanged during it: build-for-testing on the iPhone 17 under iOS 27.0, the residues alone; the unit target, the app removed first and the TEI mirror set, 9,133 tests in 1,153 suites, 9,115 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone; hygiene, 6 of 6. At the head, `v2` at `c22d67db` (#2165's squash) merged in, the tree unchanged.
+
 **Records.**
 - The plan: L101's row in §1's Wave 10 with its record, §5's *Found by L98* moved into it, decisions 475 to 478, §4's line, §5's *Found by L101*, and the Status line, the rows' count and Wave 10's lines.
 - `.claude/rules/ui-tests.md`: `BrowsePageNameTests`' row; `Planning/UI-Test-Destinations-Runbook.md`: its entry.
 - `Docs/iOS-User-Manual.md` §6.1a, 6.1e, 6.1f and 6.1i; `Docs/EditableContent/`: five ranges re-pointed, the Amendment Log's bullet.
 - Stale: the iPad capture of a working corpus's documents (`Docs/screenshots/ipad/browse-corpus-drill.png`), a retake the owner's. No capture shows a subseries's, a scope's or a layer's page on the iPad.
+- #2165's Merged line (L96), at the end of L96's record, from the orchestrator's facts, read again from gh and git.
 
 ## Session 2026-12-05 — L103, an editors' annotation layer's lists name the layer and the half or the era on the iPad, and VoiceOver reads a one-volume subseries in the singular
 
