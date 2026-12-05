@@ -810,6 +810,340 @@ struct FRUSShortCitationTests {
     }
 }
 
+// MARK: - A full citation names its volume (L104)
+
+/// A full citation names the volume it cites, in every style and in every record the app writes (L104, #2076). Three
+/// volumes' complete titles say less than the volumes do:
+/// - `frus1877app`'s title is `frus1877`'s, word for word;
+/// - `frus1894app2`'s is "Foreign Relations of the United States, 1894" alone;
+/// - `frus1961-63v07-09mSupp`'s does not say that it is a microfiche supplement.
+///
+/// Until L104 every citation read those titles as they stand, so a document of the 1877 appendix was cited as the 1877
+/// volume's document of the same number, but for its heading, and the other two named no appendix and no supplement.
+///
+/// Six complete titles also leave out the volume's own title, which their TEI holds apart (`<title type="volume">`):
+/// `frus1894app2`'s "Affairs in Hawaii", and "Papers Relating to the Treaty of Washington" for `frus1872p2v1` to
+/// `frus1872p2v5`. Since L104 their citations name it (the owner's answer 209).
+struct FullCitationNamesItsVolumeTests {
+
+    /// Each form that names `entry` in a citation of its document 5: the History at State, Chicago and Turabian notes,
+    /// with no heading, since a heading names the document and not the volume; each style's entry for the volume in a
+    /// bibliography; and the volume's title in a BibTeX, RIS and Zotero record.
+    private static func forms(of entry: VolumeManifestEntry) -> [(name: String, text: String)] {
+        let volume = FRUSVolumeMetadata(entry)
+        let document = FRUSDocumentMetadata(documentId: "d5", documentNumber: "5", header: "", dateline: nil)
+        var forms: [(name: String, text: String)] = CitationStyle.allCases.flatMap {
+            style -> [(name: String, text: String)] in
+            let formatter = style.makeFormatter()
+            return [(name: "\(style.rawValue) note", text: formatter.format(document: document, volume: volume)),
+                    (name: "\(style.rawValue) entry", text: formatter.formatVolume(volume))]
+        }
+        let url = FRUSCanonicalURL.string(volumeId: entry.volumeId, documentId: "d5")
+        let bibtex = BibtexExporter().export(volumeId: entry.volumeId, document: document, volume: volume, year: "1",
+                                             url: url)
+        forms.append((name: "BibTeX booktitle", text: field("  booktitle = {", in: bibtex, closing: "},")))
+        let ris = RISExporter().export(document: document, volume: volume, year: "1", url: url)
+        forms.append((name: "RIS T2", text: field("T2  - ", in: ris, closing: "")))
+        let item = ZoteroJSONExporter.makeItem(document: document, volume: volume, year: "1", url: url,
+                                               isEditorialNote: false)
+        forms.append((name: "Zotero bookTitle", text: item.bookTitle ?? ""))
+        return forms
+    }
+
+    /// The value of the line of `record` that opens with `opening`, without `closing`; empty when no line does.
+    private static func field(_ opening: String, in record: String, closing: String) -> String {
+        guard let line = record.split(separator: "\n").first(where: { $0.hasPrefix(opening) }) else { return "" }
+        let value = line.dropFirst(opening.count)
+        return String(closing.isEmpty || !value.hasSuffix(closing) ? value : value.dropLast(closing.count))
+    }
+
+    /// The rule's test, as the short form's is (`FRUSShortCitationTests.namesOneVolumeEach`): over the manifest's 553
+    /// volumes, no two share a citation in any of the nine forms. Until L104 `frus1877` and `frus1877app` shared each one.
+    @Test("No two volumes of the manifest share a full citation, in any style or record")
+    func noTwoVolumesShareACitation() throws {
+        let entries = try testManifestEntries()
+        let cited = entries.map { (volumeId: $0.volumeId, forms: Self.forms(of: $0)) }
+        #expect(entries.count == 553)
+        #expect(cited.allSatisfy { $0.forms.count == 9 })
+        for index in 0..<9 {
+            let shared = Dictionary(grouping: cited) { $0.forms[index].text }
+                .filter { $0.value.count > 1 }
+                .map { $0.value.map(\.volumeId).joined(separator: " and ") }
+                .sorted()
+            #expect(shared.isEmpty, "\(cited[0].forms[index].name): \(shared.joined(separator: "; ")) share one")
+        }
+    }
+
+    /// Every volume whose id names an appendix or a microfiche supplement is cited with those words in all nine forms:
+    /// the five appendices ("Appendix", "Appendix I", "Appendix II") and the five supplements. Until L104 three were not,
+    /// in any form: `frus1877app`, `frus1894app2` and `frus1961-63v07-09mSupp`.
+    @Test("Every citation names the appendix or the microfiche supplement its volume's id names, in every style and record")
+    func namesWhatTheIdNames() throws {
+        var checked: [String] = []
+        var unnamed: [String] = []
+        for entry in try testManifestEntries() {
+            let id = entry.volumeId
+            let words: String
+            if id.range(of: #"^frus\d{4}app\d*$"#, options: .regularExpression) != nil {
+                let number = id.components(separatedBy: "app").last ?? ""
+                words = ["": "Appendix", "1": "Appendix I", "2": "Appendix II"][number] ?? "Appendix \(number)"
+            } else if id.hasSuffix("mSupp") {
+                words = "Microfiche Supplement"
+            } else {
+                continue
+            }
+            checked.append(id)
+            // "Appendix I" is not found in "Appendix II".
+            for form in Self.forms(of: entry)
+            where form.text.range(of: words + "(?![A-Za-z])", options: .regularExpression) == nil {
+                unnamed.append("\(id) \(form.name): \(form.text)")
+            }
+        }
+        #expect(checked.count == 10, "\(checked)")
+        #expect(unnamed.isEmpty,
+                "\(unnamed.count) forms name no appendix or supplement:\n\(unnamed.joined(separator: "\n"))")
+    }
+
+    /// The volumes' notes, as a reader copies them, and the title their records carry: each with what its id names
+    /// where its own title places such words. The appendix follows the title, as the 1894 and 1902 appendices' titles
+    /// place theirs, and "Microfiche Supplement" follows the volume's number, as the other four supplements' titles place
+    /// it. A volume title the complete title leaves out follows it, where the TEI's complete title places a volume's
+    /// title in the other volumes: a Chicago note gives the 1872 parts' in italics after the locator, as the FAQ gives a
+    /// volume's title (decision 161), and cites 1894's Appendix II whole, as it cites Appendix I. A Turabian note is
+    /// Chicago's with the place of publication, and BibTeX writes the en dash as two hyphens.
+    @Test("The volumes are cited with what their ids and their TEI name, in each style and record",
+          arguments: [
+            ("frus1877app",
+             "_Papers Relating to the Foreign Relations of the United States_, Transmitted to Congress, With the Annual "
+             + "Message of the President, December 3, 1877, Appendix (Washington, D.C.: Government Printing Office, "
+             + "1877), Document 5.",
+             "*Papers Relating to the Foreign Relations of the United States, Transmitted to Congress, With the Annual "
+             + "Message of the President, December 3, 1877, Appendix* (Government Printing Office, 1877), doc. 5.",
+             "Papers Relating to the Foreign Relations of the United States, Transmitted to Congress, With the Annual "
+             + "Message of the President, December 3, 1877, Appendix"),
+            ("frus1894app2",
+             "_Foreign Relations of the United States_, 1894, Appendix II, Affairs in Hawaii (Washington, D.C.: "
+             + "Government Printing Office, 1895), Document 5.",
+             "*Foreign Relations of the United States, 1894, Appendix II, Affairs in Hawaii* (Government Printing "
+             + "Office, 1895), doc. 5.",
+             "Foreign Relations of the United States, 1894, Appendix II, Affairs in Hawaii"),
+            ("frus1872p2v1",
+             "_Papers Relating to the Foreign Relations of the United States_, Transmitted to Congress with the Annual "
+             + "Message of the President, December 2, 1872, Part II, Volume I, Papers Relating to the Treaty of "
+             + "Washington (Washington, D.C.: Government Printing Office, 1872), Document 5.",
+             "*Papers Relating to the Foreign Relations of the United States, Transmitted to Congress with the Annual "
+             + "Message of the President, December 2, 1872*, pt. 2, vol. 1, *Papers Relating to the Treaty of "
+             + "Washington* (Government Printing Office, 1872), doc. 5.",
+             "Papers Relating to the Foreign Relations of the United States, Transmitted to Congress with the Annual "
+             + "Message of the President, December 2, 1872, Part II, Volume I, Papers Relating to the Treaty of "
+             + "Washington"),
+            ("frus1961-63v07-09mSupp",
+             "_Foreign Relations of the United States_, 1961–1963, Volumes VII, VIII, IX, Microfiche Supplement, Arms "
+             + "Control; National Security Policy; Foreign Economic Policy, eds. Evans Gerakas, David W. Mabon, David S. "
+             + "Patterson, William F. Sanford, Jr., and Carolyn B. Yee (Washington, D.C.: Government Printing Office, "
+             + "1997), Document 5.",
+             "*Foreign Relations of the United States, 1961–1963*, ed. David S. Patterson, vols. 7, 8, 9, Microfiche "
+             + "Supplement, *Arms Control; National Security Policy; Foreign Economic Policy*, ed. Evans Gerakas et al. "
+             + "(Government Printing Office, 1997), doc. 5.",
+             "Foreign Relations of the United States, 1961–1963, Volumes VII, VIII, IX, Microfiche Supplement, Arms "
+             + "Control; National Security Policy; Foreign Economic Policy"),
+          ] as [(String, String, String, String)])
+    func citesTheVolumes(volumeId: String, historyAtState: String, chicago: String, recordTitle: String) throws {
+        let entry = try #require(testManifestEntries().first { $0.volumeId == volumeId })
+        let forms = Dictionary(uniqueKeysWithValues: Self.forms(of: entry).map { ($0.name, $0.text) })
+        #expect(forms["historyAtState note"] == historyAtState)
+        #expect(forms["chicago note"] == chicago)
+        #expect(forms["turabian note"]
+                == chicago.replacingOccurrences(of: "(Government", with: "(Washington, D.C.: Government"))
+        #expect(forms["BibTeX booktitle"] == recordTitle.replacingOccurrences(of: "–", with: "--"))
+        #expect(forms["RIS T2"] == recordTitle)
+        #expect(forms["Zotero bookTitle"] == recordTitle)
+    }
+
+    /// The volumes' entries in a collection's Bibliography, in Chicago (Turabian's adds the place) and History at State,
+    /// whose entry is its note with no document.
+    @Test("The volumes' bibliography entries name them",
+          arguments: [
+            ("frus1877app",
+             "*Papers Relating to the Foreign Relations of the United States, Transmitted to Congress, With the Annual "
+             + "Message of the President, December 3, 1877, Appendix*. Government Printing Office, 1877."),
+            ("frus1894app2",
+             "*Foreign Relations of the United States, 1894, Appendix II, Affairs in Hawaii*. Government Printing Office, "
+             + "1895."),
+            ("frus1872p2v1",
+             "*Papers Relating to the Foreign Relations of the United States, Transmitted to Congress with the Annual "
+             + "Message of the President, December 2, 1872*. Pt. 2, vol. 1, *Papers Relating to the Treaty of "
+             + "Washington*. Government Printing Office, 1872."),
+            ("frus1961-63v07-09mSupp",
+             "Patterson, David S., ed. *Foreign Relations of the United States, 1961–1963*. Vols. 7, 8, 9, Microfiche "
+             + "Supplement, *Arms Control; National Security Policy; Foreign Economic Policy*, edited by Evans Gerakas, "
+             + "David W. Mabon, David S. Patterson, William F. Sanford, Jr., and Carolyn B. Yee. Government Printing "
+             + "Office, 1997."),
+          ] as [(String, String)])
+    func entriesOfTheVolumes(volumeId: String, chicago: String) throws {
+        let entry = try #require(testManifestEntries().first { $0.volumeId == volumeId })
+        let forms = Dictionary(uniqueKeysWithValues: Self.forms(of: entry).map { ($0.name, $0.text) })
+        #expect(forms["chicago entry"] == chicago)
+        #expect(forms["turabian entry"]
+                == chicago.replacingOccurrences(of: ". Government", with: ". Washington, D.C.: Government"))
+        let note = try #require(forms["historyAtState note"])
+        #expect(forms["historyAtState entry"] == note.replacingOccurrences(of: ", Document 5.", with: "."))
+    }
+
+    /// The title every full citation reads (`VolumeManifestEntry.citationTitle`) is the manifest's, its whitespace
+    /// normalized as `FRUSVolumeMetadata` normalized it until L104, for 545 of the 553 volumes, byte for byte. The
+    /// eight it changes gain only what their ids name and the volume title their complete titles leave out, and a
+    /// Chicago note reads the 1872 parts' as their volume's own title (`FRUSVolumeTitle.volumeTitle`).
+    @Test("A citation's title is the manifest's for all but eight volumes, which gain what their ids and TEI name")
+    func citationTitleChangesEightTitles() throws {
+        let entries = try testManifestEntries()
+        #expect(entries.count == 553)
+        let changed = entries.filter {
+            $0.citationTitle != $0.title.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
+                .joined(separator: " ")
+        }
+        let treaty = (1...5).map { "frus1872p2v\($0)" }
+        #expect(changed.map(\.volumeId).sorted()
+                == treaty + ["frus1877app", "frus1894app2", "frus1961-63v07-09mSupp"])
+        let titles = Dictionary(uniqueKeysWithValues: changed.map { ($0.volumeId, $0.citationTitle) })
+        #expect(titles["frus1877app"] == "Papers Relating to the Foreign Relations of the United States, Transmitted "
+                + "to Congress, With the Annual Message of the President, December 3, 1877, Appendix")
+        #expect(titles["frus1894app2"] == "Foreign Relations of the United States, 1894, Appendix II, Affairs in Hawaii")
+        #expect(titles["frus1961-63v07-09mSupp"] == "Foreign Relations of the United States, 1961–1963, Volumes "
+                + "VII, VIII, IX, Microfiche Supplement, Arms Control; National Security Policy; Foreign Economic Policy")
+        for (offset, number) in ["I", "II", "III", "IV", "V"].enumerated() {
+            let title = titles[treaty[offset]] ?? ""
+            #expect(title == "Papers Relating to the Foreign Relations of the United States, Transmitted to Congress "
+                    + "with the Annual Message of the President, December 2, 1872, Part II, Volume \(number), Papers "
+                    + "Relating to the Treaty of Washington", "\(treaty[offset])")
+            #expect(FRUSVolumeTitle(title: title).volumeTitle == "Papers Relating to the Treaty of Washington",
+                    "\(treaty[offset])")
+        }
+    }
+
+    /// Every form of a citation of the six volumes whose complete title leaves out the volume's own title names it, as
+    /// their TEI's `<title type="volume">` reads it (the owner's answer 209).
+    @Test("The six volumes whose complete title leaves out their own title are cited with it, in every style and record",
+          arguments: [
+            ("frus1894app2", "Affairs in Hawaii"),
+            ("frus1872p2v1", "Papers Relating to the Treaty of Washington"),
+            ("frus1872p2v2", "Papers Relating to the Treaty of Washington"),
+            ("frus1872p2v3", "Papers Relating to the Treaty of Washington"),
+            ("frus1872p2v4", "Papers Relating to the Treaty of Washington"),
+            ("frus1872p2v5", "Papers Relating to the Treaty of Washington"),
+          ] as [(String, String)])
+    func namesTheVolumeTitle(volumeId: String, volumeTitle: String) throws {
+        let entry = try #require(testManifestEntries().first { $0.volumeId == volumeId })
+        let unnamed = Self.forms(of: entry).filter { !$0.text.contains(volumeTitle) }.map(\.name)
+        #expect(unnamed.isEmpty, "\(volumeId): \(unnamed.count) forms leave out \"\(volumeTitle)\": \(unnamed)")
+    }
+}
+
+#if !SWIFT_PACKAGE // reads the local TEI mirror and skips without it, and the web CI fails on a skip
+// MARK: - A citation's title against the corpus (L104)
+
+/// Every catalogue volume's citation title against its TEI, where the corpus mirror is present (L104, the owner's
+/// answer 209). The TEI holds a volume's own title apart (`<title type="volume">`), and a full citation must name it:
+/// every word of it is in the volume's citation title (`VolumeManifestEntry.citationTitle`). Measured on 2026-12-05 in
+/// the corpus clone at `216cdb764`, 521 of the 553 catalogue volumes have one, and the manifest's complete titles hold
+/// every word of it for 515, five of them in another case or order (`frus1861`, `frus1865p4`, `frus1919Russia`,
+/// `frus1941v03`, `frus1943China`). Until L104 the other six were cited without it: `frus1894app2`'s "Affairs in
+/// Hawaii", and "Papers Relating to the Treaty of Washington" for `frus1872p2v1` to `frus1872p2v5`.
+///
+/// It runs only with `TEST_RUNNER_FRUS_TEI_MIRROR` set on the xcodebuild process; without it, it is skipped, and a green
+/// run proves nothing.
+@Suite("A citation's title names its volume's own title, as the TEI reads it (L104)",
+       .enabled(if: RealTEICorpus.hasVolumes(["frus1894app2", "frus1872p2v1"]),
+                "requires FRUS_TEI_MIRROR pointing at a local frus TEI volumes mirror"))
+struct CitationTitleCorpusTests {
+
+    /// The words of `text` as the suite compares them: its letters and digits, in lower case.
+    static func words(_ text: String) -> Set<String> {
+        Set(text.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init))
+    }
+
+    /// Each catalogue volume's `<title type="volume">`, its whitespace normalized, for the volumes that have one; and
+    /// the volumes the mirror lacks. Only a file's head is read: the title statement opens the TEI header.
+    static func volumeTitles(of entries: [VolumeManifestEntry],
+                             in directory: URL) throws -> (titles: [String: String], missing: [String]) {
+        var titles: [String: String] = [:]
+        var missing: [String] = []
+        for entry in entries {
+            let url = directory.appendingPathComponent("\(entry.volumeId).xml")
+            guard let handle = try? FileHandle(forReadingFrom: url) else {
+                missing.append(entry.volumeId)
+                continue
+            }
+            defer { try? handle.close() }
+            let reader = VolumeTitleReader()
+            let parser = XMLParser(data: try handle.read(upToCount: 1 << 18) ?? Data())
+            parser.delegate = reader
+            parser.parse()
+            if let title = reader.title { titles[entry.volumeId] = title }
+        }
+        return (titles, missing)
+    }
+
+    @Test("Every word of each catalogue volume's TEI title is in its citation title")
+    func everyVolumeTitleIsNamed() throws {
+        let entries = try testManifestEntries()
+        let read = try Self.volumeTitles(of: entries, in: try #require(RealTEICorpus.volumesDirectory))
+        #expect(read.missing.isEmpty, "the mirror lacks \(read.missing)")
+        #expect(read.titles.count == 521)
+        let unnamed = entries.compactMap { entry -> String? in
+            guard let volumeTitle = read.titles[entry.volumeId],
+                  !Self.words(volumeTitle).isSubset(of: Self.words(entry.citationTitle)) else { return nil }
+            return "\(entry.volumeId): \(volumeTitle)"
+        }
+        #expect(unnamed.isEmpty,
+                "\(unnamed.count) citation titles leave out their volume's title:\n\(unnamed.joined(separator: "\n"))")
+    }
+
+    /// The kit's table (`VolumeManifestEntry.volumeTitlesLeftOut`) is the corpus's: the volumes whose complete title,
+    /// as the manifest carries it, lacks a word of their TEI volume title, each with that title as the TEI reads it.
+    /// So a volume re-titled or added upstream fails here rather than being cited without its title.
+    @Test("The kit's table of volume titles is the volumes whose complete title leaves theirs out, as the TEI reads them")
+    func tableIsTheCorpus() throws {
+        let entries = try testManifestEntries()
+        let read = try Self.volumeTitles(of: entries, in: try #require(RealTEICorpus.volumesDirectory))
+        var leftOut: [String: String] = [:]
+        for entry in entries {
+            guard let volumeTitle = read.titles[entry.volumeId],
+                  !Self.words(volumeTitle).isSubset(of: Self.words(entry.title)) else { continue }
+            leftOut[entry.volumeId] = volumeTitle
+        }
+        #expect(leftOut == VolumeManifestEntry.volumeTitlesLeftOut)
+    }
+}
+
+/// Reads the `<title type="volume">` of a TEI header's title statement, and stops at the statement's end.
+private final class VolumeTitleReader: NSObject, XMLParserDelegate {
+    /// The title read, its whitespace normalized; `nil` until one is read, and for an empty one.
+    var title: String?
+    /// The title's text while the parser is inside it.
+    private var text: String?
+
+    func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
+                qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
+        if elementName == "title", attributeDict["type"] == "volume" { text = "" }
+    }
+
+    func parser(_ parser: XMLParser, foundCharacters string: String) {
+        text? += string
+    }
+
+    func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?,
+                qualifiedName qName: String?) {
+        if elementName == "title", let read = text {
+            let normalized = read.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            title = normalized.isEmpty ? nil : normalized
+            text = nil
+        }
+        if elementName == "titleStmt" { parser.abortParsing() }
+    }
+}
+#endif
+
 // MARK: - FRUSNoteHeadTests
 
 /// The note's opening (L43): the document by its correspondents and type, then its place and date, read from what
