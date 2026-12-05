@@ -279,6 +279,25 @@ struct ZoteroRetryWaitTests {
 
         /// The items the send added, or nil when it threw.
         var addedItems: Int? { try? result.get().addedItems }
+
+        /// What stopped the send: the error it threw, or its stop's cause where it threw `ZoteroSendStopped`, as a
+        /// send does when Zotero may have taken its write (a 5xx); nil when it finished (L108).
+        var cause: (any Error)? {
+            guard case .failure(let error) = result else { return nil }
+            return (error as? ZoteroSendStopped)?.cause ?? error
+        }
+
+        /// The seconds of the `unavailable` that stopped the send, or nil when something else did or nothing (L108).
+        var unavailableSeconds: Double? {
+            guard let cause, case ZoteroAPIError.unavailable(let seconds) = cause else { return nil }
+            return seconds
+        }
+
+        /// The status of the `http` error that stopped the send, or nil when something else did or nothing (L108).
+        var httpStatus: Int? {
+            guard let cause, case ZoteroAPIError.http(let status) = cause else { return nil }
+            return status
+        }
     }
 
     /// The one item every send here sends, with no notes and no collection, so that a send is one write.
@@ -721,6 +740,88 @@ struct ZoteroRetryWaitTests {
         #expect(outcome.requests == 2)
     }
 
+    // The tests above showed #2044 on v2's client (6f075b0a); those below are its fix's.
+
+    @Test("L108 (#2044): a 503 whose retries are each answered with another stops the send as unavailable, with Zotero's seconds, not as an unexpected error")
+    func maintenanceRetriesRunOut() async {
+        let outcome = await send([Self.maintenance("5")])
+        let said = (outcome.cause as? LocalizedError)?.errorDescription
+        #expect(outcome.unavailableSeconds == 5)
+        #expect(said == ZoteroAPIError.unavailable(retryAfter: 5).errorDescription)
+        #expect(said != ZoteroAPIError.http(503).errorDescription)
+        #expect(ZoteroAPIError.unavailable(retryAfter: 5).errorDescription
+                == "Zotero is down for maintenance. Try again later.")
+    }
+
+    @Test("L108 (#2044): a 503 whose Retry-After asks for longer than the longest wait reaches the caller at once, as unavailable, with Zotero's seconds",
+          arguments: ["60.001", "61", "3600", "1e300"])
+    func longMaintenance(_ value: String) async {
+        let outcome = await send([Self.maintenance(value)])
+        #expect(outcome.waits.isEmpty)
+        #expect(outcome.unavailableSeconds == Double(value))
+        #expect(outcome.requests == 1)
+    }
+
+    @Test("L108 (#2044): a 503 whose Retry-After gives no seconds the client can use waits the 30 s default before each of three retries, as a 429's does",
+          arguments: ["nan", "-1", "abc", "Wed, 21 Oct 2015 07:28:00 GMT"])
+    func unusableMaintenanceRetryAfter(_ value: String) async {
+        let outcome = await send([Self.maintenance(value)])
+        #expect(outcome.waits == [30, 30, 30])
+        #expect(outcome.unavailableSeconds == 30)
+        #expect(outcome.requests == 4)
+    }
+
+    @Test("L108 (#2044): a 503 with no Retry-After is the server error it was: no wait, no retry, and HTTP 503")
+    func serverErrorIsNotWaited() async {
+        let outcome = await send([Answer(status: 503), Self.created(backoff: nil)])
+        #expect(outcome.waits.isEmpty)
+        #expect(outcome.httpStatus == 503)
+        #expect(outcome.requests == 1)
+    }
+
+    @Test("L108 (#2044): a 429 and a 503 during maintenance share three retries: the fourth refusal reaches the caller")
+    func refusalsShareThreeRetries() async {
+        let outcome = await send([Self.tooMany("1"), Self.maintenance("2"), Self.maintenance("3"), Self.tooMany("4")])
+        #expect(outcome.waits == [1, 2, 3])
+        #expect(outcome.rateLimitedSeconds == 4)
+        #expect(outcome.requests == 4)
+    }
+
+    @Test("L108 (#2044): a 503's wait is reported through status before it, and the step again after it")
+    func maintenanceWaitIsReported() async {
+        let clock = TestClock()
+        let outcome = await send([Self.maintenance("5"), Self.created(backoff: nil)], by: clock)
+        #expect(outcome.addedItems == 1)
+        #expect(clock.events == [.status(Self.itemStep), .status(ZoteroAPIClient.maintenanceStatus(seconds: 5)),
+                                 .wait(5), .status(Self.itemStep)])
+    }
+
+    @Test("L108 (#2044): a maintenance wait's message names its whole seconds, rounded up, in the form for one or for many",
+          arguments: [(1.0, "1 second"), (0.2, "1 second"), (1.5, "2 seconds"), (45.0, "45 seconds"), (60.0, "60 seconds")]
+            as [(Double, String)])
+    func maintenanceMessages(_ seconds: Double, _ phrase: String) {
+        let locale = Locale(identifier: "en_US_POSIX")
+        #expect(ZoteroAPIClient.maintenanceStatus(seconds: seconds, locale: locale)
+                == "Zotero is down for maintenance: trying again in \(phrase)…")
+    }
+
+    @Test("L108 (#2044): an account's 503 during maintenance is never retried, and reaches the host as unavailable")
+    func accountUnavailable() async {
+        let key = StubURLProtocol.register([Self.maintenance("12")])
+        let recorder = WaitRecorder()
+        let client = ZoteroAPIClient(session: Self.stubbedSession(), sleep: recorder.sleep)
+        do {
+            _ = try await client.resolveAccount(key: String(key))
+            Issue.record("the account resolved")
+        } catch ZoteroAPIError.unavailable(let carried) {
+            #expect(carried == 12)
+        } catch {
+            Issue.record("expected unavailable, got \(error)")
+        }
+        #expect(await recorder.seconds.isEmpty)
+        #expect(StubURLProtocol.requests(for: key) == 1)
+    }
+
     // MARK: L108 — a Backoff on a refusal (#2045)
 
     @Test("L108 (#2045): a Backoff on a 429 holds the retry until it ends, past the 429's own Retry-After")
@@ -753,6 +854,44 @@ struct ZoteroRetryWaitTests {
                                  .status(Self.itemStep)], "HTTP \(refusal.status)")
         #expect(result.addedItems == 1)
         #expect(StubURLProtocol.requests(for: user) == 2)
+    }
+
+    // The tests above showed #2045 on v2's client (6f075b0a); those below are its fix's.
+
+    @Test("L108 (#2045): a Backoff on a refused attempt runs alongside its Retry-After, so the retry waits for whichever ends later",
+          arguments: [(429, "5", "2", [5.0]), (503, "2", "5", [2.0, 3.0]), (503, "5", "5", [5.0]),
+                      (429, "1", "3600", [1.0, 59.0])] as [(Int, String, String, [Double])])
+    func backoffRunsAlongsideRetryAfter(_ status: Int, _ retryAfter: String, _ backoff: String, _ waits: [Double]) async {
+        let refused = Answer(status: status, headers: ["Retry-After": retryAfter, "Backoff": backoff])
+        let outcome = await send([refused, Self.created(backoff: nil)], by: TestClock())
+        #expect(outcome.waits == waits, "HTTP \(status), Retry-After \(retryAfter), Backoff \(backoff)")
+        #expect(outcome.addedItems == 1)
+        #expect(outcome.requests == 2)
+    }
+
+    @Test("L108 (#2045): a retry held by a Backoff says so: the Retry-After's wait, then Zotero's pause, each before it")
+    func backoffAfterARetryIsReported() async {
+        let clock = TestClock()
+        _ = await send([Answer(status: 429, headers: ["Retry-After": "1", "Backoff": "5"]), Self.created(backoff: nil)],
+                       by: clock)
+        #expect(clock.events == [.status(Self.itemStep),
+                                 .status(ZoteroAPIClient.retryStatus(seconds: 1)), .wait(1), .status(Self.itemStep),
+                                 .status(ZoteroAPIClient.backoffStatus(seconds: 4)), .wait(4), .status(Self.itemStep)])
+    }
+
+    @Test("L108 (#2045): a Backoff past the longest wait on a refusal holds the account's next send for the longest wait")
+    func longBackoffOnARefusal() async throws {
+        let clock = TestClock()
+        let user = StubURLProtocol.register([Answer(status: 500, headers: ["Backoff": "3600"]), Self.created(backoff: nil)])
+        do {
+            _ = try await clock.client().send(items: [Self.item], collectionName: nil, apiKey: "placeholder",
+                                              userID: user, username: nil, status: clock.status)
+            Issue.record("the first send finished")
+        } catch {}
+        let result = try await clock.client().send(items: [Self.item], collectionName: nil, apiKey: "placeholder",
+                                                   userID: user, username: nil, status: clock.status)
+        #expect(clock.waits == [ZoteroAPIClient.longestWait])
+        #expect(result.addedItems == 1)
     }
 
     // MARK: The public client

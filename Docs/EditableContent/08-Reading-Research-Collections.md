@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 630 blocks · no ⚑ wording issues
+**In this file:** 633 blocks · no ⚑ wording issues
 
 ---
 
@@ -3516,18 +3516,29 @@ Search is not ready yet. Try again in a moment.
 <!-- END SOURCE: export.smart.noSearchService.v2 -->
 
 #### Zotero is receiving too many requests right now. Try agai…
-<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIModels.swift | lines: 214–215 | key: zotero.error.rateLimited.v2 -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIModels.swift | lines: 220–221 | key: zotero.error.rateLimited.v2 -->
 
 Zotero is receiving too many requests right now. Try again in a moment.
 
 <!-- END SOURCE: zotero.error.rateLimited.v2 -->
+
+#### Error message: Zotero is down for maintenance. Try again later.
+<!-- L108 of the plan of record from 2026-12-05 (#2044), new 2026-12-05. What a send to Zotero, or connecting
+     a Zotero account in Settings, says when Zotero answers that its API is down for maintenance (HTTP 503
+     with a Retry-After) and asks the app to wait longer than a minute, or is still down after the app has
+     tried three more times. A send that stops part-way adds how far it got, and offers to finish. -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIModels.swift | ZoteroAPIError.errorDescription | lines: 223–224 | key: zotero.error.unavailable -->
+
+Zotero is down for maintenance. Try again later.
+
+<!-- END SOURCE: zotero.error.unavailable -->
 
 #### A Zotero send waiting to try again — one second
 <!-- L41 of the plan of record from 2026-11-25 (#1925), new 2026-11-27. What a send to Zotero says before it
      waits out a refusal (HTTP 429) and tries again: in a collection export sheet's progress line, under the
      Mac Share popover's Send to Zotero Library, and as the iOS Share menu's send row while the send runs.
      `%@` is the wait in whole seconds, rounded up. This form is for ONE second, so keep it singular. -->
-<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.retryStatus(seconds:locale:) | lines: 664–665 | key: zotero.status.retry.one -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.retryStatus(seconds:locale:) | lines: 729–730 | key: zotero.status.retry.one -->
 
 Zotero is busy: trying again in %@ second…
 
@@ -3535,7 +3546,7 @@ Zotero is busy: trying again in %@ second…
 
 #### A Zotero send waiting to try again — two or more seconds
 <!-- The same line for any other number of seconds, up to 60, the longest the app waits at once. -->
-<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.retryStatus(seconds:locale:) | lines: 666–667 | key: zotero.status.retry.many -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.retryStatus(seconds:locale:) | lines: 731–732 | key: zotero.status.retry.many -->
 
 Zotero is busy: trying again in %@ seconds…
 
@@ -3546,7 +3557,7 @@ Zotero is busy: trying again in %@ seconds…
      the app to slow down (its `Backoff`), whether that send's last write asked or an earlier send's did: the
      pause is waited before the next request, from any send, and not after the write that asked for it. Shown
      where the line above is. `%@` is the wait in whole seconds, rounded up. Keep this form singular. -->
-<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.backoffStatus(seconds:locale:) | lines: 675–676 | key: zotero.status.backoff.one -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.backoffStatus(seconds:locale:) | lines: 740–741 | key: zotero.status.backoff.one -->
 
 Zotero asked for a pause: continuing in %@ second…
 
@@ -3554,11 +3565,29 @@ Zotero asked for a pause: continuing in %@ second…
 
 #### A Zotero send waiting out Zotero's pause — two or more seconds
 <!-- The same line for any other number of seconds, up to 60. -->
-<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.backoffStatus(seconds:locale:) | lines: 677–678 | key: zotero.status.backoff.many -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.backoffStatus(seconds:locale:) | lines: 742–743 | key: zotero.status.backoff.many -->
 
 Zotero asked for a pause: continuing in %@ seconds…
 
 <!-- END SOURCE: zotero.status.backoff.many -->
+
+#### A Zotero send waiting out Zotero's maintenance — one second
+<!-- L108 of the plan of record from 2026-12-05 (#2044), new 2026-12-05. What a send says before it waits to
+     try again when Zotero answers that its API is down for maintenance (HTTP 503 with a Retry-After). Shown
+     where the lines above are. `%@` is the wait in whole seconds, rounded up. Keep this form singular. -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.maintenanceStatus(seconds:locale:) | lines: 752–753 | key: zotero.status.maintenance.one -->
+
+Zotero is down for maintenance: trying again in %@ second…
+
+<!-- END SOURCE: zotero.status.maintenance.one -->
+
+#### A Zotero send waiting out Zotero's maintenance — two or more seconds
+<!-- The same line for any other number of seconds, up to 60. -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.maintenanceStatus(seconds:locale:) | lines: 754–755 | key: zotero.status.maintenance.many -->
+
+Zotero is down for maintenance: trying again in %@ seconds…
+
+<!-- END SOURCE: zotero.status.maintenance.many -->
 
 ### Finishing a Zotero send that stopped part-way (#1923)
 
@@ -3571,7 +3600,7 @@ sheet and a document's Share tile say of it. `%@` and `%1$@` are a count, groupe
 #### What a finish says while it checks what a lost answer wrote
 <!-- When a send's answer from Zotero was lost, the finish sends that write again, Zotero refuses it as
      already done, and the app reads what it made. Shown where the send's steps are shown. -->
-<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.checkingStatus | lines: 708–708 | key: zotero.status.check -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIClient.swift | ZoteroAPIClient.checkingStatus | lines: 785–785 | key: zotero.status.check -->
 
 Checking what reached Zotero…
 
@@ -5558,7 +5587,7 @@ This collection was made with a newer version of FRUS Explorer (format \(version
 <!-- END SOURCE: packet.topic.placeholder -->
 
 #### This Zotero key lacks write access to your library. Create…
-<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIModels.swift | ZoteroAPIError.errorDescription | lines: 201–202 | key: zotero.error.permissions -->
+<!-- SOURCE: FRUSCoreKit/Zotero/ZoteroAPIModels.swift | ZoteroAPIError.errorDescription | lines: 207–208 | key: zotero.error.permissions -->
 
 This Zotero key lacks write access to your library. Create a key with write and notes permission.
 
