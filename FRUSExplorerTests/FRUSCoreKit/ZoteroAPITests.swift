@@ -189,6 +189,8 @@ struct ZoteroResponseTests {
 ///   1.0 — 2026-11-14: FRUS Explorer Light's follow-up for S22e, with the bound
 ///   1.1 — 2026-11-27: L41 (#1924, #1925, #1926), each defect shown first; the public client's bounds and
 ///          the suite's limit sized for a slow runner
+///   1.2 — 2026-12-05: L108 of the plan of record from 2026-12-05 (#2044, #2045), each defect shown first: a 503
+///          during maintenance is waited, and a `Backoff` on a refusal holds the account's next request
 @Suite("Zotero client — waits on Zotero's word", .timeLimit(.minutes(5)))
 struct ZoteroRetryWaitTests {
 
@@ -694,6 +696,63 @@ struct ZoteroRetryWaitTests {
         #expect(outcome.waits == [45, 45, 45])
         #expect(outcome.rateLimitedSeconds == 45)
         #expect(outcome.requests == 4)
+    }
+
+    // MARK: L108 — a 503 during maintenance (#2044)
+
+    /// A 503 with a `Retry-After`, as Zotero answers while its API is down for maintenance (Zotero's Web API v3
+    /// documentation, *Basics*, *Rate Limiting*, read 2026-12-05).
+    private static func maintenance(_ retryAfter: String) -> Answer {
+        Answer(status: 503, headers: ["Retry-After": retryAfter])
+    }
+
+    @Test("L108 (#2044): a 503 with a Retry-After, which Zotero gives during maintenance, is waited out before each of three retries, as a 429's is")
+    func maintenanceWaitedOut() async {
+        let outcome = await send([Self.maintenance("5")])
+        #expect(outcome.waits == [5, 5, 5])
+        #expect(outcome.requests == 4)
+    }
+
+    @Test("L108 (#2044): a 503 with a Retry-After and then a write: one wait of Zotero's seconds, then the send's result")
+    func maintenanceThenWrite() async {
+        let outcome = await send([Self.maintenance("2"), Self.created(backoff: nil)])
+        #expect(outcome.waits == [2])
+        #expect(outcome.addedItems == 1)
+        #expect(outcome.requests == 2)
+    }
+
+    // MARK: L108 — a Backoff on a refusal (#2045)
+
+    @Test("L108 (#2045): a Backoff on a 429 holds the retry until it ends, past the 429's own Retry-After")
+    func backoffOnARetriedRefusal() async {
+        let outcome = await send([Answer(status: 429, headers: ["Retry-After": "1", "Backoff": "5"]),
+                                  Self.created(backoff: nil)], by: TestClock())
+        #expect(outcome.waits == [1, 4])
+        #expect(outcome.addedItems == 1)
+        #expect(outcome.requests == 2)
+    }
+
+    @Test("L108 (#2045): a Backoff on a refusal that stops a send holds the account's next send, by a new client, for what is left of it",
+          arguments: [Answer(status: 429, headers: ["Retry-After": "3600"]), Answer(status: 500), Answer(status: 502),
+                      Answer(status: 503), Answer(status: 403)])
+    func backoffOnARefusalHoldsTheNextSend(_ refusal: Answer) async throws {
+        let clock = TestClock()
+        var refused = refusal
+        refused.headers["Backoff"] = "5"
+        let user = StubURLProtocol.register([refused, Self.created(backoff: nil)])
+        do {
+            _ = try await clock.client().send(items: [Self.item], collectionName: nil, apiKey: "placeholder",
+                                              userID: user, username: nil, status: clock.status)
+            Issue.record("HTTP \(refusal.status): the first send finished")
+        } catch {}
+        clock.advance(by: 2)
+        let result = try await clock.client().send(items: [Self.item], collectionName: nil, apiKey: "placeholder",
+                                                   userID: user, username: nil, status: clock.status)
+        #expect(clock.events == [.status(Self.itemStep),
+                                 .status(Self.itemStep), .status(ZoteroAPIClient.backoffStatus(seconds: 3)), .wait(3),
+                                 .status(Self.itemStep)], "HTTP \(refusal.status)")
+        #expect(result.addedItems == 1)
+        #expect(StubURLProtocol.requests(for: user) == 2)
     }
 
     // MARK: The public client
