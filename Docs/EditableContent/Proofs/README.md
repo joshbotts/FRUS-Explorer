@@ -1,0 +1,75 @@
+# Export proofs (`Docs/EditableContent/Proofs/`)
+
+A proof is an export's finished text, as a reader gets it: the plate printed under a figure (the Word Cloud's image
+prints a one-line caption instead) and the preamble at the head of its CSV, with real values, for the analytics exports
+built on `AnalyticsProvenance`. Each paragraph is followed by its number, what it is on the plate, and the keys of the
+strings it was built from, so a sentence can be traced to the block that holds it in this folder's parent. The owner
+reviews this text rather than the templates (`Planning/App-Copy-Strategy-2026-12-04.md`, §3.2; row Copy-1 of the plan
+of record).
+
+**Do not edit a proof by hand.** `ExportProofTests` (`FRUSExplorerTests/FRUSCoreKit/ExportProofTests.swift`) writes
+them. To change what a proof says, change the app's text, then run, from the repository:
+
+```bash
+swift test --filter ExportProofTests
+```
+
+That run rewrites every proof whose text has moved and fails once, naming each; read `git diff
+Docs/EditableContent/Proofs/`, and commit the proofs with the change that moved them. The next run passes. Xcode's
+run of the unit target compares the same text and never writes, so a change that moves a proof fails the unit target
+until its proofs are rewritten.
+
+**A change to an export's text, or to a bundled file a proof reads, owes its proofs.** Each proof's head names the
+bundled files it reads, and what it takes as given: the counts the device's own index answers, the ranks the
+graph's figure names, and the reader's choices on screen.
+
+## The proofs
+
+| File | What it holds |
+|---|---|
+| [semantic-map.md](semantic-map.md) | The semantic map's figure and regions CSV: the whole series, a working corpus of three volumes, a president's term |
+| [series-chronology.md](series-chronology.md) | The series' chronology, figure and table, in the same three situations |
+| [series-cross-references.md](series-cross-references.md) | The series' cross-reference graph, figure and most-cited table, in the same three situations |
+| [about-the-series.md](about-the-series.md) | About the Series' four dashboards: the whole series, a subseries and its years, a subject |
+| [archival-analytics.md](archival-analytics.md) | Archival Analytics: the ranking's figure, and the library's, the network's, the flows' and a timeline's CSVs |
+| [corpus-analytics.md](corpus-analytics.md) | Corpus Analytics: a term by year, two terms by decade, a working corpus by volume |
+| [cross-reference-analytics.md](cross-reference-analytics.md) | Cross-Reference Analytics' four charts, as the screen opens and over a working corpus |
+| [person-analytics.md](person-analytics.md) | Person Analytics' three charts, by year and by decade as a share of documents |
+| [word-cloud.md](word-cloud.md) | The Word Cloud's image caption and CSV: the whole corpus, and a working corpus by frequency and by keyness |
+
+Every proof is written under one fixed host: FRUS Explorer 1.1, in English (United States), the Gregorian calendar
+and UTC, exported on 5 December 2026 at 12:00 UTC. A date's no-break spaces are written as spaces, so a proof reads
+the same from macOS and from the iOS simulator. The proofs are Apple's rendering, so the suite is compiled only where
+Darwin is.
+
+## How the app's own text gets in
+
+The kit's builders are called as the app calls them. Corpus, Cross-Reference and Person Analytics build their
+statements in their views, and the Word Cloud its statement and its caption, which neither run can call, so the suite
+copies that wiring (decision 514 of the plan of record). The app's strings a proof prints, those views' and the titles
+and axis labels the dashboards pass the kit, are copied with their keys in `ExportProofAppStrings.swift`, because the
+package's run reads no app source. Xcode's run holds the copy to the app
+(`ExportProofAppStringsTests`): each value to the app's literal for its key, each copied call to the keys it passes,
+each default and argument a proof relies on to the source, and each copied function to the SHA-256 of its source. A
+failure there prints the lines to paste, after the proof's copy is brought to the app.
+
+## How a paragraph's keys are found
+
+The keys under a paragraph are read from its text, not traced through the code. The suite takes the strings of the
+files an export is built from, reads each default value as a pattern, a placeholder standing for any text or number,
+and matches it against the paragraph. A key is listed where its value is one of the paragraph's parts whole (a facts line's parts between
+` · `, a CSV field's name and value), or is found inside the paragraph with at least three words of its own. Keys
+whose strings print the same words are listed together, joined with ` = `, since the text cannot tell them apart.
+
+A value whose words lie wholly inside the words of another value found in the same paragraph is part of that value,
+and is not listed: "Department of State" inside the credit, "Scope" inside a caveat that opens "Scope:". The suite's
+`ExportProofKeyMatcher` has the other two rules, for a value that opens on a placeholder and for glue such as
+"%1$@ and %2$@".
+
+## Not proofed
+
+- **The semantic-map film's `provenance.txt`** (`SemanticMapFrameSequence.provenanceText`): nothing in the app calls
+  it, so no reader gets it.
+
+`EditableContentKeyTests` reads only the files directly inside `Docs/EditableContent/`, so it does not read this
+folder, as it does not read `History/`.

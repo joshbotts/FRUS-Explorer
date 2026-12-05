@@ -1,0 +1,934 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import Foundation
+import Testing
+// Compiled twice: into the app's test target by Xcode, and against FRUSCoreKit alone by the
+// package's FRUSCoreKitTests, where whatever needs the app sits inside `#if !SWIFT_PACKAGE`.
+#if SWIFT_PACKAGE
+@testable import FRUSCoreKit
+#else
+@testable import FRUSExplorer
+#endif
+// The package builds SemanticVectorsKit and WordCloudKit as modules of their own; Xcode compiles them into the app.
+#if canImport(SemanticVectorsKit)
+import SemanticVectorsKit
+#endif
+#if canImport(WordCloudKit)
+import WordCloudKit
+#endif
+
+// MARK: - ExportLocaleTests
+
+/// An export's counts are written in its host's locale (row Copy-1).
+///
+/// A proof (`ExportProofTests`) writes an export's finished text under a fixed host, so it must not depend on the
+/// locale of the machine it runs on. These are the counts that did: the semantic map's "can be opened from it"
+/// clause, and the archival ranking's and flows' counts and shares, which the builders formatted in the reader's
+/// own locale with no way for a host to pass another. Each builder takes a `locale:` now, the reader's own by
+/// default, so the app writes what it wrote; called without one, as before, these three tests failed with seven
+/// issues (the session log's entry for row Copy-1 has the run).
+///
+/// Version history:
+///   1.0 — 2026-12-05 (row Copy-1): initial implementation
+@Suite("An export's counts are written in its host's locale")
+struct ExportLocaleTests {
+
+    /// A locale whose grouping and decimal marks differ from the United States'.
+    private static let german = Locale(identifier: "de_DE")
+
+    @Test("The map's corpus statement writes the device's volumes in the host's locale")
+    func mapReachFollowsTheHost() throws {
+        let loaded = try SemanticMapFixture.load()
+        let statement = SemanticMapExport.provenance(
+            index: loaded.mapIndex, scopeLabel: nil, scopedDocumentCount: nil, lens: .cluster,
+            indexedVolumeCount: 1_234, locale: Self.german)
+        let corpus = statement.corpusCaveat(for: AnalyticsProvenance.Host(appVersion: "1.1", locale: Self.german))
+        #expect(corpus.contains(CountCopy.volumes(1_234, locale: Self.german)), "\(corpus)")
+    }
+
+    @Test("The archival ranking writes its counts in the host's locale")
+    func rankingFollowsTheHost() {
+        let statement = ArchivalAnalyticsExport.ranking(
+            band: ArchivalEraBand.all[2], lens: .namedCollections, weight: .documents,
+            hiddenUmbrella: 12_345, unitsReached: 2_345, bandVolumeCount: 1_064, indexedVolumeCount: 553,
+            noteCount: 59_973, shownValue: 41_002, locale: Self.german)
+        let caveats = statement.extraCaveats.joined(separator: "\n")
+        for count in [12_345, 2_345, 1_064, 59_973, 41_002] {
+            let german = count.formatted(.number.locale(Self.german))
+            #expect(caveats.contains(german), "\(german) is not in:\n\(caveats)")
+        }
+    }
+
+    @Test("The archival flows write their shares in the host's locale")
+    func flowsFollowTheHost() throws {
+        let flows = try ProvenanceFlowIndex(contentsOf: try sourceExplorerShippedFile("provenance-flow-index"))
+        let authority = try CollectionAuthorityIndex(contentsOf: try sourceExplorerShippedFile("collection-authority"))
+        let data = ArchivalFlowsData.corpusWide(index: flows, authority: authority)
+        let statement = ArchivalAnalyticsExport.flows(title: "Flows", axisLabel: "Axis", data: data,
+                                                      indexedVolumeCount: 553, locale: Self.german)
+        let share = data.footnoteShare.formatted(.percent.precision(.fractionLength(1)).locale(Self.german))
+        #expect(statement.extraCaveats.contains { $0.contains(share) },
+                "\(share) is not in:\n\(statement.extraCaveats.joined(separator: "\n"))")
+    }
+}
+
+#if canImport(Darwin)
+
+// MARK: - ExportProofTests
+
+/// The export proofs (row Copy-1): each export built on `AnalyticsProvenance`, written as a reader gets it, under a
+/// fixed host, to `Docs/EditableContent/Proofs/`.
+///
+/// A test per proof file builds that file's situations from the bundled files, calls the builders the app calls with
+/// what the screen passes them, and compares the text with the committed proof (`ExportProof.check`). The kit's
+/// builders are called directly. Corpus, Cross-Reference and Person Analytics build their statements in their views,
+/// and the Word Cloud its statement and its image's caption, so the tests here copy that wiring, with the app's
+/// strings from `ExportProofAppStrings`; Xcode's run holds the table to the app's literals and the copied wiring to its
+/// source's digests (`ExportProofAppStringsTests`, decision 514).
+///
+/// What a test cannot read from a bundled file it takes as given, and its proof's head says so: the counts the
+/// device's own index answers, the ranks the graph's figure names, which the app picks by measuring its font, and the
+/// reader's choices on screen.
+///
+/// Version history:
+///   1.0 — 2026-12-05 (row Copy-1): initial implementation
+@Suite("Export proofs: an export's finished text under a fixed host")
+struct ExportProofTests {
+
+    // Each proof reads the strings of the files its export is built from, and no others: a value two features share,
+    // such as "Documents", is then listed with its own feature's keys alone.
+
+    /// The kit's files every export's strings come from: the statement, the sources and the counts.
+    private static let statementFiles = ["FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift",
+                                         "FRUSCoreKit/Provenance/", "FRUSCoreKit/Models/CountCopy.swift"]
+    /// The semantic map's own files, which the series' maps share for their scopes and lenses.
+    private static let semanticMapOwnFiles = ["FRUSCoreKit/Semantic/SemanticMapCapture.swift",
+                                              "FRUSCoreKit/Semantic/SemanticMapLens.swift",
+                                              "FRUSCoreKit/Semantic/SemanticMapMarkers.swift",
+                                              "FRUSCoreKit/Semantic/SemanticMapSlice.swift"]
+    /// The kit's files the semantic map's strings come from.
+    private static let semanticMapFiles = statementFiles + semanticMapOwnFiles
+        + ["FRUSCoreKit/Semantic/SemanticMapExport.swift"]
+    /// The kit's files the series' two maps' strings come from.
+    private static let seriesMapFiles = statementFiles + semanticMapOwnFiles
+        + ["FRUSCoreKit/Semantic/SeriesMapsExport.swift"]
+    /// The kit's files About the Series' strings come from.
+    private static let seriesFiles = statementFiles
+        + ["FRUSCoreKit/Analytics/Export/ChartInspectorAdapters.swift",
+           "FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift", "FRUSCoreKit/Analytics/Series/"]
+    /// The kit's files Archival Analytics' strings come from.
+    private static let archivalFiles = statementFiles
+        + ["FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift", "FRUSCoreKit/Analytics/Archival/",
+           "FRUSCoreKit/Analytics/DecimalClassLabelTable.swift", "FRUSCoreKit/Analytics/SubjectNumericLabelTable.swift"]
+    /// The kit's files Corpus and Cross-Reference Analytics' strings come from.
+    private static let analyticsFiles = statementFiles
+        + ["FRUSCoreKit/Analytics/Export/AnalyticsChartTables.swift", "FRUSCoreKit/Analytics/AnalyticsChartAxis.swift",
+           "FRUSCoreKit/Analytics/AnalyticsValueUnit.swift", "FRUSCoreKit/Analytics/OccurrenceAvailability.swift"]
+    /// The kit's files Person Analytics' strings come from.
+    private static let personFiles = analyticsFiles + ["FRUSCoreKit/Analytics/PersonAnalyticsMath.swift"]
+
+    /// A map figure's plate in points: the figure canvas's width less its margins, by 900
+    /// (`AnalyticsFigureExporter.defaultWidth - 56`, which Xcode's run checks).
+    private static let figureSize = CGSize(width: 1_144, height: 900)
+
+    /// The volumes the proofs' device has indexed: the working corpus's three.
+    private static var indexedVolumeCount: Int { ExportProofSituations.indexedVolumeIDs.count }
+
+    /// The year range Corpus, Cross-Reference and Person Analytics open with: the series' first year to the last
+    /// year of its last subseries, 1989–92 (`seedDefaultYearRange()`, `ManifestStore.corpusDateRange`).
+    private static let analyticsYears = 1861...1992
+
+    // MARK: The map family
+
+    @Test("The semantic map: its figure and its regions CSV")
+    func semanticMap() throws {
+        let shared = try ExportProofSituations()
+        let index = shared.map.mapIndex
+        let vectors = shared.map.map
+        let positions = (0..<vectors.documentCount).map { row -> SIMD2<Int16> in
+            let placement = vectors.placement(at: row)
+            return SIMD2<Int16>(placement?.x ?? 0, placement?.y ?? 0)
+        }
+        let whole = SemanticMapCamera(centre: SIMD2<Float>(0, 0), halfExtent: Float(vectors.gridExtent))
+        var document = ExportProofDocument(
+            title: "the semantic map",
+            intro: [
+                "What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in three situations, with the map colored by region, as it opens.",
+                shared.filesRead,
+                "Taken as given, as the screen sets them: the figure's map is 1,144 by 900 points; the camera shows the whole map, as it opens, except for the working corpus, which the map frames as it frames any set of the reader's own; the region names are the kit's choice for that camera; and the device has indexed the working corpus's three volumes.",
+            ],
+            strings: ExportProofStrings.kit(in: Self.semanticMapFiles)
+                + ExportProofAppStrings.strings(in: [ExportProofAppStrings.mapView]))
+        for situation in shared.situations {
+            document.situation(situation.title, [situation.description])
+            let framed = situation.framesTheMap
+                ? situation.mask.flatMap { mask in
+                    SemanticMapFraming.camera(positions: positions, scopeFlags: mask.flags,
+                                              wholeExtent: Float(vectors.gridExtent))
+                }
+                : nil
+            let camera = framed ?? whole
+            let labels = SemanticMapLabelLayout.labels(
+                for: SemanticMapLabelLayout.labelledClusters(index.clusters, scope: situation.mask),
+                camera: camera, size: Self.figureSize)
+            let marked = SemanticMapMarkers.rows(scopeFlags: situation.mask?.flags ?? []).count
+            let table = SemanticMapExport.provenance(
+                index: index, scopeLabel: situation.scopeLabel, scopedDocumentCount: situation.mask?.documentCount,
+                lens: .cluster, indexedVolumeCount: Self.indexedVolumeCount,
+                scopeDescription: situation.scopeDescription, locale: ExportProof.locale)
+            var figure = SemanticMapExport.provenance(
+                index: index, scopeLabel: situation.scopeLabel, scopedDocumentCount: situation.mask?.documentCount,
+                lens: .cluster, indexedVolumeCount: Self.indexedVolumeCount,
+                figureTitle: ExportProofAppStrings.value("semanticMap.export.figureTitle"),
+                frame: SemanticMapExport.FigureFrame(camera: camera, size: Self.figureSize,
+                                                     labelledRegionCount: labels.count),
+                scopeDescription: situation.scopeDescription, locale: ExportProof.locale)
+            if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked, locale: ExportProof.locale) {
+                figure.extraCaveats.append(markers)
+            }
+            document.export("The figure and the regions CSV")
+            let plate = document.plate(figure)
+            document.csv(table, plate: plate)
+        }
+        ExportProof.check(document.text, file: "semantic-map.md")
+    }
+
+    @Test("The series' chronology: its figure and its table")
+    func seriesChronology() throws {
+        let shared = try ExportProofSituations()
+        var document = ExportProofDocument(
+            title: "the series' chronology",
+            intro: [
+                "What a reader gets from the chronology beside the semantic map: the figure and its table, a row a decade, in the map's three situations, with the map colored by region.",
+                shared.filesRead,
+                "Taken as given: the device has indexed the working corpus's three volumes. The chronology's counts read no color, so none is passed.",
+            ],
+            strings: ExportProofStrings.kit(in: Self.seriesMapFiles)
+                + ExportProofAppStrings.strings(in: [ExportProofAppStrings.mapView]))
+        for situation in shared.situations {
+            document.situation(situation.title, [situation.description])
+            let chronology = SeriesChronology(dates: shared.maps.dates, colours: nil, scope: situation.mask?.flags)
+            let statement = { (title: String?) in
+                SeriesMapsExport.chronologyProvenance(
+                    index: shared.maps.index, chronology: chronology, scopeLabel: situation.scopeLabel,
+                    scopedDocumentCount: situation.mask?.documentCount, lens: SemanticMapLens.cluster.displayName,
+                    scopeDescription: situation.scopeDescription, figureTitle: title, locale: ExportProof.locale)
+            }
+            document.export("The figure and the table")
+            let plate = document.plate(statement(ExportProofAppStrings.value("seriesMaps.chronology.export.title")))
+            document.csv(statement(nil), plate: plate)
+        }
+        ExportProof.check(document.text, file: "series-chronology.md")
+    }
+
+    @Test("The series' cross-references: the graph's figure and its most-cited table")
+    func seriesCrossReferences() throws {
+        let shared = try ExportProofSituations()
+        let links = shared.maps.links
+        let groups = SeriesGraph.groups(links: links)
+        let ranks = [Array(1...10), [1, 2, 5], Array(1...10)]
+        var document = ExportProofDocument(
+            title: "the series' cross-references",
+            intro: [
+                "What a reader gets from the cross-reference graph beside the semantic map: the figure and the table of the most-cited documents in scope, in the map's three situations, with the map colored by region.",
+                shared.filesRead,
+                "Taken as given: the ranks of the documents the figure names, which the app picks by measuring its labels' font. Here they are ranks 1 to 10, and for the working corpus ranks 1, 2 and 5, to show the sentence a figure writes when it skips a rank. The device has indexed the working corpus's three volumes.",
+            ],
+            strings: ExportProofStrings.kit(in: Self.seriesMapFiles)
+                + ExportProofAppStrings.strings(in: [ExportProofAppStrings.mapView]))
+        for (situation, labelled) in zip(shared.situations, ranks) {
+            document.situation(situation.title, [situation.description])
+            let flags = situation.mask?.flags
+            let mask = SeriesGraph.linkMask(links: links, scope: flags)
+            let statement = { (title: String?, labelledRanks: [Int]?) in
+                SeriesMapsExport.graphProvenance(
+                    index: shared.maps.index, mask: mask, linkedDocuments: groups.linkedDocuments, links: links,
+                    scopeLabel: situation.scopeLabel, scopedDocumentCount: situation.mask?.documentCount,
+                    lens: SemanticMapLens.cluster.displayName, scopeDescription: situation.scopeDescription,
+                    figureTitle: title, labelledRanks: labelledRanks, locale: ExportProof.locale)
+            }
+            var figure = statement(ExportProofAppStrings.value("seriesMaps.graph.export.title"), labelled)
+            let marked = SemanticMapMarkers.rows(scopeFlags: flags ?? []).count
+            if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked, locale: ExportProof.locale) {
+                figure.extraCaveats.append(markers)
+            }
+            document.export("The figure and the most-cited table")
+            let plate = document.plate(figure)
+            document.csv(statement(nil, nil), plate: plate)
+        }
+        ExportProof.check(document.text, file: "series-cross-references.md")
+    }
+
+    // MARK: About the Series
+
+    @Test("About the Series: its four dashboards' figures and CSVs")
+    func aboutTheSeries() throws {
+        let entries = try testManifestEntries()
+        let provenanceIndex = try SourceProvenanceIndex(contentsOf: try #require(
+            appBundledURL(forResource: "source-provenance-index", withExtension: "json")))
+        let administrations = try AdministrationProfilesIndex(contentsOf: try #require(
+            appBundledURL(forResource: "administration-profiles-index", withExtension: "json")))
+        let subjects = try JSONDecoder().decode(DocumentSubjectIndex.self, from: Data(contentsOf: try #require(
+            appBundledURL(forResource: "document-subject-index", withExtension: "json"))))
+        let catalogued = Set(entries.map(\.volumeId))
+        let kennedy = Set(entries.filter { $0.subseries == "1961-63" }.map(\.volumeId))
+        let category = "Arms Control and Disarmament", subcategory = "Nuclear Weapons"
+        let subject = ScopeFacets.volumeIds(forCategory: category, subcategory: subcategory,
+                                            resolvedByVolume: subjects.subjectsByVolume).intersection(catalogued)
+        struct Situation {
+            let title: String
+            let description: String
+            let label: String?
+            let volumeIDs: Set<String>?
+            let years: ClosedRange<Int>?
+        }
+        let situations = [
+            Situation(title: "1. The whole series",
+                      description: "No scope, and each dashboard's own year range, as it opens.",
+                      label: nil, volumeIDs: nil, years: nil),
+            Situation(title: "2. A subseries and its years",
+                      description: "Scoped to the 1961-63 subseries (\(kennedy.count) volumes), the Kennedy administration's, with each year range narrowed to 1961–1963.",
+                      label: "1961-63", volumeIDs: kennedy, years: 1961...1963),
+            Situation(title: "3. A subject",
+                      description: "Scoped By Subject to \(category) ▸ \(subcategory) (\(subject.count) volumes), from the bundled document subject index, with each dashboard's own year range.",
+                      label: "\(category) · \(subcategory)", volumeIDs: subject, years: nil),
+        ]
+        let app = ExportProofAppStrings.value
+        var document = ExportProofDocument(
+            title: "About the Series",
+            intro: [
+                "What a reader gets from the four dashboards of About the Series: each chart's figure and CSV. In each situation the first chart of a dashboard is written in full, and its other charts by what differs.",
+                "Read from the bundled files: manifest.json (\(entries.count) volumes), source-provenance-index.json (generated \(provenanceIndex.generated)), administration-profiles-index.json (generated \(administrations.generated)) and document-subject-index.json.",
+            ],
+            strings: ExportProofStrings.kit(in: Self.seriesFiles)
+                + ExportProofAppStrings.strings(in: ExportProofAppStrings.seriesDashboards))
+        for situation in situations {
+            document.situation(situation.title, [situation.description])
+            let ids = situation.volumeIDs
+            let productionYears = situation.years ?? SeriesChartKind.floorYear...SeriesChartKind.productionCeilingYear
+            let coverageYears = situation.years ?? SeriesChartKind.floorYear...SeriesChartKind.coverageCeilingYear
+
+            // Production & Timeliness: every chart counts the catalogue whole, as the dashboard passes it.
+            let production = { (title: String, axis: String) in
+                SeriesAnalyticsExport.production(figureTitle: app(title), axisLabel: app(axis),
+                                                 scopeLabel: situation.label, yearRange: productionYears,
+                                                 volumeCount: entries.count)
+            }
+            let lag = production("series.chart.lag.title", "series.export.axis.lag")
+            document.export("Production and timeliness: \(app("series.chart.lag.title"))")
+            let lagPlate = document.plate(lag)
+            document.csv(lag, plate: lagPlate)
+            document.variant("Production and timeliness: \(app("series.chart.peryear.title"))",
+                             production("series.chart.peryear.title", "series.export.axis.perYear"), of: lag)
+            document.variant("Production and timeliness: \(app("series.chart.cumulative.title"))",
+                             production("series.chart.cumulative.title", "series.export.axis.cumulative"), of: lag)
+
+            // Geography.
+            let geography = { (title: String, axis: String, years: ClosedRange<Int>?) in
+                SeriesAnalyticsExport.geography(figureTitle: app(title), axisLabel: app(axis),
+                                                scopeLabel: situation.label, yearRange: years,
+                                                volumeCount: entries.count)
+            }
+            let trend = geography("series.geography.trend.title", "series.export.axis.regionTrend", coverageYears)
+            document.export("Geography: \(app("series.geography.trend.title"))")
+            let trendPlate = document.plate(trend)
+            document.csv(trend, plate: trendPlate)
+            document.variant("Geography: \(app("series.geography.totals.title"))",
+                             geography("series.geography.totals.title", "series.export.axis.regionTotals", nil),
+                             of: trend)
+            document.variant("Geography: \(app("series.geography.countries.title"))",
+                             geography("series.geography.countries.title", "series.export.axis.topCountries", nil),
+                             of: trend)
+
+            // Source provenance, with no category hidden.
+            let provenanceData = SourceProvenanceData(index: provenanceIndex, scopeVolumeIds: ids)
+            let domain = effectiveDomain(userStart: coverageYears.lowerBound, userEnd: coverageYears.upperBound,
+                                         kind: .coverage)
+            let provenance = { (title: String, axis: String, years: ClosedRange<Int>?) in
+                SeriesAnalyticsExport.provenance(
+                    figureTitle: app(title), axisLabel: app(axis), scopeLabel: situation.label, yearRange: years,
+                    volumeCount: provenanceData.volumesCovered, noteCount: provenanceData.totalSourceNotes,
+                    hiddenCategories: [], generated: provenanceData.generated, locale: ExportProof.locale)
+            }
+            let mix = provenance("series.provenance.trend.title", "series.export.axis.provenanceMix", domain)
+            document.export("Source provenance: \(app("series.provenance.trend.title"))")
+            let mixPlate = document.plate(mix)
+            document.csv(mix, plate: mixPlate)
+            document.variant("Source provenance: \(app("series.provenance.composition.title"))",
+                             provenance("series.provenance.composition.title", "series.export.axis.composition", nil),
+                             of: mix)
+            document.variant("Source provenance: \(app("series.provenance.density.title"))",
+                             provenance("series.provenance.density.title", "series.export.axis.density", domain),
+                             of: mix)
+
+            // Administrations, with editorial notes left out, as the dashboard opens.
+            let administrationData = AdministrationProfilesData(index: administrations, includeEditorialNotes: false,
+                                                                scopeVolumeIds: ids)
+            let administration = { (title: String, axis: String) in
+                SeriesAnalyticsExport.administration(
+                    figureTitle: app(title), axisLabel: app(axis), scopeLabel: situation.label,
+                    yearRange: productionYears, volumeCount: administrationData.volumesCovered,
+                    includesEditorialNotes: false)
+            }
+            let documents = administration("series.admin.docs.title", "series.export.axis.adminDocuments")
+            document.export("Administrations: \(app("series.admin.docs.title"))")
+            let documentsPlate = document.plate(documents)
+            document.csv(documents, plate: documentsPlate)
+            document.variant("Administrations: \(app("series.admin.perYear.title"))",
+                             administration("series.admin.perYear.title", "series.export.axis.adminPerYear"),
+                             of: documents)
+        }
+        ExportProof.check(document.text, file: "about-the-series.md")
+    }
+
+    // MARK: Archival Analytics
+
+    @Test("Archival Analytics: the ranking's figure, and the library's, the network's, the flows' and a timeline's CSVs")
+    func archivalAnalytics() throws {
+        let entries = try testManifestEntries()
+        let authority = try CollectionAuthorityIndex(contentsOf: try sourceExplorerShippedFile("collection-authority"))
+        let usage = try CollectionUsageIndex(contentsOf: try sourceExplorerShippedFile("collection-usage-index"))
+        let external = try ExternalCitationIndex(contentsOf: try sourceExplorerShippedFile("external-citation-index"))
+        let flows = try ProvenanceFlowIndex(contentsOf: try sourceExplorerShippedFile("provenance-flow-index"))
+        let labels = try DecimalClassLabelTable(contentsOf: try sourceExplorerShippedFile("decimal-class-labels"))
+        let subjectNumeric = try SubjectNumericLabelTable(
+            contentsOf: try sourceExplorerShippedFile("subject-numeric-labels"))
+        let provenanceIndex = try SourceProvenanceIndex(contentsOf: try #require(
+            appBundledURL(forResource: "source-provenance-index", withExtension: "json")))
+        let data = ArchivalCollectionsData.make(
+            authority: authority.collections, usage: usage, coverage: ArchivalVolumeCoverage.map(from: entries),
+            external: external, labels: labels, subjectNumericLabels: subjectNumeric)
+        let device = Self.indexedVolumeCount
+        let app = ExportProofAppStrings.value
+        var document = ExportProofDocument(
+            title: "Archival Analytics",
+            intro: [
+                "What a reader gets from Archival Analytics: the ranking's figure and CSV, and the CSVs of the reader's library, the network, the flows and a collection's timeline, which draw no figure.",
+                "Read from the bundled files: manifest.json, collection-authority.json, collection-usage-index.json, external-citation-index.json, provenance-flow-index.json, decimal-class-labels.json, subject-numeric-labels.json and source-provenance-index.json.",
+                "Taken as given: the device has indexed the working corpus's three volumes, \(ExportProofSituations.workingCorpusVolumes.joined(separator: ", ")); and the library's two counts, which the device's index answers, are the bundled source-provenance index's for those volumes.",
+            ],
+            strings: ExportProofStrings.kit(in: Self.archivalFiles)
+                + ExportProofAppStrings.strings(in: ExportProofAppStrings.archivalViews))
+
+        let rankings: [(title: String, description: String, band: ArchivalEraBand, lens: ArchivalUnitLens,
+                        weight: ArchivalWeight)] = [
+            ("1. The ranking as it opens", "Collections and Documents, in the 1948–1960 era, with Central Files hidden.",
+             ArchivalEraBand.all[1], .namedCollections, .documents),
+            ("2. Another era", "The same, in the 1961–1968 era.", ArchivalEraBand.all[2], .namedCollections, .documents),
+            ("3. Central-file classes by volumes", "Central-file classes weighted by volumes, in the 1961–1968 era.",
+             ArchivalEraBand.all[2], .centralFileClasses, .volumes),
+        ]
+        for entry in rankings {
+            document.situation(entry.title, [entry.description])
+            let ranking = data.ranking(band: entry.band, lens: entry.lens, weight: entry.weight, hidingUmbrella: true)
+            let statement = ArchivalAnalyticsExport.ranking(
+                band: entry.band, lens: entry.lens, weight: entry.weight,
+                hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached,
+                bandVolumeCount: ranking.bandVolumeCount, indexedVolumeCount: device,
+                noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue, scopeLabel: nil,
+                locale: ExportProof.locale)
+            document.export(entry.lens == .namedCollections
+                            ? app("archival.ranking.title.collections") : app("archival.ranking.title.classes"))
+            let statementPlate = document.plate(statement)
+            document.csv(statement, plate: statementPlate)
+        }
+
+        document.situation("4. Your library", ["The Library mode's three charts, over the device's three volumes."])
+        let notes = (provenanceIndex.byVolume ?? [])
+            .filter { ExportProofSituations.indexedVolumeIDs.contains($0.volumeId) }
+            .map(\.totalNotes)
+        let profile = ArchivalLibraryProfile(noteCount: notes.reduce(0, +), volumeCount: notes.filter { $0 > 0 }.count,
+                                             composition: [], bands: [], collections: [], centralFileNoteCount: 0,
+                                             unresolvedCollectionNoteCount: 0)
+        let library = { (title: String, axis: String) in
+            ArchivalAnalyticsExport.library(title: app(title), axisLabel: app(axis), profile: profile,
+                                            indexedVolumeCount: device, corpusVolumeCount: entries.count)
+        }
+        let composition = library("archival.library.composition.title", "archival.export.axis.composition")
+        document.export(app("archival.library.composition.title"))
+        document.csv(composition)
+        document.variant(app("archival.library.bands.title"),
+                         library("archival.library.bands.title", "archival.export.axis.bands"),
+                         of: composition, hasFigure: false)
+        document.variant(app("archival.library.collections.title"),
+                         library("archival.library.collections.title", "archival.export.axis.collections"),
+                         of: composition, hasFigure: false)
+
+        let whitman = try #require(authority.collections.first { $0.id == "txt:eisenhower library|whitman file" })
+        document.situation("5. A collection's network",
+                           ["The Network mode focused on the \(whitman.name), linked by shared volumes above a quarter of its strongest link, with Central Files collapsed, as it opens."])
+        let graph = ArchivalNetworkBuilder.graph(focus: whitman, in: authority.collections, usage: usage,
+                                                 measure: .sharedVolumes, minimumRelativeStrength: 0.25,
+                                                 expansion: .collapsed)
+        document.export("The network's CSV")
+        document.csv(ArchivalAnalyticsExport.network(
+            focusName: graph.focusLabel, measure: .sharedVolumes, drawn: graph.nodes.count,
+            aboveThreshold: graph.nodesAboveThreshold, partnersTotal: graph.partnersTotal,
+            indexedVolumeCount: device))
+
+        document.situation("6. The flows", ["The Flows mode across the series, both layers."])
+        let handOffs = ArchivalAnalyticsExport.flows(
+            title: app("archival.flows.top.title"), axisLabel: app("archival.export.axis.flows.top"),
+            data: ArchivalFlowsData.corpusWide(index: flows, authority: authority), indexedVolumeCount: device,
+            locale: ExportProof.locale)
+        document.export(app("archival.flows.top.title"))
+        document.csv(handOffs)
+        let entriesByID = Dictionary(entries.map { ($0.volumeId, $0) }, uniquingKeysWith: { first, _ in first })
+        document.variant(app("archival.flows.top.title.unprinted"), ArchivalAnalyticsExport.flows(
+            title: app("archival.flows.top.title.unprinted"), axisLabel: app("archival.export.axis.flows.top"),
+            data: ArchivalFlowsData.corpusWideExternal(index: external, authority: authority, entriesById: entriesByID),
+            indexedVolumeCount: device, locale: ExportProof.locale), of: handOffs, hasFigure: false)
+
+        document.situation("7. A collection's timeline", ["The \(whitman.name)'s page, its citations over time."])
+        document.export("The timeline's CSV")
+        document.csv(ArchivalAnalyticsExport.collectionTimeline(collectionName: whitman.name,
+                                                                indexedVolumeCount: device))
+        ExportProof.check(document.text, file: "archival-analytics.md")
+    }
+
+    // MARK: The analytics the views build
+
+    /// Corpus Analytics' statement, as `AnalyticsView.exportProvenance` builds it from the screen's state: a chart
+    /// exported from its chart, not its table.
+    private static func corpusStatement(terms: [String], axis: AnalyticsChartAxis,
+                                        normalization: AnalyticsNormalizationMode,
+                                        unit: AnalyticsValueUnit, scopeLabel: String?) -> AnalyticsProvenance {
+        let isComparing = terms.count >= 2
+        let normalizationApplies = axis == .byYear || axis == .byDecade
+        // A comparison has its own mode, which opens on a share of documents.
+        let effective = isComparing ? AnalyticsNormalizationMode.percentOfDocuments : normalization
+        let isNormalized = normalizationApplies && unit == .documents && effective == .percentOfDocuments
+        let heading = terms.map { "\"\(PinnedResultBase.quotable($0))\"" }.joined(separator: ", ")
+        return AnalyticsProvenance(
+            figureTitle: "\(heading) — \(axis.pickerLabel)",
+            terms: terms,
+            axisLabel: axis.pickerLabel,
+            scopeLabel: scopeLabel,
+            indexedVolumeCount: indexedVolumeCount,
+            yearRange: axis.isCategorical ? nil : analyticsYears,
+            valueMode: normalizationApplies
+                ? (isNormalized ? effective.pickerLabel : AnalyticsNormalizationMode.raw.pickerLabel)
+                : nil,
+            countingUnit: unit.axisLabel)
+    }
+
+    @Test("Corpus Analytics: a chart's figure and CSV")
+    func corpusAnalytics() {
+        var document = ExportProofDocument(
+            title: "Corpus Analytics",
+            intro: [
+                "What a reader gets from a Corpus Analytics chart: its figure and its CSV, which carry one statement.",
+                "Corpus Analytics builds its statement in its view (`AnalyticsView.exportProvenance`); this proof copies that wiring, and Xcode's run of the suite holds the copy to the view's source.",
+                "Taken as given: the reader's terms and choices below, and the device's three indexed volumes. The year range is the one the screen opens with, 1861–1992.",
+            ],
+            strings: ExportProofStrings.kit(in: Self.analyticsFiles))
+        let charts: [(title: String, description: String, statement: AnalyticsProvenance)] = [
+            ("1. One term, by year", "“Berlin” by year, counting documents, as the screen opens.",
+             Self.corpusStatement(terms: ["Berlin"], axis: .byYear, normalization: .raw, unit: .documents,
+                                  scopeLabel: nil)),
+            ("2. Two terms compared, by decade", "“Berlin” and “Khrushchev” by decade; a comparison plots each decade's share of documents.",
+             Self.corpusStatement(terms: ["Berlin", "Khrushchev"], axis: .byDecade, normalization: .raw,
+                                  unit: .documents, scopeLabel: nil)),
+            ("3. A working corpus, by volume", "“Berlin” by volume, scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”.",
+             Self.corpusStatement(terms: ["Berlin"], axis: .byVolume, normalization: .raw, unit: .documents,
+                                  scopeLabel: ExportProofSituations.workingCorpusName)),
+        ]
+        for chart in charts {
+            document.situation(chart.title, [chart.description])
+            document.export("The figure and the CSV")
+            let chartPlate = document.plate(chart.statement)
+            document.csv(chart.statement, plate: chartPlate)
+        }
+        ExportProof.check(document.text, file: "corpus-analytics.md")
+    }
+
+    /// Cross-Reference Analytics' statement, as `CrossReferenceAnalyticsView.crossRefProvenance` builds it.
+    private static func crossReferenceStatement(title: String, axis: String, extra: [String] = [], excluded: Int,
+                                                years: ClosedRange<Int>, scopeLabel: String?) -> AnalyticsProvenance {
+        let app = ExportProofAppStrings.value
+        let excludedLine = CountCopy.phrase(excluded, one: app("crossRefAnalytics.export.caveat.excluded.one"),
+                                            many: app("crossRefAnalytics.export.caveat.excluded.many"),
+                                            locale: ExportProof.locale)
+        return AnalyticsProvenance(
+            figureTitle: title,
+            axisLabel: axis,
+            scopeLabel: scopeLabel,
+            indexedVolumeCount: indexedVolumeCount,
+            yearRange: years,
+            appliesDocumentDating: false,
+            valueMode: nil,
+            extraCaveats: [excludedLine, app("crossRefAnalytics.export.caveat.sameVolume")] + extra)
+    }
+
+    @Test("Cross-Reference Analytics: its charts' figures and CSVs")
+    func crossReferenceAnalytics() {
+        let app = ExportProofAppStrings.value
+        var document = ExportProofDocument(
+            title: "Cross-Reference Analytics",
+            intro: [
+                "What a reader gets from Cross-Reference Analytics: the ranking's figure and CSV written in full, then what the distribution's, the matrix's and the landmarks' differ by. The landmarks draw no figure.",
+                "Cross-Reference Analytics builds its statement in its view (`CrossReferenceAnalyticsView.crossRefProvenance`); this proof copies that wiring, and Xcode's run of the suite holds the copy to the view's source.",
+                "Taken as given: the device's three indexed volumes, and the count of unresolvable references its index answers, here 1,214, and 1 to show the singular.",
+            ],
+            strings: ExportProofStrings.kit(in: Self.analyticsFiles)
+                + ExportProofAppStrings.strings(in: [ExportProofAppStrings.crossReferenceView]))
+        let situations: [(title: String, description: String, excluded: Int, years: ClosedRange<Int>,
+                          scope: String?)] = [
+            ("1. As it opens", "No scope, over 1861–1992.", 1_214, Self.analyticsYears, nil),
+            ("2. A working corpus and its years", "Scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”, over 1961–1963.",
+             1, 1961...1963, ExportProofSituations.workingCorpusName),
+        ]
+        let matrixCaveats = [
+            String(format: app("crossRefAnalytics.export.caveat.matrixLimit %lld"), Int64(15)),
+            app("crossRefAnalytics.export.caveat.matrixAxes"),
+        ]
+        for situation in situations {
+            document.situation(situation.title, [situation.description])
+            let statement = { (title: String, axis: String, extra: [String]) in
+                Self.crossReferenceStatement(title: app(title), axis: app(axis), extra: extra,
+                                             excluded: situation.excluded, years: situation.years,
+                                             scopeLabel: situation.scope)
+            }
+            let ranking = statement("crossRefAnalytics.ranking.heading", "crossRefAnalytics.export.axis.inDegree", [])
+            document.export(app("crossRefAnalytics.ranking.heading"))
+            let rankingPlate = document.plate(ranking)
+            document.csv(ranking, plate: rankingPlate)
+            document.variant(app("crossRefAnalytics.distribution.heading"),
+                             statement("crossRefAnalytics.distribution.heading", "crossRefAnalytics.export.axis.degree",
+                                       []), of: ranking)
+            document.variant(app("crossRefAnalytics.matrix.heading"),
+                             statement("crossRefAnalytics.matrix.heading", "crossRefAnalytics.export.axis.matrix",
+                                       matrixCaveats), of: ranking)
+            document.variant(app("crossRefAnalytics.landmarks.heading"),
+                             statement("crossRefAnalytics.landmarks.heading", "crossRefAnalytics.export.axis.pageRank",
+                                       [app("crossRefAnalytics.export.caveat.pageRank")]),
+                             of: ranking, hasFigure: false)
+        }
+        ExportProof.check(document.text, file: "cross-reference-analytics.md")
+    }
+
+    /// Person Analytics' statement, as `PersonAnalyticsView.personProvenance` builds it.
+    private static func personStatement(title: String, periodGrain: String?, valueMode: String?,
+                                        extra: [String] = []) -> AnalyticsProvenance {
+        let app = ExportProofAppStrings.value
+        return AnalyticsProvenance(
+            figureTitle: title,
+            axisLabel: periodGrain ?? app("personAnalytics.export.axis.ranking"),
+            scopeLabel: nil,
+            indexedVolumeCount: indexedVolumeCount,
+            yearRange: analyticsYears,
+            appliesDocumentDating: false,
+            valueMode: valueMode,
+            extraCaveats: [app("personAnalytics.export.caveat.dated"), app("personAnalytics.export.caveat.identity")]
+                + extra,
+            sources: [.frusText, .ohPeopleRegister])
+    }
+
+    @Test("Person Analytics: its charts' figures and CSVs")
+    func personAnalytics() {
+        let app = ExportProofAppStrings.value
+        var document = ExportProofDocument(
+            title: "Person Analytics",
+            intro: [
+                "What a reader gets from Person Analytics: the ranking's figure and CSV written in full, then what the trajectories' and the relationship's differ by. The relationship draws no figure.",
+                "Person Analytics builds its statement in its view (`PersonAnalyticsView.personProvenance`); this proof copies that wiring, and Xcode's run of the suite holds the copy to the view's source.",
+                "Taken as given: the device's three indexed volumes, no scope, and the year range the screen opens with, 1861–1992.",
+            ],
+            strings: ExportProofStrings.kit(in: Self.personFiles)
+                + ExportProofAppStrings.strings(in: [ExportProofAppStrings.personView]))
+        let rankingTitle = app("personAnalytics.ranking.heading")
+        let trajectoriesTitle = app("personAnalytics.comparison.heading")
+        let relationshipTitle = app("personAnalytics.relationship.heading")
+
+        document.situation("1. As it opens", ["By year, in raw counts."])
+        let ranking = Self.personStatement(title: rankingTitle, periodGrain: nil, valueMode: nil)
+        document.export(rankingTitle)
+        let rankingPlate = document.plate(ranking)
+        document.csv(ranking, plate: rankingPlate)
+        let year = app("analytics.axis.year")
+        document.variant(trajectoriesTitle, Self.personStatement(
+            title: trajectoriesTitle, periodGrain: year, valueMode: PersonTrajectoryNormalization.raw.pickerLabel),
+            of: ranking)
+        document.variant(relationshipTitle, Self.personStatement(title: relationshipTitle, periodGrain: year,
+                                                                 valueMode: nil),
+                         of: ranking, hasFigure: false)
+
+        document.situation("2. By decade, as a share of documents",
+                           ["The trajectories by decade, as a percentage of documents. The CSV carries a caveat on decade shares that the figure's plate does not."])
+        let percent = PersonTrajectoryNormalization.percentOfDocuments.pickerLabel
+        let decade = app("analytics.axis.decade")
+        document.export(trajectoriesTitle)
+        let plate = document.plate(Self.personStatement(title: trajectoriesTitle, periodGrain: decade,
+                                                        valueMode: percent))
+        document.csv(Self.personStatement(title: trajectoriesTitle, periodGrain: decade, valueMode: percent,
+                                          extra: [app("personAnalytics.export.caveat.decadeShare")]),
+                     plate: plate)
+        ExportProof.check(document.text, file: "person-analytics.md")
+    }
+
+    // MARK: The word cloud
+
+    /// The kit's files the word cloud's export prints from: the statement, the sources, the counts' nouns, a working
+    /// corpus's coverage and the cloud's own scopes.
+    private static let wordCloudFiles = statementFiles
+        + ["FRUSCoreKit/Models/WorkingCorpusResolver.swift", "FRUSCoreKit/Analytics/WordCloud/"]
+
+    /// What the word cloud's export is built from, as the screen holds it.
+    private struct CloudState {
+        /// The scope's title, which heads the image and is the CSV's scope.
+        var title: String
+        /// The documents counted.
+        var documentCount: Int
+        /// Every word counted under the lens after the filters: the share column's denominator.
+        var totalTokens: Int
+        /// A working corpus's coverage on the device, or `nil` for any other scope.
+        var coverage: WorkingCorpusResolution?
+        /// The Distinctive ranking, or `nil` under Frequency.
+        var ranking: KeynessCloud.Ranking?
+        /// The words the image's layout was offered: the cloud's words under Frequency, the over-represented ones
+        /// under Distinctive.
+        var offeredTerms: Int
+        /// Words hidden by hand in this cloud.
+        var hidden = 0
+        /// Words on the reader's global stop list.
+        var globalStops = 0
+        /// Words on the reader's stop list for the lens.
+        var lensStops = 0
+        /// The volumes the device has indexed.
+        var indexedVolumeCount: Int
+    }
+
+    /// The Word Cloud's settings as a reader who never changed them has them: the kit's defaults, which
+    /// `WordCloudSettings` reads where nothing is stored.
+    private static let cloudTuning = WordCloudTuning(
+        minimumLength: WordCloudTuning.minimumLength(fromSetting: nil),
+        minimumCount: WordCloudTuning.minimumCount(fromSetting: nil),
+        foldPlurals: WordCloudTuning.foldPlurals(fromSetting: nil),
+        filterMarkings: WordCloudTuning.filterMarkings(fromSetting: nil))
+
+    /// The word cloud's statement, as `WordCloudView.cloudProvenance` builds it under the "All terms" lens, counted in
+    /// dictionary forms, with FRUS boilerplate removed (the switch's default). The copy groups its counts in the fixed
+    /// host's locale, where the view groups them in the reader's.
+    private static func cloudStatement(_ cloud: CloudState) -> AnalyticsProvenance {
+        let app = ExportProofAppStrings.value
+        let locale = ExportProof.locale
+        let tuning = cloudTuning
+        let excludeBoilerplate = true
+        let lensLabel = app("wordcloud.lens.all")
+        var caveats = [String(format: app("wordcloud.export.caveat.population %@ %@ %@"),
+                              CountCopy.documents(cloud.documentCount, locale: locale),
+                              cloud.totalTokens.formatted(.number.locale(locale)), lensLabel)]
+        if let coverage = cloud.coverage {
+            caveats.append(String(format: app(coverage.isComplete ? "wordcloud.export.caveat.coverage %@"
+                                                                  : "wordcloud.export.caveat.coverage.partial %@"),
+                                  coverage.coverageDescription))
+        }
+        let removal = { (removed: Bool) in
+            app(removed ? "wordcloud.export.caveat.stopwords.excluded" : "wordcloud.export.caveat.stopwords.kept")
+        }
+        caveats += [
+            String(format: app("wordcloud.export.caveat.stopwords %@ %@"),
+                   removal(excludeBoilerplate), removal(tuning.filterMarkings)),
+            String(format: app("wordcloud.export.caveat.tuning %@ %@ %@"),
+                   CountCopy.phrase(tuning.minimumLength, one: app("wordcloud.export.caveat.tuning.characters.one"),
+                                    many: app("wordcloud.export.caveat.tuning.characters.many"), locale: locale),
+                   CountCopy.phrase(tuning.minimumCount, one: app("wordcloud.export.caveat.tuning.times.one"),
+                                    many: app("wordcloud.export.caveat.tuning.times.many"), locale: locale),
+                   app(tuning.foldPlurals ? "common.on" : "common.off")),
+        ]
+        if cloud.hidden > 0 {
+            caveats.append(CountCopy.phrase(cloud.hidden, one: app("wordcloud.export.caveat.hidden.one"),
+                                            many: app("wordcloud.export.caveat.hidden.many"), locale: locale))
+        }
+        if let stopLists = cloudStopListsCaveat(globalStops: cloud.globalStops, lensStops: cloud.lensStops,
+                                                lensLabel: lensLabel) {
+            caveats.append(stopLists)
+        }
+        if let ranking = cloud.ranking {
+            caveats.append(String(format: app("wordcloud.export.caveat.keyness %lld %lld %@"),
+                                  Int64(ranking.referenceRetained), Int64(ranking.referenceDistinct),
+                                  ranking.generated ?? app("common.unknown")))
+            caveats.append(ranking.rankedAmongTopFrequent
+                ? String(format: app("wordcloud.export.caveat.keyness.truncated %lld"), Int64(ranking.candidateCount))
+                : String(format: app("wordcloud.export.caveat.keyness.complete %lld"),
+                         Int64(ranking.minimumScopeCount)))
+            if ranking.referenceCutoffCount > 1 {
+                caveats.append(String(format: app("wordcloud.export.caveat.keyness.cutoff %lld"),
+                                      Int64(ranking.referenceCutoffCount)))
+            }
+        }
+        return AnalyticsProvenance(
+            figureTitle: String(format: app("wordcloud.export.figureTitle %@"), cloud.title),
+            axisLabel: app(cloud.ranking != nil ? "wordcloud.export.axis.keyness" : "wordcloud.export.axis"),
+            scopeLabel: cloud.title,
+            indexedVolumeCount: cloud.indexedVolumeCount,
+            yearRange: nil,
+            appliesDocumentDating: false,
+            valueMode: nil,
+            extraCaveats: caveats,
+            sources: [.frusText, .appWordLists])
+    }
+
+    /// The reader's stop lists' caveat, as `WordCloudDisplayState.stopListsCaveat(globalStops:lensStops:lensLabel:locale:)`
+    /// builds it.
+    private static func cloudStopListsCaveat(globalStops: Int, lensStops: Int, lensLabel: String) -> String? {
+        let app = ExportProofAppStrings.value
+        let locale = ExportProof.locale
+        switch (globalStops > 0, lensStops > 0) {
+        case (false, false):
+            return nil
+        case (true, false):
+            return CountCopy.phrase(globalStops, one: app("wordcloud.export.caveat.stopLists.global.one"),
+                                    many: app("wordcloud.export.caveat.stopLists.global.many"), locale: locale)
+        case (false, true):
+            return CountCopy.phrase(lensStops, one: app("wordcloud.export.caveat.stopLists.lens.one %@ %@"),
+                                    many: app("wordcloud.export.caveat.stopLists.lens.many %@ %@"),
+                                    then: [lensLabel], locale: locale)
+        case (true, true):
+            let words = { (count: Int) in
+                CountCopy.phrase(count, one: app("wordcloud.export.caveat.stopLists.words.one"),
+                                 many: app("wordcloud.export.caveat.stopLists.words.many"), locale: locale)
+            }
+            return String(format: app("wordcloud.export.caveat.stopLists.both %@ %@ %@"),
+                          words(globalStops), words(lensStops), lensLabel)
+        }
+    }
+
+    /// The caption under an exported image's title, as `WordCloudView.cloudFigureCaption(drawnTerms:)` builds it.
+    private static func cloudCaption(_ cloud: CloudState, drawn: Int) -> String {
+        let app = ExportProofAppStrings.value
+        let locale = ExportProof.locale
+        return [
+            CountCopy.documents(cloud.documentCount, locale: locale),
+            cloud.coverage?.coverageDescription,
+            String(format: app("wordcloud.export.caption.terms %@ %@"), drawn.formatted(.number.locale(locale)),
+                   CountCopy.phrase(cloud.offeredTerms, one: app("wordcloud.export.caption.terms.one"),
+                                    many: app("wordcloud.export.caption.terms.many"), locale: locale)),
+            app(cloud.ranking != nil ? "wordcloud.export.caption.keyness" : "wordcloud.export.caption.frequency"),
+            AnalyticsProvenance.appCredit(for: ExportProof.host),
+            ExportProof.stamped(cloudStatement(cloud)).formattedDate(for: ExportProof.host),
+        ].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    @Test("The word cloud: its image's caption and its CSV, by frequency and by keyness")
+    func wordCloud() throws {
+        let app = ExportProofAppStrings.value
+        let locale = ExportProof.locale
+        let situations = try ExportProofSituations()
+        let url = try #require(appBundledURL(forResource: "keyness-baseline", withExtension: "json"))
+        let baseline = try KeynessBaselineFile(contentsOf: url)
+        let reference = try #require(baseline.lenses[WordCloudLens.allTerms.rawValue])
+        let library = baseline.provenance.volumeCount
+        let corpusDocuments = baseline.provenance.documentCount
+        // A scope's word total is the device's own count, which no bundled file holds: the corpus's mean per
+        // document, times the scope's documents.
+        let perDocument = Double(reference.totalTokens) / Double(corpusDocuments)
+        let words = { (documents: Int) in Int((Double(documents) * perDocument).rounded()) }
+        var corpusKeys: [String] = []
+        for volume in ExportProofSituations.workingCorpusVolumes {
+            let documents = try #require(situations.map.index.documentIDs(forVolume: volume))
+            corpusKeys += documents.map { "\(volume)/\($0)" }
+        }
+        let unindexed = "frus1961-63v05"
+        let indexedKeys = corpusKeys.filter { !$0.hasPrefix(unindexed + "/") }
+        // The cloud's term limit (`WordCloudLoader.standardTermLimit`) and the most words an image places
+        // (`WordCloudExporter.maxDrawnWords`); the layout is taken to place all it may.
+        let termLimit = 1_000
+        let drawn = 140
+        // Taken as given: how many of a Distinctive ranking's scored words were used more here than in the corpus.
+        let overRepresented = 412
+        let number = { (value: Int) in value.formatted(.number.locale(locale)) }
+
+        var document = ExportProofDocument(
+            title: "The word cloud",
+            intro: [
+                "What a reader gets from the Word Cloud's export: the caption under the title of its image (PNG or PDF) and the preamble of its CSV. The caption is one line; the CSV carries the method. Every export here is at the Word Cloud's default settings, under the “All terms” lens, counted in dictionary forms.",
+                "The Word Cloud builds both in its view (`WordCloudView.cloudProvenance` and `cloudFigureCaption(drawnTerms:)`); this proof copies that wiring, and Xcode's run of the suite holds the copy to the view's source (decision 514).",
+                "This proof's device has indexed every volume, \(number(library)) of them. The whole corpus's figures are the bundled keyness reference's (keyness-baseline.json, generated \(baseline.generated)), which counted every volume under these settings: \(number(corpusDocuments)) documents and \(number(reference.totalTokens)) words. A working corpus's word total is the device's own count, which no bundled file holds, so this proof takes the corpus's mean per document, \(String(format: "%.1f", perDocument)) words, times the scope's documents.",
+                "Taken as given: the image places \(number(drawn)) words, the most it can; and a Distinctive ranking scores the scope's \(number(termLimit)) most frequent words, of which \(number(overRepresented)) are used more here than in the corpus.",
+            ],
+            strings: ExportProofStrings.kit(in: Self.wordCloudFiles)
+                + ExportProofAppStrings.strings(in: ExportProofAppStrings.wordCloudViews))
+
+        let whole = CloudState(title: app("wordcloud.scope.corpus"), documentCount: corpusDocuments,
+                               totalTokens: reference.totalTokens, offeredTerms: termLimit,
+                               indexedVolumeCount: library)
+        document.situation("1. The whole corpus", ["The Word Cloud of the Entire Corpus, ranked by frequency."])
+        document.export("The image and the CSV")
+        document.caption(Self.cloudCaption(whole, drawn: drawn))
+        document.csv(Self.cloudStatement(whole))
+        var curated = whole
+        curated.hidden = 2
+        curated.globalStops = 12
+        curated.lensStops = 3
+        curated.offeredTerms = termLimit - curated.hidden
+        document.variant("With words hidden by hand and the reader's own stop lists",
+                         Self.cloudStatement(curated), of: Self.cloudStatement(whole), hasFigure: false,
+                         caption: Self.cloudCaption(curated, drawn: drawn),
+                         baseCaption: Self.cloudCaption(whole, drawn: drawn),
+                         note: "Two words hidden by hand, twelve on the reader's global stop list and three on the list for “All terms”. Its figures are taken to be those above.")
+
+        let complete = WorkingCorpusResolution(indexedKeys: corpusKeys, totalCount: corpusKeys.count,
+                                               missingVolumeIds: [])
+        let corpus = CloudState(title: ExportProofSituations.workingCorpusName, documentCount: corpusKeys.count,
+                                totalTokens: words(corpusKeys.count), coverage: complete, offeredTerms: termLimit,
+                                indexedVolumeCount: library)
+        document.situation("2. A working corpus of three volumes",
+                           ["The Word Cloud of the working corpus “\(ExportProofSituations.workingCorpusName)”, which holds every document of \(ExportProofSituations.workingCorpusVolumes.joined(separator: ", "))."])
+        document.export("The image and the CSV, by frequency")
+        document.caption(Self.cloudCaption(corpus, drawn: drawn))
+        document.csv(Self.cloudStatement(corpus))
+        var distinctive = corpus
+        distinctive.ranking = KeynessCloud.Ranking(
+            scores: [], candidateCount: termLimit, rankedAmongTopFrequent: true,
+            minimumScopeCount: Keyness.defaultMinimumScopeCount,
+            referenceRetained: reference.terms.count, referenceDistinct: reference.distinctTerms,
+            referenceCutoffCount: reference.cutoffCount, generated: baseline.generated, wordForm: .dictionary)
+        distinctive.offeredTerms = overRepresented
+        document.variant("By keyness (Distinctive)", Self.cloudStatement(distinctive),
+                         of: Self.cloudStatement(corpus), hasFigure: false,
+                         caption: Self.cloudCaption(distinctive, drawn: drawn),
+                         baseCaption: Self.cloudCaption(corpus, drawn: drawn))
+        var partial = corpus
+        partial.coverage = WorkingCorpusResolution(indexedKeys: indexedKeys, totalCount: corpusKeys.count,
+                                                   missingVolumeIds: [unindexed])
+        partial.documentCount = indexedKeys.count
+        partial.totalTokens = words(indexedKeys.count)
+        partial.indexedVolumeCount = library - 1
+        document.variant("On a device that has not indexed one of its volumes", Self.cloudStatement(partial),
+                         of: Self.cloudStatement(corpus), hasFigure: false,
+                         caption: Self.cloudCaption(partial, drawn: drawn),
+                         baseCaption: Self.cloudCaption(corpus, drawn: drawn),
+                         note: "By frequency, on a device that has indexed every volume but \(unindexed).")
+        ExportProof.check(document.text, file: "word-cloud.md")
+    }
+
+    // MARK: The folder
+
+    /// The proofs this suite writes.
+    static let proofFiles = ["semantic-map.md", "series-chronology.md", "series-cross-references.md",
+                             "about-the-series.md", "archival-analytics.md", "corpus-analytics.md",
+                             "cross-reference-analytics.md", "person-analytics.md", "word-cloud.md"]
+
+    @Test("Every proof in the folder is one this suite writes")
+    func everyProofIsWritten() throws {
+        let names = try FileManager.default.contentsOfDirectory(atPath: ExportProof.folder.path)
+            .filter { $0.hasSuffix(".md") && $0 != "README.md" }
+        #expect(Set(names).subtracting(Self.proofFiles).isEmpty,
+                "No test writes \(Set(names).subtracting(Self.proofFiles).sorted()): remove it, or add its test.")
+    }
+}
+
+#endif

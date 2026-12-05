@@ -67,6 +67,8 @@ import SemanticVectorsKit
 ///   1.5 — 2026-11-30: row L77 of the plan of record from 2026-11-25 (#2120) — `scopeDescription`, the sentence of
 ///         a scope of the reader's own documents, which the corpus statement carries after the scope's count
 ///   1.6 — 2026-12-04: row L97 (#2157) — `scopeDescription` carries a president's term's sentence as well
+///   1.7 — 2026-12-05: row Copy-1 — `locale`, the locale the device's volumes are counted in, the reader's own by
+///         default, so an export's proof writes them under its fixed host
 public enum SemanticMapExport {
 
     // MARK: - The figure's frame
@@ -142,6 +144,7 @@ public enum SemanticMapExport {
     ///     over; and for a president's term (L97), ``SemanticMapColouring/scopeSummary(term:mask:locale:)``, which
     ///     names the documents dated in it. The corpus statement carries it after the scope's count, so a file says
     ///     what the screen said.
+    ///   - locale: The locale the device's volumes are counted in, the reader's own by default (row Copy-1).
     public static func provenance(index: SemanticMapArtifacts.MapIndex,
                                   scopeLabel: String?,
                                   scopedDocumentCount: Int?,
@@ -150,7 +153,8 @@ public enum SemanticMapExport {
                                   figureTitle: String? = nil,
                                   sliceDescription: String? = nil,
                                   frame: FigureFrame? = nil,
-                                  scopeDescription: String? = nil) -> AnalyticsProvenance {
+                                  scopeDescription: String? = nil,
+                                  locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
             figureTitle: figureTitle ?? String(localized: "semanticMap.export.title",
                                 defaultValue: "Semantic map regions"),
@@ -168,7 +172,8 @@ public enum SemanticMapExport {
             corpusStatement: corpusStatement(index: index,
                                              scopedDocumentCount: scopedDocumentCount,
                                              indexedVolumeCount: indexedVolumeCount,
-                                             scopeDescription: scopeDescription),
+                                             scopeDescription: scopeDescription,
+                                             locale: locale),
             extraCaveats: (sliceDescription.map { [$0] } ?? [])
                 + caveats(index: index, lens: lens)
                 + frameCaveats(index: index, frame: frame),
@@ -182,7 +187,8 @@ public enum SemanticMapExport {
     private static func corpusStatement(index: SemanticMapArtifacts.MapIndex,
                                         scopedDocumentCount: Int?,
                                         indexedVolumeCount: Int?,
-                                        scopeDescription: String?) -> String {
+                                        scopeDescription: String?,
+                                        locale: Locale) -> String {
         let whole = String(format: String(
             localized: "semanticMap.export.caveat.corpus.whole %lld",
             defaultValue: "Corpus: the map is a bundled artifact covering all %1$lld documents in the published series, and draws them whether or not a volume has been downloaded."),
@@ -193,7 +199,7 @@ public enum SemanticMapExport {
             whole + " " + String(format: String(
                 localized: "semanticMap.export.caveat.corpus.reach %@",
                 defaultValue: "Only the %@ indexed on this device can be opened from it."),
-                CountCopy.volumes(count))
+                CountCopy.volumes(count, locale: locale))
         } ?? whole
         guard let scopedDocumentCount else { return base }
         let scoped = base + " " + String(format: String(
