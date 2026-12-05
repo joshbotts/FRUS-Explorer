@@ -8061,7 +8061,7 @@ Row Copy-1 of the plan of record from 2026-12-05 (decision 501, and the row's ow
 **The landing set,** under the orchestrator's flag *landing Copy-1*, ran first at `b50fa6e6` (tree `dae35948`), 22:55:55 to 23:20:34 UTC. The kit's build, `swift test` (40 runs, 5,816 tests, no proof rewritten), build-for-testing, the Mac build and hygiene passed. The unit target ran 9,199 tests and failed one, `EditableContentKeyTests`' range gate, on 45 blocks citing the row's three kit files. `44e66bb2` re-points them, changing only those EditableContent files and the Amendment Log. On the orchestrator's word, a re-check ran in place of a second whole set: `EditableContentKeyTests` at `44e66bb2` (tree `1d04519e`), 23:38:18 to 23:39:28 UTC, 21 tests in 1 suite, all passed, the 21 the set's unit run had run. Hygiene passed 6 of 6. After it only records changed.
 
 **Records.**
-- The plan: decision 524 and Copy-1's record.
+- The plan: decision 524 and Copy-1's record; at the head, L104's Merged line (#2175).
 - `Docs/EditableContent/`: `Proofs/` with its README, the folder's paragraph in `README.md`, and the amendment log's bullet. `EditableContentKeyTests`' doc comment says the suite does not read `Proofs/` (1.6).
 - `Planning/app-copy-strategy/`: `proof_metrics.py` and `Baseline-2026-12-05.md`.
 - The kit's three files carry their own history (`SemanticMapExport` 1.7, `ArchivalAnalyticsExport` 1.9, `ArchivalCounts` 1.4).
