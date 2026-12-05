@@ -527,6 +527,7 @@ struct CountCopySiteTests {
 ///   1.1 — 2026-10-11: #1618 — the three sites of Related Documents' Beyond your library section
 ///   1.2 — 2026-10-12: #1643 — six sites: the Archival Network dock's three sentences, the
 ///          Browse ▸ Archives class row, and the accessory of both drill lists
+///   1.3 — 2026-12-05: row L103 — Browse ▸ Subseries' row and its VoiceOver label
 struct CountCopyWiringTests {
 
     private typealias Scan = NaturalLanguageReadinessScanTests
@@ -606,6 +607,10 @@ struct CountCopyWiringTests {
         Site(path: "FRUSExplorer/RelatedDocuments/RelatedDocumentsView.swift",
              declaration: "private struct OffIndexVolumeRow: View",
              needle: "Text(RelatedDocumentsCounts.offIndexVolumeCount(lead.count))"),
+        // Row L103's site, driven by `CountCopySiteTests.subseriesRowSpokenLabel`.
+        Site(path: "FRUSExplorer/Browser/SubseriesDirectoryView.swift",
+             declaration: "var body: some View",
+             needle: ".accessibilityLabel(Self.spokenRow(subseries: group.subseries, volumes: group.totalVolumes))"),
     ]
 
     /// `text` with every whitespace character removed.

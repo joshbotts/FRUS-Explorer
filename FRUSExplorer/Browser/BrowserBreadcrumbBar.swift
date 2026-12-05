@@ -316,8 +316,8 @@ extension BrowserViewModel.BrowserLevel {
 // MARK: - BrowsePageName
 
 /// Where a Browse page names itself in its own content: on an iPad at a regular width, and nowhere else.
-/// Row L98 of the plan of record from 2026-11-25 drew it on a cluster's page (#2158), and row L101 on four
-/// more.
+/// Row L98 of the plan of record from 2026-11-25 drew it on a cluster's page (#2158), row L101 on four
+/// more, and row L103 on the lists an editors' annotation layer opens.
 ///
 /// Each of these pages is titled by the label Browse draws for the row that opened it, the label its
 /// breadcrumb gives it too (`breadcrumbLabel`, above), and on an iPhone or the Mac that title names the
@@ -335,10 +335,10 @@ extension BrowserViewModel.BrowserLevel {
 ///
 /// The pages that read it, each through ``BrowsePageNameRow`` as the first row of its own first card: a
 /// cluster's (`ClusterDocumentsView`), a subseries's (`SubseriesView`), a custom scope's volumes from My
-/// Scopes (`VolumeListView`, for a spec that asks, ``VolumeListSpec/namesItselfInPage``), a working
-/// corpus's documents (`CorpusDocumentsView`) and an editors' annotation layer's page
-/// (`AnnotationCategoryView`). Which of Browse's pages need it, and how the others name themselves, is
-/// row L101's record in that plan.
+/// Scopes and every list an editors' annotation layer opens (`VolumeListView`, for a spec that asks,
+/// ``VolumeListSpec/namesItselfInPage``), a working corpus's documents (`CorpusDocumentsView`) and an
+/// editors' annotation layer's page (`AnnotationCategoryView`). Which of Browse's pages need it, and how
+/// the others name themselves, is row L101's record in that plan, and row L103's for the layer's lists.
 ///
 /// A rule over values, which the unit target reads off the main actor (`ClusterPageNameRuleTests`).
 ///

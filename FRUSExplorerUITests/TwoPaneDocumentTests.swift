@@ -1221,6 +1221,8 @@ final class ClusterPageNameTests: XCTestCase {
 ///          first iPhone run landed on the banner over My Scopes' row
 ///   1.2 — 2026-12-05 (row L103): an annotation layer's *Without* list and an era's list from the matrix, which skips
 ///          on an iPhone; a drill on the layer's page clears the banner as a door does
+///   1.3 — 2026-12-05 (row L103, with the fix): the swipes stop once the element's centre, where a tap lands, is
+///          above the banner, not its foot, which no swipe brought there on the iPad's first run; the banner read once
 @MainActor
 final class BrowsePageNameTests: XCTestCase {
 
@@ -1252,8 +1254,8 @@ final class BrowsePageNameTests: XCTestCase {
         /// The row on the door's page that opens the page, by what VoiceOver reads of it or by its identifier.
         var row: NSPredicate {
             switch self {
-            // `browser.corpus.subseries.a11y`: "Subseries <name>, <count> volumes". The Subseries tile reads
-            // "Browse by subseries", and the directory's header is no button.
+            // `browser.corpus.subseries.a11y.v2`: "Subseries <name>, <count> volumes", "1 volume" at one since
+            // row L103. The Subseries tile reads "Browse by subseries", and the directory's header is no button.
             case .subseries: return NSPredicate(format: "label MATCHES %@", #"^Subseries .+, [0-9]+ volumes?$"#)
             // `browser.scopes.row` as `UITestScopeSeeder` seeds it: "UI Test Scope, 2 volumes". The other seeded
             // scope's name does not begin with this one's.
@@ -1524,9 +1526,10 @@ final class BrowsePageNameTests: XCTestCase {
         print("[L101] \(page.rawValue): the row reads “\(spoken)”; its name is “\(label)”")
         row.tap()
         if let identifier = page.drill {
-            // The drills close the layer's page, below the fold on every device (row L103). The swipe is the app's, at
-            // the window's middle, which is the page on an iPhone and on the iPad in either representation: a query
-            // for the page's list by its reach would die once the reach scrolled away (L83's trap).
+            // The drills close the layer's page, below the fold on an iPhone and across the sync banner's top edge on
+            // the iPad (row L103). The swipe is the app's, at the window's middle, which is the page on an iPhone and
+            // on the iPad in either representation: a query for the page's list by its reach would die once the reach
+            // scrolled away (L83's trap).
             let reach = app.descendants(matching: .any).matching(identifier: "annotations.category.reach").firstMatch
             XCTAssertTrue(reach.waitForExistence(timeout: Self.patience), "The row for \(page) opened no layer's page")
             let drill = app.buttons.matching(identifier: identifier).firstMatch
@@ -1594,15 +1597,33 @@ final class BrowsePageNameTests: XCTestCase {
                untilClear: element)
     }
 
-    /// Swipes `list` until `element` is hittable and clear of the shell's sync banner (`scrollRootUntilHittable`),
-    /// for the root's doors and for the drills at the foot of a layer's page (row L103).
+    /// Swipes `list` until `element` is hittable and the point a tap lands on, its frame's centre, is above the
+    /// shell's sync banner (`scrollRootUntilHittable`), for the root's doors and for the drills at the foot of a
+    /// layer's page (row L103). The banner spans the window's foot, so a centre above its top edge is clear of it.
+    /// The centre, not the row's foot: in L103's first iPad run the drill *Volumes without it* kept its foot below
+    /// the banner's top, 958.5 points down, through eight swipes at the window's middle, about 150 seconds, and
+    /// the tap at its centre then opened its list. The banner rides the bottom safe area and does not move, so its
+    /// frame is read once, and the log prints where the element stood when the swipes stopped.
     private func scroll(_ list: XCUIElement, untilClear element: XCUIElement) {
         let banner = app.descendants(matching: .any).matching(identifier: "tabShell.syncBanner").firstMatch
-        for _ in 0..<8 {
-            if element.exists && element.isHittable,
-               !(banner.exists && element.frame.maxY > banner.frame.minY) { return }
+        let bannerTop: CGFloat? = banner.exists ? banner.frame.minY : nil
+        let bannerLine = bannerTop.map { "the banner from \($0)" } ?? "no banner"
+        var swipes = 0
+        while true {
+            if element.exists && element.isHittable {
+                let frame = element.frame
+                if frame.midY < bannerTop ?? .infinity {
+                    print("[L103] clear after \(swipes) swipes: the element at \(frame), \(bannerLine)")
+                    return
+                }
+            }
+            guard swipes < 8 else {
+                print("[L103] not clear after \(swipes) swipes, \(bannerLine)")
+                return
+            }
             list.swipeUp(velocity: .slow)
             Thread.sleep(forTimeInterval: 0.4)
+            swipes += 1
         }
     }
 
