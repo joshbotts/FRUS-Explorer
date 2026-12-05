@@ -184,6 +184,8 @@ import UniformTypeIdentifiers
 ///          opens (D3; answer 149)
 ///   1.36 — L96 (the owner's finding of R9c): the window presents the New Collection or Manage Collections sheet the
 ///          Collection menu asked for while it was closed or behind another (`pendingCollectionsWindowRequest`)
+///   1.37 — L109 (L84's finding): the inspector column's **Done** closes the column (`onCloseColumn`), where its
+///          `dismiss()` closed the whole Collections window
 struct MacCollectionManagerView: View {
 
     @Environment(AppState.self) private var appState
@@ -1174,7 +1176,9 @@ private struct CollectionDetailPane: View {
                     // since L44 the inspector shows nothing of them anywhere.
                     isInspectorColumn: true,
                     // L45: the control of the part the preview last pointed at, when it is this entry's.
-                    reveal: inspectorReveal?.entryId == entry.id ? inspectorReveal : nil
+                    reveal: inspectorReveal?.entryId == entry.id ? inspectorReveal : nil,
+                    // L109 (L84's finding): the column's Done closes the column, where `dismiss()` closed the window.
+                    onCloseColumn: { inspectedEntryId = nil }
                 )
                 .id(entry.id)
                 .environment(appState)

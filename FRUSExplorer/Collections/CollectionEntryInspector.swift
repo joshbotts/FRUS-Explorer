@@ -113,6 +113,10 @@ import SwiftData
 ///   1.21 — L94 (D4 and D5 of the owner's Mac sitting of 2026-12-03): **Edit** and **Write Your Own** open the editor
 ///          with the caret in it; **Regenerate** over a headnote the reader wrote, or their edit of a draft, asks
 ///          *Replace your headnote with a new draft?* first (answer 148; ``regenerateAsksFirst(seedAuthorship:)``)
+///   1.22 — L109: *Title override* is named for VoiceOver, and its placeholder is the citation without the exporters'
+///          italic marks (#2084; ``titlePlaceholder(citation:volumeTitle:volumeId:documentId:)``); on the Mac the
+///          inspector column's **Done** closes the column (``onCloseColumn``), where `dismiss()` closed the whole
+///          Collections window (L84's finding)
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -160,8 +164,9 @@ struct CollectionEntryInspector: View {
     /// Whether this presentation is the macOS Collections manager's trailing
     /// `.inspector` column (UI audit B8) rather than a sheet. In the column the
     /// sheet's min-size frame is replaced by `inspectorColumnWidth` sizing; the Done
-    /// button stays (its `dismiss` closes the inspector column). Defaults to `false`
-    /// — the iOS/iPad sheets and the shared heading-row sheet are unaffected.
+    /// button stays, and closes the column through ``onCloseColumn``, which the manager passes (L109): the column is no
+    /// presentation, so the `dismiss()` a sheet's Done calls closed the whole Collections window there (L84's walk).
+    /// Defaults to `false` — the iOS/iPad sheets and the shared heading-row sheet are unaffected.
     var isInspectorColumn: Bool = false
 
     /// Whether this is presented as a **drill-in push** onto an existing navigation stack (iPhone,
@@ -182,9 +187,12 @@ struct CollectionEntryInspector: View {
     /// brings its control back. `nil` everywhere else. Keyboard focus is not moved: it stays where the click was.
     var reveal: CollectionInspectorReveal? = nil
 
-    /// Closes the iPad's settings column, where the inspector is drawn in it (L59; the design's §8.1, item 13): the
-    /// column has its own header, a title and **Done**, and no navigation stack of its own, since it stands inside the
-    /// editor's, beside the outline and the preview. `nil` everywhere else.
+    /// Closes the column the inspector is drawn in, from its **Done**. `nil` everywhere else, where Done dismisses a sheet.
+    /// - **The iPad's settings column** (L59; the design's §8.1, item 13): the column has its own header, a title and
+    ///   **Done**, and no navigation stack of its own, since it stands inside the editor's, beside the outline and the
+    ///   preview.
+    /// - **The Mac's inspector column** (``isInspectorColumn``; L109, L84's finding): its toolbar's Done calls this,
+    ///   where `dismiss()` closed the whole Collections window.
     var onCloseColumn: (() -> Void)? = nil
 
     @Environment(AppState.self) private var appState
@@ -323,7 +331,11 @@ struct CollectionEntryInspector: View {
             .toolbar {
                 if !isPushed {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(String(localized: "common.done", defaultValue: "Done")) { dismiss() }
+                        // L109 (L84's finding): the Mac's inspector column is no presentation of its own, so `dismiss()`
+                        // there closed the whole Collections window. Its host's close closes the column alone.
+                        Button(String(localized: "common.done", defaultValue: "Done")) {
+                            if let onCloseColumn { onCloseColumn() } else { dismiss() }
+                        }
                     }
                 }
             }
@@ -424,6 +436,9 @@ struct CollectionEntryInspector: View {
                         set: { entry.titleOverride = $0.isEmpty ? nil : $0 }),
                     prompt: Text(derivedTitlePlaceholder)
                 )
+                // Named for VoiceOver, as the Date line is: a form's text field shows no title, and iOS 27 gives it none,
+                // so it was named by its placeholder alone (#2084, L109).
+                .accessibilityLabel(String(localized: "collection.inspector.titleOverride", defaultValue: "Title override"))
                 .accessibilityIdentifier("collection.inspector.titleOverride.field")
                 Text(String(localized: "collection.inspector.titleOverride.caption",
                             defaultValue: "Overrides the document title in the table of contents and the export heading. Leave blank to use the derived title."))
@@ -548,17 +563,36 @@ struct CollectionEntryInspector: View {
         return raw.flatMap(CollectionBodyDepth.init(rawValue:)) ?? .full
     }
 
-    /// The derived default title shown as the override field's placeholder — the exact
-    /// value `CollectionExportDocument.exportHeading` produces when `titleOverride` is nil:
-    /// the resolved history.state.gov citation when non-empty, else `"{volumeTitle} —
-    /// {documentId}"` (the resolver's `"{volumeId}/{documentId}"`-style fallback, shown here
-    /// with the friendly volume title). This mirrors `exportHeading`'s real precedence
-    /// (`citation.isEmpty ? title : citation`), which never consults the source-note header,
-    /// so an author sees exactly what leaving the field blank will produce.
+    /// The derived default title shown as the override field's placeholder (``titlePlaceholder(citation:volumeTitle:volumeId:documentId:)``).
     private var derivedTitlePlaceholder: String {
-        if !resolvedCitation.isEmpty { return resolvedCitation }
-        let vol = volumeTitle.isEmpty ? entry.volumeId : volumeTitle
-        return "\(vol) — \(entry.documentId)"
+        Self.titlePlaceholder(citation: resolvedCitation, volumeTitle: volumeTitle,
+                              volumeId: entry.volumeId, documentId: entry.documentId)
+    }
+
+    /// The derived default title shown as the *Title override* field's placeholder: what
+    /// `CollectionExportDocument.exportHeading` prints when the field is blank. That is the resolved citation, in the
+    /// collection's style, when there is one, else `"{volume} — {documentId}"`, the volume named by its title where the
+    /// manifest has one (the resolver's `"{volumeId}/{documentId}"`-style fallback). It mirrors `exportHeading`'s
+    /// precedence (`citation.isEmpty ? title : citation`), which never consults the source-note header, so an author sees
+    /// what leaving the field blank will produce.
+    ///
+    /// **The citation comes without the exporters' italic marks** (#2084, L109): `exportCitation` hands back a citation
+    /// as the exporters read it, `_Foreign Relations of the United States, …_` (``CitationItalics``), and a placeholder
+    /// draws its text as written, so the field showed the underscores; and under iOS 27, which gives a form's text field
+    /// no name of its own, VoiceOver was handed the field by that placeholder, underscores and all (L43's run on the
+    /// iPhone 17). ``CitationPlainText`` clears them, as it does for Copy Citation. The export still prints the series'
+    /// name in italics; only the field's text is plain.
+    ///
+    /// - Parameters:
+    ///   - citation: The document's citation as `exportCitation` resolves it, or empty where the manifest lacks the volume.
+    ///   - volumeTitle: The volume's title from the manifest, or empty.
+    ///   - volumeId: The volume's id, named where it has no title.
+    ///   - documentId: The document's id.
+    /// - Returns: The placeholder's text.
+    static func titlePlaceholder(citation: String, volumeTitle: String, volumeId: String, documentId: String) -> String {
+        if !citation.isEmpty { return CitationPlainText.plain(citation) }
+        let volume = volumeTitle.isEmpty ? volumeId : volumeTitle
+        return "\(volume) — \(documentId)"
     }
 
     /// Identity for the heading (section-defaults) variant.
