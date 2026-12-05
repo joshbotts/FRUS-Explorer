@@ -142,7 +142,7 @@ Five of the app's menus are its own, and most windows and commands in this manua
 | **File** | **New Window** (⌘N), **Open Document in New Window**, **Print…** (⌘P) |
 | **Document** | **Previous Document** (⌥⌘↑), **Next Document** (⌥⌘↓), **Add Note…** (⌘⇧N), **Highlight Selection ▸** (the four colors; Yellow on ⌘⇧H), **Show Research Panel** (⌘⇧R) |
 | **Find** | **Find in Document…** (⌘F), **Find Next** (⌘G), **Find Previous** (⌘⇧G), **Search…** (⌥⌘F), **Search Tips…**, **Corpus Browser…** (⇧⌘B), **Citation Lookup…** (⇧⌘F) |
-| **Collection** | The open collection's commands (Section 12) |
+| **Collection** | The open collection's commands (Section 12); **New Collection…** and **Manage Collections…** also work from any other window, opening the Collections window |
 | **Analytics** | The same seven windows as the toolbar's Analytics ▾ menu (Section 15) |
 | **Research** | **Project Home** (⌘⇧P), **New Project…**, **Switch Project ▸**, **Research** (⌘⌥R), **Collections** (⌘⇧K), **Archives Visits**, and **History ▸** — **Documents Visited**, **Searches Executed**, **Complete History…** |
 | **Window** | Besides the standard items, cold doors to the **Cross-Reference Graph** and **Source Explorer** windows, and an item for each single window the app has — among them **Search**, **Citation Lookup**, **Corpus Browser**, **People**, **Subjects**, **Research**, **Collections**, **Archives Visits**, **History**, and the Analytics windows |
@@ -209,7 +209,7 @@ Specialized tools open in their own windows so a document can stay open while yo
 | People | The Corpus Browser's **People** door (Section 6.3), or the Window menu |
 | Subjects | The **Browse all subjects** link in Search's facets, a scope bar's subject chip, or the Window menu (Section 6.4) |
 | Archives Visits | My Research ▾ menu, or **Research ▸ Archives Visits** (Section 14.8) |
-| Collections | ⇧⌘K |
+| Collections | ⇧⌘K, or **Collection ▸ New Collection…** (⌥⌘N) and **Manage Collections…** from any window |
 | Research | ⌘⌥R |
 | Citation Lookup | ⇧⌘F |
 | Corpus / Person / Cross-Reference / Archival Analytics, Series Maps, Chronology, Word Cloud | Analytics ▾ menu |
@@ -219,6 +219,8 @@ Specialized tools open in their own windows so a document can stay open while yo
 | Settings | ⌘, |
 
 **Picking up where you left off.** A main window with no document open offers **Continue reading** with the last document you had open — one click to return, nothing opens by itself. The offer comes from your reading history, so it survives reinstalls and follows you from your iPad or iPhone; a document whose volume you have since removed is skipped rather than offered.
+
+**Handing off from your iPad or iPhone.** A document you are reading on your iPad or iPhone, or a map you are looking at in its Series Maps, appears on the Mac as FRUS Explorer's Handoff icon at the end of the Dock. Click it and the document opens where you read last, in the main window or a document window (in a new document window when none is open), or the map opens in Series Maps with the scope and colors you left it in, whether FRUS Explorer was in front or behind other apps.
 
 ### 4.6 Discovery Tips
 
@@ -798,7 +800,7 @@ The window has no permanent sidebar; you switch collections from the **collectio
 | **Export…** | The export sheet — format + destination (12.9) |
 | **Document inspector** | Show or hide the trailing inspector for the selected document (12.5) |
 
-**Renaming, duplicating and deleting.** The **Collection** menu acts on the collection the window shows: **Rename Collection…** asks for the new name (leaving it empty keeps the old one), **Duplicate Collection** makes the copy and shows it, and **Delete Collection…** deletes it. **Manage Collections…** is in that menu too. A collection can also be deleted from **Manage Collections…** — right-click it and choose **Delete**, or swipe its row left with two fingers on a trackpad. Wherever you delete from, the app asks first, naming the collection: its section headings, note blocks and headnotes go with it, on your other devices too once they sync, while the documents and your notes and highlights on them stay.
+**Renaming, duplicating and deleting.** The **Collection** menu acts on the collection the window shows: **Rename Collection…** asks for the new name (leaving it empty keeps the old one), **Duplicate Collection** makes the copy and shows it, and **Delete Collection…** deletes it. **New Collection…** (⌥⌘N) and **Manage Collections…** are in that menu too, and work from any window: with the Collections window closed, or behind another window, either one brings it forward with its sheet. The menu's other items act on the collection the window shows, so they stay dimmed until the Collections window is in front. A collection can also be deleted from **Manage Collections…** — right-click it and choose **Delete**, or swipe its row left with two fingers on a trackpad. Wherever you delete from, the app asks first, naming the collection: its section headings, note blocks and headnotes go with it, on your other devices too once they sync, while the documents and your notes and highlights on them stay.
 
 **Which collections the window lists.** Every collection across all your projects, by default; with a project active, a banner offers **Scope to "\<project\>"**, and **Show All** brings the rest back (a per-session choice). A collection you create, import, or snapshot while a project is active is attached to that project automatically.
 

@@ -199,6 +199,8 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          card opening its document's cluster on Browse's Semantic Clusters axis
 ///   4.30 — L82 (#2118, decision 399): `runLaunchReindex(with:)`, the launch's whole-library re-index,
 ///          which holds `launchReindexWake` (`LaunchReindexWake`) while it runs
+///   4.31 — L96: `pendingCollectionsWindowRequest` (macOS), the Collection menu's New Collection… or Manage
+///          Collections… chosen while the Collections window was closed or behind
 
 // MARK: - CloudKitSyncState
 
@@ -1823,6 +1825,15 @@ final class AppState {
     /// (``ArchiveVisitWindowHandoff/take(request:selection:planIds:)``). Both entry points used to
     /// present the editor in a sheet instead, which the Mac drew as a strip holding only Done.
     var pendingArchiveVisitSelection: UUID? = nil
+
+    /// Cross-window hand-off into the Collections window: the sheet the Collection menu's New Collection… or Manage
+    /// Collections… asked for while that window was closed or behind another (L96).
+    ///
+    /// Set by `CollectionMenuContent` immediately before `openWindow.fronting(id: "frus.collections")`.
+    /// `MacCollectionManagerView` takes it (`.task` for the window that call creates, `.onChange` for one already open),
+    /// clears it, and presents the sheet, unless one of its own sheets or dialogs is up, which a second would wait
+    /// behind: the window then comes forward showing that one.
+    var pendingCollectionsWindowRequest: CollectionsWindowRequest? = nil
     #endif
 
     #if os(iOS)
