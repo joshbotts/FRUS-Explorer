@@ -326,6 +326,10 @@ let cloudKitLog = Logger(subsystem: "bottsywattsy.FRUS-Explorer", category: "Clo
 ///          pipeline is built; DEBUG only
 ///   4.43 — L82 (#2118): the date re-index goes through `AppState.runLaunchReindex(with:)`, which keeps the
 ///          device awake while it runs
+///   4.44 — L96 (#2156): on the Mac, Handoff and Spotlight continue through `FRUSMacAppDelegate`, which SwiftUI
+///          forwards them to where it dropped them, and a map handed off opens Series Maps; the Collection menu's
+///          New Collection… and Manage Collections… open the Collections window from any window
+///          (`CollectionMenuWindowRoute`, `CollectionsWindowRequest`)
 #if os(iOS)
 /// Receives the UIKit lifecycle callbacks SwiftUI does not surface.
 ///
@@ -360,6 +364,45 @@ final class FRUSAppDelegate: NSObject, UIApplicationDelegate {
 }
 #endif
 
+#if os(macOS)
+/// Receives the continued activities SwiftUI does not hand to a window on the Mac: a document or a
+/// semantic map handed off from another device, and a Spotlight result (#2156).
+///
+/// SwiftUI on macOS delivers a continued `NSUserActivity` to a window's `.onContinueUserActivity` only
+/// when the activity names a `targetContentIdentifier`. None of this app's does — the iPad's
+/// `.userActivity(_:element:)` sets none — so on the Mac each one was dropped, with the app in front or
+/// behind: R9c's log shows AppKit building the activity and releasing it with no handler run, and a
+/// scratch app on macOS 27.2 did the same. When the app's delegate implements
+/// `application(_:continue:restorationHandler:)`, SwiftUI forwards such an activity to it instead,
+/// once and with its `userInfo` (measured in the same scratch app).
+///
+/// The delegate cannot open a window, so it holds what it takes in ``continuations`` until the main
+/// window installs the handler that acts on it (`FRUSExplorerApp.continueActivity(_:)`). Measured in
+/// the scratch app: on a launch the activity started, the main window's `.task` ran 63 ms before the
+/// activity arrived, and with every window closed the handler a closed main window had installed
+/// still ran, and opened windows.
+///
+/// Version history:
+///   1.0 — L96 (#2156): initial implementation
+@MainActor
+final class FRUSMacAppDelegate: NSObject, NSApplicationDelegate {
+
+    /// The continued activities taken, held until the main window installs the handler that acts on them.
+    let continuations = ContinuedActivityInbox<NSUserActivity>()
+
+    /// Takes a continued activity this app acts on (`ContinuedActivityKind`) and declines any other.
+    ///
+    /// - Returns: `true` when the activity was taken.
+    func application(_ application: NSApplication,
+                     continue userActivity: NSUserActivity,
+                     restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void) -> Bool {
+        guard ContinuedActivityKind(activityType: userActivity.activityType) != nil else { return false }
+        continuations.receive(userActivity)
+        return true
+    }
+}
+#endif
+
 @main
 struct FRUSExplorerApp: App {
 
@@ -383,6 +426,8 @@ struct FRUSExplorerApp: App {
     @UIApplicationDelegateAdaptor(FRUSAppDelegate.self) private var appDelegate
     #endif
     #if os(macOS)
+    /// Takes the Handoff and Spotlight continuations SwiftUI does not hand to a window on the Mac (#2156).
+    @NSApplicationDelegateAdaptor(FRUSMacAppDelegate.self) private var macAppDelegate
     @Environment(\.openWindow) private var openWindow
     /// Opens the Settings scene (macOS 14+). Threaded into the Research menu so "Manage Projects…"
     /// can land on the Projects pane; the app has no prior `openSettings` call site. (#377 Phase 5)
@@ -2181,7 +2226,8 @@ struct FRUSExplorerApp: App {
                 //
                 // macOS keeps the plain modifiers: there is one scene identity concept there
                 // (`.global` + `fallbackHost()`'s most-recently-key stamp), the import fronts its
-                // own window, and neither needs a scene token.
+                // own window, and neither needs a scene token. Handoff and Spotlight reach the Mac
+                // through its app delegate instead (#2156), which the `.task` below gives a handler.
                 #if os(iOS)
                 .modifier(ContinuationHost(
                     onDocumentActivity: { activity, sceneID in
@@ -2204,15 +2250,22 @@ struct FRUSExplorerApp: App {
                         }
                     }))
                 #else
-                // Handoff: a FRUS document viewed on another device
+                // Handoff and Spotlight (#2156). SwiftUI hands a continued activity to the
+                // `.onContinueUserActivity` modifiers below only when it names a target content
+                // identifier, which no FRUS Explorer device sets, so until L96 a document or a map
+                // handed off from the iPad was dropped. `FRUSMacAppDelegate` takes them instead, and
+                // this window installs the handler that acts on them: an activity that arrives
+                // before it waits in the delegate, and the handler stays installed when the reader
+                // closes this window.
+                .task { macAppDelegate.continuations.setHandler { continueActivity($0) } }
+                // Kept for an activity that does name a target content identifier, which SwiftUI
+                // routes to a window itself and does not forward to the delegate (measured).
                 .onContinueUserActivity(AppActivityTypes.document) { activity in
                     continueDocumentActivity(activity, from: nil)
                 }
-                // Spotlight: user tapped a search result for a FRUS document
                 .onContinueUserActivity(CSSearchableItemActionType) { activity in
                     continueSpotlightActivity(activity, from: nil)
                 }
-                // UI review F-28: a map handed off from the iPad lands in the Mac's own window.
                 .onContinueUserActivity(AppActivityTypes.semanticMap) { activity in
                     continueSemanticMapActivity(activity, from: nil)
                 }
@@ -2372,14 +2425,17 @@ struct FRUSExplorerApp: App {
             }
 
             // "Collection" menu (UI audit gap 5) — collection-authoring commands,
-            // enabled only while the Collections window (frus.collections) is key:
+            // enabled while the Collections window (frus.collections) is key:
             // `\.collectionManagerCommands` is published by the window's root view
             // (New Collection works with nothing selected) and
             // `\.collectionDetailCommands` by its detail pane (everything else needs
             // a selected collection). ⌘⇧A moved here from the detail pane's toolbar
             // button so the key equivalent has a single owner in the menu bar.
+            // New Collection… and Manage Collections… also work from any other window
+            // since L96, opening the Collections window, which is why the menu is given
+            // the window opener and the app state.
             CommandMenu(String(localized: "menu.collection", defaultValue: "Collection")) {
-                CollectionMenuContent()
+                CollectionMenuContent(openWindow: openWindow, appState: appState)
             }
 
             // "Analytics" menu (#363 #4) — the five analytics windows in the menu bar,
@@ -3569,6 +3625,20 @@ struct FRUSExplorerApp: App {
 
     // MARK: - Activity Continuation
 
+    #if os(macOS)
+    /// Continues an activity the Mac's app delegate took (#2156) as the window handlers would, addressed
+    /// to no scene, as every Mac continuation is.
+    @MainActor
+    private func continueActivity(_ activity: NSUserActivity) {
+        switch ContinuedActivityKind(activityType: activity.activityType) {
+        case .document: continueDocumentActivity(activity, from: nil)
+        case .semanticMap: continueSemanticMapActivity(activity, from: nil)
+        case .spotlight: continueSpotlightActivity(activity, from: nil)
+        case nil: break
+        }
+    }
+    #endif
+
     /// Handles a Handoff or deep-link continuation for a specific document.
     @MainActor
     private func continueDocumentActivity(_ activity: NSUserActivity, from sceneID: SceneID?) {
@@ -3597,6 +3667,15 @@ struct FRUSExplorerApp: App {
             + "|\(request.scopeRecord.map { "\($0.kindRawValue):\($0.id.uuidString)" } ?? "-")"
         guard appState.claimContinuation(key) else { return }
         appState.openSemanticMap(request, from: sceneID)
+        #if os(macOS)
+        // The Mac draws the map in Series Maps, which `openSemanticMap` hands it to but does not open:
+        // every other Mac caller brings the window forward beside the call, and this one did not, so a
+        // map handed off while Series Maps was closed would have shown nothing (L96). A continuation
+        // comes from no window here, so it clears the window's provenance as the menu bar's Series
+        // Maps item does, and a document opened from the map goes to the window used last.
+        appState.bindTool(.semanticAnalytics, to: nil)
+        openWindow.fronting(id: "frus.semanticAnalytics")
+        #endif
     }
 
     /// A Spotlight result tapped: the identifier is `"<volumeId>/<documentId>"`, minted by
@@ -4090,6 +4169,55 @@ struct CollectionManagerCommandActions: Equatable {
     }
 }
 
+/// What the Collection menu asks the Collections window to present when it chooses an item while that window is closed
+/// or behind another (L96, the owner's finding of R9c): New Collection… or Manage Collections….
+///
+/// Version history:
+///   1.0 — L96: initial implementation
+enum CollectionsWindowRequest: Equatable, Sendable {
+
+    /// The New Collection sheet.
+    case newCollection
+
+    /// The Manage Collections sheet.
+    case manageCollections
+}
+
+/// Where the Collection menu's New Collection… and Manage Collections… go (L96, the owner's finding of R9c).
+///
+/// Until L96 both were enabled only while the Collections window was key, like every item in the menu, so with that
+/// window closed the menu offered nothing that opened it. Both now work from any window: the Collections window opens,
+/// or comes forward, and presents the sheet. The menu's other items act on the collection that window shows, and stay
+/// with it.
+///
+/// Version history:
+///   1.0 — L96: initial implementation
+enum CollectionMenuWindowRoute: Equatable, Sendable {
+
+    /// The Collections window is key and free: the item presents its sheet there, as before L96.
+    case inWindow
+
+    /// No Collections window is key (closed, or behind another window): the item opens or raises it and hands it a
+    /// `CollectionsWindowRequest`.
+    case openWindow
+
+    /// The Collections window is key with one of its own sheets or dialogs up, which a second would wait behind: the
+    /// item is disabled.
+    case unavailable
+
+    /// The route for the actions the key window publishes.
+    ///
+    /// - Parameter manager: The Collections window's `\.collectionManagerCommands`, which only that window publishes,
+    ///   and only while it is key; `nil` otherwise.
+    init(manager: CollectionManagerCommandActions?) {
+        guard let manager else {
+            self = .openWindow
+            return
+        }
+        self = manager.canPresent ? .inWindow : .unavailable
+    }
+}
+
 /// Actions the Collections window's detail pane publishes for the "Collection"
 /// menu (UI audit gap 5), via `.focusedSceneValue(\.collectionDetailCommands, ...)`.
 ///
@@ -4474,8 +4602,16 @@ struct FindMenuContent: View {
 /// work with nothing selected, and since #1823 Rename, Duplicate and Delete act on
 /// the shown collection) and `\.collectionDetailCommands` (detail pane — the
 /// authoring and export items, which require a selected collection). Both are nil
-/// while any other window is key, disabling the whole menu. Shortcut choices,
-/// checked for collisions:
+/// while any other window is key.
+///
+/// New Collection… and Manage Collections… work from any window since L96 (the owner's
+/// finding of R9c: with the Collections window closed, every item was dimmed and none
+/// opened it). With that window key they present their sheets there; otherwise they open
+/// or raise it and hand it a `CollectionsWindowRequest`, which it presents
+/// (`CollectionMenuWindowRoute`). Every other item acts on the collection the window
+/// shows, which a closed window has not got, so they stay dimmed until it is key.
+///
+/// Shortcut choices, checked for collisions:
 ///   - ⌥⌘N new collection: ⌘N is the system "New Window" item the main
 ///     WindowGroup contributes, so the audit's suggested ⌘N was taken.
 ///   - ⌘⇧A add documents: moved from the detail pane's toolbar button (which
@@ -4485,27 +4621,38 @@ struct FindMenuContent: View {
 ///     "Use Selection for Find"; ⌘⇧E is the idiomatic Export binding.
 struct CollectionMenuContent: View {
 
-    /// The Collections window's selection-independent actions; nil disables
-    /// New Collection.
+    /// The Collections window's selection-independent actions; nil while that window is
+    /// not key, when New Collection and Manage Collections open it (L96).
     @FocusedValue(\.collectionManagerCommands) private var manager
 
     /// The Collections window's selected-collection actions; nil disables the
     /// authoring and export items.
     @FocusedValue(\.collectionDetailCommands) private var detail
 
+    /// Opens or raises the Collections window for New Collection and Manage Collections (L96).
+    let openWindow: OpenWindowAction
+
+    /// Carries what New Collection or Manage Collections asked for to the Collections window (L96).
+    let appState: AppState
+
+    /// Where New Collection and Manage Collections go: to the key Collections window, or to it opened (L96).
+    private var windowRoute: CollectionMenuWindowRoute {
+        CollectionMenuWindowRoute(manager: manager)
+    }
+
     var body: some View {
         Button(String(localized: "menu.collection.new",
                       defaultValue: "New Collection…")) {
-            manager?.newCollection()
+            present(.newCollection)
         }
         .keyboardShortcut("n", modifiers: [.command, .option])
-        .disabled(manager?.canPresent != true)
+        .disabled(windowRoute == .unavailable)
 
         Button(String(localized: "menu.collection.manage",
                       defaultValue: "Manage Collections…")) {
-            manager?.manageCollections()
+            present(.manageCollections)
         }
-        .disabled(manager?.canPresent != true)
+        .disabled(windowRoute == .unavailable)
 
         Divider()
 
@@ -4557,18 +4704,26 @@ struct CollectionMenuContent: View {
         }
         .disabled(detail?.hasDocuments != true || detail?.takesHandAddedEntries != true)
 
-        // Apparatus (M1): the five generated-block types, mirroring the ribbon's
+        // Apparatus (M1): the generated-block types, mirroring the ribbon's
         // Apparatus menu so the Collection menu and ribbon drive one action set.
-        Menu(String(localized: "menu.collection.apparatus", defaultValue: "Insert Apparatus")) {
-            ForEach(CollectionGeneratedBlockType.allCases) { blockType in
-                Button {
-                    detail?.addApparatus(blockType)
-                } label: {
-                    Label(blockType.displayName, systemImage: blockType.systemImage)
+        //
+        // L96: SwiftUI draws a `Menu` in a command menu enabled whatever its `.disabled` says (measured on macOS
+        // 27.2: with no Collections window in front, this one was the menu's only item drawn enabled, and it opened
+        // onto nine dimmed ones), so while there is no collection to insert into, a dimmed item stands in for it.
+        if detail != nil {
+            Menu(String(localized: "menu.collection.apparatus", defaultValue: "Insert Apparatus")) {
+                ForEach(CollectionGeneratedBlockType.allCases) { blockType in
+                    Button {
+                        detail?.addApparatus(blockType)
+                    } label: {
+                        Label(blockType.displayName, systemImage: blockType.systemImage)
+                    }
                 }
             }
+        } else {
+            Button(String(localized: "menu.collection.apparatus", defaultValue: "Insert Apparatus")) {}
+                .disabled(true)
         }
-        .disabled(detail == nil)
 
         Divider()
 
@@ -4604,6 +4759,23 @@ struct CollectionMenuContent: View {
         // and ⌘⇧E is the idiomatic Export binding. Frees ⌘E for text contexts.
         .keyboardShortcut("e", modifiers: [.command, .shift])
         .disabled(detail?.canExport != true)
+    }
+
+    /// Presents `request`'s sheet in the Collections window: there and then when that window is key, else by opening or
+    /// raising it with the request, which it presents as it comes forward (L96).
+    private func present(_ request: CollectionsWindowRequest) {
+        switch windowRoute {
+        case .inWindow:
+            switch request {
+            case .newCollection: manager?.newCollection()
+            case .manageCollections: manager?.manageCollections()
+            }
+        case .openWindow:
+            appState.pendingCollectionsWindowRequest = request
+            openWindow.fronting(id: "frus.collections")
+        case .unavailable:
+            break
+        }
     }
 }
 

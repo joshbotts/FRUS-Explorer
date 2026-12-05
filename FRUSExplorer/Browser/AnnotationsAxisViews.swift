@@ -349,7 +349,13 @@ struct AnnotationsMatrixRow: View {
 ///
 /// Version history:
 ///   1.0 — 2026-11-06: the editors' annotations design, lane C
+///   1.1 — row L101: on an iPad at a regular width the page begins with the layer's name
+///          (`nameIdentifier`, ``BrowsePageNameRow``), where nothing else on the screen is sure to give it
 struct AnnotationCategoryView: View {
+
+    /// The identifier of the row that names the layer on an iPad, which `BrowsePageNameTests` reads
+    /// (row L101).
+    static let nameIdentifier = "annotations.category.name"
     /// The layer.
     let layer: AnnotationLayer
     /// The bundled file, or `nil` when it failed to load.
@@ -366,6 +372,10 @@ struct AnnotationCategoryView: View {
             if let index, !index.volumes.isEmpty {
                 let reach = AnnotationsAxis.reach(of: layer, in: index)
                 Section {
+                    // On an iPad the layer's name first, where nothing else on the screen is sure to give
+                    // it (row L101): a row of its own, outside the reach's one element, so it keeps its
+                    // own identifier and VoiceOver reads it as the page's heading.
+                    BrowsePageNameRow(name: layer.label, identifier: Self.nameIdentifier)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(AnnotationsAxis.volumesLine(reach.carrying.count, of: reach.total))
                             .font(.headline)

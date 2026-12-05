@@ -394,41 +394,6 @@ struct ClusterDrillState {
     }
 }
 
-// MARK: - ClusterPageName
-
-/// Where a cluster's page names its cluster in its own content (row L98 of the plan of record from
-/// 2026-11-25, #2158): on an iPad at a regular width, and nowhere else.
-///
-/// The page's title is the cluster's label, the one Browse's list draws (`ClustersAxis.rowLabel`,
-/// which every way into the page passes), and on an iPhone or the Mac that title names the page: the
-/// bar draws it, and an iPhone's breadcrumb as well. On an iPad at a regular width nothing is sure to:
-/// Browse draws no breadcrumb there (`BrowserView.breadcrumbBarIfAppropriate`, #238), and with the
-/// floating tab bar showing iPadOS draws no inline title on the window's bar (#1430). So the page
-/// named nothing, and R9c could tell which cluster had opened only by its document count. The gate is
-/// the breadcrumb's, by the same two values and for its reasons: a Plus or Max iPhone held wide
-/// reports a regular width and keeps its bottom tab bar, whose bar draws the title, and an iPad at a
-/// compact width (Slide Over, a narrow Split View or window) has that bar and the breadcrumb besides.
-///
-/// It does not ask how the tab view is shown (SwiftUI's `tabBarPlacement`). With the sidebar the bar
-/// draws the title too, so the cluster is named twice, on the bar and at the top of the page, as a
-/// volume's page names its volume; asked, the row would come and go as the reader opened and closed
-/// the sidebar over the page.
-///
-/// A rule over values, which the unit target reads off the main actor (`ClusterPageNameRuleTests`).
-///
-/// Version history:
-///   1.0 — row L98 (#2158): initial implementation
-enum ClusterPageName {
-
-    /// Whether the page draws its cluster's label as its first row.
-    /// - Parameters:
-    ///   - isPad: whether the device's idiom is the iPad's.
-    ///   - isRegularWidth: whether the page is drawn at a regular horizontal size class.
-    static func isDrawnInPage(isPad: Bool, isRegularWidth: Bool) -> Bool {
-        isPad && isRegularWidth
-    }
-}
-
 // MARK: - ClusterDocumentsView
 
 /// One cluster's document drill (#1051 B-7): the R-3 degraded-row list over the
@@ -472,8 +437,10 @@ enum ClusterPageName {
 ///   1.6 — row L79: an accessibility identifier, `identifier`, which the semantic map's card's UI test finds
 ///          the cluster's page by, since its title is the cluster's label and a test cannot know it
 ///   1.7 — row L98 (#2158): on an iPad at a regular width the cluster's card begins with the cluster's
-///          label (`nameIdentifier`), by ``ClusterPageName``: with the floating tab bar showing, the
+///          label (`nameIdentifier`), by `ClusterPageName`: with the floating tab bar showing, the
 ///          window's bar draws no title, and nothing else on the page named the cluster
+///   1.8 — row L101: the label's row is ``BrowsePageNameRow``, by ``BrowsePageName`` (the rule's name
+///          now), which four more of Browse's pages draw
 struct ClusterDocumentsView: View {
 
     /// The page's identifier, which `SeriesMapsViewsTests` finds it by (row L79).
@@ -496,23 +463,6 @@ struct ClusterDocumentsView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
-    #if os(iOS)
-    /// With the idiom, whether the page names its cluster in its own content (``ClusterPageName``).
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    #endif
-
-    /// Whether the cluster's card begins with its label: on an iPad at a regular width, where nothing
-    /// else on the screen is sure to name the cluster (row L98, ``ClusterPageName``). Never on the Mac,
-    /// whose Corpus Browser shows the title.
-    private var namesClusterInPage: Bool {
-        #if os(iOS)
-        ClusterPageName.isDrawnInPage(isPad: UIDevice.current.userInterfaceIdiom == .pad,
-                                      isRegularWidth: horizontalSizeClass == .regular)
-        #else
-        false
-        #endif
-    }
-
     /// Everything this view holds for the cluster it is showing, carried with that cluster's id
     /// (#1301 round 3). The six accessors below read through it; see ``ClusterDrillState``.
     @State private var drill = ClusterDrillState(for: ClusterDrillState.noCluster)
@@ -626,16 +576,9 @@ struct ClusterDocumentsView: View {
         let resolution = WorkingCorpusResolver(indexedVolumeIds: appState.indexedVolumeIds)
             .resolve(WorkingCorpus(name: "", documentKeys: keys))
         WrappingFooterSection {
-            // Row L98 (#2158): the cluster's name first, where nothing else on the screen is sure to
-            // give it, drawn as a volume's page draws its title (`VolumeMetadataView`).
-            if namesClusterInPage {
-                Text(label)
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier(Self.nameIdentifier)
-            }
+            // Row L98 (#2158): the cluster's name first, on an iPad at a regular width, where nothing
+            // else on the screen is sure to give it. Never on the Mac, whose Corpus Browser shows the title.
+            BrowsePageNameRow(name: label, identifier: Self.nameIdentifier)
             LabeledContent(String(localized: "browser.clusters.drill.count",
                                   defaultValue: "Documents in the series"),
                            value: cluster.documentCount.formatted())
