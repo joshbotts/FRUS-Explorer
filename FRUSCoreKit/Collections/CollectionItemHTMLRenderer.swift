@@ -151,6 +151,12 @@ import Foundation
 ///          subtitle, the author line and the note on the title page (`headerHTML(metadata:)`), and the introduction,
 ///          the first item where `leadsWithIntroduction` says the assembly put one there. An export marks none, so its
 ///          page is unchanged to the byte
+///   1.27 — L107: an index's *See* reference leads to its entry in the copy of the index it stands in (#2105): the
+///          entry's id is scoped by that copy's anchor on the page, as a note's is (#985), and the reference's address
+///          names it (`crossReferenceAddresses(of:at:references:anchors:)`). Printed, a note prints once, in the list
+///          under its document's text, and its call prints (#2015): `printCSS` hides the notes' popovers on paper, where
+///          it showed them and they kept the popover's fixed place, over the first page in WebKit and over every page in
+///          Chromium, and it no longer hides the calls
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -275,10 +281,12 @@ public struct CollectionItemHTMLRenderer {
             return generatedBlockHTML(block, rowAnchors: rowAnchors)
         case .document(let doc):
             guard let plan = planned.document else { return "" }
-            return documentSectionHTML(doc, plan: plan, anchor: anchor ?? Self.anchorId(doc: doc),
+            let place = anchor ?? Self.anchorId(doc: doc)
+            return documentSectionHTML(doc, plan: plan, anchor: place,
                                        links: places.links(inVolume: doc.volumeId,
                                                            references: Self.crossReferenceAddresses(
-                                                               of: doc, references: references, anchors: anchors)))
+                                                               of: doc, at: place, references: references,
+                                                               anchors: anchors)))
         }
     }
 
@@ -1055,15 +1063,19 @@ public struct CollectionItemHTMLRenderer {
     /// it, from `references`' destinations (`CollectionCrossReferences`): the anchor of the cited document's first entry
     /// among `anchors` (`#doc-frus1961-63v06-d7`), of a note its document prints (`#fnote-` and the entry's anchor and
     /// the note's key, the id the notes' list gives it, its entry's anchor scoping it), or of an index entry the document
-    /// prints (`#ix-in2`); or an address off the page, on history.state.gov or the reference's own. A reference that
-    /// leads nowhere is not listed, and the page writes its words.
+    /// prints, in the copy of it at `anchor` (`#ix-doc-frus1932v04-index-in2`, its anchor scoping it as the serializer
+    /// scopes the entry's id, L107); or an address off the page, on history.state.gov or the reference's own. A reference
+    /// that leads nowhere is not listed, and the page writes its words.
     ///
     /// - Parameters:
     ///   - doc: The document whose references are read.
+    ///   - anchor: The anchor of the place on the page where this copy of `doc` stands, `doc-…_2` for its second entry;
+    ///     its first entry's by default.
     ///   - references: The page's destinations.
     ///   - anchors: The page's documents' anchors, in their order.
     /// - Returns: Each reference's address, by its target.
-    public static func crossReferenceAddresses(of doc: CollectionExportDocument, references: CollectionCrossReferences,
+    public static func crossReferenceAddresses(of doc: CollectionExportDocument, at anchor: String? = nil,
+                                               references: CollectionCrossReferences,
                                                anchors: [String]) -> [String: String] {
         guard let model = doc.renderModel else { return [:] }
         var addresses: [String: String] = [:]
@@ -1074,7 +1086,7 @@ public struct CollectionItemHTMLRenderer {
             case .note(let number, let key)?:
                 if anchors.indices.contains(number - 1) { addresses[target] = "#fnote-\(anchors[number - 1])-\(key)" }
             case .indexEntry(let id)?:
-                addresses[target] = "#ix-\(id)"
+                addresses[target] = "#ix-\(anchor ?? Self.anchorId(doc: doc))-\(id)"
             case .web(let url)?:
                 addresses[target] = url.absoluteString
             case nil:
@@ -1522,21 +1534,20 @@ public struct CollectionItemHTMLRenderer {
     }
     """
 
-    /// Print-specific overrides (Session 146).
-    /// Canonical source: `FRUSExplorer/Resources/frus-print.css`
+    /// Print-specific overrides (Session 146): the rules of `FRUSExplorer/Resources/frus-print.css`, which the app bundles
+    /// and `CollectionPageRuleTests` holds alike.
+    ///
+    /// **A note prints once, in the list under its document's text (#2015, L107),** as the reader's own page prints it
+    /// and the PDF does, and its call prints. The page writes each note twice, as a popover inside the document and in
+    /// that list, so the popovers are hidden on paper, an open one too, by a rule with the screen rule's selector. Until
+    /// L107 this showed them, and they kept the popover's fixed place: WebKit printed every note over the first page and
+    /// Chromium over every page, and each again in its list, and the calls were hidden. The issue's first rule, which set
+    /// the popovers in the text, printed each note twice in both engines (measured on three documents of `frus1946v06`
+    /// with 30 notes).
     static let printCSS = """
     @media print {
       .frus-document { page-break-after: always; }
-      .fn-marker     { display: none; }
-      .footnote {
-        display: block !important;
-        font-size: 0.85em;
-        margin-top: 1em;
-        border: 1px solid #ccc;
-        border-radius: 0;
-        box-shadow: none;
-        padding: 0.5em 0.75em;
-      }
+      aside.footnote { display: none; }
       .toc-entry { display: flex; justify-content: space-between; }
       body    { max-width: 100%; padding: 0; }
       nav     { break-after: page; }

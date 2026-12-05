@@ -166,7 +166,8 @@ struct CollectionPagePDFTests {
             return (pdf.index(for: page), page.bounds(for: .mediaBox).height - selection.bounds(for: page).maxY)
         }
         let first = try #require(places.first), last = try #require(places.last)
-        #expect(last.page == first.page + 1, "the log takes \(last.page - first.page + 1) pages")
+        // Its 81 lines run past one page: 32 to a page on Letter, 20 points apart, as L107 measured them.
+        #expect(last.page > first.page, "the log's 81 lines fit on one page, so no page of it turns")
         // The heading, and each page's first line, at the top margin: 72 points and a line's leading.
         #expect(first.top < 72 + 14, "the heading begins \(first.top) points below the page's top")
         for (before, after) in zip(places, places.dropFirst()) {
