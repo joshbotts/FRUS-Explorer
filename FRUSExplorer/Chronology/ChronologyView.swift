@@ -62,6 +62,8 @@ import Combine
 ///          (`ChronologyParameters.startDay`, `endDay`); the range bar is in the view model's zone (`rangeTimeZone`), and
 ///          a change of the system's zone makes its two pickers again (`deviceTimeZoneChanged()`), so each shows the day
 ///          the range holds, which a change of zone no longer moves
+///   1.12 — L106: each bar is binned in the view model's chart calendar (`chartCalendar`), its date's zone, which a
+///          change of the device's zone makes again, and drawn at the unit of the last load (`chartUnit`, answer 214)
 struct ChronologyView: View {
 
     @Environment(AppState.self) private var appState
@@ -604,13 +606,13 @@ struct ChronologyView: View {
             : distilledVolumeLabel(key)
     }
 
-    /// Chart x-axis bucket unit, matching the view model's range-driven coarsening.
+    /// The unit the chart draws its bars at: the one the last *Show* loaded them at (`ChronologyViewModel.chartUnit`), so
+    /// a range moved in the pickers redraws nothing until *Show* loads it (L106, answer 214). Until L106 it was read from
+    /// the pickers' dates, and moving From or To past 366 days without *Show* drew the loaded days a month or a year
+    /// wide, each in its month's or year's slot. The rule is the view model's, where a unit test reads it, and
+    /// `chartXDomain` widens a one-bucket domain by it.
     private var chartUnit: Calendar.Component {
-        let days = Calendar(identifier: .gregorian)
-            .dateComponents([.day], from: min(vm.rangeStart, vm.rangeEnd), to: max(vm.rangeStart, vm.rangeEnd)).day ?? 0
-        if days <= ChronologyViewModel.dayGroupingMaxDays { return .day }
-        if days <= ChronologyViewModel.monthGroupingMaxDays { return .month }
-        return .year
+        vm.chartUnit
     }
 
     /// Inclusive x-domain that anchors the chart to the loaded range (rounded out to whole
@@ -722,7 +724,7 @@ struct ChronologyView: View {
                 ForEach(bucket.segments) { segment in
                     BarMark(
                         x: .value(String(localized: "chronology.chart.x", defaultValue: "Date"),
-                                  bucket.date, unit: chartUnit),
+                                  bucket.date, unit: chartUnit, calendar: vm.chartCalendar),
                         y: .value(String(localized: "chronology.chart.y", defaultValue: "Documents"),
                                   segment.count)
                     )

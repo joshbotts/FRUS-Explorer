@@ -25,7 +25,9 @@ import Foundation
 /// Results are cached in memory keyed by `(cache signature, limit, stopword
 /// policy)`, bounded by a small LRU, and flushed by `invalidateCache()` when the
 /// index changes — called by `AppState.connectIndexingProgress` on each volume's
-/// `.complete` event and by `ResetService` after the index is cleared. The caller's
+/// `.complete` event, by `ResetService` after the index is cleared, and by Volumes & Storage's
+/// removal after each volume's rows are deleted (`DownloadedVolumesListModel.removeVolumes(_:in:context:remeasure:)`,
+/// #2104). The caller's
 /// cache signature (`WordCloudLoader.cacheSignature(for:keys:)`) names the documents
 /// of a scope the reader builds since L65, whose set can change with nothing indexed,
 /// so a cloud opened again after its documents change is counted again. Corpus
@@ -64,6 +66,7 @@ import Foundation
 ///   1.7 — 2026-11-24 (FRUS Explorer Light, S29b): the count, its `finalize` and its results' reuse and
 ///          persistence rules moved into FRUSCoreKit (`WordCloudCount`), with `WordCloudProgress`; this
 ///          actor keeps its caches and the gate, and counts with NaturalLanguage's tagger, as before
+///   1.8 — L106 (#2104): docs only — Volumes & Storage's removal is a third caller of `invalidateCache()`
 actor WordFrequencyService {
 
     // MARK: - Dependencies
@@ -87,8 +90,9 @@ actor WordFrequencyService {
     // MARK: - Cache Management
 
     /// Flushes all cached word-cloud results. Call after the index is modified —
-    /// wired to `AppState.connectIndexingProgress`'s per-volume `.complete` event
-    /// and to `ResetService.resetLocalData()`. Only the in-memory cache needs this:
+    /// wired to `AppState.connectIndexingProgress`'s per-volume `.complete` event,
+    /// to `ResetService.resetLocalData()` and to the hubs' removal of a volume
+    /// (`DownloadedVolumesListModel.removeVolumes(_:in:context:remeasure:)`, #2104). Only the in-memory cache needs this:
     /// the disk cache keys itself on an index fingerprint, and reuses an entry only while the
     /// entry's own `indexVersion` stamp is the installed index version (#1421 review).
     func invalidateCache() {
