@@ -8020,9 +8020,9 @@ Every full citation read the manifest's title, so a document of the 1877 Appendi
   - the Mac build, with the residues alone;
   - hygiene, 6 of 6.
 
-  The #1360 suite alone, rerun from the same build three times in one boot under a second flag (22:41:02 to 22:43:51 UTC): the boot's first run failed the colour picker again, and the second and third passed 21 of 21, the pattern the memory note records.
+  The #1360 suite alone, rerun from the same build three times in one boot under a second flag (22:41:02 to 22:43:51 UTC): the boot's first run failed the colour picker again, and the second and third passed 21 of 21, the pattern the memory note records. At the head `v2` at `351bea22` (#2174) merged in as `90c14b4d`, bringing L106's records alone, and only records after it.
 
 **Records.**
-- The plan: L104's record under its brief, decisions 521 to 523, and §3's *Found by L104*.
+- The plan: L104's record under its brief, decisions 521 to 523, and §3's *Found by L104*; and #2174's Merged line, closing L106's record.
 - `Docs/EditableContent/`: 12 ranges re-pointed, and the Amendment Log's bullet.
 - The web edition: `VolumeManifestEntry.citationTitle` is new and public, and `FRUSVolumeMetadata.init(_:)` and the engine read it. The hand-over is posted on the pull request after the merge.
