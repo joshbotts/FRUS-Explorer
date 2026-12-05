@@ -1890,6 +1890,7 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
                 to:        attributes["to"],
                 notBefore: attributes["notBefore"],
                 notAfter:  attributes["notAfter"],
+                ana:       attributes["ana"],
                 children:  children
             )
 

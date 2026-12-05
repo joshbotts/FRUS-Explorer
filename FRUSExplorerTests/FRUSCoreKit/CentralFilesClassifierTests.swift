@@ -1747,9 +1747,10 @@ struct SourceExplorerEvaluationTests {
                 && interval.rolls.count < undated.count, "an interval: \(interval.outcome)")
     }
 
-    /// The Source Explorer export reads a parse's year (`SourceExplorerDocumentContext.year(of:)`) and the views
-    /// hydrate one from the index: the two are one rule over the dateline and the date the index stores by
-    /// the same functions, so they give every document of a volume the same year (#1976).
+    /// The Source Explorer export reads a parse's year (`SourceExplorerDocumentContext.year(of:volumeId:)`) and the
+    /// views hydrate one from the index: the two are one rule over the dateline, the date the index stores and the
+    /// Office's mark on the dateline's date, by the same functions, so they give every document of a volume the
+    /// same year (#1976, #2071).
     @Test("The year of a volume's parse is the year Source Explorer hydrates from an index of the same file")
     func yearOfAParseIsTheHydratedYear() async throws {
         let fixture = try await Self.indexedUndatedVolume()
@@ -1760,13 +1761,140 @@ struct SourceExplorerEvaluationTests {
         for document in parsed.documents {
             let facts = try await fixture.pipeline.sourceExplorerFacts(volumeId: "vol1", documentId: document.documentId)
             let hydrated = SourceExplorerDocumentContext.hydrate(
-                routeHeader: document.documentId, routeDateline: nil, routeYear: nil,
+                routeHeader: document.documentId, routeDateline: nil, routeYear: nil, volumeId: "vol1",
                 documentId: document.documentId, indexed: facts).year
-            #expect(SourceExplorerDocumentContext.year(of: document) == hydrated, "\(document.documentId)")
+            #expect(SourceExplorerDocumentContext.year(of: document, volumeId: "vol1") == hydrated,
+                    "\(document.documentId)")
             compared[document.documentId] = hydrated
         }
         #expect(compared == ["d119": 1864, "d120": 1864, "d121": 1864, "d122": 1864, "d123": 1864, "d429": 1909, "d430": 1909,
                              "d91": 1914, "d46": 1972, "d17": 1925], "fixture guard: each way the two once differed")
+    }
+
+    // MARK: A misprinted dateline (#2071)
+
+    /// A volume's years, from its id by the rule the manifest's `subseries` is read by.
+    @Test("A volume's years are read from its id, as the manifest's subseries is")
+    func aVolumesYearsComeFromItsId() {
+        #expect(DatelineMisprint.volumeYears("frus1910") == 1910...1910)
+        #expect(DatelineMisprint.volumeYears("frus1864p3") == 1864...1864)
+        #expect(DatelineMisprint.volumeYears("frus1952-54v07p2") == 1952...1954)
+        #expect(DatelineMisprint.volumeYears("frus1969-76ve05p1") == 1969...1976)
+        #expect(DatelineMisprint.volumeYears("frus1981-88v13") == 1981...1988)
+        #expect(DatelineMisprint.volumeYears("frus1917-72PubDip") == 1917...1972)
+        #expect(DatelineMisprint.volumeYears("vol1") == nil && DatelineMisprint.volumeYears(nil) == nil)
+    }
+
+    /// The owner's answer 210: the Office's date wins where it marks the dateline's date as an apparent typo, or
+    /// where the printed year is ten or more years outside the volume's. `frus1914` d602's *February 11, 1907*,
+    /// seven years out, is right, as the document beside it confirms, and stays; `frus1949v09` d28's
+    /// *Lisbon, May 19, 1919* does not.
+    @Test("The Office's date wins on its own mark, or ten years outside the volume's, and not before")
+    func theOfficesDateWinsOnEvidence() {
+        func wins(_ printed: Int?, _ volumeId: String?, marked: Bool = false) -> Bool {
+            DatelineMisprint.officeDateWins(printedYear: printed, volumeId: volumeId, apparentTypo: marked)
+        }
+        #expect(!wins(1907, "frus1914"), "seven years before the volume's: frus1914 d602, which is right")
+        #expect(!wins(1905, "frus1914") && wins(1904, "frus1914"), "nine years before stays, ten does not")
+        #expect(!wins(1923, "frus1914") && wins(1924, "frus1914"), "and after")
+        #expect(!wins(1960, "frus1952-54v07p2") && wins(1964, "frus1952-54v07p2"), "a span is bounded by its last year")
+        #expect(wins(1919, "frus1949v09"), "frus1949v09 d28, thirty years before")
+        #expect(wins(1914, "frus1910", marked: true) && wins(nil, nil, marked: true),
+                "the Office's mark alone suffices: frus1910 d91, four years out")
+        #expect(!wins(1919, nil) && !wins(nil, "frus1949v09"), "with no volume or no printed year, only the mark tells")
+    }
+
+    /// The days the pre-1906 section looks the document's rolls up by, where its dateline misprints its date: the
+    /// Office's (#2071). `frus1864p3` d186, Dayton's despatch from Paris, prints *August 9, 1846* under the Office's
+    /// mark; `frus1865p4` d982 prints *May 3, 1866* under its mark too. The same datelines unmarked: eighteen years
+    /// out is a misprint still, and a year out is the day it prints, a year being no evidence of one.
+    @Test("A misprinted dateline's rolls are looked up by the Office's date, and say so")
+    func aMisprintedDatelinesRollsAreTheOfficesDays() {
+        func facts(_ day: String, marked: Bool) -> IndexingPipeline.SourceExplorerFacts {
+            IndexingPipeline.SourceExplorerFacts(header: "Mr. Dayton to Mr. Seward", dateline: nil, despatchSerial: nil,
+                                                 dateISO: day, dateISOMax: day, datelineApparentTypo: marked)
+        }
+        func reading(_ dateline: String, _ day: String, marked: Bool, in volumeId: String) -> CountrySeriesRollDates {
+            CountrySeriesRollDates.reading(dateline: dateline, indexed: facts(day, marked: marked), volumeId: volumeId)
+        }
+        let d186 = reading("Paris, August 9, 1846.", "1864-08-09", marked: true, in: "frus1864p3")
+        #expect(d186 == .corrected(from: "1864-08-09", through: "1864-08-09"), "\(d186)")
+        #expect(d186.note == CountrySeriesRollDates.correctedNote)
+        #expect(reading("Paris, August 9, 1846.", "1864-08-09", marked: false, in: "frus1864p3")
+                == .corrected(from: "1864-08-09", through: "1864-08-09"), "eighteen years out, unmarked")
+        let d982 = reading("Department of State, Washington, May 3, 1866.", "1865-05-03", marked: true, in: "frus1865p4")
+        #expect(d982 == .corrected(from: "1865-05-03", through: "1865-05-03"), "\(d982)")
+        let unmarked = reading("Department of State, Washington, May 3, 1866.", "1865-05-03", marked: false,
+                               in: "frus1865p4")
+        #expect(unmarked == .dateline("1866-05-03") && unmarked.note == nil, "a year out, unmarked: \(unmarked)")
+        #expect(CountrySeriesRollDates.indexed(from: "1864-11-14", through: "1864-11-14").note
+                == CountrySeriesRollDates.indexedNote)
+        #expect(CountrySeriesRollDates.correctedNote != CountrySeriesRollDates.indexedNote)
+    }
+
+    /// A volume of 1910 whose datelines misprint their year each way the rule reads, as the corpus prints them: d91
+    /// under the Office's mark, its `<date>` in a second opener (*February 5, 1914*, four years out); d28 thirty
+    /// years out and unmarked (*May 19, 1880*); and d602 seven years out, which stays (*February 11, 1903*).
+    static let misprintXML = """
+        <?xml version="1.0"?>
+        <TEI xmlns:frus="http://history.state.gov/frus/ns/1.0"><text><body>
+        <div type="chapter" xml:id="ch1">
+          <head>Roumania.</head>
+          <div type="document" xml:id="d91" frus:doc-dateTime-min="1910-02-05T00:00:00-05:00"
+               frus:doc-dateTime-max="1910-02-05T23:59:59-05:00">
+            <note rend="inline" type="source">File No. 21614/4.</note>
+            <head>Chargé Harvey to the Secretary of State.</head>
+            <opener><seg rendition="#center">[Telegram—Paraphrase.]</seg></opener>
+            <opener><dateline><placeName>American Legation, Bucharest</placeName>, <date
+              ana="#date_apparent-typo-based-on-document-content" calendar="gregorian"
+              when="1910-02-05"><hi rend="italic">February 5, 1914</hi></date>.</dateline></opener>
+            <p>Mr. Harvey says that the prisoner will be surrendered.</p>
+          </div>
+          <div type="document" xml:id="d28" frus:doc-dateTime-min="1910-05-19T00:00:00-05:00"
+               frus:doc-dateTime-max="1910-05-19T23:59:59-05:00">
+            <head>The Minister in Portugal to the Secretary of State.</head>
+            <opener><dateline>Lisbon, May 19, 1880.</dateline></opener>
+            <p>In conversation with the Foreign Minister yesterday.</p>
+          </div>
+          <div type="document" xml:id="d602" frus:doc-dateTime-min="1910-02-11T00:00:00-05:00"
+               frus:doc-dateTime-max="1910-02-11T23:59:59-05:00">
+            <head>The Secretary of State to the Minister.</head>
+            <opener><dateline>Washington, February 11, 1903.</dateline></opener>
+            <p>A note confirmed by the document beside it.</p>
+          </div>
+        </div>
+        </body></text></TEI>
+        """
+
+    /// The index stores the Office's mark (version 78), the views hydrate the year from it, a route the evaluation
+    /// runs reads the same, and the parse the export and the reader read gives each document that year (#2071).
+    @Test("Where a dateline misprints its year, the hydration, a route and the parse all read the Office's")
+    func aMisprintedYearIsTheOfficesEverywhere() async throws {
+        let fixture = try await ResolutionFixtures.index(Self.misprintXML, volumeId: "frus1910")
+        defer { try? FileManager.default.removeItem(at: fixture.dir) }
+        let parsed = try await FRUSDocumentParser().parseVolumeFull(volumeData: Data(Self.misprintXML.utf8),
+                                                                    named: "frus1910.xml")
+        var years: [String: Int?] = [:]
+        for document in parsed.documents {
+            let facts = try await fixture.pipeline.sourceExplorerFacts(volumeId: "frus1910", documentId: document.documentId)
+            #expect(facts?.datelineApparentTypo == (document.documentId == "d91"), "\(document.documentId)")
+            let hydrated = SourceExplorerDocumentContext.hydrate(
+                routeHeader: document.documentId, routeDateline: nil, routeYear: nil, volumeId: "frus1910",
+                documentId: document.documentId, indexed: facts).year
+            #expect(SourceExplorerDocumentContext.year(of: document, volumeId: "frus1910") == hydrated,
+                    "\(document.documentId)")
+            years[document.documentId] = hydrated
+        }
+        #expect(years == ["d91": 1910, "d28": 1910, "d602": 1903], "\(years)")
+        let index = try #require(CentralFilesIndexStore.shared)
+        for documentId in ["d91", "d28"] {
+            let evaluated = await CentralFilesClassifier.evaluate(
+                route: CountrySeriesRoute(header: nil, dateline: nil, year: nil, volumeId: "frus1910",
+                                          documentId: documentId),
+                pipeline: fixture.pipeline, index: index, roster: AddresseeRuleTests.daytonRoster,
+                astCache: DocumentASTCache(), volumeURL: fixture.volumeURL)
+            #expect(evaluated.context.year == 1910, "\(documentId): \(evaluated.context)")
+        }
     }
 
     // MARK: The serial label

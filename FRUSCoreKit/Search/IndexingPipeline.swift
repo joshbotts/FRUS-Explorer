@@ -4325,19 +4325,27 @@ public actor IndexingPipeline {
         /// The document's last day as `document_dates` stores it, or `nil`: the same as ``dateISO`` for a
         /// document of one day, later for one the editors date across a range or only approximately.
         public let dateISOMax: String?
+        /// Whether the Office of the Historian marks the dateline's date as an apparent typo
+        /// (`document_cache.dateline_apparent_typo`, ``IndexingPipeline/extractDatelineApparentTypo(from:)``),
+        /// so Source Explorer reads the document's year and its rolls' days by ``dateISO`` (#2071). `false` on an
+        /// index built before version 78.
+        public let datelineApparentTypo: Bool
 
-        /// The facts as read; the dates default to none, as for an index row with no `document_dates` row.
+        /// The facts as read; the dates default to none, as for an index row with no `document_dates` row, and the
+        /// dateline to unmarked.
         init(header: String, dateline: String?, despatchSerial: String?,
-             dateISO: String? = nil, dateISOMax: String? = nil) {
+             dateISO: String? = nil, dateISOMax: String? = nil, datelineApparentTypo: Bool = false) {
             self.header = header
             self.dateline = dateline
             self.despatchSerial = despatchSerial
             self.dateISO = dateISO
             self.dateISOMax = dateISOMax
+            self.datelineApparentTypo = datelineApparentTypo
         }
     }
 
-    /// The header, dateline, serial and date stored for one document, or `nil` when it is not indexed.
+    /// The header, dateline, serial, date and the dateline's typo mark stored for one document, or `nil` when it is
+    /// not indexed.
     ///
     /// One PRIMARY KEY seek on `document_cache`, joined to the document's `document_dates` row by its
     /// key (#1976). Stepped through `auxStep`, so an I/O or corruption fault throws rather than reading
@@ -7857,6 +7865,55 @@ public actor IndexingPipeline {
         return nil
     }
 
+    /// Whether the Office of the Historian marks the date in the document's printed dateline — the one
+    /// ``extractDateline(from:)`` reads — as an apparent typo (#2071, index version 78): `frus1910` d91 prints
+    /// *Bucharest, February 5, 1914*, encoded `<date when="1910-02-05"
+    /// ana="#date_apparent-typo-based-on-document-content">`. Stored as `document_cache.dateline_apparent_typo`,
+    /// so Source Explorer reads it where it opens without the reader's parse (History, a restored window).
+    ///
+    /// The editors mark 80 dates in 79 documents this way at corpus `216cdb764`, each inside a document's own
+    /// dateline, by three pointers: `#date_apparent-typo-based-on-sibling-dates`, `…-on-document-content` and
+    /// `…-on-document-scan`. A footnote inside the dateline is passed over, as the date rule passes it over.
+    ///
+    /// - Parameter nodes: A document's nodes, as the parse gives them.
+    /// - Returns: `true` when a `<date>` in that dateline carries the mark; `false` otherwise, and when the
+    ///   document prints no dateline.
+    public nonisolated static func extractDatelineApparentTypo(from nodes: [FRUSASTNode]) -> Bool {
+        datelineApparentTypoAtOwnLevel(ownFieldNodes(of: nodes)) ?? false
+    }
+
+    /// ``datelineAtOwnLevel(_:)``'s walk, answering for the dateline it reads: whether that dateline marks
+    /// its date as an apparent typo, or `nil` where it reads none.
+    private nonisolated static func datelineApparentTypoAtOwnLevel(_ nodes: [FRUSASTNode]) -> Bool? {
+        for node in nodes {
+            switch node {
+            case .dateline:
+                let t = node.printedText(excludingFootnotes: false).normalizedWhitespace
+                return t.isEmpty ? nil : marksApparentTypo(node.children)
+            case .opener(let c):
+                if let marked = datelineApparentTypoAtOwnLevel(c) { return marked }
+            default: break
+            }
+        }
+        return nil
+    }
+
+    /// Whether a `<date>` among `nodes`, outside a footnote, carries one of the Office's
+    /// `#date_apparent-typo-…` pointers.
+    private nonisolated static func marksApparentTypo(_ nodes: [FRUSASTNode]) -> Bool {
+        nodes.contains { node in
+            switch node {
+            case .footnote:
+                return false
+            case .date(_, _, _, _, _, let ana, let children):
+                let pointers = (ana ?? "").split(whereSeparator: \.isWhitespace)
+                return pointers.contains { $0.hasPrefix("#date_apparent-typo") } || marksApparentTypo(children)
+            default:
+                return marksApparentTypo(node.children)
+            }
+        }
+    }
+
     /// The classification marking a document prints in its own opener, above the dateline, as the
     /// volumes covering 1932–1954 do (index version 72): `SECRET` beside `Saigon, February 1, 1952`
     /// in `frus1952-54v13p1` d12, encoded `<opener><seg rendition="#left"><hi rend="smallcaps">secret
@@ -8779,7 +8836,7 @@ public actor IndexingPipeline {
         var results: [DateNodeInfo] = []
         for node in nodes {
             switch node {
-            case .date(let when, let from, let to, let notBefore, let notAfter, let children):
+            case .date(let when, let from, let to, let notBefore, let notAfter, _, let children):
                 results.append(DateNodeInfo(when: when, from: from, to: to,
                                             notBefore: notBefore, notAfter: notAfter,
                                             inDateline: inDateline))

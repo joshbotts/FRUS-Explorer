@@ -3884,7 +3884,7 @@ struct DateIndexingAccuracyTests {
             .dateline(children: [
                 .text("Washington, "),
                 .date(when: "1969-01-15", from: nil, to: nil,
-                      notBefore: nil, notAfter: nil,
+                      notBefore: nil, notAfter: nil, ana: nil,
                       children: [.text("January 15, 1969")])
             ])
         ]
@@ -3898,7 +3898,7 @@ struct DateIndexingAccuracyTests {
         let nodes: [FRUSASTNode] = [
             .dateline(children: [
                 .date(when: nil, from: "1969-03", to: "1969-04",
-                      notBefore: nil, notAfter: nil,
+                      notBefore: nil, notAfter: nil, ana: nil,
                       children: [.text("March–April 1969")])
             ])
         ]
@@ -3912,7 +3912,7 @@ struct DateIndexingAccuracyTests {
         let nodes: [FRUSASTNode] = [
             .dateline(children: [
                 .date(when: nil, from: nil, to: nil,
-                      notBefore: "1952", notAfter: "1953",
+                      notBefore: "1952", notAfter: "1953", ana: nil,
                       children: [.text("circa 1952–1953")])
             ])
         ]
@@ -3927,7 +3927,7 @@ struct DateIndexingAccuracyTests {
             .paragraph(children: [
                 .text("The memorandum is dated "),
                 .date(when: "1963-11-22", from: nil, to: nil,
-                      notBefore: nil, notAfter: nil,
+                      notBefore: nil, notAfter: nil, ana: nil,
                       children: [.text("November 22, 1963")])
             ])
         ]
@@ -5815,6 +5815,110 @@ struct DateTimeZoneDayTests {
                     + "</dateline><head>11. Memo</head><p>Body.</p>"
             )], in: dir)
             #expect(try #require(meta["frus1961-63v11/d11"]).dateISO == "1962-10-21")
+        }
+    }
+
+    /// One moment is one day (#2071, the owner's answer 212). `frus1981-88v13` d322's two values are one moment,
+    /// which its Paris dateline names at +01:00, the 4th; an attachment's dateline names another moment by
+    /// `notAfter`, so the end's own `<date>` did not name the value's moment, the end fell back to the value's −05:00
+    /// day, the 3rd, and the index stored an end before the start. A value with no time names no moment, and a year
+    /// keeps its last day.
+    @Test("Where the two values are one moment, the end is the start's day")
+    func oneMomentIsOneDay() async throws {
+        try await withTempDir { dir in
+            let meta = try await index([
+                (id: "d322", min: "1982-06-03T18:00:00-05:00", max: "1982-06-03T18:00:00-05:00",
+                 xml: "<head>322. Memorandum From Secretary of State Haig to President Reagan</head>"
+                    + "<opener><dateline><placeName>Paris</placeName>, <date "
+                    + "ana=\"#date_undated-inferred-from-document-content-and-sibling-dates\" calendar=\"gregorian\" "
+                    + "when=\"1982-06-04T00:00:00+01:00\">undated</date></dateline></opener><p>Body.</p>"
+                    + "<div type=\"attachment\"><opener><dateline><date "
+                    + "ana=\"#date_undated-inferred-from-document-content\" calendar=\"gregorian\" "
+                    + "notAfter=\"1982-06-02T23:59:59-04:00\" notBefore=\"1982-06-01T00:00:00-04:00\">Undated</date>"
+                    + "</dateline></opener><p>Talking points.</p></div>"),
+                (id: "d1", min: "1982", max: "1982", xml: "<head>1. Memorandum</head><p>Dated by its year alone.</p>"),
+            ], in: dir)
+            let d322 = try #require(meta["frus1961-63v11/d322"])
+            #expect(d322.dateISO == "1982-06-04" && d322.dateISOMax == "1982-06-04", """
+                Stored \(d322.dateISO) to \(d322.dateISOMax ?? "nil"): the end read at the value's own −05:00 day \
+                falls before the start.
+                """)
+            let year = try #require(meta["frus1961-63v11/d1"])
+            #expect(year.dateISO == "1982-01-01" && year.dateISOMax == "1982-12-31",
+                    "a value with no time names no moment: \(year.dateISO) to \(year.dateISOMax ?? "nil")")
+        }
+    }
+}
+
+// MARK: - DatelineApparentTypoTests (#2071)
+
+/// The Office of the Historian's mark on a misprinted dateline, `ana="#date_apparent-typo-…"` on its `<date>`,
+/// read from the parse and stored since index version 78 (#2071, the owner's answer 210). The corpus at
+/// `216cdb764` carries 80 such marks in 79 documents, every one on the document's own dateline.
+///
+/// Version history:
+///   1.0 — 2026-12-05 (#2071, plan of record row L105): initial implementation
+@Suite("Date index — the Office's mark on a misprinted dateline (#2071)")
+struct DatelineApparentTypoTests {
+
+    /// One document for each place a mark can sit: `frus1910` d91's (a second opener, its `<date>` around an
+    /// italic run), `frus1865p4` d982's (a dateline straight in the document, under no opener), a date the Office
+    /// infers rather than corrects (d3), a marked date in the dateline's own footnote (d4) and one in the body (d5).
+    private static let documents: [(id: String, min: String?, max: String?, xml: String)] = [
+        (id: "d91", min: "1910-02-05T00:00:00-05:00", max: "1910-02-05T23:59:59-05:00",
+         xml: "<head>Chargé Harvey to the Secretary of State.</head>"
+            + "<opener><seg rendition=\"#center\">[Telegram—Paraphrase.]</seg></opener>"
+            + "<opener><dateline><placeName>Bucharest</placeName>, <date "
+            + "ana=\"#date_apparent-typo-based-on-document-content\" calendar=\"gregorian\" when=\"1910-02-05\">"
+            + "<hi rend=\"italic\">February 5, 1914</hi></date>.</dateline></opener><p>Body.</p>"),
+        (id: "d982", min: "1865-05-03T00:00:00-05:00", max: "1865-05-03T23:59:59-05:00",
+         xml: "<head>Mr. Hunter to Mr. Bigelow.</head><dateline>Department of State, Washington, <date "
+            + "ana=\"#date_apparent-typo-based-on-sibling-dates\" when=\"1865-05-03\">May 3, 1866</date>."
+            + "</dateline><p>Body.</p>"),
+        (id: "d3", min: "1982-06-03T18:00:00-05:00", max: "1982-06-03T18:00:00-05:00",
+         xml: "<head>3. Memorandum</head><opener><dateline><placeName>Paris</placeName>, <date "
+            + "ana=\"#date_undated-inferred-from-document-content-and-sibling-dates\" "
+            + "when=\"1982-06-04T00:00:00+01:00\">undated</date></dateline></opener><p>Body.</p>"),
+        (id: "d4", min: "1918-12-15T00:00:00-05:00", max: "1918-12-15T23:59:59-05:00",
+         xml: "<head>4. The Ambassador in France to the Secretary of State</head><opener><dateline>Paris, <date "
+            + "when=\"1918-12-15\">15 December, 1918</date>.<note n=\"1\">Received <date "
+            + "ana=\"#date_apparent-typo-based-on-sibling-dates\" when=\"1919-01-07\">January 7, 1918</date>.</note>"
+            + "</dateline></opener><p>Body.</p>"),
+        (id: "d5", min: "1910-03-01T00:00:00-05:00", max: "1910-03-01T23:59:59-05:00",
+         xml: "<head>5. Memorandum</head><opener><dateline>Washington, March 1, 1910.</dateline></opener>"
+            + "<p>The note of <date ana=\"#date_apparent-typo-based-on-document-scan\" when=\"1910-02-01\">"
+            + "February 1, 1901</date> was answered.</p>"),
+    ]
+
+    private static let expected = ["d91": true, "d982": true, "d3": false, "d4": false, "d5": false]
+
+    @Test("The mark is read from the document's own dateline, and from nowhere else")
+    func theMarkIsReadFromTheDatelineAlone() async throws {
+        try await withTempDir { dir in
+            let url = dir.appendingPathComponent("frus1910.xml")
+            try writeDatedTEIVolume(to: url, volumeId: "frus1910", documents: Self.documents)
+            let parsed = try await FRUSDocumentParser().parseVolumeFull(volumeData: try Data(contentsOf: url),
+                                                                        named: "frus1910.xml")
+            let marks = Dictionary(uniqueKeysWithValues: parsed.documents.map {
+                ($0.documentId, IndexingPipeline.extractDatelineApparentTypo(from: $0.nodes))
+            })
+            #expect(marks == Self.expected)
+        }
+    }
+
+    @Test("The index stores the mark, and a document's facts carry it")
+    func theIndexStoresTheMark() async throws {
+        try await withTempDir { dir in
+            let (pipeline, _) = try await makeTestPipeline(dir: dir)
+            try writeDatedTEIVolume(to: dir.appendingPathComponent("volumes/frus1910.xml"), volumeId: "frus1910",
+                                    documents: Self.documents)
+            try await pipeline.indexVolume("frus1910")
+            var marks: [String: Bool] = [:]
+            for document in Self.documents {
+                let facts = try await pipeline.sourceExplorerFacts(volumeId: "frus1910", documentId: document.id)
+                marks[document.id] = try #require(facts).datelineApparentTypo
+            }
+            #expect(marks == Self.expected)
         }
     }
 }

@@ -168,7 +168,7 @@ struct DocumentYearExtractorTests {
           </div>
         </TEI>
         """
-        let years = try await DocumentYearExtractor.extract(fromXML: Data(xml.utf8))
+        let years = try await DocumentYearExtractor.extract(fromXML: Data(xml.utf8), volumeId: nil)
         #expect(years["d1"] == 1946)
         #expect(years["d2"] == nil, "a document with no dateline and no date has no year")
         #expect(years["d3"] == 1907)
@@ -199,8 +199,38 @@ struct DocumentYearExtractorTests {
           </div>
         </body></text></TEI>
         """
-        let years = try await DocumentYearExtractor.extract(fromXML: Data(xml.utf8))
+        let years = try await DocumentYearExtractor.extract(fromXML: Data(xml.utf8), volumeId: nil)
         #expect(years == ["d1": 1914, "d2": 1908, "d3": 1972, "d4": 1925])
+    }
+
+    /// A dateline that misprints its year is filed under the Office of the Historian's (#2071, the owner's answer
+    /// 210), as the views hydrate it: where the Office marks the dateline's date as an apparent typo (`frus1910`
+    /// d91's shape, a second opener whose `<date>` carries the mark over *February 5, 1914*), and where the printed
+    /// year is ten or more years outside the volume's. A slip of seven years stays as printed, as `frus1914` d602's
+    /// *February 11, 1907* does, which its neighbour confirms; and with no volume only the mark tells a misprint.
+    @Test("a misprinted dateline is filed under the Office's year, as the views read it (#2071)")
+    func misprintedDateline() async throws {
+        let xml = """
+        <TEI xmlns:frus="http://history.state.gov/frus/ns/1.0"><text><body>
+          <div type="document" xml:id="d91" frus:doc-dateTime-min="1910-02-05T00:00:00-05:00">
+            <head>A telegram</head>
+            <opener><seg rendition="#center">[Telegram—Paraphrase.]</seg></opener>
+            <opener><dateline><placeName>Bucharest</placeName>, <date
+              ana="#date_apparent-typo-based-on-document-content" calendar="gregorian"
+              when="1910-02-05"><hi rend="italic">February 5, 1914</hi></date>.</dateline></opener>
+          </div>
+          <div type="document" xml:id="d28" frus:doc-dateTime-min="1910-05-19T00:00:00-05:00">
+            <head>A telegram</head><opener><dateline>Lisbon, May 19, 1880.</dateline></opener>
+          </div>
+          <div type="document" xml:id="d602" frus:doc-dateTime-min="1910-02-11T00:00:00-05:00">
+            <head>A note</head><opener><dateline>Washington, February 11, 1903.</dateline></opener>
+          </div>
+        </body></text></TEI>
+        """
+        let years = try await DocumentYearExtractor.extract(fromXML: Data(xml.utf8), volumeId: "frus1910")
+        #expect(years == ["d91": 1910, "d28": 1910, "d602": 1903])
+        let unplaced = try await DocumentYearExtractor.extract(fromXML: Data(xml.utf8), volumeId: nil)
+        #expect(unplaced == ["d91": 1910, "d28": 1880, "d602": 1903], "with no volume, only the mark tells a misprint")
     }
 }
 
