@@ -87,9 +87,11 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// The cross-reference graph's title in its bar (`graph.title`), which names its sheet on an iPhone.
     private static let graphSheetTitle = "Cross-References"
     /// The least height a view keeps at a compact width with its card open under it, in points (row L100): the
-    /// timeline's scroll, or the graph above its line. Measured on 2026-12-04 with the cards the suite opens: on the
-    /// iPhone SE (3rd generation) 176.5 and 176, on the iPhone 17 308.7 and 241.8. A document's card with a full list
-    /// and the warning that its volume is not on the device would leave the SE's graph about 90.
+    /// timeline's scroll, or the graph above its line. Measured on 2026-12-05 with the cards the suite opens, each laid
+    /// out whole (`e559bfa1`): on the iPhone SE (3rd generation) 176.5 and 107, on the iPhone 17 308.7 and 238.7, the
+    /// SE's day's card listing one document and its document's card 76 points of rows under the warning that the
+    /// volume is not on the device. A list at its cap, 96 points, would leave the SE's timeline about 95 and its graph
+    /// about 87.
     private static let leastViewBesideACard: CGFloat = 80
     /// The tallest a card's list stands at a compact width, in points: `SeriesCardListHeight.compact`, about four rows
     /// of the lists' caption, repeated because a UI-test target cannot import the app (row L100). A list whose rows
