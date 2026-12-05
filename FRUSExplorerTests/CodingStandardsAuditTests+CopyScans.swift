@@ -140,6 +140,8 @@ import Foundation
 ///   1.23 — 2026-11-24: FRUS Explorer Light's S27a — one baseline entry re-pointed to the FRUSCoreKit file its string
 ///         moved to (the Meaning strip's filters sentence, now in `SemanticSearchCopy.swift`), so the ceiling is
 ///         unchanged
+///   1.24 — 2026-12-05: row L103 — one baseline entry gone: Browse ▸ Subseries' row's VoiceOver label, re-keyed
+///         `.v2` with its count through `CountCopy`, so the ceiling goes 269 → 268
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -869,7 +871,7 @@ extension CodingStandardsAuditTests {
 
     /// Entries in `countCopyBaseline`. Equal to its size, so a PR that adds an entry must also
     /// raise this, in plain sight. Lower it with every entry deleted.
-    static let countCopyBaselineCeiling = 269
+    static let countCopyBaselineCeiling = 268
 
     /// Entries in `countScanFalsePositives`, pinned like the baseline's ceiling.
     static let countScanFalsePositivesCeiling = 2
@@ -922,7 +924,9 @@ extension CodingStandardsAuditTests {
     /// counts, says its volume count through `CountCopy` ("1 volumes" on George H. W. Bush's drill).
     /// L94 took it from 270 to 269: the cross-reference graph's banner over the documents that cite one
     /// from volumes not on the device (#788's), "1 documents in 1 volumes" on the Mac sitting of
-    /// 2026-12-03, says its counts through `CountCopy`.
+    /// 2026-12-03, says its counts through `CountCopy`. L103 took it from 269 to 268: Browse ▸ Subseries'
+    /// row's VoiceOver label, "Subseries 1989-92, 1 volumes" on the 40 subseries of one volume, says its
+    /// count through `CountCopy`, re-keyed `.v2`.
     static let countCopyBaseline: [String] = [
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.documents %lld"#,
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.volumes %lld"#,
@@ -1051,7 +1055,6 @@ extension CodingStandardsAuditTests {
         #"Browser/SubjectIndexView.swift | subjects.detail.volumes.all"#,
         #"Browser/SubjectIndexView.swift | subjects.index.coverage.v2 %lld %lld"#,
         #"Browser/SubseriesDirectoryView.swift | \(documentCount) docs"#,
-        #"Browser/SubseriesDirectoryView.swift | browser.corpus.subseries.a11y"#,
         #"Browser/SubseriesView.swift | \(documentCount) docs"#,
         #"Browser/SubseriesView.swift | indexing.capsule.meta.persons"#,
         #"Browser/VolumeCatalogueView.swift | browser.catalogue.coverage"#,
