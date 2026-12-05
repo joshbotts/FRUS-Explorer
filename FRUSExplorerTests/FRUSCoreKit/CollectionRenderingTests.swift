@@ -419,6 +419,12 @@ enum CollectionRenderingFixtures {
 ///          to 51,805 and 49,934 to 49,923), the three sentences' change exactly: rendered with v2's kit strings, both
 ///          matched their 1.12 pins byte for byte, and a diff of old and new holds those three sentences alone. The
 ///          plain and preview pages, the plain package, BibTeX and RIS print none of them, and their five pins hold
+///   1.14 — L107: the three pages re-pinned for their print rules (#2015). On paper a note's popover is now hidden
+///          and its call printed, so each note prints once, in the list under its document's text; until L107 a rule
+///          meant to set each popover in its text instead stacked them all over the first page in WebKit and over every
+///          page in Chromium. Each page shrinks by 192 bytes (51,805 to 51,613, 32,923 to 32,731 and
+///          32,446 to 32,254), the print rules' change exactly. The packages, BibTeX and RIS hold no stylesheet, and
+///          their four pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -426,13 +432,13 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("7f23291f924af0ab3a409fe403c951c2a57018edff562d44792df188b2084ca5", 51_805),
+        "everything.html": ("da6baed977098e4ec51f4ef9327ebffefe0d71076c78e9493b6af4be54d2ccd2", 51_613),
         "everything.docx": ("bf8e4d130fb7edeaa4a936aa0d362649e2ea24b7d627d826ac1802a1a0248445", 49_923),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
-        "plain.html": ("5a41bfa2b0bb869313aff223e99ff4626b49f96cd126df1e9277d67e018e4dc7", 32_923),
+        "plain.html": ("83b7bc5981a08f236a52b493684c43bd983fa4ac398bc40d92a2b4196c3547d7", 32_731),
         "plain.docx": ("65b61c7ef828bff3bec94ffd39bea7f579aa93a1e78f391cfb138e37307e891b", 16_216),
-        "preview.html": ("1447de6a8fcd2a120bedd93690d43e437930da0c51510fc1fb2af9a67aab29b4", 32_446),
+        "preview.html": ("621c33b2ac211cd82ec75fd57c78ceaa15891e6c9c2e003efba4946d2e1f79da", 32_254),
     ]
 
     static func expectPin(_ name: String, _ data: Data, sourceLocation: SourceLocation = #_sourceLocation) {

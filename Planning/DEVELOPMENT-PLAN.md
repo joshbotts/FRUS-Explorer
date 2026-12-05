@@ -7915,6 +7915,41 @@ Row R10c of the plan of record from 2026-12-05 (decision 507; the owner's answer
 - `Planning/Generators-Runbook.md`: a record each under ManifestGenerator, ResolvedEdgeIndexGenerator and VolumeAnnotationsIndexGenerator.
 - The kit's files carry their own history (`FRUSDocumentParser` 2.19, `VolumeStructure` 2.4, `CorrectedVolumeReindexTests` 1.2). No app text changes, so no manual, and no `Docs/EditableContent/` block cites either file.
 
+## Session 2026-12-05 — L107, a collection's exports laid out as the reader sees them: an index's links in their own copy, each note printed once, no Word break at a volume's page turn, and the query log from the top down
+
+Row L107 of the plan of record from 2026-12-05 (Wave 11: #2105, #2015, #2077 and #2078), one session from `v2` at `d8fe7403` (L100, #2170), in the worktree `l107-collection-exports-71a474`, beside L104 to L106 and through R10c's pause, with `v2` at `42f7521c` (#2171, the plan) merged in. The record is under L107's row in the plan.
+
+**What it does.**
+- **#2105:** on a collection's web page an index's entries take their copy's anchor as their ids' scope, as a note's have since #985. Two indexes on one page, or one entered twice, write no id twice, and each *See* reference leads to its entry in the index it stands in (decision 515).
+- **#2015:** printed, the page hides its notes' popovers and prints each note once, in the list under its document's text, with its call (decision 514), in `printCSS` and the bundled `frus-print.css` alike.
+- **#2077:** in Word a page of the volume turning between two blocks prints nothing, so no document breaks where its volume's page turned, under any choice. Between two tables it prints the empty paragraph that keeps them two (decision 516).
+- **#2078:** the PDF's query log reads from the top of its page down, and a long one goes on at the top of the next.
+- Nothing is stored, and no index version or CloudKit field changes. Kit code changed, so `swift test` ran, and the web edition's hand-over follows the merge.
+
+**Shown first** (decision 183), at `5fb2d2eb`, the tests alone: the kit's suites failed 5 tests with 10 issues, each one of the defects (`wordVolumePageTurns` under the three choices, `wordPageTurnBetweenTables`, `listItemIdsTakeTheScope`, `webPagePrintsEachNoteOnce` and `pageIndexEntries`); and the app's `queryLogReadsDown` failed with 82, the heading at its page's foot and 78 lines each drawn above the one before.
+
+**What the work taught.**
+- **A popover printed closed keeps the place the browser gives every popover.** The old print rule forced each note's `aside popover` to `display: block`, and nothing took away the browser's `position: fixed; inset: 0` for it. The reader's rule sets `margin: 0` and places an open popover by its call with `position-area`, and a closed one has no call to be placed by. So every note stood at the page's top left. Chromium repeats a fixed box on every page it prints and WebKit prints it once, so one rule failed two ways: 420 printings of 30 notes in one engine, 54 in the other. Only a print in each engine showed both.
+- **A fix that removes a paragraph can join what the paragraph kept apart.** Word joins two tables with nothing between them, and the page break's paragraph was all that stood between 58 pairs of tables in 28 volumes. A count of the corpus's sequences (`</table>`, a page turn, `<table`), made before the issue's one line was applied, found them, though not their number.
+- **A count of the markup is not a count of what a format prints.** The markup has 76 turns between two tables, but a table short enough for a page prints its caption as a paragraph before it in Word, which keeps the two apart with or without a break (11 turns), and a turn inside a `<p>` never printed a break at all (5). So the first count, and its example, `frus1969-76ve16`'s d11, overstated what the fix keeps apart. Exporting each of the 191 documents through the exporter and counting the Word XML gave 58, 2 of them after a table that closes a `<p>`, which the markup's count had missed.
+- **A layout seen by hand is named from the file.** In Pages a table's first row stood alone at a page's foot, and it read as L94's caption row left behind. The Word XML showed the volume's own label row, an ordinary row the exporter keeps with nothing: a finding of its own (§3), not a fault of L94's.
+- **A count made before a fix is checked by the run after it.** Two were wrong here. `queryLogReadsDown` asked for the log's 81 lines on 2 pages, but they are 20 points apart, 32 to a page, and take 3: the fix was right and the test was not. And of the Word file's 7 page breaks, the first count gave the package 2 and the volume's pages 5. The fix left 1, the break before the body, so there were 6.
+- **An index is not a document to the parser.** `parse(volumeURL:)` returns documents alone, and the app opens a volume's index through `parseDocument(documentId: "index", volumeURL:)`, so the test parses its fixture as the app does.
+
+**Choices** (decisions 514 to 516, the row's own, kept by the owner: answer 227): the printed page's notes once, in their lists, with their calls, not the issue's rule, which prints each twice in both engines; an index entered twice leading each *See* reference within its own copy; and an empty paragraph where a page turned between two tables.
+
+**Found** (§3, *Found by L107, taken into L112*: the owner's answers 222 to 224): with no break chosen, a printed web page puts each document's notes on the page after its text, measured in both engines for 3 documents of 3; and two tables a volume prints with nothing between them are one table in Word, 219 pairs in 79 volumes counted through the exporter, 5 of them where a page turned inside a `<p>`; Pages 16 keeps such tables two but draws them touching, so they read as one, and Word, which joins them, is not on this Mac. And a table's first row that the volume marks as a label, its title or its column headings, is an ordinary row in Word, neither kept with the rows under it nor repeated on the pages after: 362 of the corpus's 21,501 tables begin with one, in 67 volumes.
+
+**Checks.**
+- **Development,** three jobs through `Scripts/heavy.sh`: 19:52 to 20:02 UTC, the tests alone failing as shown, then with the fixes the kit's build without a warning, its suites 131 tests in 7 passing once the three page pins were re-taken, `build-for-testing` from empty with only the `GeneratedSummary` residue, and twelve app suites, 176 tests, passing but `queryLogReadsDown`'s page count; 20:34 to 20:37 at `f98e4f0f`, the count corrected, the PDF and page suites' 23 tests passing; and 20:54 to 20:56, the corpus's tables counted through the Word exporter by a throwaway test, removed after its run.
+- **By hand,** 20:37 to 20:46 UTC, by Computer Use on the owner's grant (answer 215); Word is not on this Mac, so Pages 16.0 read the Word files. In Pages, `frus1946v06`'s d264 under *Run on* runs on past the sentence where its page used to end, and `frus1955-57v06`'s d19's two pairs of tables stand as two tables each, a line's space between, where each second table used to begin a new page. In Preview, the query log's page reads from *Method* at its top down, 32 lines to a page, and Chromium's print of the web page shows d264's note numbers in its text and each note once, in its list.
+- **The landing set,** on the orchestrator's flag, as one `Scripts/heavy.sh` call at `e9d759e9` (tree `d6170194`), `v2` at `42f7521c` with R10c's head merged in, 21:12:57 to 21:35:01 UTC, the TEI clone at `216cdb764`: the kit's build without a warning; `swift test`, 5,789 tests in 694 suites, none failed; build-for-testing on the iPhone 17 under iOS 27.0, the residues alone; the full unit target, 9,158 tests in 1,156 suites, 9,140 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone; hygiene, 6 of 6. At the head `v2` at `6f075b0a` merged in, changing no file, and only records after it.
+
+**Records.**
+- The plan: L107's record under its row, decisions 514 to 516, §3's *Found by L107, taken into L112*, and a line naming them in L112's entry; and #2172's Merged line, closing R10c's record.
+- `Docs/iOS-User-Manual.md` and `Docs/macOS-User-Manual.md`: the format table's **HTML** row and the cross-references paragraph. `Docs/EditableContent/`: 18 ranges re-pointed, and the Amendment Log's bullet.
+- The web edition: the hand-over, posted on the pull request after the merge.
+
 ## Session 2026-12-05 — L104, a full citation says which volume it is: the 1877 Appendix, 1894's Appendix II and *Affairs in Hawaii*, the 1961–63 microfiche supplement and the 1872 Treaty of Washington volumes named in every style and record, and Citation Lookup reading the same title
 
 Row L104 of the plan of record from 2026-12-05 (#2076; the owner's answer 190, decision 504), Wave 11's first wrong-data row. One session, from `v2` at `d8fe7403` (#2170, L100's squash), in L100's worktree, on `claude/l104-volume-citations-1f08a2`, with `v2` merged in at `42f7521c` (#2171) and at `6f075b0a` (R10c, #2172). The record is under L104's brief in the plan.
@@ -7939,7 +7974,7 @@ Every full citation read the manifest's title, so a document of the 1877 Appendi
 - **Gate a script on what success prints.** The kit's suites log the XML parser's own `[TEIParser] Parse error:` lines by design, so a grep for `error: ` stopped a run whose tests had built and run. The second run looked for Swift Testing's `Test run with` line, and for `: error: `, the compiler's form.
 - **A self-closing element defeats a lazy regex.** A check of the TEI's volume numbers read `<title type="volume-number"/>` through to the next `</title>`, and gave `frus1877app` its volume title as its number. Read with the empty form handled, 69 volume numbers are empty, the 1877 Appendix's among them.
 
-**Choices** (decisions 514 and 515, the row's own, the owner's to keep or change): the id read as the short form reads it, its words placed where the volumes' own titles place them; and Citation Lookup matching against the same title. **The owner's answer** (decision 516, answer 209): the six volume titles added from a table in the kit, with `manifest.json` left alone, and a test that holds the table to the corpus where the TEI mirror is present.
+**Choices** (decisions 521 and 522, the row's own, the owner's to keep or change): the id read as the short form reads it, its words placed where the volumes' own titles place them; and Citation Lookup matching against the same title. **The owner's answer** (decision 523, answer 209): the six volume titles added from a table in the kit, with `manifest.json` left alone, and a test that holds the table to the corpus where the TEI mirror is present.
 
 **Found** (§3, *Found by L104*): the screens show the manifest's title. So the 1877 Appendix still reads as the 1877 volume in Browse, Search's filter, Citation Lookup's row and elsewhere, and the 1872 parts without their title. Read from the code, not seen.
 
@@ -7949,6 +7984,6 @@ Every full citation read the manifest's title, so a document of the 1877 Appendi
 - **The landing set** ⟪LANDING⟫
 
 **Records.**
-- The plan: L104's record under its brief, decisions 514 to 516, and §3's *Found by L104*.
+- The plan: L104's record under its brief, decisions 521 to 523, and §3's *Found by L104*.
 - `Docs/EditableContent/`: 12 ranges re-pointed, and the Amendment Log's bullet.
 - The web edition: `VolumeManifestEntry.citationTitle` is new and public, and `FRUSVolumeMetadata.init(_:)` and the engine read it. The hand-over is posted on the pull request after the merge.
