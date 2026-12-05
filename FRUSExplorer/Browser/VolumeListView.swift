@@ -27,6 +27,7 @@ import SwiftData
 /// Version history:
 ///   1.0 — #1051 B-1: initial implementation (the shared cross-subseries destination;
 ///          consumers arrive with the B-2+ axes)
+///   1.1 — row L101: ``namesItselfInPage``, which a custom scope's spec sets
 public struct VolumeListSpec: Hashable, Sendable {
 
     /// Stable identity for this list, e.g. `"administration:truman"` or `"editor:slany"`.
@@ -53,6 +54,11 @@ public struct VolumeListSpec: Hashable, Sendable {
     /// dual-membership disclosure (#1051 B-2, design 1g).
     public let notes: [String: String]
 
+    /// Whether the list begins with its title on an iPad at a regular width, where nothing else on the
+    /// screen is sure to give it (``BrowsePageName``, row L101). A custom scope's list sets it, since its
+    /// caption names no scope; an axis whose caption names what the list is of leaves it off.
+    public let namesItselfInPage: Bool
+
     /// Creates a spec.
     ///
     /// - Parameters:
@@ -62,13 +68,15 @@ public struct VolumeListSpec: Hashable, Sendable {
     ///   - caption: Coverage caption above the rows, or `nil`.
     ///   - accessories: Per-volume trailing accessory text, keyed by volume id.
     ///   - notes: Per-volume amber attention notes, keyed by volume id.
+    ///   - namesItselfInPage: Whether the list begins with its title on an iPad (see above).
     public init(
         axisKey: String,
         title: String,
         volumeIds: [String],
         caption: String? = nil,
         accessories: [String: String] = [:],
-        notes: [String: String] = [:]
+        notes: [String: String] = [:],
+        namesItselfInPage: Bool = false
     ) {
         self.axisKey = axisKey
         self.title = title
@@ -76,6 +84,7 @@ public struct VolumeListSpec: Hashable, Sendable {
         self.caption = caption
         self.accessories = accessories
         self.notes = notes
+        self.namesItselfInPage = namesItselfInPage
     }
 
     public func hash(into hasher: inout Hasher) {
@@ -107,7 +116,13 @@ public struct VolumeListSpec: Hashable, Sendable {
 ///          axis inherits them — the 3b context menu on each row, and the 3c
 ///          "Save as Scope…" whole-slice capture in the toolbar (name pre-filled from
 ///          the axis identity)
+///   1.2 — row L101: a spec that asks (`VolumeListSpec.namesItselfInPage`, a custom scope's) begins
+///          with its title on an iPad at a regular width (`nameIdentifier`, ``BrowsePageNameRow``)
 struct VolumeListView: View {
+
+    /// The identifier of the row that names the list on an iPad, which `BrowsePageNameTests` reads
+    /// (row L101).
+    static let nameIdentifier = "browser.volumeList.name"
 
     let vm: BrowserViewModel
     let spec: VolumeListSpec
@@ -124,13 +139,19 @@ struct VolumeListView: View {
         // legitimately reference a volume a stale artifact knows and the manifest no longer does).
         let entries = spec.volumeIds.compactMap { appState.manifestStore.entry(forVolumeId: $0) }
         List {
-            if let caption = spec.caption {
+            if spec.caption != nil || spec.namesItselfInPage {
                 // Above the rows, not in a footer — a caveat below the fold cannot do its job
-                // (the Topic Index precedent).
+                // (the Topic Index precedent). On an iPad the list's title first, where the spec asks
+                // and nothing else on the screen is sure to give it (row L101).
                 Section {
-                    Text(caption)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    if spec.namesItselfInPage {
+                        BrowsePageNameRow(name: spec.title, identifier: Self.nameIdentifier)
+                    }
+                    if let caption = spec.caption {
+                        Text(caption)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             Section {

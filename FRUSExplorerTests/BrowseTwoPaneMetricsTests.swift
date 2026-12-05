@@ -922,7 +922,8 @@ struct BrowseTileVoiceControlTests {
 // MARK: - ClusterPageNameRuleTests
 
 /// Where a cluster's page names its cluster in its own content (row L98 of the plan of record from
-/// 2026-11-25, #2158), as values.
+/// 2026-11-25, #2158), as values: `BrowsePageName`, the rule four more of Browse's pages read since row
+/// L101, which `BrowsePageNameTests` reads on the devices.
 ///
 /// The rule is the breadcrumb's gate (`BrowserView.breadcrumbBarIfAppropriate`, #238) read the other
 /// way: the page names itself where Browse draws no breadcrumb, an iPad at a regular width, which is
@@ -934,19 +935,20 @@ struct BrowseTileVoiceControlTests {
 ///
 /// Version history:
 ///   1.0 — row L98 (#2158): initial implementation
+///   1.1 — row L101: the rule is `BrowsePageName`, as `ClusterPageName` is named now
 @Suite("Browse — where a cluster's page names its cluster")
 struct ClusterPageNameRuleTests {
 
     @Test("an iPad at a regular width names the cluster in the page")
     func regularIPadNamesItInThePage() {
-        #expect(ClusterPageName.isDrawnInPage(isPad: true, isRegularWidth: true))
+        #expect(BrowsePageName.isDrawnInPage(isPad: true, isRegularWidth: true))
     }
 
     @Test("a compact iPad leaves the name to its bar and its breadcrumb")
     func compactIPadLeavesItToTheBar() {
         // Slide Over, a narrow Split View or a narrow window: the bottom tab bar, whose bar draws
         // the inline title, and Browse's breadcrumb, which names every level on the path.
-        #expect(!ClusterPageName.isDrawnInPage(isPad: true, isRegularWidth: false))
+        #expect(!BrowsePageName.isDrawnInPage(isPad: true, isRegularWidth: false))
     }
 
     @Test("an iPhone leaves the name to its bar, held wide or not")
@@ -954,7 +956,7 @@ struct ClusterPageNameRuleTests {
         // A Plus or Max iPhone held wide reports a regular width and keeps its bottom tab bar, as
         // the breadcrumb's gate says: the size class alone would add the row to a bar and a
         // breadcrumb that both name the cluster already.
-        #expect(!ClusterPageName.isDrawnInPage(isPad: false, isRegularWidth: true))
-        #expect(!ClusterPageName.isDrawnInPage(isPad: false, isRegularWidth: false))
+        #expect(!BrowsePageName.isDrawnInPage(isPad: false, isRegularWidth: true))
+        #expect(!BrowsePageName.isDrawnInPage(isPad: false, isRegularWidth: false))
     }
 }

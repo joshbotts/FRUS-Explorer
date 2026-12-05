@@ -23,7 +23,13 @@ import SwiftData
 ///          relying on `.accessibilityLabel` alone, which an overflowed toolbar row discards.
 ///   1.2 — L14 (plan of record decision 124): a volume row's re-index of an interrupted volume starts
 ///          through `AppState.indexWorkInFlight`, so a run of the iOS background task waits for it
+///   1.3 — row L101: on an iPad at a regular width the counts' card begins with the subseries's name
+///          (`nameIdentifier`, ``BrowsePageNameRow``), where nothing else on the screen is sure to give it
 struct SubseriesView: View {
+
+    /// The identifier of the row that names the subseries on an iPad, which `BrowsePageNameTests` reads
+    /// (row L101).
+    static let nameIdentifier = "browser.subseries.name"
 
     let vm: BrowserViewModel
     let group: SubseriesGroup
@@ -46,8 +52,10 @@ struct SubseriesView: View {
                 appState.browseScopeFilterId = nil
             }
 
-            // Subseries statistics
+            // Subseries statistics, under the subseries's name on an iPad (row L101), where nothing else
+            // on the screen is sure to give it
             Section {
+                BrowsePageNameRow(name: group.subseries, identifier: Self.nameIdentifier)
                 SubseriesStatsView(group: group)
             }
 

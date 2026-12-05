@@ -7693,3 +7693,31 @@ Row L96 of the plan of record from 2026-11-25 (decision 458): R9c's #2156, Hando
 - The Mac manual: 4.1a's Collection row, 4.5's Collections row and §12's paragraph on the Collection menu, and a paragraph on Handoff from the iPad or iPhone after *Picking up where you left off*; the Quick Start's ⌥⌘N.
 - EditableContent: 12 ranges re-pointed, and the Amendment Log's bullet.
 - #2164's Merged line (L99), at the end of L99's record, from the orchestrator's facts, read again from gh and git.
+
+## Session 2026-12-04 — L101, four more Browse pages name themselves on the iPad: a subseries's, a custom scope's, a working corpus's and an annotation layer's, by L98's rule and one row
+
+Row L101 of the plan of record from 2026-11-25 (the owner's answer 180, decision 475; §5's *Found by L98*, the rest of #2158's question), one session from `v2` at `ef78f31c`, the last row of Wave 10, which lands after L96 and ahead of L100, since it was ready first and shares no code with L100. The record is under L101's brief in the plan.
+
+**What it does.** On an iPad at a regular width four more of Browse's pages begin their first card with their names: a subseries's volumes (`SubseriesView`), a custom scope's volumes opened from My Scopes (`VolumeListView`), a working corpus's documents (`CorpusDocumentsView`) and an editors' annotation layer's page (`AnnotationCategoryView`). Each draws the label of the row that opened it, which is its title and its breadcrumb's label, and which with the tab bar showing nothing on the screen gave: Browse draws no breadcrumb there (#238), and iPadOS draws no title on the bar (#1430). L98's rule, `ClusterPageName`, is `BrowsePageName` now, beside the breadcrumb whose gate it is, and the cluster page's row is `BrowsePageNameRow`, which the five pages draw. A scope's list asks for it through its spec (`VolumeListSpec.namesItselfInPage`), since its caption names no scope, where the other axes' captions name theirs. The Mac and the iPhone are as they were.
+
+**Shown first** (decision 183): `BrowsePageNameTests`, committed alone at `f5da48ea`, failed all four on the iPad Pro 13-inch (M5) under 27.2, each in both representations; on the iPhone 17 under 27.0 the control passed three, and the fourth, the scope's, lost its door's tap to the sync banner over My Scopes' row. Then the fix passed all four on the iPad (3 m 37 s to 4 m 41 s), each name heading its page's first card where the cluster's stands, and all four on the iPhone (59 s to 1 m 50 s), the pages as they were; L98's `ClusterPageNameTests` passed on both against the rule's new name.
+
+**What the runs taught.**
+- **A row under the sync banner reads as hittable.** The shell's *Local Only* banner rides the bottom safe area over the iPhone root's last rows (My Scopes' row 719 to 771 points down, the banner from 722); XCUI called the row hittable, and the tap landed on the banner. The test now swipes a door clear of the banner before it taps, as `BrowseWithinScopeTests` does.
+- **Each page was found by what it always carried,** so the same test read `v2`: the subseries's *Published* count, the scope's caption, the corpus's coverage line and the layer's reach. No page was named already: in every case and representation the page held no element reading its name, and the window's bar carried the name as its identifier whether it drew it or not.
+- **The iPhone's control passes on the code before the fix too,** so a run on the iPhone alone guards nothing; the iPad's run is the guard, as the suite's row in `.claude/rules/ui-tests.md` says.
+
+**Choices** (decisions 476 to 478, the row's own, the owner's to keep or change): L98's rule and row shared and renamed; each name the first row of the page's own first card; and of `VolumeListView`'s lists a scope's alone, by its spec.
+
+**Found** (§5, *Found by L101, unfiled*): an annotation layer's volume lists, *With* and *Without* among them, say neither the layer nor which half they are but on the bar, so on an iPad with the tab bar showing *Without: People tagged* reads *265 of 553 volumes.* and the rule a volume counts by; and VoiceOver reads a one-volume subseries's row as *1 volumes*, 40 of the catalogue's 107.
+
+**Checks.**
+- **Development** at `8d19980d` (23:11:05 to 23:47:46 UTC), one `Scripts/heavy.sh` job: build-for-testing on the iPad Pro 13-inch (M5) under 27.2, the two known residues alone; the two UI suites on both devices, as above; thirteen unit suites, 181 tests, all passed; the Mac build, the residues alone. Hygiene, 6 of 6, at `d2711c37`.
+- **The landing set** at `6277ff25` (tree `08376b6a`), which holds `v2` at `ebbc4ae0` (L99, #2164) with L96's head (`9f679218`, #2165) merged after it, the base the orchestrator named, in one `Scripts/heavy.sh` call under the flag *landing L101* (00:03:41 to 00:24:03 UTC on 2026-12-05), the tree unchanged during it: build-for-testing on the iPhone 17 under iOS 27.0, the residues alone; the unit target, the app removed first and the TEI mirror set, 9,133 tests in 1,153 suites, 9,115 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone; hygiene, 6 of 6. At the head, `v2` at `c22d67db` (#2165's squash) merged in, the tree unchanged.
+
+**Records.**
+- The plan: L101's row in §1's Wave 10 with its record, §5's *Found by L98* moved into it, decisions 475 to 478, §4's line, §5's *Found by L101*, and the Status line, the rows' count and Wave 10's lines.
+- `.claude/rules/ui-tests.md`: `BrowsePageNameTests`' row; `Planning/UI-Test-Destinations-Runbook.md`: its entry.
+- `Docs/iOS-User-Manual.md` §6.1a, 6.1e, 6.1f and 6.1i; `Docs/EditableContent/`: five ranges re-pointed, the Amendment Log's bullet.
+- Stale: the iPad capture of a working corpus's documents (`Docs/screenshots/ipad/browse-corpus-drill.png`), a retake the owner's. No capture shows a subseries's, a scope's or a layer's page on the iPad.
+- #2165's Merged line (L96), at the end of L96's record, from the orchestrator's facts, read again from gh and git.
