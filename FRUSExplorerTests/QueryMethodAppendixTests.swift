@@ -383,12 +383,15 @@ struct CollectionMethodAppendixTests {
 ///
 /// HTML is rendered for real — `pageHTML` is pure. PDF and DOCX draw into a graphics context and a
 /// zip archive, so those two are source audits: the alternative is a feature that is wired
-/// everywhere except the place it is read, which is the exact shape of the bug #606 shipped.
+/// everywhere except the place it is read, which is the exact shape of the bug #606 shipped. The
+/// PDF's page is also read back, for the order its lines are drawn in, by
+/// `CollectionPagePDFTests.queryLogReadsDown` (L107).
 ///
 /// Version history:
 ///   1.0 — M-2 commit 4: initial implementation
 ///   1.1 — #1463: the preview-and-export agreement is checked against the one builder both call,
 ///          `CollectionExportMetadata.forExport`, rather than against a copy in each view
+///   1.2 — L107: names the PDF's read-back test
 @Suite("Method appendix rendering")
 struct MethodAppendixRenderingTests {
 

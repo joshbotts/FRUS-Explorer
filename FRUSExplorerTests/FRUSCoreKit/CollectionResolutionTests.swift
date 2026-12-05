@@ -4414,6 +4414,7 @@ final class CrossReferenceLinkFixtureSource: CollectionContentDataSource {
 /// Version history:
 ///   1.0 — L68: initial implementation
 ///   1.1 — L75: a page break a reference names by its id (`frus1943CairoTehran`'s charts)
+///   1.2 — L107: an index's entries on the web page, two volumes' indexes and one entered twice (#2105)
 @Suite("L68: a cross-reference in an export leads to its document's place, or to history.state.gov")
 @MainActor
 struct CrossReferenceLinkTests {
@@ -4583,6 +4584,43 @@ struct CrossReferenceLinkTests {
         #expect(html.contains("<section id=\"doc-frus1961-63v06-d7\"") && html.contains("<section id=\"doc-frus1961-63v06-d7_2\""))
         #expect(html.contains("<li class=\"fn-list-item\" id=\"fnote-doc-frus1961-63v06-d16-x-d16fn2\">"))
         #expect(!html.contains("frusexplorer://"))
+    }
+
+    /// #2105 (L107): an index's entries are scoped by their entry's anchor on the page, as its notes are (#985), and a
+    /// *See* reference leads to the entry in its own copy of its own index. Until L107 every index wrote `id="ix-in2"`
+    /// and every reference `#ix-in2`, and a browser follows an id to the first element that carries it, so a reference
+    /// in a second volume's index, or in an index entered twice, led to the first index's entry.
+    @Test("The web page: a See reference leads to its own index's entry, with two volumes' indexes and one entered twice")
+    func pageIndexEntries() async throws {
+        // A volume's index as the reader opens it, by its id (`parseDocument(documentId:volumeURL:)`): a section at the
+        // back of the book, which the whole volume's parse leaves out.
+        func index(_ volumeId: String) async throws -> CollectionExportDocument {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("l107-\(UUID().uuidString).xml")
+            try """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><fileDesc><titleStmt><title>Test</title></titleStmt>
+                <publicationStmt><p/></publicationStmt><sourceDesc><p/></sourceDesc></fileDesc></teiHeader>
+                <text><body><div type="document" xml:id="d1"><head>1.</head><p>Text.</p></div></body><back>
+                <div type="section" subtype="index" xml:id="index"><head>Index</head><list type="index"><item xml:id="in1">Berlin, 12. <hi rend="italic">See</hi> <ref target="#in2">Germany</ref>.</item><item xml:id="in2">Germany, 4.</item></list></div>
+                </back></text></TEI>
+                """.write(to: url, atomically: true, encoding: .utf8)
+            defer { try? FileManager.default.removeItem(at: url) }
+            let ast = try #require(try await FRUSDocumentParser().parseDocument(documentId: "index", volumeURL: url))
+            var converter = ASTToRenderNodeConverter(volumeId: volumeId)
+            return CollectionExportDocument(documentId: "index", volumeId: volumeId, sortOrder: 0,
+                                            title: "\(volumeId) — Index", bodyText: "", renderModel: converter.convert(ast))
+        }
+        let v04 = try await index("frus1932v04"), v05 = try await index("frus1932v05")
+        let html = CollectionItemHTMLRenderer().pageHTML(metadata: CollectionExportMetadata(name: "L107", note: nil),
+                                                         items: [.document(v04), .document(v05), .document(v04)])
+        // Each place on the page has its own two ids, and no id is written twice.
+        let ids = html.matches(of: /<li id="(ix-[^"]*)"/).map { String($0.output.1) }
+        #expect(ids == ["ix-doc-frus1932v04-index-in1", "ix-doc-frus1932v04-index-in2",
+                        "ix-doc-frus1932v05-index-in1", "ix-doc-frus1932v05-index-in2",
+                        "ix-doc-frus1932v04-index_2-in1", "ix-doc-frus1932v04-index_2-in2"], "\(ids)")
+        // Each reference leads to the entry its own index prints, in the order the page prints them.
+        #expect(F.links(in: html).map(\.href) == ["#ix-doc-frus1932v04-index-in2", "#ix-doc-frus1932v05-index-in2",
+                                                    "#ix-doc-frus1932v04-index_2-in2"], "\(F.links(in: html))")
     }
 
     @Test("The serializer: a page's reference with an address is a link; one without, or a dead one, its words")
