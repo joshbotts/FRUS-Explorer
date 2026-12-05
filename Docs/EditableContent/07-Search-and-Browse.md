@@ -501,7 +501,7 @@ Source notes parsed for %lld of %lld matches; %lld name a record group.
 #### Subject facet — footer
 
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) before this sentence, where the old account stood (#1905). -->
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 970–971 | key: search.subject.facet.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 982–983 | key: search.subject.facet.footer -->
 
 Choose a sub-category: categories themselves are headings, because each one reaches most of the series. The volume count beside each row says how many it selects, and the volume picker then fills with the matches you have indexed.
 
@@ -512,7 +512,7 @@ Choose a sub-category: categories themselves are headings, because each one reac
 #### Subject facet — picker footer
 
 <!-- The app shows the subject data's caption (`subjects.caption`, §16.4) before this sentence, where the old account stood (#1905). -->
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1498–1499 | key: search.subject.facet.picker.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 1510–1511 | key: search.subject.facet.picker.footer -->
 
 A volume appears when any document in it carries the subject — mentioned is enough. Categories are headings, not filters — every one of them reaches most of the series — so open a category and choose a sub-category, and check the volume count beside each. For finer subjects, browse the Subject index.
 
@@ -956,13 +956,13 @@ Opening a result does not hide it while Log Research Sessions is off in Settings
 
 <!-- END SOURCE: search.checklist.hiddenBanner.v2 %@ -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 810–811 | key: search.corpus.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 822–823 | key: search.corpus.footer -->
 
 A working corpus is a fixed set of documents. Applying one searches only inside it. Manage them in Settings or in Browse, where corpora can be combined into new ones.
 
 <!-- END SOURCE: search.corpus.footer -->
 
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 880–881 | key: search.corpus.noneIndexed %@ -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | lines: 892–893 | key: search.corpus.noneIndexed %@ -->
 
 *Interpolated with the corpus name.*
 
@@ -2134,7 +2134,7 @@ Enable at least one of Documents, Notes, or Summaries to search.
 
 #### An empty search (iOS)
 
-<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1502–1503 | key: search.error.empty | shared: iOS only -->
+<!-- SOURCE: FRUSExplorer/Search/SearchViewModel.swift | SearchViewModel.search() | lines: 1541–1542 | key: search.error.empty | shared: iOS only -->
 
 *Shown under the title Search Error when a search runs with nothing typed and no filter that searches on its own.*
 
@@ -2415,7 +2415,7 @@ Search tips
 <!-- END SOURCE: search.tips.link -->
 
 ##### Find menu item (iPadOS and macOS)
-<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4448–4448, 5001–5001| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
+<!-- SOURCE: FRUSExplorer/App/FRUSExplorerApp.swift | IOSFindMenuContent / FindMenuContent | lines: 4576–4576, 5173–5173| key: menu.find.searchTips | shared: iOS+macOS (declared in BOTH — edit both call sites) -->
 
 *On iPad it switches to the Search tab and opens the sheet; on the Mac it brings the Search window forward with the Tips panel open. The key appears twice in the file with the same text — keep them the same.*
 
@@ -2950,7 +2950,7 @@ every denominator and every "cannot appear here" must survive.*
 <!-- END SOURCE: browser.clusters.caption -->
 
 #### The drill-in footer
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 654–655 | key: browser.clusters.drill.footer -->
+<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | lines: 597–598 | key: browser.clusters.drill.footer -->
 
 A cluster is a grouping detected by an AI model that the corpus fell into on its own. It is comprised of documents whose language reads alike to an AI model. It is detected mathematically by turning its text into numeric vectors and clustering documents measured as similar rather than chosen by an editor. Its label is automatically assigned from the most distinctive words in a sample of the cluster’s documents. It is not a subject heading. Era counts reflect each volume’s coverage era, not each document’s own date.
 
@@ -3166,49 +3166,49 @@ Ranks the collections behind all %lld volumes these matches sit in — whole vol
 <!-- END SOURCE: search.empty.severalEmpty -->
 
 #### History limits results to the 1 document you’ve collected…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 378–379 | key: search.projectscope.footer.history.one -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 382–383 | key: search.projectscope.footer.history.one -->
 
 History limits results to the 1 document you’ve collected, annotated, or opened in this project.
 
 <!-- END SOURCE: search.projectscope.footer.history.one -->
 
 #### History limits results to the \(…) documents you’ve…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 380–381 | key: search.projectscope.footer.history.other -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 384–385 | key: search.projectscope.footer.history.other -->
 
 History limits results to the \(n) documents you’ve collected, annotated, or opened in this project.
 
 <!-- END SOURCE: search.projectscope.footer.history.other -->
 
 #### Choose History to search only what you’ve engaged, or Focus…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 404–405 | key: search.projectscope.footer.off -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.projectScopeFooter | lines: 408–409 | key: search.projectscope.footer.off -->
 
 Choose History to search only what you’ve engaged, or Focus to discover across the volumes your project’s subjects define.
 
 <!-- END SOURCE: search.projectscope.footer.off -->
 
 #### Documents without a parseable date are excluded. Documents…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.dateRangeSection | lines: 433–434 | key: search.daterange.help -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.dateRangeSection | lines: 443–444 | key: search.daterange.help -->
 
 Documents without a parseable date are excluded. Documents with only a year or month in their dateline are treated as January 1 of that period and may appear as false positives near range boundaries.
 
 <!-- END SOURCE: search.daterange.help -->
 
 #### Counts are how many of your closest matches carry that tag.
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.countFooterText | lines: 640–641 | key: search.usertags.countFooter.meaning -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.countFooterText | lines: 652–653 | key: search.usertags.countFooter.meaning -->
 
 Counts are how many of your closest matches carry that tag.
 
 <!-- END SOURCE: search.usertags.countFooter.meaning -->
 
 #### Footer — Applying a scope fills the volume picker with its indexed…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 780–781 | key: search.scope.custom.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.customScopeSection | lines: 792–793 | key: search.scope.custom.footer -->
 
 Applying a scope fills the volume picker with its indexed members. Manage scopes in Settings.
 
 <!-- END SOURCE: search.scope.custom.footer -->
 
 #### Subseries and volumes combine: results include every…
-<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.volumeScopeFooter | lines: 1105–1106 | key: search.scope.volume.footer -->
+<!-- SOURCE: FRUSExplorer/Search/SearchFilterView.swift | SearchFilterView.volumeScopeFooter | lines: 1117–1118 | key: search.scope.volume.footer -->
 
 Subseries and volumes combine: results include every document in the chosen subseries plus any individually chosen volumes. Only indexed volumes are listed.
 
@@ -3362,7 +3362,7 @@ The cluster data and the semantic vectors come from different releases, so the l
 <!-- END SOURCE: browser.clusters.mismatch -->
 
 #### Footer — Saved “\(…)” with the first \(…) of \(…) documents.
-<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | ClusterDocumentsView.actionsSection | lines: 692–693 | key: browser.clusters.saved.truncated -->
+<!-- SOURCE: FRUSExplorer/Browser/ClustersBrowseView.swift | ClusterDocumentsView.actionsSection | lines: 635–636 | key: browser.clusters.saved.truncated -->
 
 Saved “\(savedCorpusName)” with the first \(savedCapture.documentKeys.count) of \(savedCapture.total) documents.
 
@@ -3461,14 +3461,14 @@ Fixed document sets captured from Search results or the semantic map — browse 
 <!-- END SOURCE: browser.corpus.corpora.help -->
 
 #### Empty state — A scope is a set of volumes you assemble yourself. Create…
-<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | ScopeIndexView.body | lines: 325–326 | key: browser.scopes.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | ScopeIndexView.body | lines: 328–329 | key: browser.scopes.empty.detail -->
 
 A scope is a set of volumes you assemble yourself. Create one here, or use “Save as Scope” on any axis’s volume list.
 
 <!-- END SOURCE: browser.scopes.empty.detail -->
 
 #### Volume sets you assemble yourself, most recently edited…
-<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | ScopeIndexView.body | lines: 331–332 | key: browser.scopes.coverage -->
+<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | ScopeIndexView.body | lines: 334–335 | key: browser.scopes.coverage -->
 
 Volume sets you assemble yourself, most recently edited first. Scopes also narrow Search, analytics, and word clouds — and sync via iCloud.
 
@@ -3490,7 +3490,7 @@ The first three figures describe the whole series, including volumes you have no
 <!-- END SOURCE: subjects.detail.footer -->
 
 #### Tooltip — Filter volumes by research topic — select one or more tags…
-<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesTagFilterBar.body | lines: 274–275 | key: browser.filter.addTag.help -->
+<!-- SOURCE: FRUSExplorer/Browser/SubseriesView.swift | SubseriesTagFilterBar.body | lines: 282–283 | key: browser.filter.addTag.help -->
 
 Filter volumes by research topic — select one or more tags to narrow the list to volumes covering those themes
 

@@ -15,9 +15,10 @@ import SwiftData
 /// that was the corpus root's whole content until root direction 2a moved it behind the
 /// "Subseries" tile.
 ///
-/// Rows keep the exact accessibility contract they had at the root ("Subseries <name>,
-/// <n> volumes") — several UI suites drill into a subseries through that label, and the
-/// move one level deep must not also change what they match. Tapping a row APPENDS
+/// Rows keep the accessibility contract they had at the root ("Subseries <name>,
+/// <n> volumes", "1 volume" at one since row L103) — several UI suites drill into a
+/// subseries through that label's beginning, and the move one level deep must not also
+/// change what they match. Tapping a row APPENDS
 /// `.subseries` (this is a pushed level, not the root — the breadcrumb reads
 /// FRUS › Subseries › <era>), and the downloaded-only filter applies exactly as it did
 /// at the root.
@@ -32,6 +33,8 @@ import SwiftData
 ///          `.unavailable` show the explicit nothing, never the whole corpus — #258)
 ///   1.2 — #1918 (L18, HCD-4 with IPA-1): with the downloaded-only filter on and nothing downloaded, the list says
 ///          so (`EmptyLibraryNotice`), with Download Volumes… and Show All Volumes, where it stood blank
+///   1.3 — row L103: a row's VoiceOver label says its count through `CountCopy`, "1 volume" at one, where it said
+///          "1 volumes" on the 40 subseries of one volume (`browser.corpus.subseries.a11y.v2`)
 struct SubseriesDirectoryView: View {
 
     let vm: BrowserViewModel
@@ -69,10 +72,7 @@ struct SubseriesDirectoryView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(
-                        String(localized: "browser.corpus.subseries.a11y",
-                               defaultValue: "Subseries \(group.subseries), \(group.totalVolumes) volumes")
-                    )
+                    .accessibilityLabel(Self.spokenRow(subseries: group.subseries, volumes: group.totalVolumes))
                     .help(String(
                         localized: "browser.corpus.subseries.help",
                         defaultValue: "Browse the volumes and documents in this subseries"
@@ -118,6 +118,20 @@ struct SubseriesDirectoryView: View {
         #else
         return nil
         #endif
+    }
+
+    /// What VoiceOver reads for a subseries's row: "Subseries 1961-63, 27 volumes". The name stays first, since the UI
+    /// suites drill into a subseries by the label's beginning ("Subseries 1961-63"). The count is `CountCopy`'s, so
+    /// one volume reads "1 volume" and a count past 999 is grouped (row L103: the label read "1 volumes" on the 40
+    /// subseries of one volume, "Subseries 1989-92, 1 volumes").
+    ///
+    /// - Parameters:
+    ///   - subseries: The subseries's name, as the row prints it.
+    ///   - volumes: How many volumes the row lists.
+    /// - Returns: The label.
+    nonisolated static func spokenRow(subseries: String, volumes: Int) -> String {
+        String(localized: "browser.corpus.subseries.a11y.v2",
+               defaultValue: "Subseries \(subseries), \(CountCopy.volumes(volumes))")
     }
 
     /// The subseries' total document count via the R-2 accessor, or `nil` when the index

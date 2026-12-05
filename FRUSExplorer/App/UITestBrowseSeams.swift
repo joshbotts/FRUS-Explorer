@@ -625,23 +625,15 @@ enum UITestBrowseSeams {
 
     /// The parameters a `yyyy-MM-dd/yyyy-MM-dd` value names, or `nil` when it does not name two days.
     ///
-    /// Each day is its midnight in the device's zone, which is the date the screen's pickers hold for a day they
-    /// show, so the screen loads, and shows, the two days written. A test that runs the app in another zone (`TZ`)
-    /// gets those days there.
+    /// The two days, which the screen holds as days and shows in the zone the device is in (L102), so the screen
+    /// loads, and shows, the two days written. A test that runs the app in another zone (`TZ`) gets those days there.
     ///
     /// - Parameter value: The launch key's value.
     /// - Returns: The parameters, or `nil`.
     static func chronologyParameters(from value: String) -> ChronologyParameters? {
         let days = value.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
-        guard days.count == 2 else { return nil }
-        let calendar = Calendar(identifier: .gregorian)
-        let dates = days.compactMap { day -> Date? in
-            let parts = day.split(separator: "-").compactMap { Int($0) }
-            guard parts.count == 3 else { return nil }
-            return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
-        }
-        guard dates.count == 2 else { return nil }
-        return ChronologyParameters(rangeStart: dates[0], rangeEnd: dates[1])
+        guard days.count == 2, days.allSatisfy({ DateRange.firstMoment(ofDay: $0, in: .gmt) != nil }) else { return nil }
+        return ChronologyParameters(startDay: days[0], endDay: days[1])
     }
 }
 

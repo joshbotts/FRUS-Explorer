@@ -1968,8 +1968,8 @@ struct SemanticMapSpikeView: View {
                 }
             }
             let iso = SeriesSelection.isoDays(window)
-            let parameters = ChronologyParameters(rangeStart: WordCloudScope.day(fromISO: iso.start),
-                                                  rangeEnd: WordCloudScope.day(fromISO: iso.end))
+            // The window's two days, which are the same days in every zone (L102).
+            let parameters = ChronologyParameters(startDay: iso.start, endDay: iso.end)
             #if DEBUG
             print("[SemanticMapSpikeView] Handoff to Chronology — \(iso.start)…\(iso.end) around "
                   + SeriesMapArtifacts.isoDay(day))

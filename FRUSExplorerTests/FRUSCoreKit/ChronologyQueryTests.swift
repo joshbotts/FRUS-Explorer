@@ -1982,3 +1982,68 @@ struct ChronologyRangeReadTests {
         }
     }
 }
+
+// MARK: - ChronologyParametersTests (L102)
+
+/// L102: the value that hands Chronology a range names two days, `yyyy-MM-dd`, which are the same days in every zone. It
+/// held two dates until then, and on the iPad it keys Chronology's window, whose value the system keeps and decodes again
+/// when it makes the window again, so a window rebuilt west of where its value was made opened on the day before.
+///
+/// Version history:
+///   1.0 — L102: initial implementation
+@Suite("FRUSCoreKit — Chronology's hand-off value names two days (L102)")
+struct ChronologyParametersTests {
+
+    /// The value as a build before L102 stored it: two dates, under the keys its synthesised conformance wrote.
+    private struct StoredBeforeL102: Codable {
+        var rangeStart: Date?
+        var rangeEnd: Date?
+    }
+
+    /// The first moment of `day` in the zone the device is in, as a build before L102 made the value's dates.
+    private func firstMoment(_ day: String) throws -> Date {
+        try #require(DateRange.firstMoment(ofDay: day, in: .current))
+    }
+
+    @Test("A value's two days survive both coders, under their own keys")
+    func theDaysRoundTrip() throws {
+        let value = ChronologyParameters(startDay: "1962-10-22", endDay: "1962-10-31")
+        let json = try JSONEncoder().encode(value)
+        #expect(try JSONDecoder().decode(ChronologyParameters.self, from: json) == value)
+        let plist = try PropertyListEncoder().encode(value)
+        #expect(try PropertyListDecoder().decode(ChronologyParameters.self, from: plist) == value)
+        // The days themselves are what is kept: no date, which a zone would read.
+        #expect(try JSONDecoder().decode([String: String].self, from: json)
+                == ["startDay": "1962-10-22", "endDay": "1962-10-31"])
+        // A value that leaves a day to the view keeps it left.
+        let one = ChronologyParameters(endDay: "1962-10-31")
+        #expect(try JSONDecoder().decode(ChronologyParameters.self, from: JSONEncoder().encode(one)) == one)
+        let none = ChronologyParameters()
+        #expect(try JSONDecoder().decode(ChronologyParameters.self, from: JSONEncoder().encode(none)) == none)
+    }
+
+    @Test("A value stored as two dates, as a window left open under an earlier build keeps it, decodes as their days")
+    func aValueStoredAsDatesDecodesAsItsDays() throws {
+        let stored = StoredBeforeL102(rangeStart: try firstMoment("1962-10-22"), rangeEnd: try firstMoment("1962-10-31"))
+        let expected = ChronologyParameters(startDay: "1962-10-22", endDay: "1962-10-31")
+        #expect(try JSONDecoder().decode(ChronologyParameters.self, from: JSONEncoder().encode(stored)) == expected)
+        #expect(try PropertyListDecoder().decode(ChronologyParameters.self,
+                                                 from: PropertyListEncoder().encode(stored)) == expected)
+        // One date stored, and none: the day left to the view stays left.
+        let oneStored = StoredBeforeL102(rangeStart: try firstMoment("1962-10-22"))
+        #expect(try JSONDecoder().decode(ChronologyParameters.self, from: JSONEncoder().encode(oneStored))
+                == ChronologyParameters(startDay: "1962-10-22"))
+        #expect(try JSONDecoder().decode(ChronologyParameters.self, from: JSONEncoder().encode(StoredBeforeL102()))
+                == ChronologyParameters())
+    }
+
+    @Test("Two values that name the same days are one value, and two that name others are two")
+    func equalityIsByDay() {
+        let a = ChronologyParameters(startDay: "1962-10-22", endDay: "1962-10-31")
+        let b = ChronologyParameters(startDay: "1962-10-22", endDay: "1962-10-31")
+        #expect(a == b)
+        #expect(a.hashValue == b.hashValue)
+        #expect(a != ChronologyParameters(startDay: "1962-10-21", endDay: "1962-10-31"))
+        #expect(a != ChronologyParameters(startDay: "1962-10-22"))
+    }
+}

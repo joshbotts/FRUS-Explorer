@@ -312,3 +312,96 @@ extension BrowserViewModel.BrowserLevel {
         }
     }
 }
+
+// MARK: - BrowsePageName
+
+/// Where a Browse page names itself in its own content: on an iPad at a regular width, and nowhere else.
+/// Row L98 of the plan of record from 2026-11-25 drew it on a cluster's page (#2158), row L101 on four
+/// more, and row L103 on the lists an editors' annotation layer opens.
+///
+/// Each of these pages is titled by the label Browse draws for the row that opened it, the label its
+/// breadcrumb gives it too (`breadcrumbLabel`, above), and on an iPhone or the Mac that title names the
+/// page: the bar draws it, and an iPhone's breadcrumb as well. On an iPad at a regular width nothing is
+/// sure to: Browse draws no breadcrumb there (`BrowserView.breadcrumbBarIfAppropriate`, #238), and with
+/// the floating tab bar showing iPadOS draws no inline title on the window's bar (#1430). The gate is the
+/// breadcrumb's, by the same two values and for its reasons: a Plus or Max iPhone held wide reports a
+/// regular width and keeps its bottom tab bar, whose bar draws the title, and an iPad at a compact width
+/// (Slide Over, a narrow Split View or window) has that bar and the breadcrumb besides.
+///
+/// It does not ask how the tab view is shown (SwiftUI's `tabBarPlacement`). With the sidebar the bar draws
+/// the title too, so the page is named twice, on the bar and at the top of the page, as a volume's page
+/// names its volume; asked, the name would come and go as the reader opened and closed the sidebar over
+/// the page.
+///
+/// The pages that read it, each through ``BrowsePageNameRow`` as the first row of its own first card: a
+/// cluster's (`ClusterDocumentsView`), a subseries's (`SubseriesView`), a custom scope's volumes from My
+/// Scopes and every list an editors' annotation layer opens (`VolumeListView`, for a spec that asks,
+/// ``VolumeListSpec/namesItselfInPage``), a working corpus's documents (`CorpusDocumentsView`) and an
+/// editors' annotation layer's page (`AnnotationCategoryView`). Which of Browse's pages need it, and how
+/// the others name themselves, is row L101's record in that plan, and row L103's for the layer's lists.
+///
+/// A rule over values, which the unit target reads off the main actor (`ClusterPageNameRuleTests`).
+///
+/// Version history:
+///   1.0 — row L98 (#2158): initial implementation, as `ClusterPageName` in `ClustersBrowseView.swift`
+///   1.1 — row L101: named for Browse and moved here, beside the breadcrumb whose gate it is, for the four
+///          pages that read it through ``BrowsePageNameRow`` with the cluster's
+enum BrowsePageName {
+
+    /// Whether a page draws its name as its first row.
+    /// - Parameters:
+    ///   - isPad: whether the device's idiom is the iPad's.
+    ///   - isRegularWidth: whether the page is drawn at a regular horizontal size class.
+    static func isDrawnInPage(isPad: Bool, isRegularWidth: Bool) -> Bool {
+        isPad && isRegularWidth
+    }
+}
+
+// MARK: - BrowsePageNameRow
+
+/// A Browse page's name, as the first row of its own first card where ``BrowsePageName`` says, and
+/// nothing elsewhere: on an iPhone, a compact iPad and the Mac it adds no row, so their lists are as
+/// they were.
+///
+/// Drawn as a volume's page draws its title (`VolumeMetadataView`): in the headline type, wrapping to as
+/// many lines as it needs, selectable, and a heading in VoiceOver's rotor. The identifier is the page's
+/// own, by which a UI test finds the row without knowing the name.
+///
+/// Version history:
+///   1.0 — row L101: initial implementation, the row that row L98 drew on a cluster's page (#2158), for
+///          every page that names itself
+struct BrowsePageNameRow: View {
+
+    /// The page's name: the label Browse draws for the row that opened it, which is the page's title.
+    let name: String
+
+    /// The row's accessibility identifier, which the UI tests read.
+    let identifier: String
+
+    #if os(iOS)
+    /// With the idiom, whether the row is drawn (``BrowsePageName``).
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
+
+    var body: some View {
+        if isDrawn {
+            Text(name)
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(identifier)
+        }
+    }
+
+    /// Whether the page names itself here: on an iPad at a regular width. Never on the Mac, whose windows
+    /// show the title.
+    private var isDrawn: Bool {
+        #if os(iOS)
+        BrowsePageName.isDrawnInPage(isPad: UIDevice.current.userInterfaceIdiom == .pad,
+                                     isRegularWidth: horizontalSizeClass == .regular)
+        #else
+        false
+        #endif
+    }
+}

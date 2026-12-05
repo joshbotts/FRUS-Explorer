@@ -7647,3 +7647,149 @@ Row L97 of the plan of record from 2026-11-25 (#2157 and #2159), from the owner'
 - The plan: decisions 461 to 467 and the Status paragraph's clause, L97's file-map row, its record and §4's line.
 - #2162's Merged line (L98), at the end of L98's record, from the orchestrator's facts, read again from gh and git.
 - The orchestrator's notes: the pull request's draft and the web edition's hand-over (`L97-*`).
+
+## Session 2026-12-04 — L99, Search's date filter keeps a picked day when the device's time zone changes: its two days held as days, and Filters' pickers made again in the new zone
+
+Row L99 of the plan of record from 2026-11-25 (decision 458; #2160), started by the orchestrator session ("Development session orchestration") on its "L99: go". Branch `claude/l99-date-filter-day-0c746b` from `v2` at `4b30135c` (R9c, #2161). Commits: `30f1ae97` (shown first), `c405efc2` (the fix), `77e74735` (the records), `2eb4fb31` (L97's head `9b2ad1e7` merged, with L98's, the landing set's base), `58588532` (the landing set's line), `5d7fc0c8` (`v2` at `87a91bdc`, L97's squash, merged: records only), then #2163's Merged line.
+
+**Shown first** (decision 183): six tests in `SearchDateFilterZoneTests` change the zone under a live view model, as `.autoupdatingCurrent` does when the device's zone changes, over six changes of zone and a pick at five times of day. On the code of `v2`, on the iPhone 17 under iOS 27.0, 5 of them failed with 146 issues, and the one that must hold, a change of zone leaving the Mac's signature, held. R9c's case failed as R9c saw it: 22 October picked at 02:40 on Tokyo's time read as the 21st on New York's, in the chip, the pickers, the search and a search saved then; a From of 1 January moved Visualize's years; and To followed the device to the other zone's today.
+
+**The cause:** the filter held two moments and read each one's day in the device's zone at the time of the read. **The fix** (decision 468): it holds the two days as days, and the dates Filters' pickers bind to are made from them at each read, the day's first moment in the device's zone. Filters' pickers are put in that zone and made again when the system's zone changes (decision 469), and a day the device's zone skips whole is held as any other (decision 470). The Mac's chip and search read the window's own days, which did not move; its popover's pickers are Filters', and its signature now holds the days.
+
+**What the runs taught.** Kiritimati and Pago Pago, 25 hours apart today, stood twenty minutes apart in 1962 (Kiritimati kept UTC−10:40 until 1979), so the pair moved a day of 1962 at one time of day each, not at every one; the tests' comment says so. A test that changes the zone under a live view model is what the suite lacked: each of its earlier tests pinned one zone, in which a moment and its day never part. `SwiftUICore` imports Combine without re-exporting it, so `SearchFilterView` imports Combine for `.receive(on:)`.
+
+**Checked:** at `c405efc2`, on the iPhone 17 under iOS 27.0: `SearchDateFilterZoneTests`, 23 tests, with 34 suites more by type over the same code, 325 tests in 35 suites, all passed, and the build's warnings were the two known residues alone; L57's UI guard, `FilterDateRangeHandOffTests`, 2 passed on the iPhone 17 and 2 on the iPad Pro 13-inch (M5), each test alone there on a fresh boot. `Scripts/check_repo_hygiene.py` over the records: six checks passed. The landing set at `2eb4fb31` (tree `e288b904`), one `Scripts/heavy.sh` call under *landing L99*, 21:34:22 to 21:53:15 UTC: build-for-testing on the iPhone 17 under iOS 27.0, the residues alone; the unit target, the app removed first, 9,124 tests in 1,152 suites, 9,106 passed, 17 skipped, 1 expected failure, none failed (918 s), `SearchDateFilterZoneTests`' 23 and `EditableContentKeyTests`' 21 among them; the Mac build, the residues alone; `Scripts/check_repo_hygiene.py`, 6 of 6; the simulator shut down.
+
+**The rest:** both manuals' §7.4 *Filters* say the two are days, which stay the days set when the zone changes; no string changed, and 12 EditableContent ranges are re-pointed, with the Amendment Log's bullet. The plan: L99's record under its brief, decisions 468 to 470, §4's line, §5's *Found by L99, unfiled* (Chronology's two pickers, read from the code), and the Status line. Nothing stored: no `@Model`, no CloudKit field, no index version, and no kit code. At the head, #2163's Merged line (L97), at the end of L97's record, from the orchestrator's facts, read again from gh and git.
+
+## Session 2026-12-04 — L96, the Mac's windows: Handoff from the iPad opens what it hands, and the Collection menu opens the Collections window from any window
+
+Row L96 of the plan of record from 2026-11-25 (decision 458): R9c's #2156, Handoff from the iPad to the Mac opening nothing, and the owner's own finding after the pass, the Mac's Collection menu dimmed whole with no Collections window and no item to open it. One session, from `v2` at `4b30135c` (R9c's merge, #2161), in the worktree `l84-show-parts-5bc7b8`, beside L97 to L99. App code only; its record is under L96's row in the plan.
+
+**What was wrong.**
+- **Handoff.** SwiftUI on macOS gives a window's `.onContinueUserActivity` only an activity that names a `targetContentIdentifier`. The iPad's document and map name none, so the Mac's three handlers, for a document, a map and a Spotlight result, never ran: AppKit fetched the activity, built it and released it, and nothing opened, in front or behind. R9c's log had shown the activity reach the app; a harness app on this Mac showed where it went. With Series Maps closed a map would not have opened even had its handler run, since `continueSemanticMapActivity` put the request where only an open Series Maps reads it and opened no window; in R9c's try that window was open.
+- **The menu.** Its body reads two values only the Collections window publishes, nil while any other window is in front, so every item was dimmed, *New Collection…* and *Manage Collections…* with the rest.
+
+**What changed.**
+- `FRUSMacAppDelegate`, adopted with `@NSApplicationDelegateAdaptor`, takes the three types and declines any other; `ContinuedActivityInbox` holds what comes before the main window installs its handler, which continues each kind through the functions the window's handlers call. The window's handlers stay, for an activity that names an identifier (decision 471).
+- On the Mac a continued map clears Series Maps' provenance, as its menu-bar item does, and opens and brings the window forward (decision 472).
+- *New Collection…* and *Manage Collections…* open or raise the Collections window from any window and hand it the request, which it presents as it appears or as the request changes; in front they act there, as before (decision 473). The other items stay with the window (decision 474), and while the window publishes no collection a dimmed item of *Insert Apparatus*'s name stands in for its submenu.
+
+**Choices** (decisions 471 to 474), the row's own, each for the owner to keep or change: the delegate on the receiving side, so an iPad on 1.0 or 1.1 hands off as it is; a handed-off map opens Series Maps as its menu-bar item does; *New Collection…* and *Manage Collections…* open the window with their sheets, and no item of their own; the menu's other items stay with the window.
+
+**What the runs taught.**
+- **A Swift 6 default value meets AppKit's initializer.** A `@MainActor` class's initializer as a stored property's default in an `NSObject` subclass does not type-check under Swift 6 ("main actor-isolated default value in a nonisolated context"); the inbox's initializer is `nonisolated`. Found by type-checking the delegate and the inbox in a probe under `-swift-version 6 -strict-concurrency=complete` before the first build took the lock.
+- **LaunchServices replays a Handoff.** `LSApplicationWorkspace`'s `openUserActivity:withApplicationProxy:options:completionHandler:` hands an app an activity as the Dock's click does (`aevt,optc`), which let the harness and the check copy be tried in front, behind, at a launch the activity started and with every window closed, without an iPad. Every row's check copy shares one bundle id, so the replay names the copy by its path and refuses to run unless that copy is the only one up.
+- **A command menu's `Menu` ignores `.disabled`.** On macOS 27.2 SwiftUI draws a `Menu` inside a `CommandMenu` enabled whatever its `.disabled` says, as a modifier on it, with every item in it disabled, with an empty body or with a label view: the walk of `v2`'s copy found *Insert Apparatus* the menu's one item drawn enabled, opening onto nine dimmed ones, and a harness tried each form. Only a disabled `Button` in its place is dimmed, so the menu draws the submenu while there is a collection to insert into and the stand-in otherwise.
+
+**Checks.**
+- **The gap, shown first:** a harness app on this Mac (19:17 to 19:43 UTC), and `v2`'s check copy, built at `4b30135c` and walked from 21:12 to 21:16 UTC: each activity dropped, in front and behind, and the Collection menu dimmed but for *Insert Apparatus*.
+- **The app** at `ec09d03b` (21:12 to 21:18 UTC): build-for-testing, the two known residues alone; the touched suites and the source audits by type, 21 suites, 402 tests passed. At `4c744f11` (21:28 to 21:32 UTC): ten suites, 132 tests passed.
+- **The Mac check copy** at `4c744f11` (21:55 to 21:59 UTC), with no warning in this row's files, and its walk (22:00 to 22:06 UTC): a document, a Spotlight result and a map handed off in front, from behind and with every window closed, each opened; the Collection menu's two items from Series Maps, with the Collections window closed and behind, and ⌥⌘N; the shared preferences put back, none differing.
+- **The landing set** at `d5f67c17` (tree `71c57b51`), which holds `v2` at `ef78f31c` (L98, #2162) with L97's head (`0bc5970e`, #2163) and L99's (`58588532`) merged after it, the base the orchestrator named, in one `Scripts/heavy.sh` call under the flag *landing L96* (22:12:29 to 22:31:07 UTC), the tree unchanged during it: build-for-testing on the iPhone 17 under iOS 27.0, the residues alone; the unit target, the app removed first and the TEI mirror set, 9,132 tests in 1,153 suites, 9,114 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone; hygiene, 6 of 6.
+
+**Records.**
+- The plan: decisions 471 to 474 and L96's record under its brief.
+- The Mac manual: 4.1a's Collection row, 4.5's Collections row and §12's paragraph on the Collection menu, and a paragraph on Handoff from the iPad or iPhone after *Picking up where you left off*; the Quick Start's ⌥⌘N.
+- EditableContent: 12 ranges re-pointed, and the Amendment Log's bullet.
+- #2164's Merged line (L99), at the end of L99's record, from the orchestrator's facts, read again from gh and git.
+
+## Session 2026-12-04 — L101, four more Browse pages name themselves on the iPad: a subseries's, a custom scope's, a working corpus's and an annotation layer's, by L98's rule and one row
+
+Row L101 of the plan of record from 2026-11-25 (the owner's answer 180, decision 475; §5's *Found by L98*, the rest of #2158's question), one session from `v2` at `ef78f31c`, the last row of Wave 10, which lands after L96 and ahead of L100, since it was ready first and shares no code with L100. The record is under L101's brief in the plan.
+
+**What it does.** On an iPad at a regular width four more of Browse's pages begin their first card with their names: a subseries's volumes (`SubseriesView`), a custom scope's volumes opened from My Scopes (`VolumeListView`), a working corpus's documents (`CorpusDocumentsView`) and an editors' annotation layer's page (`AnnotationCategoryView`). Each draws the label of the row that opened it, which is its title and its breadcrumb's label, and which with the tab bar showing nothing on the screen gave: Browse draws no breadcrumb there (#238), and iPadOS draws no title on the bar (#1430). L98's rule, `ClusterPageName`, is `BrowsePageName` now, beside the breadcrumb whose gate it is, and the cluster page's row is `BrowsePageNameRow`, which the five pages draw. A scope's list asks for it through its spec (`VolumeListSpec.namesItselfInPage`), since its caption names no scope, where the other axes' captions name theirs. The Mac and the iPhone are as they were.
+
+**Shown first** (decision 183): `BrowsePageNameTests`, committed alone at `f5da48ea`, failed all four on the iPad Pro 13-inch (M5) under 27.2, each in both representations; on the iPhone 17 under 27.0 the control passed three, and the fourth, the scope's, lost its door's tap to the sync banner over My Scopes' row. Then the fix passed all four on the iPad (3 m 37 s to 4 m 41 s), each name heading its page's first card where the cluster's stands, and all four on the iPhone (59 s to 1 m 50 s), the pages as they were; L98's `ClusterPageNameTests` passed on both against the rule's new name.
+
+**What the runs taught.**
+- **A row under the sync banner reads as hittable.** The shell's *Local Only* banner rides the bottom safe area over the iPhone root's last rows (My Scopes' row 719 to 771 points down, the banner from 722); XCUI called the row hittable, and the tap landed on the banner. The test now swipes a door clear of the banner before it taps, as `BrowseWithinScopeTests` does.
+- **Each page was found by what it always carried,** so the same test read `v2`: the subseries's *Published* count, the scope's caption, the corpus's coverage line and the layer's reach. No page was named already: in every case and representation the page held no element reading its name, and the window's bar carried the name as its identifier whether it drew it or not.
+- **The iPhone's control passes on the code before the fix too,** so a run on the iPhone alone guards nothing; the iPad's run is the guard, as the suite's row in `.claude/rules/ui-tests.md` says.
+
+**Choices** (decisions 476 to 478, the row's own, the owner's to keep or change): L98's rule and row shared and renamed; each name the first row of the page's own first card; and of `VolumeListView`'s lists a scope's alone, by its spec.
+
+**Found** (§5, *Found by L101, unfiled*): an annotation layer's volume lists, *With* and *Without* among them, say neither the layer nor which half they are but on the bar, so on an iPad with the tab bar showing *Without: People tagged* reads *265 of 553 volumes.* and the rule a volume counts by; and VoiceOver reads a one-volume subseries's row as *1 volumes*, 40 of the catalogue's 107.
+
+**Checks.**
+- **Development** at `8d19980d` (23:11:05 to 23:47:46 UTC), one `Scripts/heavy.sh` job: build-for-testing on the iPad Pro 13-inch (M5) under 27.2, the two known residues alone; the two UI suites on both devices, as above; thirteen unit suites, 181 tests, all passed; the Mac build, the residues alone. Hygiene, 6 of 6, at `d2711c37`.
+- **The landing set** at `6277ff25` (tree `08376b6a`), which holds `v2` at `ebbc4ae0` (L99, #2164) with L96's head (`9f679218`, #2165) merged after it, the base the orchestrator named, in one `Scripts/heavy.sh` call under the flag *landing L101* (00:03:41 to 00:24:03 UTC on 2026-12-05), the tree unchanged during it: build-for-testing on the iPhone 17 under iOS 27.0, the residues alone; the unit target, the app removed first and the TEI mirror set, 9,133 tests in 1,153 suites, 9,115 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone; hygiene, 6 of 6. At the head, `v2` at `c22d67db` (#2165's squash) merged in, the tree unchanged.
+
+**Records.**
+- The plan: L101's row in §1's Wave 10 with its record, §5's *Found by L98* moved into it, decisions 475 to 478, §4's line, §5's *Found by L101*, and the Status line, the rows' count and Wave 10's lines.
+- `.claude/rules/ui-tests.md`: `BrowsePageNameTests`' row; `Planning/UI-Test-Destinations-Runbook.md`: its entry.
+- `Docs/iOS-User-Manual.md` §6.1a, 6.1e, 6.1f and 6.1i; `Docs/EditableContent/`: five ranges re-pointed, the Amendment Log's bullet.
+- Stale: the iPad capture of a working corpus's documents (`Docs/screenshots/ipad/browse-corpus-drill.png`), a retake the owner's. No capture shows a subseries's, a scope's or a layer's page on the iPad.
+- #2165's Merged line (L96), at the end of L96's record, from the orchestrator's facts, read again from gh and git.
+
+## Session 2026-12-05 — L103, an editors' annotation layer's lists name the layer and the half or the era on the iPad, and VoiceOver reads a one-volume subseries in the singular
+
+Row L103 of the plan of record from 2026-11-25 (the owner's answer 182, decision 489; §5's *Found by L101*), one session from L101's head, `d2711c37`, with `v2` merged in at `cddb606e` (#2166, L101's squash): a row of Wave 10 that lands after L101 and ahead of L100 and L102, being ready first. The record is under L103's brief in the plan.
+
+**What it does.** On an iPad at a regular width every list an editors' annotation layer opens begins its first card with its name, which only the bar drew: a layer's *Volumes with it* and *Volumes without it* (*With: People tagged*, *Without: People tagged*), a form of source note and a printed aid by their names, and a cell of the matrix (*People tagged, 1955–1968*). With the tab bar showing the bar draws no title (#1430), so *Without: People tagged* read only *265 of 553 volumes.* and the rule a volume counts by, as if it listed the volumes that tag people. `AnnotationsAxis.spec(…)`, the one builder of every drill's list, sets L101's `VolumeListSpec.namesItselfInPage`, so each list draws L101's `BrowsePageNameRow` by `BrowsePageName`'s rule. And VoiceOver reads Browse ▸ Subseries' row of a one-volume subseries as *Subseries 1989-92, 1 volume*, where it read *1 volumes* on 40 of the 107: its count goes through `CountCopy`, under a new key. The Mac and the iPhone are as they were on screen.
+
+**Shown first** (decision 183), at `1ba76da9`, the tests alone, one `Scripts/heavy.sh` call (00:51:49 to 01:13:09 UTC): on the iPad Pro 13-inch (M5) under 27.2, 2 tests, 2 failed, each list unnamed on its page in both representations while the bar's identifier named it, *Without: People tagged* (8 m 11 s) and *People tagged, 1955–1968* (4 m 3 s); on the iPhone 17 under 27.0, the control passed, the bar naming the list, and the era's list skipped; and of the 41 unit tests in 2 suites, `drillListsNameThemselvesInPage` and `subseriesRowSpokenLabel` failed, the second at one volume alone. Then, at `184f17bd`, the fix passed all six on the iPad (3 m 37 s to 4 m 54 s), the two lists' names heading their first cards where L101's pages put theirs, and on the iPhone five passed and the era's list skipped (60 s to 1 m 36 s); on the iPad `AnnotationsAxisBrowseTests`' three drill tests passed, and on the iPhone the unit suites the row touches, 159 tests in 7 suites. The Mac build succeeded, with the known residues alone.
+
+**What the runs taught.**
+- **A stop on a row's foot can be one no swipe meets.** On the iPad the sync banner spans the window's foot from 958.5 points down, and a layer's page opened with *Volumes without it* from 913.5 to 965.5, its foot below the banner's top through eight swipes; a tap lands at the centre, which was above it, and opened the list. The suite now stops once the centre is clear (1.3), and the drill's test went from 8 m 11 s to 4 m 54 s. Why the swipes left the row where it was is in §5.
+- **An `Int` interpolated into `String(localized:)` is grouped by the locale,** so the old label's count was right past 999 (*12,067 volumes* in the test, on the code before the fix too), and the plural was its one fault.
+- **A run script needs its execute bit.** `Scripts/heavy.sh` runs the script itself, and the first development job, whose script lacked it, took the lock and exited 126 at once.
+
+**Choices** (decisions 490 and 491, the row's own, the owner's to keep or change): every drill named by L101's row through its spec, not a caption that names the half, which changes decision 478's *a scope's alone*; and the spoken count through `CountCopy` under a new key, as #1761 re-keyed the Administrations row's.
+
+**Found** (§5, *Found by L103, unfiled*): four more of Browse's spoken counts are not made singular, read from the code: a custom scope's row (*1 volumes*), a working corpus's (*1 documents*), a person's mentions (*1 mentions*) and Archival Neighbors (*1 indexed documents*). A cluster's row has the same form, but no bundled cluster holds fewer than 254 documents. And, seen in the runs and not looked into: on the iPad a layer's page opens with its last row across the sync banner's top edge, where on the iPhone one swipe brings it clear.
+
+**The landing set** at `44f521d0` (tree `0876820c`), which holds `v2` at `cddb606e` (L101's squash, #2166), the base the orchestrator named, in one `Scripts/heavy.sh` call under the flag *landing L103* (03:24:47 to 03:45:16 UTC), the tree unchanged during it: build-for-testing on the iPhone 17 under iOS 27.0, the residues alone; the unit target, the app removed first and the TEI mirror set, 9,135 tests in 1,153 suites, 9,117 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone; hygiene, 6 of 6.
+
+**Records.**
+- The plan: L103's row in §1's Wave 10 with its record, §5's *Found by L101* moved into it, decisions 489 to 491 with a note on 478 (479 to 488 are L100's, drafted before it lands), both tables' rows, §4's line, §5's *Found by L103*, the Status line, the rows' count, Wave 10's lines, the timetable's, R11's notes and R12's Wave 10 line, and #2166's Merged line under L101's record.
+- `.claude/rules/ui-tests.md`: `BrowsePageNameTests`' row; `Planning/UI-Test-Destinations-Runbook.md`: its entry.
+- `Docs/iOS-User-Manual.md` §6.1i. `Docs/EditableContent/`: nothing to change.
+- No capture is stale: the iPad's captures of the axis and of a volume's annotations show no list.
+
+## Session 2026-12-04 — App copy: a strategy for straightforward, conversational text on screen and in exports, and a draft voice guide from the owner's own edits
+
+On the owner's word ("Yes, write it up"), after the owner asked how to make every user-facing string, export text included, "straight-forward and conversational" and clear. One session from `v2` at `cddb606e`, planning only: no app text, test or plan-of-record row changed.
+
+**What it wrote.** `Planning/App-Copy-Strategy-2026-12-04.md`, PROPOSED.
+- Why EditableContent's templates cannot show finished text: the three series-map plates traced to file and line. The cross-references plate states its footnote count twice; the chronology plate names `frus:doc-dateTime-min`; the semantic map's "Corpus:" paragraph joins four strings and prints a `%lld` count without its comma.
+- A plate's length is a rule: `AnalyticsProvenance.plateCaveats` is set by no export, so every plate prints the CSV's whole method block.
+- Five moves: a path-loaded voice guide; committed proofs of the finished text; a plate policy and word budgets; three copy scans with shrink-only baselines; the owner reviewing proofs, not blocks.
+- Rows Copy-1 to Copy-7, and decisions D1 to D6 for the owner.
+- Appendix A, a draft voice guide of 20 rules. Thirteen come from the owner's own edits: 318 before→after pairs from six EditableContent write-backs (`4429e786` to `744e8ac7`), and 117 from the website revisions in `3d0ef2c0`, with the 8 applied session proposals left out. Four come from October's R1, and three from the plates.
+
+**Measured.**
+- String keys went from 5,402 on 1 October to 6,566, and EditableContent blocks from 1,252 to 2,284. Between 1.0 and the 12-03 pass, keys arrived at 44 a day.
+- The owner's edited sentences went from 18.1 to 18.6 words; #794's from 19.8 to 12.6. In the owner's edits, "given" went from 11 to 0.
+- After #794, the long sentences came back. Counting single-line literals' sentences over 30 words: 51 before it, 5 after, 71 today.
+
+**Records.** `Planning/app-copy-strategy/` holds the four read-only scripts that measured the pairs (`extract_pairs.py`, `web_pairs.py`, `stats.py`, `evidence.py`); the doc's §8 gives each command. The plan of record is unchanged: §4 of the doc names where the rows would go on the owner's word. The memory note on the copy voice now points at the doc.
+
+**Checks.** `Scripts/check_repo_hygiene.py` passed. No build or test ran: no code changed.
+
+## Session 2026-12-05 — L102, Chronology's range keeps its picked days when the time zone changes: its two days held as days, the value that hands it a range named in days, and the pickers made again in the new zone
+
+Row L102 of the plan of record from 2026-11-25 (the owner's answer 181, decision 492; §5's *Found by L99*, #2160's cause in Chronology), one session from `v2` at `ebbc4ae0` (L99, #2164), in L99's worktree, with the landing base the orchestrator named merged in, `v2` at `cddb606e` (#2166, L101's squash) and L103's pushed head `ba76a088` (#2167): a row of Wave 10 that lands after L103, which was ready first, and ahead of L100. The record is under L102's brief in the plan.
+
+**What it does.** Chronology held its range as two moments and read their days in the device's zone at each read, as Search's filter did before L99. It holds two days now (`rangeStartDay`, `rangeEndDay`), which *Show* loads; the pickers' dates are made from them in the device's zone at each read, the pickers are put in the view model's zone, and a change of the system's zone makes them again through L73's `rangeRevision`. The value that hands Chronology a range, the kit's `ChronologyParameters`, names two days too: on the iPad it keys Chronology's window, which the system stores and decodes again, so a window rebuilt after a change of zone westward opened on the day before. A value an earlier build stored, two dates, decodes as the days they fall on then.
+
+**Shown first** (decision 183): `ChronologyRangeZoneTests`, three tests committed alone at `7094f392` with L99's six changes of zone and five times of day, failed with 72 issues on the iPhone 17 under iOS 27.0: a range picked moved in all six changes, in both pickers and in what *Show* loaded, 12 of the 30 cases; the first range and a range handed over in the window's value moved in the four changes westward. L73's test passed. Then the fix passed all seven of the suite.
+
+**What the work taught.**
+- **A saved state carried the flaw, a hand-off in memory did not.** A hand-off is applied as it arrives, before any change of zone; the iPad's window value is kept by the system across launches, and that is where a moment read later in another zone named another day. So the kit's value changed, with a decoding of the old keys.
+- **A day set by code is checked in GMT,** which skips no day, as L99's are, so Samoa's 30 December 2011 is held and loaded, and a string that names no day is no hand-off.
+
+**Choices** (decisions 493 to 496, the row's own, the owner's to keep or change): the two days held as days; the hand-off's value as two days; the pickers in the view model's zone, made again on a change; a skipped day held, a non-day refused.
+
+**Found** (§5, *Found by L102, unfiled*): after a change of zone, Chronology's chart may draw each bar a bucket off until the next *Show*, its moments made in the zone of the load. Read from the code, not seen.
+
+**Checks.**
+- **Development** at `d1fef3d2` (tree `673081f5`), one `Scripts/heavy.sh` job through the side-row loop, 01:13:09 to 01:22:57 UTC: `swift build --target FRUSCoreKit`, no warning; the kit's Chronology suites (`swift test --filter 'FRUSCoreKitTests\.Chronology'`), 70 tests in 11 suites, all passed; build-for-testing on the iPhone 17 under iOS 27.0, the two known residues alone; there, 32 unit suites by type, 386 tests, all passed. `Scripts/check_repo_hygiene.py`: all 6 checks passed.
+- **UI** at `d1fef3d2`, one job, 03:46:02 to 04:07:05 UTC: on the iPhone 17 under iOS 27.0, Chronology's three UI suites, 5 tests, all passed; on the iPad Pro 13-inch (M5) under iOS 27.2, each alone on a fresh boot with the app removed, the first range, the Tokyo hand-off and the series maps' views case (the day's card opening Chronology's window with the map's days), 3 tests, all passed.
+- **The landing set** at `2293aea6` (tree `cd8ecd13`), one `Scripts/heavy.sh` call under the flag *landing L102*, 04:26:01 to 04:48:53 UTC, the tree unchanged during it: the kit's build without a warning; `swift test`, 5,781 tests in 40 runs, all passed; build-for-testing with the two known residues alone; the unit target on the iPhone 17 under 27.0, 9,146 tests, 9,128 passed, 17 skipped, 1 expected failure, none failed; the Mac build; hygiene, 6 of 6. Then `v2` at `2a3ebf2f` (#2167) merged in at `01758672`, which changed no file.
+
+**Records.**
+- The plan: L102's row in §1's Wave 10 with its record, §5's *Found by L99* moved into it, decisions 492 to 496, §4's line, §5's *Found by L102*, both tables' rows, the Status line, the rows' count, Wave 10's lines, the timetable, and R11's and R12's lines.
+- `Docs/iOS-User-Manual.md` §15.7 and `Docs/macOS-User-Manual.md`'s Chronology; `Docs/EditableContent/`: 17 ranges re-pointed, the Amendment Log's bullet.
+- #2167's Merged line (L103), at the end of L103's record in the plan, from the orchestrator's facts, read again from gh and git.
+- The web edition: `ChronologyParameters` changed; the hand-over is posted on the pull request after the merge.

@@ -357,6 +357,8 @@ extension AnnotationLayer {
 /// Version history:
 ///   1.0 — 2026-11-06: the editors' annotations design, lane C
 ///   1.1 — 2026-11-08: the line under a volume the 1925 gate keeps out of Marked editorial omissions
+///   1.2 — 2026-12-05: row L103 — every drill's spec asks for its title at the head of its list on an iPad
+///          (`VolumeListSpec.namesItselfInPage`), since its caption names neither the layer nor the half or the era
 enum AnnotationsAxis {
 
     /// One era's share of a layer: how many of its volumes carry it.
@@ -642,6 +644,11 @@ enum AnnotationsAxis {
     /// The volume whose page opened the layer's comes first, with its note, and the rest keep their
     /// order: in the 288 volumes that tag people, `frus1961-63v06` would otherwise be the 126th row,
     /// a mark no one scrolls to.
+    ///
+    /// Every drill asks for its title at the head of its list on an iPad at a regular width (row L103):
+    /// its caption is a count and the layer's rule, which name neither the layer nor the half or the era,
+    /// and with the floating tab bar nothing else on the screen gives them, so *Without: People tagged*
+    /// read as the volumes that tag people.
     private static func spec(axisKey: String, title: String, volumeIds: [String], rule: String,
                              layer: AnnotationLayer, index: VolumeAnnotationsIndex, from fromVolumeId: String?,
                              locale: Locale, accessoryCategory: AnnotationCategory? = nil,
@@ -670,7 +677,7 @@ enum AnnotationsAxis {
             format: String(localized: "browser.annotations.drill.caption", defaultValue: "%1$@. %2$@"),
             volumesLine(volumeIds.count, of: index.volumes.count, locale: locale), rule)
         return VolumeListSpec(axisKey: axisKey, title: title, volumeIds: volumeIds, caption: stated,
-                              accessories: accessories, notes: notes)
+                              accessories: accessories, notes: notes, namesItselfInPage: true)
     }
 
     /// A volume's count in a drill: "279/280" for a layer that runs through a volume, "37 docs" for

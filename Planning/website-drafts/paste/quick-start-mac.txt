@@ -1,4 +1,4 @@
-<!-- frusexplorer.app/quick-start-mac · from Docs/Website/quick-start-mac.html · fingerprint 591c1335 -->
+<!-- frusexplorer.app/quick-start-mac · from Docs/Website/quick-start-mac.html · fingerprint 2dab26db -->
 <style>
   .frus-quick-start a { text-decoration: underline; }
   .frus-quick-start img { max-width: 100%; height: auto; }
@@ -214,7 +214,7 @@
 
 <p><em>The Research window.</em></p>
 
-<p><strong>Collections</strong> (⇧⌘K) are ordered sets of documents, with your own section headings and prose: a source packet for a paper, or a reader for a course. Pick or make one with the collection menu at the left of the window's toolbar (<strong>New Collection…</strong> is ⌥⌘N). Add documents from the rail's <strong>Collections</strong> section, by right-clicking a search result, or with <strong>＋ → Add Documents…</strong> (⇧⌘A), and export with the share button (⇧⌘E) as PDF, HTML or Word.</p>
+<p><strong>Collections</strong> (⇧⌘K) are ordered sets of documents, with your own section headings and prose: a source packet for a paper, or a reader for a course. Pick or make one with the collection menu at the left of the window's toolbar (<strong>New Collection…</strong> is ⌥⌘N, from any window). Add documents from the rail's <strong>Collections</strong> section, by right-clicking a search result, or with <strong>＋ → Add Documents…</strong> (⇧⌘A), and export with the share button (⇧⌘E) as PDF, HTML or Word.</p>
 
 <p class="shots"><img src="https://raw.githubusercontent.com/joshbotts/FRUS-Explorer/HEAD/Docs/screenshots/macos/collections.png" alt="The Collections window on The Long Telegram and Its Readers: the collection menu and toolbar at the top, the Contents outline with section headings, documents and a prose block, the live preview of the HTML export in the middle, and the selected document&#x27;s settings on the right." width="2880" height="1800" loading="lazy"></p>
 

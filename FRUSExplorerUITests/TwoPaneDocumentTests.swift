@@ -1169,3 +1169,479 @@ final class ClusterPageNameTests: XCTestCase {
         return condition()
     }
 }
+
+// MARK: - BrowsePageNameTests
+
+/// Four more Browse pages name themselves on the iPad, each by the label its row in Browse's list uses (row L101 of the
+/// plan of record from 2026-11-25, §5's *Found by L98*: the rest of #2158's question, whether other Browse levels lose
+/// their titles the same way); and an editors' annotation layer's lists of volumes name theirs, the layer and the half
+/// or the era (row L103, §5's *Found by L101*).
+///
+/// ## The defect
+/// A subseries's volumes (`SubseriesView`), a custom scope's volumes opened from My Scopes (`VolumeListView`), a working
+/// corpus's documents (`CorpusDocumentsView`) and an editors' annotation layer's page (`AnnotationCategoryView`) named
+/// themselves only by their navigation titles. On an iPad at a regular width that title is the one name left: Browse
+/// draws no breadcrumb there (#238), and with the floating tab bar iPadOS draws no inline title (#1430). It is the gap
+/// `ClusterPageNameTests` found on a cluster's page (#2158), which L98 then read in these four from the code.
+///
+/// A layer's drills open `VolumeListView` too, under a title that names the layer and the half (*Without: People
+/// tagged*) or, from a cell of the iPad's matrix, the layer and the era (*People tagged, 1955–1968*), over a caption of
+/// a count and the layer's rule. So with the tab bar *Without: People tagged* read *265 of 553 volumes. A volume counts
+/// when at least half its documents link a name to its List of Persons.*, which reads as the volumes that do. L101 read
+/// it from the code; these two tests are where it is first seen.
+///
+/// ## What it reads
+/// Each test opens one page from its door on the Browse root, two levels down, and takes the page's name from the row it
+/// tapped there, as VoiceOver reads the row. It finds the page by something its content has always carried, so the same
+/// test reads the code before the fix: the subseries's *Published* count, the scope's caption (*… in this scope, by
+/// volume number.*), the corpus's coverage line (*… indexed on this device*) and the layer's reach
+/// (`annotations.category.reach`). In it the page's name is an element carrying the name's identifier or reading the
+/// label, which must read the label whole. Nothing else in these pages reads their names: their rows are counts,
+/// captions, volumes and documents. The bars are never the oracle: in both of the iPad's representations the window's
+/// bar carries the page's title as its identifier, whether it draws it or not (L98).
+///
+/// The layer's *Without* list is three levels down: the layer's row on the axis gives the layer's name, as VoiceOver
+/// reads it, and the drill below its page opens the list, named *Without:* and the layer. An era's list is a cell of the
+/// matrix, whose spoken label gives the layer and the era. Each is found by its caption, a count of volumes and the
+/// layer's rule in one sentence; the layer's page under the first carries the two only in its reach, which the
+/// search leaves out.
+///
+/// ## Devices
+/// iPad Pro 13-inch (M5), turned to landscape: each test reads its page in the representation the install has, toggles
+/// the tab view's sidebar, reads it again in the other, and asserts once both are read, so a failure names each
+/// representation that lacked the name; `tearDown` puts the install's representation back while the iPad is still in
+/// landscape. Under the 820 pt two-pane gate it skips, naming the width. iPhone 17, upright: each test is the control,
+/// the page as it was, its bar naming it and the page holding no name of its own, but the era's, which skips, since an
+/// iPhone's axis draws no matrix. The iPad's run is the guard, and the iPhone's, the control, passes on the code before
+/// the fix too, so an iPhone run alone guards nothing.
+///
+/// Version history:
+///   1.0 — 2026-12-04 (row L101): initial implementation
+///   1.1 — 2026-12-04 (row L101): a door on the Browse root clears the sync banner before the tap, which on the
+///          first iPhone run landed on the banner over My Scopes' row
+///   1.2 — 2026-12-05 (row L103): an annotation layer's *Without* list and an era's list from the matrix, which skips
+///          on an iPhone; a drill on the layer's page clears the banner as a door does
+///   1.3 — 2026-12-05 (row L103, with the fix): the swipes stop once the element's centre, where a tap lands, is
+///          above the banner, not its foot, which no swipe brought there on the iPad's first run; the banner read once
+@MainActor
+final class BrowsePageNameTests: XCTestCase {
+
+    /// One of the pages: how a test reaches it from the Browse root, finds it, and reads its name.
+    private enum Page: String, CustomStringConvertible {
+        case subseries, scope, corpus, layer, withoutList, eraList
+
+        var description: String {
+            switch self {
+            case .subseries: return "the subseries's page"
+            case .scope: return "the custom scope's page"
+            case .corpus: return "the working corpus's page"
+            case .layer: return "the annotation layer's page"
+            case .withoutList: return "the annotation layer's list of the volumes without it"
+            case .eraList: return "the annotation layer's list of an era's volumes"
+            }
+        }
+
+        /// The door on the Browse root that opens the page's list.
+        var door: String {
+            switch self {
+            case .subseries: return "browse.root.subseriesTile"
+            case .scope: return "browse.root.scopesRow"
+            case .corpus: return "browse.root.corporaRow"
+            case .layer, .withoutList, .eraList: return "browse.root.annotationsTile"
+            }
+        }
+
+        /// The row on the door's page that opens the page, by what VoiceOver reads of it or by its identifier.
+        var row: NSPredicate {
+            switch self {
+            // `browser.corpus.subseries.a11y.v2`: "Subseries <name>, <count> volumes", "1 volume" at one since
+            // row L103. The Subseries tile reads "Browse by subseries", and the directory's header is no button.
+            case .subseries: return NSPredicate(format: "label MATCHES %@", #"^Subseries .+, [0-9]+ volumes?$"#)
+            // `browser.scopes.row` as `UITestScopeSeeder` seeds it: "UI Test Scope, 2 volumes". The other seeded
+            // scope's name does not begin with this one's.
+            case .scope: return NSPredicate(format: "label BEGINSWITH %@", "UI Test Scope,")
+            // `browser.corpora.row.a11y` as `UITestCorpusSeeder` seeds it: "UI Test Working Corpus, 4 documents".
+            case .corpus: return NSPredicate(format: "label BEGINSWITH %@", "UI Test Working Corpus,")
+            // The axis's first layer, People tagged; on an iPad its name in the matrix, on an iPhone its row. The
+            // list of the volumes without it is a drill on its page (`drill`).
+            case .layer, .withoutList: return NSPredicate(format: "identifier == %@", "annotations.layer.people")
+            // People tagged's cell for 1955–1968 in the iPad's matrix, which the shipped file fills.
+            case .eraList: return NSPredicate(format: "identifier == %@", "annotations.cell.people.1955-1968")
+            }
+        }
+
+        /// The drill on the row's page that opens the page, by its identifier, or `nil` when the row opens it.
+        var drill: String? {
+            switch self {
+            case .withoutList: return "annotations.drill.without"
+            case .subseries, .scope, .corpus, .layer, .eraList: return nil
+            }
+        }
+
+        /// Whether only an iPad reaches the page: an iPhone's axis draws no matrix, its cells being under a tap's 44 pt.
+        var isPadOnly: Bool { self == .eraList }
+
+        /// The name the row gives the page: the label Browse's list draws, which the page takes as its title.
+        func name(fromRow spoken: String) -> String? {
+            switch self {
+            case .subseries:
+                guard spoken.hasPrefix("Subseries "), let comma = spoken.range(of: ", ", options: .backwards) else {
+                    return nil
+                }
+                return String(spoken[spoken.index(spoken.startIndex, offsetBy: 10)..<comma.lowerBound])
+            case .scope, .corpus:
+                guard let comma = spoken.range(of: ", ", options: .backwards) else { return nil }
+                return String(spoken[..<comma.lowerBound])
+            case .layer, .withoutList:
+                // `AnnotationsAxis.spokenRow`: "People tagged: 288 of 553 volumes. …".
+                guard let colon = spoken.range(of: ": ") else { return nil }
+                let layer = String(spoken[..<colon.lowerBound])
+                // `browser.annotations.drill.without.title`: "Without: %@".
+                return self == .layer ? layer : "Without: " + layer
+            case .eraList:
+                // `AnnotationsAxis.spokenCell`: "People tagged, 1955–1968: 114 of 114 volumes", whose list is titled
+                // "People tagged, 1955–1968" (`browser.annotations.era.drill.title`).
+                guard let colon = spoken.range(of: ": ", options: .backwards) else { return nil }
+                return String(spoken[..<colon.lowerBound])
+            }
+        }
+
+        /// Something the page's content has always carried, by which the test finds the page's `List`.
+        var anchor: NSPredicate {
+            switch self {
+            // `SubseriesStatsView`'s first pill, drawn for every subseries.
+            case .subseries: return NSPredicate(format: "label == %@", "Published")
+            // `browser.scopes.drill.caption`: "<count> volumes in this scope, by volume number."
+            case .scope: return NSPredicate(format: "label CONTAINS %@", "in this scope, by volume number")
+            // `WorkingCorpusResolver.coverageDescription`: "<n> of <count> documents indexed on this device".
+            case .corpus: return NSPredicate(format: "label CONTAINS %@", "indexed on this device")
+            case .layer: return NSPredicate(format: "identifier == %@", "annotations.category.reach")
+            // `browser.annotations.drill.caption`: "265 of 553 volumes. A volume counts when …". The layer's page,
+            // under it, carries the count and the rule as two lines of one element, its reach, which is left out
+            // whatever its two lines are joined with.
+            case .withoutList:
+                return NSPredicate(format: "label MATCHES %@ AND identifier != %@",
+                                   #"^[0-9,]+ of [0-9,]+ volumes?\. A volume counts when .+"#,
+                                   "annotations.category.reach")
+            // The same, after the era: "1955–1968: 114 of 114 volumes. A volume counts when …".
+            case .eraList:
+                return NSPredicate(format: "label MATCHES %@",
+                                   #"^[^:]+: [0-9,]+ of [0-9,]+ volumes?\. A volume counts when .+"#)
+            }
+        }
+
+        /// The identifier of the row that names the page on an iPad, repeated because a UI-test target cannot import
+        /// the app.
+        var nameIdentifier: String {
+            switch self {
+            case .subseries: return "browser.subseries.name"
+            case .scope, .withoutList, .eraList: return "browser.volumeList.name"
+            case .corpus: return "browser.corpora.documents.name"
+            case .layer: return "annotations.category.name"
+            }
+        }
+
+        /// What the launch seeds for the page: a scope or a corpus. The subseries and the layers are the bundle's.
+        var seed: (key: String, value: String)? {
+            switch self {
+            case .scope: return ("FRUS_UI_TEST_SEED_SCOPE", "1")
+            case .corpus: return ("FRUS_UI_TEST_SEED_CORPUS", "1")
+            case .subseries, .layer, .withoutList, .eraList: return nil
+            }
+        }
+    }
+
+    /// Resolves tab destinations across every representation.
+    private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
+
+    private var app: XCUIApplication!
+
+    /// The `.sidebarAdaptable` representation this launch found, restored in `tearDown`.
+    private var baselineSidebarExpanded = false
+
+    /// The orientation the test found, restored in `tearDown` after the representation.
+    private var baselineOrientation: UIDeviceOrientation = .portrait
+
+    /// `BrowseTwoPaneMetrics.minimumWidth`, which this target cannot import.
+    private static let twoPaneGate: CGFloat = 820
+
+    /// Each page lists from the manifest, a seed or the bundled annotations file: no index, no map.
+    private static let patience: TimeInterval = 30
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        let found = XCUIDevice.shared.orientation
+        baselineOrientation = found.isValidInterfaceOrientation ? found : .portrait
+        // A 13-inch iPad in landscape is two-pane in both representations; an iPhone stands upright.
+        XCUIDevice.shared.orientation = UIDevice.current.userInterfaceIdiom == .pad ? .landscapeLeft : .portrait
+    }
+
+    override func tearDown() async throws {
+        // Restore the install's representation while still in landscape, and wait for it to read as found before
+        // rotating back (#1367's review measured the order).
+        if app != nil, UIDevice.current.userInterfaceIdiom == .pad,
+           navigator.sidebarIsExpanded != baselineSidebarExpanded,
+           let toggle = navigator.sidebarToggleButton(timeout: 2) {
+            toggle.tap()
+            _ = waitUntil(5) { navigator.sidebarIsExpanded == baselineSidebarExpanded }
+        }
+        UITestPresentation.dismissAnyPresentation(in: app)
+        XCUIDevice.shared.orientation = baselineOrientation
+        app?.terminate()
+        app = nil
+    }
+
+    // MARK: - Tests
+
+    /// A subseries's volumes, from Browse ▸ Subseries.
+    func testASubseriesPageNamesItsSubseries() throws {
+        try check(.subseries)
+    }
+
+    /// A custom scope's volumes, from Browse ▸ My Scopes.
+    func testAScopePageNamesItsScope() throws {
+        try check(.scope)
+    }
+
+    /// A working corpus's documents, from Browse ▸ Working Corpora.
+    func testAWorkingCorpusPageNamesItsCorpus() throws {
+        try check(.corpus)
+    }
+
+    /// An editors' annotation layer's page, from Browse ▸ Editors' Annotations.
+    func testAnAnnotationLayerPageNamesItsLayer() throws {
+        try check(.layer)
+    }
+
+    /// A layer's list of the volumes without it, from its page's *Volumes without it* (row L103): *Without: People
+    /// tagged*, whose caption alone reads as the volumes with it.
+    func testAnAnnotationLayersListNamesItsLayerAndHalf() throws {
+        try check(.withoutList)
+    }
+
+    /// An era's list of a layer's volumes, from a cell of the iPad's matrix (row L103): *People tagged, 1955–1968*.
+    /// An iPhone draws no matrix, and skips.
+    func testAnEraCellsListNamesItsLayerAndEra() throws {
+        try check(.eraList)
+    }
+
+    // MARK: - Steps and oracles
+
+    /// Opens `page` and reads it: on an iPad, its name in the page in both representations; on an iPhone, the control.
+    private func check(_ page: Page) throws {
+        try XCTSkipIf(page.isPadOnly && UIDevice.current.userInterfaceIdiom != .pad,
+                      "\(page) opens from the matrix, which an iPhone's axis does not draw: its cells would be under 44 pt")
+        launch(page)
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        if isPad {
+            try openBrowseTwoPane()
+        } else {
+            XCTAssertTrue(navigator.select(.browse, resolveTimeout: 10).tapped, "No Browse tab")
+        }
+        let label = try open(page)
+        let content = list(of: page)
+        guard isPad else {
+            XCTAssertTrue(content.waitForExistence(timeout: Self.patience), "\(page) is not on screen")
+            XCTAssertTrue(app.navigationBars[label].waitForExistence(timeout: 10), """
+                The iPhone's bar does not name \(page), “\(label)”. Bars: \(barIdentifiers)
+                """)
+            keepScreenshot(named: "\(page) — iPhone")
+            XCTAssertFalse(nameElement(of: page, label, in: content).exists, """
+                The iPhone draws a name of its own on \(page) for “\(label)”, which its bar and breadcrumb already give
+                """)
+            return
+        }
+
+        // Read the page in each representation before asserting, so a failure names both.
+        var unnamed: [String] = []
+        for pass in 0..<2 {
+            let representation = representationName
+            if pass == 1 {
+                let width = try contentWidth(representation)
+                guard width >= Self.twoPaneGate else {
+                    print("[L101] \(representation): content \(Int(width)) pt, under the two-pane gate; not read")
+                    break
+                }
+            }
+            XCTAssertTrue(content.waitForExistence(timeout: Self.patience),
+                          "\(page) is not on screen in the \(representation) representation")
+            let named = readName(of: page, label, in: content, representation)
+            keepScreenshot(named: "\(page) — \(representation)")
+            if !named { unnamed.append(representation) }
+            if pass == 0 {
+                let toggle = try XCTUnwrap(navigator.sidebarToggleButton(timeout: 5), """
+                    No sidebar toggle, so the other representation cannot be reached [\(representation)]
+                    """)
+                toggle.tap()
+                XCTAssertTrue(waitUntil { navigator.sidebarIsExpanded != baselineSidebarExpanded },
+                              "The toggle did not change the tab-bar representation from \(representation)")
+            }
+        }
+        XCTAssertTrue(unnamed.isEmpty, """
+            \(page) does not name itself “\(label)” in the \(unnamed.joined(separator: " or the ")) \
+            representation. Bars: \(barIdentifiers)
+            """)
+    }
+
+    /// Launches on Browse with the page's seed, the downloaded-only filter off so the root draws every door, and records
+    /// the representation found.
+    private func launch(_ page: Page) {
+        app = XCUIApplication()
+        app.launchEnvironment["FRUS_UI_TEST_MODE"] = "1"
+        // Every assertion reads a screen at rest (CLAUDE.md: the iOS 27 idle-counter stall).
+        app.launchEnvironment["FRUS_UI_TEST_DISABLE_ANIMATIONS"] = "1"
+        if let seed = page.seed { app.launchEnvironment[seed.key] = seed.value }
+        app.launchArguments = UITestLaunch.arguments() + ["-frus.filterDownloadedOnly", "NO"]
+        app.launch()
+        // Read the representation once the tab chrome is drawn, not before it.
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            _ = navigator.sidebarToggleButton(timeout: 10)
+            baselineSidebarExpanded = navigator.sidebarIsExpanded
+        }
+    }
+
+    /// Selects Browse and requires its two-pane: under the gate it skips, naming the width.
+    private func openBrowseTwoPane() throws {
+        XCTAssertTrue(navigator.select(.browse, resolveTimeout: 10).tapped, "No Browse tab [\(representationName)]")
+        let representation = representationName
+        let width = try contentWidth(representation)
+        try XCTSkipIf(width < Self.twoPaneGate, """
+            Browse's content area is \(Int(width)) pt in the \(representation) representation, under the 820 pt \
+            two-pane gate. Run on iPad Pro 13-inch in landscape.
+            """)
+        print("[L101] representation=\(representation) window=\(app.windows.firstMatch.frame.width)pt content=\(width)pt")
+    }
+
+    /// Opens the page's door on the Browse root, then its row, and returns the name the row gave the page.
+    private func open(_ page: Page) throws -> String {
+        let door = app.descendants(matching: .any).matching(identifier: page.door).firstMatch
+        XCTAssertTrue(door.waitForExistence(timeout: 15), "The Browse root has no door \(page.door)")
+        scrollRootUntilHittable(door)
+        XCTAssertTrue(door.isHittable, "The Browse root's door \(page.door) cannot be reached")
+        door.tap()
+        let row = app.buttons.matching(page.row).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: Self.patience), "The door \(page.door) lists no row for \(page)")
+        let spoken = row.label
+        let label = try XCTUnwrap(page.name(fromRow: spoken), "The row for \(page) reads “\(spoken)”")
+        print("[L101] \(page.rawValue): the row reads “\(spoken)”; its name is “\(label)”")
+        row.tap()
+        if let identifier = page.drill {
+            // The drills close the layer's page, below the fold on an iPhone and across the sync banner's top edge on
+            // the iPad (row L103). The swipe is the app's, at the window's middle, which is the page on an iPhone and
+            // on the iPad in either representation: a query for the page's list by its reach would die once the reach
+            // scrolled away (L83's trap).
+            let reach = app.descendants(matching: .any).matching(identifier: "annotations.category.reach").firstMatch
+            XCTAssertTrue(reach.waitForExistence(timeout: Self.patience), "The row for \(page) opened no layer's page")
+            let drill = app.buttons.matching(identifier: identifier).firstMatch
+            scroll(app, untilClear: drill)
+            XCTAssertTrue(drill.exists && drill.isHittable, "The layer's page has no drill \(identifier) to tap")
+            print("[L103] \(page.rawValue): the drill reads “\(drill.label)”")
+            drill.tap()
+        }
+        return label
+    }
+
+    /// Whether the page names itself by `label`, printing what was read.
+    private func readName(of page: Page, _ label: String, in content: XCUIElement, _ representation: String) -> Bool {
+        let name = nameElement(of: page, label, in: content)
+        guard name.waitForExistence(timeout: 10) else {
+            print("[L101] \(page.rawValue), \(representation): no name in the page. Bars: \(barIdentifiers)")
+            return false
+        }
+        print("""
+            [L101] \(page.rawValue), \(representation): the page's name reads “\(name.label)”, id “\(name.identifier)”, \
+            frame \(name.frame), hittable \(name.isHittable); the page at \(content.frame); bars \(barIdentifiers)
+            """)
+        return name.label == label
+    }
+
+    /// The page's name: an element inside the page carrying the name's identifier, or reading `label`, in case a
+    /// container's identifier has replaced the row's own.
+    private func nameElement(of page: Page, _ label: String, in content: XCUIElement) -> XCUIElement {
+        content.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ OR label == %@", page.nameIdentifier, label))
+            .firstMatch
+    }
+
+    /// The page's `List`: the collection view holding the page's anchor. The list pane beside it on an iPad, and the
+    /// tab sidebar, hold no such element.
+    private func list(of page: Page) -> XCUIElement {
+        app.collectionViews.containing(page.anchor).firstMatch
+    }
+
+    /// The width Browse's gates measure, settled — see `TabBarNavigator.settledContentAreaWidth`.
+    private func contentWidth(_ representation: String,
+                              file: StaticString = #filePath, line: UInt = #line) throws -> CGFloat {
+        try XCTUnwrap(navigator.settledContentAreaWidth(logTag: "[L101] [\(representation)]"),
+                      "Browse's content width never settled [\(representation)]", file: file, line: line)
+    }
+
+    /// Which `.sidebarAdaptable` representation is up.
+    private var representationName: String {
+        navigator.sidebarIsExpanded ? "sidebar" : "floating tab bar"
+    }
+
+    /// The navigation bars' identifiers, for a failure message.
+    private var barIdentifiers: [String] {
+        app.navigationBars.allElementsBoundByIndex.map(\.identifier)
+    }
+
+    /// Swipes the Browse root's own list until `element` is hittable and clear of the shell's sync banner: on an iPad
+    /// the root is the list pane, which a swipe at the window's middle would miss. A SwiftUI `List` is lazy, so a row
+    /// below the fold is absent from the accessibility tree, not merely invisible. The banner rides the bottom safe
+    /// area over the root's last rows, and a row under it reads as hittable while a tap on it lands on the banner: on
+    /// the first iPhone run My Scopes' row sat under it and the tap opened nothing (`BrowseWithinScopeTests` guards
+    /// the same way).
+    private func scrollRootUntilHittable(_ element: XCUIElement) {
+        scroll(app.collectionViews.containing(.textField, identifier: "browse.root.searchField").firstMatch,
+               untilClear: element)
+    }
+
+    /// Swipes `list` until `element` is hittable and the point a tap lands on, its frame's centre, is above the
+    /// shell's sync banner (`scrollRootUntilHittable`), for the root's doors and for the drills at the foot of a
+    /// layer's page (row L103). The banner spans the window's foot, so a centre above its top edge is clear of it.
+    /// The centre, not the row's foot: in L103's first iPad run the drill *Volumes without it* kept its foot below
+    /// the banner's top, 958.5 points down, through eight swipes at the window's middle, about 150 seconds, and
+    /// the tap at its centre then opened its list. The banner rides the bottom safe area and does not move, so its
+    /// frame is read once, and the log prints where the element stood when the swipes stopped.
+    private func scroll(_ list: XCUIElement, untilClear element: XCUIElement) {
+        let banner = app.descendants(matching: .any).matching(identifier: "tabShell.syncBanner").firstMatch
+        let bannerTop: CGFloat? = banner.exists ? banner.frame.minY : nil
+        let bannerLine = bannerTop.map { "the banner from \($0)" } ?? "no banner"
+        var swipes = 0
+        while true {
+            if element.exists && element.isHittable {
+                let frame = element.frame
+                if frame.midY < bannerTop ?? .infinity {
+                    print("[L103] clear after \(swipes) swipes: the element at \(frame), \(bannerLine)")
+                    return
+                }
+            }
+            guard swipes < 8 else {
+                print("[L103] not clear after \(swipes) swipes, \(bannerLine)")
+                return
+            }
+            list.swipeUp(velocity: .slow)
+            Thread.sleep(forTimeInterval: 0.4)
+            swipes += 1
+        }
+    }
+
+    /// Keeps a screenshot in the result bundle, for a reader to see whether the bar drew the title.
+    private func keepScreenshot(named name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// Polls `condition` until it holds or `timeout` passes.
+    private func waitUntil(_ timeout: TimeInterval = 10, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if condition() { return true }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        return condition()
+    }
+}

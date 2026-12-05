@@ -25,6 +25,8 @@ import Testing
 ///          `frus1981-88v16`'s documents name their terms on `@ana`
 ///   1.3 — 2026-11-08: Marked editorial omissions, the sixteenth layer, its drills' gate note and the
 ///          shipped file's figures for it (Lane 1 of `Planning/Editors-Annotations-Followups-2026-11-08.md`)
+///   1.4 — 2026-12-05: row L103 of the plan of record from 2026-11-25 — every drill's list begins with its title
+///          on an iPad (`drillListsNameThemselvesInPage`)
 @Suite("Editors’ Annotations axis — each layer's reach, its page and its drills")
 struct AnnotationsAxisTests {
 
@@ -255,6 +257,35 @@ struct AnnotationsAxisTests {
         #expect(retro.spec.caption?.hasPrefix("Late retrospectives: 1 of 1 volume. ") == true)
         // An era none of whose volumes carries it opens nothing to list.
         #expect(AnnotationsAxis.eraDrill(for: .people, era: .from1861, in: volumes, locale: locale).count == 0)
+    }
+
+    /// Row L103 of the plan of record from 2026-11-25 (§5's *Found by L101*): a drill's title names the layer and the
+    /// half, the form, the section or the era, and its caption names none of them, so on an iPad at a regular width,
+    /// where the bar may draw no title (#1430) and Browse draws no breadcrumb (#238), *Without: People tagged* read
+    /// *265 of 553 volumes. A volume counts when …*, as if it listed the volumes with it. Each list begins with its
+    /// title there (`VolumeListSpec.namesItselfInPage`, which `BrowsePageNameTests` reads on the devices).
+    @Test("Every drill's list begins with its title on an iPad: the layer and the half, the form, the section or the era")
+    func drillListsNameThemselvesInPage() {
+        let volumes = index([
+            "frus1955-57v02": volume(.from1955, documents: 2, [.people: 2, .sourceCitation: 2],
+                                     sections: ["persons", "index"]),
+            "frus1917-72PubDipv06": volume(.retrospective, documents: 2, [.sourceFileNumber: 2], sections: ["intro"]),
+        ])
+        let halves = AnnotationLayer.allCases.filter { $0 != .printedAids }
+            .flatMap { AnnotationsAxis.drills(for: $0, in: volumes, locale: locale) }
+        let aids = AnnotationsAxis.drills(for: .printedAids, in: volumes, locale: locale)
+        let cells = AnnotationLayer.allCases.flatMap { layer in
+            AnnotationsAxis.stripEras.map { AnnotationsAxis.eraDrill(for: layer, era: $0, in: volumes, locale: locale) }
+        }
+        // Each layer's two halves and source notes' two forms, one list per section printed, and every cell.
+        #expect(halves.count == 2 * (AnnotationLayer.allCases.count - 1) + 2)
+        #expect(aids.map(\.title) == ["Introduction", "Persons", "Index"])
+        #expect(cells.count == AnnotationLayer.allCases.count * AnnotationsAxis.stripEras.count)
+        let unnamed = (halves + aids + cells).filter { !$0.spec.namesItselfInPage }.map(\.spec.title)
+        #expect(unnamed.isEmpty, """
+            \(unnamed.count) of \(halves.count + aids.count + cells.count) lists name themselves only on the bar, \
+            which an iPad with the tab bar does not draw: \(unnamed.prefix(6))
+            """)
     }
 
     // MARK: The shipped file
