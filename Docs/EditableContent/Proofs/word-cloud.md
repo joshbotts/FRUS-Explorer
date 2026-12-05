@@ -4,7 +4,7 @@
 
 What a reader gets from the Word Cloud's export: the caption under the title of its image (PNG or PDF) and the preamble of its CSV. The caption is one line; the CSV carries the method. Every export here is at the Word Cloud's default settings, under the “All terms” lens, counted in dictionary forms.
 
-The Word Cloud builds both in its view (`WordCloudView.cloudProvenance` and `cloudFigureCaption(drawnTerms:)`); this proof copies that wiring, and Xcode's run of the suite holds the copy to the view's source (decision 514).
+The Word Cloud builds both in its view (`WordCloudView.cloudProvenance` and `cloudFigureCaption(drawnTerms:)`); this proof copies that wiring, and Xcode's run of the suite holds the copy to the view's source (decision 524).
 
 This proof's device has indexed every volume, 553 of them. The whole corpus's figures are the bundled keyness reference's (keyness-baseline.json, generated 2026-10-12), which counted every volume under these settings: 314,616 documents and 94,682,065 words. A working corpus's word total is the device's own count, which no bundled file holds, so this proof takes the corpus's mean per document, 300.9 words, times the scope's documents.
 

@@ -96,7 +96,7 @@ struct ExportLocaleTests {
 /// builders are called directly. Corpus, Cross-Reference and Person Analytics build their statements in their views,
 /// and the Word Cloud its statement and its image's caption, so the tests here copy that wiring, with the app's
 /// strings from `ExportProofAppStrings`; Xcode's run holds the table to the app's literals and the copied wiring to its
-/// source's digests (`ExportProofAppStringsTests`, decision 514).
+/// source's digests (`ExportProofAppStringsTests`, decision 524).
 ///
 /// What a test cannot read from a bundled file it takes as given, and its proof's head says so: the counts the
 /// device's own index answers, the ranks the graph's figure names, which the app picks by measuring its font, and the
@@ -855,7 +855,7 @@ struct ExportProofTests {
             title: "The word cloud",
             intro: [
                 "What a reader gets from the Word Cloud's export: the caption under the title of its image (PNG or PDF) and the preamble of its CSV. The caption is one line; the CSV carries the method. Every export here is at the Word Cloud's default settings, under the “All terms” lens, counted in dictionary forms.",
-                "The Word Cloud builds both in its view (`WordCloudView.cloudProvenance` and `cloudFigureCaption(drawnTerms:)`); this proof copies that wiring, and Xcode's run of the suite holds the copy to the view's source (decision 514).",
+                "The Word Cloud builds both in its view (`WordCloudView.cloudProvenance` and `cloudFigureCaption(drawnTerms:)`); this proof copies that wiring, and Xcode's run of the suite holds the copy to the view's source (decision 524).",
                 "This proof's device has indexed every volume, \(number(library)) of them. The whole corpus's figures are the bundled keyness reference's (keyness-baseline.json, generated \(baseline.generated)), which counted every volume under these settings: \(number(corpusDocuments)) documents and \(number(reference.totalTokens)) words. A working corpus's word total is the device's own count, which no bundled file holds, so this proof takes the corpus's mean per document, \(String(format: "%.1f", perDocument)) words, times the scope's documents.",
                 "Taken as given: the image places \(number(drawn)) words, the most it can; and a Distinctive ranking scores the scope's \(number(termLimit)) most frequent words, of which \(number(overRepresented)) are used more here than in the corpus.",
             ],

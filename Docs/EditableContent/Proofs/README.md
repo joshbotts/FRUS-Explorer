@@ -46,7 +46,7 @@ Darwin is.
 
 The kit's builders are called as the app calls them. Corpus, Cross-Reference and Person Analytics build their
 statements in their views, and the Word Cloud its statement and its caption, which neither run can call, so the suite
-copies that wiring (decision 514 of the plan of record). The app's strings a proof prints, those views' and the titles
+copies that wiring (decision 524 of the plan of record). The app's strings a proof prints, those views' and the titles
 and axis labels the dashboards pass the kit, are copied with their keys in `ExportProofAppStrings.swift`, because the
 package's run reads no app source. Xcode's run holds the copy to the app
 (`ExportProofAppStringsTests`): each value to the app's literal for its key, each copied call to the keys it passes,

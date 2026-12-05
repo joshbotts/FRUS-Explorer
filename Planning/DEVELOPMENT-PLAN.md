@@ -7981,14 +7981,52 @@ Row L106 of the plan of record from 2026-12-05 (Wave 11, wrong data: #2080, #210
 - `Docs/iOS-User-Manual.md` and `Docs/macOS-User-Manual.md`, §15.2 and §15.7; `Docs/EditableContent/`: 19 ranges re-pointed, with the Amendment Log's bullet.
 - The web edition: `KeynessCloud` and `ChronologyGrouping` changed; the hand-over is posted on the pull request after the merge.
 
+## Session 2026-12-05 — L104, a full citation says which volume it is: the 1877 Appendix, 1894's Appendix II and *Affairs in Hawaii*, the 1961–63 microfiche supplement and the 1872 Treaty of Washington volumes named in every style and record, and Citation Lookup reading the same title
+
+Row L104 of the plan of record from 2026-12-05 (#2076; the owner's answer 190, decision 504), Wave 11's first wrong-data row. One session, from `v2` at `d8fe7403` (#2170, L100's squash), in L100's worktree, on `claude/l104-volume-citations-1f08a2`, with `v2` merged in at `42f7521c` (#2171) and at `6f075b0a` (R10c, #2172). The record is under L104's brief in the plan.
+
+**What it does.** Eight volumes' complete titles say less than the volumes do:
+- `frus1877app`'s is `frus1877`'s, word for word;
+- `frus1894app2`'s stops at "Foreign Relations of the United States, 1894", where its TEI's volume number reads "Appendix II";
+- `frus1961-63v07-09mSupp`'s does not say that it is a microfiche supplement, which its id and its TEI do;
+- six leave out the volume title their TEI holds apart: `frus1894app2`'s *Affairs in Hawaii*, and *Papers Relating to the Treaty of Washington* for the five 1872 Part II volumes. The row's fourth point raised the first, and the orchestrator's scan of the corpus found the other five.
+
+Every full citation read the manifest's title, so a document of the 1877 Appendix was cited as the 1877 volume's document of the same number, and the others named no appendix, no supplement and no volume title. The kit's `VolumeManifestEntry.citationTitle` is the manifest's title with what the id names, read as L49's short form reads the id, and with the six volume titles from a table in the kit, taken from the TEI (the owner's answer 209), each where the title does not say it. `FRUSVolumeMetadata.init(_:)` reads it, so every full citation does: History at State, Chicago and Turabian, notes and bibliography entries, and BibTeX, RIS and Zotero. Citation Lookup's engine matches a citation's title against it. `manifest.json` is unchanged, and so are the screens.
+
+**Shown first** (decision 183), twice.
+- **Points 1 to 3:** `FullCitationNamesItsVolumeTests` and two changes to `CitationMatchingEngineTests`, committed alone at `d555733d` and run with `swift test --filter` on the unfixed code: 7 tests in 2 suites, 46 issues. `frus1877` and `frus1877app` shared all nine forms of a citation; 27 forms of the three volumes named no appendix or supplement where their ids do; `ownCitationsAreNeverBestGuesses`, excusing no volume, missed `frus1877app` and `frus1894app2` in all ten forms; and "Foreign Relations, 1894, Appendix II" and "Foreign Relations, 1877, Appendix" found other volumes. Only the control, `titlesPrintedWholeComeFirst`, passed. The fix (`e01c409f`) passed them all.
+- **Point 4:** the tests alone at `4c24382e`, over the first fix. The kit's half: 83 tests in 3 suites, 5 failed with 35 issues, and "Foreign Relations, 1894, Affairs in Hawaii" found Appendix I. The app's half: `CitationTitleCorpusTests`, with the TEI mirror, failed naming the six volumes. The table (`c909d9f7`) passed them all.
+
+**What the work taught.**
+- **One title fed every style and record, so one property fixed them all.** `FRUSVolumeMetadata.title` is read by the three formatters and the three exporters and by nothing on screen, so the seam was its initialiser.
+- **A citation the app writes must still be one it can look up.** The corrected citation of 1894's Appendix II, read against the manifest's title, would have gone to Appendix I. The engine reads the same title, so `ownCitationsAreNeverBestGuesses` now excuses none.
+- **A rule read from the id cannot reach a title the id does not name.** The appendix and the supplement are in the ids, so a rule covers every such volume, a new one included. A volume's own title is in the TEI alone, which the manifest does not carry, so the six came from the corpus, and a test that reads the corpus keeps the table honest.
+- **A Swift Testing comment is a `Comment`, not a `String`.** `"…" + text` in an `#expect`'s comment does not compile; one interpolated literal does.
+- **Gate a script on what success prints.** The kit's suites log the XML parser's own `[TEIParser] Parse error:` lines by design, so a grep for `error: ` stopped a run whose tests had built and run. The second run looked for Swift Testing's `Test run with` line, and for `: error: `, the compiler's form.
+- **A self-closing element defeats a lazy regex.** A check of the TEI's volume numbers read `<title type="volume-number"/>` through to the next `</title>`, and gave `frus1877app` its volume title as its number. Read with the empty form handled, 69 volume numbers are empty, the 1877 Appendix's among them.
+
+**Choices** (decisions 521 and 522, the row's own, the owner's to keep or change): the id read as the short form reads it, its words placed where the volumes' own titles place them; and Citation Lookup matching against the same title. **The owner's answer** (decision 523, answer 209): the six volume titles added from a table in the kit, with `manifest.json` left alone, and a test that holds the table to the corpus where the TEI mirror is present.
+
+**Found** (§3, *Found by L104*): the screens show the manifest's title. So the 1877 Appendix still reads as the 1877 volume in Browse, Search's filter, Citation Lookup's row and elsewhere, and the 1872 parts without their title. Read from the code, not seen.
+
+**Checks.**
+- **Development, points 1 to 3,** at `e01c409f` (tree `3a19c382`), one `Scripts/heavy.sh` call through the side-row loop, 19:09:43 to 19:21:45 UTC: `swift build --target FRUSCoreKit`, no warning; the kit's suites (`swift test --filter 'FRUSCoreKitTests\.'`), 3,678 tests in 457 suites, all passed; build-for-testing on the iPhone 17 under iOS 27.0, with the two known residues alone; 27 suites, 432 tests, all passed.
+- **Development, point 4,** over `4c24382e` with the table (committed unchanged as `c909d9f7`), 21:04:18 to 21:12:57 UTC: no warning; the kit's suites, 3,681 tests in 458 suites, all passed, a throwaway composer's suite of one test among them; build-for-testing, the residues alone; 28 suites with the TEI mirror, 436 tests, all passed and none skipped, `CitationTitleCorpusTests`' two and `CollectionRenderingPinTests`' seven among them.
+- **The landing set** ⟪LANDING⟫
+
+**Records.**
+- The plan: L104's record under its brief, decisions 521 to 523, and §3's *Found by L104*.
+- `Docs/EditableContent/`: 12 ranges re-pointed, and the Amendment Log's bullet.
+- The web edition: `VolumeManifestEntry.citationTitle` is new and public, and `FRUSVolumeMetadata.init(_:)` and the engine read it. The hand-over is posted on the pull request after the merge.
+
 ## Session 2026-12-05 — Copy-1, proofs of the analytics exports' finished text and a baseline against the copy strategy's budgets: nine proofs a test writes, three builders that take a locale, and the figures and findings the next copy rows start from
 
-Row Copy-1 of the plan of record from 2026-12-05 (decision 501, and the row's own choice, decision 514), one session from `v2` at `42f7521c` (#2171), with `v2` merged in at `6f075b0a` (R10c, #2172), in the worktree `wonderful-albattani-6c53f7`. The record is under Copy-1's brief in the plan.
+Row Copy-1 of the plan of record from 2026-12-05 (decision 501, and the row's own choice, decision 524), one session from `v2` at `42f7521c` (#2171), with `v2` merged in at `6f075b0a` (R10c, #2172), in the worktree `wonderful-albattani-6c53f7`. The record is under Copy-1's brief in the plan.
 
 **What it does.** It changes no app text.
 - **The proofs.** `ExportProofTests` (`FRUSExplorerTests/FRUSCoreKit/`) builds the finished text of every analytics export built on `AnalyticsProvenance`: the plate under a figure, the Word Cloud's one-line caption, and each CSV's preamble. It uses real values from the bundled files, under one fixed host (FRUS Explorer 1.1, en_US, UTC, 5 December 2026 at 12:00 UTC), and compares the text with nine proofs committed in `Docs/EditableContent/Proofs/`. Together they hold 72 exports, in two or three situations each. Only the package's run writes; it fails once, naming each proof it rewrote. Xcode's run compares and never writes, so a change that moves an export's text fails the unit target until its proofs are rewritten.
 - **The keys.** Each paragraph is followed by its number, its role on the plate and the keys of the strings it was built from. `ExportProofKeyMatcher` reads them from the text, against the strings of the files the export is built from.
-- **The views' wiring** (decision 514). Corpus, Cross-Reference and Person Analytics, and the Word Cloud, build their statements in their views, which the package cannot call. The suite copies that wiring and the app's strings into `ExportProofAppStrings.swift`. Xcode's run holds the copy to the app (`ExportProofAppStringsTests`): each value to its literal, each call to its keys, each default to the source, and each copied function to the SHA-256 of its source.
+- **The views' wiring** (decision 524). Corpus, Cross-Reference and Person Analytics, and the Word Cloud, build their statements in their views, which the package cannot call. The suite copies that wiring and the app's strings into `ExportProofAppStrings.swift`. Xcode's run holds the copy to the app (`ExportProofAppStringsTests`): each value to its literal, each call to its keys, each default to the source, and each copied function to the SHA-256 of its source.
 - **The locale.** `SemanticMapExport.provenance`, `ArchivalAnalyticsExport.ranking` and `.flows` (through `ArchivalCounts` and `ArchivalWeight.countPhrase`) take `locale:`, the reader's own by default, as #1973's builders do.
 - **The baseline.** `Planning/app-copy-strategy/Baseline-2026-12-05.md`, measured by `proof_metrics.py` against §3.3's budgets.
 
@@ -8013,7 +8051,7 @@ Row Copy-1 of the plan of record from 2026-12-05 (decision 501, and the row's ow
 **The landing set** is owed, at the base the orchestrator names.
 
 **Records.**
-- The plan: decision 514 and Copy-1's record.
+- The plan: decision 524 and Copy-1's record.
 - `Docs/EditableContent/`: `Proofs/` with its README, the folder's paragraph in `README.md`, and the amendment log's bullet. `EditableContentKeyTests`' doc comment says the suite does not read `Proofs/` (1.6).
 - `Planning/app-copy-strategy/`: `proof_metrics.py` and `Baseline-2026-12-05.md`.
 - The kit's three files carry their own history (`SemanticMapExport` 1.7, `ArchivalAnalyticsExport` 1.9, `ArchivalCounts` 1.4).
