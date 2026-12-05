@@ -23,7 +23,7 @@ public struct ChronologyDateGroup: Identifiable, Sendable {
     public let bucketKey: String
     /// Granularity this bucket is rendered at.
     public let granularity: DateBucket
-    /// Earliest instant of the bucket, used for chronological ordering.
+    /// Earliest instant of the bucket in the zone it was made in (L106), used for ordering and as its bar's x-position.
     public let sortDate: Date
     /// Human-readable section title rendered at the bucket's granularity.
     public let displayLabel: String
@@ -39,7 +39,7 @@ public struct ChronologyDateGroup: Identifiable, Sendable {
     public var id: String { bucketKey }
     public var count: Int { rows.count }
 
-    /// A section of exactly these values, as `ChronologyGrouping.group(_:viewBucket:ascending:locale:)` builds
+    /// A section of exactly these values, as `ChronologyGrouping.group(_:viewBucket:ascending:locale:timeZone:)` builds
     /// each one: the memberwise initialiser, spelt out so that a host can build one too, as the app's
     /// legend filter does when it narrows a section's rows to the chosen volumes.
     public init(bucketKey: String, granularity: DateBucket, sortDate: Date, displayLabel: String,
@@ -196,6 +196,11 @@ public struct ChronologyOverflowCounts: Equatable, Sendable {
 ///          is by `partition` and then `splitOverflow`, for Chronology's save of a range (`ChronologyRangeSave`), and
 ///          `overflowDirection(dateISO:dateISOMax:startISO:endISO:)`, the row's rule over two dates, which the row's
 ///          form now calls; nothing the screen draws changes
+///   1.4 — L106: `group` and `makeChart(fromCounts:viewBucket:maxSeries:locale:timeZone:)` take the zone their sections'
+///          and bars' first moments are made in (`bucketStart(forKey:in:)`), and `ChronologyDateGroup.redated(in:)` and
+///          `ChronologyChartBucket.redated(in:)` make them again in another. The default is the process's zone, which
+///          they were made in before, so a host that passes none is unchanged. A label reads its key in GMT, so it names
+///          its key's day in every zone, as it did in the process's
 public enum ChronologyGrouping {
 
     /// Hard cap on rows materialised per load. The date pickers bound the working set;
@@ -228,12 +233,16 @@ public enum ChronologyGrouping {
     ///     its own calendar: `"February 15, 1969"` in the United States, `"15 February 1969"` in Britain,
     ///     and in Thailand's Buddhist calendar a year of 2512, as the app's labels are there. The reader's
     ///     own by default, as the app's are; a host pins its readers' (FRUS Explorer Light, #1912).
+    ///   - timeZone: The zone each section's first moment (`ChronologyDateGroup.sortDate`) is made in, which a chart
+    ///     drawn in that zone stands its bar at (L106). The process's by default, as before; the app passes the zone its
+    ///     chart is drawn in.
     /// - Returns: The sections, oldest first when `ascending`, newest first otherwise.
     public nonisolated static func group(
         _ rows: [ChronologyRow],
         viewBucket: DateBucket,
         ascending: Bool,
-        locale: Locale = .autoupdatingCurrent
+        locale: Locale = .autoupdatingCurrent,
+        timeZone: TimeZone = .current
     ) -> [ChronologyDateGroup] {
         var buckets: [String: [ChronologyRow]] = [:]
         var bucketGranularity: [String: DateBucket] = [:]
@@ -250,7 +259,7 @@ public enum ChronologyGrouping {
             return ChronologyDateGroup(
                 bucketKey: key,
                 granularity: gran,
-                sortDate: sortDate(forBucketKey: key) ?? .distantPast,
+                sortDate: bucketStart(forKey: key, in: timeZone) ?? .distantPast,
                 displayLabel: label(forBucketKey: key, granularity: gran, locale: locale),
                 rows: rows,
                 volumeCount: Set(rows.map(\.volumeId)).count,
@@ -624,12 +633,15 @@ public enum ChronologyGrouping {
     ///   - locale: The locale each bucket's label is written in, as `group`'s sections' are: the
     ///     reader's own by default, as the app's are; a host pins its readers' (FRUS Explorer Light,
     ///     #1912).
+    ///   - timeZone: The zone each bar's first moment (`ChronologyChartBucket.date`) is made in, as `group`'s sections'
+    ///     are: the process's by default, as before; the app passes the zone its chart is drawn in (L106).
     /// - Returns: The buckets oldest first, and the series largest first, with `Other` last.
     public nonisolated static func makeChart(
         fromCounts counts: [(bucketKey: String, volumeId: String, count: Int)],
         viewBucket: DateBucket,
         maxSeries: Int,
-        locale: Locale = .autoupdatingCurrent
+        locale: Locale = .autoupdatingCurrent,
+        timeZone: TimeZone = .current
     ) -> (buckets: [ChronologyChartBucket], series: [ChronologyChartSeries]) {
         guard !counts.isEmpty else { return ([], []) }
 
@@ -661,7 +673,7 @@ public enum ChronologyGrouping {
             return ChronologyChartBucket(
                 bucketKey: key,
                 label: label(forBucketKey: key, granularity: viewBucket, locale: locale),
-                date: sortDate(forBucketKey: key) ?? .distantPast,
+                date: bucketStart(forKey: key, in: timeZone) ?? .distantPast,
                 segments: segments
             )
         }
@@ -714,28 +726,75 @@ public enum ChronologyGrouping {
         return f.string(from: date)
     }
 
-    /// Parses the start instant of a bucket key (`"1969"`, `"1969-02"`, `"1969-02-15"`).
-    nonisolated private static func sortDate(forBucketKey key: String) -> Date? {
+    /// The first moment of the bucket a key names (`"1969"`, `"1969-02"`, `"1969-02-15"`) in `timeZone`, where a chart
+    /// drawn in that zone begins the bucket's slot: its first day's midnight there, read by a Gregorian calendar in the
+    /// zone, which starts a day whose midnight a change of clocks skips at the first moment it has (São Paulo's 4
+    /// November 2018 at 01:00). A section's and a bar's date (L106); until then the kit read it in the process's zone.
+    ///
+    /// - Parameters:
+    ///   - key: A bucket's key: `yyyy`, `yyyy-MM` or `yyyy-MM-dd`.
+    ///   - timeZone: The zone the bucket begins in.
+    /// - Returns: The bucket's first moment there, or `nil` for a key that names no year.
+    public nonisolated static func bucketStart(forKey key: String, in timeZone: TimeZone) -> Date? {
         let parts = key.split(separator: "-").map { Int($0) }
         guard let year = parts.first ?? nil else { return nil }
         var comps = DateComponents()
         comps.year = year
         comps.month = parts.count > 1 ? parts[1] : 1
         comps.day = parts.count > 2 ? parts[2] : 1
-        return Calendar(identifier: .gregorian).date(from: comps)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar.date(from: comps)
     }
 
+    /// GMT, the zone a label reads its key in: one whose clocks skip no day.
+    nonisolated private static let gmt = TimeZone(secondsFromGMT: 0) ?? .current
+
     /// Renders a bucket key at its granularity in `locale`: `"1969"`, `"February 1969"`, or
-    /// `"February 15, 1969"` in the United States.
+    /// `"February 15, 1969"` in the United States. The key is read and written in GMT, so the label names its key's
+    /// day whatever zone the section's or bar's date is made in (L106), as it did when both were the process's.
     nonisolated private static func label(forBucketKey key: String, granularity: DateBucket, locale: Locale) -> String {
-        guard let date = sortDate(forBucketKey: key) else { return key }
+        guard let date = bucketStart(forKey: key, in: gmt) else { return key }
         let f = DateFormatter()
         f.locale = locale
+        f.timeZone = gmt
         switch granularity {
         case .year:  f.dateFormat = "yyyy"
         case .month: f.setLocalizedDateFormatFromTemplate("MMMM yyyy")
         case .day:   f.dateStyle = .long
         }
         return f.string(from: date)
+    }
+}
+
+// MARK: - A change of zone (L106)
+
+extension ChronologyDateGroup {
+    /// This section with its first moment (``sortDate``) made again in `timeZone` from its key, as
+    /// `ChronologyGrouping.group(_:viewBucket:ascending:locale:timeZone:)` would make it there; its key, label, rows
+    /// and counts stay. The app calls it when the device's zone changes under a chart already drawn
+    /// (`ChronologyViewModel.deviceTimeZoneChanged()`), which bins each bar at its date in the device's calendar: made in
+    /// the old zone, a bar could stand in the slot before its own, a day, a month or a year early, until the next Show.
+    ///
+    /// Version history:
+    ///   1.0 — L106: initial implementation
+    public func redated(in timeZone: TimeZone) -> ChronologyDateGroup {
+        ChronologyDateGroup(bucketKey: bucketKey, granularity: granularity,
+                            sortDate: ChronologyGrouping.bucketStart(forKey: bucketKey, in: timeZone) ?? .distantPast,
+                            displayLabel: displayLabel, rows: rows, volumeCount: volumeCount,
+                            subseriesCount: subseriesCount, editorialNoteCount: editorialNoteCount)
+    }
+}
+
+extension ChronologyChartBucket {
+    /// This bar with its first moment (``date``) made again in `timeZone` from its key, as
+    /// `ChronologyDateGroup.redated(in:)` makes its section's; its label and segments stay.
+    ///
+    /// Version history:
+    ///   1.0 — L106: initial implementation
+    public func redated(in timeZone: TimeZone) -> ChronologyChartBucket {
+        ChronologyChartBucket(bucketKey: bucketKey, label: label,
+                              date: ChronologyGrouping.bucketStart(forKey: bucketKey, in: timeZone) ?? .distantPast,
+                              segments: segments)
     }
 }

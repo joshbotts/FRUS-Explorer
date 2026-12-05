@@ -585,11 +585,15 @@ struct ChronologyRangeZoneTests {
 /// and then to the zone after, and `deviceTimeZoneChanged()` is what the screen calls when the system's zone changes.
 /// The process's own zone does not change, so before the fix the kit's bars stood at their first moments in the
 /// simulator's zone throughout. What a test expects is made here, by a calendar in the zone, and not by the code under
-/// test. The chart is drawn as `ChronologyView.distributionChart` draws its bars, in a calendar of the new zone.
+/// test. The chart is drawn as `ChronologyView.distributionChart` draws its bars, each binned in the view model's chart
+/// calendar (`chartCalendar`), in an environment whose calendar is the new zone's.
 ///
 /// Version history:
 ///   1.0 — L106: initial implementation, the defect first (decision 183): the bars, the sections and the chart's two
 ///          ends after a change of zone, a *Show* after it, and the chart drawn in the new zone's calendar
+///   1.1 — L106, with the fix: the drawing passes each bar the view model's chart calendar, as the screen now does, where
+///          it left the bar to the calendar Swift Charts reads by default, which the environment's did not decide; and
+///          the screen's wiring, read from its source (`theChartBinsInTheViewModelsCalendar`)
 @Suite("Chronology's chart across a change of the device's zone (L106)")
 @MainActor
 struct ChronologyChartZoneTests {
@@ -788,11 +792,13 @@ struct ChronologyChartZoneTests {
         let buckets: [ChronologyChartBucket]
         let domain: ClosedRange<Date>
         let unit: Calendar.Component
+        /// The calendar each bar is binned in, as the screen passes `ChronologyViewModel.chartCalendar`.
+        let calendar: Calendar
         let probe: PlotProbe
 
         var body: some View {
             Chart(Array(buckets.enumerated()), id: \.element.bucketKey) { index, bucket in
-                BarMark(x: .value("Date", bucket.date, unit: unit), y: .value("Documents", 1))
+                BarMark(x: .value("Date", bucket.date, unit: unit, calendar: calendar), y: .value("Documents", 1))
                     .foregroundStyle(index.isMultiple(of: 2) ? Color.black : Color.red)
             }
             .chartXScale(domain: domain)
@@ -856,12 +862,13 @@ struct ChronologyChartZoneTests {
                 vm.rangeTimeZone = to
                 vm.deviceTimeZoneChanged()
                 let context = "\(range), loaded in \(fromID), drawn in \(toID)"
+                #expect(vm.chartCalendar.timeZone == to, "the chart's calendar is not the new zone's, \(context)")
                 let probe = PlotProbe(slots: try range.keys.map { key in
                     (try Self.firstMoment(of: key, in: to), try Self.firstMoment(after: key, unit: range.unit, in: to))
                 })
                 let image = try RenderedText.image(
                     of: DrawnChart(buckets: vm.chartBuckets, domain: vm.chartDomainStart...vm.chartDomainEnd,
-                                   unit: range.unit, probe: probe)
+                                   unit: range.unit, calendar: vm.chartCalendar, probe: probe)
                         .environment(\.calendar, Self.calendar(in: to))
                         .environment(\.timeZone, to),
                     width: Self.chartWidth, scale: 1)
@@ -881,5 +888,21 @@ struct ChronologyChartZoneTests {
                 }
             }
         }
+    }
+
+    /// The chart is a view no unit test makes, so its wiring is read from the source, as `theRangeBarFollowsTheDevicesZone`
+    /// reads the range bar's: each bar is binned in the view model's chart calendar, the zone its date is made in.
+    @Test("The screen's chart bins each bar in the view model's chart calendar")
+    func theChartBinsInTheViewModelsCalendar() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appending(path: "FRUSExplorer/Chronology/ChronologyView.swift"),
+                                encoding: .utf8)
+        let start = try #require(source.range(of: "private func distributionChart"), "the chart moved")
+        let end = try #require(source.range(of: ".chartXScale(domain: chartXDomain)",
+                                            range: start.upperBound..<source.endIndex))
+        let marks = source[start.lowerBound..<end.lowerBound]
+        #expect(marks.contains("bucket.date, unit: chartUnit, calendar: vm.chartCalendar"),
+                "a bar is binned in a calendar the view model does not make its date in")
+        #expect(marks.components(separatedBy: "BarMark(").count == 2, "the chart draws another kind of bar")
     }
 }

@@ -33,6 +33,8 @@ import UniformTypeIdentifiers
 ///   1.4 — L55: `collectionCloudImage` returns the cloud an export prints (`CollectionWordCloud`): its PNG, the terms
 ///          the image places, what was counted and the same count's distinctive terms, where it returned the PNG
 ///          alone and dropped the terms it had counted
+///   1.5 — L106 (#2080): the distinctive terms' floor is the kit's rule (`KeynessCloud.minimumScopeCount(for:)`), which
+///          the screen's ranking now states too; its value is the one this export passed
 enum WordCloudExporter {
 
     /// Fixed export canvas size (4:3, comfortable for slides and print).
@@ -220,7 +222,7 @@ enum WordCloudExporter {
             terms: terms, scopeTotal: tokenTotal, fetchedTermCount: terms.count, termLimit: .max,
             lens: .allTerms, tuning: tuning, includeDiplomatic: excludeBoilerplate,
             languageAnalysis: languageAnalysis,
-            minimumScopeCount: max(Keyness.defaultMinimumScopeCount, tuning.minimumCount))
+            minimumScopeCount: KeynessCloud.minimumScopeCount(for: tuning))
         let cloud = CollectionWordCloud(
             png: mutable as Data, pixelWidth: cgImage.width, pixelHeight: cgImage.height,
             terms: placements.map { CollectionWordCloud.Term(term: $0.term, count: $0.count) },

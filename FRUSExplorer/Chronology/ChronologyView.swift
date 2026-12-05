@@ -62,6 +62,8 @@ import Combine
 ///          (`ChronologyParameters.startDay`, `endDay`); the range bar is in the view model's zone (`rangeTimeZone`), and
 ///          a change of the system's zone makes its two pickers again (`deviceTimeZoneChanged()`), so each shows the day
 ///          the range holds, which a change of zone no longer moves
+///   1.12 — L106: each bar is binned in the view model's chart calendar (`chartCalendar`), the zone its date is made in,
+///          which a change of the device's zone makes again
 struct ChronologyView: View {
 
     @Environment(AppState.self) private var appState
@@ -722,7 +724,7 @@ struct ChronologyView: View {
                 ForEach(bucket.segments) { segment in
                     BarMark(
                         x: .value(String(localized: "chronology.chart.x", defaultValue: "Date"),
-                                  bucket.date, unit: chartUnit),
+                                  bucket.date, unit: chartUnit, calendar: vm.chartCalendar),
                         y: .value(String(localized: "chronology.chart.y", defaultValue: "Documents"),
                                   segment.count)
                     )

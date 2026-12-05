@@ -164,7 +164,7 @@ public struct ChronologyChartBucket: Sendable, Identifiable {
     public let bucketKey: String
     /// Human-readable bucket label (e.g. "October 22, 1962").
     public let label: String
-    /// Start instant of the bucket, used as the temporal x-position.
+    /// Start instant of the bucket in the zone it was made in (L106), used as the temporal x-position.
     public let date: Date
     public let segments: [ChronologyChartSegment]
     public var id: String { bucketKey }
