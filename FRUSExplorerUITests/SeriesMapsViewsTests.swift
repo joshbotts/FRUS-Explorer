@@ -176,6 +176,19 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCTAssertTrue(matches(chronologyLine.label, #"^[0-9,]+ documents placed on the day each is dated\. Not drawn: .+\.$"#),
                       "The chronology's line: \(chronologyLine.label)")
         keepScreenshot(named: "The chronology, the whole series")
+        if isPhone {
+            // L100 (decision 481): held sideways, the header and the controls take most of the height, as they take
+            // Meaning's. What the record measures, then upright again for the cards.
+            XCUIDevice.shared.orientation = .landscapeLeft
+            Thread.sleep(forTimeInterval: 2)
+            print("""
+                [SeriesMapsViewsTests] sideways, the timeline \(element(Self.chronology).frame) in the window \
+                \(app.windows.firstMatch.frame)
+                """)
+            keepScreenshot(named: "The chronology, the iPhone held sideways")
+            XCUIDevice.shared.orientation = .portrait
+            Thread.sleep(forTimeInterval: 2)
+        }
         try openADaysCard(compact: isPhone)
 
         try choose("Cross-References")
