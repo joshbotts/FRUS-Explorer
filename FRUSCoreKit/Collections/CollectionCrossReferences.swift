@@ -63,6 +63,8 @@ import Foundation
 ///          nowhere, as it did while the grammar read it as `.unresolved`
 ///   1.2 — L75 (the owner's answer refusing decision 344): a page break named by its id leads to the document that
 ///          holds it where the collection holds that document, else to the break's page on history.state.gov
+///   1.3 — L107 (#2105): `Destination.indexEntry`'s documentation says where on the page an entry is: in the citing
+///          document itself, so in each copy of an index entered twice its own
 public struct CollectionCrossReferences: Sendable, Equatable {
 
     /// Where a reference leads.
@@ -73,7 +75,8 @@ public struct CollectionCrossReferences: Sendable, Equatable {
         /// A note the export prints: the note keyed `key` (`FRUSRenderNode.footnoteDOMKey(id:sequentialNumber:)`,
         /// `x-d16fn2`) of the document numbered `number`, at that document's place.
         case note(number: Int, key: String)
-        /// An entry of a back-of-volume index that the citing document prints: the item whose `xml:id` is `id`.
+        /// An entry of a back-of-volume index that the citing document prints: the item whose `xml:id` is `id`, in the
+        /// citing document itself, so in each copy of an index entered twice its own (L107).
         case indexEntry(id: String)
         /// An address outside the export: a document's, a page's or a volume's page on history.state.gov, or the
         /// reference's own address.
