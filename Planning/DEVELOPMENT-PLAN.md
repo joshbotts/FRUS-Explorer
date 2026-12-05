@@ -7883,14 +7883,46 @@ Row L100 of the plan of record from 2026-11-25 (decision 458), from the owner's 
 
   The orchestrator runs the suite before it merges.
 
+## Session 2026-12-05 — R10c, `frus1917-72PubDip`'s correction taken in: the manifest and the annotations index regenerated, and its Acknowledgements kept as a page under the schema's spelling
+
+Row R10c of the plan of record from 2026-12-05 (decision 507; the owner's answers 206, 208 and 210), one session from `v2` at `d8fe7403`, with `v2` merged in at `42f7521c` (#2171, the plan), in the worktree `l17-app-review-checks-4f6817`. The record is under R10c's brief in the plan.
+
+**What it does.** Takes in `HistoryAtState/frus#477` (`e971439bc`, 2026-12-04), which removes seven non-document wrappers from the volume's back matter, each wrapper's head now a paragraph with the same text, and respells its Acknowledgements' `subtype` `acknowledgments` → `acknowledgements`, the spelling of the corpus's schema. The documents, the `teiHeader` and the `<body>` are byte-identical, so D-c0 found nothing to harvest. The index promoted only the old spelling, so the correction would have cost the Acknowledgements their row, their search hits and their page in Browse. With the owner's answer 208 the row adds the new spelling to the parser's `promotableQuasiDocumentKinds` and to `VolumeSection.frontMatterKinds` and `proseReadableKinds`, with no index version (decision 513). It regenerates `manifest.json` (PubDip's `sizeBytes`, 530,615 → 527,904) and `volume-annotations-index.json` (`corpusCommit` → `e971439bc`, and the section kinds 44 → 45). The edge index and the cited-page map came out byte for byte as shipped.
+
+**Shown first** (decision 183), at `b29f3795`: `CorrectedVolumeReindexTests.acknowledgementsUnderTheSchemasSpelling` indexes the corrected file's Acknowledgements after the old spelling. On `v2`'s code it failed with 4 issues: no row, no search hit, not a front-matter kind, not a page. With the fix (`27f69b16`) its suite passed, 4 tests of 4. A parse of PubDip alone through the kit's pipeline, old file against new, showed the same: 61 rows → 60 on `v2`'s code, 61 = 61 with the fix, and the wrappers alone changing no stored row.
+
+**What a reader who updates the volume sees,** on a build with the fix (read from the rows and the code, not seen on a device): the Acknowledgements as before; the seven *Online Video Supplement* and *Online Document Supplement* lines drawn as ordinary paragraphs, where they were headings; no change banner, no highlight to review and no date moved, since no document's content hash, body hash or dates move; and the catalogue's size of 527,904 bytes once the app is updated. On 1.0 and 1.1's builds 1862 to 1864 the update costs the Acknowledgements their row and page. A device that took the correction before this build gets the row back at 1.1's launch re-index, since answer 210 bumps the index to 78 in L105.
+
+**What the runs taught.**
+- **D-c0 reads documents alone.** This correction changed nothing it compares and still changed the index. A parse of the corrected volume alone, old against new, table by table, is now a note under D-c0 (`New-Volume-Release-Plan.md`).
+- **An immutable read skips the write-ahead log.** `?immutable=1` reads the database file alone, so the run checkpointed each scratch index a generator had just written (`PRAGMA wal_checkpoint(TRUNCATE)`) before reading it that way. The kept index's log was empty.
+- **Two full indexes of one corpus can store each volume's outline with its keys in another order.** All 553 `volume_structures` rows differed as text between the kept index and the run's, and one, PubDip's, as JSON. Read the outlines as JSON.
+- **A queued heavy job builds the tree it finds when it takes the lock.** The owner's answer 208 came while the first call waited for it, with the fix about to be written. That call was stopped unstarted, and one call ran instead: it checked out the test commit's kit files for the measurements of `v2`'s code and restored the fix itself, so nothing written while it waited could reach the wrong half.
+
+**Checks**, in one `Scripts/heavy.sh` call under the flag *critical R10c* (19:23:24 to 19:42:02 UTC, 1,118 s): the parse and the test on `v2`'s code; the test on the fix; the three generators on the fixed code from the corrected corpus at the shipped stamps; and the controls on the corpus as shipped (`216cdb764`), where the manifest and the annotations index both gave the bundled files byte for byte. Then, read-only, the run's full index against the kept v77 index: `document_revisions` 321,749 rows on both sides with no hash changed, and `volume_structures` different in PubDip's one kind.
+
+**The landing set** at `37e4e7a6` (tree `f20d84d9`), which holds `v2` at `42f7521c`, the base the orchestrator named. It ran in one `Scripts/heavy.sh` call under the flag *landing R10c* (20:02:26 to 20:25:36 UTC, after waiting from 19:54:31 behind L107's development job), with the tree unchanged during it:
+- `swift build --target FRUSCoreKit`, no warning;
+- `swift test`: 40 test targets, 5,783 tests in 694 suites, none failed;
+- build-for-testing on the iPhone 17 under iOS 27.0, with the residues alone;
+- the unit target there, the app removed first and the TEI mirror set: 9,151 tests (L100's 9,150 and this row's one), 9,133 passed, 17 skipped, 1 expected failure, none failed;
+- the Mac build, with the residues alone;
+- hygiene, 6 of 6.
+
+**Records.**
+- The plan: decision 513 (answers 208 and 210), R10c's record, and the row's table cell, which now names the kit. Also, on the orchestrator's word: #2171's Merged line, at the head of §6, since R10c lands first; and the *In brief* line on index versions, which now names L105's bump to 78 (answers 210 and 212).
+- `Planning/New-Volume-Release-Plan.md`: the head's paragraph for this use, and D-c0's note.
+- `Planning/Generators-Runbook.md`: a record each under ManifestGenerator, ResolvedEdgeIndexGenerator and VolumeAnnotationsIndexGenerator.
+- The kit's files carry their own history (`FRUSDocumentParser` 2.19, `VolumeStructure` 2.4, `CorrectedVolumeReindexTests` 1.2). No app text changes, so no manual, and no `Docs/EditableContent/` block cites either file.
+
 ## Session 2026-12-05 — L107, a collection's exports laid out as the reader sees them: an index's links in their own copy, each note printed once, no Word break at a volume's page turn, and the query log from the top down
 
 Row L107 of the plan of record from 2026-12-05 (Wave 11: #2105, #2015, #2077 and #2078), one session from `v2` at `d8fe7403` (L100, #2170), in the worktree `l107-collection-exports-71a474`, beside L104 to L106 and through R10c's pause, with `v2` at `42f7521c` (#2171, the plan) merged in. The record is under L107's row in the plan.
 
 **What it does.**
-- **#2105:** on a collection's web page an index's entries take their copy's anchor as their ids' scope, as a note's have since #985. Two indexes on one page, or one entered twice, write no id twice, and each *See* reference leads to its entry in the index it stands in (decision 514).
-- **#2015:** printed, the page hides its notes' popovers and prints each note once, in the list under its document's text, with its call (decision 513), in `printCSS` and the bundled `frus-print.css` alike.
-- **#2077:** in Word a page of the volume turning between two blocks prints nothing, so no document breaks where its volume's page turned, under any choice. Between two tables it prints the empty paragraph that keeps them two (decision 515).
+- **#2105:** on a collection's web page an index's entries take their copy's anchor as their ids' scope, as a note's have since #985. Two indexes on one page, or one entered twice, write no id twice, and each *See* reference leads to its entry in the index it stands in (decision 515).
+- **#2015:** printed, the page hides its notes' popovers and prints each note once, in the list under its document's text, with its call (decision 514), in `printCSS` and the bundled `frus-print.css` alike.
+- **#2077:** in Word a page of the volume turning between two blocks prints nothing, so no document breaks where its volume's page turned, under any choice. Between two tables it prints the empty paragraph that keeps them two (decision 516).
 - **#2078:** the PDF's query log reads from the top of its page down, and a long one goes on at the top of the next.
 - Nothing is stored, and no index version or CloudKit field changes. Kit code changed, so `swift test` ran, and the web edition's hand-over follows the merge.
 
@@ -7904,7 +7936,7 @@ Row L107 of the plan of record from 2026-12-05 (Wave 11: #2105, #2015, #2077 and
 - **A count made before a fix is checked by the run after it.** Two were wrong here. `queryLogReadsDown` asked for the log's 81 lines on 2 pages, but they are 20 points apart, 32 to a page, and take 3: the fix was right and the test was not. And of the Word file's 7 page breaks, the first count gave the package 2 and the volume's pages 5. The fix left 1, the break before the body, so there were 6.
 - **An index is not a document to the parser.** `parse(volumeURL:)` returns documents alone, and the app opens a volume's index through `parseDocument(documentId: "index", volumeURL:)`, so the test parses its fixture as the app does.
 
-**Choices** (decisions 513 to 515, the row's own, the owner's to keep or change): the printed page's notes once, in their lists, with their calls, not the issue's rule, which prints each twice in both engines; an index entered twice leading each *See* reference within its own copy; and an empty paragraph where a page turned between two tables.
+**Choices** (decisions 514 to 516, the row's own, the owner's to keep or change): the printed page's notes once, in their lists, with their calls, not the issue's rule, which prints each twice in both engines; an index entered twice leading each *See* reference within its own copy; and an empty paragraph where a page turned between two tables.
 
 **Found** (§3, *Found by L107, unfiled*): with no break chosen, a printed web page puts each document's notes on the page after its text, measured in both engines for 3 documents of 3; and two tables a volume prints with nothing between them are one table in Word, 219 pairs in 79 volumes counted through the exporter, 5 of them where a page turned inside a `<p>`; Pages 16 keeps such tables two but draws them touching, so they read as one, and Word, which joins them, is not on this Mac. And a table's first row that the volume marks as a label, its title or its column headings, is an ordinary row in Word, neither kept with the rows under it nor repeated on the pages after: 362 of the corpus's 21,501 tables begin with one, in 67 volumes.
 
@@ -7914,6 +7946,6 @@ Row L107 of the plan of record from 2026-12-05 (Wave 11: #2105, #2015, #2077 and
 - **The landing set:** ⟪LANDING⟫
 
 **Records.**
-- The plan: L107's record under its row, decisions 513 to 515, and §3's *Found by L107, unfiled*.
+- The plan: L107's record under its row, decisions 514 to 516, and §3's *Found by L107, unfiled*.
 - `Docs/iOS-User-Manual.md` and `Docs/macOS-User-Manual.md`: the format table's **HTML** row and the cross-references paragraph. `Docs/EditableContent/`: 18 ranges re-pointed, and the Amendment Log's bullet.
 - The web edition: the hand-over, posted on the pull request after the merge.
