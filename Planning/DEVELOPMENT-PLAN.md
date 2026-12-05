@@ -7967,15 +7967,16 @@ Row L106 of the plan of record from 2026-12-05 (Wave 11, wrong data: #2080, #210
 - **A cache whose key says nothing of what the index held needs a flush at every change of the index,** and the end of indexing was not the only change: the hub's removal flushed neither cache. Reopening the read-only stores after a removal (#275) is not such a flush: a connection made again does not empty an actor's counted results.
 - **A test closure whose only `try`s sit inside `#expect` does not compile.** Its effects are inferred before the macros expand, so it is inferred not to throw, and each expansion's `try` then fails as "errors thrown from here are not handled". Read each value into a constant first, as `CorpusAnalyticsMemoryAfterRemovalTests` does.
 
-**Choices** (decisions 517 and 518, the row's own, the owner's to keep or change): the kit's two makers take a zone, the process's by default; a change of zone makes the chart's dates again, loading nothing. Decisions 519 and 520 are the owner's answers 213 and 214.
+**Choices** (decisions 517 and 518, the row's own, kept by the owner: answer 228): the kit's two makers take a zone, the process's by default; a change of zone makes the chart's dates again, loading nothing. Decisions 519 and 520 are the owner's answers 213 and 214.
 
-**Found** (§3, *Found by L106*), read from the code, not seen: (c) the word cloud's disk cache knows the index by its document count alone; (d) a tap or a hover on a bar's right half picks the next bucket.
+**Found** (§3, *Found by L106*), read from the code, not seen, and taken into L117 by the owner (answers 225 and 226): (c) the word cloud's disk cache knows the index by its document count alone; (d) a tap or a hover on a bar's right half picks the next bucket.
 
 **Checks.**
 - **Development,** two `Scripts/heavy.sh` calls, the unit runs on the iPhone 17 under iOS 27.0: at `e809ef1a` and `61766b59` (20:39 to 20:54 UTC), the kit's build with no warning, `swift test` over the kit's suites the row reaches (164 tests in 22 suites), 51 unit suites with (a)'s 2 issues alone (397 tests), then 152 tests in 12 suites, passed; at `d27308da` and `a97501f5` (20:56 to 21:02 UTC), (b)'s 2 issues in 4 tests, then 205 tests in 20 suites, passed.
+- **The landing set,** one `Scripts/heavy.sh` call at `df087133` (tree `db800083`), on L107's tested head `e9d759e9` and `v2` at `6f075b0a`, the corpus clone at `e971439bc` (21:37 to 21:59 UTC): the kit's build with no warning; the whole of `swift test`, 5,795 tests in 695 suites; build-for-testing; the full unit target on the iPhone 17 under iOS 27.0, 9,171 tests in 1,160 suites, none failed; the Mac build; hygiene, 6 of 6. At the head `v2` at `5a9e2081` (#2173) merged in as `7a58de71`, bringing L107's records alone, and only records after it.
 - **Not run:** a change of zone under the running app. The owner left the Mac's zone alone (answer 216); R12's device pass walks it beside L102's.
 
 **Records.**
-- The plan: L106's brief with its *By hand (R12)* lines and its record; decisions 517 to 520; §3's *Found by L106*.
+- The plan: L106's brief with its *By hand (R12)* lines and its record; decisions 517 to 520; §3's *Found by L106, taken into L117*; and #2173's Merged line, closing L107's record.
 - `Docs/iOS-User-Manual.md` and `Docs/macOS-User-Manual.md`, §15.2 and §15.7; `Docs/EditableContent/`: 19 ranges re-pointed, with the Amendment Log's bullet.
 - The web edition: `KeynessCloud` and `ChronologyGrouping` changed; the hand-over is posted on the pull request after the merge.
