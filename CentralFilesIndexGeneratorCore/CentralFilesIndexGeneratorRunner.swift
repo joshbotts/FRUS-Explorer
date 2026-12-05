@@ -649,6 +649,7 @@ public struct CentralFilesIndexGeneratorRunner {
         }
         let rolls = index.countrySeries.reduce(0) { $0 + $1.rolls.count }
         print("[CentralFilesIndexGenerator] REPARSE_COUNTRY_ROLLS: \(outcome.changes.count) of \(rolls) rolls move; "
+              + "\(outcome.boundedByNeighbours) dated by their neighbours; "
               + "\(outcome.geographyKept) whose geography the build reads otherwise keep it as stored")
         guard runCountryGoldenChecks(against: outcome.index) else {
             print("[CentralFilesIndexGenerator] ✗ REPARSE_COUNTRY_ROLLS: a golden check failed — refusing to write")
@@ -1252,6 +1253,7 @@ public struct CentralFilesIndexGeneratorRunner {
             resolution rolls:  \(r.rollCount)  (distinct countries: \(distinctGeo))
             without geo key:   \(r.rollsWithoutGeo)
             without date:      \(r.rollsWithoutDate)
+            neighbour-dated:   \(r.rollsBoundedByNeighbours)
         """)
         if !r.sampleNoGeo.isEmpty {
             print("    sample no-geo titles:")

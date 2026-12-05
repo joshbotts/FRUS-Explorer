@@ -21,6 +21,9 @@ public struct CountrySeriesHarvestResult: Sendable, Equatable {
     public let rollsWithoutGeo: Int
     /// Rolls whose date range could not be parsed.
     public let rollsWithoutDate: Int
+    /// Rolls whose title gives one date, or two inverted, dated by the rolls beside them in their file unit
+    /// (`CountrySeriesIndexBuilder.boundedByNeighbours`, L105).
+    public let rollsBoundedByNeighbours: Int
     /// Sample titles whose geo did not resolve (capped).
     public let sampleNoGeo: [String]
     /// Sample titles whose date did not parse (capped).
@@ -37,6 +40,7 @@ public struct CountrySeriesHarvestResult: Sendable, Equatable {
 ///
 /// Version history:
 ///   1.0 — Session 2026-06-15: Phase 2
+///   1.1 — 2026-12-05 (L105, #2070): a roll whose title gives one date, or two inverted, dated by its neighbours
 public enum CountrySeriesIndexBuilder {
 
     public static func build(
@@ -79,11 +83,12 @@ public enum CountrySeriesIndexBuilder {
                 fileUnitTitle: record.parentFileUnitTitle))
         }
 
+        let bounded = Self.boundedByNeighbours(rolls)
         let index = CountrySeriesIndex(
             category: category.rawValue,
             seriesNaId: category.seriesNaId,
             displayName: category.displayName,
-            rolls: rolls)
+            rolls: bounded.rolls)
 
         return CountrySeriesHarvestResult(
             index: index,
@@ -91,8 +96,87 @@ public enum CountrySeriesIndexBuilder {
             resolutionRecords: resolutionRecords,
             rollsWithoutGeo: noGeo.count,
             rollsWithoutDate: noDate.count,
+            rollsBoundedByNeighbours: bounded.count,
             sampleNoGeo: Array(noGeo.prefix(maxSamples)),
             sampleNoDate: Array(noDate.prefix(maxSamples)))
+    }
+
+    /// Dates by the rolls beside it a roll whose title the grammar cannot date in full: one date, or two that run
+    /// backwards (L105, #2070). Either matched a lookup far outside the roll's span (`CountryRoll.matchesDates`).
+    ///
+    /// An item-level series numbers its rolls in each file unit as they run: of the pairs of adjacent rolls whose own
+    /// dates read in order, 98% start in order. So the rolls on either side of a roll in its file unit, ordered by
+    /// NAID, say where it lies. Only a neighbour its own title dates in order is evidence, so two broken rolls side by
+    /// side stay as they read, and so does a roll without a good neighbour on the side a rule needs.
+    ///
+    /// - A roll with one date, whose title holds one month and day (`HistoricalDateParser.monthDayCount(in:)`) that
+    ///   lies in a neighbour's span, is that one day: an annex or a single item (`Volume 82-Germany: Annex Dec. 9,
+    ///   1904`, read as an end).
+    /// - Any other roll with one date, with a good neighbour on each side, runs from the earlier of its date and the
+    ///   previous roll's end to the later of its date and the next roll's start (`Volume 129: December 1, 1905 -
+    ///   February`).
+    /// - A roll with two dates inverted, with a good neighbour on each side, keeps the date that lies in order with
+    ///   them, and the other is theirs: the next roll's start for an end, the previous roll's end for a start
+    ///   (`Despatches: January 3, 1883 - February 15, 1866` ends by 3 April 1886). Where both dates or neither lie in
+    ///   order, it stays.
+    ///
+    /// The rolls it leaves (12 with one date and 22 inverted of 6,654, measured 2026-12-05) stay in the hands of the
+    /// guards the app reads them through. A file-unit roll has no file unit above it and is never bounded.
+    ///
+    /// - Parameter rolls: A series' rolls, dated by their titles alone.
+    /// - Returns: The rolls in the same order, and how many the rule dated.
+    static func boundedByNeighbours(_ rolls: [CountryRoll]) -> (rolls: [CountryRoll], count: Int) {
+        /// A roll both of whose dates its title gives, in order.
+        func span(_ roll: CountryRoll) -> (start: String, end: String)? {
+            guard let start = roll.startISO, let end = roll.endISO, start <= end else { return nil }
+            return (start, end)
+        }
+        var result = rolls
+        var count = 0
+        var units: [String: [Int]] = [:]
+        for (position, roll) in rolls.enumerated() {
+            guard let unit = roll.fileUnitNaId, !unit.isEmpty else { continue }
+            units[unit, default: []].append(position)
+        }
+        for members in units.values {
+            let ordered = members.sorted {
+                (Int(rolls[$0].naId) ?? .max, rolls[$0].naId) < (Int(rolls[$1].naId) ?? .max, rolls[$1].naId)
+            }
+            for (place, position) in ordered.enumerated() {
+                let roll = rolls[position]
+                guard span(roll) == nil, roll.startISO != nil || roll.endISO != nil else { continue }
+                let previous = place > 0 ? span(rolls[ordered[place - 1]]) : nil
+                let next = place + 1 < ordered.count ? span(rolls[ordered[place + 1]]) : nil
+                let bounds: (start: String, end: String)?
+                if let start = roll.startISO, let end = roll.endISO {
+                    // Inverted: keep the date in order with the neighbours, when exactly one is.
+                    guard let previous, let next else { continue }
+                    let startInOrder = previous.start <= start && start <= next.start
+                    let endInOrder = previous.end <= end && end <= next.end
+                    guard startInOrder != endInOrder else { continue }
+                    let candidate = startInOrder ? (start: start, end: next.start) : (start: previous.end, end: end)
+                    bounds = candidate.start <= candidate.end ? candidate : nil
+                } else if let date = roll.startISO ?? roll.endISO {
+                    let inSpan = [previous, next].contains { neighbour in
+                        neighbour.map { $0.start <= date && date <= $0.end } ?? false
+                    }
+                    if inSpan && HistoricalDateParser.monthDayCount(in: roll.title) == 1 {
+                        bounds = (start: date, end: date)
+                    } else if let previous, let next {
+                        bounds = (start: min(date, previous.end), end: max(date, next.start))
+                    } else {
+                        bounds = nil
+                    }
+                } else {
+                    bounds = nil
+                }
+                guard let bounds else { continue }
+                result[position].startISO = bounds.start
+                result[position].endISO = bounds.end
+                count += 1
+            }
+        }
+        return (result, count)
     }
 
     /// An ISO date whose year falls in the plausible pre-1906 country-series window (1780–1911),

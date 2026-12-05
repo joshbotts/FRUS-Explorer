@@ -237,7 +237,7 @@ public enum CountrySeriesParser {
     /// Feb 29 document must not miss its own volume, and the next volume starts in March,
     /// so overshooting by a day double-matches nothing.
     private static func monthLength(_ month: Int) -> Int {
-        [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][max(1, min(month, 12)) - 1]
+        HistoricalDateParser.monthLength(month)
     }
 
     /// First three capture groups (the third may be empty), or `nil`.

@@ -55,6 +55,9 @@ public enum CountryRollReparse {
         /// How many rolls the build gave other places than the index stores: kept as stored, since this read is
         /// of dates alone.
         public let geographyKept: Int
+        /// How many rolls the build dated by the rolls beside them in their file unit
+        /// (`CountrySeriesIndexBuilder.boundedByNeighbours`), whether or not their dates moved.
+        public let boundedByNeighbours: Int
     }
 
     /// Why a read writes nothing.
@@ -88,6 +91,7 @@ public enum CountryRollReparse {
         var result = index
         var changes: [Change] = []
         var geographyKept = 0
+        var boundedByNeighbours = 0
         for (position, series) in index.countrySeries.enumerated() {
             guard let category = CountrySeriesCategory(rawValue: series.category) else {
                 throw Refusal.unknownCategory(series.category)
@@ -99,6 +103,7 @@ public enum CountryRollReparse {
                               parentFileUnitNaId: roll.fileUnitNaId, parentFileUnitTitle: roll.fileUnitTitle)
             }
             let built = CountrySeriesIndexBuilder.build(category: category, records: records)
+            boundedByNeighbours += built.rollsBoundedByNeighbours
             let rebuilt = Dictionary(built.index.rolls.map { ($0.naId, $0) }, uniquingKeysWith: { first, _ in first })
             var rolls: [CountryRoll] = []
             for stored in series.rolls {
@@ -125,6 +130,7 @@ public enum CountryRollReparse {
                                                                 displayName: series.displayName,
                                                                 rolls: rolls)
         }
-        return Outcome(index: result, changes: changes, geographyKept: geographyKept)
+        return Outcome(index: result, changes: changes, geographyKept: geographyKept,
+                       boundedByNeighbours: boundedByNeighbours)
     }
 }
