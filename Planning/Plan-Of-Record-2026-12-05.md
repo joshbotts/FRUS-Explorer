@@ -118,6 +118,32 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **No index version of its own.** At `e971439bc` the new spelling is in one file of the corpus's 744, PubDip's. At `216cdb764`, the corpus 1.1's bundle was built from, it is in none. So the fix changes no parse a device has made, except of the corrected file.
     - **A device that took the correction before this build** holds the corrected file indexed without the row. The file won't change again, so the corrections check won't parse it again. 1.1's launch re-index brings the row back: the owner chose an index bump for 1.1 (answer 210, at 19:17:35 UTC), which L105 makes, 77 → 78, after this row. If that bump were cut, App Store users would still re-index everything moving from 1.0 (index version 75) to 1.1, but a tester on builds 1862–1864 who had taken the correction would need the search index rebuilt. Browse reads the kinds as it draws, so it would offer the page again at once (read from the code); Search would not find the section until then.
 
+### L104's, 2026-12-05
+
+514. **L104: a full citation names a volume by its title and by what its id names, read as L49's short form reads the id** (the row's own choice, the owner's to keep or change, §2).
+    - **What it does:** `VolumeManifestEntry.citationTitle` (FRUSCoreKit) is the manifest's title, its whitespace normalized as before, with what the volume's id names where the title does not say it. Every full citation reads it, through `FRUSVolumeMetadata.init(_:)`.
+    - **Where the words go:** where the volumes' own titles place them. An appendix follows the title, as the 1894 and 1902 appendices' titles place theirs: "…, December 3, 1877, Appendix", "…, 1894, Appendix II". "Microfiche Supplement" follows the volume's number, as the other four supplements' titles place it.
+    - **One reading of the id:** L49's own functions, `FRUSShortCitation.appendix(volumeId:)` and `namesMicroficheSupplement(volumeId:)`. So the full citation and the short form name the same appendix and supplement, and a new appendix or supplement is named by its id.
+    - **The id's words change three of the 553 titles:** `frus1877app`'s, `frus1894app2`'s and `frus1961-63v07-09mSupp`'s. `manifest.json` stays as the generator wrote it, as the brief preferred.
+    - **Not chosen:** the manifest's title. A generator rule that appends the TEI's volume number where the title lacks it would change five titles, the three 1873 parts beside two of these, and would not reach `frus1877app`, whose TEI volume number is empty.
+
+515. **L104: Citation Lookup matches a citation's title against the same title** (the row's own choice, the owner's to keep or change, §2).
+    - **What it does:** `CitationMatchingEngine` (2.4) reads `citationTitle` at its four title reads, where it read the manifest's. So the app's own citations of these volumes find them, and `ownCitationsAreNeverBestGuesses` excuses no volume, where it excused `frus1877app` and `frus1894app2`.
+    - **It changes the lookup only where a title changes,** for the eight volumes:
+      - "Foreign Relations, 1894, Appendix II" finds `frus1894app2`, where it found 1902's Appendix II;
+      - "Foreign Relations, 1877, Appendix" finds `frus1877app`, where it found the 1877 volume;
+      - "Foreign Relations, 1894, Affairs in Hawaii" finds `frus1894app2`, where, without decision 516's titles, it found Appendix I.
+
+      "Foreign Relations, 1894" and "Foreign Relations, 1877" find the 1894 and 1877 volumes, as before.
+    - **Not chosen:** the engine left on the manifest's title. Read from its rules, not run, the corrected citations would still miss: the 1877 Appendix's would go to the 1877 volume, whose title holds the same words, and 1894's Appendix II's to Appendix I, the one 1894 title that says "Appendix".
+
+516. **L104: six citations add the volume title their complete titles leave out, from a table in the kit** (the owner's answer 209, "Yes, add them", by 19:14:48 UTC, to the orchestrator's question on L104's fourth point, over "Leave them").
+    - **The gap:** the TEI holds a volume's own title apart (`<title type="volume">`). Measured in the corpus clone at `216cdb764`, 521 of the 553 catalogue volumes have one. The complete title the manifest carries holds every word of it for 515, five of them in another case or order (`frus1861`, `frus1865p4`, `frus1919Russia`, `frus1941v03`, `frus1943China`), which are left as they are. It leaves out the other six: `frus1894app2`'s "Affairs in Hawaii", and "Papers Relating to the Treaty of Washington" for `frus1872p2v1` to `frus1872p2v5`.
+    - **The fix:** `VolumeManifestEntry.volumeTitlesLeftOut` (FRUSCoreKit) holds the six as their TEI reads them. `citationTitle` adds each after the appendix or the number, where the other volumes' complete titles place a volume's own title. With decision 514's three, eight titles change, `frus1894app2`'s by both.
+    - **In faq0443's form** (decision 161): a Chicago or Turabian note gives the 1872 parts' title in italics after the locator, as it gives any volume's: "*Papers Relating to the Foreign Relations of the United States, Transmitted to Congress with the Annual Message of the President, December 2, 1872*, pt. 2, vol. 4, *Papers Relating to the Treaty of Washington*". It cites 1894's Appendix II whole, as it cites Appendix I, whose complete title names its subjects after "Appendix I".
+    - **`manifest.json` stays as it is.** R10c was regenerating it when the question was put, and the manifest carrying every volume's own title was proposed for after 1.1.
+    - **The table cannot drift from the corpus:** where the TEI mirror is present, `CitationTitleCorpusTests` fails when a citation title lacks a word of its volume's title, or when the table holds anything but the volumes whose complete title leaves theirs out, each with its TEI title.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -295,6 +321,39 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **Done:** each volume's citation names it, in every style (Chicago, Turabian, BibTeX, RIS, Zotero), shown first with a failing test.
   - **Files:** `FRUSCoreKit/Citation/CitationFormatter.swift`, and the manifest's title where the row finds the fix belongs there. A regenerated `manifest.json` owes `swift test`, the unit target and its provenance row. Prefer a fix in the kit that leaves the manifest alone.
   - **Owed:** `swift test`; the web hand-over.
+  - **Record (2026-12-05, `claude/l104-volume-citations-1f08a2`).** From `v2` at `d8fe7403` (L100, #2170), in L100's worktree, `l100-series-iphone-20f3cc`; `v2` merged in at `42f7521c` (#2171, this plan) as `052c9455`, and at `6f075b0a` (R10c, #2172) as `e327daa0`. Commits: `d555733d` (points 1 to 3 shown first), `e01c409f` (their fix, with the EditableContent ranges), `4c24382e` (point 4 shown first, after the owner's answer 209), `c909d9f7` (the six titles' table), and these records. Decisions 514 and 515 are the row's own choices, and 516 is the owner's answer 209. No stop was met: nothing is stored, no index version or CloudKit field changes, and `manifest.json` is as it was. The kit changes, so `swift build --target FRUSCoreKit` and `swift test` ran, and the web edition's hand-over is owed after the merge.
+    - **What it found.** Every full citation read the volume's complete title as the manifest carries it (`FRUSVolumeMetadata.init(_:)`), and three of those titles say less than their ids:
+      - `frus1877app`'s is `frus1877`'s, word for word;
+      - `frus1894app2`'s stops at *Foreign Relations of the United States, 1894*, where its TEI's volume number reads *Appendix II*;
+      - `frus1961-63v07-09mSupp`'s does not say it is a microfiche supplement.
+
+      So a document of the 1877 Appendix was cited as the 1877 volume's document of the same number, and the other two named no appendix and no supplement. The row's fourth point, read from the TEI, found that `frus1894app2`'s complete title also leaves out its volume title, *Affairs in Hawaii*. The orchestrator's scan of the corpus found five more, the 1872 Part II volumes' *Papers Relating to the Treaty of Washington*. The owner had all six added (answer 209, decision 516).
+    - **Shown first** (decision 183), twice, each time the tests alone:
+      - **Points 1 to 3,** at `d555733d` over `d8fe7403`'s code, with `swift test --filter`, ending 19:05:48 UTC: 7 tests in 2 suites, 6 of them failed, with 46 issues. `frus1877` and `frus1877app` shared all nine forms of a citation (the three styles' notes and entries, BibTeX's `booktitle`, RIS's `T2` and Zotero's `bookTitle`). 27 forms of the three volumes named no appendix or supplement where their ids do. `ownCitationsAreNeverBestGuesses`, excusing no volume, missed `frus1877app` and `frus1894app2` in all ten forms. *Foreign Relations, 1894, Appendix II* and *Foreign Relations, 1877, Appendix* found 1902's Appendix II and the 1877 volume. The control, `titlesPrintedWholeComeFirst`, passed.
+      - **Point 4,** at `4c24382e` (tree `a2145ccb`) over `e01c409f`'s code. The kit's half, with `swift test --filter`, from 19:42:04 to 19:43:21 UTC: 83 tests in 3 suites, 5 of them failed, with 35 issues. `citesTheVolumes` failed for `frus1894app2` and `frus1872p2v1` (12 issues), `entriesOfTheVolumes` (4), `citationTitleChangesEightTitles` (12) and `namesTheVolumeTitle` in its six cases (6), and `volumeTitleLeftOutIsFound` found `frus1894app1`. The controls passed: `namesWhatTheIdNames`, `noTwoVolumesShareACitation`, `appendixTheCitationNamesIsFound` and `ownCitationsAreNeverBestGuesses`. The app's half, `CitationTitleCorpusTests` with the TEI mirror, from 21:01:52 to 21:04:18 UTC: its one test failed, naming the six volumes. It ran in a second `Scripts/heavy.sh` call, because the first call's gate took the parser's logged `Parse error` lines for a compile error.
+    - **The fix** (decisions 514 to 516). `VolumeManifestEntry.citationTitle` (FRUSCoreKit, `CitationFormatter.swift`) is the manifest's title, its whitespace normalized as before, with three additions where the title does not say them:
+      - the appendix the id names, after the title (*…, December 3, 1877, Appendix*; *…, 1894, Appendix II*), read through L49's `FRUSShortCitation.appendix(volumeId:)`;
+      - the volume's own title, after the appendix or the number (*…, 1894, Appendix II, Affairs in Hawaii*; *…, December 2, 1872, Part II, Volume I, Papers Relating to the Treaty of Washington*), from a table of six, `volumeTitlesLeftOut`, as the TEI reads it;
+      - *Microfiche Supplement*, after the volume's number, where the id ends in `mSupp` (`FRUSShortCitation.namesMicroficheSupplement(volumeId:)`).
+
+      `FRUSVolumeMetadata.init(_:)` reads it, so every full citation does: History at State, Chicago and Turabian, their notes and bibliography entries, and BibTeX, RIS and Zotero. That is every citation built from a manifest entry: the reader's, a collection's notes and bibliography, an Archives Visit's packet and the research export. `CitationMatchingEngine` (2.4) matches a citation's title against it at its four title reads. Of the 553 titles it changes eight. `FRUSShortCitation`'s output is as it was.
+    - **What a reader now sees,** composed by the kit from a real document of each volume (a throwaway test, not committed); the pull request gives all eight in every style:
+      - `frus1894app2` d10, a Chicago note: "Mr. Ten Eyck to Mr. Buchanan, Office United States Commission, Honolulu, September 3, 1849, in *Foreign Relations of the United States, 1894, Appendix II, Affairs in Hawaii* (Government Printing Office, 1895), doc. 10.", where the title ended at "1894";
+      - `frus1872p2v4` d1, a Chicago note: "Mr. Davis to Mr. Fish, Paris, September 21, 1872, in *Papers Relating to the Foreign Relations of the United States, Transmitted to Congress with the Annual Message of the President, December 2, 1872*, pt. 2, vol. 4, *Papers Relating to the Treaty of Washington* (Government Printing Office, 1873), doc. 1.", where it ended at "vol. 4";
+      - `frus1877app` d4, a History at State note: "_Papers Relating to the Foreign Relations of the United States_, Transmitted to Congress, With the Annual Message of the President, December 3, 1877, Appendix (Washington, D.C.: Government Printing Office, 1877), Document 4.", where it was the 1877 volume's citation of its own document 4.
+
+      `frus1877` d1, the control, reads as it did in every form.
+    - **The tests.**
+      - `FullCitationNamesItsVolumeTests` (kit): no two volumes of the manifest share a full citation, in any of nine forms; every form names the appendix or supplement its id names, and each of the six its volume title; the eight volumes' notes and entries pinned in History at State and Chicago, with their records; and `citationTitle` changes the eight titles alone.
+      - `CitationMatchingEngineTests` (kit): `ownCitationsAreNeverBestGuesses` excuses no volume, where it excused two; `appendixTheCitationNamesIsFound`, with 1894's Appendix I, 1902's Appendix II and the 1877 volume as controls; and `volumeTitleLeftOutIsFound`, *Foreign Relations, 1894, Affairs in Hawaii*, which finds Appendix II, not Appendix I.
+      - `CitationTitleCorpusTests` (Xcode only, with the TEI mirror): every word of each volume's TEI title is in its citation title, and the table is the corpus's six.
+    - **EditableContent:** the 12 ranges in `08-Reading-Research-Collections.md` that cite `CitationMatchingEngine.swift`'s `ConfidenceLabels` are re-pointed six lines down, past the engine's new lines, with the Amendment Log's bullet. No block's text changes.
+    - **Development checks,** each one `Scripts/heavy.sh` call through the side-row loop, on the iPhone 17 under iOS 27.0 (by its UDID):
+      - **Points 1 to 3,** at `e01c409f` (tree `3a19c382`), 19:09:43 to 19:21:45 UTC: `swift build --target FRUSCoreKit`, no warning; the kit's suites (`swift test --filter 'FRUSCoreKitTests\.'`), 3,678 tests in 457 suites, all passed; build-for-testing with the two known residues alone; 27 suites, 432 tests, all passed.
+      - **Point 4,** over `4c24382e` with the table (committed unchanged as `c909d9f7`), in the call that showed its app half first, 21:04:18 to 21:12:57 UTC: no warning; the kit's suites, 3,681 tests in 458 suites, all passed, a throwaway composer's suite of one test among them; build-for-testing, the residues alone; 28 suites with the TEI mirror, 436 tests, all passed and none skipped, `CitationTitleCorpusTests`' two and `CollectionRenderingPinTests`' seven among them.
+    - **The landing set,** ⟪LANDING⟫
+    - **Found, not taken:** the screens show the manifest's title, so on them the eight volumes read as their citations did before (§3, *Found by L104*). Read from the code.
+    - **Owed after the merge:** the web edition's hand-over, as a comment on the pull request.
 
 - **L105: Source Explorer and the Archives Visit read their keys alike** (#2070, #2071, #2073).
   - **#2070:** a country-series roll with one date, or two inverted, matches far more of a lookup than its span (`CountryRoll.matches`; 295 rolls with an end date alone and 111 with a start alone).
@@ -505,6 +564,16 @@ The order is decision 506's. Rows are developed side by side where their files d
 | #1972 | Waits for the web edition (decision 210) |
 
 **The 2026-11-25 plan's §5 backlog stays there,** in `Completed/Plan-Of-Record-2026-11-25.md` §5. It holds the unfiled findings by row, P2, *Parked*, *Deferred* and *Closed*. Its five findings this plan takes are named in the rows above: L102's, L84's, L55's and L103's two. The rest wait for a triage after 1.1. A finding a row here makes goes in this plan's §3, under a heading *Found by LNN*, until the owner's word.
+
+### Found by L104
+
+- **The screens show the manifest's title, which says less than eight volumes' citations now do.** Since L104 a full citation names `frus1877app` as 1877's Appendix, `frus1894app2` as 1894's Appendix II, *Affairs in Hawaii*, `frus1961-63v07-09mSupp` as a microfiche supplement, and the five 1872 Part II volumes as *Papers Relating to the Treaty of Washington*. Every screen that shows a volume's title still shows the manifest's (`VolumeManifestEntry.title`). These include:
+  - Browse's volume rows and pages, the breadcrumb bar and the Mac's browser window;
+  - Search's volume filter and Add Documents;
+  - Citation Lookup's row (`CitationLookupView.swift:772`) and a collection entry's inspector (`CollectionEntryInspector.swift:1654`);
+  - Volumes & Storage, Keeping Current, scopes, Source Explorer, the series views, the word cloud's volume list, the indexing card and onboarding.
+
+  So on those screens the 1877 Appendix reads as the 1877 volume, 1894's Appendix II as *Foreign Relations of the United States, 1894*, and the 1872 parts by their part and number alone. Where a screen shows the id beside the title, the id is the only difference. Read from the code, not seen. Not taken: the brief asked for the citations. A fix would show `citationTitle`, or a display title of its own, on those screens.
 
 ---
 
