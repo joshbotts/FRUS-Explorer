@@ -966,6 +966,26 @@ struct FullCitationNamesItsVolumeTests {
         let note = try #require(forms["historyAtState note"])
         #expect(forms["historyAtState entry"] == note.replacingOccurrences(of: ", Document 5.", with: "."))
     }
+
+    /// The title every full citation reads (`VolumeManifestEntry.citationTitle`) is the manifest's, its whitespace
+    /// normalized as `FRUSVolumeMetadata` normalized it until L104, for 550 of the 553 volumes, byte for byte; the
+    /// three it changes gain only what their ids name.
+    @Test("A citation's title is the manifest's for all but the three volumes, which gain what their ids name")
+    func citationTitleChangesThreeTitles() throws {
+        let entries = try testManifestEntries()
+        #expect(entries.count == 553)
+        let changed = entries.filter {
+            $0.citationTitle != $0.title.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
+                .joined(separator: " ")
+        }
+        #expect(changed.map(\.volumeId).sorted() == ["frus1877app", "frus1894app2", "frus1961-63v07-09mSupp"])
+        let titles = Dictionary(uniqueKeysWithValues: changed.map { ($0.volumeId, $0.citationTitle) })
+        #expect(titles["frus1877app"] == "Papers Relating to the Foreign Relations of the United States, Transmitted "
+                + "to Congress, With the Annual Message of the President, December 3, 1877, Appendix")
+        #expect(titles["frus1894app2"] == "Foreign Relations of the United States, 1894, Appendix II")
+        #expect(titles["frus1961-63v07-09mSupp"] == "Foreign Relations of the United States, 1961–1963, Volumes "
+                + "VII, VIII, IX, Microfiche Supplement, Arms Control; National Security Policy; Foreign Economic Policy")
+    }
 }
 
 // MARK: - FRUSNoteHeadTests

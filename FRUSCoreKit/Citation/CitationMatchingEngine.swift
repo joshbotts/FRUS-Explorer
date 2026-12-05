@@ -198,6 +198,11 @@ import Foundation
 ///          either case — where its digits alone were, and a number with a letter the volume does
 ///          not print finds the document of its digits as a best guess
 ///          (`ConfidenceLabels.numberNotPrinted`, the owner's choice), except beside a link
+///   2.4 — L104 (#2076): a volume's title is read as its full citation names it
+///          (`VolumeManifestEntry.citationTitle`), with the appendix or the microfiche supplement
+///          its id names, so `Foreign Relations, 1894, Appendix II` finds `frus1894app2`, not
+///          1902's Appendix II, and `Foreign Relations, 1877, Appendix` finds `frus1877app`, not
+///          the 1877 volume
 public actor CitationMatchingEngine {
 
     // MARK: - Dependencies
@@ -819,7 +824,7 @@ public actor CitationMatchingEngine {
                 // carries both "First Session" and "Part II"). Reserved for multi-token fragments
                 // so a single generic word can't hijack resolution across the whole manifest.
                 if titleWords.count >= 4 {
-                    let fullMatches = allVolumes.filter { titleWords.isSubset(of: titleTokens($0.title)) }
+                    let fullMatches = allVolumes.filter { titleWords.isSubset(of: titleTokens($0.citationTitle)) }
                     if !fullMatches.isEmpty {
                         // Prefer full matches that also carry the cited year: those whose subseries
                         // it is, and those whose title prints it and which the citation prints
@@ -850,7 +855,7 @@ public actor CitationMatchingEngine {
                 // volume number. The series' full name is not counted (`withoutSeriesName`).
                 let byVolume = applyVolumeAndPart(subseriesCandidates)
                 let scored = byVolume
-                    .map { entry in (entry: entry, overlap: titleWords.intersection(titleTokens(entry.title)).count) }
+                    .map { entry in (entry: entry, overlap: titleWords.intersection(titleTokens(entry.citationTitle)).count) }
                     .filter { $0.overlap > 0 }
                 if let maxOverlap = scored.map(\.overlap).max() {
                     return wholeTitlesFirst(scored.filter { $0.overlap == maxOverlap }.map(\.entry),
@@ -892,17 +897,18 @@ public actor CitationMatchingEngine {
     /// Relations, a volume still to be published).
     ///
     /// A title that is nothing but the series' name and a year never moves: every citation of that
-    /// year prints it. Two of the 553 bundled titles are. `frus1918`'s is the 1918 volume's own,
-    /// which the manifest orders first among that year's. `frus1894app2`'s is cut short upstream —
-    /// its TEI's complete title stops at "Foreign Relations of the United States, 1894", and
-    /// "Appendix II, Affairs in Hawaii" stands only in its volume-number and volume titles — and
-    /// moving it would send every `Foreign Relations, 1894` citation to the Hawaii appendix rather
-    /// than to the 1894 volume.
+    /// year prints it. One of the 553 bundled titles is, `frus1918`'s, the 1918 volume's own, which
+    /// the manifest orders first among that year's. Until L104 `frus1894app2`'s was another: its
+    /// TEI's complete title stops at "Foreign Relations of the United States, 1894", and "Appendix
+    /// II, Affairs in Hawaii" stands only in its volume-number and volume titles, so moving it would
+    /// have sent every `Foreign Relations, 1894` citation to the Hawaii appendix rather than to the
+    /// 1894 volume. Every title is read now as a full citation names it
+    /// (`VolumeManifestEntry.citationTitle`), which adds the "Appendix II" its id names.
     private func wholeTitlesFirst(_ entries: [VolumeManifestEntry],
                                   printed: Set<String>) -> [VolumeManifestEntry] {
         let whole = entries.enumerated()
             .filter { isPrintedWhole($0.element, printed: printed) }
-            .map { (offset: $0.offset, entry: $0.element, words: titleTokens($0.element.title).count) }
+            .map { (offset: $0.offset, entry: $0.element, words: titleTokens($0.element.citationTitle).count) }
             .sorted { ($0.words, $1.offset) > ($1.words, $0.offset) }
             .map(\.entry)
         let moved = Set(whole.map(\.volumeId))
@@ -913,7 +919,7 @@ public actor CitationMatchingEngine {
     /// the title among them, and at least one besides the series' name and its years
     /// (`wholeTitlesFirst`, #1505).
     private func isPrintedWhole(_ entry: VolumeManifestEntry, printed: Set<String>) -> Bool {
-        let words = titleTokens(entry.title)
+        let words = titleTokens(entry.citationTitle)
         return words.isSubset(of: printed)
             && words.subtracting(Self.seriesNameTokens).contains { !Self.isYear($0) }
     }

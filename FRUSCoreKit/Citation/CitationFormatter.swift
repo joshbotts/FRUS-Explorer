@@ -343,14 +343,16 @@ public enum CitableDocumentNumber {
 ///
 /// Constructed from a `VolumeManifestEntry`. The `title` field stores the
 /// full TEI title with normalized whitespace (the raw TEI value may contain
-/// embedded newlines from XML pretty-printing).
+/// embedded newlines from XML pretty-printing), and since L104 with what the
+/// volume's id names where the title does not (`VolumeManifestEntry.citationTitle`).
 ///
 /// Publisher is inferred from the publication year:
 /// - pre-2014: "Government Printing Office"
 /// - 2014+: "United States Government Publishing Office"
 /// (GPO was renamed by Congress in December 2014.)
 public struct FRUSVolumeMetadata: Sendable {
-    /// Full volume title from the TEI `<titleStmt>`, whitespace-normalized.
+    /// Full volume title from the TEI `<titleStmt>`, whitespace-normalized, with the appendix or the
+    /// microfiche supplement the volume's id names where the title does not (L104).
     /// e.g., "Foreign Relations of the United States, 1969–1976, Volume I,
     ///        Foundations of Foreign Policy, 1969–1972"
     public let title: String
@@ -372,11 +374,9 @@ public struct FRUSVolumeMetadata: Sendable {
     }
 
     public init(_ entry: VolumeManifestEntry) {
-        // Normalize whitespace: TEI titles often have embedded newlines.
-        title = entry.title
-            .components(separatedBy: .whitespacesAndNewlines)
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
+        // The title as a citation names it: its whitespace normalized, and the appendix or the microfiche
+        // supplement its id names where the title does not (L104).
+        title = entry.citationTitle
         editors = entry.editors
         generalEditor = entry.generalEditor
         publicationDate = entry.publicationDate ?? ""
@@ -419,6 +419,47 @@ public struct FRUSVolumeMetadata: Sendable {
         year >= 2014
             ? "United States Government Publishing Office"
             : "Government Printing Office"
+    }
+}
+
+// MARK: - VolumeManifestEntry's citation title
+
+extension VolumeManifestEntry {
+
+    /// The volume's complete title as a full citation names it (L104, #2076): the manifest's title, its whitespace
+    /// normalized, with what the volume's id names where the title does not say it.
+    ///
+    /// Three complete titles say less than their volumes. `frus1877app`'s is `frus1877`'s, word for word;
+    /// `frus1894app2`'s stops at "Foreign Relations of the United States, 1894", where its TEI's volume number reads
+    /// "Appendix II"; and `frus1961-63v07-09mSupp`'s does not say that it is a microfiche supplement, which its id
+    /// and its TEI do. The id is read as the short form reads it (``FRUSShortCitation``, L49), and its words go where
+    /// the volumes' own titles place them:
+    /// - **An appendix** the title does not name follows the title, as the 1894 and 1902 appendices' titles place
+    ///   theirs: "…, December 3, 1877, Appendix", "…, 1894, Appendix II".
+    /// - **"Microfiche Supplement"** follows the volume's number, as the other four supplements' titles place it:
+    ///   "…, Volumes VII, VIII, IX, Microfiche Supplement, Arms Control; …".
+    ///
+    /// Of the 553 catalogue volumes it changes those three titles alone; the rest are the manifest's, their whitespace
+    /// normalized as before (`FullCitationNamesItsVolumeTests`). Every full citation reads it, through
+    /// ``FRUSVolumeMetadata/init(_:)``, in every style and record, and Citation Lookup matches a citation's title
+    /// against it, so a lookup finds the volume its citation names (`CitationMatchingEngine`). `manifest.json` is
+    /// unchanged, and the screens that show a volume's title show the manifest's.
+    public var citationTitle: String {
+        var text = title
+            .components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        if let appendix = FRUSShortCitation.appendix(volumeId: volumeId),
+           text.range(of: #"(?<![A-Za-z])Appendix(?![A-Za-z])"#, options: .regularExpression) == nil {
+            text += ", " + appendix
+        }
+        if FRUSShortCitation.namesMicroficheSupplement(volumeId: volumeId), !text.contains("Microfiche Supplement"),
+           let pattern = FRUSVolumeTitle.volumeNumberPattern,
+           let found = pattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+           let number = Range(found.range, in: text) {
+            text.insert(contentsOf: ", Microfiche Supplement", at: number.upperBound)
+        }
+        return text
     }
 }
 
@@ -1097,7 +1138,8 @@ public struct FRUSVolumeTitle: Sendable, Equatable {
 /// - **Three titles say less than their volumes**, and the id says the rest. `frus1877app`'s title is 1877's own, so it
 ///   is "1877, Appendix"; `frus1894app2`'s is "Foreign Relations of the United States, 1894" alone, so it is "1894,
 ///   Appendix II", as its TEI's volume number reads; and `frus1961-63v07-09mSupp`'s does not say that it is a
-///   microfiche supplement, which its id and its TEI do.
+///   microfiche supplement, which its id and its TEI do. Since L104 the full citation reads the id the same way
+///   (`VolumeManifestEntry.citationTitle`); the short form reads the manifest's title and the id as before.
 ///
 /// The words are the ones the volumes cite each other by (counted 2026-11-28 in the corpus clone at `216cdb764`):
 /// "*Foreign Relations*, 1918, Russia, vol." 126 times, "…, The Paris Peace Conference, 1919, vol." 145, "…, Japan,
@@ -1111,6 +1153,8 @@ public struct FRUSVolumeTitle: Sendable, Equatable {
 ///
 /// Version history:
 ///   1.0 — L49: initial implementation
+///   1.1 — L104: `appendix(volumeId:)` internal, and `namesMicroficheSupplement(volumeId:)`, which the full
+///          citation's title reads too (`VolumeManifestEntry.citationTitle`)
 public struct FRUSShortCitation: Sendable, Equatable {
 
     /// A number as the volume prints it and in arabic figures: "VI" and "6"; "E–15" and "E–15".
@@ -1222,7 +1266,8 @@ public struct FRUSShortCitation: Sendable, Equatable {
         isSeveralVolumes = several
         self.part = part
         partComesFirst = partFirst
-        isMicroficheSupplement = tail.hasPrefix("Microfiche Supplement") || (number != nil && volumeId.hasSuffix("mSupp"))
+        isMicroficheSupplement = tail.hasPrefix("Microfiche Supplement")
+            || (number != nil && Self.namesMicroficheSupplement(volumeId: volumeId))
         self.edition = edition
     }
 
@@ -1286,11 +1331,18 @@ public struct FRUSShortCitation: Sendable, Equatable {
         runInVolumeId?.firstMatch(in: volumeId, range: NSRange(volumeId.startIndex..., in: volumeId)) != nil
     }
 
-    /// The appendix an appendix's id names, "Appendix" or "Appendix II", or `nil` for another id.
-    private static func appendix(volumeId: String) -> String? {
+    /// The appendix an appendix's id names, "Appendix" or "Appendix II", or `nil` for another id. A full citation's
+    /// title reads it too (`VolumeManifestEntry.citationTitle`, L104).
+    static func appendix(volumeId: String) -> String? {
         guard let found = FRUSVolumeTitle.match(appendixVolumeId, in: volumeId) else { return nil }
         guard let number = Int(volumeId[found.group]) else { return "Appendix" }
         return "Appendix \(roman(number))"
+    }
+
+    /// Whether `volumeId` names a microfiche supplement: `frus1961-63v07-09mSupp`. A full citation's title reads it
+    /// too (`VolumeManifestEntry.citationTitle`, L104).
+    static func namesMicroficheSupplement(volumeId: String) -> Bool {
+        volumeId.hasSuffix("mSupp")
     }
 
     /// `number` in Roman numerals, as the volumes number their appendices: 2 as "II".
