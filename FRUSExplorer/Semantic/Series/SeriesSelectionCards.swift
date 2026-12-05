@@ -339,7 +339,8 @@ struct SeriesDocumentCard: View {
 /// offered, so the rows' own height is measured (`rowsHeight`) and the frame is no taller.
 ///
 /// Version history:
-///   1.0 — 2026-12-04 (row L100): initial implementation
+///   1.0 — 2026-12-04 (row L100): initial implementation, with the rows' height read out in a DEBUG build
+///          (`rowsReadoutIdentifier`)
 struct SeriesCardListHeight: ViewModifier {
 
     /// The day's list's height on an iPad and the Mac.
@@ -348,6 +349,10 @@ struct SeriesCardListHeight: ViewModifier {
     static let firstHop: CGFloat = 240
     /// Either list's greatest height at a compact width: about four rows of the lists' caption.
     static let compact: CGFloat = 96
+    /// The identifier of the list's readout in a DEBUG build (row L100): an element over the list, whose frame is the
+    /// list's and whose value is its rows' height, by which `SeriesMapsViewsTests` requires the list no shorter than
+    /// its rows. The frames XCUI gives the rows themselves ran 9 points above a list that held them whole.
+    static let rowsReadoutIdentifier = "seriesMaps.debug.cardRows"
 
     /// The height at a regular width.
     let regular: CGFloat
@@ -359,13 +364,37 @@ struct SeriesCardListHeight: ViewModifier {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
 
-    func body(content: Content) -> some View {
+    /// The list's greatest height: at a compact width its rows', up to `compact`, and at a regular one `regular`.
+    private var maximumHeight: CGFloat {
         #if os(iOS)
-        content.frame(maxHeight: horizontalSizeClass == .compact ? min(rowsHeight ?? Self.compact, Self.compact)
-                                                                 : regular)
+        return horizontalSizeClass == .compact ? min(rowsHeight ?? Self.compact, Self.compact) : regular
         #else
-        content.frame(maxHeight: regular)
+        return regular
         #endif
+    }
+
+    #if DEBUG
+    /// The readout's value: the rows' height to a tenth of a point, or `unmeasured` until it is measured.
+    /// - Parameter height: The rows' height, once measured.
+    /// - Returns: The value `SeriesMapsViewsTests` reads.
+    static func rowsReadout(_ height: CGFloat?) -> String {
+        height.map { String(format: "%.1f", $0) } ?? "unmeasured"
+    }
+    #endif
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxHeight: maximumHeight)
+            #if DEBUG
+            .overlay {
+                Color.clear
+                    .allowsHitTesting(false)
+                    .accessibilityElement()
+                    .accessibilityLabel(Text(verbatim: "Rows"))
+                    .accessibilityValue(Text(verbatim: Self.rowsReadout(rowsHeight)))
+                    .accessibilityIdentifier(Self.rowsReadoutIdentifier)
+            }
+            #endif
     }
 }
 

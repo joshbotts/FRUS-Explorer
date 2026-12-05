@@ -95,6 +95,9 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// of the lists' caption, repeated because a UI-test target cannot import the app (row L100). A list whose rows
     /// need less is as tall as its rows.
     private static let compactListCap: CGFloat = 96
+    /// `SeriesCardListHeight.rowsReadoutIdentifier`: in a DEBUG build, an element over a card's list whose frame is the
+    /// list's and whose value is its rows' height (row L100).
+    private static let cardRowsReadout = "seriesMaps.debug.cardRows"
     /// The administrations as *Administration* names them, oldest first (`administration-profiles-index.json`), by
     /// which its open menu's list is found wherever it is scrolled (row L100).
     private static let presidents = [
@@ -453,24 +456,29 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// `compactListCap`. Offered a share of the height, as a stack offers its flexible children, a card under its view
     /// was cut short with every other check passing (`acb52ce0`): on the iPhone SE (3rd generation) the document's
     /// card showed half a row of its list and one line of its headline's two, which only the run's screenshots showed.
-    /// A list's rows keep their frames where the list cuts them off, so their extent is what the list needs.
+    /// The rows' height is the app's own measure, read from the list's readout (`cardRowsReadout`), and the list's
+    /// height that element's frame: the frames XCUI gives the rows ran 9 points above a list that held its one row
+    /// whole, on both phones.
     /// - Parameter identifier: The card's identifier.
     private func assertTheCardIsWhole(_ identifier: String) throws {
         let card = element(identifier)
-        let list = card.scrollViews.firstMatch
-        XCTAssertTrue(list.exists, "The card \(identifier) has no list. Texts: \(texts())")
-        let rows = list.descendants(matching: .any).allElementsBoundByIndex.map(\.frame).filter { $0.height > 0 }
-        let top = try XCTUnwrap(rows.map(\.minY).min(), "The card \(identifier) lists nothing. Texts: \(texts())")
-        let bottom = try XCTUnwrap(rows.map(\.maxY).max())
-        let needed = min(bottom - top, Self.compactListCap)
-        // What the record measures: the list's frame, its rows' extent and the card's.
-        print("""
-            [SeriesMapsViewsTests] \(identifier)'s list \(list.frame), its rows \(top) to \(bottom), in the card \
-            \(card.frame)
+        let readout = card.descendants(matching: .any).matching(identifier: Self.cardRowsReadout).firstMatch
+        XCTAssertTrue(readout.waitForExistence(timeout: 10), """
+            The card \(identifier) has no readout of its list's rows. Its tree: \(card.debugDescription)
             """)
-        XCTAssertGreaterThanOrEqual(list.frame.height, needed - 0.5, """
-            The card \(identifier) cuts its list short: \(list.frame.height) points of the \(needed) its rows need; \
-            list \(list.frame), card \(card.frame)
+        let value = readout.value as? String ?? ""
+        let rows = try XCTUnwrap(Double(value).map { CGFloat($0) }, """
+            The card \(identifier)'s list reads no rows' height: \(value)
+            """)
+        let list = readout.frame
+        let needed = min(rows, Self.compactListCap)
+        // What the record measures: the list's frame, its rows' height and the card's frame.
+        print("""
+            [SeriesMapsViewsTests] \(identifier)'s list \(list), its rows \(rows) points, in the card \(card.frame)
+            """)
+        XCTAssertGreaterThanOrEqual(list.height, needed - 0.5, """
+            The card \(identifier) cuts its list short: \(list.height) points of the \(needed) its rows need; \
+            list \(list), card \(card.frame)
             """)
     }
 

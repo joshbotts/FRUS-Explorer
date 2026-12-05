@@ -3036,14 +3036,14 @@ Cited by %@
 <!-- END SOURCE: seriesMaps.card.graph.citedBy %@ -->
 
 #### A document in a card's list: its Open
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesCardDocumentRow.body | lines: 391–391 | key: seriesMaps.card.row.open | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesCardDocumentRow.body | lines: 420–420 | key: seriesMaps.card.row.open | shared: iOS+macOS (single edit point) -->
 
 Open
 
 <!-- END SOURCE: seriesMaps.card.row.open -->
 
 #### A document in a card's list: when its volume is not on this device
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesCardDocumentRow.body | lines: 395–395 | key: seriesMaps.card.row.notOnDevice | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesCardDocumentRow.body | lines: 424–424 | key: seriesMaps.card.row.notOnDevice | shared: iOS+macOS (single edit point) -->
 
 Not on this device
 
