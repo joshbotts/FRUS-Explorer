@@ -85,9 +85,9 @@ final class SeriesMapsViewsTests: XCTestCase {
     private static let documentCardGraph = "seriesMaps.documentCard.graph"
     /// The cross-reference graph's title in its bar (`graph.title`), which names its sheet on an iPhone.
     private static let graphSheetTitle = "Cross-References"
-    /// The least of a view an iPhone's card leaves above it, in points (row L100). [DRAFT — CALIBRATE from the first
-    /// run's frames on the iPhone 17 and the SE, and from a run with L79's list heights for the control.]
-    private static let viewAboveACard: CGFloat = 60
+    /// The least height a view keeps at a compact width with its card open under it, in points (row L100): the
+    /// timeline's scroll, or the graph above its line. [DRAFT — CALIBRATE from the SE's frames.]
+    private static let leastViewBesideACard: CGFloat = 80
     /// `SemanticMapSpikeView.showClusterInBrowseIdentifier` and `ClusterDocumentsView.identifier`.
     private static let showClusterInBrowse = "semanticMap.selection.clusterInBrowse"
     private static let clusterPage = "browser.clusters.documents"
@@ -148,7 +148,7 @@ final class SeriesMapsViewsTests: XCTestCase {
 
     /// *Timeline* and *Cross-References* each draw a view whose line says what it draws; *Administration* ▸ *Kennedy*
     /// scopes both, as it scopes the map. On both devices since L100; on an iPhone, upright, the picker is a menu, each
-    /// card leaves part of its view above it, and the document's graph opens in a sheet.
+    /// card stands under its view in the controls' place, and the document's graph opens in a sheet.
     func testTheViewsBesideTheMap() throws {
         // L100: on an iPhone in landscape the header and the controls fill the screen's height, and the map's canvas
         // drew no frame (L79, `testTheMapCardOpensItsClusterInBrowse`); the views are built for a phone held upright.
@@ -216,6 +216,8 @@ final class SeriesMapsViewsTests: XCTestCase {
             sheet.buttons["Done"].firstMatch.tap()
             XCTAssertTrue(waitUntil(timeout: 30) { !sheet.exists } && element(Self.documentCard).exists,
                           "The graph's Done did not return to the map's card. Texts: \(texts())")
+            // The card stands in the controls' place until it is closed.
+            closeTheCard(Self.documentCard)
         }
 
         // One scope for the three: Administration ▸ Kennedy, chosen while the graph is shown.
@@ -255,12 +257,12 @@ final class SeriesMapsViewsTests: XCTestCase {
     }
 
     /// An iPad window narrowed to an iPhone's width lays the views out as an iPhone does (row L100, the owner's answer
-    /// 179): the picker a menu, and each card leaving part of its view above it; widened again, the window offers the
-    /// segments, on the view chosen while it was narrow. The map's window is narrowed by its corner grip to its least
-    /// width, which iPadOS centres (`WindowedAppsGrip`, as `RailAtCompactWidthTests` narrows the main window), so the
-    /// case needs Windowed Apps (Settings ▸ Multitasking & Gestures) and skips, naming the setting, where the window
-    /// does not narrow. It skips on an iPhone, whose window is not narrowed: `testTheViewsBesideTheMap` reads the
-    /// iPhone's layout.
+    /// 179): the picker a menu, and each card under its view in the controls' place; widened again, the window offers
+    /// the segments, on the view chosen while it was narrow. The map's window is narrowed by its corner grip to its
+    /// least width, which iPadOS centres (`WindowedAppsGrip`, as `RailAtCompactWidthTests` narrows the main window), so
+    /// the case needs Windowed Apps (Settings ▸ Multitasking & Gestures) and skips, naming the setting, where the
+    /// window does not narrow. It skips on an iPhone, whose window is not narrowed: `testTheViewsBesideTheMap` reads
+    /// the iPhone's layout.
     func testANarrowedIPadWindowLaysTheViewsOutAsAnIPhone() throws {
         guard !isPhone else {
             throw XCTSkip("An iPhone's window does not narrow; testTheViewsBesideTheMap reads the iPhone's layout.")
@@ -346,17 +348,18 @@ final class SeriesMapsViewsTests: XCTestCase {
     /// Whether the suite runs on a phone, where the views are laid out at a compact width (row L100).
     private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
-    /// Taps a decade's strip and reads the day's card (row L79). The strips scroll, and a row below the view's edge is
-    /// in the tree where a tap does not reach it (measured: the 1940s' row at y 866 under a view ending at 823), so the
-    /// tap goes to the latest decade wholly on screen, a later decade being busier, two thirds along its strip. At a
-    /// compact width, an iPhone's or a narrowed iPad window's, the card leaves part of the timeline above it (row
-    /// L100).
+    /// Taps a decade's strip and reads the day's card (row L79). The strips scroll, and a row below the scroll's edge
+    /// is in the tree where a tap does not reach it (measured: the 1940s' row at y 866 under a view ending at 823), so
+    /// the tap goes to the latest decade wholly inside the scroll, a later decade being busier, two thirds along its
+    /// strip. The scroll, not the view: the view holds its line too, and on an iPhone SE a row reaching under the line
+    /// was chosen and the tap landed on the line (row L100). At a compact width, an iPhone's or a narrowed iPad
+    /// window's, the card stands under the view, which it covers none of (row L100).
     /// - Parameter compact: Whether the timeline is laid out at a compact width.
     private func openADaysCard(compact: Bool) throws {
-        let area = element(Self.chronology).frame
+        let scroll = element(Self.chronology).scrollViews.firstMatch.frame
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{4}s: .*"))
         let shown = rows.allElementsBoundByIndex
-            .filter { $0.frame.minY >= area.minY && $0.frame.maxY <= area.maxY - 24 }
+            .filter { $0.frame.minY >= scroll.minY && $0.frame.maxY <= scroll.maxY }
         let decade = try XCTUnwrap(shown.last, "No decade's row is wholly on screen. Texts: \(texts())")
         decade.coordinate(withNormalizedOffset: CGVector(dx: 0.66, dy: 0.8)).tap()
         XCTAssertTrue(element(Self.dayCard).waitForExistence(timeout: 30),
@@ -364,22 +367,42 @@ final class SeriesMapsViewsTests: XCTestCase {
         XCTAssertTrue(element(Self.dayCardChronology).exists, "The day's card offers no Chronology.")
         keepScreenshot(named: "The chronology's day card")
         let card = element(Self.dayCard).frame
-        // L100: what the record measures, a pass keeping no frame: the timeline's, the tapped row's and the card's.
-        print("[SeriesMapsViewsTests] the timeline \(area); the tapped row \(decade.frame); the day's card \(card)")
-        guard compact else { return }
-        // L100: at a compact width the day's card leaves part of the strips above it, its list scrolling for the rest.
-        XCTAssertGreaterThanOrEqual(card.minY - area.minY, Self.viewAboveACard, """
-            The day's card leaves \(Int(card.minY - area.minY)) points of the timeline above it: card \(card), \
-            view \(area)
+        let view = element(Self.chronology).frame
+        let strips = element(Self.chronology).scrollViews.firstMatch.frame
+        // L100: what the record measures, a pass keeping no frame: the timeline's, before and with the card, the
+        // tapped row's and the card's.
+        print("""
+            [SeriesMapsViewsTests] the timeline's scroll \(scroll), with the card \(strips) in the view \(view); \
+            the tapped row \(decade.frame); the day's card \(card)
             """)
+        guard compact else { return }
+        // L100: at a compact width the day's card stands under the timeline, in the controls' place, and the strips
+        // keep a height of their own.
+        XCTAssertGreaterThanOrEqual(card.minY, view.maxY - 0.5,
+                                    "The day's card covers the timeline: card \(card), view \(view)")
+        XCTAssertGreaterThanOrEqual(strips.height, Self.leastViewBesideACard, """
+            The day's card leaves the strips \(Int(strips.height)) points: card \(card), strips \(strips)
+            """)
+        // On an iPhone, whose one window is the map's: an iPad's main window is in the tree too.
+        if isPhone {
+            XCTAssertFalse(controlsShow, "The controls still show beside the day's card. Buttons: \(buttonLabels())")
+        }
+    }
+
+    /// Whether the map's controls show, which a compact width's card hides while it is open (row L100). Hidden, they
+    /// leave the tree, and `isHittable` fails on an element that is not there.
+    private var controlsShow: Bool {
+        let menu = app.buttons[Self.administration].firstMatch
+        return menu.exists && menu.isHittable
     }
 
     /// Taps the graph's centre, the central web, and reads the document's card with its first hop (row L79). At a
-    /// compact width the card leaves part of the graph above it (row L100).
+    /// compact width the card stands under the graph, which it covers none of (row L100).
     /// - Parameter compact: Whether the graph is laid out at a compact width.
     private func openADocumentsCard(compact: Bool) {
         let graph = element(Self.graph)
         XCTAssertTrue(graph.waitForExistence(timeout: 10))
+        let before = graph.frame
         graph.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
         XCTAssertTrue(element(Self.documentCard).waitForExistence(timeout: 30), "A tap on the graph opened no card.")
         let cites = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Cites ")).firstMatch
@@ -388,14 +411,32 @@ final class SeriesMapsViewsTests: XCTestCase {
         keepScreenshot(named: "The graph's document card")
         let view = graph.frame
         let card = element(Self.documentCard).frame
-        // L100: the graph's frame, at which `SeriesViewsPhoneTests` counts the names, and its card's.
-        print("[SeriesMapsViewsTests] the graph \(view); the document's card \(card)")
-        guard compact else { return }
-        // L100: at a compact width the document's card leaves part of the graph above it.
-        XCTAssertGreaterThanOrEqual(card.minY - view.minY, Self.viewAboveACard, """
-            The document's card leaves \(Int(card.minY - view.minY)) points of the graph above it: card \(card), \
-            view \(view)
+        // The graph's drawing, above the line under it.
+        let line = app.staticTexts[Self.graphCaption].firstMatch.frame
+        // L100: the graph's frame before the card, at which `SeriesViewsPhoneTests` counts the names, with the card,
+        // and the card's.
+        print("""
+            [SeriesMapsViewsTests] the graph \(before), with the card \(view) above its line at \(line.minY); \
+            the document's card \(card)
             """)
+        guard compact else { return }
+        // L100: at a compact width the document's card stands under the graph, in the controls' place, and the graph
+        // keeps a height of its own.
+        XCTAssertGreaterThanOrEqual(card.minY, view.maxY - 0.5,
+                                    "The document's card covers the graph: card \(card), view \(view)")
+        XCTAssertGreaterThanOrEqual(line.minY - view.minY, Self.leastViewBesideACard, """
+            The document's card leaves the graph \(Int(line.minY - view.minY)) points: card \(card), view \(view)
+            """)
+    }
+
+    /// Closes the shown card by its ×, which at a compact width brings the controls back in its place (row L100).
+    /// - Parameter identifier: The card's identifier.
+    private func closeTheCard(_ identifier: String) {
+        let dismiss = element(identifier).buttons["Dismiss"].firstMatch
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 10), "The card has no ×. Buttons: \(buttonLabels())")
+        dismiss.tap()
+        XCTAssertTrue(waitUntil(timeout: 15) { controlsShow },
+                      "Closing the card did not bring the controls back. Buttons: \(buttonLabels())")
     }
 
     /// The frame of the window that holds Series Maps' picker, a segmented control at a regular width and a menu's

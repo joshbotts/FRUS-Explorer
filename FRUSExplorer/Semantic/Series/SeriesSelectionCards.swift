@@ -109,13 +109,17 @@ enum SeriesMapsReaderEntry {
 ///
 /// Version history:
 ///   1.0 — 2026-12-01 (row L79): initial implementation
-///   1.1 — 2026-12-04 (row L100): at a compact width its list is about four rows high (``SeriesCardListHeight``)
+///   1.1 — 2026-12-04 (row L100): at a compact width its list is as tall as its rows, up to about four
+///          (``SeriesCardListHeight``)
 struct SeriesDayCard: View {
 
     /// The views' model, which holds the selected day.
     let model: SeriesViewsModel
     /// The window's doors.
     let actions: SeriesCardActions
+
+    /// The height of the list's rows, which a compact width's list is no taller than (row L100).
+    @State private var rowsHeight: CGFloat? = nil
 
     /// The card's identifier, which the UI tests find it by.
     static let identifier = "seriesMaps.dayCard"
@@ -158,8 +162,9 @@ struct SeriesDayCard: View {
                             ForEach(documents.others, id: \.self) { row in documentRow(row) }
                         }
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowsHeight = $0 }
                 }
-                .modifier(SeriesCardListHeight(regular: SeriesCardListHeight.day))
+                .modifier(SeriesCardListHeight(regular: SeriesCardListHeight.day, rowsHeight: rowsHeight))
                 Button(String(localized: "seriesMaps.card.day.openChronology", defaultValue: "Open in Chronology")) {
                     actions.openChronology(day)
                 }
@@ -216,13 +221,17 @@ struct SeriesDayCard: View {
 /// Version history:
 ///   1.0 — 2026-12-01 (row L79): initial implementation
 ///   1.1 — 2026-12-03 (row L93): its lists name a document with the volume's topic cut once and the tag kept whole
-///   1.2 — 2026-12-04 (row L100): at a compact width its lists are about four rows high (``SeriesCardListHeight``)
+///   1.2 — 2026-12-04 (row L100): at a compact width its lists are as tall as their rows, up to about four
+///          (``SeriesCardListHeight``)
 struct SeriesDocumentCard: View {
 
     /// The views' model, which holds the selected document.
     let model: SeriesViewsModel
     /// The window's doors.
     let actions: SeriesCardActions
+
+    /// The height of the lists' rows, which a compact width's list is no taller than (row L100).
+    @State private var rowsHeight: CGFloat? = nil
 
     /// The card's identifier, which the UI tests find it by.
     static let identifier = "seriesMaps.documentCard"
@@ -279,8 +288,9 @@ struct SeriesDocumentCard: View {
                                                  CountCopy.documents(hop.citedBy.count)),
                                    neighbours: hop.citedBy)
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowsHeight = $0 }
                 }
-                .modifier(SeriesCardListHeight(regular: SeriesCardListHeight.firstHop))
+                .modifier(SeriesCardListHeight(regular: SeriesCardListHeight.firstHop, rowsHeight: rowsHeight))
             }
             .padding(12)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
@@ -322,8 +332,11 @@ struct SeriesDocumentCard: View {
 // MARK: - A card's list's height
 
 /// A series card's list's height (row L100): as L79 built it on an iPad and the Mac, about ten rows, and at a compact
-/// width about four, so that a card leaves the view it sits on in sight. On an iPhone 17 the views have about 350
-/// points, and a card with a ten-row list took nearly all of them. The list scrolls for the rest, as it did.
+/// width as tall as its rows, up to about four. At a compact width the card stands under its view in the controls'
+/// place (`SemanticMapSpikeView.compactSeriesCard`), so every point the list takes is a point the view gives up: on an
+/// iPhone SE (3rd generation) the timeline has about 175 points, and a list kept at four rows for a day of one
+/// document left three of them empty. The list scrolls for the rest, as it did. A scroll view takes the height it is
+/// offered, so the rows' own height is measured (`rowsHeight`) and the frame is no taller.
 ///
 /// Version history:
 ///   1.0 — 2026-12-04 (row L100): initial implementation
@@ -333,11 +346,13 @@ struct SeriesCardListHeight: ViewModifier {
     static let day: CGFloat = 200
     /// The first hop's lists' height on an iPad and the Mac.
     static let firstHop: CGFloat = 240
-    /// Either list's height at a compact width: about four rows of the lists' caption.
+    /// Either list's greatest height at a compact width: about four rows of the lists' caption.
     static let compact: CGFloat = 96
 
     /// The height at a regular width.
     let regular: CGFloat
+    /// The height of the list's rows, once measured: at a compact width the list is no taller.
+    let rowsHeight: CGFloat?
 
     #if os(iOS)
     /// The width the card is laid out at: an iPhone, and an iPad window narrowed, are compact.
@@ -346,7 +361,8 @@ struct SeriesCardListHeight: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        content.frame(maxHeight: horizontalSizeClass == .compact ? Self.compact : regular)
+        content.frame(maxHeight: horizontalSizeClass == .compact ? min(rowsHeight ?? Self.compact, Self.compact)
+                                                                 : regular)
         #else
         content.frame(maxHeight: regular)
         #endif

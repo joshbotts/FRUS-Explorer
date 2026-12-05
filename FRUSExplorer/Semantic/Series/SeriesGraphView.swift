@@ -45,6 +45,8 @@ import UIKit
 ///   1.3 — 2026-12-01 (row L81): in DEBUG, how many documents the graph marks, under the camera's place
 ///   1.4 — 2026-12-03 (row L93): the labels are placed by the kit's rule and drawn as one layer with the figure's,
 ///          lines joining a label set beside its documents, and each document's topic cut once beside its tag
+///   1.5 — 2026-12-04 (row L100): at a compact width the map's window draws the document's card under the view, in
+///          the controls' place, where it covered most of a phone's graph (`showsCard`)
 struct SeriesGraphView: View {
 
     /// The views' model, which holds the graph's renderer.
@@ -54,6 +56,9 @@ struct SeriesGraphView: View {
     let volumeLabel: (String) -> VolumeLabelParts?
     /// The window's doors, which the selection card opens.
     let actions: SeriesCardActions
+    /// Whether the view draws the document's card over its foot: at a regular width. At a compact width the map's
+    /// window draws it under the view, in the controls' place, so it covers none of the graph (row L100).
+    var showsCard = true
 
     /// The surface's size, which places the labels.
     @State private var surfaceSize = CGSize.zero
@@ -126,9 +131,12 @@ struct SeriesGraphView: View {
                 .allowsHitTesting(false)
                 #endif
                 // A SIBLING of the gestured surface, as the map's card is, so its buttons take their own
-                // taps: as an overlay on the surface the map's Open highlighted and opened nothing.
-                SeriesDocumentCard(model: model, actions: actions)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                // taps: as an overlay on the surface the map's Open highlighted and opened nothing. At a compact
+                // width the card is not here (`showsCard`, row L100).
+                if showsCard {
+                    SeriesDocumentCard(model: model, actions: actions)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                }
             }
             if let maps = model.maps {
                 Text(verbatim: SeriesMapsExport.graphSummary(

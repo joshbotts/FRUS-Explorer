@@ -1271,7 +1271,8 @@ final class SemanticMapModel {
 ///   1.9 — 2026-12-04: row L100 (the owner's answers 178 and 179) — the timeline and the cross-references on every
 ///         device, an iPhone and an iPad window at a compact width included, where decision 368 kept them to an iPad
 ///         at a regular width and the Mac; at a compact width the picker is a menu that names the map shown
-///         (`seriesViewPicker`), and on a phone a document card's cross-reference graph opens in a sheet over the
+///         (`seriesViewPicker`), a series view's card stands under the view in the controls' place
+///         (`compactSeriesCard`), and on a phone a document card's cross-reference graph opens in a sheet over the
 ///         map, where `openWindow` opened nothing
 struct SemanticMapSpikeView: View {
 
@@ -1542,7 +1543,19 @@ struct SemanticMapSpikeView: View {
             }
             provenanceCaveat
             }
-            controls
+            // L100 (decision 484): at a compact width a series view's card takes the controls' place, under its view,
+            // until it is closed, so the view stays whole. Laid over the view, a day's card with its list was taller
+            // than an iPhone SE's timeline. The controls stay laid out beneath the card, hidden, for the observers
+            // they carry (the lens's, and the indexed volumes').
+            ZStack(alignment: .topLeading) {
+                controls
+                    .opacity(showsCompactSeriesCard ? 0 : 1)
+                    .allowsHitTesting(!showsCompactSeriesCard)
+                    .accessibilityHidden(showsCompactSeriesCard)
+                if showsCompactSeriesCard {
+                    compactSeriesCard
+                }
+            }
         }
         // Matches the window, the menu item and the toolbar row. It used to say "Semantic Map",
         // which titled the macOS window differently from every door that opens it. L93 (the owner's
@@ -1803,14 +1816,46 @@ struct SemanticMapSpikeView: View {
     /// Whether the graph is shown, whose camera the Mac's zoom commands then drive.
     private var showsSeriesGraph: Bool { shownView == .crossReferences }
 
-    /// The chronology or the graph, in the map's place.
+    /// The chronology or the graph, in the map's place. Each draws its card itself at a regular width; at a compact
+    /// width this window draws it under the view (`compactSeriesCard`, row L100).
     @ViewBuilder
     private var seriesArea: some View {
         switch shownView {
         case .chronology:
-            SeriesChronologyView(model: seriesModel, actions: seriesCardActions)
+            SeriesChronologyView(model: seriesModel, actions: seriesCardActions, showsCard: !isCompactWidth)
         case .crossReferences:
-            SeriesGraphView(model: seriesModel, volumeLabel: volumeLabel, actions: seriesCardActions)
+            SeriesGraphView(model: seriesModel, volumeLabel: volumeLabel, actions: seriesCardActions,
+                            showsCard: !isCompactWidth)
+        case .map:
+            EmptyView()
+        }
+    }
+
+    /// Whether a series view's card stands in the controls' place (row L100, decision 484): at a compact width, while
+    /// the timeline has a day selected or the graph a document, on the conditions each card draws on, so the
+    /// controls are never hidden behind nothing.
+    private var showsCompactSeriesCard: Bool {
+        guard isCompactWidth else { return false }
+        switch shownView {
+        case .chronology:
+            return seriesModel.selectedDay != nil && seriesModel.dayDocuments != nil
+        case .crossReferences:
+            return seriesModel.firstHop != nil
+                && seriesModel.selectedGraphRow.flatMap { seriesCardDocument(row: $0) } != nil
+        case .map:
+            return false
+        }
+    }
+
+    /// The shown view's card, under the view in the controls' place at a compact width (row L100). Its × closes it, and
+    /// the controls come back.
+    @ViewBuilder
+    private var compactSeriesCard: some View {
+        switch shownView {
+        case .chronology:
+            SeriesDayCard(model: seriesModel, actions: seriesCardActions)
+        case .crossReferences:
+            SeriesDocumentCard(model: seriesModel, actions: seriesCardActions)
         case .map:
             EmptyView()
         }
