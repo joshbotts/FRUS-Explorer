@@ -62,10 +62,11 @@ struct HistoricalDateParserTests {
 
     @Test("Parses a month-year side with no day")
     func parsesMonthYear() throws {
-        // "Dec. 6, 1695-Aug. 1897" → corrected, end has no day (defaults to the 1st).
+        // "Dec. 6, 1695-Aug. 1897" → corrected; the end has no day, so it is the month's last (L105, #2070: it was the
+        // 1st, which left the rest of August out of the roll).
         let r = try #require(HistoricalDateParser.parse("Dec. 6, 1695-Aug. 1897"))
         #expect(r.startISO == "1895-12-06")
-        #expect(r.endISO == "1897-08-01")
+        #expect(r.endISO == "1897-08-31")
     }
 
     @Test("Parses a single date and a bare year")
@@ -92,5 +93,135 @@ struct HistoricalDateParserTests {
     func nilWhenNoDate() {
         #expect(HistoricalDateParser.parse("Despatches") == nil)
         #expect(HistoricalDateParser.parse("") == nil)
+    }
+
+    // MARK: - Titles the grammar read wrong until L105 (#2070)
+    //
+    // Each read left a roll with one date, or two inverted, so a dated lookup listed it far outside its span: Mexico's
+    // despatches on 15 July 1865 listed 50 rolls. Every title below is a roll's own, from the bundled index.
+
+    /// The range is read in full: `[start, end]`.
+    static func range(_ title: String) -> [String?] {
+        let parsed = HistoricalDateParser.parse(title)
+        return [parsed?.startISO, parsed?.endISO]
+    }
+
+    @Test("A label before the first date does not hide it: every month-and-day is tried")
+    func labelBeforeTheFirstDate() {
+        // "Volume 64" matched the month-and-day pattern first and, not being a month, ended the start's read.
+        #expect(Self.range("Volume 64: February 1 - March 31, 1883") == ["1883-02-01", "1883-03-31"])
+    }
+
+    @Test("A full stop or a comma where the title's punctuation wavers")
+    func punctuationAfterMonthAndDay() {
+        #expect(Self.range("Mar. 7. 1889-Feb. 27, 1890") == ["1889-03-07", "1890-02-27"])
+        #expect(Self.range("June 7, 1837 - Feb. 28. 1871") == ["1837-06-07", "1871-02-28"])
+        #expect(Self.range("Mar. 22, 1845-Nov, 12, 1846") == ["1845-03-22", "1846-11-12"])
+        #expect(Self.range("Apr, 6, 1846-Aug. 8, 1850") == ["1846-04-06", "1850-08-08"])
+        #expect(Self.range("Jan, 11-Dec. 27, 1859") == ["1859-01-11", "1859-12-27"])
+    }
+
+    @Test("A month run into its day is read with the day")
+    func monthRunIntoItsDay() {
+        // Read as its year alone, the first roll began on 1 January 1857 and ended on 31 December 1861.
+        #expect(Self.range("Volume 4 Mar.9, 1857-Sept.2, 1861") == ["1857-03-09", "1861-09-02"])
+        #expect(Self.range("June 25, 1889-Apr.11, 1890") == ["1889-06-25", "1890-04-11"])
+    }
+
+    @Test("An end that gives its day alone takes the start's month")
+    func dayOnlyEnd() {
+        // It was read as 1 January, inverting the roll.
+        #expect(Self.range("Dec. 6-31, 1864") == ["1864-12-06", "1864-12-31"])
+    }
+
+    @Test("A year the catalogue's OCR misread is read as the year it was")
+    func misreadYears() {
+        #expect(Self.range("Volume 15: May 16, 1857 - February 4, l858") == ["1857-05-16", "1858-02-04"])
+        #expect(Self.range("Volume 24-Germany: Aug. 1, 1878-May 19, 1.879") == ["1878-08-01", "1879-05-19"])
+        // A letter for the 1 of a dotted year: the roll had no date, so no dated lookup listed it.
+        #expect(Self.range("Volume 11 Jan.6, l.892-Dec. 26,l.899") == ["1892-01-06", "1899-12-26"])
+        #expect(Self.range("Volume 12- Prussia: May 1, 186l-Dec. 28, 1863") == ["1861-05-01", "1863-12-28"])
+        // S and B for 8: the file unit's other rolls run 1843, 1845, 1846, 1849, and 1882 to 1884.
+        #expect(Self.range("May 3, 1S45-Jan. 11, 1850") == ["1845-05-03", "1850-01-11"])
+        #expect(Self.range("Dec. 10, 1BB2-June 30, 18S4") == ["1882-12-10", "1884-06-30"])
+        // A volume's number with a letter is not a year.
+        #expect(Self.range("Volume 113 and 113A: June 1 - July 31, 1901") == ["1901-06-01", "1901-07-31"])
+    }
+
+    @Test("A month the catalogue's OCR misread is read as the month it was")
+    func misreadMonths() {
+        #expect(Self.range("]an. 12, 1884-Mar. 31, 1885") == ["1884-01-12", "1885-03-31"])
+        #expect(Self.range("Volume . 70: March 29 - 1uly 15, 1884") == ["1884-03-29", "1884-07-15"])
+        #expect(Self.range("J uly 14, 1867-Sept. 14, 1868") == ["1867-07-14", "1868-09-14"])
+        #expect(Self.range("Volume 72: September 10 - Novem ber 25, 1884") == ["1884-09-10", "1884-11-25"])
+        #expect(Self.range("Jan. 8-0ec. 10, 1655") == ["1855-01-08", "1855-12-10"])
+        #expect(Self.range("Feb. 1-0ct. 30, 1869") == ["1869-02-01", "1869-10-30"])
+    }
+
+    @Test("Central America's slash titles run from their first full date to their last")
+    func slashTitles() {
+        // The split took the page numbers' dash, so the roll ended open.
+        #expect(Self.range("30/Central America/ Henry C. Hall/October 1, 1888/May 31, 1889/872-971/Department of State")
+                == ["1888-10-01", "1889-05-31"])
+        #expect(Self.range(
+            "32/Central/America/Lansing B. Mizner/January 1, 1890/Augugst 31, 1890/62-150/Department of State")
+                == ["1890-01-01", "1890-08-31"])
+    }
+
+    @Test("A title naming three dates or more runs from the earliest to the latest")
+    func titlesNamingThreeDatesOrMore() {
+        // A register with its volumes. Read from its first date to its last, the first roll lost the despatches of
+        // 1794 to 1828 and the register's years after 1841, and the second ran backwards.
+        #expect(Self.range("Register: August 20, 1828 - July 18, 1906 / Despatches: Volume 1: January 15, 1794 - "
+                           + "October 6, 1805; January 18, 1817 - September 1, 1834 / Volume 2: January 1, 1835 - "
+                           + "August 1, 1838 / Volume 3: September 24, 1838 - December 30, 1841")
+                == ["1794-01-15", "1906-07-18"])
+        #expect(Self.range("Register Jan. 2, 1826-Aug. 14, 1906; Volume 1 June 7, 1789-Mar. 1, 1805")
+                == ["1789-06-07", "1906-08-14"])
+        // A series with its consular agents' earlier despatches.
+        #expect(Self.range("Despatches: January 3, 1883 - May 20, 1890, including despatches from consular agents in "
+                           + "Manaos, Maranham, and Parnaiba, November 21, 1867 - October 4, 1882")
+                == ["1867-11-21", "1890-05-20"])
+        // The end of a span printed backwards is left out (the roll before begins in 1870), and so is a year outside
+        // the series'.
+        #expect(Self.range("Despatches: April 27, 1881 - March 11, 1865 / June 1, 1892 - August 11, 1906")
+                == ["1881-04-27", "1906-08-11"])
+        #expect(Self.range("1/Guatemala/(Central America)/Henry Savage/June 18, 1842/September 13,1848/Elijah Hise/"
+                           + "April 23, 2848/September 15, 1849/Department of State")
+                == ["1842-06-18", "1849-09-15"])
+    }
+
+    @Test("A start that names its month alone, or a dash the catalogue mis-decoded, still opens the range")
+    func monthOnlyStartsAndMisdecodedDashes() {
+        #expect(Self.range("Aug. &-Dec. 31, 1880") == ["1880-08-01", "1880-12-31"])
+        #expect(Self.range("June ZS-Oct. 29, 1897") == ["1897-06-01", "1897-10-29"])
+        // U+0096 is a Windows-1252 en dash read as Latin-1.
+        #expect(Self.range("Volume 131; July 1 \u{00C2}\u{0096}October 31, 1897") == ["1897-07-01", "1897-10-31"])
+        #expect(Self.range("Volume 147; September 1 \u{00C2}\u{0096}29, 1900") == ["1900-09-01", "1900-09-29"])
+    }
+
+    @Test("A register's two-digit end year takes its start's century")
+    func twoDigitEndYear() {
+        #expect(Self.range("Register- 1814-70") == ["1814-01-01", "1870-12-31"])
+        #expect(Self.range("Register-1811-12; 1827-70") == ["1811-01-01", "1870-12-31"])
+    }
+
+    @Test("An end without a day is the last day of its month, or of its year")
+    func endsWithoutADay() {
+        #expect(Self.range("Register: 1789-1906") == ["1789-01-01", "1906-12-31"])
+        #expect(Self.range("Apr 30-Jun 1875") == ["1875-04-30", "1875-06-30"])
+        // A start is still the first day, and a lone date is still a start.
+        #expect(Self.range("1906") == ["1906-01-01", nil])
+        #expect(Self.range("September 28, 1875") == ["1875-09-28", nil])
+    }
+
+    @Test("A year one side borrows moves a year when the range would run backwards")
+    func borrowedYearAcrossTheNewYear() {
+        #expect(Self.range("Nov 11-Jun 20, 1890") == ["1889-11-11", "1890-06-20"])
+        #expect(Self.range("Volume 74: December 23, 1884 - February 28, 18E") == ["1884-12-23", "1885-02-28"])
+        #expect(Self.range("Dec. 2. 189Cl-June 30, 1891") == ["1890-12-02", "1891-06-30"])
+        #expect(Self.range("Volume 16- July 13, -1818 - June 17, 1819") == ["1818-07-13", "1819-06-17"])
+        // Within one year, nothing moves.
+        #expect(Self.range("Apr. 16-Aug. 23, 1881") == ["1881-04-16", "1881-08-23"])
     }
 }

@@ -266,6 +266,33 @@ struct CentralFilesClassifierTests {
         // "Oct. 23, 1863 – June 8, 1864" — the roll that holds the document's date.
         #expect(rolls.contains { $0.naId == "188687259" })
     }
+
+    /// A roll the bundled index dated by one bound, or by two inverted, matched every day on its open side, or every
+    /// day at all (L105, #2070): a lookup of Mexico's despatches on 15 July 1865 listed 50 rolls, 44 of them dated by
+    /// their end alone, and every lookup of Austria's listed two inverted ones. The index now reads the rolls' dates
+    /// from their titles in full, and the rolls beside them in their file unit, so a lookup lists the rolls that cover
+    /// the day.
+    @Test("A dated lookup lists the rolls that cover the day (#2070)")
+    func datedLookupListsTheRollsThatCoverTheDay() throws {
+        let index = try #require(CentralFilesIndexStore.shared)
+        let despatches = try #require(index.series(category: .despatches))
+        // The register of 1823–1906, and Volume 30 (June 26, 1863–July 31, 1867).
+        #expect(despatches.rolls(geoKey: "mexico", dateISO: "1865-07-15").map(\.naId) == ["189098328", "189113792"])
+        // January 1864–December 1865, and April 1865–September 1866.
+        #expect(despatches.rolls(geoKey: "austria", dateISO: "1865-07-15").map(\.naId) == ["189207217", "189220198"])
+        // Volume 13-14, June 24, 1863–October 27, 1865.
+        #expect(index.series(category: .notesFrom)?.rolls(geoKey: "mexico", dateISO: "1865-07-15").map(\.naId)
+                == ["188142848"])
+        // What neither the titles nor the neighbours date stays in the guards' hands (`CountryRoll.matchesDates`): a
+        // regenerated index that brings the class back fails here. 2026-12-05: 12 rolls with one bound, 22 inverted,
+        // of 6,654 (they were 406 and 155).
+        let rolls = index.countrySeries.flatMap(\.rolls)
+        let oneBound = rolls.filter { ($0.startISO == nil) != ($0.endISO == nil) }.count
+        let inverted = rolls.filter { roll in roll.startISO.flatMap { start in roll.endISO.map { start > $0 } } ?? false }
+            .count
+        #expect(oneBound <= 12, "\(oneBound) rolls with one bound")
+        #expect(inverted <= 22, "\(inverted) inverted rolls")
+    }
 }
 
 // MARK: - W-8: the chronological-run consular tail
