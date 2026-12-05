@@ -24,6 +24,8 @@ import Testing
 // Version history:
 //   1.0 — 2026-11-29 (L65): initial implementation, the gap first (decision 183)
 //   1.1 — 2026-11-30 (L77): the semantic map's reading of the same four sets (`SemanticMapScopeReaderTests`)
+//   1.2 — L106 (#2104): a volume removed in Volumes & Storage, and the clouds of the series and of a volume opened again
+//          (`WordCloudMemoryAfterRemovalTests`), shown first
 
 // MARK: - The gap, shown first
 
@@ -324,6 +326,101 @@ struct WorkingCorpusCloudLoadTests {
             #expect(after.result.documentCount == 0)
             #expect(after.coverage?.coverageDescription == "0 of 3 documents indexed on this device")
             withExtendedLifetime(container) {}
+        }
+    }
+}
+
+// MARK: - A volume removed, and the cloud's memory (L106)
+
+/// #2104: the cloud's count is kept in memory under the scope's signature, the lens, the limit and the settings
+/// (`WordFrequencyService`), and the memory is emptied when a volume finishes indexing and at a reset. L65 put the
+/// documents into the signature of a scope the reader builds. The whole series, a volume, a subseries and a date range
+/// keep their bare signatures, and a removal in Volumes & Storage (`DownloadedVolumesListModel.removeVolumes(_:in:context:
+/// remeasure:)`, the routing both hubs call) emptied nothing: a cloud opened again in the same launch gave the count from
+/// before the removal, the documents the device no longer has among them.
+///
+/// Over two volumes of ``PrintedFormFixture``'s three documents each. The series' cloud is also kept on disk, under a
+/// count of the index's documents, so its entries are taken out after the test, as every test that writes one does.
+@Suite("L106 — a volume removed in Volumes & Storage is not counted from memory (#2104)", .serialized)
+@MainActor
+struct WordCloudMemoryAfterRemovalTests {
+
+    /// The cloud's term limit in these cases.
+    private static let limit = 50
+
+    /// `body` over an index of `vol1` and `vol2`, behind an `AppState` holding the services a removal and a cloud use:
+    /// the pipeline, the search, the word counts and a download manager over the volumes' files.
+    private func withTwoVolumes(
+        _ body: @MainActor (AppState, ModelContext, IndexingPipeline) async throws -> Void
+    ) async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSCloudRemoval2104-\(UUID().uuidString)", isDirectory: true)
+        let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for volumeId in ["vol1", "vol2"] {
+            try Data(PrintedFormFixture.volumeXML.utf8).write(to: volumes.appendingPathComponent("\(volumeId).xml"))
+        }
+        let databaseURL = dir.appendingPathComponent("test.sqlite")
+        let store = try FTS5Store(databaseURL: databaseURL)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: databaseURL,
+                                            volumesDirectory: volumes, concurrencyLimit: 1)
+        try await pipeline.indexVolume("vol1")
+        try await pipeline.indexVolume("vol2")
+        let suite = "frus.test.l106.\(UUID().uuidString)"
+        let preferences = try #require(UserDefaults(suiteName: suite))
+        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let state = AppState()
+        state.indexingPipeline = pipeline
+        state.searchService = SearchService(fts5Store: store, pipeline: pipeline)
+        state.wordFrequencyService = WordFrequencyService(pipeline: pipeline)
+        state.downloadManager = DownloadManager(volumesDirectory: volumes,
+                                                downloadTask: { _ in throw URLError(.cancelled) },
+                                                onStateChanged: { _ in }, preferences: preferences)
+        state.markVolumeIndexed("vol1")
+        state.markVolumeIndexed("vol2")
+        let container = try ModelContainer.makeTestContainer()
+        try await body(state, container.mainContext, pipeline)
+        withExtendedLifetime(container) {}
+    }
+
+    /// The cloud of `scope` as the Word Cloud loads it.
+    private func cloud(_ scope: WordCloudScope, _ state: AppState,
+                       _ context: ModelContext) async throws -> WordCloudResult {
+        try await WordCloudLoader.load(scope: scope, excludeBoilerplate: true, hiddenWords: [], limit: Self.limit,
+                                       appState: state, modelContext: context).result
+    }
+
+    /// The disk key of the series' cloud over an index of `fingerprint` documents, as the loader's count builds it.
+    private func seriesDiskKey(fingerprint: Int) -> String {
+        let extras = WordCloudSettings.extraStopwords(for: .allTerms)
+        return WordCloudDiskCache.key(signature: WordCloudScope.corpus.signature, limit: Self.limit,
+                                      includeDiplomatic: true,
+                                      extras: extras.isEmpty ? "" : extras.sorted().joined(separator: ","),
+                                      tuning: WordCloudSettings.tuning.cacheToken, fingerprint: fingerprint)
+    }
+
+    @Test("The series' cloud and a volume's, opened again after a volume is removed, count what the device has")
+    func aRemovedVolumeIsNotCountedFromMemory() async throws {
+        try await withTwoVolumes { state, context, pipeline in
+            var diskKeys = [seriesDiskKey(fingerprint: try await pipeline.documentCacheCount())]
+            defer { discardWordCloudDiskEntries(diskKeys) }
+            // Each cloud opened once before the removal, as a reader would have: its count is in memory now.
+            #expect(try await cloud(.corpus, state, context).documentCount == 6)
+            #expect(try await cloud(.volume(volumeId: "vol1"), state, context).documentCount == 3)
+            #expect(try await cloud(.volume(volumeId: "vol2"), state, context).documentCount == 3)
+
+            await DownloadedVolumesListModel().removeVolumes(["vol2"], in: state, context: context, remeasure: {})
+            #expect(!state.indexedVolumeIds.contains("vol2"), "the removal did not reach the index")
+            #expect(try await pipeline.documentCacheCount() == 3, "the removal left the volume's documents in the index")
+            diskKeys.append(seriesDiskKey(fingerprint: try await pipeline.documentCacheCount()))
+
+            #expect(try await cloud(.corpus, state, context).documentCount == 3,
+                    "the series' cloud counted the removed volume's three documents from memory")
+            #expect(try await cloud(.volume(volumeId: "vol2"), state, context).documentCount == 0,
+                    "the removed volume's cloud gave its count from before the removal")
+            // The control: a volume the removal did not touch counts as it did.
+            #expect(try await cloud(.volume(volumeId: "vol1"), state, context).documentCount == 3)
         }
     }
 }
