@@ -7901,6 +7901,14 @@ Row R10c of the plan of record from 2026-12-05 (decision 507; the owner's answer
 
 **Checks**, in one `Scripts/heavy.sh` call under the flag *critical R10c* (19:23:24 to 19:42:02 UTC, 1,118 s): the parse and the test on `v2`'s code; the test on the fix; the three generators on the fixed code from the corrected corpus at the shipped stamps; and the controls on the corpus as shipped (`216cdb764`), where the manifest and the annotations index both gave the bundled files byte for byte. Then, read-only, the run's full index against the kept v77 index: `document_revisions` 321,749 rows on both sides with no hash changed, and `volume_structures` different in PubDip's one kind.
 
+**The landing set** at `37e4e7a6` (tree `f20d84d9`), which holds `v2` at `42f7521c`, the base the orchestrator named. It ran in one `Scripts/heavy.sh` call under the flag *landing R10c* (20:02:26 to 20:25:36 UTC, after waiting from 19:54:31 behind L107's development job), with the tree unchanged during it:
+- `swift build --target FRUSCoreKit`, no warning;
+- `swift test`: 40 test targets, 5,783 tests in 694 suites, none failed;
+- build-for-testing on the iPhone 17 under iOS 27.0, with the residues alone;
+- the unit target there, the app removed first and the TEI mirror set: 9,151 tests (L100's 9,150 and this row's one), 9,133 passed, 17 skipped, 1 expected failure, none failed;
+- the Mac build, with the residues alone;
+- hygiene, 6 of 6.
+
 **Records.**
 - The plan: decision 513 (answers 208 and 210), R10c's record, and the row's table cell, which now names the kit. Also, on the orchestrator's word: #2171's Merged line, at the head of §6, since R10c lands first; and the *In brief* line on index versions, which now names L105's bump to 78 (answers 210 and 212).
 - `Planning/New-Volume-Release-Plan.md`: the head's paragraph for this use, and D-c0's note.

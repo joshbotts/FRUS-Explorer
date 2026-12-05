@@ -250,6 +250,15 @@ The order is decision 506's. Rows are developed side by side where their files d
       - The catalogue gives the volume as 527,904 bytes once the app is updated.
       - On a build without the fix (1.0, and 1.1's builds 1862 to 1864) the update loses the Acknowledgements' row and page (decision 513).
     - **Answer 210** (19:17:35 UTC): L105 bumps `currentDateIndexVersion` 77 → 78 after this row. 1.1's launch re-index gives the row back to a device that took the correction from live `master` before this build. L105 regenerates `volume-annotations-index.json` from this row's file.
+    - **The landing set,** on the orchestrator's flag *landing R10c* (raised at 19:52:17 UTC), as one `Scripts/heavy.sh` call at `37e4e7a6` (tree `f20d84d9`). That commit is `v2` at `42f7521c`, the base the orchestrator named, with this row's commits and two record edits made on its word: #2171's Merged line and the *In brief* line on index versions. No pull request was ahead in CI. The call waited from 19:54:31 UTC behind L107's development job, which had taken the lock at 19:52:09, and ran from 20:02:26 to 20:25:36 UTC with the tree unchanged:
+      - `swift build --target FRUSCoreKit`, 4 s, no warning;
+      - `swift test`, 178 s: 40 `Test run with` lines, one per test target, 5,783 tests in 694 suites, none failed (XCTest ran none);
+      - build-for-testing on the iPhone 17 under iOS 27.0 (by its UDID), 213 s, with the two known residues alone: `GeneratedSummary`'s conformance (4 lines) and the AppIntents note (3);
+      - the full unit target there (`-only-testing:FRUSExplorerTests`), the app removed first and the TEI mirror set, 929 s: 9,151 tests (L100's 9,150 and this row's one), 9,133 passed, 17 skipped, 1 expected failure, none failed. The simulator was shut down after;
+      - the Mac build, 50 s, with the residues alone (4 lines and 1);
+      - `Scripts/check_repo_hygiene.py`, 6 of 6.
+
+      After it only records changed: this bullet and the session log's.
     - **Owed after the merge:** the web edition's hand-over, as a comment on the pull request; and step 7, the clone's working tree moved to `e971439bc`, on the orchestrator's word.
 
 - **Copy-2a: the voice trial** (decisions 501 and 502). A gate between D2 and Copy-2. It changes no app text and needs no heavy job. A copy-editing session drafts it as a review file, the way the EditableContent passes are made. Copy-1's proofs are used where they exist.
