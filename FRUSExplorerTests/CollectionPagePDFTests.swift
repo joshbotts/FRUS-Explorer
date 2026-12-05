@@ -18,6 +18,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — L48: initial implementation
+///   1.1 — L107: the query log's page reads from its top down (#2078)
 @MainActor
 @Suite("The page: the PDF's paper and breaks read back, and the device's paper (L48)")
 struct CollectionPagePDFTests {
@@ -142,6 +143,39 @@ struct CollectionPagePDFTests {
             let heading = Self.page(of: "Volume XI, Document \(number).", in: pdf, from: body)
             let text = Self.page(of: "Text of document \(number) begins here.", in: pdf, from: body)
             #expect(heading != nil && heading == text, "document \(number)'s heading is on page \(String(describing: heading)), its text on \(String(describing: text))")
+        }
+    }
+
+    // MARK: The query log's page
+
+    /// #2078 (L107): the query log's page reads from its top down, its heading first, as every other page of the PDF
+    /// does, and a log too long for one page goes on at the top of the next. Until L107 its first line was drawn at the
+    /// foot of the page and each line after it above the one before, in Core Graphics' space, whose origin is the page's
+    /// lower left: the page read from the foot up, its heading last.
+    @Test("The query log reads from the top of its page down, its heading first, and a long one goes on at the next page's top")
+    func queryLogReadsDown() async throws {
+        let (_, items, options) = try await F.plain()
+        let lines = ["Method"] + (1...80).map { "Query \($0) of the log." }
+        let metadata = CollectionExportMetadata(name: "", note: nil, methodAppendixLines: lines, exportDate: F.exportDate)
+        let pdf = try await Self.pdf(metadata, items, options)
+        // Each line's page, and how far below the page's top its text begins. The last match: the log is the PDF's last
+        // part.
+        let places: [(page: Int, top: CGFloat)] = try lines.map { line in
+            let selection = try #require(pdf.findString(line, withOptions: []).last, "\(line) is not printed")
+            let page = try #require(selection.pages.first)
+            return (pdf.index(for: page), page.bounds(for: .mediaBox).height - selection.bounds(for: page).maxY)
+        }
+        let first = try #require(places.first), last = try #require(places.last)
+        #expect(last.page == first.page + 1, "the log takes \(last.page - first.page + 1) pages")
+        // The heading, and each page's first line, at the top margin: 72 points and a line's leading.
+        #expect(first.top < 72 + 14, "the heading begins \(first.top) points below the page's top")
+        for (before, after) in zip(places, places.dropFirst()) {
+            if after.page == before.page {
+                #expect(after.top > before.top, "a line is drawn above the one before it: \(before), then \(after)")
+            } else {
+                #expect(after.page == before.page + 1 && after.top < 72 + 14,
+                        "a page of the log begins \(after.top) points below its top: \(before), then \(after)")
+            }
         }
     }
 

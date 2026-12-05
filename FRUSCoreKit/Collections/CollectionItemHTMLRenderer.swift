@@ -1524,7 +1524,7 @@ public struct CollectionItemHTMLRenderer {
 
     /// Print-specific overrides (Session 146).
     /// Canonical source: `FRUSExplorer/Resources/frus-print.css`
-    private static let printCSS = """
+    static let printCSS = """
     @media print {
       .frus-document { page-break-after: always; }
       .fn-marker     { display: none; }
