@@ -7739,6 +7739,8 @@ Row L103 of the plan of record from 2026-11-25 (the owner's answer 182, decision
 
 **Found** (§5, *Found by L103, unfiled*): four more of Browse's spoken counts are not made singular, read from the code: a custom scope's row (*1 volumes*), a working corpus's (*1 documents*), a person's mentions (*1 mentions*) and Archival Neighbors (*1 indexed documents*). A cluster's row has the same form, but no bundled cluster holds fewer than 254 documents. And, seen in the runs and not looked into: on the iPad a layer's page opens with its last row across the sync banner's top edge, where on the iPhone one swipe brings it clear.
 
+**The landing set** at `44f521d0` (tree `0876820c`), which holds `v2` at `cddb606e` (L101's squash, #2166), the base the orchestrator named, in one `Scripts/heavy.sh` call under the flag *landing L103* (03:24:47 to 03:45:16 UTC), the tree unchanged during it: build-for-testing on the iPhone 17 under iOS 27.0, the residues alone; the unit target, the app removed first and the TEI mirror set, 9,135 tests in 1,153 suites, 9,117 passed, 17 skipped, 1 expected failure, none failed; the Mac build, the residues alone; hygiene, 6 of 6.
+
 **Records.**
 - The plan: L103's row in §1's Wave 10 with its record, §5's *Found by L101* moved into it, decisions 489 to 491 with a note on 478 (479 to 488 are L100's, drafted before it lands), both tables' rows, §4's line, §5's *Found by L103*, the Status line, the rows' count, Wave 10's lines, the timetable's, R11's notes and R12's Wave 10 line, and #2166's Merged line under L101's record.
 - `.claude/rules/ui-tests.md`: `BrowsePageNameTests`' row; `Planning/UI-Test-Destinations-Runbook.md`: its entry.
