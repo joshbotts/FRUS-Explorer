@@ -164,7 +164,7 @@ struct CorpusView: View {
             } else {
                 searchResultsSection
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else

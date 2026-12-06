@@ -258,7 +258,7 @@ struct CorpusBrowserWindowView: View {
                         subseriesRow(sub).tag(CorpusSidebarItem.subseries(sub))
                     }
                 }
-            }
+            }.measuresLastRows()
             .listStyle(.sidebar)
             .navigationTitle("Corpus Browser")
             .navigationSplitViewColumnWidth(min: 150, ideal: 170)
@@ -931,7 +931,7 @@ struct SubseriesVolumeListView: View {
                     volumeRow(vol)
                 }
             }
-        }
+        }.measuresLastRows()
         .listStyle(.inset)
         .searchable(text: $searchText, prompt: "Search volumes…")
         .navigationTitle(title)
@@ -1836,7 +1836,7 @@ private struct CorpusVolumeDetailView: View {
                         }
                     }
                 }
-            }
+            }.measuresLastRows()
             .listStyle(.inset)
             }
         }
@@ -2078,7 +2078,7 @@ private struct CorpusSectionDocumentView: View {
                 // Its detail sheet anchors HERE on the List — presentation modifiers inside
                 // section-emitting list content apply per row (the Archival Neighbors
                 // open/close-loop class), so the subview only sets the binding.
-                List { FrontMatterPersonsView(volumeId: volumeId, selectedPerson: $selectedPerson) }
+                List { FrontMatterPersonsView(volumeId: volumeId, selectedPerson: $selectedPerson) }.measuresLastRows()
                     .listStyle(.inset)
                     .sheet(item: $selectedPerson) { entry in
                         PersonIndexDetailSheet(indexEntry: entry)
@@ -2095,7 +2095,7 @@ private struct CorpusSectionDocumentView: View {
                                       sourceNeighborsTarget: $sourceNeighborsTarget,
                                       crossVolumeTarget: $crossVolumeTarget,
                                       collectionDetailTarget: $collectionDetailTarget)
-                }
+                }.measuresLastRows()
                 .listStyle(.inset)
                 .sheet(item: $collectionDetailTarget) { record in
                     CollectionDetailSheet(record: record)
@@ -2226,7 +2226,7 @@ private struct CorpusSectionDocumentView: View {
                     }
                 }
             }
-        }
+        }.measuresLastRows()
         .listStyle(.inset)
     }
 

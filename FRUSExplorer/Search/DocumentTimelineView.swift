@@ -248,7 +248,7 @@ struct DocumentTimelineView: View {
                     }
                 }
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else

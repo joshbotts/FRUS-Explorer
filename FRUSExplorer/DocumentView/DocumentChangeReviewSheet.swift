@@ -176,7 +176,7 @@ struct DocumentChangeReviewSheet: View {
                 if !highlights.isEmpty { highlightsSection }
                 if !excerpts.isEmpty { excerptsSection }
                 othersSection
-            }
+            }.measuresLastRows()
             .navigationTitle(title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

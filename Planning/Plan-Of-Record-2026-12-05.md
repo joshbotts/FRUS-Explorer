@@ -186,6 +186,27 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **Not taken:** (b) the builders moved into the kit as functions over values, as `SeriesAnalyticsExport` was. It would be exact by construction, but about 15 keys would move between files, with their EditableContent blocks re-pointed, and it would touch four views, one of them L106's. (c) the four left for Copy-5, with the gap stated in the report.
     - **The word cloud.** The row had planned to wait for L106, which changes how a Distinctive ranking's floor is chosen. At the default settings the proof takes, the floor is 3 before and after L106, so the proof holds either way, and it is in Copy-1. At the landing base, which holds L106, the proof takes its floor from L106's rule (`KeynessCloud.minimumScopeCount(for:)`) rather than the measure's constant, so it follows the app if the defaults change; its text is the same. The semantic-map film's `provenance.txt` is not proofed: nothing in the app calls it, so no reader gets it.
 
+### L115's, 2026-12-05
+
+*L115's own choices, made building its row. Drafted as 524 to 526, after L104's 523, and renumbered at L115's landing base, after Copy-1's 524.*
+
+525. **L115: a Mac `List` has its last rows measured before a scroll, by a view behind the list** (the row's own choice). `View.measuresLastRows()` (`FRUSTheme.swift`) puts behind the list a view that finds the list's table, has it make the rows a scroll to the end lands among, and tells it their heights have changed (`noteHeightOfRows(withIndexesChanged:)`), with no animation. In L115's self-driving harness on macOS 27.2, the shipped code, read from `FRUSTheme.swift`, had a first drag of the scroll bar stop at the end with 6, 12, 60 and 200 two-line volumes and with 6 one-line ones. The list alone stopped 38, 236 and 500 pt short with the first three, and 8 pt with the one-line rows.
+    - Not taken: a grouped `Form` for each list. It ended where it should, but it draws every list as grouped boxes, and a `List`'s selection and row actions would be rebuilt in each.
+    - Not taken: a taller estimate. Setting the table's `rowHeight` after it opened changed nothing; a 60 pt `defaultMinListRowHeight` ended right, but stretched every shorter row to 60 pt; and a 40 pt minimum row left 57 pt.
+    - Not taken: every row measured. The last 39 rows of 213 took 37 ms, so a long list's every row would cost several times that at each open.
+
+526. **L115: every `List` the Mac compiles applies it as its first modifier, and a scan holds each to that** (the row's own choice).
+    - **All of them:** a list ends short wherever its rows are taller than 24 pt, and which those are changes with their text, the text size and the window's width. A short list's rows are measured in about 10 ms.
+    - **First:** the view behind the list finds the list's table by having the list's own frame, which a `.padding` or `.frame` before it would change.
+    - **On the list's closing line,** `}.measuresLastRows()`, so no line of the 72 files moves, and no EditableContent range is re-pointed. On a line of its own, it would have moved 243.
+    - `MacListLastRowsSourceTests` fails on a `List` the Mac compiles that does not open its modifiers with it.
+
+527. **L115: the rows measured are the last two screens' worth, measured again 0.25 s after a change** (the row's own choice).
+    - **Two screens,** by the table's present heights: a sheet's short list is measured whole, and a long list from two screens above its end.
+    - **Measured again** when rows are added or removed, when the list's width or height changes, and when the table forgets the heights it was given, which SwiftUI's first load of a list does once (seen in the harness: a list measured at 688 pt fell back to 650).
+    - **The wait** keeps a reader typing in a list's filter from measuring at each key.
+    - **A row's `onAppear` and `task` run when the row is measured,** as when it is drawn. So a list that loads more rows as its last row appears could not take it; L115's survey of the 109 found none.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -239,6 +260,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | **Copy-2** | The voice guide, `.claude/rules/copy.md` | — | copy | no |
 | L108 | Zotero's 503 and `Backoff` | #2044, #2045 | broken | yes |
 | L109 | The reader's rail under Read, and the Collections inspector | #2043, #2084; L84's *Done* finding | broken and accessibility | no |
+| L115 | A Mac list's first scroll reaches its end | #2088 | broken | no |
 | **Copy-3** | Pilot: the three series-map plates | — | copy (D1) | yes |
 | L110 | Accessibility: VoiceOver's labels and Browse's counts | #2085, #2086; L103's two findings | accessibility | no |
 | **Copy-4** | The checks | — | copy (D3) | yes |
@@ -287,6 +309,7 @@ The order is decision 506's. Rows are developed side by side where their files d
       - **the re-check,** on the orchestrator's word in place of a second whole set, since `44e66bb2` changes only `06-Archives.md`, `08-Reading-Research-Collections.md` and the Amendment Log, which `EditableContentKeyTests` alone reads at run time: one `Scripts/heavy.sh` call at `44e66bb2` (tree `1d04519e`), 23:38:18 to 23:39:28 UTC, under the flag raised again at 23:22:17 UTC. `EditableContentKeyTests`, with test-without-building on the set's build, ran 21 tests in 1 suite, all passed: the 21 the set's unit run had run, 20 passed and 1 failed there. Hygiene passed 6 of 6.
 
       At the head `v2` at `12a07bcf` (#2175's squash, whose tree is `ecdec858`'s) was merged in as `743a9445`, which changes the plan and the session log alone. A squash keeps no history, so Git merged over #2174's and #2175's squashes and conflicted in the plan, the session log and the Amendment Log; each was taken from `v2` with this row's own lines put back, and outside Planning the tree is `44e66bb2`'s. After it only records changed: this bullet, L104's Merged line and the session log's.
+  - **Merged** as #2176, `cbab5b34`, a squash onto `12a07bcf` (#2175, L104) at 00:29:22 UTC on 2026-12-06, from its head `a24adb92`, whose tree, `0f040f92`, it keeps; it closed no issue. A and B passed on the pull request, and C is skipped on pull requests; the landing set ran at `b50fa6e6` (tree `dae35948`), and its one failure, `EditableContentKeyTests`' range gate (#1424) on 45 blocks, was fixed at `44e66bb2` (tree `1d04519e`) and re-checked 21 of 21, that suite alone on the set's build, after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L115, at its head.
 
 - **R10c: `frus1917-72PubDip`'s correction taken in** (decision 507). `HistoryAtState/frus#477`, "Remove a non-document div wrapper … which was the source of erroneous date attributes", merged 2026-12-04 as `e971439bc`. It removes an *Online Video Supplement* `div`, which carried `frus:doc-dateTime-min`/`-max` of 1918, and corrects a `subtype` spelling (*acknowledgements*). By the diff, the `div` is front matter and not a document.
   - **The runbook:** `New-Volume-Release-Plan.md` §10, *Phase D for a CORRECTED volume*, and §13.
@@ -565,6 +588,26 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **Files:** `FRUSExplorer/DocumentView/DocumentView.swift`, `FRUSExplorer/Collections/CollectionEntryInspector.swift`.
   - **Owed:** the Mac's *Done* walked in the check copy; VoiceOver on the field, at R12.
 
+- **L115: a Mac list's first scroll reaches its end** (#2088; the owner took it on 2026-12-05, "Take it": answer 219).
+  - **The defect:** a Mac `List` counts a row it has not drawn as 24 pt, and measures the row only when it draws it. A first drag of the scroll bar to its foot stops where that estimate ends, and the last rows stay out of sight until a second scroll. L38 saw it on the Berlin crisis subject sheet: 51 pt short, with the area door under the Done bar. L115's harness, with the sheet's shape, measured 38 pt short with six two-line volumes, 236 pt with twelve and 500 pt with sixty. A grouped `Form` ended where it should.
+  - **The fix:** `measuresLastRows()`, the first modifier of each of the 109 `List`s the Mac compiles, in 72 files. A view behind the list has the list's table measure the rows a scroll to the end lands among, before the reader scrolls (decisions 525 to 527).
+  - **Shown first** by `MacListLastRowsSourceTests`, failing on all 109 before the modifier went on them.
+  - **Files:** `FRUSExplorer/Theme/FRUSTheme.swift`; each Mac `List`'s closing line; `FRUSExplorerTests/ToolbarAccessibilityAuditTests.swift`.
+  - **Walked** in the check copy at `2296d381` with the owner at the Mac, 2026-12-05. One drag of the scroll bar to its foot reached the end of three lists, and a second scroll moved nothing:
+    - the Berlin crisis sheet: its six volumes, *Show all 76 volumes* and the footer all sat above the Done bar;
+    - the Subject Index's 491 subjects;
+    - the same list filtered to *war*.
+  - **Record (2026-12-05, `claude/l115-mac-list-scroll`).** From `v2` at `12a07bcf` (#2175, L104), in the worktree `cranky-wright-7b65e3`. Commits: `7a933b41` (the modifier and the scan), `2296d381` (the 109 lists), `0fa1aa02` (the comments say what was measured) and `4dfb5210` (the records). `v2` was merged in at `cbab5b34` (#2176, Copy-1) as `3dfbb6e6`, which conflicted in the plan and the session log alone: each was taken from `v2`, with this row's lines put back after Copy-1's and its decisions renumbered 525 to 527.
+    - **Runs**, as development jobs on the heavy lock: the scan twice in one call (109 of 109 lists failed it before the change, and it passed after); the Mac build (DirectDistribution), with the two known residues; hygiene, 6 of 6. The harness built and ran outside the lock, about 5 s a build.
+    - **The landing set,** one `Scripts/heavy.sh` call at `3dfbb6e6` (tree `8fd1e724`), 01:13:19 to 01:34:00 UTC, under the orchestrator's flag *landing L115* (raised at 00:58:02 UTC), the tree unchanged during it:
+      - build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known residues;
+      - the unit target there, the app removed first and the TEI mirror set: 9,202 tests in 1,166 suites, 9,184 passed, 17 skipped and 1 expected failure (`SyncDiagnosticsEntryTests`' six known issues), none failed, and #1360's colour-picker test needed no second run. Copy-1's set ran 9,199 tests in 1,165 suites at `b50fa6e6`; this row adds one suite of three, `MacListLastRowsSourceTests`, which passed with its census's 10 cases;
+      - the Mac build (`FRUSExplorerMac`, DirectDistribution, unsigned, as the dev job built it), with the two known residues;
+      - `Scripts/check_repo_hygiene.py`, 6 of 6.
+
+      After the landing set only records changed: this bullet, #2176's Merged line and the session log's checks.
+    - **Owed after the merge:** the memory hub's record. No web hand-over: no shared code changed.
+
 - **Copy-3: the pilot, the three series-map plates.** The strategy's §4, *Copy-3 in detail*.
   - **Waits on:** D1, put to the owner first (decision 509), and Copy-1 and Copy-2.
   - **Done:**
@@ -716,11 +759,12 @@ The order is decision 506's. Rows are developed side by side where their files d
 | #2105, #2015, #2077, #2078 | L107 |
 | #2044, #2045 | L108 |
 | #2043, #2084 | L109 |
+| #2088 | L115 (answer 219) |
 | #2085, #2086 | L110 |
 | #2145 | L111 |
 | #2108, #2109 | L112 |
 | #2090, #2107 | L113 |
-| #2081 (the cross-reference network's archival nodes), #2083 (`CrossReferenceStore`'s batch reads stop silently), #2088 (a Mac list's first scroll), #2091 (keyness tests' shared reference), #2106 (the iCloud status with iCloud off for the app) | Not in 1.1: not in the groups put to the owner, or in none of them by its kind. Each can be offered to the owner as a row before the freeze, one at a time. |
+| #2081 (the cross-reference network's archival nodes), #2083 (`CrossReferenceStore`'s batch reads stop silently), #2091 (keyness tests' shared reference), #2106 (the iCloud status with iCloud off for the app) | Not in 1.1: not in the groups put to the owner, or in none of them by its kind. Each can be offered to the owner as a row before the freeze, one at a time. |
 | #1723 (A7, App Intents and Siri) | After 1.1 (§4) |
 | #1696 | Waits for the Office's subject export (decision 71) |
 | #234 | Deferred indefinitely (decision 92) |
@@ -752,6 +796,10 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
 
   So on those screens the 1877 Appendix reads as the 1877 volume, 1894's Appendix II as *Foreign Relations of the United States, 1894*, and the 1872 parts by their part and number alone. Where a screen shows the id beside the title, the id is the only difference. Read from the code, not seen. Not taken: the brief asked for the citations. A fix would show `citationTitle`, or a display title of its own, on those screens.
 
+### Found by L115
+
+- **On the Mac, a `LazyVStack` in a `ScrollView` can stop a first scroll short too, by SwiftUI's own estimate of the rows it has not drawn.** In L115's harness, 60 two-line rows in one stopped a first drag of the scroll bar 285 pt short, and a second 75 pt short; the third reached the end. Six rows, all on screen when it opened, ended where they should. `measuresLastRows()` does not reach such a stack, which has no table to measure. The Mac compiles the app's four lazy stacks, in `ConcordanceView.swift` (line 74), `SeriesSelectionCards.swift` (lines 155 and 281) and `OnboardingView.swift` (line 438), and its lazy grids may do the same. Not measured in the app.
+
 ---
 
 ## 4. After 1.1
@@ -766,7 +814,7 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
   - the carried A14, A15, A18b and A19.
 - **The accessibility sweep** (the 2026-11-25 plan's §5, P2).
 - **The Office's next volume,** by `New-Volume-Release-Plan.md`, in the update after 1.1 (decision 507).
-- **#2081, #2083, #2088, #2091, #2106,** and L76's d322 range, whose clean fix is an index bump.
+- **#2081, #2083, #2091, #2106,** and L76's d322 range, whose clean fix is an index bump.
 
 ---
 

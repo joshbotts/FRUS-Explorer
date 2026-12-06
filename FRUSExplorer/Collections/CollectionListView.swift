@@ -314,7 +314,7 @@ struct CollectionListView: View {
         #else
         List {
             ForEach(filteredCollections) { collection in row(collection) }
-        }
+        }.measuresLastRows()
         .listStyle(.inset)
         #endif
     }

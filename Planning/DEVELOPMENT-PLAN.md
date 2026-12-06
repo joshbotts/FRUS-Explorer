@@ -8065,3 +8065,58 @@ Row Copy-1 of the plan of record from 2026-12-05 (decision 501, and the row's ow
 - `Docs/EditableContent/`: `Proofs/` with its README, the folder's paragraph in `README.md`, and the amendment log's bullet. `EditableContentKeyTests`' doc comment says the suite does not read `Proofs/` (1.6).
 - `Planning/app-copy-strategy/`: `proof_metrics.py` and `Baseline-2026-12-05.md`.
 - The kit's three files carry their own history (`SemanticMapExport` 1.7, `ArchivalAnalyticsExport` 1.9, `ArchivalCounts` 1.4).
+
+## Session 2026-12-05 — L115, a Mac list's first scroll reaches its end: every List the Mac draws has its last rows measured before the reader scrolls
+
+Row L115 of the plan of record from 2026-12-05 (#2088), which the owner took on 2026-12-05 ("Take it", answer 219) and placed after L114, with the broken-feature fixes. One session, from `v2` at `12a07bcf` (#2175, L104's squash), in its own worktree, on `claude/l115-mac-list-scroll`. The record is under L115's brief in the plan.
+
+**What it does.** On the Mac, a SwiftUI `List` is an `NSOutlineView` with automatic row heights. It counts each row it has not drawn as its `rowHeight`, which SwiftUI sets to `defaultMinListRowHeight`, 24 pt, and it measures a row only when it first draws it. So a first drag of the scroll bar to its foot stops where the estimate ends; the rows that then come on screen are measured, the list grows, and its last rows stay out of sight until a second scroll. `View.measuresLastRows()` (`FRUSTheme.swift`) puts behind the list a view that finds the list's table by the list's own frame, has it make the last two screens' worth of rows, and tells it their heights have changed, with no animation; it does so again 0.25 s after the rows, the list's size or the table's heights change. Each of the 109 `List`s the Mac compiles, in 72 files, applies it first, on its closing line. On iOS it returns the view as it is.
+
+**Measured first.** A self-driving harness drew a 470 × 660 sheet of the subject sheet's shape on macOS 27.2, scrolled it itself and logged the table's figures: swiftc, a hand-made `.app` launched with `open -n -g`, and a watchdog (`L115-list-scroll-harness.swift.txt`, the orchestrator's notes).
+- A first drag of the scroll bar stopped 38 pt short with Berlin crisis's six two-line volumes, 236 pt with twelve and 500 pt with sixty, the last row out of sight each time, and 8 pt with one-line rows. A second drag reached the end.
+- The table said why. With twelve volumes, before the drag, the rows below the fold counted 24 pt each and an empty header 28; drawn, they measured 57 pt and 0, and the list grew from 794 to 1,030 pt after the drag had stopped.
+- No gap with a grouped `Form`, by `scrollRowToVisible` on the last row, or by 40 wheel events, which kept coming while the rows grew. L38's 15 wheel ticks on the sheet itself had stopped 51 pt short.
+- A `LazyVStack` in a `ScrollView` stopped 285 pt short with sixty rows, then 75 pt (§3, *Found by L115*).
+
+**Survey.** `MacListLastRowsSourceTests`' census read 109 `List`s the Mac compiles, in 72 files. Their first modifiers were `listStyle` (72), none (17), `navigationTitle` (12), `searchable` (5), and `contextMenu`, `sheet` and `task` (one each): each acts the same on a list with a view behind it. Two lists choose with `contextMenu(forSelectionType:)`, Working Corpora's and Add to Collection's; in the harness, a list with the modifier before its context menu built the same menu and the same double-click action as one without. None loads more rows as its last row appears, so measuring the last rows early starts no load.
+
+**Shown first** (decision 183). `MacListLastRowsSourceTests` (in `ToolbarAccessibilityAuditTests.swift`) went in with the modifier, before any list applied it (`7a933b41`). One `heavy.sh` call ran it twice on the iPhone 17 under iOS 27.0:
+- With the 72 list files as they were at `7a933b41`, the gate failed alone: "109 of the 109 Lists the Mac compiles do not apply measuresLastRows() first", each list named with its first modifier. Its ten fixtures and the modifier's own test passed (3 tests, 1 issue, `** TEST FAILED **`).
+- At `0fa1aa02`, with all 109 applying it, the three passed, the census with its 10 cases (`** TEST SUCCEEDED **`).
+
+No unit test can see a scroll stop short: the harness showed it before the fix and the end after (*Measured first*), and the check copy showed the app (*Checks*).
+
+**What the work taught.**
+- **A table measures a row only when it makes the row's view.** `noteHeightOfRows(withIndexesChanged:)` alone left the estimates where they were, and once gave wrong heights. Making each row's view first (`view(atColumn:row:makeIfNecessary:)`), then noting the rows, measured them.
+- **SwiftUI rebuilds a list's table once after its first load,** which drops the heights measured before it: a list measured to 688 pt fell back to 650. A guard on the row count alone missed it; a guard on the heights measured, with the table's frame watched, measures again.
+- **The estimate cannot be set from outside.** Setting the table's `rowHeight` after SwiftUI opened it changed nothing, and `defaultMinListRowHeight` is a minimum, not an estimate: 60 pt ended right but stretched every shorter row, and 40 pt left 57 pt.
+- **`NSScrollView` does not answer `scrollToEndOfDocument(_:)`.** The harness's first try at the End key sent it there; the run swallowed the unrecognised selector and hung, which `sample` showed. So the End key's own path was not measured: the harness asks the table for its last row instead (`scrollRowToVisible`). A watchdog now quits a run that hangs.
+- **An insertion on the closing line moves no line.** On lines of their own, the 109 modifiers would have re-pointed 243 EditableContent ranges.
+
+**Choices** (decisions 525 to 527, drafted as 524 to 526 and renumbered after Copy-1's 524; the row's own): a view behind the list that has its table measure the last rows, rather than a `Form`, a taller estimate or every row measured; every Mac `List` taking it first, on its closing line, held there by `MacListLastRowsSourceTests`; and the last two screens' worth of rows, measured again 0.25 s after a change.
+
+**Found** (§3, *Found by L115*): a Mac `LazyVStack` in a `ScrollView` can stop a first scroll short by SwiftUI's own estimate, which the modifier does not reach. The Mac compiles four. Not measured in the app.
+
+**Checks.**
+- `MacListLastRowsSourceTests`, twice in one `heavy.sh` call, as above: it failed before the modifier went on the lists and passed after.
+- The Mac build (`FRUSExplorerMac`, DirectDistribution, unsigned) at `0fa1aa02`: `** BUILD SUCCEEDED **`, with no warning but the two known residues (`GeneratedSummary`'s redundant `Sendable`, 4 lines, and the AppIntents metadata note).
+- `Scripts/check_repo_hygiene.py`: 6 of 6.
+- **The check copy at `2296d381`, walked with the owner at the Mac on 2026-12-05.** One drag of the scroll bar's knob to its foot reached the end of three lists. A second scroll, five notches, moved nothing: the screenshots before and after it were identical byte for byte.
+  - The Berlin crisis subject sheet: its six covering volumes, *Show all 76 volumes* and the footer sat above the Done bar.
+  - The Subject Index's 491 subjects: the list ended at *Yalta Conference (1945)*.
+  - The same list filtered to *war*.
+
+  Each drag followed a one-notch wheel scroll with the pointer on the bar, which shows the overlay scroll bar. A press on the hidden bar went to the list instead.
+- **The landing set,** one `Scripts/heavy.sh` call at `3dfbb6e6` (tree `8fd1e724`), 01:13:19 to 01:34:00 UTC, under the orchestrator's flag *landing L115* (raised at 00:58:02 UTC), the tree unchanged during it:
+  - build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known residues;
+  - the unit target there, the app removed first and the TEI mirror set: 9,202 tests in 1,166 suites, 9,184 passed, 17 skipped and 1 expected failure (`SyncDiagnosticsEntryTests`' six known issues), none failed, and #1360's colour-picker test needed no second run. Copy-1's set ran 9,199 tests in 1,165 suites at `b50fa6e6`; this row adds one suite of three, `MacListLastRowsSourceTests`, which passed with its census's 10 cases;
+  - the Mac build (`FRUSExplorerMac`, DirectDistribution, unsigned, as the dev job built it), with the two known residues;
+  - `Scripts/check_repo_hygiene.py`, 6 of 6.
+- **Not run here:**
+  - `swift test`, owed only for shared code, which this row does not touch;
+  - the UI suites: on iOS the modifier returns the view as it is.
+
+**Records.**
+- The plan: L115's row in §1's table and its entry, decisions 525 to 527, #2088 moved from §3's *Not in 1.1* row and §4 to L115, and §3's *Found by L115*; at the head, Copy-1's Merged line (#2176).
+- No manual, guide or EditableContent block describes the short scroll, so none changes, and no line of a cited file moves.
+- No shared code: no `swift test`, and no web hand-over.

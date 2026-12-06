@@ -576,7 +576,7 @@ struct ChronologyView: View {
                         .foregroundStyle(.tertiary)
                 }
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.plain)
         #else

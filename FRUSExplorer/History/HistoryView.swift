@@ -185,7 +185,7 @@ struct HistoryView: View {
             documentsSection
             searchesSection
             exportsSection
-        }
+        }.measuresLastRows()
         #if os(macOS)
         .listStyle(.inset)
         #else

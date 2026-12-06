@@ -2606,7 +2606,7 @@ struct SearchView: View {
             // Meaning mode's beyond-library stratum (#262 rows); empty — and absent — in
             // Keywords mode by construction (the Section renders nothing when empty).
             SemanticBeyondLibrarySection(hits: vm.beyondLibraryHits)
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.plain)
         #else

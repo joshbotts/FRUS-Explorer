@@ -156,7 +156,7 @@ struct PersonMergePickerSheet: View {
                         .compactMap { $0 }.joined(separator: ", "))
                     .accessibilityHint(String(localized: "people.mergePicker.row.hint",
                                               defaultValue: "Merges this person into the current identity"))
-                }
+                }.measuresLastRows()
                 #if os(macOS)
                 .listStyle(.inset)
                 #endif
@@ -309,7 +309,7 @@ struct PersonCorrectionsSheet: View {
                     Text(String(localized: "people.corrections.footer",
                         defaultValue: "Undoing a correction rebuilds the affected identities and syncs across your devices."))
                 }
-            }
+            }.measuresLastRows()
             #if os(macOS)
             .listStyle(.inset)
             #endif

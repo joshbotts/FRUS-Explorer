@@ -472,7 +472,7 @@ struct TemplatePickerSheet: View {
                         )
                     }
                 }
-            }
+            }.measuresLastRows()
             .listStyle(.plain)
         }
         .frame(minWidth: 420, minHeight: 340)

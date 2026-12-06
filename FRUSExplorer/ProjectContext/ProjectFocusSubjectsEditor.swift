@@ -123,7 +123,7 @@ struct ProjectFocusSubjectsEditor: View {
                     }
                 }
             }
-        }
+        }.measuresLastRows()
         .searchable(text: $searchText,
                     prompt: String(localized: "project.focus.search", defaultValue: "Search subjects"))
     }
