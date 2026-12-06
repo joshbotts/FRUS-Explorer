@@ -8153,7 +8153,7 @@ Row L109 of the plan of record from 2026-12-05 (Wave 11: #2043, #2084 and L84's 
 
 ## Session 2026-12-05 — L105, Source Explorer's country rolls dated by their whole titles and by their neighbours, and an Archives Visit's class listed once however its rows print it, and a misprinted dateline read by the Office's date at index version 78
 
-Row L105 of the plan of record from 2026-12-05 (Wave 11's wrong-data group, decision 506), one session from `d8fe7403` (L100's squash, #2170), with `v2` merged in at `42f7521c` (#2171, the plan), the base the orchestrator named, and again at `6f075b0a` (R10c, #2172) and `85cbd31b` (L115, #2177). The record is under L105's brief in the plan.
+Row L105 of the plan of record from 2026-12-05 (Wave 11's wrong-data group, decision 506), one session from `d8fe7403` (L100's squash, #2170), with `v2` merged in at `42f7521c` (#2171, the plan), the base the orchestrator named, and again at `6f075b0a` (R10c, #2172) and `85cbd31b` (L115, #2177); then L109's pushed head `5a7389ef` (#2178), and L108's tested `f1018648`, the landing set's base. The record is under L105's brief in the plan.
 
 **What it does.**
 - **#2073.** An Archives Visit lists a central-file class once, however its rows print it. L72's one spelling (index version 77) had already joined the issue's own examples. What it left, over the kept v77 index: 28 classes the two channels print two or more ways, of which a whole-volume visit listed 15 twice, in 14 volumes (`frus1964-68v01`'s *POL 27 VIET S* and *POL 27 VIET-S*, `frus1946v11`'s *740.00112A-EW* and *740.00112-AEW*, *123.En3* and *123.EN3*). The packet now lists such a class under the spelling more of its rows print, and a row stored on another spelling answers for it; a dash between two digits stays significant (`POL 1-2 THAI` is not `POL 12 THAI`). No index change.
@@ -8171,7 +8171,7 @@ Row L105 of the plan of record from 2026-12-05 (Wave 11's wrong-data group, deci
 - **A file unit's rolls in NAID order run in date order** for about 98% of adjacent pairs, which is what lets a roll's neighbours date it.
 - **A rule measured over a population needs that population's condition.** The analysis behind answer 210 counted documents whose Office's date falls inside the volume's years; the rule as first built left that condition out, and the recount with the kit's code over the v78 index moved 52 years where the analysis said 41. The ten more were papers older than their volumes (`frus1872p2v5`'s Treaty of Washington papers, `frus1902app2`'s ranges): nine no misprint, and one, `frus1872p2v1` d420's *July 15, 1809*, a misprint the condition now leaves as printed. A test over those rows came first (`0c52bfd1`), then the condition (`92f6f592`); the recount then gave 42, and the export did not move, since none of the ten carries a source note.
 
-**Choices** (decisions 535 to 537, the row's own, the owner's to keep or change): one target for a class however it prints (535); a roll's dates read from the whole of its title (536); a roll its title cannot date bounded by its neighbours (537). Decision 538 records the owner's answers 210 and 212: the rule, the bump and d322.
+**Choices** (decisions 535 to 537, the row's own, the owner's to keep or change): one target for a class however it prints (535); a roll's dates read from the whole of its title (536); a roll its title cannot date bounded by its neighbours (537). Decision 538 records the owner's answers 210 and 212, the rule, the bump and d322, and 239, which kept the row's reading of 210: the ten years only where the Office's year is inside the volume's, with `frus1872p2v1` d420 left as printed.
 
 **Found** (§3, *Found by L105*), each read from the code, the index or the TEI, not seen in the app:
 - the addressee rule still reads a misprinted dateline's year, so two Department letters of the rule's documents (`frus1867p1` d36, `frus1881` d458) are left undecided between instruction and note;
@@ -8179,9 +8179,15 @@ Row L105 of the plan of record from 2026-12-05 (Wave 11's wrong-data group, deci
 - ten year-alone dates of `frus1872p2v4` and `frus1872p2v5` are stored from 31 December of the year before;
 - Argentina's 40 despatch rolls are keyed by their file unit's title (`despatches from united states ministers to argentina`), since `CountrySeriesParser.despatchesCountryKeys(fromParent:)` strips *U.S. Ministers to* and not *United States Ministers to*, so no dated lookup of Argentina's despatches finds a roll.
 
+**The landing set,** one `Scripts/heavy.sh` call at `f8a40232` (tree `4d3250e8`), 03:16:42 to 03:41:08 UTC on 2026-12-06, under the orchestrator's flag *landing L105*, the tree unchanged during it:
+- `swift build --target FRUSCoreKit`, no warnings, and `swift test`: 40 runs, 5,879 tests in 701 suites, none failed, the proofs left as committed;
+- build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known residues;
+- the unit target there, the app removed first and the TEI mirror set: 9,252 tests in 1,170 suites, 9,234 passed, 17 skipped and 1 expected failure (`SyncDiagnosticsEntryTests`' six known issues), none failed;
+- the Mac build, with the two known residues, and `Scripts/check_repo_hygiene.py`, 6 of 6.
+
 **Records.**
 - The plan: L105's record under its row in §1's Wave 11, decisions 535 to 538, §3's findings, and d322 out of §4.
 - `Planning/Generators-Runbook.md`: the `REPARSE_COUNTRY_ROLLS` entry under `CentralFilesIndexGenerator`; the v78 regenerations under `ResolvedEdgeIndexGenerator`, `VolumeAnnotationsIndexGenerator`, `AdministrationProfilesIndexGenerator` and `SourceExplorerExportGenerator`; and d322's one day beside the series maps' tool, whose files stand (also in `tools/series-maps/README.md`). `.claude/rules/generators.md`: the central files row's count of modes.
 - `Planning/source-explorer-export/README.md`: the export of 2026-12-05, what it read and what moved against its control.
-- `Docs/EditableContent/`: one block added (`centralFiles.rolls.correctedNote`) and 77 ranges re-pointed, logged in `Amendment-Log.md`; after `v2` was merged in at `85cbd31b`, every one of the 1,804 ranged blocks still holds its key. Copy-1's proof of About the Series, rewritten by `ExportProofTests`, names the administration profiles of 2026-12-05; nothing else in any proof moves.
+- `Docs/EditableContent/`: one block added (`centralFiles.rolls.correctedNote`) and 77 ranges re-pointed, logged in `Amendment-Log.md`; after `v2` was merged in at `85cbd31b`, every one of the 1,804 ranged blocks still holds its key, and after L109's and L108's heads, the 1,807, with ten ranges into `DocumentView.swift` re-pointed again over L109's lines. Copy-1's proof of About the Series, rewritten by `ExportProofTests`, names the administration profiles of 2026-12-05; nothing else in any proof moves.
 - No provenance row: `central-files-index.json`'s row names the generator, and the mode reads no new data input.
