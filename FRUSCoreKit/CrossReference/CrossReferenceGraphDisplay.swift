@@ -1628,13 +1628,15 @@ public struct CrossReferenceGraphCapture: Equatable, Sendable {
 ///   1.0 — 2026-11-27 (#1990, L42): initial implementation
 ///   1.1 — 2026-11-28 (L63, decision 235): documentation only — a footnote's class is a target, so
 ///          `classesListed` counts every class the graph draws
+///   1.2 — 2026-12-05 (L105, #2073): `classesListed` counts a class the visit lists under another of its
+///          spellings (`ArchiveVisitTargetKeys.classFold(_:)`)
 public struct CrossReferenceGraphVisitPreview: Equatable, Sendable {
 
     /// How many targets the documents give: what a new visit of them lists.
     public let targetCount: Int
     /// How many of the graph's central-file classes are among those targets (`class|<key>`, the key both
-    /// channels give a class since L63): all of them, unless a volume was indexed again between the
-    /// graph's read and the preview's.
+    /// channels give a class since L63, under any of the class's spellings since L105): all of them, unless a
+    /// volume was indexed again between the graph's read and the preview's.
     public let classesListed: Int
     /// How many of the documents are in volumes indexed on this device, the only ones the packet reads.
     public let indexedSeedCount: Int
@@ -1653,9 +1655,14 @@ public struct CrossReferenceGraphVisitPreview: Equatable, Sendable {
     ///   - capture: What the graph saves.
     ///   - indexedVolumeIds: The volumes this device has indexed.
     public init(model: TripPacketModel, capture: CrossReferenceGraphCapture, indexedVolumeIds: Set<String>) {
-        let targetKeys = Set(model.targets.map(\.key))
+        // A class the graph draws under one spelling is listed when the visit lists it under another (L105, #2073).
+        let listedClasses = Set(model.targets.compactMap { target in
+            target.key.hasPrefix(ArchiveVisitTargetKeys.classPrefix)
+                ? ArchiveVisitTargetKeys.classFold(String(target.key.dropFirst(ArchiveVisitTargetKeys.classPrefix.count)))
+                : nil
+        })
         self.targetCount = model.targets.count
-        self.classesListed = capture.classKeys.count { targetKeys.contains("class|\($0)") }
+        self.classesListed = capture.classKeys.count { listedClasses.contains(ArchiveVisitTargetKeys.classFold($0)) }
         self.indexedSeedCount = WorkingCorpusResolver(indexedVolumeIds: indexedVolumeIds)
             .resolve(documentKeys: capture.documentKeys).indexedCount
     }
