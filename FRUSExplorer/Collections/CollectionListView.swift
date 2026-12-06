@@ -74,6 +74,8 @@ import UniformTypeIdentifiers
 ///          where its text was (R4's finding)
 ///   1.15 — L44: Snapshot runs the sequence the Mac window and a smart collection's editor run too
 ///          (`SmartCollectionSnapshot.createFromLinkedSearch`)
+///   1.16 — L110: the swipe's Delete button is hidden from VoiceOver, which offers the swipe as the row's action of
+///          itself, so a row's actions read Delete once where they read it twice (#2085)
 struct CollectionListView: View {
 
     /// Pass `false` when this view is the root content of a `Window` scene; in that
@@ -321,7 +323,7 @@ struct CollectionListView: View {
 
     /// One collection's row: a tap anywhere along it opens its editor (in Edit the List chooses the row instead), a swipe
     /// or the menu's Delete asks before deleting it, and the menu exports, renames, duplicates, opens a word cloud and
-    /// snapshots a smart one. VoiceOver offers the menu's items as the row's actions.
+    /// snapshots a smart one. VoiceOver offers the menu's items as the row's actions, and Delete once, as the swipe's.
     @ViewBuilder
     private func row(_ collection: Collection) -> some View {
         CollectionRow(collection: collection)
@@ -344,6 +346,11 @@ struct CollectionListView: View {
                     Label(CollectionDeletion.action, systemImage: "trash")
                 }
                 .tint(.red)
+                // Hidden from VoiceOver, which offers a swipe action as one of the row's actions of itself: the button's
+                // own element read as a second Delete (#2085). Measured by L110 on the iPhone 17 under iOS 27.0, a run
+                // of `CollectionListRowActionsTests` each: Delete twice as the row was, none with no swipe, once with
+                // the button hidden, its action the swipe's.
+                .accessibilityHidden(true)
             }
             .contextMenu { rowActions(for: collection, forVoiceOver: false) }
             // A context menu alone is not offered to VoiceOver (#2006; the editor's rows' rule, `CollectionEntryRows`).
@@ -367,7 +374,7 @@ struct CollectionListView: View {
     ///   - collection: The row's collection.
     ///   - forVoiceOver: Whether these are VoiceOver's actions rather than the menu: then with no dividers, and without
     ///     Delete, which VoiceOver already offers as the row's swipe action (of the menu's items, the only one it read on
-    ///     1.0's rows).
+    ///     1.0's rows; once since L110, whose swipe button is hidden from it, #2085).
     @ViewBuilder
     private func rowActions(for collection: Collection, forVoiceOver: Bool) -> some View {
         let separated = !forVoiceOver
