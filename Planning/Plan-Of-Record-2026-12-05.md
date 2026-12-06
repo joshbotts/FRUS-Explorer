@@ -291,6 +291,31 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **d322 (answer 212).** `IndexingPipeline.extractDateRange` gives one day where `frus:doc-dateTime-min` and `-max` name one moment. #1326's rule took each end from its own `<date>`: the start from the dateline's `@when` (the editors' day) and the end from another `<date>`'s `@notAfter` (the attribute's −05:00 day). So `frus1981-88v13` d322 was stored 1982-06-04 to 1982-06-03, the only backwards range among 321,749 dated rows, which no date filter of Search could match. The mend moves that one row and no other (the v78 index against the kept v77 one, every `document_dates` row compared), shown first by a failing test. `AdministrationProfilesIndexGeneratorCore.DocumentDateExtractor` 1.2 mirrors it, so `administration-profiles-index.json` counts d322 among Reagan's point-dated documents (4,060 → 4,061, and his range-dated 304 → 303), and nothing else in it moves. The series maps' tool already orders such a range (its `REVIEW:` line in `figures.json`), and its files stand.
     - **The alternatives offered:** for #2071, rule 1 alone (21 documents, the kit only, no index change), the issue's rule (133 documents, 71 of them made wrong) and no change; for d322, leaving it for after 1.1.
 
+### L114's, 2026-12-05
+
+*L114's own choices, made building its row, all four kept by the owner (answer 254, "Keep all four", at 05:01:38 UTC). Drafted as 524 to 527, and renumbered at L114's landing base, after L105's 535 to 538.*
+
+539. **L114: a network that holds an archival node is laid out by its springs, at any size** (the row's own choice, kept by the owner: answer 254). `CrossReferenceGraphViewModel.rerunLayout` takes the force-directed layout wherever a unit or a central-file class is drawn, as it has wherever a node two hops out is (#1764). `standardLayout`'s three columns place the central document, the documents that cite it and those it cites; a unit or a class got no point there, and the canvas draws no node without one. So d16 of `frus1952-54v02p1` at one hop, eleven documents and four units, drew none of the units (measured at the base over the kept full index); it now draws them, each on its line to the document whose source note names it. Shown first by `CrossReferenceGraphTests.smallNetworkDrawsItsArchivalNodes`.
+    - **Not taken:** a fourth column in the three, for the archival nodes. The manuals call Network a layout by connections alone, which the springs are; the columns are a shortcut for a small graph of documents, and the springs draw that too.
+
+540. **L114: the timeline's Undated band takes the width it needs, and the dates end short of it** (the row's own choice, kept by the owner: answer 254). `CrossReferenceGraphDisplay.undatedBand(count:canvasWidth:canvasHeight:)` (kit) gives each parked node its point and the plot its trailing margin:
+    - the band's columns stand as the parked nodes stood before: the first 44 pt in from the trailing edge, its rows 52 pt apart from 72 pt down to 60 pt above the axis, each next column 46 pt to the left;
+    - the plot's trailing margin, 96 pt with one column, grows by the band's width past its first column, so the last date stands 52 pt short of the band's leftmost column however many columns it takes. Until L114 the margin was 96 pt whatever the band held, and each column past the first stood over the axis's last dates;
+    - the columns past the first take at most half the width the plot has beside one column. Past that, the band's rows and columns close to 32 pt, clear of an archival node's 30 pt disc; past that again, its columns share the half evenly and overlap one another. The band's nodes crowd each other, never the dates;
+    - `timelineLayout` returns where the axis's line ends, 32 pt past the last date (`axisEndX`), and the canvas draws it there, where it drew it to 64 pt from the trailing edge. `dateClusteredDisplay` takes the canvas's height, to fold the dates under the same margins.
+
+    With one column the timeline is as it was, every point and tick (`TimelineArchivalNodeTests.oneColumnLeavesTheTimelineAsItWas`). At three hops d16 parks 81 archival nodes, 72 units and nine classes. At the base, on a canvas 1,055 pt wide and 861 high, they stood in six columns from x 781, about 1955 on an axis of 1948 to 1957: five of the 19 dated points the timeline drew stood past the band's leading edge, and four of their discs lay under a parked node's. On one 402 pt wide and 640 high, nine columns ran from x −10, past the canvas's leading edge, and their discs lay over all six dated points, twelve times. At the head the wider canvas keeps the band's six columns from x 781, its dates end at x 729 and its axis's line at x 761, and it draws 17 dated points, two fewer, as the narrower plot folds more of them into date clusters; the narrower canvas closes the band to six columns 25 pt apart, its rows 32 pt apart, from x 233, and its four dated points keep the 125 pt from x 56 to x 181. On neither does a disc lie over a date's (measured over the kept full index at `b5d7e1f6`). Shown first by `TimelineArchivalNodeTests.undatedColumnStandsClearOfTheDates`.
+    - **Not taken:** a cap on the band, with one node standing for the rest, which would hide on the timeline what the network draws; and the band left over the dates, which is the defect.
+
+541. **L114: under a brushed range, an archival node is parked only while a node it hangs off is drawn** (the row's own choice, kept by the owner: answer 254). `CrossReferenceGraphDisplay.undatedNodes(nodes:edges:dateValues:domain:)` (kit) parks a unit or a class while a node at the other end of one of its edges is dated within the range, or parked itself for having no date. So a range that hides a document hides its teal nodes with it, as the graph's saves already leave them out (`capture(nodes:edges:graph:dateValues:dateWindow:)`), and the band is as wide as what the range shows. An undated document is parked as before, and so is an archival node with no edge. Brushed to 1948–1952, d16's three-hop timeline parks the 29 archival nodes beside the documents it draws, in three columns, and hides the other 52. Shown first by `TimelineArchivalNodeTests.brushedRangeHidesTheArchivalNodesOfHiddenDocuments`.
+    - **Not taken:** the band held at its width for the whole span, so that brushing moves no date; it would keep the band's columns, and the margin, for nodes the range hides.
+
+542. **L114: a read of the cross-reference store that fails is an error** (#2083; the row's own choice of the form, kept by the owner: answer 254). `CrossReferenceStore.step(_:)` (kit) gives a row, the statement's end, or `CrossReferenceError.queryFailed` with SQLite's own message for any other result, and each of the store's 20 reads steps through it. A caller that reads with `try` shows the error; one that reads with `try?` gets nothing, where it got the rows read before the failure.
+    - **What a reader sees:** where the graph's read fails, the graph's *Graph Error*, "CrossReferenceStore: query failed — database is locked", where it showed what had been read before the failure, perhaps nothing (*No References*). The words are the store's, as a statement that could not be prepared has always shown them (§3, *Found by L114*).
+    - **Not taken:** a step tried again when it finds the file locked; the store's connection already waits five seconds.
+
+    Shown first by `CrossReferenceStoreFailedStepTests`: `unreadablePageIsAnError`, `lockedDatabaseIsAnError` and `everyReadStepsThroughOneCall`.
+
 ### L116's, 2026-12-05
 
 *L116's own choices, made building its row, each the owner's to keep or change (§2). Drafted as 535 and 536, after L108's 534, and renumbered at L116's landing base.*
@@ -358,6 +383,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | **Copy-2** | The voice guide, `.claude/rules/copy.md` | — | copy | no |
 | L108 | Zotero's 503 and `Backoff` | #2044, #2045 | broken | yes |
 | L109 | The reader's rail under Read, and the Collections inspector | #2043, #2084; L84's *Done* finding | broken and accessibility | no |
+| L114 | The cross-reference graph's archival nodes, and a store read that fails | #2081, #2083 | broken | yes |
 | L115 | A Mac list's first scroll reaches its end | #2088 | broken | no |
 | **Copy-3** | Pilot: the three series-map plates | — | copy (D1) | yes |
 | L110 | Accessibility: VoiceOver's labels and Browse's counts | #2085, #2086; L103's two findings | accessibility | no |
@@ -838,6 +864,78 @@ The order is decision 506's. Rows are developed side by side where their files d
     - **Owed after the merge:** the memory hub's record. No web hand-over: no shared code changed.
   - **Merged** as #2177, `85cbd31b`, a squash onto `cbab5b34` (#2176, Copy-1) at 02:28:10 UTC on 2026-12-06, from its head `535e70a4`, whose tree, `85609cb3`, it keeps; it closed #2088. A and B passed on the pull request, and C is skipped on pull requests; the landing set ran at `3dfbb6e6` (tree `8fd1e724`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L109, at its head.
 
+- **L114: the cross-reference graph's archival nodes, and a store read that fails** (#2081, #2083). The owner took #2081 as a row, placed after L109 with the fixes of what is broken (answer 217, "Take it as a row", at 20:38:47 UTC), and folded #2083 into it (answer 218, "Take it", at 20:42:47 UTC). Both stood in §3's *Not in 1.1* row.
+  - **#2081:** a network of 21 nodes or fewer with nothing two hops out is laid out by `standardLayout`, whose three columns place no archival unit or class: d16 of `frus1952-54v02p1` at one hop draws none of its four units. At three hops the timeline parks d16's 81 archival nodes in columns that cover the axis from about 1955 to its end, over the dated documents drawn there; and under a brushed range it parks the archival nodes of documents the range hides. In `CrossReferenceGraphViewModel.rerunLayout` and `CrossReferenceGraphDisplay.timelineLayout`.
+  - **#2083:** `CrossReferenceStore`'s batch reads loop `while sqlite3_step(stmt) == SQLITE_ROW`, so a step that fails (the file locked past the store's five seconds, a page that cannot be read) returns what was read so far, with no error. The fix reports a failed step instead.
+  - **Files:** `FRUSExplorer/CrossReference/CrossReferenceGraphViewModel.swift` and `CrossReferenceGraphView.swift`; `FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift` and `CrossReferenceStore.swift`.
+  - **Owed:** `swift test`; the manuals where they describe the layouts; the graph seen on the iPad; the web hand-over. A walk of the timeline on the Mac goes to R12 if the row cannot make it (answer 231's precedent).
+  - **By hand (R12):** on the Mac, in the check copy, the graph's window on d16 of `frus1952-54v02p1`:
+    - Network at one hop draws the four teal units, each on its line to its document.
+    - Timeline at three hops, at the window's default size and widened, ends the axis and its dates before the Undated column.
+    - A range dragged across the strip hides the teal nodes of the documents it hides, and the clear button brings them back.
+    - The row saw the same on the iPad simulator, not on the Mac.
+  - **Record (2026-12-05 and 06, `claude/l114-xref-archival`).** From `v2` at `351bea22` (L106, #2174). The work began in a second worktree on `claude/l114-dev`, whose commits this branch carries, and `v2` at `12a07bcf` (L104, #2175) was merged in at `6a5469dc`. Commits:
+    - `c382e882`: the tests, shown first;
+    - `661f8bda`: the fixes, with the manuals and 40 EditableContent ranges;
+    - `c372cf70`: this row, its brief, decisions 539 to 542 and §3's finding;
+    - `b5d7e1f6`: three assertions bound to a local first;
+    - `09253466`: d16's figures after the fix;
+    - then this record.
+    - **Shown first** (decision 183), the tests alone at `c382e882`:
+      - **The kit,** through `swift test --filter` over the two new suites and a throwaway measurement, in one `Scripts/heavy.sh` call (01:58:38 to 02:00:39 UTC on 2026-12-06): 6 tests in 3 suites, 14 issues.
+        - Both tests in `TimelineArchivalNodeTests` failed. In `undatedColumnStandsClearOfTheDates`, over 36 archival nodes and 13 dated documents, the band's leading discs reached the last date's disc; in `brushedRangeHidesTheArchivalNodesOfHiddenDocuments`, 10 archival nodes were parked beside hidden documents.
+        - All three tests in `CrossReferenceStoreFailedStepTests` failed: a page made unreadable partway through a scan, a write lock held past the store's five seconds, and a read of the store's source for a loop of its own.
+        - The measurement passed. It ran over the kept full index and wrote d16's figures in decisions 540 and 541, and it was never committed.
+      - **The app,** built for testing on the iPhone 17 under iOS 27.0 with the two known residues alone (217 s), then `CrossReferenceGraphTests` and the two kit suites by type (02:16:28 to 02:21:22 UTC): 29 tests in 3 suites, 15 issues.
+        - `CrossReferenceGraphTests.smallNetworkDrawsItsArchivalNodes` failed: in a network of six documents, the three columns gave its three archival nodes (two units and a central-file class) no point.
+        - The suite's other 23 tests passed, and the kit's five failed again.
+        - The app half waited for space. The kit half's `swift test` left the Mac at 38 GB free, under the floor of 40, and the app half ran once the orchestrator found room (02:14 UTC).
+    - **The fixes.**
+      - **A small network** (app, `CrossReferenceGraphViewModel.rerunLayout`; decision 539): a network that draws a unit or a class (`terminatesWalk`) takes the force-directed layout at any size, as a network with a node two hops out has done since #1764.
+      - **The Undated band** (kit, `CrossReferenceGraphDisplay.undatedBand(count:canvasWidth:canvasHeight:)`; decision 540):
+        - The columns stand as before: the first 44 pt in, rows 52 pt apart and columns 46 pt apart.
+        - The plot's trailing margin is 96 pt plus the band's width past its first column, so the last date stands 52 pt short of the band.
+        - The columns past the first take at most half the width the plot has beside one column (`max(W − 56 − 96, 1) / 2`). Past that, rows and columns close to 32 pt; past that again, the columns share the half evenly.
+        - `timelineLayout` takes the edges and returns `axisEndX`, 32 pt past the last date, where `CrossReferenceGraphView` ends the axis's line. `dateClusteredDisplay` takes the canvas's height.
+        - With one column, every point and tick is as it was.
+      - **A brushed range** (kit, `CrossReferenceGraphDisplay.undatedNodes(nodes:edges:dateValues:domain:)`; decision 541): an archival node parks only while a node at the other end of one of its edges is drawn, either dated within the range or parked itself.
+      - **A failed read** (kit, `CrossReferenceStore.step(_:)`; decision 542): each of the store's 20 reads steps through one call, which returns a row or the statement's end, or throws `CrossReferenceError.queryFailed` with SQLite's message.
+    - **Tests.**
+      - The kit's `TimelineArchivalNodeTests` (6 tests): the two shown first; the axis's line past the last date and short of the band; one column, drawn as before; an iPhone's canvas, where the band takes at most half the plot; and date clusters, which change nothing in the band.
+      - The kit's `CrossReferenceStoreFailedStepTests` (3 tests).
+      - The app's `CrossReferenceGraphTests.smallNetworkDrawsItsArchivalNodes`, inside `#if !SWIFT_PACKAGE`.
+      - `CrossReferenceHostTests` passes the new arguments.
+      - Three assertions did not compile at first, because Swift Testing's macros take two forms apart: an optional chain in a `#require`'s receiver, and a key path passed to `contains(where:)` in an `#expect`. Each is now bound to a local first (`b5d7e1f6`).
+    - **Development checks** at `b5d7e1f6` (tree `4876dbac`), each in one `Scripts/heavy.sh` call:
+      - **02:30:32 to 02:37:36 UTC:**
+        - `swift build --target FRUSCoreKit`, no warning;
+        - build-for-testing on the iPhone 17 under iOS 27.0, incremental, with the AppIntents note alone;
+        - 21 suites by type, 189 tests, all passed: `CrossReferenceGraphTests`, `CentralFileClassNodeTests`, `VolumeConnectionHoverSelectionTests`, `VolumeConnectionGraphRecentreTests`, `VolumeConnectionLabelTests`, `CrossReferenceGraphHelpTests`, `NetworkAtThreeHopsTests`, `CrossReferenceGraphCaptureTests`, `TimelineArchivalNodeTests`, `CrossReferenceHostTests`, `CrossReferenceStoreTests`, `WholeVolumeReferenceRowTests`, `UndatedEndpointTests`, `CrossReferenceStoreFailedStepTests`, `ReduceMotionTests`, `CollectionExportParityTests`, `ResearchRowHeadsTests`, `UITestCrossReferenceMatrixSeederTests`, `PrintedDocumentNumberExportTests`, `DocumentsCitedGapTests` and `EditableContentKeyTests`.
+        - That call's `swift test` crashed in the throwaway measurement, which formatted a band that a range had emptied (`Int(.nan)`). Swift Testing runs a target's suites in one process, so the trap stopped the whole target.
+      - **02:40:28 to 02:43:45 UTC:** the whole of `swift test`, 40 `Test run with` lines, 5,813 tests in 699 suites, none failed. That is L104's landing set's 5,803 in 696, this row's 9 in 2, and the measurement's 1.
+      - `Scripts/check_repo_hygiene.py`: 6 of 6.
+    - **On the iPad** (one `Scripts/heavy.sh` call, 03:50:08 to 03:56:21 UTC): the iPad Pro 13-inch (M5) simulator under iOS 27.2, with the build of `b5d7e1f6` and the 27 volumes that d16's three-hop graph reaches indexed on it. d16's graph was opened from the reader's Research rail, as a sheet. The positions below were read off its screenshots.
+      - **Network, one hop:** the eleven documents and four teal units, each unit on its line to its document, laid out by the springs.
+      - **Timeline, one hop:** its one Undated column, as before.
+      - **Timeline, three hops:**
+        - at the sheet's 1,032 pt, the 81 teal nodes in five columns from x 804, the last date at x 752, and the axis's line ending at x 784;
+        - with the details pane open (711 pt), five columns from x 483 and the last dates at x 431;
+        - in a window about 899 pt wide, the same.
+      - **A range:** dragged across the strip from March 1948 to early 1953, it left 37 teal nodes in two columns, and the clear button brought the five columns back.
+      - **Not reached:** a canvas under about 520 pt, where d16's five columns close up. The 402 pt figures in decision 540 are the measurement's.
+    - **The manuals:** the iOS and macOS manuals' *Layouts* paragraph says that the Undated column stands at the right with the teal nodes, that the axis ends before it, and that a zoomed range hides the teal nodes of the documents outside it.
+    - **EditableContent:** no block's text changes. 40 ranges are re-pointed, with the Amendment Log's bullet: 22 in `05-Analytics.md` citing `CrossReferenceGraphDisplay.swift`, and 18 in `05-Analytics.md` and `08-Reading-Research-Collections.md` citing `CrossReferenceGraphView.swift`.
+    - **Found** (§3, *Found by L114*): the graph's error state shows the store's type name and SQLite's message. This was read from the code, not seen.
+    - **The landing set,** on the orchestrator's flag *landing L114* (raised at 04:02:50 UTC), as one `Scripts/heavy.sh` call at `e7c9c2fb` (tree `c9d15eb8`). That commit is the base the orchestrator named: `v2` at `502ee476` (#2179, L108) merged in as `1502922c`, then Copy-1b's tested commit `bbba4e89` (tree `7752695d`, which holds L105's tested head `f8a40232` and #2179's head `908c1562`) merged after it as `daba4924`, with this row's decisions renumbered 539 to 542 in `e7c9c2fb`. Both merges conflicted in the plan, the session log and the amendment log alone, and each was resolved with both sides' lines, the earlier rows' first. Every EditableContent range still held its key on the merged tree (1,807 ranged blocks, read by a port of the gate, which had read a dry merge of `bbba4e89` the same before it was made). It ran from 04:26:06 to 04:50:38 UTC, with the tree unchanged and the clone at `e971439bc`:
+      - the kit build, 8 s, with no warning line;
+      - `swift test`, 243 s: 40 `Test run with` lines, 5,889 tests in 703 suites (Copy-1b's 5,880 in 701, and this row's 9 in its two new suites), none failed, each of the row's 9 once;
+      - build-for-testing on the iPhone 17 under iOS 27.0 (by its UDID), 198 s, with the two known residues alone: `GeneratedSummary`'s conformance (4 lines) and the AppIntents note (3);
+      - the full unit target there (`-only-testing:FRUSExplorerTests`), the app removed first and the TEI mirror set, 950 s: 9,263 tests in 1,172 suites (Copy-1b's 9,253 in 1,170, and this row's 10: the nine and `CrossReferenceGraphTests.smallNetworkDrawsItsArchivalNodes`), 9,245 passed, 17 skipped, 1 expected failure (`SyncEventMonitorTests`' six known issues, #1606), none failed, each of the row's 10 once. #1360's colour-picker test needed no second run, and the simulator was shut down after;
+      - the Mac build (Debug, unsigned), this worktree's first, 57 s for 766 Swift files, with the residues alone (4 lines and 1);
+      - `Scripts/check_repo_hygiene.py`, 6 of 6;
+      - then, in the same call (04:50:38 to 04:54:32 UTC), the shared iPad Pro 13-inch simulator's FRUS Explorer window put back to the full screen. After the simulator's boot the app came up in a window filling the screen, 1,032 by 1,376 pt; the d16 reader window this row's check had opened and narrowed to about 899 pt, among the app's hidden windows since, was closed from the app's window overview.
+    - **Owed after the merge:** the web edition's hand-over, as a comment on the PR (kit code changed), and the memory hub's record.
+
 - **Copy-3: the pilot, the three series-map plates.** The strategy's §4, *Copy-3 in detail*.
   - **Waits on:** D1, put to the owner first (decision 509), and Copy-1 and Copy-2.
   - **Done:**
@@ -1019,7 +1117,8 @@ The order is decision 506's. Rows are developed side by side where their files d
 | #2145 | L111 |
 | #2108, #2109 | L112 |
 | #2090, #2107 | L113 |
-| #2081 (the cross-reference network's archival nodes), #2083 (`CrossReferenceStore`'s batch reads stop silently), #2091 (keyness tests' shared reference) | Not in 1.1: not in the groups put to the owner, or in none of them by its kind. Each can be offered to the owner as a row before the freeze, one at a time. |
+| #2081, #2083 | L114: offered one at a time before the freeze, and taken (answers 217 and 218) |
+| #2091 (keyness tests' shared reference) | Not in 1.1: not in the groups put to the owner, or in none of them by its kind. Each can be offered to the owner as a row before the freeze, one at a time. |
 | #1723 (A7, App Intents and Siri) | After 1.1 (§4) |
 | #1696 | Waits for the Office's subject export (decision 71) |
 | #234 | Deferred indefinitely (decision 92) |
@@ -1066,6 +1165,10 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
 - **Ten year-alone dates are stored from 31 December of the year before.** `frus1872p2v4` and `frus1872p2v5` give a year-alone `<date>`'s `@notBefore` at −04:56, Washington's mean time (`when="1862" notBefore="1862-01-01T00:00:00-04:56"`), which the corpus's build writes as `frus:doc-dateTime-min` 1861-12-31T23:56:00-05:00, and the index keeps that day: `[1862]` runs from 1861-12-31. All 10 are in those two volumes; the 109 other year-alone dates run from 1 January. A date filter or Chronology meets the day before, and so does Source Explorer's pre-1906 roll lookup, which reads such a document's days from the index (`[1862]` from 1861-12-31, as before this row). Its year is the dateline's, 1862: decision 538's ten years leave the Office's date alone where it is outside the volume's years, which the rule as first built did not, moving each of these a year back. Read from the v78 index and the TEI; a fix is a re-parse.
 - **Argentina's despatch rolls are keyed by their file unit's title.** The 40 rolls of *Despatches from United States Ministers to Argentina, 1817-1906* (file unit 177380735) carry the place `despatches from united states ministers to argentina`, since `CountrySeriesParser.despatchesCountryKeys(fromParent:)` strips *U.S. Ministers to* and not *United States Ministers to*. The 27 rolls keyed `argentina` are single telegrams with no date. So no dated lookup of Argentina's despatches finds a roll: about 259 documents of 35 volumes are dated at Buenos Aires before 1907. A fix: the lead's pattern, and `REPARSE_COUNTRY_ROLLS` reading places as well as dates (it keeps places as stored by design), or a keyed harvest. Read from the bundled index and the code, not seen in the app.
 
+### Found by L114
+
+- **The graph's error state shows the store's words.** Where a read fails, *Graph Error* gives "CrossReferenceStore: query failed — database is locked": the store's type name, and SQLite's message as it stands. Since L114 a failed step reaches it as a statement that cannot be prepared always has (decision 542). Not taken: the row writes no copy. A fix would give the error state a reader's words, in Copy-6m's screens or a row of its own. Read from the code and the tests' errors, not seen in the app.
+
 ### Found by L116
 
 - **On an iPhone SE, the account banner cuts off an undetermined account's line.** The banner draws its line in 12-pt caption on two lines at most (`SyncStatusBanner.swift`, `.lineLimit(2)`), 245 pt wide on a 375-pt screen. *Could not determine iCloud account status. Check your network connection and try again.* (87 characters, `cloudkit.account.couldNotDetermine`) takes three there, so the banner shows *Could not determine iCloud account / status. Check your network connection a…*. Each of the banner's other lines fits two at 375, 402 and 440 pt. Measured on the replica L116 drew its own line on, at the default text size, and not seen on a device; a larger text size cuts more.
@@ -1084,7 +1187,7 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
   - the carried A14, A15, A18b and A19.
 - **The accessibility sweep** (the 2026-11-25 plan's §5, P2).
 - **The Office's next volume,** by `New-Volume-Release-Plan.md`, in the update after 1.1 (decision 507).
-- **#2081, #2083, #2091.**
+- **#2091.** #2081 and #2083 are L114's, and #2106 is L116's (§3).
 
 ---
 

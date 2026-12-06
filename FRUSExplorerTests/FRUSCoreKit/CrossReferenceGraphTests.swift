@@ -447,13 +447,13 @@ struct CrossReferenceGraphTests {
     func timelineLayoutOrdersByDate() throws {
         let graph = makeDatedGraph()
         let centralKey = "vol1/d0"
-        let (nodes, _) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
+        let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: graph, centralKey: centralKey,
             expandedClusterKeys: [], downloadedVolumeIds: ["vol1"]
         )
         let dateValues = CrossReferenceGraphDisplay.buildDateValues(for: nodes)
         let result = CrossReferenceGraphDisplay.timelineLayout(
-            nodes: nodes, dateValues: dateValues,
+            nodes: nodes, edges: edges, dateValues: dateValues,
             centralKey: centralKey, canvasWidth: canvasWidth, canvasHeight: canvasHeight
         )
 
@@ -488,7 +488,7 @@ struct CrossReferenceGraphTests {
     func timelineBrushFiltersDomain() throws {
         let graph = makeDatedGraph()  // Mar 4 … Nov 2, 1962; one undated node
         let centralKey = "vol1/d0"
-        let (nodes, _) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
+        let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: graph, centralKey: centralKey,
             expandedClusterKeys: [], downloadedVolumeIds: ["vol1"]
         )
@@ -502,7 +502,7 @@ struct CrossReferenceGraphTests {
         ).timeIntervalSinceReferenceDate
 
         let result = CrossReferenceGraphDisplay.timelineLayout(
-            nodes: nodes, dateValues: dateValues,
+            nodes: nodes, edges: edges, dateValues: dateValues,
             centralKey: centralKey, canvasWidth: canvasWidth, canvasHeight: canvasHeight,
             domain: domainStart...domainEnd
         )
@@ -526,14 +526,14 @@ struct CrossReferenceGraphTests {
     func timelineLayoutRequiresDateSpan() throws {
         let graph = makeTestGraph(inboundCount: 3, outboundCount: 2)  // no dateISO values
         let centralKey = "vol1/d0"
-        let (nodes, _) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
+        let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: graph, centralKey: centralKey,
             expandedClusterKeys: [], downloadedVolumeIds: ["vol1"]
         )
         let dateValues = CrossReferenceGraphDisplay.buildDateValues(for: nodes)
         #expect(dateValues.isEmpty)
         let result = CrossReferenceGraphDisplay.timelineLayout(
-            nodes: nodes, dateValues: dateValues,
+            nodes: nodes, edges: edges, dateValues: dateValues,
             centralKey: centralKey, canvasWidth: canvasWidth, canvasHeight: canvasHeight
         )
         #expect(result.positions.isEmpty, "Undated graphs cannot be laid out chronologically")
@@ -583,18 +583,19 @@ struct CrossReferenceGraphTests {
     }
 
     /// The year-span graph's nodes and date values, as the view model passes them to the layout.
-    private func yearSpanLayoutInput() -> (nodes: [DisplayNode], dateValues: [String: TimeInterval]) {
-        let (nodes, _) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
+    private func yearSpanLayoutInput() -> (nodes: [DisplayNode], edges: [DisplayEdge], dateValues: [String: TimeInterval]) {
+        let (nodes, edges) = CrossReferenceGraphDisplay.buildDisplayNodesAndEdges(
             graph: makeYearSpanGraph(), centralKey: "vol1/d0", expandedClusterKeys: [], downloadedVolumeIds: ["vol1"])
-        return (nodes, CrossReferenceGraphDisplay.buildDateValues(for: nodes))
+        return (nodes, edges, CrossReferenceGraphDisplay.buildDateValues(for: nodes))
     }
 
     @Test("Below 116 pt the timeline lays out without trapping: every node placed, and no tick, since none falls at x = 48 (#1893)",
           arguments: [1.0, 50, 115])
     func timelineLaysOutBelowTheAxisWidth(canvasWidth: Double) {
-        let (nodes, dateValues) = yearSpanLayoutInput()
+        let (nodes, edges, dateValues) = yearSpanLayoutInput()
         let layout = CrossReferenceGraphDisplay.timelineLayout(
-            nodes: nodes, dateValues: dateValues, centralKey: "vol1/d0", canvasWidth: canvasWidth, canvasHeight: 600)
+            nodes: nodes, edges: edges, dateValues: dateValues, centralKey: "vol1/d0", canvasWidth: canvasWidth,
+            canvasHeight: 600)
         #expect(layout.positions.count == nodes.count, "\(layout.positions.keys.sorted())")
         #expect(layout.hasParkedNodes, "the undated document parks")
         #expect(layout.ticks.isEmpty, "\(layout.ticks)")
@@ -602,7 +603,7 @@ struct CrossReferenceGraphTests {
 
     @Test("From 116 pt the timeline's ticks are those it drew before #1893's fix, at the widths the app gives the canvas")
     func timelineTicksAreUnchangedFromTheAxisWidth() {
-        let (nodes, dateValues) = yearSpanLayoutInput()
+        let (nodes, edges, dateValues) = yearSpanLayoutInput()
         // Taken from the layout at `db4f8236`, before the fix: each width's year labels and x positions. 116 and
         // 152 are the narrowest widths whose range was well formed, at the plot's 1-pt floor; the rest are the
         // canvases the app draws: the Mac window's minimum and default (640 and 900 pt) with the 321-pt reference
@@ -624,7 +625,8 @@ struct CrossReferenceGraphTests {
         ]
         for width in [116.0, 152, 319, 375, 402, 579, 640, 900, 1055, 1376] {
             let layout = CrossReferenceGraphDisplay.timelineLayout(
-                nodes: nodes, dateValues: dateValues, centralKey: "vol1/d0", canvasWidth: width, canvasHeight: 600)
+                nodes: nodes, edges: edges, dateValues: dateValues, centralKey: "vol1/d0", canvasWidth: width,
+                canvasHeight: 600)
             let drawn = layout.ticks.map { "\($0.label) at \(String(format: "%.3f", $0.x))" }
             guard let expected = pinned[width] else {
                 Issue.record("No pin for \(width) pt, where the layout draws \(drawn)")
@@ -687,7 +689,7 @@ struct CrossReferenceGraphTests {
 
         let clustered = CrossReferenceGraphDisplay.dateClusteredDisplay(
             nodes: nodes, edges: edges, dateValues: dateValues,
-            canvasWidth: 800, expandedKeys: []
+            canvasWidth: 800, canvasHeight: 600, expandedKeys: []
         )
 
         // One date cluster replaces the five members; central + far survive.
@@ -716,7 +718,7 @@ struct CrossReferenceGraphTests {
         // Expanding the cluster restores the original display.
         let expanded = CrossReferenceGraphDisplay.dateClusteredDisplay(
             nodes: nodes, edges: edges, dateValues: dateValues,
-            canvasWidth: 800, expandedKeys: [clusterNode.id]
+            canvasWidth: 800, canvasHeight: 600, expandedKeys: [clusterNode.id]
         )
         #expect(!expanded.nodes.contains { $0.isDateCluster })
         #expect(expanded.nodes.count == nodes.count)
@@ -1017,6 +1019,36 @@ struct CrossReferenceGraphTests {
             glyph, offering a download for a node that has no volume.
             """)
         #expect(unit.metadata == nil, "a unit stands for an archive, not a document")
+    }
+
+    /// A network small enough for the three columns (#2081): 21 nodes or fewer, none two hops out.
+    /// The columns place the central document, the documents citing it and the ones it cites, and
+    /// no archival node, so L42 saw `frus1952-54v02p1` d16 at one hop draw none of its four units
+    /// in the network, where the timeline drew all four.
+    @Test("A small network draws its archival nodes (#2081)")
+    @MainActor
+    func smallNetworkDrawsItsArchivalNodes() throws {
+        let vm = CrossReferenceGraphViewModel(centralDocumentId: "d0", centralVolumeId: "vol1")
+        vm.graph = makeTestGraph(inboundCount: 3, outboundCount: 2)
+        vm.unitsByDocument = [
+            "vol1/d0": [DisplayNode(id: "unit/vol1/d0/lot:A", kind: .unit(collectionId: "lot:A", name: "A Collection"),
+                                    metadata: nil, isDownloaded: true),
+                        DisplayNode(id: "class/vol1/d0/711.5611", kind: .centralFileClass(key: "711.5611", gloss: nil),
+                                    metadata: nil, isDownloaded: true)],
+            "vol-src/d-in-1": [DisplayNode(id: "unit/vol-src/d-in-1/lot:B", kind: .unit(collectionId: "lot:B", name: "B"),
+                                           metadata: nil, isDownloaded: true)],
+        ]
+        vm.rebuildDisplay()
+        vm.onCanvasSizeChanged(canvasSize, reduceMotion: true)
+        #expect(vm.layoutMode == .network, "precondition: the fixture's documents carry no dates")
+        #expect(vm.displayNodes.count == 9 && vm.displayNodes.filter(\.terminatesWalk).count == 3,
+                "precondition: six documents and three archival nodes, \(vm.displayNodes.map(\.id))")
+        let unplaced = vm.displayNodes.filter { vm.nodePositions[$0.id] == nil }.map(\.id)
+        #expect(unplaced.isEmpty, "the network draws no node for \(unplaced)")
+        for (key, point) in vm.nodePositions {
+            #expect(point.x >= 0 && point.x <= canvasSize.width && point.y >= 0 && point.y <= canvasSize.height,
+                    "\(key) at \(point) is off the \(canvasSize) canvas")
+        }
     }
     #endif
 
@@ -2593,5 +2625,207 @@ struct CrossReferenceGraphCaptureTests {
         let both = model.targets.first { $0.key == "class|611.61" }
         #expect(both?.drawnFrom.map(\.documentId) == ["d1"])
         #expect(both?.pointedAt.map(\.documentId) == ["d2"], "one target with both claims")
+    }
+}
+
+// MARK: - The timeline's archival nodes (#2081)
+
+/// Where the timeline draws the archival nodes, which have no date: in its Undated column, clear of
+/// the axis's dates, and only while the document citing each is drawn (#2081).
+///
+/// L42 saw both defects in `frus1952-54v02p1` d16 on an iPad. At three hops its 81 archival nodes
+/// filled the Undated column for six columns leftward from the canvas's trailing edge, over the
+/// dated documents of the axis's last years; and under a brushed range the column held the archival
+/// nodes of documents the range hides.
+///
+/// Version history:
+///   1.0 — 2026-12-05 (#2081, L114): initial implementation
+@Suite("The timeline's archival nodes: clear of the axis, and only beside a drawn document (#2081)")
+struct TimelineArchivalNodeTests {
+
+    let canvasWidth = 800.0, canvasHeight = 600.0
+
+    private func day(_ iso: String) -> TimeInterval {
+        CrossReferenceGraphDisplay.date(fromISO: iso, calendar: Calendar(identifier: .gregorian))!
+            .timeIntervalSinceReferenceDate
+    }
+
+    /// A timeline of 1950 to 1960: the central document on 15 July 1955, and twelve documents citing
+    /// it, one every eleven months from January 1950, each citing `perDocument` archival nodes,
+    /// alternately a unit and a central-file class, with the edge `attachingUnits` gives each.
+    private func timeline(perDocument: Int) -> (nodes: [DisplayNode], edges: [DisplayEdge], central: String) {
+        func document(_ id: String, _ kind: DisplayNode.Kind, _ iso: String) -> DisplayNode {
+            DisplayNode(id: "v/\(id)", kind: kind,
+                        metadata: CrossReferenceNodeMetadata(documentId: id, volumeId: "v", documentNumber: nil,
+                                                             header: nil, dateline: nil, dateISO: iso),
+                        isDownloaded: true)
+        }
+        var nodes = [document("d0", .central, "1955-07-15")]
+        var edges: [DisplayEdge] = []
+        for i in 1...12 {
+            let month = (i - 1) * 11
+            let iso = String(format: "%04d-%02d-15", 1950 + month / 12, month % 12 + 1)
+            nodes.append(document("d\(i)", .inbound, iso))
+            edges.append(DisplayEdge(source: "v/d\(i)", target: "v/d0", referenceType: .footnote, context: nil))
+        }
+        for i in 1...12 {
+            for j in 0..<perDocument {
+                let archival = j.isMultiple(of: 2)
+                    ? DisplayNode(id: "unit/v/d\(i)/lot:\(i)-\(j)", kind: .unit(collectionId: "lot:\(i)-\(j)", name: "Lot \(i)-\(j)"),
+                                  metadata: nil, isDownloaded: true)
+                    : DisplayNode(id: "class/v/d\(i)/\(i).\(j)", kind: .centralFileClass(key: "\(i).\(j)", gloss: nil),
+                                  metadata: nil, isDownloaded: true)
+                nodes.append(archival)
+                edges.append(DisplayEdge(source: "v/d\(i)", target: archival.id, referenceType: .footnote, context: nil))
+            }
+        }
+        return (nodes, edges, "v/d0")
+    }
+
+    @Test("However many archival nodes the Undated column holds, it stands clear of the axis's dated documents")
+    func undatedColumnStandsClearOfTheDates() throws {
+        let (nodes, edges, central) = timeline(perDocument: 3)
+        let values = CrossReferenceGraphDisplay.buildDateValues(for: nodes)
+        let layout = CrossReferenceGraphDisplay.timelineLayout(
+            nodes: nodes, edges: edges, dateValues: values, centralKey: central,
+            canvasWidth: canvasWidth, canvasHeight: canvasHeight)
+        let archival = nodes.filter(\.terminatesWalk)
+        let parked = archival.compactMap { layout.positions[$0.id] }
+        #expect(parked.count == 36, "every archival node is drawn: \(parked.count) of 36")
+        let dated = nodes.filter { values[$0.id] != nil }.compactMap { layout.positions[$0.id] }
+        #expect(dated.count == 13)
+        // A document's disc is at most 22 pt in radius and the central's 24; an archival node's 15, as the app
+        // sizes a node with no connection count (`CrossReferenceGraphViewModel.radius(for:connectionCount:)`).
+        let datesEnd = (dated.map(\.x).max() ?? 0) + 24
+        let columnStart = (parked.map(\.x).min() ?? 0) - 15
+        #expect(columnStart > datesEnd, """
+            The Undated column's 36 archival nodes start at x = \(columnStart), over the dated documents, \
+            which reach x = \(datesEnd) on a canvas \(canvasWidth) pt wide.
+            """)
+    }
+
+    @Test("Under a brushed range, the archival nodes of the documents the range hides are not drawn")
+    func brushedRangeHidesTheArchivalNodesOfHiddenDocuments() throws {
+        let (nodes, edges, central) = timeline(perDocument: 2)
+        let values = CrossReferenceGraphDisplay.buildDateValues(for: nodes)
+        let range = day("1952-01-01")...day("1958-12-31")
+        let layout = CrossReferenceGraphDisplay.timelineLayout(
+            nodes: nodes, edges: edges, dateValues: values, centralKey: central,
+            canvasWidth: canvasWidth, canvasHeight: canvasHeight, domain: range)
+        for i in 1...12 {
+            let document = "v/d\(i)"
+            let isInRange = range.contains(values[document] ?? 0)
+            #expect((layout.positions[document] != nil) == isInRange, "precondition: \(document) is drawn only in range")
+            let own = nodes.filter { $0.terminatesWalk && $0.id.contains("/v/d\(i)/") }
+            #expect(own.count == 2)
+            for node in own {
+                #expect((layout.positions[node.id] != nil) == isInRange, """
+                    \(node.id) is \(layout.positions[node.id] == nil ? "not drawn" : "drawn") while the document \
+                    citing it, \(document), is \(isInRange ? "drawn" : "hidden by the range")
+                    """)
+            }
+        }
+    }
+
+    @Test("The axis's line reaches past the last date and stops short of the Undated band's first disc")
+    func theAxisLineEndsShortOfTheBand() throws {
+        let (nodes, edges, central) = timeline(perDocument: 3)
+        let values = CrossReferenceGraphDisplay.buildDateValues(for: nodes)
+        let layout = CrossReferenceGraphDisplay.timelineLayout(
+            nodes: nodes, edges: edges, dateValues: values, centralKey: central,
+            canvasWidth: canvasWidth, canvasHeight: canvasHeight)
+        // Bound first: an optional chain anywhere in a `#require`'s receiver has the macro call `max()` on it as an optional.
+        let datedXs = nodes.filter { values[$0.id] != nil }.compactMap { layout.positions[$0.id]?.x }
+        let discXs = nodes.filter(\.terminatesWalk).compactMap { layout.positions[$0.id]?.x }
+        let lastDate = try #require(datedXs.max())
+        let firstDisc = try #require(discXs.min()) - 15
+        #expect(layout.axisEndX > lastDate && layout.axisEndX < firstDisc,
+                "the line ends at \(layout.axisEndX), the last date stands at \(lastDate) and the band's first disc at \(firstDisc)")
+        #expect(layout.ticks.allSatisfy { $0.x <= layout.axisEndX }, "\(layout.ticks.map(\.x)) against \(layout.axisEndX)")
+    }
+
+    @Test("An Undated band of one column leaves the timeline as it was drawn before L114")
+    func oneColumnLeavesTheTimelineAsItWas() throws {
+        // Nine archival nodes, which the 600 pt canvas's one column holds, and the same documents with none.
+        let (all, allEdges, central) = timeline(perDocument: 1)
+        let kept = Set(all.filter { node in !node.terminatesWalk || (1...9).contains { node.id.contains("/v/d\($0)/") } }.map(\.id))
+        let nodes = all.filter { kept.contains($0.id) }
+        let edges = allEdges.filter { kept.contains($0.source) && kept.contains($0.target) }
+        #expect(nodes.filter(\.terminatesWalk).count == 9, "precondition: \(nodes.filter(\.terminatesWalk).map(\.id))")
+        let documents = all.filter { !$0.terminatesWalk }
+        let values = CrossReferenceGraphDisplay.buildDateValues(for: all)
+        let withBand = CrossReferenceGraphDisplay.timelineLayout(
+            nodes: nodes, edges: edges, dateValues: values, centralKey: central,
+            canvasWidth: canvasWidth, canvasHeight: canvasHeight)
+        let without = CrossReferenceGraphDisplay.timelineLayout(
+            nodes: documents, edges: edges.filter { kept.contains($0.source) && !$0.target.hasPrefix("unit/")
+                                                    && !$0.target.hasPrefix("class/") },
+            dateValues: values, centralKey: central, canvasWidth: canvasWidth, canvasHeight: canvasHeight)
+        #expect(withBand.hasParkedNodes && !without.hasParkedNodes)
+        #expect(withBand.axisEndX == canvasWidth - 64 && without.axisEndX == canvasWidth - 64,
+                "the line ends 64 pt from the edge, as it always did: \(withBand.axisEndX), \(without.axisEndX)")
+        for document in documents {
+            #expect(withBand.positions[document.id] == without.positions[document.id], "\(document.id)")
+        }
+        #expect(withBand.ticks.map(\.x) == without.ticks.map(\.x))
+        let column = Set(nodes.filter(\.terminatesWalk).compactMap { withBand.positions[$0.id]?.x })
+        #expect(column == [canvasWidth - 44], "one column, 44 pt in from the edge: \(column)")
+    }
+
+    @Test("On an iPhone's canvas the band takes at most half the plot, and still stands clear of the dates")
+    func aNarrowCanvasKeepsHalfThePlot() throws {
+        let (nodes, edges, central) = timeline(perDocument: 7)
+        let values = CrossReferenceGraphDisplay.buildDateValues(for: nodes)
+        // An iPhone 17's canvas in portrait.
+        let width = 402.0, height = 640.0
+        let layout = CrossReferenceGraphDisplay.timelineLayout(
+            nodes: nodes, edges: edges, dateValues: values, centralKey: central, canvasWidth: width, canvasHeight: height)
+        let parked = nodes.filter(\.terminatesWalk).compactMap { layout.positions[$0.id] }
+        #expect(parked.count == 84, "every archival node is drawn: \(parked.count) of 84")
+        let dated = nodes.filter { values[$0.id] != nil }.compactMap { layout.positions[$0.id]?.x }
+        let plot = (dated.max() ?? 0) - (dated.min() ?? 0)
+        #expect(plot >= (width - 56 - 96) / 2 - 0.001, "the dates span \(plot) pt of the \(width - 152) one column leaves")
+        #expect((parked.map(\.x).min() ?? 0) - 15 > (dated.max() ?? 0) + 24, "the band crowds the dates")
+        #expect(parked.allSatisfy { $0.x <= width - 44 && $0.y >= 72 && $0.y <= height - 94 }, "\(parked)")
+    }
+
+    @Test("Folding documents into a date cluster changes no node the band holds")
+    func foldingKeepsTheBand() throws {
+        // Four documents within a week of each other fold into one cluster; each cites two archival nodes.
+        func document(_ id: String, _ kind: DisplayNode.Kind, _ iso: String) -> DisplayNode {
+            DisplayNode(id: "v/\(id)", kind: kind,
+                        metadata: CrossReferenceNodeMetadata(documentId: id, volumeId: "v", documentNumber: nil,
+                                                             header: nil, dateline: nil, dateISO: iso),
+                        isDownloaded: true)
+        }
+        var nodes = [document("d0", .central, "1955-07-15"), document("dEarly", .inbound, "1950-01-15"),
+                     document("dLate", .inbound, "1960-06-15")]
+        var edges = [DisplayEdge(source: "v/dEarly", target: "v/d0", referenceType: .footnote, context: nil),
+                     DisplayEdge(source: "v/dLate", target: "v/d0", referenceType: .footnote, context: nil)]
+        for i in 1...4 {
+            nodes.append(document("f\(i)", .inbound, "1957-03-0\(i)"))
+            edges.append(DisplayEdge(source: "v/f\(i)", target: "v/d0", referenceType: .footnote, context: nil))
+            for j in 0..<2 {
+                let unit = DisplayNode(id: "unit/v/f\(i)/lot:\(i)-\(j)", kind: .unit(collectionId: "lot:\(i)-\(j)", name: "L"),
+                                       metadata: nil, isDownloaded: true)
+                nodes.append(unit)
+                edges.append(DisplayEdge(source: "v/f\(i)", target: unit.id, referenceType: .footnote, context: nil))
+            }
+        }
+        let values = CrossReferenceGraphDisplay.buildDateValues(for: nodes)
+        let clustered = CrossReferenceGraphDisplay.dateClusteredDisplay(
+            nodes: nodes, edges: edges, dateValues: values, canvasWidth: canvasWidth, canvasHeight: canvasHeight,
+            expandedKeys: [])
+        let folds = clustered.nodes.contains(where: \.isDateCluster)
+        #expect(folds, "precondition: the four fold")
+        let merged = values.merging(clustered.clusterDateValues) { base, _ in base }
+        let before = CrossReferenceGraphDisplay.undatedNodes(nodes: nodes, edges: edges, dateValues: values, domain: nil)
+        let after = CrossReferenceGraphDisplay.undatedNodes(nodes: clustered.nodes, edges: clustered.edges,
+                                                            dateValues: merged, domain: nil)
+        #expect(before.map(\.id) == after.map(\.id) && before.count == 8, "\(before.map(\.id)) against \(after.map(\.id))")
+        let layout = CrossReferenceGraphDisplay.timelineLayout(
+            nodes: clustered.nodes, edges: clustered.edges, dateValues: merged, centralKey: "v/d0",
+            canvasWidth: canvasWidth, canvasHeight: canvasHeight)
+        #expect(after.allSatisfy { layout.positions[$0.id] != nil }, "a folded document's archival nodes stay in the band")
     }
 }
