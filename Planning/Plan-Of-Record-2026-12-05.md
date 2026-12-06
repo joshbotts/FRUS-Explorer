@@ -1493,7 +1493,7 @@ The order is decision 506's. Rows are developed side by side where their files d
     - the file was restored from its saved copy, and its hash and the tree's diff read back unchanged;
     - on the fixed source, the two suites and `ExportProofAppStringsTests` passed, 22 tests in 3 suites.
   - **The tests:**
-    - **new:** `VolumeDisplayTitleTests` (5 tests); `CitationFormatterTests.displayTitleIsTheCitationTitle`, in the kit's suite (`displayTitle` and `displayTitle(of:volumeId:)` equal `citationTitle` for all 553 volumes, and only the supplement's `titleMatchText` has two lines); and `DocumentViewTests.recordReadingHistoryRefusesTheShownVolumeTitle`;
+    - **new:** `VolumeDisplayTitleTests` (5 tests); `FullCitationNamesItsVolumeTests.displayTitleIsTheCitationTitle`, in the kit's `CitationFormatterTests.swift` (`displayTitle` and `displayTitle(of:volumeId:)` equal `citationTitle` for all 553 volumes, and only the supplement's `titleMatchText` has two lines); and `DocumentViewTests.recordReadingHistoryRefusesTheShownVolumeTitle`;
     - **moved:** six test reads in five files that compute what a screen shows now read `displayTitle`;
     - **re-taken:** `ExportProofAppStrings`' digest of the semantic map's `exportGraphCSV()` (1.6). Its table names a volume by `displayTitle`, and the proof prints the preamble alone.
   - **The manuals:** both said a citation the app made resolves to its document "for all but two of the 553 volumes", untrue since L104 (`ownCitationsAreNeverBestGuesses` excuses no volume). Both now say *in any of the 553 volumes* (`Docs/iOS-User-Manual.md`, *Find by citation*; `Docs/macOS-User-Manual.md`, *Paste Citation*).
@@ -1504,7 +1504,7 @@ The order is decision 506's. Rows are developed side by side where their files d
     - 57 app files;
     - the tests: `VolumeDisplayTitleTests.swift` (new), `CitationFormatterTests.swift`, `DocumentViewTests.swift`, the five files of the moved reads and `ExportProofAppStrings.swift`;
     - both manuals.
-  - **Record (2026-12-06, `claude/l119-volume-titles`).** From `v2` at `bd843643` (#2187, Copy-2a), in the worktree `l100-series-iphone-20f3cc`. Commits: `7b808b0c` (the tests alone, shown first), `9766e7ba` (the fix), `8aa0b655` (the map's pin and the manuals), the records, and the landing set's record after them.
+  - **Record (2026-12-06, `claude/l119-volume-titles`).** From `v2` at `bd843643` (#2187, Copy-2a), in the worktree `l100-series-iphone-20f3cc`. Commits: `7b808b0c` (the tests alone, shown first), `9766e7ba` (the fix), `8aa0b655` (the map's pin and the manuals), `00e75495` (the records) and the landing set's record after it.
     - **Runs,** as development jobs on the heavy lock:
       - shown first, as above;
       - at `9766e7ba` (tree `50a32d0e`), 19:47:19 to 20:04:10 UTC, in one job:
@@ -1514,7 +1514,14 @@ The order is decision 506's. Rows are developed side by side where their files d
         - 393 of the unit target's suites, those that read the row's files and the source scans: 3,090 tests, 3,082 passed, 7 skipped and nothing restarted. One failed, `ExportProofAppStringsTests`' pin of the map's `exportGraphCSV()`, re-taken after the run;
       - the simulator check, 20:04:30 to 20:13:50 UTC, one job holding the lock while the screens were looked at: the iPhone with that build, then the iPad with the app built for it (85 s). Each simulator was shut down after;
       - the mutation, as above, in one job;
-      - `Scripts/check_repo_hygiene.py`, 6 of 6.
+      - `Scripts/check_repo_hygiene.py`, 6 of 6;
+      - **the landing set,** at `00e75495` (tree `f0b463f9`) on `bd843643`, 20:23:27 to 20:43:08 UTC, in one `Scripts/heavy.sh` call under the flag *landing L119*:
+        - the kit's build, with nothing to compile since the development job's;
+        - `swift test`: 40 runs, 5,919 tests in 706 suites, none failed, and no proof rewritten;
+        - build-for-testing on the iPhone 17 under iOS 27.0, with nothing to compile since the mutation's;
+        - the unit target, with the app removed first: 9,324 tests in 1,179 suites, 9,306 passed, none failed, 17 skipped and 1 an expected failure. Nothing restarted, the colour-picker retry was not needed, and the row's 7 tests passed once each;
+        - the `FRUSExplorerMac` build, with the two known residues alone;
+        - hygiene, 6 of 6. After it, only these records changed.
     - **Owed after the merge:** the web edition's hand-over, as a comment on the PR, and the memory hub's record.
 
 - **Copy-4: the checks.** The strategy's §3.4: three scans and the readability report.
