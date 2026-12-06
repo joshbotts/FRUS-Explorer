@@ -101,6 +101,7 @@ import Observation
 ///   1.16 — 2026-11-26 (T1's finding, plan of record row L26): `allSubseriesGroups` keeps one order
 ///          for two subseries that begin in the same year (`newestFirst(_:)`, by the kit's rule,
 ///          `SubseriesGroup.listsBefore`), where the start year alone kept a `Dictionary`'s order
+///   1.17 — L109 (#2043): `pathWentBack`, which the two-pane layout hands its reader so that Back keeps the rail
 @Observable
 @MainActor
 public final class BrowserViewModel {
@@ -234,8 +235,23 @@ public final class BrowserViewModel {
         didSet {
             let unchanged = zip(oldValue, navigationPath).prefix(while: { $0 == $1 }).count
             levelMemorySlots = levelMemorySlots.filter { $0.key < unchanged }
+            // L109 (#2043): a write of the path it already holds, as a stack's binding may make, leaves the flag alone.
+            if navigationPath != oldValue {
+                let wentBack = navigationPath.count < oldValue.count && oldValue.starts(with: navigationPath)
+                if pathWentBack != wentBack { pathWentBack = wentBack }
+            }
         }
     }
+
+    /// Whether the path's last change went back: the path is what it was before, cut short (L109, #2043). Back's
+    /// `removeLast()`, a stack's pop and the breadcrumb's truncation each leave such a path; an append and a page
+    /// turn's `.replace` do not, and a write of the path it already holds changes nothing.
+    ///
+    /// Browse's two-pane layout draws the path's last level in one reader, so Back from one document to the one beneath
+    /// hands that reader a new document in place, as a link does. It passes this to the reader
+    /// (`DocumentView.arrivedByBack`), which then keeps the rail as the reader left it rather than applying *Open
+    /// Documents In* again: the owner's answer of 2026-12-05, Back keeps the rail.
+    public private(set) var pathWentBack = false
 
     /// Selects a level from the **corpus root**, replacing the path rather than extending it
     /// (UI review F-2).

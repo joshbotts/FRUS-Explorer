@@ -657,18 +657,23 @@ struct EnvironmentSelfReferenceTests {
     }
 }
 
-// MARK: - The rail through a rebuild (L37, F11)
+// MARK: - The rail through a rebuild (L37, F11) and a return (L109, #2043)
 
 /// *Open Documents In* is applied when a document opens, and not when its reader is built again by a layout that
-/// changed with width (L37, F11): `DocumentView.railSetting(for:isPhone:isBuiltAgain:)` and `ReaderRebuildLedger`.
+/// changed with width (L37, F11) or comes back to its document, its tab chosen again or Back gone to it (L109, #2043):
+/// `DocumentView.readerStart(builtAgain:openedHere:document:arrivedByBack:)`,
+/// `DocumentView.railSetting(for:isPhone:start:)` and `ReaderRebuildLedger`.
 ///
-/// The UI half is `RailAtCompactWidthTests.testUnderReadAResizeAcrossBrowsesTwoPaneWidthKeepsTheRail`, which resizes a
-/// window across Browse's two-pane width under Read. These pin the rule and the ledger it reads, both orders SwiftUI
-/// may stop and start the two readers in among them.
+/// The UI halves are `RailAtCompactWidthTests.testUnderReadAResizeAcrossBrowsesTwoPaneWidthKeepsTheRail`, which
+/// resizes a window across Browse's two-pane width under Read, and
+/// `RailAtCompactWidthTests.testUnderReadReturningToTheReadersTabKeepsTheRail`, which leaves Browse's tab and chooses
+/// it again. These pin the rules and the ledger, both orders SwiftUI may stop and start the two readers in among them.
 ///
 /// Version history:
 ///   1.0 — L37 (F11): initial implementation
-@Suite("The rail through a reader's rebuild")
+///   1.1 — L109 (#2043): a reader's return writes nothing (`readerStart`, the rule's `start:`), and a later open of
+///          the document is named as the ledger reads it, no rebuild, since going back to it is the reader's return
+@Suite("The rail through a reader's rebuild and its return")
 @MainActor
 struct RailThroughRebuildTests {
 
@@ -680,21 +685,53 @@ struct RailThroughRebuildTests {
 
     @Test("An iPad's open applies the mode: Read closes the rail, Research opens it, Remember Last leaves it")
     func anOpenAppliesTheMode() {
-        #expect(DocumentView.railSetting(for: .read, isPhone: false, isBuiltAgain: false) == false)
-        #expect(DocumentView.railSetting(for: .research, isPhone: false, isBuiltAgain: false) == true)
-        #expect(DocumentView.railSetting(for: .rememberLast, isPhone: false, isBuiltAgain: false) == nil)
+        #expect(DocumentView.railSetting(for: .read, isPhone: false, start: .opened) == false)
+        #expect(DocumentView.railSetting(for: .research, isPhone: false, start: .opened) == true)
+        #expect(DocumentView.railSetting(for: .rememberLast, isPhone: false, start: .opened) == nil)
     }
 
-    @Test("An iPad reader built again writes nothing, under every mode (F11)",
-          arguments: DefaultDocumentMode.allCases)
-    func aRebuildWritesNothing(mode: DefaultDocumentMode) {
-        #expect(DocumentView.railSetting(for: mode, isPhone: false, isBuiltAgain: true) == nil)
+    @Test("An iPad reader built again or come back to its document writes nothing, under every mode (F11, #2043)",
+          arguments: DefaultDocumentMode.allCases, [DocumentView.ReaderStart.builtAgain, .returned])
+    func aRebuildOrAReturnWritesNothing(mode: DefaultDocumentMode, start: DocumentView.ReaderStart) {
+        #expect(DocumentView.railSetting(for: mode, isPhone: false, start: start) == nil)
     }
 
-    @Test("An iPhone closes the rail at every start, rebuilt or not (#404)",
-          arguments: DefaultDocumentMode.allCases, [false, true])
-    func anIPhoneAlwaysCloses(mode: DefaultDocumentMode, builtAgain: Bool) {
-        #expect(DocumentView.railSetting(for: mode, isPhone: true, isBuiltAgain: builtAgain) == false)
+    @Test("An iPhone closes the rail at every start (#404)",
+          arguments: DefaultDocumentMode.allCases, [DocumentView.ReaderStart.opened, .builtAgain, .returned])
+    func anIPhoneAlwaysCloses(mode: DefaultDocumentMode, start: DocumentView.ReaderStart) {
+        #expect(DocumentView.railSetting(for: mode, isPhone: true, start: start) == false)
+    }
+
+    // MARK: How a start came about (L109, #2043)
+
+    @Test("A reader's first run is an open, and another document in place is one, a link's or a page turn's")
+    func aFirstRunAndANewDocumentAreOpens() {
+        #expect(DocumentView.readerStart(builtAgain: false, openedHere: nil, document: Self.document.document,
+                                         arrivedByBack: false) == .opened)
+        #expect(DocumentView.readerStart(builtAgain: false, openedHere: Self.otherDocument.document,
+                                         document: Self.document.document, arrivedByBack: false) == .opened)
+    }
+
+    @Test("A run for the document the reader last ran for is a return: its tab chosen again, or Back uncovering it")
+    func aRunForItsOwnDocumentIsAReturn() {
+        #expect(DocumentView.readerStart(builtAgain: false, openedHere: Self.document.document,
+                                         document: Self.document.document, arrivedByBack: false) == .returned)
+    }
+
+    @Test("A document Back went to in Browse's two-pane layout is a return, though the reader last showed another")
+    func aDocumentBackWentToIsAReturn() {
+        #expect(DocumentView.readerStart(builtAgain: false, openedHere: Self.otherDocument.document,
+                                         document: Self.document.document, arrivedByBack: true) == .returned)
+        // A reader the pane builds for it, as Back from a level that is no document builds one, returns too.
+        #expect(DocumentView.readerStart(builtAgain: false, openedHere: nil, document: Self.document.document,
+                                         arrivedByBack: true) == .returned)
+    }
+
+    @Test("A rebuild is a rebuild, whatever else is true of the run",
+          arguments: [nil, "frus1961-63v06/d1", "frus1961-63v06/d2"] as [String?], [false, true])
+    func aRebuildIsARebuild(openedHere: String?, arrivedByBack: Bool) {
+        #expect(DocumentView.readerStart(builtAgain: true, openedHere: openedHere, document: Self.document.document,
+                                         arrivedByBack: arrivedByBack) == .builtAgain)
     }
 
     // MARK: The ledger
@@ -726,7 +763,7 @@ struct RailThroughRebuildTests {
         #expect(ledger.readerStarts(showing: Self.document, at: t0.advanced(by: .seconds(90))) == false)
     }
 
-    @Test("A document opened again after the window is an open, as going back to it is")
+    @Test("A document opened again after the window is no rebuild")
     func aLaterStartIsAnOpen() {
         let ledger = ReaderRebuildLedger()
         let t0 = ContinuousClock.now
