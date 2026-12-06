@@ -79,7 +79,7 @@ struct SubseriesDirectoryView: View {
                     ))
                 }
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else

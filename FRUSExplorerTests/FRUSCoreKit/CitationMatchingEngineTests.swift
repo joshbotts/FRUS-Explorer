@@ -512,7 +512,7 @@ struct CitationMatchingEngineTests {
         #expect(met.first?.correctionNote == nil)
     }
 
-    @Test("CitationMatchingEngineTest: the app's own citation of every bundled volume, in all three formats — a Chicago or Turabian note with its document's heading and with none — marked and as Copy Citation copies it, by document 1 and by a printed number that is not whole, resolves first to that volume and never as a best guess — bar two volumes excused by name (#1474, #1505, #1977, L43)")
+    @Test("CitationMatchingEngineTest: the app's own citation of every bundled volume, in all three formats — a Chicago or Turabian note with its document's heading and with none — marked and as Copy Citation copies it, by document 1 and by a printed number that is not whole, resolves first to that volume and never as a best guess, every one of them since L104 (#1474, #1505, #1977, L43, L104)")
     func ownCitationsAreNeverBestGuesses() async throws {
         let entries = try testManifestEntries()
         #expect(entries.count > 500, "the bundled manifest decoded to \(entries.count) volumes")
@@ -520,18 +520,18 @@ struct CitationMatchingEngineTests {
         let parser = CitationParser()
         // Every volume is named: a volume that stops resolving to itself fails this by name, where
         // the floors this test held until #1505 (548, 545 and 532) let one volume trade for another.
-        // Two are excused, and each for a reason upstream of the app:
-        // - frus1877app's title is frus1877's word for word, in the manifest and in its TEI (whose
-        //   volume-number is empty), and both were printed in 1877, so its citation IS frus1877's;
-        // - frus1894app2's TEI complete title stops at "Foreign Relations of the United States,
-        //   1894" — "Appendix II, Affairs in Hawaii" stands only in its volume-number and volume
-        //   titles — so its citation is how anyone cites the 1894 volume, and the engine keeps
-        //   that citation on the 1894 volume (`wholeTitlesFirst`). Carrying the volume-number into
-        //   the manifest title is not a one-title change: ManifestGenerator reads the complete
-        //   title, its offline overlay does not re-derive titles, and a rule appending a missing
-        //   volume-number would change five titles (frus1873p1v1, p1v2, p2v3 and
-        //   frus1961-63v07-09mSupp beside this one).
-        let excused = ["frus1877app", "frus1894app2"]
+        // Until L104 two were excused, each for a title that says less than its volume: frus1877app's
+        // is frus1877's word for word, so its citation WAS frus1877's, and frus1894app2's TEI complete
+        // title stops at "Foreign Relations of the United States, 1894", so its citation was how
+        // anyone cites the 1894 volume. Since L104 a citation gives each the words its id names
+        // ("…, December 3, 1877, Appendix", "…, 1894, Appendix II"), and the engine reads every title
+        // as the citations give it (`VolumeManifestEntry.citationTitle`), so none is excused. The
+        // manifest's titles are as they were: carrying the TEI's volume-number into them is not a
+        // one-title change (ManifestGenerator reads the complete title, its offline overlay does not
+        // re-derive titles, and a rule appending a missing volume-number would change five titles,
+        // frus1873p1v1, p1v2, p2v3, frus1894app2 and frus1961-63v07-09mSupp), and it would not reach
+        // frus1877app, whose volume-number is empty.
+        let excused: [String] = []
         // Each format as the formatter writes it, with Markdown italics, and as Copy Citation puts
         // it on the clipboard, with them removed (`CitationPlainText.plain`, which both platforms'
         // copies call). Before #1505 the plain form was the one the fragment lost the series' name
@@ -649,13 +649,47 @@ struct CitationMatchingEngineTests {
         // put the World War supplement first here.
         #expect(try await firstVolumes("See Foreign Relations, 1915, p. 146.").first == "frus1915")
         // A title that is nothing but the series and a year is printed by every citation of that
-        // year, and never moves: frus1894app2's cut-short title would otherwise take this.
+        // year, and never moves: frus1894app2's cut-short title would otherwise have taken these.
+        // Since L104 the engine reads it with the appendix its id names, so they are controls.
         #expect(try await firstVolumes("See Foreign Relations, 1894, pp. 3–18.").first == "frus1894")
         let fullName = try await firstVolumes("Foreign Relations of the United States, 1894, doc. 5")
         #expect(fullName.first == "frus1894", "\(fullName)")
         // Nor is frus1893, printed in 1894 and first in manifest order. The full title match this
         // took on the series' name alone is gone since review round 1, so this row is a control.
         #expect(!fullName.contains("frus1893"), "\(fullName)")
+    }
+
+    @Test("CitationMatchingEngineTest: an appendix a citation names is the one it finds — 1894's Appendix II, not 1902's, and 1877's Appendix, not the 1877 volume — and the volumes beside them stay where they were (L104)")
+    func appendixTheCitationNamesIsFound() async throws {
+        let entries = try testManifestEntries()
+        let engine = manifestEngine(entries)
+        let parser = CitationParser()
+        func firstVolume(_ text: String) async throws -> String? {
+            try await engine.match(input: parser.parse(text)).first?.volumeId
+        }
+        // The manifest's title for 1894's Appendix II names no appendix, so until L104 the one title
+        // holding every word of this citation was 1902's Appendix II, which answered from outside
+        // the cited year.
+        #expect(try await firstVolume("Foreign Relations, 1894, Appendix II, p. 5.") == "frus1894app2")
+        // 1877's appendix has 1877's title, word for word: until L104 the citation's one word more
+        // chose neither, and the 1877 volume came first in the manifest's order.
+        #expect(try await firstVolume("Foreign Relations, 1877, Appendix, p. 5.") == "frus1877app")
+        // Controls: the appendix and the volumes beside them.
+        #expect(try await firstVolume("Foreign Relations, 1894, Appendix I, p. 5.") == "frus1894app1")
+        #expect(try await firstVolume("Foreign Relations, 1902, Appendix II, p. 5.") == "frus1902app2")
+        #expect(try await firstVolume("Foreign Relations, 1877, p. 5.") == "frus1877")
+    }
+
+    @Test("CitationMatchingEngineTest: a volume title the manifest's complete title leaves out finds its volume — 1894's Affairs in Hawaii, not Appendix I (L104, the owner's answer 209)")
+    func volumeTitleLeftOutIsFound() async throws {
+        let engine = manifestEngine(try testManifestEntries())
+        let parser = CitationParser()
+        // frus1894app2's complete title stops at the year, so until L104 the 1894 title holding most of
+        // this citation's words was Appendix I's, which names "Affairs at Bluefields" and "Affairs in the
+        // Samoan Islands". Its citation title names "Affairs in Hawaii", as its TEI's volume title reads.
+        let first = try await engine.match(input: parser.parse("Foreign Relations, 1894, Affairs in Hawaii, p. 5."))
+            .first?.volumeId
+        #expect(first == "frus1894app2")
     }
 
     @Test("CitationMatchingEngineTest: of two titles a citation prints whole, the longer comes first, whatever the manifest's order (#1505)")

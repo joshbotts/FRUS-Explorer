@@ -192,6 +192,10 @@ import ImageIO
 ///          to a note a reference leads to, whose first line is a destination of its own (`noteDestination(_:_:)`,
 ///          `destinationKey`); or to its page on history.state.gov. The text is drawn as before. A reference that leads
 ///          nowhere, and an index's entry, which the PDF holds no place for, are their words, as before
+///   1.34 — L107 (#2078): the query log's page reads from its top down, its heading at the top margin and each line
+///          below the one before, and a log too long for one page goes on at the next page's top. Core Graphics' origin
+///          is the page's lower left, and until L107 the first line was drawn at the foot of the page and each after it
+///          above, so the page read from the foot up, its heading last
 final class PDFCollectionExporter: CollectionExporter {
 
     /// Custom attribute key carrying a highlight `CGColor` for a span of body text.
@@ -666,7 +670,9 @@ final class PDFCollectionExporter: CollectionExporter {
         // paragraph, because it is a section a reader is meant to consult, not a footnote.
         if !collection.methodAppendixLines.isEmpty {
             ctx.beginPDFPage(nil)
-            var y = M
+            // The top of the next line, from the page's foot (Core Graphics' origin), so the page reads from its top
+            // down, as the body's flow does (#2078).
+            var y = H - M
             // L60: a section of the tree, its first line a heading of level 2 and the others paragraphs, as the web
             // page's.
             let appendix = PDFTag(.section, in: tagParent)
@@ -675,16 +681,16 @@ final class PDFCollectionExporter: CollectionExporter {
                     noteAttributedString(line, fontSize: 9, gray: 0.35)
                 }
                 let h = measureHeight(attr, width: cw)
-                // A long log runs past one page; start another rather than drawing off the edge.
-                if y + h > H - M {
+                // A long log runs past one page; start another, at its top, rather than drawing into the margin.
+                if y - h < M, y < H - M {
                     drawPageNumber(ctx: ctx, number: pageNumber)
                     ctx.endPDFPage()
                     pageNumber += 1
                     ctx.beginPDFPage(nil)
-                    y = M
+                    y = H - M
                 }
-                draw(attr, in: ctx, rect: CGRect(x: M, y: y, width: cw, height: h))
-                y += h + 4
+                draw(attr, in: ctx, rect: CGRect(x: M, y: y - h, width: cw, height: h))
+                y -= h + 4
             }
             drawPageNumber(ctx: ctx, number: pageNumber)
             ctx.endPDFPage()

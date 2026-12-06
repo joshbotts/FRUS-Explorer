@@ -119,7 +119,7 @@ struct CustomScopesView: View {
                 Text(String(localized: "settings.scopes.footer",
                             defaultValue: "Scopes sync to your other devices via iCloud. Deleting a scope does not affect searches already run with it."))
             }
-        }
+        }.measuresLastRows()
         .navigationTitle(String(localized: "settings.scopes.title",
                                 defaultValue: "Volume Scopes"))
         .sheet(item: $editorTarget) { target in
@@ -513,7 +513,7 @@ struct CustomScopeEditorView: View {
 
             List {
                 groupList
-            }
+            }.measuresLastRows()
 
             Divider()
 
@@ -785,7 +785,7 @@ private struct SubjectFacetPicker: View {
             .accessibilityLabel(entry.name)
             .accessibilityHint(String(localized: "settings.scopes.facet.add.hint",
                                       defaultValue: "Adds this facet’s volumes to the scope"))
-        }
+        }.measuresLastRows()
     }
 }
 
@@ -907,7 +907,7 @@ private struct TagFacetPicker: View {
             .accessibilityLabel(tag.slug)
             .accessibilityHint(String(localized: "settings.scopes.facet.add.hint",
                                       defaultValue: "Adds this facet’s volumes to the scope"))
-        }
+        }.measuresLastRows()
     }
 }
 

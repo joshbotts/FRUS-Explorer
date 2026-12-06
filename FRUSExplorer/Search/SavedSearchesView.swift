@@ -232,7 +232,7 @@ struct SavedSearchesView: View {
                 let shown = savedSearches
                 for i in offsets { SavedSearch.deleteEveryCopy(of: shown[i], in: modelContext) }
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.plain)
         #else

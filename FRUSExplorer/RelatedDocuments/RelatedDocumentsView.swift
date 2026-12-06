@@ -164,7 +164,7 @@ struct RelatedDocumentsContent: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         offIndexSection
-                    }
+                    }.measuresLastRows()
                     .listStyle(.plain)
                 }
             }

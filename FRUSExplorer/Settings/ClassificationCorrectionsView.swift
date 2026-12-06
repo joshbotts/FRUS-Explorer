@@ -136,7 +136,7 @@ struct ClassificationCorrectionsSheet: View {
                     Text(String(localized: "classification.corrections.footer",
                         defaultValue: "Undoing a correction restores FRUS’s own classification and syncs across your devices. A correction for a volume not indexed on this device takes effect when the volume is indexed."))
                 }
-            }
+            }.measuresLastRows()
             #if os(macOS)
             .listStyle(.inset)
             #endif

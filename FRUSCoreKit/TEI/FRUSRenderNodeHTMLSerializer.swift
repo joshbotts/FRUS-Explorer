@@ -173,6 +173,10 @@ import SourceNoteKit
 ///          the page gives no address, a dead one among them, is written as its words, and gives way to a link inside it,
 ///          as a term the page has no row for does; until L68 each was the reader's `frusexplorer://doc/` link, which a
 ///          browser cannot follow. The reader's default writes what it wrote
+///   1.20 — L107 (#2105): a list item's id takes `idScope`, as a note's has since #985, so an index's entries on a
+///          collection's page are `id="ix-doc-frus1932v04-index-in2"`, and two indexes on one page, or one entered twice,
+///          write no id twice. Until L107 each wrote `id="ix-in2"`, and a *See* reference in the second led into the
+///          first. The reader's scope is empty, so its ids, which its landing script finds, are unchanged
 public struct FRUSRenderNodeHTMLSerializer {
 
     /// Where a figure's image comes from (#1516).
@@ -244,14 +248,17 @@ public struct FRUSRenderNodeHTMLSerializer {
     /// the default `false` so exported HTML/PDF/DOCX output is unchanged.
     private let annotateSourceClassification: Bool
 
-    /// A prefix applied to every footnote DOM id, for pages that concatenate several documents.
+    /// A prefix applied to every footnote DOM id, and to every list item's (L107), for pages that
+    /// concatenate several documents.
     ///
     /// ``FRUSRenderNode/footnoteDOMKey(id:sequentialNumber:)`` is unique within one *document*,
     /// which is all the reading view needs — it renders one. `CollectionItemHTMLRenderer` puts
     /// many documents on one page, and both branches of the key repeat across documents there:
     /// 46,695 note `xml:id`s recur across volumes (`d1fn2` appears in 314 of them), and the
     /// synthesised branch restarts at `n-1` for every document because each gets a fresh
-    /// converter. Empty by default, so the reading view's ids are unprefixed.
+    /// converter. An index's entries repeat theirs as well, `in2` in every index that has one,
+    /// and in each copy of an index entered twice (#2105). Empty by default, so the reading
+    /// view's ids are unprefixed.
     private let idScope: String
 
     /// Where a figure's image comes from (#1516). Default ``FigureImages/placeholder``.
@@ -317,7 +324,7 @@ public struct FRUSRenderNodeHTMLSerializer {
     /// - Parameters:
     ///   - annotateSourceClassification: Whether `.source` footnotes get a
     ///     classification-markings chip. Default `false` (exports).
-    ///   - idScope: A per-document prefix for footnote DOM ids, for multi-document pages.
+    ///   - idScope: A per-document prefix for footnote and list item DOM ids, for multi-document pages.
     ///     Default `""`.
     ///   - figureImages: Where a figure's image comes from. Default `.placeholder`.
     ///   - listsNamedReferences: Whether the persons and terms a document names on its `@ana`
@@ -975,10 +982,11 @@ public struct FRUSRenderNodeHTMLSerializer {
             }
             // No whitespace between <ul>/<ol> and <li> elements. An item with an `xml:id` keeps it
             // as `id="ix-…"`, the id an index's "See" reference lands on; the prefix keeps it apart
-            // from `fnote-`, `x-` and a document's own anchors. An item of links alone is
+            // from `fnote-`, `x-` and a document's own anchors, and the scope, as a note's, keeps
+            // two indexes on one page apart (#2105). An item of links alone is
             // `class="links-only"`, which the reader's stylesheet draws as targets.
             let inner = items.map { entry in
-                let id = entry.id.map { " id=\"ix-\(escaped($0))\"" } ?? ""
+                let id = entry.id.map { " id=\"ix-\(escaped(idScope + $0))\"" } ?? ""
                 let linksOnly = Self.holdsOnlyLinks(entry, links: links) ? " class=\"links-only\"" : ""
                 return "<li\(id)\(linksOnly)>\(listLeadHTML(entry.lead))\(inline(entry.children))</li>"
             }.joined()

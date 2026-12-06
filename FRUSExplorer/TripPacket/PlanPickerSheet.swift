@@ -219,7 +219,7 @@ struct PlanPickerSheet: View {
             List {
                 ForEach(filtered) { plan in planRow(plan) }
                 newPlanRow
-            }
+            }.measuresLastRows()
             .listStyle(.inset)
 
             Divider()

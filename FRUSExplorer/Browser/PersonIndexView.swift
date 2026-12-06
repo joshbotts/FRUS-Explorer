@@ -149,7 +149,7 @@ struct PersonIndexView: View {
                             }
                         }
                     }
-                }
+                }.measuresLastRows()
                 #if os(iOS)
                 .listStyle(.insetGrouped)
                 #else
@@ -865,7 +865,7 @@ struct PersonIndexDetailSheet: View {
                                     defaultValue: "Separate a record if it refers to a different person."))
                     }
                 }
-        }
+        }.measuresLastRows()
         .sheet(isPresented: $showMergePicker) {
             PersonMergePickerSheet(excludingRollupId: effectiveRollupId) { picked in
                 pendingMergeTarget = picked

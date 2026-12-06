@@ -59,6 +59,8 @@ struct ArchivalExportRequest: Identifiable, Equatable {
 ///   1.7 — 2026-11-12 (FRUS Explorer Light, S24c): moved into FRUSCoreKit, public
 ///   1.8 — 2026-11-26 (L26, decision 191): the Flows export's Scope caveat names the Subject-Numeric file
 ///          beside the decimal number
+///   1.9 — 2026-12-05 (row Copy-1): `ranking` and `flows` take the locale their counts and shares are written in,
+///          the reader's own by default, so an export's proof writes them under its fixed host
 public enum ArchivalAnalyticsExport {
 
     /// The caveat every archival export carries: what the figures are parsed from, and what they
@@ -95,11 +97,13 @@ public enum ArchivalAnalyticsExport {
     ///   - indexedVolumeCount: Volumes indexed on this device.
     ///   - glossesWritten: Whether the table writes a class's gloss beside it — the every-unit sheet's
     ///     CSV does, the ranking card's does not (see `rankingSources`).
+    ///   - locale: The locale the counts are grouped in, the reader's own by default (row Copy-1).
     public static func ranking(band: ArchivalEraBand, lens: ArchivalUnitLens, weight: ArchivalWeight,
                                hiddenUmbrella: Int?, unitsReached: Int, bandVolumeCount: Int,
                                indexedVolumeCount: Int, noteCount: Int = 0,
                                shownValue: Int = 0, rowCapApplied: Bool = true,
-                               scopeLabel: String? = nil, glossesWritten: Bool = false) -> AnalyticsProvenance {
+                               scopeLabel: String? = nil, glossesWritten: Bool = false,
+                               locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         var caveats = [weight.measuresPrintedMaterial ? baseCaveat : pointerBaseCaveat,
                        weightCaveat, coverageCaveat]
         if let hiddenUmbrella {
@@ -107,7 +111,7 @@ public enum ArchivalAnalyticsExport {
             caveats.append(String(format: String(
                 localized: "archival.export.caveat.umbrella %@",
                 defaultValue: "Withheld: this ranking leaves out the Central Files umbrella record. On its own it accounts for %@ in this era, and its bar would flatten the scale. The era-specific Central Files records are still included."),
-                weight.countPhrase(hiddenUmbrella)))
+                weight.countPhrase(hiddenUmbrella, locale: locale)))
         }
         // #1478: verbless, so it reads right at one, and each count in its own noun, grouped. The
         // old "carry at least one document" was false for named collections under Volumes (a
@@ -117,7 +121,8 @@ public enum ArchivalAnalyticsExport {
         caveats.append(String(format: String(
             localized: "archival.export.caveat.scope.v2 %@ %@",
             defaultValue: "Scope: %1$@ in this era, and %2$@ ranked in all under the current weight."),
-            CountCopy.volumes(bandVolumeCount), ArchivalCounts.units(unitsReached, lens: lens)))
+            CountCopy.volumes(bandVolumeCount, locale: locale),
+            ArchivalCounts.units(unitsReached, lens: lens, locale: locale)))
         if lens == .centralFileClasses {
             caveats.append(grainCaveat)
         }
@@ -138,11 +143,13 @@ public enum ArchivalAnalyticsExport {
                 ? String(format: String(
                     localized: "archival.export.caveat.denominator %@ %@",
                     defaultValue: "Denominator: the era’s volumes carry %1$@ in all, and the rows in this table account for %2$@ of them. The rest name a unit of the other kind, a unit below the row cap, or nothing this app resolves."),
-                    ArchivalCounts.sourceNotes(noteCount), shownValue.formatted())
+                    ArchivalCounts.sourceNotes(noteCount, locale: locale),
+                    shownValue.formatted(.number.locale(locale)))
                 : String(format: String(
                     localized: "archival.export.caveat.denominator.uncapped %@ %@",
                     defaultValue: "Denominator: the era’s volumes carry %1$@ in all, and this table — every unit the era reaches, uncapped — accounts for %2$@ of them. The rest name a unit of the other kind, or nothing this app resolves."),
-                    ArchivalCounts.sourceNotes(noteCount), shownValue.formatted()))
+                    ArchivalCounts.sourceNotes(noteCount, locale: locale),
+                    shownValue.formatted(.number.locale(locale))))
         }
         return AnalyticsProvenance(
             figureTitle: String(format: String(localized: "archival.export.title.ranking %@ %@",
@@ -284,8 +291,11 @@ public enum ArchivalAnalyticsExport {
     }
 
     /// The Flows mode's statement — the one that owes the footnote sentence.
+    ///
+    /// - Parameter locale: The locale the shares are written in, the reader's own by default (row Copy-1).
     public static func flows(title: String, axisLabel: String, data: ArchivalFlowsData,
-                             indexedVolumeCount: Int) -> AnalyticsProvenance {
+                             indexedVolumeCount: Int,
+                             locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         // #784: the two layers are different bodies of evidence and owe different disclosures.
         // An export that carried the printed layer's caveats over unprinted-material rows would
         // state a footnote share of 0.0% and a class exclusion that never applied — a methods
@@ -304,7 +314,7 @@ public enum ArchivalAnalyticsExport {
                 String(format: String(
                     localized: "archival.export.caveat.flows.unprinted.ibid %@",
                     defaultValue: "Method: %@ of these citations come from an “Ibid.” — the archive is named once and referred back to. The app follows that back the way a reader would; it is a reading, not a quotation."),
-                    facts.inheritedShare.formatted(.percent.precision(.fractionLength(1)))),
+                    facts.inheritedShare.formatted(.percent.precision(.fractionLength(1)).locale(locale))),
             ]
             if let span = facts.eraSpan {
                 caveats.append(String(format: String(
@@ -317,7 +327,7 @@ public enum ArchivalAnalyticsExport {
                 String(format: String(
                     localized: "archival.export.caveat.flows.footnotes %@",
                     defaultValue: "Read this first: %@ of these references are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves."),
-                    data.footnoteShare.formatted(.percent.precision(.fractionLength(1)))),
+                    data.footnoteShare.formatted(.percent.precision(.fractionLength(1)).locale(locale))),
                 String(format: String(
                     localized: "archival.export.caveat.flows.coverage %lld %lld",
                     defaultValue: "Coverage: only %1$lld of the %2$lld volumes in the series contribute any of these references. The cross-reference style they come from postdates 1945. The figures carry no dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period."),

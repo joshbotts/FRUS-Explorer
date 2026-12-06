@@ -82,6 +82,8 @@ import Foundation
 ///   1.4 — 2026-11-24 (FRUS Explorer Light, S29b): the lookup, its refusals and a file's reading by URL
 ///          are FRUSCoreKit's (`KeynessReferences`), which this loader asks over what it holds
 ///          (``references``); `Availability` is the kit's; `KeynessCloud.rank` reads it here
+///   1.5 — L106 (#2080): that ranking states the count's minimum as its floor where that is higher than the measure's
+///          own, by the kit's rule (`KeynessCloud.minimumScopeCount(for:)`)
 @MainActor
 enum BundledKeynessBaseline {
 
@@ -297,6 +299,8 @@ extension KeynessCloud {
     ///     the disk cache was counted by another process (#1373). It also chooses the reference
     ///     (#1608): `WordFrequencyService` counts a scope in the verdict's own form, and the
     ///     reference counted in that form is the one read.
+    ///   - minimumScopeCount: The fewest occurrences in the scope a term needs to be scored, or `nil`, the default, for
+    ///     the floor that held in a count made under `tuning` (`KeynessCloud.minimumScopeCount(for:)`, #2080).
     @MainActor
     static func rank(
         terms: [TermCount],
@@ -307,12 +311,12 @@ extension KeynessCloud {
         tuning: WordCloudTuning,
         includeDiplomatic: Bool,
         languageAnalysis: NaturalLanguageHealth,
-        minimumScopeCount: Int = Keyness.defaultMinimumScopeCount
+        minimumScopeCount: Int? = nil
     ) -> Outcome {
         rank(terms: terms, scopeTotal: scopeTotal, fetchedTermCount: fetchedTermCount, termLimit: termLimit,
              availability: BundledKeynessBaseline.baseline(
                 for: lens, tuning: tuning, includeDiplomatic: includeDiplomatic,
                 languageAnalysis: languageAnalysis),
-             minimumScopeCount: minimumScopeCount)
+             minimumScopeCount: minimumScopeCount ?? Self.minimumScopeCount(for: tuning))
     }
 }

@@ -157,7 +157,7 @@ struct ScopeEditorView: View {
                 Text(String(localized: "browser.scopeEditor.footer",
                             defaultValue: "Removing a volume never deletes it from this device. Changes sync via iCloud."))
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else
