@@ -8150,3 +8150,33 @@ Row L109 of the plan of record from 2026-12-05 (Wave 11: #2043, #2084 and L84's 
 - `Docs/iOS-User-Manual.md` §4.4 and `Docs/macOS-User-Manual.md`'s inspector paragraph. `Docs/EditableContent/`: 44 ranges re-pointed, and the Amendment Log's bullet.
 - `Planning/UI-Test-Destinations-Runbook.md` and `.claude/rules/ui-tests.md`: the two suites.
 - No web hand-over: no shared code changed.
+
+## Session 2026-12-05 — L108, Zotero's maintenance and its pauses: a 503 with a `Retry-After` waited out as a 429 is, a write Zotero took though it answered one settled in the send, and a `Backoff` on a refusal holding the account's next request
+
+Row L108 of the plan of record from 2026-12-05 (#2044, #2045; the row's own choices, decisions 532 to 534), one session from `v2` at `6f075b0a`, in the worktree `hopeful-mahavira-f54813`, with `v2` merged in at `90ca5d11` (#2178, L109) at its head. The record is under L108's brief in the plan.
+
+**What it does.** Zotero answers HTTP 503 with a `Retry-After` while its API is down for maintenance, and can put a `Backoff` on any answer (its Web API v3 documentation, *Basics*, *Rate Limiting*, read 2026-12-05). The client read that 503 as an unexpected error and stopped the send at once, and read a `Backoff` only after a success. A 503 with a `Retry-After` is now `ZoteroAPIError.unavailable(retryAfter:)`, waited out as a 429 is, within the same three retries and the same minute: *Zotero is down for maintenance: trying again in 30 seconds…* before each wait, and *Zotero is down for maintenance. Try again later.* when it can't be waited out. An answer's `Backoff` now sets the account's deadline before its status is read, so a refusal's pause holds the next request as a success's does.
+
+**The write the 503 hid** (decision 533). A write's retry goes out under the write's own token, which is what makes it safe: Zotero keeps a token only for a request that succeeded (*Write Requests*). So when Zotero took the attempt it answered with the 503, the retry draws a 412. Read as the refusal a 412 otherwise is, that would clear the write in flight, and a finish would send it twice. The client throws a private marker instead, `EarlierAttemptTaken`, and `send` settles the write through L64's finish path, reading what it made, and goes on. A fourth in one send stops it, as `http(412)`, with the write in flight.
+
+**Shown first** (decision 183), at `f35b5b5e`: four tests in L41's suite, two for each issue. `swift test --filter ZoteroRetryWaitTests` there, from a detached worktree so that the queued job tested `v2`'s client: 30 tests in 1 suite, the four failed with 11 issues, and the other 26 passed. The other sixteen of the row's tests came with the fix.
+
+**What a reader sees** (read from the code and the tests; Zotero's maintenance can't be called up): during the maintenance a send says it is waiting and goes on, where it stopped at once with *Zotero returned an unexpected error (HTTP 503).*; a maintenance that outlasts a minute, or three waits, stops it with *Zotero is down for maintenance. Try again later.*, keeping how far it got; connecting an account says the same; and a pause Zotero asks for as it turns a request away holds the next one. The Share tile's paragraph in both manuals says so.
+
+**What the row taught.**
+- **A queued heavy job tests the tree it finds when it takes the lock,** so the control ran from a detached worktree at the tests' commit, whose kit is `v2`'s, while the fix went on here.
+- **A 412 on a retried write is not always a refusal.** L64 read one only in a finish, where it means the write landed. Within a send, after a waited 503, it means the same, and the go-around reuses the finish's settle path rather than a second reading of what Zotero made.
+
+**Checks,** each its own `Scripts/heavy.sh` call:
+- **The unit target's suites the row touches,** at `532e0bd4` on the iPhone 17 under iOS 27.0: 14 suites, 203 tests, none failed or skipped.
+- **The kit build and `swift test`** there: the build with no warning; 40 test targets, 5,803 tests in 694 suites, none failed, each of the row's 20 once.
+- **`v2`'s control,** above.
+- **Three parts of the fix taken out alone,** in a second worktree, each caught by the tests it should be: the go-around, and the 412's reading after a maintenance wait, by the four tests of a write Zotero took though it answered a 503; and `unavailable` as a refusal by the long maintenance's.
+- **The landing set,** on the flag *landing L108*, one `Scripts/heavy.sh` call at `f1018648` (tree `981abb83`), the base the orchestrator named (`v2` at `85cbd31b`, then L109's pushed head `5a7389ef`, this row's decisions renumbered 532 to 534), 02:49:46 to 03:14:26 UTC: the kit build with no warning; `swift test`, 5,836 tests in 698 suites, none failed; build-for-testing with the two known residues alone; the full unit target, 9,235 tests in 1,169 suites, 9,217 passed, 17 skipped, 1 expected failure, none failed; the Mac build; hygiene 6 of 6. The row's 20 tests passed once each in `swift test` and in the unit target, and #1360's colour-picker test needed no second run.
+
+**Records.**
+- The plan: decisions 532 to 534, L108's record, §3's *Found by L108* (`resolveAccount(key:)` reads no `Backoff`), and #2178's Merged line in L109's entry.
+- The iOS and macOS manuals: the Share tile's paragraph.
+- `Docs/EditableContent/08-Reading-Research-Collections.md`: three blocks added and seven re-pointed (633 blocks); the README's table; the amendment log's bullet.
+- The kit's files carry their own history (`ZoteroAPIClient` 1.5, `ZoteroAPIModels` 1.3, `ZoteroRetryWaitTests` 1.2, `ZoteroSendResumeTests` 1.2).
+- The web edition's hand-over, as a comment on the PR after its merge (kit code changed).
