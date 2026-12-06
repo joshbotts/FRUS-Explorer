@@ -1832,6 +1832,41 @@ struct SourceExplorerEvaluationTests {
         #expect(CountrySeriesRollDates.correctedNote != CountrySeriesRollDates.indexedNote)
     }
 
+    /// A volume of papers older than itself, as the kit's recount over a full index at version 78 found them: the
+    /// fifth of the Treaty of Washington's volumes of 1872, `frus1872p2v5`, prints a dateline of `[1862]` (d108),
+    /// which the index stores from 31 December 1861, the corpus's instant at −04:56, Washington's mean time, read at
+    /// −05:00; and Charles II's Carolina charter, *March 24, 1663* (d7), whose `<date>` the Office encodes as 1863.
+    /// `frus1902app2` d25 prints a range, `[May 1832–April 3, 1845]`. Each dateline prints a year ten or more years
+    /// outside its volume's, and so does the Office's date, so the ten years tell no misprint, and each is read as
+    /// printed, its rolls by its own date (#2071). In `frus1872p2v1`, of the same papers, d268's mark still moves
+    /// *April 3, 1896* to the Office's 1869; d420's *July 15, 1809*, unmarked beside the Office's 1869, is a misprint
+    /// the rule leaves as printed, since nothing in the years tells it from d7's charter.
+    @Test("An older paper whose year the Office's date also puts outside its volume's is read as printed (#2071)")
+    func anOlderPaperIsReadAsPrinted() {
+        func read(_ dateline: String, _ from: String, _ through: String, marked: Bool = false,
+                  in volumeId: String) -> (year: Int?, rolls: CountrySeriesRollDates) {
+            let facts = IndexingPipeline.SourceExplorerFacts(header: "", dateline: dateline, despatchSerial: nil,
+                                                             dateISO: from, dateISOMax: through,
+                                                             datelineApparentTypo: marked)
+            return (SourceExplorerDocumentContext.year(dateline: dateline, indexDateISO: from, volumeId: volumeId,
+                                                       datelineApparentTypo: marked),
+                    CountrySeriesRollDates.reading(dateline: dateline, indexed: facts, volumeId: volumeId))
+        }
+        let d108 = read("[1862]", "1861-12-31", "1862-12-31", in: "frus1872p2v5")
+        #expect(d108.year == 1862 && d108.rolls == .indexed(from: "1861-12-31", through: "1862-12-31"), "d108: \(d108)")
+        let d7 = read("Extract from the charter granted by Charles II of England to the lords proprietors of Carolina, "
+                      + "March 24, 1663.", "1863-03-24", "1863-03-24", in: "frus1872p2v5")
+        #expect(d7.year == 1663 && d7.rolls == .dateline("1663-03-24"), "d7: \(d7)")
+        let d25 = read("[May 1832–April 3, 1845]", "1832-05-01", "1845-04-03", in: "frus1902app2")
+        #expect(d25.year == 1845 && d25.rolls == .dateline("1845-04-03"), "d25: \(d25)")
+        let d268 = read("Legation of Spain at Washington, April 3, 1896.", "1869-04-03", "1869-04-03", marked: true,
+                        in: "frus1872p2v1")
+        #expect(d268.year == 1869 && d268.rolls == .corrected(from: "1869-04-03", through: "1869-04-03"),
+                "d268, the mark alone: \(d268)")
+        let d420 = read("New York, July 15, 1809.", "1869-07-15", "1869-07-15", in: "frus1872p2v1")
+        #expect(d420.year == 1809 && d420.rolls == .dateline("1809-07-15"), "d420, a misprint left as printed: \(d420)")
+    }
+
     /// A volume of 1910 whose datelines misprint their year each way the rule reads, as the corpus prints them: d91
     /// under the Office's mark, its `<date>` in a second opener (*February 5, 1914*, four years out); d28 thirty
     /// years out and unmarked (*May 19, 1880*); and d602 seven years out, which stays (*February 11, 1903*).
