@@ -8391,7 +8391,7 @@ Row L117 of the plan of record from 2026-12-05, which the owner made of two find
 - **Index version 75 already holds what the key needed.** Each volume's `volume_structures` row names the file its last store pass parsed, by blob SHA-1 and size, and `indexedVolumeFiles()` reads them in one query.
 - **A key read again after the count does not close a race that began before it.** A store pass that finished between the documents' reading and the first read of the fingerprint gives the index after it both times. The fingerprint has to be read before the documents, and again after the count; the second read then catches a pass anywhere in between, and a fingerprint read across a pass that kept the count already names the index whose documents were read next.
 
-**Choices** (decisions 539 to 542, renumbered from 532 at the orchestrator's word, after L108's and L105's): the bar's slot in the chart's calendar, the rule in the app's view model beside `chartDomain`; the fingerprint as the count with a digest of the files' records, made in the app, a cloud that cannot be fingerprinted counted and not saved, and the kit's doc comments alone changed; the magnifier's card at the middle of the same slot; and the fingerprint read before the documents and checked after the count. Left as they were: a pass and its undoing inside one count, and the memory's own race (answer 242).
+**Choices** (decisions 545 to 548, drafted from 532 and renumbered at the orchestrator's word, after L108's, L105's, L114's and L116's): the bar's slot in the chart's calendar, the rule in the app's view model beside `chartDomain`; the fingerprint as the count with a digest of the files' records, made in the app, a cloud that cannot be fingerprinted counted and not saved, and the kit's doc comments alone changed; the magnifier's card at the middle of the same slot; and the fingerprint read before the documents and checked after the count. Left as they were: a pass and its undoing inside one count, and the memory's own race (answer 242).
 
 **Found** (§3, *Found by L117*), both read from the code and not seen: the Mac's magnifier card centred on its bar's left edge, and a cloud counted from the keys read before a store pass finished saved under the fingerprint read after it, as the count alone could before. The owner had the row take both (answer 242).
 
@@ -8404,6 +8404,6 @@ Row L117 of the plan of record from 2026-12-05, which the owner made of two find
 - **The landing set** is to come, on the orchestrator's flag.
 
 **Records.**
-- The plan: decisions 539 to 542; L117's row, brief and record; §3's *Found by L106* and *Found by L117*, each marked as taken.
+- The plan: decisions 545 to 548; L117's row, brief and record; §3's *Found by L106* and *Found by L117*, each marked as taken.
 - `Docs/EditableContent/`: five ranges re-pointed in `08-Reading-Research-Collections.md`, and the Amendment Log's bullet. The manuals are unchanged.
 - The web hand-over follows the merge, since the kit's doc comments changed.
