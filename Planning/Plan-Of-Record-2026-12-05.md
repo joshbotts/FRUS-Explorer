@@ -189,20 +189,20 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 ### L115's, 2026-12-05
 
-*L115's own choices, made building its row. Drafted as 524 to 526, after L104's 523, and renumbered at L115's landing base, after Copy-1's 524.*
+*L115's own choices, made building its row, all three kept by the owner (answer 251, "Keep all three", at 04:22 UTC). Drafted as 524 to 526, after L104's 523, and renumbered at L115's landing base, after Copy-1's 524.*
 
-525. **L115: a Mac `List` has its last rows measured before a scroll, by a view behind the list** (the row's own choice). `View.measuresLastRows()` (`FRUSTheme.swift`) puts behind the list a view that finds the list's table, has it make the rows a scroll to the end lands among, and tells it their heights have changed (`noteHeightOfRows(withIndexesChanged:)`), with no animation. In L115's self-driving harness on macOS 27.2, the shipped code, read from `FRUSTheme.swift`, had a first drag of the scroll bar stop at the end with 6, 12, 60 and 200 two-line volumes and with 6 one-line ones. The list alone stopped 38, 236 and 500 pt short with the first three, and 8 pt with the one-line rows.
+525. **L115: a Mac `List` has its last rows measured before a scroll, by a view behind the list** (the row's own choice, kept by the owner: answer 251). `View.measuresLastRows()` (`FRUSTheme.swift`) puts behind the list a view that finds the list's table, has it make the rows a scroll to the end lands among, and tells it their heights have changed (`noteHeightOfRows(withIndexesChanged:)`), with no animation. In L115's self-driving harness on macOS 27.2, the shipped code, read from `FRUSTheme.swift`, had a first drag of the scroll bar stop at the end with 6, 12, 60 and 200 two-line volumes and with 6 one-line ones. The list alone stopped 38, 236 and 500 pt short with the first three, and 8 pt with the one-line rows.
     - Not taken: a grouped `Form` for each list. It ended where it should, but it draws every list as grouped boxes, and a `List`'s selection and row actions would be rebuilt in each.
     - Not taken: a taller estimate. Setting the table's `rowHeight` after it opened changed nothing; a 60 pt `defaultMinListRowHeight` ended right, but stretched every shorter row to 60 pt; and a 40 pt minimum row left 57 pt.
     - Not taken: every row measured. The last 39 rows of 213 took 37 ms, so a long list's every row would cost several times that at each open.
 
-526. **L115: every `List` the Mac compiles applies it as its first modifier, and a scan holds each to that** (the row's own choice).
+526. **L115: every `List` the Mac compiles applies it as its first modifier, and a scan holds each to that** (the row's own choice, kept by the owner: answer 251).
     - **All of them:** a list ends short wherever its rows are taller than 24 pt, and which those are changes with their text, the text size and the window's width. A short list's rows are measured in about 10 ms.
     - **First:** the view behind the list finds the list's table by having the list's own frame, which a `.padding` or `.frame` before it would change.
     - **On the list's closing line,** `}.measuresLastRows()`, so no line of the 72 files moves, and no EditableContent range is re-pointed. On a line of its own, it would have moved 243.
     - `MacListLastRowsSourceTests` fails on a `List` the Mac compiles that does not open its modifiers with it.
 
-527. **L115: the rows measured are the last two screens' worth, measured again 0.25 s after a change** (the row's own choice).
+527. **L115: the rows measured are the last two screens' worth, measured again 0.25 s after a change** (the row's own choice, kept by the owner: answer 251).
     - **Two screens,** by the table's present heights: a sheet's short list is measured whole, and a long list from two screens above its end.
     - **Measured again** when rows are added or removed, when the list's width or height changes, and when the table forgets the heights it was given, which SwiftUI's first load of a list does once (seen in the harness: a list measured at 688 pt fell back to 650).
     - **The wait** keeps a reader typing in a list's filter from measuring at each key.
@@ -210,7 +210,7 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 ### L109's, 2026-12-05
 
-*L109's: the owner's answer 230 and the row's own choices. Drafted from 524 and renumbered at L109's landing base:*
+*L109's: the owner's answer 230 and the row's own choices, all three kept by the owner (answer 252, "Keep all three", at 04:39 UTC). Drafted from 524 and renumbered at L109's landing base:*
 
 528. **L109: under *Open Documents In*, only a newly opened document takes the setting; a return to its reader's tab and Back to it leave the rail as the reader left it** (the owner's answer 230, "Back keeps it", put by the orchestrator, at about 22:32 UTC, and the same answer to the row's own question, "Back keeps the rail", at 22:41:35 UTC). #2043 left Back to the owner.
     - **The rail is one switch** (`frus.document.researchPanel.visible`), so "as the reader left it" is the rail as the last document left it, not a document's own: under Read, a link's document opens without the rail, and Back shows the document beneath without it too, though the reader had opened it there.
@@ -218,41 +218,41 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **The Mac needed no change.** `MacDocumentView` applies the setting in a plain `.task`, and a scratch SwiftUI app on macOS 27.2.1 (Swift 6.4.2), in the shapes of the main window's and a document window's `NavigationStack(path:)`, showed a covered view neither disappearing nor running its task again on Back, nor at the choice of a window's tab (`L109-mac-back-harness.swift.txt` in the orchestrator's notes). So the Mac applied the setting once per pushed document already.
     - **Not taken:** Back applying the setting again, as 1.0 and 1.1 do, with only a tab's return keeping the rail. It needed a record of each window's tab, so a reader could tell a tab's return from a stack's uncovering.
 
-529. **L109: on the Mac, the inspector column's Done closes the column through the close the iPad's settings column already takes** (the row's own choice). `CollectionEntryInspector.onCloseColumn` was the iPad's (L59); the Mac's manager now passes `{ inspectedEntryId = nil }`, which its `.inspector(isPresented:)` reads, and the list's Done calls it where it is given, and `dismiss()` elsewhere, as for a sheet. The iPad's column draws its own header and Done, not the list's, so nothing changes there. **Not taken:** a parameter or an environment action of the Mac's own, which would have been a second way to say the same thing.
+529. **L109: on the Mac, the inspector column's Done closes the column through the close the iPad's settings column already takes** (the row's own choice, kept by the owner: answer 252). `CollectionEntryInspector.onCloseColumn` was the iPad's (L59); the Mac's manager now passes `{ inspectedEntryId = nil }`, which its `.inspector(isPresented:)` reads, and the list's Done calls it where it is given, and `dismiss()` elsewhere, as for a sheet. The iPad's column draws its own header and Done, not the list's, so nothing changes there. **Not taken:** a parameter or an environment action of the Mac's own, which would have been a second way to say the same thing.
 
-530. **L109: *Title override*'s placeholder is the citation as plain text, and the field is named by its own title's key** (the row's own choice). A placeholder draws its text as written and cannot set a run in italics, so it shows the citation through `CitationPlainText.plain`, as Copy Citation does, with the series' name in roman; the export still prints it in italics. The field's VoiceOver name is `collection.inspector.titleOverride`, *Title override*, the string its title already shows, so no string is added; the *Date line* field is named the same way (L43).
+530. **L109: *Title override*'s placeholder is the citation as plain text, and the field is named by its own title's key** (the row's own choice, kept by the owner: answer 252). A placeholder draws its text as written and cannot set a run in italics, so it shows the citation through `CitationPlainText.plain`, as Copy Citation does, with the series' name in roman; the export still prints it in italics. The field's VoiceOver name is `collection.inspector.titleOverride`, *Title override*, the string its title already shows, so no string is added; the *Date line* field is named the same way (L43).
 
-531. **L109: Back is not walked in a UI test** (the row's own choice). No fixture document links to another, so a test could go Back only from a document to its compilation, which opens the next document anew. Back's rule is held by unit tests: the reader's (`RailThroughRebuildTests`, a run for its own document, a document Back went to, a rebuild) and Browse's signal (`BrowsePathWentBackTests`: Back, a page turn, a truncation, a write of the same path, another shorter path). The tab's return, which runs the same rule in the reader, is walked (`RailAtCompactWidthTests.testUnderReadReturningToTheReadersTabKeepsTheRail`). A fixture document with a link was judged more than the row needed; R12 walks Back by hand.
+531. **L109: Back is not walked in a UI test** (the row's own choice, kept by the owner: answer 252). No fixture document links to another, so a test could go Back only from a document to its compilation, which opens the next document anew. Back's rule is held by unit tests: the reader's (`RailThroughRebuildTests`, a run for its own document, a document Back went to, a rebuild) and Browse's signal (`BrowsePathWentBackTests`: Back, a page turn, a truncation, a write of the same path, another shorter path). The tab's return, which runs the same rule in the reader, is walked (`RailAtCompactWidthTests.testUnderReadReturningToTheReadersTabKeepsTheRail`). A fixture document with a link was judged more than the row needed; R12 walks Back by hand.
 
 ### L108's, 2026-12-05
 
-*L108's own choices, made building its row, each the owner's to keep or change (§2). Drafted as 524 to 526, and renumbered at L108's landing base, after L109's 528 to 531.*
+*L108's own choices, made building its row, all three kept by the owner (answer 249, "Keep all three", at 04:10 UTC). Drafted as 524 to 526, and renumbered at L108's landing base, after L109's 528 to 531.*
 
-532. **L108: a 503 is Zotero's maintenance when it carries a `Retry-After`, and is waited as a 429 is** (#2044; the row's own choice). Zotero's documentation gives a 503 a `Retry-After` "when the server is undergoing maintenance" (*Basics*, *Rate Limiting*, read 2026-12-05), and names no wait for any other 503.
+532. **L108: a 503 is Zotero's maintenance when it carries a `Retry-After`, and is waited as a 429 is** (#2044; the row's own choice, kept by the owner: answer 249). Zotero's documentation gives a 503 a `Retry-After` "when the server is undergoing maintenance" (*Basics*, *Rate Limiting*, read 2026-12-05), and names no wait for any other 503.
     - The `Retry-After` is read as a 429's: its seconds, or those until its date, or 30 when it gives none the client can use. The 503 shares a 429's three retries and its bound of a minute, and each wait says *Zotero is down for maintenance: trying again in 30 seconds…*.
     - One the client can't wait out reaches the caller as a new case, `ZoteroAPIError.unavailable(retryAfter:)`: *Zotero is down for maintenance. Try again later.*, where it was *Zotero returned an unexpected error (HTTP 503).* Connecting an account in Settings says the same and doesn't try again, as for a 429 (L41).
     - It isn't a refusal: Zotero may have taken the write that drew it (#1923's rule for a 5xx). So a stop keeps the write in flight, and a finish sends it again under its token.
     - A 503 with no `Retry-After` is the server error it was, `http(503)`, and isn't tried again.
 
-533. **L108: a write Zotero took though it answered that 503 is settled in the send, as a finish settles one** (#2044; the row's own choice). The retry goes out under the write's own token, which is what makes it safe. Zotero keeps a token only for a request that succeeded (*Write Requests*, `Zotero-Write-Token`), so a 412 on the retry says Zotero took the attempt that drew the 503, as something in front of Zotero might answer when its own wait runs out.
+533. **L108: a write Zotero took though it answered that 503 is settled in the send, as a finish settles one** (#2044; the row's own choice, kept by the owner: answer 249). The retry goes out under the write's own token, which is what makes it safe. Zotero keeps a token only for a request that succeeded (*Write Requests*, `Zotero-Write-Token`), so a 412 on the retry says Zotero took the attempt that drew the 503, as something in front of Zotero might answer when its own wait runs out.
     - Read as the refusal a 412 otherwise is, it would clear the write in flight, and a finish would send the write twice.
     - So the send reads what the write made, as L64's finish does, and goes on.
     - A fourth such write in one send stops it there, as `http(412)`, with that write in flight for a finish to read.
 
-534. **L108: a `Backoff` on a refused attempt runs alongside its `Retry-After`** (#2045; the row's own choice). Both count from the answer, so the retry waits for whichever ends later, never their sum, and each attempt still waits a minute at most. A `Backoff` on a refusal that stops the send holds the account's next request, from this send's finish or the next send, as one on a 2xx does.
+534. **L108: a `Backoff` on a refused attempt runs alongside its `Retry-After`** (#2045; the row's own choice, kept by the owner: answer 249). Both count from the answer, so the retry waits for whichever ends later, never their sum, and each attempt still waits a minute at most. A `Backoff` on a refusal that stops the send holds the account's next request, from this send's finish or the next send, as one on a 2xx does.
 
 ### L105's, 2026-12-05
 
-*L105's own choices, made building its row (535 to 537), each the owner's to keep or change (§2), and the owner's answers 210, 212 and 239 (538). Drafted as 513 to 516 and renumbered at L105's landing base, after L108's 534.*
+*L105's own choices, made building its row (535 to 537), all three kept by the owner (answer 253, "Keep all three", at 04:59:35 UTC), and the owner's answers 210, 212 and 239 (538). Drafted as 513 to 516 and renumbered at L105's landing base, after L108's 534.*
 
-535. **L105: an Archives Visit lists a central-file class once, however its rows print it** (the row's own choice, the owner's to keep or change, §2). #2073's own examples, `740.00119-EW` and `740.00119EW`, and `891.01A` and `891.01a`, have been one spelling in the index since version 77 (L72, decision 340). What that left, over the kept v77 index: 28 classes that the two channels print two or more ways (a source note not worded through the National Archives, and a footnote outside the Foreign Policy File), each one file. A visit of a whole volume listed 15 of them twice, in 14 volumes. Among them:
+535. **L105: an Archives Visit lists a central-file class once, however its rows print it** (the row's own choice, kept by the owner: answer 253). #2073's own examples, `740.00119-EW` and `740.00119EW`, and `891.01A` and `891.01a`, have been one spelling in the index since version 77 (L72, decision 340). What that left, over the kept v77 index: 28 classes that the two channels print two or more ways (a source note not worded through the National Archives, and a footnote outside the Foreign Policy File), each one file. A visit of a whole volume listed 15 of them twice, in 14 volumes. Among them:
     - `123.En3` and `123.EN3`, and `710.Tec` and `710.TEC`, which L72 kept as printed, since a word keeps its letters;
     - `740.00112A-EW` and `740.00112-AEW`, where the one spelling puts the dash on either side of the `A`;
     - `POL 27 VIET S` and `POL 27 VIET-S`.
 
     The packet now lists such a class under the spelling more of its rows print, both channels counted together (`ArchiveVisitTargetKeys.sharedClassKeys`). So a class printed one way keeps its key, and a row stored on another spelling still answers for it (`sameTarget`, through `classFold`). The fold takes out only what the printing changes: the one spelling, in capitals, without its spaces and dashes, except between two digits, where they are the file's subdivision (`POL 1-2 THAI` and `POL 12 THAI` are two files in the index). The index keeps its spellings, so no index version. L72's test that held `710.Consultation` and `710.CONSULTATION` apart as targets now holds them together; the index still stores each as printed. The alternative: a narrower fold, a dash between two letters read as a space, which listed 8 of the 15 once.
 
-536. **L105: a country roll's dates are read from the whole of its title** (the row's own choice, the owner's to keep or change, §2). #2070's 406 rolls with one bound and 155 inverted, of 6,654, came from the generator's grammar, not from NARA's titles. `HistoricalDateParser` took the first match of each pattern, so `Volume 64: February 1 - March 31, 1883` lost its start to *Volume 64*. It also missed:
+536. **L105: a country roll's dates are read from the whole of its title** (the row's own choice, kept by the owner: answer 253). #2070's 406 rolls with one bound and 155 inverted, of 6,654, came from the generator's grammar, not from NARA's titles. `HistoricalDateParser` took the first match of each pattern, so `Volume 64: February 1 - March 31, 1883` lost its start to *Volume 64*. It also missed:
     - a full stop or a comma where the punctuation wavers (`Mar. 7. 1889`, `Nov, 12, 1846`), a month run into its day (`Sept.17, 1784`), or spaced from its stop (`Mar . 19, 1874`);
     - an end that gives its day alone (`Dec. 6-31, 1864`), or a start that names its month alone (`Aug. &-Dec. 31, 1880`);
     - Central America's slash titles, and a register's two-digit end year (`Register- 1814-70`);
@@ -262,7 +262,7 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
     Measured over the stored titles with the generator's own code, and with an independent Python model of it, roll for roll: 827 rolls move. The grammar alone leaves 4 rolls with an end alone, 31 with a start alone, 49 inverted and 78 with no date, against 295, 111, 155 and 119. Read again for what a lookup could lose: 559 rolls leave out more than a month of what their shipped dates matched. 397 had one bound and 135 were inverted, so the guards matched them on a whole side or everywhere. The 27 others began on 1 January for a title that names its month or prints its day with a letter (`Nov, 12, 1901-Dec. 31, 1903`, `Sept. l, 1888--Aug. 30, 1889`), and each reads right now. Known limits, each read against its title: `May 5, 1885-)an. 21, 1688` ends on 21 January 1888, where the next roll begins on 1 February 1886, since the century rule reads 1688 as 1888; `Exchequer proceedings: June 22 and June 24, 1863` covers the 24th alone, as it did; `Despatches: July 12, 1904 - July 27, 1900 / Report of the U.S. Consul General, April 18, 1906` ends on 18 April 1906, where its first span probably ran to July 1906. The alternative: read only what the old grammar read and leave the rest to the guards, which is #2070.
 
-537. **L105: a roll its title still cannot date is dated by the rolls beside it in its file unit** (the row's own choice, the owner's to keep or change, §2). Within a file unit, rolls in NAID order run in date order for about 98% of adjacent pairs. So `CountrySeriesIndexBuilder.boundedByNeighbours` (the builder's 1.1) reads the rolls on each side, where each one's own title dates it in order:
+537. **L105: a roll its title still cannot date is dated by the rolls beside it in its file unit** (the row's own choice, kept by the owner: answer 253). Within a file unit, rolls in NAID order run in date order for about 98% of adjacent pairs. So `CountrySeriesIndexBuilder.boundedByNeighbours` (the builder's 1.1) reads the rolls on each side, where each one's own title dates it in order:
     - a roll with one date inside a neighbour's span, whose title names one month and day, is that day (an annex: `Volume 82-Germany: Annex Dec. 9, 1904`);
     - any other roll with one date runs across the gap between its neighbours, its date included;
     - of two dates inverted, the one in order with the neighbours stays and the other is theirs (`Despatches: January 3, 1883 - February 15, 1866` ends by 3 April 1886, where the next roll begins).
@@ -388,6 +388,14 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - So the reserve (`TabShellBannerReserve`) reaches the two-pane detail column, and the row is under the banner only as the end of any list longer than its room is before it is scrolled.
     - **The scenario stays** as the guard: it reads the page in both tab representations and the row's own frame, before the drags and after them, so a change that took the reserve out of the detail column would fail it.
     - **Not taken:** a larger reserve, or room added under the page's last row, for a page that already rests above the banner.
+
+### The owner's answers of 2026-12-05 and 06, recorded by L110
+
+*Two answers the owner gave the orchestrator, recorded by the next row that wrote this plan (the orchestrator's records-owed list of 2026-12-06):*
+
+553. **#2091, the keyness tests' shared reference, stays out of 1.1** (answer 220, "After 1.1", at 21:09:18 UTC on 2026-12-05, over "Take it" and "Tell me more"). `KeynessCloudTests` loads a fixture reference into the app's loader in the shared test host (`BundledKeynessBaseline.injectForTesting`, through `KeynessFixtureReferences`), so a later test that reads the loader could pass or fail by when it runs. No expectation reads it, nothing is built, and no reader sees it. #2091 stays open, in §3's table and §4.
+
+554. **`CLAUDE.md` is not given Copy-1's sentence on export proofs** (answer 236, "Leave it out", at 02:39:25 UTC on 2026-12-06, over adding it to `CLAUDE.md`, a rules file loaded by path, and "Tell me more"). The rule that a change to an export's text, or to a bundled file a proof reads, owes its proofs (`swift test --filter ExportProofTests`) stays in `Docs/EditableContent/Proofs/README.md` and in the proof suite's failure message (`ExportProofSupport.swift`). `CLAUDE.md` was 58,622 of its 60,000 characters when it was asked.
 
 ### Rules that still bind
 
@@ -1041,6 +1049,7 @@ The order is decision 506's. Rows are developed side by side where their files d
     - **The manuals:** unchanged. Neither describes the chart's tap, the card's place or the disk cache. The macOS manual's §15.7, "A hover magnifier breaks any bar down one level finer", is now true over the whole bar.
     - **EditableContent:** five ranges in `08-Reading-Research-Collections.md` re-pointed, each 2 lines down (`chronology.summary.chartFull`, `chronology.prompt.detail.mac`, `chronology.prompt.detail`, `chronology.empty.detail` and `chronology.chart.a11y`), with the Amendment Log's bullet. `ChronologyView.swift`'s history gained 2 lines and `bucket(near:)` lost 2, so its ten ranged blocks below that stand. No block's text changes. The fold-ins keep `ChronologyView.swift`'s length, its 1.13 rewritten in place, and no block cites by range the other files they change; the 17 ranged blocks that cite `ChronologyView.swift` hold their keys.
     - **Found** (§3, *Found by L117*): two, read from the code, not seen: the Mac's magnifier card centred on its bar's left edge, and a cloud counted from the documents read before a store pass kept under the index after it. The owner had the row take both (answer 242).
+  - **Merged** as #2184, `32079571`, a squash onto `871be1ea` (#2183, L116) at 08:01:34 UTC on 2026-12-06, from its head `7e379ca0`, whose tree, `7f3008a5`, it keeps; it closed no issue. A and B passed on the pull request, and C is skipped on pull requests; the landing set ran at `4d3f3b26` (tree `5b081766`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L110, at its head.
 
 - **Copy-3: the pilot, the three series-map plates.** The strategy's §4, *Copy-3 in detail*.
   - **Waits on:** D1, put to the owner first (decision 509), and Copy-1 and Copy-2.
@@ -1104,7 +1113,13 @@ The order is decision 506's. Rows are developed side by side where their files d
       - the semantic map's region list: its header's counts in the singular at one, the map's sentence on the map, and on a slice between two volumes the slice's, naming them;
       - a Collections row: its actions read *Delete* once, then the menu's, and VoiceOver's *Delete* asks before it deletes; and turning VoiceOver on with the list scrolled, which draws the list anew at its top.
     - **Stale captures:** none. No view Browse draws changed.
-    - **The landing set** {{…}}
+    - **The landing set,** one `Scripts/heavy.sh` call at `bf885c27` (tree `7645d3b3`), 08:48:48 to 09:08:03 UTC on 2026-12-06, under the orchestrator's flag *landing L110*, the tree unchanged during it. Its base was the one the orchestrator named: `v2` at `32079571` (#2184, L117), merged in as `bf885c27`. Each conflict kept both sides, `v2`'s first and this row's last: `CountCopyWiringTests`' history (Copy-1b's 1.4, this row's now 1.5), the Amendment Log, the plan's decisions and §3's *Found* sections, and the session log. This row's decisions, drafted as 539 to 542, became 549 to 552, after L114's 539 to 542, L116's 543 and 544 and L117's 545 to 548. On the merge, job 5 ran first (08:42:39 to 08:47:57 UTC): build-for-testing (169 s), with the two known residues alone; `EditableContentKeyTests`, `CodingStandardsAuditTests` and `CountCopyTests.swift`'s seven suites, 141 tests in 9 suites, none failed; hygiene, 6 of 6. The landing set:
+      - build-for-testing on the iPhone 17 under iOS 27.0, with nothing to compile after job 5's build of the same head;
+      - the unit target there, the app removed first and the TEI mirror set: 9,285 tests in 1,175 suites, 9,267 passed, 17 skipped and 1 expected failure (`SyncDiagnosticsEntryTests`' six known issues), none failed, and #1360's colour-picker test passed on its first run, so it needed no second;
+      - the Mac build (`FRUSExplorerMac`, DirectDistribution, unsigned), with the two known residues;
+      - `Scripts/check_repo_hygiene.py`, 6 of 6.
+
+      At the head `v2` was still at `32079571`, so nothing more was merged in. After the landing set only records changed: this bullet, the session log's checks, L117's Merged line, and the owner's answers on the orchestrator's records-owed list of 2026-12-06: decisions 525 to 537 marked kept (answers 249, 251, 252 and 253), §3's *Found by L108* after 1.1 with its bullet in §4 (answer 250), and decisions 553 and 554 (answers 220 and 236).
     - **Owed after the merge:** the memory hub's record. No web hand-over: no shared code changed.
 
 - **L116: Settings says why iCloud can't sync** (#2106; the owner took it on 2026-12-05, "Take it": answer 221, at 21:12:43 UTC).
@@ -1273,7 +1288,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | #2108, #2109 | L112 |
 | #2090, #2107 | L113 |
 | #2081, #2083 | L114: offered one at a time before the freeze, and taken (answers 217 and 218) |
-| #2091 (keyness tests' shared reference) | Not in 1.1: not in the groups put to the owner, or in none of them by its kind. Each can be offered to the owner as a row before the freeze, one at a time. |
+| #2091 (keyness tests' shared reference) | After 1.1 (§4): offered one at a time before the freeze, and kept out (answer 220, decision 553) |
 | #1723 (A7, App Intents and Siri) | After 1.1 (§4) |
 | #1696 | Waits for the Office's subject export (decision 71) |
 | #234 | Deferred indefinitely (decision 92) |
@@ -1309,7 +1324,7 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
 
 - **On the Mac, a `LazyVStack` in a `ScrollView` can stop a first scroll short too, by SwiftUI's own estimate of the rows it has not drawn.** In L115's harness, 60 two-line rows in one stopped a first drag of the scroll bar 285 pt short, and a second 75 pt short; the third reached the end. Six rows, all on screen when it opened, ended where they should. `measuresLastRows()` does not reach such a stack, which has no table to measure. The Mac compiles the app's four lazy stacks, in `ConcordanceView.swift` (line 74), `SeriesSelectionCards.swift` (lines 155 and 281) and `OnboardingView.swift` (line 438), and its lazy grids may do the same. Not measured in the app.
 
-### Found by L108
+### Found by L108, after 1.1 (answer 250)
 
 - **A `Backoff` Zotero gives when an account is connected holds nothing.** `ZoteroAPIClient.resolveAccount(key:)` reads no `Backoff`, on a success or a refusal, so one on the answer to `GET /keys/<key>` sets no deadline for the account's first send. Zotero's documentation says a `Backoff` "can be included in any response". Read from the code beside the documentation, not seen. It matters only when a send follows a connection within the pause, at most a minute as the client bounds it.
 
@@ -1353,7 +1368,8 @@ Read from the code, not seen in the app. The owner had the row take both, on ans
   - the carried A14, A15, A18b and A19.
 - **The accessibility sweep** (the 2026-11-25 plan's §5, P2).
 - **The Office's next volume,** by `New-Volume-Release-Plan.md`, in the update after 1.1 (decision 507).
-- **#2091.** #2081 and #2083 are L114's, and #2106 is L116's (§3).
+- **#2091,** the keyness tests' shared reference (answer 220, decision 553). #2081 and #2083 are L114's, and #2106 is L116's (§3).
+- **Connecting a Zotero account reads no `Backoff`** (§3, *Found by L108*; the owner's answer 250, "After 1.1"). `ZoteroAPIClient.resolveAccount(key:)` reads none, on a success or a refusal. Read from the code beside Zotero's documentation, not seen. It matters only when a send follows a connection within the pause, a minute at most. No issue is filed without the owner's word.
 
 ---
 
