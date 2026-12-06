@@ -201,6 +201,8 @@ import os              // shared `cloudKitLog` for redacted health-check telemet
 ///          which holds `launchReindexWake` (`LaunchReindexWake`) while it runs
 ///   4.31 — L96: `pendingCollectionsWindowRequest` (macOS), the Collection menu's New Collection… or Manage
 ///          Collections… chosen while the Collections window was closed or behind
+///   4.32 — L116 (#2106): `accountStatusDescription(_:)`'s line for `.noAccount` names both causes
+///          CloudKit gives it for, no iCloud account and iCloud turned off for FRUS Explorer (a new key)
 
 // MARK: - CloudKitSyncState
 
@@ -714,7 +716,7 @@ final class AppState {
     /// The current iCloud account status.
     ///
     /// `nil` = not yet checked. `.available` = signed in and sync enabled.
-    /// Any other value means data will not sync (not signed in, restricted, etc.).
+    /// Any other value means data will not sync (no account or iCloud off for the app, restricted…).
     var cloudKitAccountStatus: CKAccountStatus? = nil
 
     // MARK: - CloudKit health check
@@ -843,13 +845,21 @@ final class AppState {
     }
 
     /// Human-readable description of a `CKAccountStatus` value for display and logging.
+    ///
+    /// The Settings row, the iOS banner and the Mac status chip's help each show it for an account
+    /// the app can't use. `.noAccount` names two causes, because CloudKit gives that one status for
+    /// both and the app can't tell them apart (L116, #2106): a device with no iCloud account, and a
+    /// device signed in to iCloud with iCloud turned off for FRUS Explorer, which the run of
+    /// 2026-11-29 measured (`Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md`, §7). Until then
+    /// the line said only "Not signed in to iCloud". It names no settings path: the iPhone's banner
+    /// shows two lines of it, and any version that also named the place took three on an iPhone SE.
     static func accountStatusDescription(_ status: CKAccountStatus) -> String {
         switch status {
         case .available:
             return "Available"
         case .noAccount:
-            return String(localized: "cloudkit.account.noAccount",
-                          defaultValue: "Not signed in to iCloud — notes, highlights, and collections won’t sync. Sign in via Settings → Apple ID.")
+            return String(localized: "cloudkit.account.noAccount.v2",
+                          defaultValue: "This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.")
         case .restricted:
             return String(localized: "cloudkit.account.restricted",
                           defaultValue: "iCloud access is restricted on this device (parental controls or MDM policy).")

@@ -316,6 +316,19 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
     Shown first by `CrossReferenceStoreFailedStepTests`: `unreadablePageIsAnError`, `lockedDatabaseIsAnError` and `everyReadStepsThroughOneCall`.
 
+### L116's, 2026-12-05
+
+*L116's own choices, made building its row, each the owner's to keep or change (§2). Drafted as 535 and 536, and renumbered at L116's landing base, after L114's 539 to 542.*
+
+543. **L116: the no-account line names both causes CloudKit reports it for, and no place to go** (#2106; the row's own choice, on the owner's answer 221). The line is *This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.* (81 characters), under a new key, `cloudkit.account.noAccount.v2`, because its meaning changed.
+    - **Why both:** neither CloudKit nor the system tells the two causes apart by any status it documents. The status's header names one cause (`CKContainer.h`: `CKAccountStatusNoAccount`, "The device doesn't have an iCloud account"), and the run of 2026-11-29 measured the other: with iCloud turned off for the app on a simulator signed in to iCloud, `accountStatus()` gave 3, no account (`iCloud-Sync-Switch-Assessment-2026-11-28.md` §7). Nor does anything else the app reads at a launch: with iCloud still off, the next launch's mirroring failed to set up with *Unable to initialize without an iCloud account* (134400), the words of a missing account. Only at the moment the switch went off, in the running app, did the mirroring log another error, CloudKit's *access was denied by user settings* (`CKError` 9 with the code 1002 beneath it), which `CKError.Code` doesn't document and a launch doesn't see. So the app doesn't read it to tell the causes apart.
+    - **Why no path:** the line names neither *Settings → Apple ID*, as it did, nor the place where iOS 27 and macOS 27 keep the app's iCloud switch. Neither place was seen in this row: seeing it means signing in to iCloud, which this row may not do on the shared simulator, or turning the switch off on a device with research on it, which purges the research (decision 306). And the iPhone's banner shows two lines of caption: at 375 pt, the iPhone SE and an iPhone at Display Zoom, every wording that also named a place, 90 to 97 characters, took three, and the banner cuts off the third.
+    - **Why a cause and not an instruction:** a reader who turned iCloud off for the app on purpose isn't told to turn it on. The line says only what the app knows: it doesn't say research has left the device, since the app can't tell whether the device held any.
+    - **Not taken:** *…or iCloud is off for FRUS Explorer* (74 characters), which fits as well but reads less plainly as a switch someone turned.
+
+544. **L116: the Mac's status chip names an account the app can't use as the iPhone's banner does, *iCloud Account Issue*** (#2106, and HCD-7 of the review of 2026-11-15; the row's own choice). The chip read *Not Signed In* for every status but available: restricted, undetermined and temporarily unavailable as well as no account, and so for iCloud turned off for the app. The banner and the chip now take their title from one string, `ICloudAccountCopy.title` (`sync.banner.account.title`). The chip's help is the line beneath the banner's title, as it was.
+    - **Not taken:** *Account Issue*, the label of the iPhone's Settings row, which in a status bar with no heading could name any account the app holds; and *iCloud Unavailable*, which would have changed the iPhone's and iPad's titles too.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -374,6 +387,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | L115 | A Mac list's first scroll reaches its end | #2088 | broken | no |
 | **Copy-3** | Pilot: the three series-map plates | — | copy (D1) | yes |
 | L110 | Accessibility: VoiceOver's labels and Browse's counts | #2085, #2086; L103's two findings | accessibility | no |
+| L116 | Settings says why iCloud can't sync | #2106 | wrong data | no |
 | **Copy-4** | The checks | — | copy (D3) | yes |
 | L111 | Two parsers for a launch's re-index | #2145 | speed | yes |
 | **Copy-5** | Rollout to the other exports | — | copy (D4, D5) | yes |
@@ -923,6 +937,7 @@ The order is decision 506's. Rows are developed side by side where their files d
       - then, in the same call (04:50:38 to 04:54:32 UTC), the shared iPad Pro 13-inch simulator's FRUS Explorer window put back to the full screen. After the simulator's boot the app came up in a window filling the screen, 1,032 by 1,376 pt; the d16 reader window this row's check had opened and narrowed to about 899 pt, among the app's hidden windows since, was closed from the app's window overview.
       At the head `v2` at `b1c42875` (#2181's squash, whose tree is Copy-1b's head `2d6dc081`'s, onto #2180's `65366768`, whose tree is L105's head `4ca22a60`'s) was merged in as `06bf21b9`, which changes no file of the tested tree's outside `Planning/`. The normal merge conflicted in the amendment log, the plan and the session log, where L105's and Copy-1b's records had reached this branch twice, through their tested commits and through their squashes. The amendment log is this branch's, which holds every line of `v2`'s and this row's bullet after them. The plan and the session log take `v2`'s side in each region of L105's and Copy-1b's text, with this row's own blocks after theirs; §4's bullet keeps both changes to it, L105's, which took L76's d322 range out, and this row's, which took #2081 and #2083 out. After the landing set only records changed: the owner's answer 254 (decisions 539 to 542 kept) and answer 255 (the finding into Copy-6m), this bullet, #2181's Merged line in Copy-1b's entry and the session log.
     - **Owed after the merge:** the web edition's hand-over, as a comment on the PR (kit code changed), and the memory hub's record.
+  - **Merged** as #2182, `3b00bfe2`, a squash onto `b1c42875` (#2181, Copy-1b) at 06:32:00 UTC on 2026-12-06, from its head `43f75f06`, whose tree, `ae25f27f`, it keeps; it closed #2081 and #2083. A and B passed on the pull request, and C is skipped on pull requests; the landing set ran at `e7c9c2fb` (tree `c9d15eb8`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L116, at its head.
 
 - **Copy-3: the pilot, the three series-map plates.** The strategy's §4, *Copy-3 in detail*.
   - **Waits on:** D1, put to the owner first (decision 509), and Copy-1 and Copy-2.
@@ -948,6 +963,37 @@ The order is decision 506's. Rows are developed side by side where their files d
     - EditableContent re-keyed where a key changes;
     - a change to Browse on the iPad may make iPad captures stale, so the row names any it does;
     - VoiceOver's speech heard on a device at R12.
+
+- **L116: Settings says why iCloud can't sync** (#2106; the owner took it on 2026-12-05, "Take it": answer 221, at 21:12:43 UTC).
+  - **The defect:** with iCloud turned off for FRUS Explorer, the iCloud status told a reader who is signed in to iCloud *Not signed in to iCloud — notes, highlights, and collections won’t sync. Sign in via Settings → Apple ID.*, because CloudKit reports no account for both (`iCloud-Sync-Switch-Assessment-2026-11-28.md` §7, measured 2026-11-29). The line shows in three places:
+    - the iPhone and iPad Settings root's iCloud Sync row, under **Account Issue**;
+    - the iPhone and iPad workspace banner, under **iCloud Account Issue**;
+    - the Mac status bar chip's help, under a label of the chip's own, **Not Signed In**, which it showed for every account status but available.
+
+    On the iPhone, at 375 and 402 pt, the banner cut the line off in its second line, before it said where to sign in.
+  - **The fix:** the line names both causes and no settings path, *This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.*, under a new key (decision 543, which says how the row knows the system can't tell the two apart). The Mac chip's label is the banner's title, *iCloud Account Issue*, one string the two share (decision 544). That settles HCD-7 of the review of 2026-11-15 too, which the 2026-11-25 plan's §5 kept unfiled: the Mac's *Not Signed In* for every such status, and *Settings → Apple ID* on both platforms.
+  - **Shown first** by `ICloudNoAccountLineTests` at `69d93efe`: `noAccountLineNamesBothCauses` fails on the line; `noStringNamesTheAccountAlone`, a scan of every string the app declares for one that says a device isn't signed in without naming the app's switch, fails on the line and on the chip's label; and the third test, of the scan's readings, passes. The fix adds `oneAccountTitle`, which holds the banner's and the chip's titles to one string.
+  - **As a reader meets it,** the banner's line in 12-pt caption at the default text size, on a replica of the banner's layout with Core Text's line breaks (not seen on a device):
+    - at 375 pt, before: *Not signed in to iCloud — notes, highlights, / and collections won’t sync. Sign in via Se…*; after: *This device isn’t signed in to iCloud, or / iCloud is turned off for FRUS Explorer.*
+    - at 402 pt, the iPhone 17, before: *Not signed in to iCloud — notes, highlights, and / collections won’t sync. Sign in via Settings →…*; after: *This device isn’t signed in to iCloud, or iCloud is / turned off for FRUS Explorer.*
+    - at 440 pt, before, the line whole on two lines; after, as at 402 pt.
+
+    VoiceOver reads the banner as *iCloud Account Issue. This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.* On the Mac the chip reads **iCloud Account Issue**, where it read **Not Signed In**, and its help is the new line.
+  - **Files:** `FRUSExplorer/App/AppState.swift` (the line), `ICloudStatusSummary.swift` (`ICloudAccountCopy`), `SyncStatusBanner.swift` and `SupportingViews.swift` (the chip), and a comment in `FRUSExplorerApp.swift`; `FRUSExplorerTests/ICloudStatusSummaryTests.swift`; `Docs/EditableContent/09-Settings-and-App.md`, a block re-keyed and one added, with 11 ranges re-pointed in three files; both manuals.
+  - **Not seen on a device.** The new text shows only on a device with no iCloud account, or with iCloud turned off for the app, which purges the device's research (decision 306), so the row leaves no such step. The Mac chip has no runtime test, since the unit target runs on iOS alone; the Mac build compiles it. Whether to see it on a device is the owner's to choose.
+  - **Record (2026-12-05, `claude/l116-icloud-status`).** From `v2` at `502ee476` (#2179, L108), in the worktree `xenodochial-tu-687842`. Commits: `69d93efe` (the defect shown first), `f76be0b2` (the fix, its documents and records), `0edbf120` (the runs' records) and `ee4c8e85` (its decisions renumbered 543 and 544). Merged in, at the landing base the orchestrator named: `v2` at `65366768` (#2180, L105) as `a36b97b1`, Copy-1b's head `2d6dc081` (#2181) as `8d79c046`, and L114's head `c98570b1` as `a4fdcc6d`. Each conflicted in the plan, the session log and the amendment log alone, where two rows add text: the earlier row's kept first, then this row's.
+    - **Runs,** as one development job on the heavy lock, 04:54:51 to 05:09:53 UTC on 2026-12-06, after L114's landing set:
+      - at `69d93efe` (tree `fa49a9d5`): build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known residues; `ICloudNoAccountLineTests`, 3 tests in 1 suite, 2 failed, on the line (`AppState.swift:852`) and on the chip's *Not Signed In* (`SupportingViews.swift:644`), and the scan's readings passed;
+      - at `f76be0b2` (tree `240afec8`): build-for-testing, with the two known residues alone; the 17 suites the row touches or that read its files, 187 tests, none failed or skipped, `ICloudNoAccountLineTests` 4 of 4; the Mac build (`FRUSExplorerMac`, DirectDistribution, unsigned), with the two known residues; `Scripts/check_repo_hygiene.py`, 6 of 6.
+    - **EditableContent's ranges,** by a port of `EditableContentKeyTests`' rule run on the tree after the last Swift edit: 1,807 ranged blocks read, none failing, 11 of them re-pointed.
+    - **The landing set,** one `Scripts/heavy.sh` call at `ee4c8e85` (tree `00ef8bec`), 05:30:43 to 05:53:34 UTC on 2026-12-06, under the orchestrator's flag *landing L116*, behind L110's show-first job, the tree unchanged during it:
+      - build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known residues;
+      - the unit target there, the app removed first and the TEI mirror set: 9,267 tests in 1,173 suites, 9,249 passed, 17 skipped and 1 expected failure (`SyncDiagnosticsEntryTests`' six known issues), none failed, and #1360's colour-picker test needed no second run;
+      - the Mac build (`FRUSExplorerMac`, DirectDistribution, unsigned), with the two known residues;
+      - `Scripts/check_repo_hygiene.py`, 6 of 6.
+
+      At the head `v2` at `3b00bfe2` (#2182's squash, whose tree is L114's head `43f75f06`'s, onto #2181's `b1c42875`) was merged in as `6ebaeaa0`, which changes no file of the tested tree's outside `Planning/`. The normal merge conflicted in the amendment log, the plan and the session log, where L114's records had reached this branch twice, through its head `c98570b1` and through its squash. The amendment log is this branch's, the tested one, which holds every line of `v2`'s. The plan and the session log take `v2`'s side in each region of L114's text, which `v2` holds in later versions, with this row's own blocks after L114's; §3's *Not in 1.1* row and §4's bullet are this branch's, which took #2106 out. After the landing set only records changed: this bullet, §3's second finding (*Found by L116*), Copy-1b's last records bullet put back at the end of Copy-1b's entry in the session log, the session log's checks and L114's Merged line.
+    - **Owed after the merge:** the memory hub's record. No web hand-over: no shared code changed.
 
 - **Copy-4: the checks.** The strategy's §3.4: three scans and the readability report.
   - **Waits on:** D3, put to the owner first.
@@ -1078,11 +1124,12 @@ The order is decision 506's. Rows are developed side by side where their files d
 | #2043, #2084 | L109 |
 | #2088 | L115 (answer 219) |
 | #2085, #2086 | L110 |
+| #2106 | L116 (answer 221) |
 | #2145 | L111 |
 | #2108, #2109 | L112 |
 | #2090, #2107 | L113 |
 | #2081, #2083 | L114: offered one at a time before the freeze, and taken (answers 217 and 218) |
-| #2091 (keyness tests' shared reference), #2106 (the iCloud status with iCloud off for the app) | Not in 1.1: not in the groups put to the owner, or in none of them by its kind. Each can be offered to the owner as a row before the freeze, one at a time. |
+| #2091 (keyness tests' shared reference) | Not in 1.1: not in the groups put to the owner, or in none of them by its kind. Each can be offered to the owner as a row before the freeze, one at a time. |
 | #1723 (A7, App Intents and Siri) | After 1.1 (§4) |
 | #1696 | Waits for the Office's subject export (decision 71) |
 | #234 | Deferred indefinitely (decision 92) |
@@ -1133,6 +1180,11 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
 
 - **The graph's error state shows the store's words.** Where a read fails, *Graph Error* gives "CrossReferenceStore: query failed — database is locked": the store's type name, and SQLite's message as it stands. Since L114 a failed step reaches it as a statement that cannot be prepared always has (decision 542). Not taken: the row writes no copy. A fix would give the error state a reader's words, in Copy-6m's screens or a row of its own; the owner chose Copy-6m (answer 255, "Into Copy-6m", at 05:08:54 UTC). Read from the code and the tests' errors, not seen in the app.
 
+### Found by L116
+
+- **On an iPhone SE, the account banner cuts off an undetermined account's line.** The banner draws its line in 12-pt caption on two lines at most (`SyncStatusBanner.swift`, `.lineLimit(2)`), 245 pt wide on a 375-pt screen. *Could not determine iCloud account status. Check your network connection and try again.* (87 characters, `cloudkit.account.couldNotDetermine`) takes three there, so the banner shows *Could not determine iCloud account / status. Check your network connection a…*. Each of the banner's other lines fits two at 375, 402 and 440 pt. Measured on the replica L116 drew its own line on, at the default text size, and not seen on a device; a larger text size cuts more.
+- **`Docs/EditableContent/06-Archives.md` says it holds 275 blocks, and holds 276.** Since #2180 (L105) added `centralFiles.rolls.correctedNote`, the file holds 276 blocks, counted by their opening `<!-- SOURCE:` comments, while its header (*In this file:* 275 blocks) and its row in `Docs/EditableContent/README.md` (275) say one fewer. L116 found it at its landing base (`ee4c8e85`), checking the README's table against every file after the merges, since its own row changes `09-Settings-and-App.md`'s count: the other eight files' headers and rows match their blocks and their sizes. No test reads the counts. Not changed here: it waits for the owner's word.
+
 ---
 
 ## 4. After 1.1
@@ -1147,7 +1199,7 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
   - the carried A14, A15, A18b and A19.
 - **The accessibility sweep** (the 2026-11-25 plan's §5, P2).
 - **The Office's next volume,** by `New-Volume-Release-Plan.md`, in the update after 1.1 (decision 507).
-- **#2091, #2106.** #2081 and #2083 are L114's (§3).
+- **#2091.** #2081 and #2083 are L114's, and #2106 is L116's (§3).
 
 ---
 
