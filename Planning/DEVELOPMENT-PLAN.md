@@ -8270,7 +8270,7 @@ Row L114 of the plan of record from 2026-12-05 (#2081, the owner's answer 217; #
 - **`while sqlite3_step(stmt) == SQLITE_ROW` cannot tell the end from a failure.** Both end the loop. One call for every step, plus a test that reads the store's source for any other loop, keeps a new read from bringing it back.
 - **A worktree's first app build is a build from empty, and the floor counts it.** The kit's `.build` is not DerivedData. The gap run's `swift test` took the Mac from 40 GB free to 38, under the floor, so its app half waited for space until the orchestrator found room at 02:14 UTC.
 
-**Choices** (decisions 524 to 527, the row's own):
+**Choices** (decisions 539 to 542, the row's own):
 - a network that holds an archival node is laid out by its springs;
 - the Undated band takes the width it needs, and the dates end short of it;
 - an archival node is parked only beside a drawn node;
@@ -8294,7 +8294,7 @@ Row L114 of the plan of record from 2026-12-05 (#2081, the owner's answer 217; #
   - The Mac's walk is R12's.
 
 **Records.**
-- The plan: L114's row, its brief and record, decisions 524 to 527, and §3's *Found by L114*; #2081 and #2083 out of §3's *Not in 1.1* row and §4.
+- The plan: L114's row, its brief and record, decisions 539 to 542, and §3's *Found by L114*; #2081 and #2083 out of §3's *Not in 1.1* row and §4.
 - The iOS and macOS manuals' *Layouts* paragraph.
 - `Docs/EditableContent/`: 40 ranges re-pointed, and the Amendment Log's bullet.
 - The web edition: `timelineLayout` takes the edges and returns `axisEndX`, `dateClusteredDisplay` takes the canvas's height, and the store throws where it returned a short read. The hand-over is posted on the pull request after the merge.
