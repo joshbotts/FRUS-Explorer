@@ -25,6 +25,11 @@ import Foundation
 /// again with as many documents, built the key the old index's cloud was saved under, and the
 /// series' cloud was read back with the old index's words.
 ///
+/// **A count is kept under the index it read (L117, answer 242).** Its caller reads the fingerprint before the
+/// documents it counts, the key is built from that, and the count is written only if the fingerprint reads the same
+/// after it (`WordFrequencyService.topTerms(…persistentUnder:…)`). The count read it after the documents until then,
+/// so a store pass that finished in between had the documents from before it kept under the index after it.
+///
 /// **Nor do the files name everything a count read.** A re-index that rewrites the stored text
 /// from the same files keeps every row and every file's record, so the key it builds is the key
 /// an entry counted from the old text was saved under (#1421 review: v59 re-joined 313,949
@@ -41,6 +46,7 @@ import Foundation
 ///          the entry's `indexVersion` stamp is what the service checks for it
 ///   1.3 — L117 (answer 226): the fingerprint names the index's files as well as its count
 ///          (``fingerprint(of:)``, ``fingerprint(documentCount:files:)``), and a key takes it as text
+///   1.4 — L117 (answer 242): docs only — a count is kept under the fingerprint its caller read before the documents
 enum WordCloudDiskCache {
 
     /// Directory holding cached word-cloud JSON files.

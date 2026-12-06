@@ -73,6 +73,9 @@ import Foundation
 ///   1.10 — L117 (answer 242): a count kept on disk is given the index's fingerprint its caller read (`persistentUnder:`,
 ///          where it took `persistent: true`), and `indexFingerprint()` reads it; the count still reads the fingerprint
 ///          again for its key, as before
+///   1.11 — L117 (answer 242): the caller reads the fingerprint before the documents, the count's key is built from it,
+///          and the count is kept only if the fingerprint reads the same after it, where a store pass that finished
+///          between the documents' reading and the key's had a count of the index before it kept under the index after
 actor WordFrequencyService {
 
     // MARK: - Dependencies
@@ -108,7 +111,10 @@ actor WordFrequencyService {
 
     /// The index's fingerprint as it is now (`WordCloudDiskCache.fingerprint(of:)`), or `nil` when it cannot be read.
     ///
-    /// A caller that counts a scope to keep on disk passes it as `persistentUnder:` (L117, answer 242).
+    /// A caller that counts a scope to keep on disk reads it before it reads the scope's documents, and passes it as
+    /// `persistentUnder:` (L117, answer 242). The count is keyed by it, and kept only if it reads the same after the
+    /// count: a store pass that finishes in between changes it, so a count of the documents read before the pass is not
+    /// kept under a key that names the index after it.
     func indexFingerprint() async -> String? {
         try? await WordCloudDiskCache.fingerprint(of: pipeline)
     }
@@ -126,8 +132,9 @@ actor WordFrequencyService {
     ///     excluded in addition to the always-on English stopwords.
     ///   - extraStopwords: Additional per-scope terms to exclude (e.g. words the
     ///     user has hidden from this cloud). Folded into the cache key.
-    ///   - persistentFingerprint: The index's fingerprint (``indexFingerprint()``, L117, answer 242). When given, the
-    ///     result is also read from and written to the on-disk cache, so heavy scopes survive relaunch. Reserved for the
+    ///   - persistentFingerprint: The index's fingerprint (``indexFingerprint()``), read before `keys` were (L117,
+    ///     answer 242). When given, the result is also read from and written to the on-disk cache under it, so heavy
+    ///     scopes survive relaunch, and written only if the fingerprint reads the same after the count. Reserved for the
     ///     series, subseries and subject categories. `nil`, the default, keeps the count off the disk.
     ///   - progress: Optional per-chunk progress callback `(processed, total)`.
     /// - Returns: The computed word-cloud result.
@@ -197,9 +204,12 @@ actor WordFrequencyService {
 
         // Heavy scopes consult the on-disk cache, keyed by an index fingerprint: the index's count of documents and the
         // file each volume was indexed from (L117), where the count alone gave an index changed to as many documents
-        // the key of the index before it. A fingerprint that cannot be read keeps this count off the disk.
+        // the key of the index before it. The fingerprint is the caller's, read before `keys` were (L117, answer 242),
+        // where this count read its own after them: a store pass that finished in between had the documents from
+        // before it keyed as the index after it. A caller whose fingerprint could not be read keeps the count off the
+        // disk.
         var diskKey: String?
-        if persistentFingerprint != nil, let fingerprint = try? await WordCloudDiskCache.fingerprint(of: pipeline) {
+        if let fingerprint = persistentFingerprint {
             let key = WordCloudDiskCache.key(
                 signature: effectiveSignature, limit: limit,
                 includeDiplomatic: includeDiplomaticStopwords,
@@ -246,7 +256,11 @@ actor WordFrequencyService {
         // cloud of printed forms, for as long as the index fingerprint holds. The in-memory
         // entry above stays, but answers again only under the verdict it was counted under
         // (`isReusableInMemory`), since a re-check can replace that verdict (#1539).
-        if let diskKey, Self.isPersistable(countedUnder: languageAnalysis, lens: lens) {
+        // Kept only if the index is still the one the key names (L117, answer 242): a store pass that finished while
+        // the documents were read, or after, leaves a count that is not that index's, which the next launch would
+        // otherwise read back whenever the index is again as the key names it.
+        if let diskKey, let persistentFingerprint, Self.isPersistable(countedUnder: languageAnalysis, lens: lens),
+           await indexFingerprint() == persistentFingerprint {
             WordCloudDiskCache.save(result, key: diskKey)
         }
         return result
@@ -320,9 +334,10 @@ actor WordFrequencyService {
         tuning: WordCloudTuning = .standard,
         progress: WordCloudProgress? = nil
     ) async throws -> WordCloudResult {
-        let keys = try await pipeline.allDocumentKeys()
-        // The index's fingerprint, for the count kept on disk (L117, answer 242).
+        // The index's fingerprint before its documents (L117, answer 242), so that a store pass finishing after the one
+        // read and before the other does not have a count of the documents before it kept under the index after it.
         let fingerprint = await indexFingerprint()
+        let keys = try await pipeline.allDocumentKeys()
         return try await topTerms(
             signature: WordCloudScope.corpus.signature,
             keys: keys,

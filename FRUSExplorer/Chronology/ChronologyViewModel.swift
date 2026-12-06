@@ -74,6 +74,8 @@ import Observation
 ///          it picked the bucket whose first moment is nearest, which past a bar's middle is the next bar's
 ///   1.20 — L117 (answer 242): `magnifierAnchor(for:)`, the date the Mac's magnifier card is centred on, moved here
 ///          unchanged from `ChronologyView.magnifierOffsetX(forBucketKey:proxy:geo:)`, so that a test reaches it
+///   1.21 — L117 (answer 242): the card is centred on the middle of its bar's slot, where it was centred on the slot's
+///          first moment, the bar's left edge
 @Observable
 @MainActor
 final class ChronologyViewModel {
@@ -193,9 +195,12 @@ final class ChronologyViewModel {
         Self.magnifierAnchor(for: bucket.date, unit: chartUnit, calendar: chartCalendar)
     }
 
-    /// The date a magnifier card over a bar is centred on (L117, answer 242): the bar's own date, its bucket's first
-    /// moment, as `ChronologyView.magnifierOffsetX(forBucketKey:proxy:geo:)` took it, moved here unchanged so that a test
-    /// reaches it.
+    /// The date a magnifier card over a bar is centred on (L117, answer 242): the middle of the bar's slot, the `unit`
+    /// of `calendar` that holds `date`, which the bar fills. `ChronologyView.magnifierOffsetX(forBucketKey:proxy:geo:)`
+    /// took the bar's own date, its slot's first moment, so the card's middle stood over the bar's left edge.
+    ///
+    /// The slot is the calendar's own (`dateInterval(of:for:)`), so a month is its own length and a day whose midnight
+    /// was skipped is the hours it has, as the bars are drawn. A date no slot holds gives itself.
     ///
     /// - Parameters:
     ///   - date: The bar's date, its bucket's first moment.
@@ -203,7 +208,8 @@ final class ChronologyViewModel {
     ///   - calendar: The calendar the bars are binned in (``chartCalendar``).
     /// - Returns: The date at the card's middle.
     static func magnifierAnchor(for date: Date, unit: Calendar.Component, calendar: Calendar) -> Date {
-        date
+        guard let slot = calendar.dateInterval(of: unit, for: date) else { return date }
+        return slot.start.addingTimeInterval(slot.duration / 2)
     }
 
     /// Sort oldest-first when `true`.

@@ -25,6 +25,7 @@ import SwiftData
 ///          count of documents and the file each volume was indexed from
 ///   1.3 — L117 (answer 242): a subseries' or a subject category's count kept on disk is given the index's fingerprint
 ///          (`persistentUnder:`, where it took `persistent:`)
+///   1.4 — L117 (answer 242): the fingerprint is read before the scope's documents
 @MainActor
 enum WordCloudLoader {
 
@@ -75,6 +76,20 @@ enum WordCloudLoader {
     ) async throws -> (result: WordCloudResult, title: String, coverage: WorkingCorpusResolution?) {
         guard let service = appState.wordFrequencyService else { return (.empty, "", nil) }
 
+        // Subseries and subject-category clouds span many volumes and are drawn from a
+        // small, shared, stable set of signatures — worth the persistent disk cache and a
+        // progress readout. Custom scopes are user-specific and unbounded, so they stay
+        // transient (Phase 5).
+        let isPersistentScope: Bool = {
+            if case .subseries = scope { return true }
+            if case .subjectCategory = scope { return true }
+            return false
+        }()
+        // The index's fingerprint, read before the scope's documents (L117, answer 242), for the count kept on disk
+        // (`persistentUnder:`): a store pass that finishes after it changes it, and the count is then not kept. The
+        // series' cloud reads its own, in `WordFrequencyService.corpusTopTerms`.
+        let fingerprint = isPersistentScope ? await service.indexFingerprint() : nil
+
         let resolver = WordCloudScopeResolver(
             manifestStore: appState.manifestStore,
             pipeline: appState.indexingPipeline,
@@ -89,18 +104,6 @@ enum WordCloudLoader {
         let extras = hiddenWords.union(WordCloudSettings.extraStopwords(for: lens))
         let tuning = WordCloudSettings.tuning
 
-        // Subseries and subject-category clouds span many volumes and are drawn from a
-        // small, shared, stable set of signatures — worth the persistent disk cache and a
-        // progress readout. Custom scopes are user-specific and unbounded, so they stay
-        // transient (Phase 5).
-        let isPersistentScope: Bool = {
-            if case .subseries = scope { return true }
-            if case .subjectCategory = scope { return true }
-            return false
-        }()
-        // The index's fingerprint, for the count kept on disk (`persistentUnder:`, L117, answer 242). The series' cloud
-        // reads its own, in `WordFrequencyService.corpusTopTerms`.
-        let fingerprint = isPersistentScope ? await service.indexFingerprint() : nil
         // A working corpus is held in memory and not on disk, as a collection is, and reports its progress as a
         // subseries does (L65): a corpus at the record's budget of 7,500 documents (1945's first 7,500 by date, on a
         // full index at version 76) counted in 19 s on the Mac and in 136 s in the iPhone 17 simulator, long enough to
