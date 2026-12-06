@@ -2508,7 +2508,8 @@ final class CollectionListRowActionsTests: XCTestCase {
         XCTAssertEqual(smart.filter { $0 != "Delete" }, menu + ["Create Static Snapshot"],
                        "The actions VoiceOver offers on \(Self.smart)'s row, in order: \(smart)")
         // Delete once (#2085): L35's run read it twice on each row, as 1.0's had, which offers a reader two actions where
-        // the row has one. The second was the swipe button's own element, which L110 hides from VoiceOver.
+        // the row has one. The second was the swipe button's own element, which L110 hides from VoiceOver and, since a
+        // row drawn before VoiceOver turned on kept it all the same, draws the list anew as VoiceOver turns on.
         XCTAssertEqual(unattached.filter { $0 == "Delete" }.count, 1,
                        "VoiceOver offers Delete other than once on \(Self.unattached)'s row: \(unattached)")
         XCTAssertEqual(smart.filter { $0 == "Delete" }.count, 1,
