@@ -8325,7 +8325,7 @@ The chip's own label, *Not Signed In* for every account status but available, is
 - **The run:** the run of 2026-11-29 measured it for iCloud turned off for the app (`iCloud-Sync-Switch-Assessment-2026-11-28.md` §7).
 - **The launch:** at the next launch the mirroring said *Unable to initialize without an iCloud account*.
 
-Only at the moment the switch went off did the mirroring log CloudKit's *access was denied by user settings* (9/1002), a code `CKError.Code` doesn't document. So the line names both (decision 535).
+Only at the moment the switch went off did the mirroring log CloudKit's *access was denied by user settings* (9/1002), a code `CKError.Code` doesn't document. So the line names both (decision 543).
 
 **Shown first** (decision 183), at `69d93efe`, with only the tests: build-for-testing on the iPhone 17 under iOS 27.0, then `ICloudNoAccountLineTests`: 3 tests in 1 suite, 2 failed. `noAccountLineNamesBothCauses` failed on the line, and `noStringNamesTheAccountAlone` on two strings, the line (`cloudkit.account.noAccount`, `AppState.swift:852`) and the Mac chip's label (`statusBar.sync.accountIssue`, *Not Signed In*, `SupportingViews.swift:644`); the scan's readings passed. At the fix the suite passed, 4 of 4, with `oneAccountTitle`.
 
@@ -8338,7 +8338,7 @@ Only at the moment the switch went off did the mirroring log CloudKit's *access 
 - **Scan for the claim, not the key.** The test that shows the defect reads every string the app declares for one that says a device isn't signed in without naming the app's switch. It found the Mac chip's *Not Signed In* beside the line, and a new string that says it alone fails too.
 - **The state can't be seen without cost here.** It shows only with no iCloud account, or with iCloud turned off for the app. Turning the switch off removes a device's research (decision 306), and the shared simulator stays out of iCloud. So the text was composed and measured, not seen, and a device check is the owner's to choose.
 
-**Choices** (decisions 535 and 536, drafted from 535):
+**Choices** (decisions 543 and 544, drafted as 535 and 536):
 - the line names both causes and no path, and says it as a cause, not an instruction, under `cloudkit.account.noAccount.v2`;
 - the Mac chip's label is the banner's title, *iCloud Account Issue*.
 
@@ -8355,7 +8355,7 @@ Only at the moment the switch went off did the mirroring log CloudKit's *access 
 **Records.**
 - **The plan:**
   - L116's row, entry and record;
-  - decisions 535 and 536;
+  - decisions 543 and 544;
   - §3's *Found by L116*: an undetermined account's line is cut off on an iPhone SE;
   - #2106 moved from *Not in 1.1* and from §4.
 - **The manuals:** `Docs/iOS-User-Manual.md` §1's sync paragraph, and `Docs/macOS-User-Manual.md` §4.4's iCloud sync bullet.
