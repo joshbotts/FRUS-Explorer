@@ -250,6 +250,119 @@ struct ExportCorpusStatementTests {
     }
 }
 
+// MARK: - ArchivalCountedDayTests
+
+/// A claim that an archival export covers the whole series names how many volumes its data counted, and the day it
+/// counted them (row L118, the owner's answer 260).
+///
+/// The owner's rule, in their words: "Because the scope of the series evolves as new volumes are published, claims to
+/// represent "the whole series" are only valid when accompanied with a date." Each bundled index says when it was
+/// counted (`generated`, the day its generator ran, in UTC) and, but for the collection authority, how many volumes it
+/// read (`coverage.volumesScanned`). An export names the file its figures came from: the usage index for the ranking's
+/// documents and its central-file classes; the collection authority, counted with the usage index, for the named
+/// collections' volumes, the network and a collection's timeline; the external-citation index for the unprinted
+/// pointers; and the flow index for the flows between printed documents.
+///
+/// The two tests were shown failing at `cb200cfa`, written against its API (decision 183).
+///
+/// Version history:
+///   1.0 — 2026-12-06 (row L118, answer 260): initial implementation, failing at `cb200cfa`
+@Suite("A whole-series archival export names the day its data was counted")
+struct ArchivalCountedDayTests {
+
+    /// A host in American English, as the proofs are written.
+    private static let host = AnalyticsProvenance.Host(appVersion: "1.1", locale: Locale(identifier: "en_US"))
+
+    /// What a bundled index says of its own counting, read from its JSON here rather than through the kit, so the test
+    /// does not take the kit's word for it.
+    private struct Stamp {
+        /// The `generated` day, `yyyy-MM-dd`.
+        let generated: String
+        /// `coverage.volumesScanned`, which the collection authority does not record.
+        let volumes: Int?
+    }
+
+    /// A bundled index's stamp.
+    private static func stamp(_ name: String) throws -> Stamp {
+        let object = try JSONSerialization.jsonObject(with: Data(contentsOf: try sourceExplorerShippedFile(name)))
+        let file = try #require(object as? [String: Any], "\(name).json is not an object")
+        let generated = try #require(file["generated"] as? String, "\(name).json has no generated day")
+        let coverage = file["coverage"] as? [String: Any]
+        return Stamp(generated: generated, volumes: coverage?["volumesScanned"] as? Int)
+    }
+
+    /// The day as an American reader reads it, built from the stamp's own digits, so no time zone can move it.
+    private static func day(_ generated: String) throws -> String {
+        let parts = generated.split(separator: "-").compactMap { Int($0) }
+        try #require(parts.count == 3 && (1...12).contains(parts[1]), "\(generated) is not yyyy-MM-dd")
+        let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+                      "October", "November", "December"]
+        return "\(months[parts[1] - 1]) \(parts[2]), \(parts[0])"
+    }
+
+    /// The archival exports drawn from the whole series, each with the stamp of the file its figures came from.
+    private static func exports() throws -> [(statement: AnalyticsProvenance, counted: Stamp)] {
+        let entries = try testManifestEntries()
+        let authority = try CollectionAuthorityIndex(contentsOf: try sourceExplorerShippedFile("collection-authority"))
+        let external = try ExternalCitationIndex(contentsOf: try sourceExplorerShippedFile("external-citation-index"))
+        let flowIndex = try ProvenanceFlowIndex(contentsOf: try sourceExplorerShippedFile("provenance-flow-index"))
+        let usage = try stamp("collection-usage-index")
+        let authorityDay = try stamp("collection-authority").generated
+        // The authority records no count. Its generator runs before the usage index's, which reads it, and on their
+        // shared day the usage index's count is the authority's too.
+        let authorityStamp = Stamp(generated: authorityDay,
+                                   volumes: authorityDay == usage.generated ? usage.volumes : nil)
+        let externalStamp = try stamp("external-citation-index")
+        let flowStamp = try stamp("provenance-flow-index")
+        let band = ArchivalEraBand.all[1]
+        let entriesById = Dictionary(entries.map { ($0.volumeId, $0) }, uniquingKeysWith: { first, _ in first })
+        let ranking = { (lens: ArchivalUnitLens, weight: ArchivalWeight) in
+            ArchivalAnalyticsExport.ranking(band: band, lens: lens, weight: weight, hiddenUmbrella: nil,
+                                            unitsReached: 753, bandVolumeCount: 120, locale: host.locale)
+        }
+        return [
+            (ranking(.namedCollections, .documents), usage),
+            (ranking(.namedCollections, .volumes), authorityStamp),
+            (ranking(.centralFileClasses, .documents), usage),
+            (ranking(.namedCollections, .unprintedPointers), externalStamp),
+            (ArchivalAnalyticsExport.network(focusName: "Whitman File", measure: .sharedVolumes, drawn: 6,
+                                             aboveThreshold: 20, partnersTotal: 40), authorityStamp),
+            (ArchivalAnalyticsExport.flows(title: "Flows", axisLabel: "Axis",
+                                           data: ArchivalFlowsData.corpusWide(index: flowIndex, authority: authority),
+                                           locale: host.locale), flowStamp),
+            (ArchivalAnalyticsExport.flows(title: "Unprinted", axisLabel: "Axis",
+                                           data: ArchivalFlowsData.corpusWideExternal(
+                                            index: external, authority: authority, entriesById: entriesById),
+                                           locale: host.locale), externalStamp),
+            (ArchivalAnalyticsExport.collectionTimeline(collectionName: "Whitman File"), authorityStamp),
+        ]
+    }
+
+    @Test("Each names how many volumes its data file counted, and the day it counted them")
+    func namesTheCountAndTheDay() throws {
+        for (statement, counted) in try Self.exports() {
+            let corpus = statement.corpusCaveat(for: Self.host)
+            let volumes = try #require(counted.volumes, "\(statement.figureTitle): the file names no count")
+            let day = try Self.day(counted.generated)
+            #expect(corpus.contains(CountCopy.volumes(volumes, locale: Self.host.locale)),
+                    "\(statement.figureTitle) does not name the volumes counted: \(corpus)")
+            #expect(corpus.contains("counted on \(day)"), "\(statement.figureTitle) does not name \(day): \(corpus)")
+            #expect(corpus.contains("whole published FRUS series"), "\(statement.figureTitle): \(corpus)")
+        }
+    }
+
+    @Test("No other line of them claims the whole series without the day")
+    func noUndatedClaimElsewhere() throws {
+        for (statement, _) in try Self.exports() {
+            for caveat in statement.extraCaveats {
+                for phrase in ["whole series", "whole published series", "volumes in the series"] {
+                    #expect(!caveat.contains(phrase), "\(statement.figureTitle) says \"\(phrase)\": \(caveat)")
+                }
+            }
+        }
+    }
+}
+
 #if canImport(Darwin)
 
 // MARK: - ExportProofTests
