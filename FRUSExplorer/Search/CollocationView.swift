@@ -321,8 +321,10 @@ struct CollocationView: View {
                 defaultValue: "No word appears at least %lld times near your matches. A word used once or twice can top a ranking while telling you nothing about the documents, so nothing is ranked. Widen the window or run a broader search to give this more text to read."),
                 Int64(minimum))
         case .nothingDistinctive:
-            return String(localized: "search.collocation.unavailable.nothingDistinctive",
-                          defaultValue: "Nothing near your matches is used more here than across the corpus. That is a real result, not an error: this query sits in ordinary FRUS prose.")
+            // The words near the matches are compared with the series' bundled reference (row Copy-2a, the owner's
+            // answer 266: "across the corpus" read as the reader's own index).
+            return String(localized: "search.collocation.unavailable.nothingDistinctive.v2",
+                          defaultValue: "Compared with the whole series, no word is used more often near your matches. That is a real result, not an error: this query sits in ordinary FRUS prose.")
         }
     }
 

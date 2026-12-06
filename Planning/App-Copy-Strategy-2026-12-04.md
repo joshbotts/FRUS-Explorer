@@ -5,9 +5,12 @@ write it up"). Base: `v2` at `cddb606e`. Nothing in the app changes because of t
 The live plan of record, `Plan-Of-Record-2026-12-05.md`, takes its rows:
 - Copy-1 and the voice trial, Copy-2a, are early rows (its decision 501).
 - If the trial shows the rules work, Copy-2 to Copy-5 and Copy-6's main paths go into 1.1 (503).
+  You said they do, as improvements, on 2026-12-06 (answer 270, decision 577).
 - D2 is all six of Appendix A's choices (502); D1 and D3 to D5 wait for the trial (509).
 
-§6 records each answer. Appendix A stays a draft until Copy-2 adopts it, as the trial amends it.
+§6 records each answer. D2 and Appendix A are a work in progress (answer 270, decision 577): a
+copy row applies them as they stand, and each amendment is your word. Copy-2 writes the guide
+from Appendix A as the trial amended it.
 
 **What you asked.** You want the app's user-facing text, export text included, to read
 "straight-forward and conversational" and clear. Your EditableContent passes have been the way to
@@ -454,8 +457,9 @@ Under (a) or (c), the sources sentence and the "what the numbers cover" sentence
 plate, one sentence each. `plateCaveatLines` already keeps them whatever a list names.
 
 **D2. The voice.** *Taken on 2026-12-05: all six as recommended below* (the plan's decision 502,
-your answer 188). The voice trial tests them before Copy-2 adopts Appendix A. Appendix A is the
-draft. Within it, six choices are yours:
+your answer 188). *A work in progress, with Appendix A, since 2026-12-06* (below). The voice
+trial tests them before Copy-2 adopts Appendix A. Appendix A is the draft. Within it, six
+choices are yours:
 - **The reader:** a researcher, such as a historian, student, teacher, journalist or analyst, who
   knows what FRUS is but not how the app works inside. *Recommended.*
 - **"You":** yes. Your edits add it.
@@ -467,6 +471,13 @@ draft. Within it, six choices are yours:
   structure a sentence ("three ways").
 - **What the app calls itself:** "the app" on screen; "FRUS Explorer" in text that leaves the app,
   where the reader may not know which app made it; never "we".
+
+**D2 and Appendix A, a work in progress** (your answer 270, 2026-12-06; the plan's decision
+577). In your words: "They work as improvements and should be folded into 1.1 work. I think
+there's still room for some additional improvements, so please still consider the voice rules a
+work in progress." So each copy row applies them as they stand. Where a rule does not serve a
+text, the row proposes an amendment to you, as your rulings on the three items the trial's pick
+kept amended six rules (decisions 570 to 572). No row amends a rule on its own word.
 
 **Beside D2: "the whole series" names its day** (your answers 260 to 266, 2026-12-06; the plan's
 decisions 559 and 562 to 566, built by row L118). In your words: "Because the scope of the series
@@ -496,7 +507,8 @@ the guide, and you choose among two or three wordings.
 187): "if the voice rules work effectively, then implementing the tone and clarity strategy will
 be a priority for 1.1." Copy-1, D2 and the voice trial come early. If the trial shows the rules
 work, Copy-2 to Copy-5 and Copy-6's main paths go into 1.1 (decision 503), and they land alongside
-the fixes (506). Copy-6's rest and Copy-7 come after 1.1. What was recommended here:
+the fixes (506). You said they work, as improvements, on 2026-12-06 (decision 577, your answer
+270). Copy-6's rest and Copy-7 come after 1.1. What was recommended here:
 - Copy-1 as soon as you like, since it changes no app text.
 - The rest as a short wave after 1.1, starting with the pilot.
 
@@ -594,8 +606,15 @@ What the scripts do:
 
 ## Appendix A. A draft voice guide, from your own edits and October's R1
 
-**DRAFT, not adopted.** D2 decides. Each rule gives what to do, the evidence (how often your edits
-moved that way, from §2.7's counts), and your own before→after pairs, quoted exactly.
+**A work in progress** (your answer 270, 2026-12-06; the plan's decision 577), from which Copy-2
+writes the voice guide. A copy row applies the rules as they stand. Where one does not serve a
+text, the row proposes an amendment to you, and each amendment is your word. Each rule gives what
+to do, the evidence (how often your edits moved that way, from §2.7's counts), and your own
+before→after pairs, quoted exactly.
+
+**Amended by the voice trial** (2026-12-06, Copy-2a; the owner's answers 241 and 243 to 248,
+decisions 567 to 572). Your picks took the voice in 24 of the 27 items. Where you rejected a change,
+the rule that made it says so: rules 2, 3, 4, 5, 8, 9 and 12. Rule 21, the date order, is new.
 
 Sources, as tagged in the examples:
 - **J**: your June return of the first EditableContent extraction (`4429e786`).
@@ -619,6 +638,10 @@ Sources, as tagged in the examples:
   - W: "The match is the app's." → "The app joins and reconciles these data sources."
   - EC 10-01: "The regions are found by a clustering algorithm, not by an editor" → "The regions are
     detected by an AI model and a clustering algorithm, not by an editor".
+- *Amended by the trial* (answer 243, decision 568): on screen, "the app" where the app acts in a
+  sentence, and the name where it is a name (the welcome, a title, About). In what leaves the app,
+  "FRUS Explorer", your own edits included: the trial's "the app's default" → "FRUS Explorer's
+  default" was taken (pair 17). Never "we".
 
 **3. Keep what the editors did apart from what the app derived.**
 - *Examples:*
@@ -627,6 +650,10 @@ Sources, as tagged in the examples:
     reviewed as part of the FRUS publication process".
   - EC 11-20: "The first two measure where documents were drawn from;" → "The first two measure
     where FRUS historians found the documents they printed;".
+- *Amended by the trial* (answer 247, decision 571): not for an update. A change the app finds in
+  a volume's file is "a volume update". The trial's "the Office of the Historian's correction
+  removed it" for "a volume update removed it" was rejected (item 3.3): name the editors for what
+  they did to the text a reader judges, not as the author of each change to a file.
 
 **4. Name the thing; don't point at it.**
 - *Evidence:* in EC, "it", "its", "this", "these" and "those" fell from 452 to 413 while the text
@@ -636,6 +663,10 @@ Sources, as tagged in the examples:
 - *Example:* EC 10-01: "what informed it, what it fed into, including the archival material its
   footnotes cite but the series never printed" → "what other records informed it, what records it
   fed into, including archival material cited in its footnotes but not printed in the series".
+- *Amended by the trial* (answer 246, decision 570): not where only one thing can be meant.
+  "Retry below; if it keeps failing, index this volume again" stands; the trial's "if that keeps
+  failing" was rejected (item 2.2). Keep "it" where it can only be what the sentence has just
+  named. The rule was taken in 10 of the 13 items it changed.
 
 **5. Use plain, literal verbs.**
 - *Evidence:* in EC, "given" went from 11 to 0, "says" and "say" from 18 to 13, and "never" from
@@ -650,6 +681,10 @@ Sources, as tagged in the examples:
     declassification redactions cannot be distinguished from editorial omissions".
   - EC 12-03: "The compiler's own word stands for the app's in one label" → "One label uses the
     collection author's own word in place of the app's default".
+- *Amended by the trial* (answer 248, decision 572): for a model, the literal verb. "By what an AI
+  model detects your question to mean" stands; the trial's "an AI model reads what your question
+  means" was rejected (item 3.6). Say what a model does, such as detect, match or rank, not that it
+  reads or understands.
 
 **6. Use the profession's terms.**
 - *Examples:*
@@ -687,6 +722,7 @@ an algorithm's name.**
   - EC 10-01: "Only %1$lld of the %2$lld volumes in the series contribute a single reference — the
     gap is itself a finding." → "Only %1$lld of the %2$lld volumes in the series contribute a
     single reference."
+- *Amended by the trial* (answer 248, decision 572): a reason does not replace a case. See rule 12.
 
 **9. Name the specific: people, years and events.**
 - *Examples:*
@@ -697,6 +733,7 @@ an algorithm's name.**
   - J: "Prepared by the Office of the Historian under a federal statute" → "Today, the Office of the
     Historian at the Department of State produces the series under a 1991 federal statute", linked
     to the statute and quoting it.
+- *Amended by the trial* (answer 247, decision 571): not for an update. See rule 3.
 
 **10. Headings say plainly what the section or step does, using the feature's name as the app
 shows it.**
@@ -726,6 +763,10 @@ shows it.**
 - *Example:* J: "global issues — terrorism, narcotics, health, the environment —" → "engagement
   with global issues like human rights, terrorism, narcotics, health, and the environment". The
   dashes go, and the serial comma comes in.
+- *Amended by the trial* (answer 248, decision 572): a dash that names a case stays. "— including
+  questions whose words never appear in the documents" stands; the trial's "so it can find
+  documents that never use your words" was rejected (item 3.6). Rule 8's reason clause turned a
+  case the reader can check into a claim about what the app finds.
 
 **13. Contractions are fine where the text is conversational.**
 - *Evidence:* 13 → 18 in EC; 21 kept in W. Your own tour headings use them: "Search what you've
@@ -757,3 +798,10 @@ that can pass 999.
 
 **20. Write each string to stand alone, or say in its comment which string it joins.** Read the
 joined result, with real values, before calling it done.
+
+### Rules the trial settled (Copy-2a)
+
+**21. Write a date in the app's own text month first: "January 1, 1860".** A date the app
+computes is formatted in the reader's region, as now, and a citation keeps the Chicago Manual's
+form (decision 161). A string that writes a date day first is rewritten when a copy row reaches
+it (answer 244, decision 569).

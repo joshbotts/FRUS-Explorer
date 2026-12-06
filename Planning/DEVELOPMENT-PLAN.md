@@ -8503,3 +8503,38 @@ Row L118 of the plan of record from 2026-12-05 (Copy-1's findings 1 to 3; the ow
 - **`Docs/EditableContent/`:** answer 237's 3 blocks added and 135 ranges re-pointed; answer 260's corpus block re-keyed, 5 added, 4 retired and 77 re-pointed; answers 261's and 263's 2 re-keyed in place, 13 added, 3 retired and 131 re-pointed; the README's table, the files' headers and three Amendment Log bullets; three proofs rewritten.
 - **§3's *Found by L116*:** its second item marked as taken by L118 (answer 258).
 - **Owed after the merge:** the web edition's hand-over, as a comment on the PR, and the memory hub's record.
+
+## Session 2026-12-05 — Copy-2a, the voice trial: 27 pieces of the app's text before and after D2's voice, with their figures, a coverage matrix and a blind pick
+
+Row Copy-2a of the plan of record from 2026-12-05 (decisions 501 and 502), in the session that made Copy-1, from `v2` at `12a07bcf`, in the worktree `wonderful-albattani-6c53f7`. The record is under Copy-2a's brief in the plan.
+
+**What it does.** It changes no app text and ran no heavy job. `Planning/app-copy-strategy/voice-trial/` holds the review file, the blind pick, its answer key and `voice_trial.py`, which writes each item's figures, the summary, the coverage matrix and the blind pick from the items, and fails under `--check` if any is stale.
+
+**How the items were chosen.** A screen of EditableContent's 2,284 blocks found where each rule bites: "we" in 2 blocks, British spellings in 10, `%lld` in 110, "given" in 25, em dashes in 322, machine names in 48, algorithm names in 8 and "the reader" or "users" in 34. Items were taken by kind in §3.5's order, so that every choice and rule changes something somewhere. The plates are Copy-1's proofs, exactly. The rest was read from the code, with values from the bundled files where there are some (the 7,500-document ceiling, `frus1961-63v05`'s title, the libraries' table).
+
+**What the trial found.** See the record. In short: the voice clears what the baseline flags at a cost of 2.5% more words, and it does not fix length, which is D1's and D3's.
+
+**What the runs taught.**
+- **Plain words cost more than symbols.** The map's method line grew from 29 words to 69 at the first pass, and to 42 when each algorithm was named in the sentence that says what it does (A17), with the plate's other paragraphs giving the words back.
+- **A first pass in the voice runs long.** The first draft grew the 27 items by 5% and pushed three over their budgets. Writing each rule's change in its fewest faithful words brought that to 2.5%, with none pushed over. The trial measures the voice as an editor would apply it, not as a checklist would.
+- **A rule read word for word can fail where it was never meant to apply.** "The app" on screen, read literally, renames the welcome. The trial shows both readings and asks.
+
+**Records.** The plan: Copy-2a's record. No EditableContent block, Appendix A or app file changes until the owner rules.
+
+## Session 2026-12-06 — Copy-2a, the trial's outcome and the app text folded in: the owner's rulings as decisions and Appendix A, two Browse captions in the singular, and ten device-count lines that say what they count
+
+Row Copy-2a of the plan of record from 2026-12-05 (decisions 501 and 502; the owner's answers 241, 243 to 248, 259, 266 and 270), in the session that made Copy-1 and Copy-1b, from `v2` at `355e1e31` (#2186, L118), in the worktree `wonderful-albattani-6c53f7`. The record is under Copy-2a's brief in the plan, after the trial's.
+
+**What it does.**
+- **Part 1, the trial's outcome.** The owner's blind pick (answer 241) and five rulings (answers 243, 244 and 246 to 248) are decisions 567 to 572. Appendix A of the copy strategy is amended by them: rules 2, 3, 4, 5, 8, 9 and 12 are narrowed or made plain, and rule 21, dates written month first, is new. `voice-trial/Picks-Scored.md` scores the pick against the key, by rule. Decision 501's condition, *the rules work*, was left for the owner to say (567). After the report the owner said it: the rules work as improvements, are folded into 1.1 and stay a work in progress (answer 270, decision 577).
+- **Part 2, the app text the owner folded in,** written in the amended voice, each change shown first by a failing test (decision 183):
+  - answer 259: a scope's row says "1 volume · edited Dec 6, 2026" and a working corpus's "1 document · …", where they said "1 volumes" and "1 documents" (573);
+  - answer 266: the audit's ten device-count lines say what they count (574 to 576). Search's prompts search "the volumes you’ve downloaded". Corpus Analytics, Chronology and the Word Cloud say "indexed". The analytics scope bar says "All indexed volumes" where its host counts the device, and keeps "Whole corpus" where it reads data that ships with the app. The two "nothing distinctive" lines say what is compared with what.
+
+**What the runs taught.**
+- **A shared control can't take one string.** The audit read the bar's "Whole corpus" on Corpus Analytics, but five views draw the bar. Two of them, Archival Analytics and the semantic map, scope over data that ships with the app, where decision 566 lets "Whole corpus" stand. So each host says what it counts, with no default, and one test holds each host to its choice.
+- **A screen's own disclosure picks the word.** Search's Query Inspector already says "downloaded to this device", and Analytics' and Chronology's own captions say "indexed". Taking each screen's own word keeps a screen from saying two things about itself.
+- **One OCR job finds the stale captures.** Vision read 243 captures and frames in one job. Its hits for the old words were the scope bar's "Whole corpus" on nine captures, two tour crops and four store frames, plus the screens that keep it; its six hits for "1 volumes" and "1 documents" were larger counts ("51 volumes"), read and set aside.
+- **The proof suite rewrites under `swift test` and only compares under Xcode,** so a change to a proof's text runs the package filter twice, the second pass to see it pass, before the Xcode job reads the rewritten file.
+
+**Records.** The plan: the heading *Copy-2a's, 2026-12-06* over decisions 567 to 577, decisions 573 to 576, the owner's answer 270 as decision 577, Copy-2a's record of 2026-12-06 with its landing set, §3's *Found by L110* taken, *Found by Copy-2a, taken into Copy-5*, Copy-5's brief, the *In brief* line and Copy-2's brief and **Done** on answer 270, and T3's captures. The copy strategy: D2 and Appendix A a work in progress (answer 270, decision 577). `Whole-series-lines-2026-12-06.md`: rows 1 to 10 taken. EditableContent: the Amendment Log's bullet.

@@ -41,6 +41,8 @@ import SwiftData
 ///          (`truncationLine(_:documentCount:isMeaningCapture:isDerived:)`, D7)
 ///   1.6 — 2026-12-05: row L110 — `spokenRow(name:documents:)`, a corpus's row as VoiceOver reads it, its count
 ///          through `CountCopy` (`browser.corpora.row.a11y.v2`)
+///   1.7 — 2026-12-06: row Copy-2a (the owner's answer 259) — `rowCaption(_:)` opens with `CountCopy`'s phrase, so a
+///          corpus of one document reads "1 document" (`browser.corpora.row.count` retired)
 enum CorporaAxis {
 
     /// One member document, split from its `"volumeId/documentId"` key.
@@ -93,13 +95,14 @@ enum CorporaAxis {
                defaultValue: "\(name), \(CountCopy.documents(documents))")
     }
 
-    /// The corpora-list row caption: count · origin · capture date.
+    /// The corpora-list row caption: count · origin · capture date, "40 documents · Search results · Dec 6, 2026". The
+    /// count is `CountCopy`'s phrase, so one document reads "1 document" (row Copy-2a, the owner's answer 259: it read
+    /// "1 documents").
     ///
     /// - Parameter corpus: The corpus.
     /// - Returns: The caption.
     static func rowCaption(_ corpus: WorkingCorpus) -> String {
-        var parts = [String(localized: "browser.corpora.row.count",
-                            defaultValue: "\(corpus.documentCount) documents")]
+        var parts = [CountCopy.documents(corpus.documentCount)]
         if let source = corpus.sourceDescription, !source.isEmpty {
             parts.append(source)
         } else if let query = corpus.sourceQuery, !query.isEmpty {

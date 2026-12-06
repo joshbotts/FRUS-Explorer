@@ -140,14 +140,16 @@ enum SearchMode: String, CaseIterable {
     func initialPrompt(scoped: Bool) -> String {
         switch (self, scoped) {
         case (.keywords, false):
-            return String(localized: "search.prompt",
-                          defaultValue: "Enter keywords to search the FRUS corpus.")
+            // Search reads the device's index, so the prompt says so (row Copy-2a, the owner's answer 266: it read
+            // "search the FRUS corpus").
+            return String(localized: "search.prompt.v2",
+                          defaultValue: "Enter keywords to search the volumes you’ve downloaded.")
         case (.keywords, true):
             return String(localized: "search.prompt.scoped",
                           defaultValue: "Enter keywords to search within the selected volumes.")
         case (.meaning, false):
-            return String(localized: "search.prompt.meaning",
-                          defaultValue: "Ask a question to search the FRUS corpus by meaning.")
+            return String(localized: "search.prompt.meaning.v2",
+                          defaultValue: "Ask a question to search by meaning in the volumes you’ve downloaded.")
         case (.meaning, true):
             return String(localized: "search.prompt.meaning.scoped",
                           defaultValue: "Ask a question to search within the selected volumes.")

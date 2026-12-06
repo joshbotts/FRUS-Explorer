@@ -3599,6 +3599,7 @@ struct SemanticMapSpikeView: View {
     private func scopeBar(_ scopable: Set<String>) -> some View {
         AnalyticsScopeBar(
             indexedVolumeIds: scopable,
+            wholeScope: .series,
             volumeTitle: { appState.manifestStore.entry(forVolumeId: $0)?.title ?? $0 },
             // Both halves go through `applyScope`, so a selection cannot change the label without
             // re-masking the map — the shape Archival Analytics arrived at after a scope change left

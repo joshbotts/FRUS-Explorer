@@ -47,6 +47,8 @@ import CryptoKit
 //   1.4 — 2026-12-06 (row L118, the owner's answers 261 and 263): the facts follow the calls that pass the series as
 //          FRUS Explorer last checked it online (the catalog, the live listing and when it was read) and About the
 //          Series' files' own counts and days
+//   1.5 — 2026-12-06 (row Copy-2a, the owner's answer 266): the Word Cloud's corpus scope is
+//          `wordcloud.scope.corpus.v2`, "All Indexed Volumes"
 
 #if canImport(Darwin)
 
@@ -262,8 +264,8 @@ enum ExportProofAppStrings {
         ExportProofString(key: "wordcloud.lens.all",
                           value: "All terms",
                           file: "FRUSExplorer/Analytics/WordCloud/WordCloudLens+UI.swift"),
-        ExportProofString(key: "wordcloud.scope.corpus",
-                          value: "Entire Corpus",
+        ExportProofString(key: "wordcloud.scope.corpus.v2",
+                          value: "All Indexed Volumes",
                           file: "FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift")
     ]
 

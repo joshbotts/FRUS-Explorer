@@ -200,7 +200,7 @@ struct ExportCorpusStatementTests {
             PersonAnalyticsExport.provenance(figureTitle: "Most-mentioned people", periodGrain: nil, valueMode: nil,
                                              scopeLabel: nil, indexedVolumes: indexedVolumes,
                                              yearRange: 1861...1992),
-            WordCloudAnalyticsExport.provenance(title: "Entire Corpus", result: cloud, lens: .allTerms,
+            WordCloudAnalyticsExport.provenance(title: "All Indexed Volumes", result: cloud, lens: .allTerms,
                                                 lensLabel: "All terms", coverage: nil, tuning: tuning,
                                                 excludeBoilerplate: true, hiddenByHand: 0, globalStops: 0,
                                                 lensStops: 0, ranking: nil, indexedVolumes: indexedVolumes),
@@ -938,6 +938,8 @@ struct WholeSeriesDayTests {
 ///          of the export (`seriesCatalog`), and the Word Cloud and About the Series' production each show a device
 ///          that could not check online beside it; administration profiles and source provenance pass their file's
 ///          count and day
+///   1.5 — 2026-12-06 (row Copy-2a, the owner's answer 266): the Word Cloud's corpus scope is titled "All Indexed
+///          Volumes", where "Entire Corpus" read as the whole series
 @Suite("Export proofs: an export's finished text under a fixed host")
 struct ExportProofTests {
 
@@ -1635,10 +1637,11 @@ struct ExportProofTests {
             strings: ExportProofStrings.kit(in: Self.wordCloudFiles)
                 + ExportProofAppStrings.strings(in: ExportProofAppStrings.wordCloudViews))
 
-        let whole = CloudState(title: app("wordcloud.scope.corpus"), documentCount: corpusDocuments,
+        let whole = CloudState(title: app("wordcloud.scope.corpus.v2"), documentCount: corpusDocuments,
                                totalTokens: reference.totalTokens, offeredTerms: termLimit,
                                indexedVolumes: everyVolume)
-        document.situation("1. The whole corpus", ["The Word Cloud of the Entire Corpus, ranked by frequency."])
+        document.situation("1. All indexed volumes",
+                           ["The Word Cloud of every volume the device has indexed, which here is every volume, ranked by frequency."])
         document.export("The image and the CSV")
         document.caption(Self.cloudCaption(whole, drawn: drawn))
         document.csv(Self.cloudStatement(whole))

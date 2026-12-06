@@ -130,6 +130,8 @@ struct CountCopyTests {
 ///   1.7 — 2026-12-05: row L110 of the plan of record from 2026-12-05 — four more rows as VoiceOver reads them (a scope's,
 ///          a working corpus's, a person's mentions, a source's Archival Neighbors) and the semantic map's region list,
 ///          on the map and on a slice (#2086)
+///   1.8 — 2026-12-06: row Copy-2a of the plan of record from 2026-12-05 — the same two rows' captions, on screen (the
+///          owner's answer 259)
 struct CountCopySiteTests {
 
     /// 12,067 as this host groups it.
@@ -156,6 +158,42 @@ struct CountCopySiteTests {
     func corpusRowSpokenLabel() {
         #expect(CorporaAxis.spokenRow(name: "Cuba", documents: 1) == "Cuba, 1 document")
         #expect(CorporaAxis.spokenRow(name: "Cuba", documents: 12_067) == "Cuba, \(Self.big) documents")
+    }
+
+    /// The day the caption cases below were edited or captured, December 6, 2026 at noon UTC.
+    static let edited = Date(timeIntervalSince1970: 1_796_558_400)
+
+    /// My Scopes' row caption, on screen (row Copy-2a, the owner's answer 259; L110's finding): "1 volumes · edited
+    /// Dec 6, 2026" under a scope of one volume. A count past 999 was already grouped, as an `Int` interpolated into a
+    /// localized default prints it; the case holds it there.
+    @Test("A scope's row caption says one volume in the singular, and groups many")
+    func scopeRowCaption() {
+        let day = Self.edited.formatted(date: .abbreviated, time: .omitted)
+        #expect(ScopeAxis.rowCaption(volumes: 1, lastModified: Self.edited) == "1 volume · edited \(day)")
+        #expect(ScopeAxis.rowCaption(volumes: 1, lastModified: nil) == "1 volume")
+        #expect(ScopeAxis.rowCaption(volumes: 3, lastModified: Self.edited) == "3 volumes · edited \(day)")
+        #expect(ScopeAxis.rowCaption(volumes: 12_067, lastModified: Self.edited) == "\(Self.big) volumes · edited \(day)")
+        #expect(ScopeAxis.rowCaption(volumes: 12_067, lastModified: nil) == "\(Self.big) volumes")
+        #expect(ScopeAxis.rowCaption(volumes: 0, lastModified: Self.edited) == "No volumes yet")
+    }
+
+    /// Working Corpora's row caption, on screen (row Copy-2a, the owner's answer 259; L110's finding): "1 documents ·
+    /// Search results · Dec 6, 2026" under a corpus of one document. A count past 999 was already grouped; the case
+    /// holds it there.
+    @Test("A working corpus's row caption says one document in the singular, and groups many")
+    func corpusRowCaption() {
+        let day = Self.edited.formatted(date: .abbreviated, time: .omitted)
+        let one = WorkingCorpus(name: "Cuba", documentKeys: ["frus1961-63v10/d1"], sourceDescription: "Search results")
+        one.capturedAt = Self.edited
+        #expect(CorporaAxis.rowCaption(one) == "1 document · Search results · \(day)")
+        let three = WorkingCorpus(name: "Cuba", documentKeys: (1...3).map { "frus1961-63v10/d\($0)" },
+                                  sourceQuery: "Bay of Pigs")
+        three.capturedAt = nil
+        #expect(CorporaAxis.rowCaption(three) == "3 documents · captured from “Bay of Pigs”")
+        let many = WorkingCorpus(name: "Cuba", documentKeys: (1...12_067).map { "frus1961-63v10/d\($0)" },
+                                 sourceDescription: "Search results")
+        many.capturedAt = Self.edited
+        #expect(CorporaAxis.rowCaption(many) == "\(Self.big) documents · Search results · \(day)")
     }
 
     /// A person's row in People, to VoiceOver (row L110, L103's §5): "1 mentions" for a person mentioned once, and a

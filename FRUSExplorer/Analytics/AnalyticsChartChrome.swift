@@ -422,17 +422,71 @@ struct AnalyticsViewModePicker: View {
 
 /// A reusable analysis-scope selector for the analytics screens (#189-B).
 ///
-/// Names the active scope — the whole corpus, a subseries, or a single volume — and lets the
-/// user change it from a menu, invoking `onChange` so the host can re-run its queries with the
-/// updated `scopeVolumeIds`. Uses the same `CorpusAnalyticsService.subseries(fromVolumeId:)`
-/// bucketing the charts use, so scope labels line up with the By-Subseries bars.
+/// Names the active scope — everything the host counts (``WholeScope``), a subseries, or a single
+/// volume — and lets the user change it from a menu, invoking `onChange` so the host can re-run
+/// its queries with the updated `scopeVolumeIds`. Uses the same
+/// `CorpusAnalyticsService.subseries(fromVolumeId:)` bucketing the charts use, so scope labels
+/// line up with the By-Subseries bars.
 ///
 /// Version history:
 ///   1.0 — #189-B: initial implementation
 ///   1.1 — #1274: the Topic-index door switches to the Browse tab on iOS, tells a sheet host to
 ///          close first, and is withheld where the hand-off cannot be delivered
 ///   1.2 — 2026-11-15: #1905 (L15) — *By Subject*, *Subjects — experimental*, *Browse all subjects…*
+///   1.3 — 2026-12-06: row Copy-2a (the owner's answer 266) — the host names what its whole scope
+///          counts (`wholeScope`): "All indexed volumes" over the device's index, where every host
+///          read "Whole corpus", which stands over the series' bundled data
 struct AnalyticsScopeBar: View {
+
+    /// What the scope with nothing narrowed counts, which differs by host (row Copy-2a, the owner's
+    /// answer 266; decision 566).
+    enum WholeScope {
+        /// The volumes indexed on this device: Corpus, Person and Cross-Reference Analytics.
+        case indexed
+        /// The series, from data bundled with the app: Archival Analytics and the semantic map.
+        case series
+    }
+
+    /// The name of the scope with nothing narrowed: the menu's first item and the bar's label.
+    ///
+    /// - Parameter whole: What the host counts.
+    /// - Returns: "All indexed volumes" over the device's index, "Whole corpus" over the series.
+    static func wholeLabel(_ whole: WholeScope) -> String {
+        switch whole {
+        case .indexed:
+            String(localized: "analytics.scope.indexed", defaultValue: "All indexed volumes")
+        case .series:
+            String(localized: "analytics.scope.wholeCorpus", defaultValue: "Whole corpus")
+        }
+    }
+
+    /// The button beside a narrowed scope that clears it.
+    ///
+    /// - Parameter whole: What the host counts.
+    /// - Returns: The name of the scope it goes back to.
+    static func clearLabel(_ whole: WholeScope) -> String {
+        switch whole {
+        case .indexed:
+            wholeLabel(.indexed)
+        case .series:
+            String(localized: "analytics.scope.clear", defaultValue: "Whole corpus")
+        }
+    }
+
+    /// The menu's help, which names the scope with nothing narrowed.
+    ///
+    /// - Parameter whole: What the host counts.
+    /// - Returns: The help.
+    static func menuHelp(_ whole: WholeScope) -> String {
+        switch whole {
+        case .indexed:
+            String(localized: "analytics.scope.menu.help.indexed",
+                   defaultValue: "Restrict the analysis to a subseries or a single volume, or chart all the volumes you’ve indexed.")
+        case .series:
+            String(localized: "analytics.scope.menu.help",
+                   defaultValue: "Restrict the analysis to a subseries or a single volume, or chart the whole corpus.")
+        }
+    }
 
     /// Shared app state — for the Topic-index door (#1040). `@Environment` is safe here for the
     /// reasons `SeriesScopeBar` records: every host holds it, every scene provides it, no previews.
@@ -445,15 +499,17 @@ struct AnalyticsScopeBar: View {
 
     /// The indexed volume IDs available to scope over (typically `AppState.indexedVolumeIds`).
     let indexedVolumeIds: Set<String>
+    /// What the scope with nothing narrowed counts, which names it (row Copy-2a).
+    let wholeScope: WholeScope
     /// Resolves a volume ID to its display title (from the manifest).
     let volumeTitle: (String) -> String
-    /// The active volume scope; `nil` means the whole corpus.
+    /// The active volume scope; `nil` means everything the host counts (``wholeScope``).
     @Binding var scopeVolumeIds: [String]?
     /// User-defined volume scopes (#258 Phase 3), live via `@Query` — the menu re-renders
     /// as scopes are created/synced. Requires the hosting scene to inject the model
     /// container (the three macOS analytics windows gained it in the same commit).
     @Query(sort: \CustomVolumeScope.name) private var customScopes: [CustomVolumeScope]
-    /// Human-readable label for the active scope; `nil` when whole-corpus.
+    /// Human-readable label for the active scope; `nil` when nothing is narrowed.
     @Binding var scopeLabel: String?
     /// Invoked after the scope changes so the host can re-run its queries.
     let onChange: () -> Void
@@ -485,7 +541,7 @@ struct AnalyticsScopeBar: View {
     /// Name of the active scope for the menu label.
     private var currentLabel: String {
         scopeVolumeIds == nil
-            ? String(localized: "analytics.scope.wholeCorpus", defaultValue: "Whole corpus")
+            ? Self.wholeLabel(wholeScope)
             : (scopeLabel ?? String(localized: "analytics.scope.custom", defaultValue: "Selected volumes"))
     }
 
@@ -676,7 +732,7 @@ struct AnalyticsScopeBar: View {
         Button {
             setScope(nil, label: nil)
         } label: {
-            Label(String(localized: "analytics.scope.wholeCorpus", defaultValue: "Whole corpus"),
+            Label(Self.wholeLabel(wholeScope),
                   systemImage: scopeVolumeIds == nil ? "checkmark" : "globe")
         }
         let subseries = indexedSubseries
@@ -749,8 +805,7 @@ struct AnalyticsScopeBar: View {
             }
             .controlHelp(
                 String(localized: "analytics.scope.menu.a11y", defaultValue: "Analysis scope"),
-                detail: String(localized: "analytics.scope.menu.help",
-                               defaultValue: "Restrict the analysis to a subseries or a single volume, or chart the whole corpus."),
+                detail: Self.menuHelp(wholeScope),
                 systemImage: "scope"
             )
             Spacer()
@@ -758,7 +813,7 @@ struct AnalyticsScopeBar: View {
                 Button {
                     setScope(nil, label: nil)
                 } label: {
-                    Text(String(localized: "analytics.scope.clear", defaultValue: "Whole corpus"))
+                    Text(Self.clearLabel(wholeScope))
                         .font(.caption)
                 }
                 .buttonStyle(.borderless)
@@ -769,7 +824,7 @@ struct AnalyticsScopeBar: View {
     }
 
     /// Compact bordered menu chip (Wave B) for the consolidated filter row: scope name + chevron.
-    /// The "Whole corpus" clear action stays reachable via the menu's own first item.
+    /// The clear action stays reachable via the menu's own first item.
     private var chipBody: some View {
         Menu {
             scopeMenuItems
@@ -791,8 +846,7 @@ struct AnalyticsScopeBar: View {
         .controlSize(.small)
         .controlHelp(
             String(localized: "analytics.scope.menu.a11y", defaultValue: "Analysis scope"),
-            detail: String(localized: "analytics.scope.menu.help",
-                           defaultValue: "Restrict the analysis to a subseries or a single volume, or chart the whole corpus."),
+            detail: Self.menuHelp(wholeScope),
             systemImage: "scope"
         )
     }
