@@ -163,6 +163,8 @@ private enum CompactGraphContent {
 ///   2.15 — 2026-12-03 (L94, A5 of the owner's Mac sitting): the banner over documents that cite this one from volumes
 ///          not on this device is said by its counts (`undownloadedCitingSentence(documentCount:volumeCount:locale:)`),
 ///          where its one form read "1 documents in 1 volumes"
+///   2.16 — L114 (#2081): the timeline's axis line ends where the layout says (`axisEndX`), short of
+///          the Undated band however many columns it takes, where it ended 64 pt from the edge
 struct CrossReferenceGraphView: View {
 
     @Environment(AppState.self) private var appState
@@ -717,6 +719,9 @@ struct CrossReferenceGraphView: View {
         let isTimeline: Bool
         let ticks: [TimelineTick]
         let axisY: CGFloat
+        /// Where the axis's line ends: 32 pt past the plot's last date, short of the Undated band
+        /// however many columns it takes (#2081).
+        let axisEndX: CGFloat
         let hasParkedNodes: Bool
         /// Every node's id in the order its label is offered for placement (#1764):
         /// `CrossReferenceGraphViewModel.labelPriority(focusKeys:)`.
@@ -767,6 +772,7 @@ struct CrossReferenceGraphView: View {
             isTimeline: vm.layoutMode == .timeline && !vm.timelineTicks.isEmpty,
             ticks: vm.timelineTicks,
             axisY: vm.timelineAxisY,
+            axisEndX: vm.timelineAxisEndX,
             hasParkedNodes: vm.timelineHasParkedNodes,
             labelOrder: vm.labelPriority(focusKeys: focusKeys),
             isSettling: vm.isAnimatingLayout,
@@ -1860,9 +1866,9 @@ struct CrossReferenceGraphView: View {
     // MARK: - Canvas Drawing Helpers
 
     /// Draws the timeline layout's date axis: a horizontal baseline near the
-    /// bottom edge, adaptive tick marks with labels, and — when undated nodes are
-    /// parked at the trailing edge — a caption above that column. Reads only the
-    /// snapshot (never the view model) so Observation tracking stays in body.
+    /// bottom edge, ending short of the Undated band, adaptive tick marks with labels, and — when
+    /// nodes are parked in that band at the trailing edge — a caption above its first column.
+    /// Reads only the snapshot (never the view model) so Observation tracking stays in body.
     private func drawTimelineAxis(
         _ snapshot: GraphRenderSnapshot,
         in ctx: inout GraphicsContext,
@@ -1871,7 +1877,7 @@ struct CrossReferenceGraphView: View {
         let axisY = snapshot.axisY
         var axis = Path()
         axis.move(to: CGPoint(x: 40, y: axisY))
-        axis.addLine(to: CGPoint(x: size.width - 64, y: axisY))
+        axis.addLine(to: CGPoint(x: max(snapshot.axisEndX, 40), y: axisY))
         ctx.stroke(axis, with: .color(.secondary.opacity(0.35)), lineWidth: 0.75)
 
         for tick in snapshot.ticks {
