@@ -223,6 +223,25 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 531. **L109: Back is not walked in a UI test** (the row's own choice). No fixture document links to another, so a test could go Back only from a document to its compilation, which opens the next document anew. Back's rule is held by unit tests: the reader's (`RailThroughRebuildTests`, a run for its own document, a document Back went to, a rebuild) and Browse's signal (`BrowsePathWentBackTests`: Back, a page turn, a truncation, a write of the same path, another shorter path). The tab's return, which runs the same rule in the reader, is walked (`RailAtCompactWidthTests.testUnderReadReturningToTheReadersTabKeepsTheRail`). A fixture document with a link was judged more than the row needed; R12 walks Back by hand.
 
+### L117's, 2026-12-05
+
+*L117's own choices, made building its row. Drafted from 532, after L109's 528 to 531.*
+
+532. **L117: a point over Chronology's chart picks the bar whose slot holds it, in the calendar the bars are drawn in** (the row's own choice).
+    - **What it does:** `ChronologyViewModel.chartBucket(at:among:unit:calendar:)`, beside `chartDomain`. `ChronologyView.bucket(near:proxy:geo:)` calls it for a tap or a click on the chart, which scrolls the list to that bar's section, and for the Mac's hover, which shows its magnifier.
+    - **A bar's slot** is its bucket's day, month or year in `chartCalendar` (decision 518), and the bar is drawn over the whole of it. So a point anywhere over a bar picks that bar, at each unit and in any zone. A day of 23 or 25 hours, or one that begins at 1 a.m., is as long as its bar.
+    - **Between two bars,** over a bucket with no documents and so no bar, a point picks the nearer slot, and the earlier bar when the two are as near.
+    - **In the app, not the kit:** the chart and its calendar are the app's. The rule was the screen's, moved unchanged at `1bda13d5` so that a test could reach it. The kit's `ChronologyGrouping`, which makes the buckets, is unchanged.
+    - **Not taken:** the nearest first moment, with the point moved back half a slot. It would mend the middle of a bar of one length, but not a month or a year of another, a day of 23 or 25 hours, or a point between two bars.
+
+533. **L117: the word cloud's disk cache names the index by its count of documents and the file each volume was indexed from** (the row's own choice).
+    - **What it does:** `WordCloudDiskCache.fingerprint(of:)` is the count (`documentCacheCount()`), a colon, and a SHA-256 over the index's records of its files (`indexedVolumeFiles()`, index version 75's). Each record gives a volume's id and the git blob SHA-1 and size of the file its last store pass parsed; they are hashed one line a volume, sorted. A key's `fp=` carries the fingerprint, where it carried the count.
+    - **So a new key** for a volume removed and another indexed, or for a volume indexed again from a corrected file, whatever the count. A re-index that writes the text again from the same files keeps the key, and the entry's index-version stamp refuses the old count, as before (#1421).
+    - **When the fingerprint cannot be read,** the cloud is counted and not saved. Until L117 a count that could not be read keyed the cloud as an index of no documents.
+    - **In the app:** the key and its cache are the app's. The kit's two reads and its reuse rule (`WordCloudCount.isReusable(_:for:indexVersion:)`) are unchanged; only their doc comments name the fingerprint.
+    - **The clouds saved before it are not read again,** so each scope is counted once more after the update. Index version 78 (L105) refuses them in the same build in any case, by their stamps.
+    - **Not taken:** the count with the volumes' ids, or with a digest of the documents' keys; a corrected file keeps both. A record of each store pass in the index would change its schema, and so its version, which needs the owner's word.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -277,6 +296,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | L108 | Zotero's 503 and `Backoff` | #2044, #2045 | broken | yes |
 | L109 | The reader's rail under Read, and the Collections inspector | #2043, #2084; L84's *Done* finding | broken and accessibility | no |
 | L115 | A Mac list's first scroll reaches its end | #2088 | broken | no |
+| L117 | A Chronology bar answers for its own bucket, and the word cloud's disk cache knows the index's files | L106's findings (c) and (d) (answers 225 and 226) | wrong data and broken | yes (the kit's doc comments) |
 | **Copy-3** | Pilot: the three series-map plates | — | copy (D1) | yes |
 | L110 | Accessibility: VoiceOver's labels and Browse's counts | #2085, #2086; L103's two findings | accessibility | no |
 | **Copy-4** | The checks | — | copy (D3) | yes |
@@ -666,6 +686,24 @@ The order is decision 506's. Rows are developed side by side where their files d
     - **Owed after the merge:** the memory hub's record. No web hand-over: no shared code changed.
   - **Merged** as #2177, `85cbd31b`, a squash onto `cbab5b34` (#2176, Copy-1) at 02:28:10 UTC on 2026-12-06, from its head `535e70a4`, whose tree, `85609cb3`, it keeps; it closed #2088. A and B passed on the pull request, and C is skipped on pull requests; the landing set ran at `3dfbb6e6` (tree `8fd1e724`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L109, at its head.
 
+- **L117: a Chronology bar answers for its own bucket, and the word cloud's disk cache knows the index's files** (§3, *Found by L106*: (d) on the owner's answer 225, "Take it", at 21:25:05 UTC, and (c) on answer 226, "Into L117", at 21:26:49 UTC, on 2026-12-05).
+  - **(d):** a tap or a click on a bar of Chronology's chart, and the Mac's hover, picked the bucket whose first moment was nearest the point (`ChronologyView.bucket(near:proxy:geo:)`). A bar is drawn over its bucket's whole slot, so past the bar's middle the next bucket's first moment was nearer. The list scrolled to the next section, and the magnifier showed the next bucket's breakdown.
+  - **(c):** the word cloud's disk cache knew the index by `documentCacheCount()` alone. An index changed to as many documents built the key of the index before it: a volume removed and another of as many documents indexed, or a volume indexed again from a correction that keeps its count. The series' cloud, read from disk in a later launch, then gave the old index's words.
+  - **Files:** `FRUSExplorer/Chronology/ChronologyViewModel.swift` and `ChronologyView.swift`; `FRUSExplorer/Analytics/WordCloud/WordCloudDiskCache.swift` and `WordFrequencyService.swift`; doc comments in the kit's `IndexingPipeline.swift`, `WordCloudCount.swift` and `WordCloudScope.swift`.
+  - **Owed:** each defect shown first (decision 183); `swift build --target FRUSCoreKit`, `swift test` and the web hand-over, since kit files change; the EditableContent ranges the change moves.
+  - **Record (2026-12-05, `claude/l117-chronology-cloud`).** From `v2` at `85cbd31b` (#2177, L115), in the worktree `zealous-satoshi-363db3`, while L105, L108 and L109 landed. Commits: `1bda13d5` ((d) shown first), `5f749462` ((c) shown first), `7e85ec80` (both fixes, the kit's doc comments and the EditableContent re-point), `33e79463` (`v2` at `90ca5d11`, #2178, L109, merged in, the Amendment Log's two bullets kept with L109's first), and these records. Decisions 532 and 533 are the row's own choices, drafted from 532 after L109's. No stop was met: nothing is stored, and no index version or CloudKit field changes. The evidence relies on no walk in the check copy.
+    - **The fixes:**
+      - **(d)** (`ChronologyViewModel` 1.18 and 1.19, `ChronologyView` 1.13): the screen's rule moved unchanged to the view model as `chartBucket(at:)`, then picks by the slot that holds the point (decision 532). The tap and the hover both call it.
+      - **(c)** (`WordCloudDiskCache` 1.3, `WordFrequencyService` 1.9, and `WordCloudLoader` 1.2 in its doc alone): `fingerprint(of:)` and `fingerprint(documentCount:files:)`, which `topTerms` reads for a saved scope's key (decision 533).
+      - **The kit,** doc comments alone: `IndexingPipeline` 4.76 (`documentCacheCount()` as half of the app's fingerprint, with `allDocumentKeys()`'s own doc put back above it), `WordCloudCount` 1.1 (`isReusable(_:for:indexVersion:)`) and `WordCloudScope` 1.5 (`WordCloudResult.indexVersion`).
+    - **The tests:**
+      - **`ChronologyChartPickTests`** (`AnalyticsWindowValueTests.swift`). `aPointOverABarPicksItsBucket`, in New York's zone and Kolkata's, draws the chart's bars as the screen does: a month by day, two years by month and 26 years by year, with bars side by side. As it draws, the chart's proxy gives the date at the middle of each column of the plot, read as the screen reads a tap there, and every column inside a bar's slot, a pixel clear of each edge, must pick that bar. `theScreenPicksByTheViewModelsRule` reads the screen's source: the tap and the hover go through `bucket(near:)`, which asks the view model. Three tests over values, each asked of the bars in both orders: `aDatePicksTheSlotThatHoldsIt`, `aDayWithoutItsMidnight` (São Paulo's 4 November 2018, 23 hours from 1 a.m.) and `betweenTwoBars`.
+      - **`WordCloudDiskAfterIndexChangeTests`** (`WorkingCorpusCloudTests.swift`), over two fixture volumes of three documents. A cloud is saved at the key the index's fingerprint gives, and a new launch's series cloud reads it back, the control. `aVolumeReplacedByOneOfAsManyDocuments` then removes `vol2` through Volumes & Storage's model and indexes `vol3`, of three documents. `aCorrectedVolumeOfAsManyDocuments` indexes `vol2` again from a file of the same size, one word changed (*treaty* to *accord*). Each requires the count of documents and the index version unchanged, then a new launch's series cloud must be the new index's.
+      - **`WordCloudTests.fingerprintNamesTheFiles`:** the count leads, and the records' order does not matter; another volume, another file, another size, a missing record or another count each give another fingerprint. L106's `WordCloudMemoryAfterRemovalTests`, `WordFrequencyServiceStampWiringTests` and the key's round trips build their keys from the fingerprint.
+    - **The manuals:** unchanged. Neither describes the chart's tap or the disk cache. The macOS manual's §15.7, "A hover magnifier breaks any bar down one level finer", is now true over the whole bar.
+    - **EditableContent:** five ranges in `08-Reading-Research-Collections.md` re-pointed, each 2 lines down (`chronology.summary.chartFull`, `chronology.prompt.detail.mac`, `chronology.prompt.detail`, `chronology.empty.detail` and `chronology.chart.a11y`), with the Amendment Log's bullet. `ChronologyView.swift`'s history gained 2 lines and `bucket(near:)` lost 2, so its ten ranged blocks below that stand. No block's text changes.
+    - **Found** (§3, *Found by L117*): the Mac's magnifier card is centred on its bar's left edge; and a cloud counted from the document keys read before a store pass finished can be saved under the fingerprint read after it. Both read from the code, not seen.
+
 - **Copy-3: the pilot, the three series-map plates.** The strategy's §4, *Copy-3 in detail*.
   - **Waits on:** D1, put to the owner first (decision 509), and Copy-1 and Copy-2.
   - **Done:**
@@ -839,7 +877,7 @@ Taken into L112 by the owner (answers 222 to 224, "Into L112" each, at 21:18:04,
 
 ### Found by L106, taken into L117 by the owner (answers 225 and 226)
 
-Read from the code, not seen in the app. L106 put two findings to the owner during the row, through the orchestrator, and the owner had the row take both: Corpus Analytics' counts after a removal in Volumes & Storage (answer 213, decision 519) and Chronology's chart drawn at the pickers' unit until *Show* (answer 214, decision 520). The owner had a new row, L117, take the two below: (d) on answer 225 ("Take it", at 21:25:05 UTC) and (c) on answer 226 ("Into L117", at 21:26:49 UTC).
+Read from the code, not seen in the app. L106 put two findings to the owner during the row, through the orchestrator, and the owner had the row take both: Corpus Analytics' counts after a removal in Volumes & Storage (answer 213, decision 519) and Chronology's chart drawn at the pickers' unit until *Show* (answer 214, decision 520). The owner had a new row, L117, take the two below: (d) on answer 225 ("Take it", at 21:25:05 UTC) and (c) on answer 226 ("Into L117", at 21:26:49 UTC). **L117 took both** (decisions 532 and 533), each shown first by a failing test.
 
 - **(c) The word cloud's disk cache knows the index by its document count alone.** Its key holds `documentCacheCount()`, and an entry is reused while its index version is the installed one (#1421). Remove a volume and index another with the same number of documents, or re-index a volume after a correction that keeps its number of documents, and the count is as it was. The series' cloud, read from disk after a relaunch, then gives the words of the index as it was.
 - **(d) A tap or a hover on a bar's right half picks the next bucket.** `ChronologyView.bucket(near:proxy:geo:)` picks the bucket whose first moment is nearest the point. A bar is drawn in the middle of its bucket's slot, so past the slot's middle the next bucket's first moment is nearer, wherever the next bucket has a bar. A tap there scrolls the list to the next section, and the Mac's magnifier shows the next bucket's breakdown.
@@ -857,6 +895,12 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
 ### Found by L115
 
 - **On the Mac, a `LazyVStack` in a `ScrollView` can stop a first scroll short too, by SwiftUI's own estimate of the rows it has not drawn.** In L115's harness, 60 two-line rows in one stopped a first drag of the scroll bar 285 pt short, and a second 75 pt short; the third reached the end. Six rows, all on screen when it opened, ended where they should. `measuresLastRows()` does not reach such a stack, which has no table to measure. The Mac compiles the app's four lazy stacks, in `ConcordanceView.swift` (line 74), `SeriesSelectionCards.swift` (lines 155 and 281) and `OnboardingView.swift` (line 438), and its lazy grids may do the same. Not measured in the app.
+
+### Found by L117
+
+Read from the code, not seen in the app.
+- **The Mac's magnifier card is centred on its bar's left edge.** `ChronologyView.magnifierOffsetX(forBucketKey:proxy:geo:)` centres the card on `proxy.position(forX: bucket.date)`, the first moment of the bucket's slot, where the bar is drawn over the whole slot. So the card's middle stands over the bar's left edge; its doc says it "centres the magnifier card over the hovered bar". Since L117 the hover picks the bar under the pointer, so the card follows the right bar, offset. The likely fix is the middle of the slot, `chartCalendar.dateInterval(of: chartUnit, for: bucket.date)`, as the pick reads it.
+- **A cloud counted from the document keys read before a store pass finished can be saved under the fingerprint read after it.** `WordFrequencyService.corpusTopTerms` reads `allDocumentKeys()`, and `topTerms` then reads the fingerprint, in turns of their own on the pipeline. A store pass that finishes between the two reads leaves a cloud of the documents before it saved under the key of the index after it. The two reads of the fingerprint, the count and then the files, leave the same gap where a pass keeps the count. Before L117 the count alone had the same gap. The likely fix is to read the fingerprint again after the count, and save only while it is the one the key was built from.
 
 ---
 

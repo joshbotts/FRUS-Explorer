@@ -8150,3 +8150,25 @@ Row L109 of the plan of record from 2026-12-05 (Wave 11: #2043, #2084 and L84's 
 - `Docs/iOS-User-Manual.md` §4.4 and `Docs/macOS-User-Manual.md`'s inspector paragraph. `Docs/EditableContent/`: 44 ranges re-pointed, and the Amendment Log's bullet.
 - `Planning/UI-Test-Destinations-Runbook.md` and `.claude/rules/ui-tests.md`: the two suites.
 - No web hand-over: no shared code changed.
+
+## Session 2026-12-05 — L117, a Chronology bar answers for its own bucket, and the word cloud's disk cache knows the index's files
+
+Row L117 of the plan of record from 2026-12-05, which the owner made of two findings L106 read from the code (§3, *Found by L106*): (d) on answer 225 ("Take it", 21:25:05 UTC) and (c) on answer 226 ("Into L117", 21:26:49 UTC). One session, from `v2` at `85cbd31b` (#2177, L115's squash), in its own worktree, on `claude/l117-chronology-cloud`. The record is under L117's brief in the plan.
+
+**What it does.**
+- **(d) A point over a bar of Chronology's chart picks that bar.** The chart's tap or click scrolls the list to a bar's section, and on the Mac a hover shows the bar's breakdown in the magnifier. Both picked the bucket whose first moment was nearest the point, and Swift Charts draws a bar of a date and a unit over the whole of its slot, so past a bar's middle they picked the next bar. `ChronologyViewModel.chartBucket(at:among:unit:calendar:)` picks the bar whose slot, in the chart's calendar, holds the point, and between two bars the nearer, the earlier on a tie.
+- **(c) The word cloud's disk cache names the index by its files as well as its count.** Its key held `documentCacheCount()`, so a volume replaced by one of as many documents, or a volume indexed again from a correction that keeps its count, built the old index's key, and the series' cloud came back from disk with the old index's words. `WordCloudDiskCache.fingerprint(of:)` adds a SHA-256 over the index's records of its files (`indexedVolumeFiles()`, index version 75's). No index version or stored property changes.
+
+**Shown first** (decision 183). Two commits of tests alone: `1bda13d5` for (d), with the screen's rule moved unchanged into the view model so a test could reach it, and `5f749462` for (c). The development job ran them at `5f749462` before running the fixed head (*Checks*).
+- `ChronologyChartPickTests.aPointOverABarPicksItsBucket` draws the chart as the screen does, in New York's zone and Kolkata's, and reads from the chart's own proxy the date at the middle of each column of the plot, as the screen reads a tap there. Every column inside a bar's slot must pick that bar.
+- `WordCloudDiskAfterIndexChangeTests` saves a cloud at the key the index gives and reads it back in a new launch, the control; then replaces a volume by one of as many documents, or indexes a volume again from a corrected file of the same size, requires the count and the index version unchanged, and asks a new launch for the series' cloud, which must be the new index's.
+
+**What the work taught.**
+- **A chart's proxy can be read while `ImageRenderer` draws it.** A `chartOverlay`'s `GeometryReader` gives the plot's frame and `value(atX:)` for every column, so a test reads the date a tap at each pixel would read, with no simulator UI, and checks it against the bars the same render drew.
+- **A day is not 24 hours long, nor always from midnight.** São Paulo's 4 November 2018 began at 1 a.m. and lasted 23 hours. `Calendar.dateInterval(of:for:)` in the chart's own calendar gives each slot as the chart draws it, at every unit.
+- **A cloud of All Terms is saved only when the lemmatiser works,** which a simulator need not have. So the disk test plants a cloud stamped as counted by a working tagger at the key the index's fingerprint gives; the new launch's read of it shows the key is the one the app reads, before the change asks the same of the new index.
+- **Index version 75 already holds what the key needed.** Each volume's `volume_structures` row names the file its last store pass parsed, by blob SHA-1 and size, and `indexedVolumeFiles()` reads them in one query.
+
+**Choices** (decisions 532 and 533, the row's own, drafted after L109's 531): the bar's slot in the chart's calendar, the rule in the app's view model beside `chartDomain`; and the fingerprint as the count with a digest of the files' records, made in the app, a cloud that cannot be fingerprinted counted and not saved, and the kit's doc comments alone changed.
+
+**Found** (§3, *Found by L117*), both read from the code and not seen: the Mac's magnifier card is centred on its bar's left edge; and a cloud counted from the keys read before a store pass finished can be saved under the fingerprint read after it, as the count alone could before.
