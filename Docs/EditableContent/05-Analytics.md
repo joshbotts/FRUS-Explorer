@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §5, §12, §13, §18.2, §18.6, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 385 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 387 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -1166,7 +1166,7 @@ Citations between the \(Self.matrixVolumeLimit) volumes with the most references
 
 #### Corpus attribution — closes every export
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusAttribution | lines: 234–235 | key: analytics.export.attribution | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusAttribution | lines: 287–288 | key: analytics.export.attribution | shared: iOS+macOS (single edit point) -->
 
 Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 
@@ -1174,7 +1174,7 @@ Foreign Relations of the United States corpus published by the Office of the His
 
 #### Dating rule
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.datingCaveat | lines: 267–268 | key: analytics.export.caveat.dating.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.datingCaveat | lines: 320–321 | key: analytics.export.caveat.dating.v2 | shared: iOS+macOS (single edit point) -->
 
 Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 3% of the corpus). Every stored date is a full day, so nothing is dropped for want of a month or a day. A document with no stored date at all falls back to the start year of its volume on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts have no such fallback and leave it out.
 
@@ -1184,15 +1184,35 @@ Note: replaces `analytics.export.caveat.dating` (#1306) — the first time this 
 
 #### Corpus-coverage caveat
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 277–278 | key: analytics.export.caveat.corpus %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 344–345 | key: analytics.export.caveat.corpus %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover only the %@ indexed on this device, not the entire FRUS series. *(Interpolated with the indexed volumes as a count and its noun — “12 volumes”, “1 volume” (#1374 review, round 1, where it read “1 volume(s)”).)*
 
 <!-- END SOURCE: analytics.export.caveat.corpus -->
 
+Since row L118 (the owner's answer 237, 2026-12-06) this sentence is the fallback: an export prints it only where the device has not indexed every cataloged volume. A device that has indexed them all prints one of the two sentences below instead, and the archival exports drawn from the whole series print their own (§10.1, `archival.export.caveat.corpus`). Your library's export still prints this one on a device that lacks some volumes.
+
+#### Corpus-coverage caveat — every cataloged volume indexed (one)
+
+*Printed in place of the sentence above when every volume the download browser catalogs is indexed on this device (row L118). It names the catalog's count, not the device's, because a device can also hold volumes no catalog lists. The count is grouped for the reader's locale. The bundled catalog holds 553 volumes, so the app prints the form for several; this one is the count rule's.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 338–339 | key: analytics.export.caveat.corpus.wholeSeries.one | shared: iOS+macOS (single edit point) -->
+
+Corpus: counts cover the whole FRUS series, because its %@ cataloged volume is indexed on this device.
+
+<!-- END SOURCE: analytics.export.caveat.corpus.wholeSeries.one -->
+
+#### Corpus-coverage caveat — every cataloged volume indexed (several)
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 340–341 | key: analytics.export.caveat.corpus.wholeSeries.many | shared: iOS+macOS (single edit point) -->
+
+Corpus: counts cover the whole FRUS series, because all %@ cataloged volumes are indexed on this device.
+
+<!-- END SOURCE: analytics.export.caveat.corpus.wholeSeries.many -->
+
 #### Value-mode caveat
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.valueModeCaveat | lines: 285–286 | key: analytics.export.caveat.values %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.valueModeCaveat | lines: 352–353 | key: analytics.export.caveat.values %@ | shared: iOS+macOS (single edit point) -->
 
 Values: %@. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
 
@@ -1200,7 +1220,7 @@ Values: %@. A share is that period’s matching documents divided by all indexed
 
 #### Year range — when the chart ignores it
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.yearRangeDescription | lines: 249–250 | key: analytics.export.range.notApplied | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.yearRangeDescription | lines: 302–303 | key: analytics.export.range.notApplied | shared: iOS+macOS (single edit point) -->
 
 Not applied — this breakdown covers the whole corpus span
 
@@ -1213,7 +1233,7 @@ Printed on every exported figure. It used to read "Full method, caveats, and the
 not merely omit the caveats, it asserted they had travelled with the image. It now says where the
 numbers can be got, which is true however the figure is published.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateDataPointer | lines: 228–229 | key: analytics.export.figure.seeData | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateDataPointer | lines: 281–282 | key: analytics.export.figure.seeData | shared: iOS+macOS (single edit point) -->
 
 The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
 
@@ -1226,7 +1246,7 @@ The credit an exported figure carries **on the image**. Before this existed a pl
 application for the U.S. government's documentary edition. This is the one-line form; the full
 sentence in the CSV preamble is `analytics.export.attribution`, and the two should agree.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateAttribution | lines: 217–218 | key: analytics.export.plateAttribution | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateAttribution | lines: 270–271 | key: analytics.export.plateAttribution | shared: iOS+macOS (single edit point) -->
 
 Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
 
@@ -1236,7 +1256,7 @@ Foreign Relations of the United States, published by the Office of the Historian
 
 #### Dated-documents population
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.provenance | lines: 64–65 | key: personAnalytics.export.caveat.dated | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.provenance | lines: 69–70 | key: personAnalytics.export.caveat.dated | shared: iOS+macOS (single edit point) -->
 
 Population: person mentions are counted in dated documents only. The Corpus Analytics charts fall back to the volume’s start year for undated documents; these charts do not. Counts from the two views are therefore not directly comparable.
 
@@ -1244,7 +1264,7 @@ Population: person mentions are counted in dated documents only. The Corpus Anal
 
 #### Identity grouping
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.provenance | lines: 66–67 | key: personAnalytics.export.caveat.identity | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.provenance | lines: 71–72 | key: personAnalytics.export.caveat.identity | shared: iOS+macOS (single edit point) -->
 
 Identity: mentions are grouped by the app’s person authority, so spelling variants and name forms for one individual merge into a single identity. The person id column is that grouped identity.
 
@@ -1252,7 +1272,7 @@ Identity: mentions are grouped by the app’s person authority, so spelling vari
 
 #### Decade shares (By Decade in % mode only)
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.decadeShareCaveat | lines: 90–91 | key: personAnalytics.export.caveat.decadeShare | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift | PersonAnalyticsExport.decadeShareCaveat | lines: 95–96 | key: personAnalytics.export.caveat.decadeShare | shared: iOS+macOS (single edit point) -->
 
 Decade shares: the share plotted for a decade is the average of the yearly shares for the years this person was tagged. Years with no tags are dropped from that average rather than counted as zero. The “Dated documents in period” column, by contrast, sums every year of the decade. So dividing this file’s columns gives the decade’s own share, which can be far lower than the plotted value. Someone tagged in one year of a decade plots that single year’s share for the whole decade. Use the columns for the decade’s share and the plotted value for the average across the tagged years. They answer different questions.
 
@@ -1264,7 +1284,7 @@ Decade shares: the share plotted for a decade is the average of the yearly share
 
 *The count is grouped and the sentence agrees with it (#1374 review, round 1, where one sentence said “%lld cross-reference(s) are” and printed a large count ungrouped).*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 55–56 | key: crossRefAnalytics.export.caveat.excluded.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 60–61 | key: crossRefAnalytics.export.caveat.excluded.one | shared: iOS+macOS (single edit point) -->
 
 Unresolvable references: %@ cross-reference is excluded from this analysis — a reference in the printed volumes that points to a document, page, or volume not present in this corpus.
 
@@ -1272,7 +1292,7 @@ Unresolvable references: %@ cross-reference is excluded from this analysis — a
 
 #### Unresolvable references — several
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 57–58 | key: crossRefAnalytics.export.caveat.excluded.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 62–63 | key: crossRefAnalytics.export.caveat.excluded.many | shared: iOS+macOS (single edit point) -->
 
 Unresolvable references: %@ cross-references are excluded from this analysis — references in the printed volumes that point to a document, page, or volume not present in this corpus.
 
@@ -1280,7 +1300,7 @@ Unresolvable references: %@ cross-references are excluded from this analysis —
 
 #### Same-volume attribution
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 61–62 | key: crossRefAnalytics.export.caveat.sameVolume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 66–67 | key: crossRefAnalytics.export.caveat.sameVolume | shared: iOS+macOS (single edit point) -->
 
 Attribution: the document-level figures count same-volume references, including resolved page references, toward the document’s own volume. The volume heat matrix counts only citations between different volumes, so it leaves same-volume references out.
 
@@ -1288,7 +1308,7 @@ Attribution: the document-level figures count same-volume references, including 
 
 #### Heat matrix — which volumes it covers
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.matrixCaveats | lines: 89–90 | key: crossRefAnalytics.export.caveat.matrixLimit %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.matrixCaveats | lines: 95–96 | key: crossRefAnalytics.export.caveat.matrixLimit %lld | shared: iOS+macOS (single edit point) -->
 
 Selection: the matrix covers the %lld volumes with the most references in and out. The CSV lists only pairs with at least one reference between them. The figure draws the whole grid and leaves the rest of the cells blank.
 
@@ -1296,7 +1316,7 @@ Selection: the matrix covers the %lld volumes with the most references in and ou
 
 #### Heat matrix — axes and labels
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.matrixCaveats | lines: 92–93 | key: crossRefAnalytics.export.caveat.matrixAxes | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.matrixCaveats | lines: 98–99 | key: crossRefAnalytics.export.caveat.matrixAxes | shared: iOS+macOS (single edit point) -->
 
 Axes: rows cite columns. In the figure the column headings are abbreviated volume codes and the row labels are shortened descriptive labels; both volumes’ full titles appear in this CSV.
 
@@ -1304,7 +1324,7 @@ Axes: rows cite columns. In the figure the column headings are abbreviated volum
 
 #### Landmark Documents — what the score is
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.pageRankCaveat | lines: 99–100 | key: crossRefAnalytics.export.caveat.pageRank | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.pageRankCaveat | lines: 105–106 | key: crossRefAnalytics.export.caveat.pageRank | shared: iOS+macOS (single edit point) -->
 
 Score: an offline PageRank over the resolved citation graph — a structural measure of how often a document is cited by other well-cited documents. It is a measure of editorial handling, not a claim of historical importance.
 
@@ -1316,7 +1336,7 @@ Score: an offline PageRank over the resolved citation graph — a structural mea
 
 #### Population
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.populationCaveat | lines: 293–294 | key: wordcloud.export.caveat.population %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.populationCaveat | lines: 298–299 | key: wordcloud.export.caveat.population %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Population: these counts cover the %1$@ in this scope. The share column divides by %2$@, which is every word counted under the “%3$@” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared. *(Interpolated with the scope's documents as a count and its noun — “4,591 documents”, “1 document” — then the denominator grouped, then the lens's name (#1374 review, round 1: it read “the 4591 document(s)”).)*
 
@@ -1326,13 +1346,13 @@ Population: these counts cover the %1$@ in this scope. The share column divides 
 
 *A working corpus's cloud counts the corpus's documents indexed on the device that made it. The caveat follows Population, and the corpus's own sentence fills its `%@`: “142 of 267 documents indexed on this device”. A corpus wholly indexed takes the first form; one with documents in volumes the device has not indexed, the second.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.coverageCaveat | lines: 313–314 | key: wordcloud.export.caveat.coverage %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.coverageCaveat | lines: 318–319 | key: wordcloud.export.caveat.coverage %@ | shared: iOS+macOS (single edit point) -->
 
 Coverage: %@.
 
 <!-- END SOURCE: wordcloud.export.caveat.coverage -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.coverageCaveat | lines: 316–317 | key: wordcloud.export.caveat.coverage.partial %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.coverageCaveat | lines: 321–322 | key: wordcloud.export.caveat.coverage.partial %@ | shared: iOS+macOS (single edit point) -->
 
 Coverage: %@. These counts cover those documents alone. The working corpus’s other documents are in volumes this device has not indexed.
 
@@ -1340,7 +1360,7 @@ Coverage: %@. These counts cover those documents alone. The working corpus’s o
 
 #### Stopwords
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 88–89 | key: wordcloud.export.caveat.stopwords %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 92–93 | key: wordcloud.export.caveat.stopwords %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is %@; classification markings, months, and weekdays (secret, confidential, january…) are %@.
 
@@ -1350,7 +1370,7 @@ Stopwords: common English words are always removed. FRUS boilerplate (telegram, 
 
 *Each `%@` slot above (first the boilerplate filter, then the markings filter) is filled with one of these two fragments, depending on whether that filter is on.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 91–95 | keys: wordcloud.export.caveat.stopwords.excluded, wordcloud.export.caveat.stopwords.kept | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 95–99 | keys: wordcloud.export.caveat.stopwords.excluded, wordcloud.export.caveat.stopwords.kept | shared: iOS+macOS (single edit point) -->
 
 **Filter on:** also removed
 
@@ -1360,7 +1380,7 @@ Stopwords: common English words are always removed. FRUS boilerplate (telegram, 
 
 #### Tuning thresholds
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 97–98 | key: wordcloud.export.caveat.tuning %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 101–102 | key: wordcloud.export.caveat.tuning %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Tuning: words shorter than %1$@ and words occurring fewer than %2$@ are excluded; plural folding is %3$@. *(Interpolated with each threshold as a count and its noun — “3 characters”, “1 time” — singular at one (#1374 review, round 1), where they read “character(s)” and “time(s)”; the two short forms each are not carried here, under §18's length rule.)*
 
@@ -1372,7 +1392,7 @@ Tuning: words shorter than %1$@ and words occurring fewer than %2$@ are excluded
 
 *The count is grouped and the sentence agrees with it: one word “was … is … It … it”, several “were … are … They … they” (#1374 review, round 1, where one sentence said “%lld word(s) were”).*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 126–127 | key: wordcloud.export.caveat.hidden.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 130–131 | key: wordcloud.export.caveat.hidden.one | shared: iOS+macOS (single edit point) -->
 
 Hidden words: %@ word was hidden by hand in this cloud and is absent from this export. It was counted before being hidden, so it remains in the denominator above.
 
@@ -1380,7 +1400,7 @@ Hidden words: %@ word was hidden by hand in this cloud and is absent from this e
 
 #### Words hidden by hand — several
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 128–129 | key: wordcloud.export.caveat.hidden.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 132–133 | key: wordcloud.export.caveat.hidden.many | shared: iOS+macOS (single edit point) -->
 
 Hidden words: %@ words were hidden by hand in this cloud and are absent from this export. They were counted before being hidden, so they remain in the denominator above.
 
@@ -1390,13 +1410,13 @@ Hidden words: %@ words were hidden by hand in this cloud and are absent from thi
 
 *#1478, your close-out answer: the sentence names only the lists that removed something, so it never prints “0 words”, and each count is grouped (“1,204 words”) and agrees with its verb. Each count is the size of the list. With both lists empty the export carries no stop-lists sentence. `%@` is the count alone (“1”, “1,204”).*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 347–348 | key: wordcloud.export.caveat.stopLists.global.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 352–353 | key: wordcloud.export.caveat.stopLists.global.one | shared: iOS+macOS (single edit point) -->
 
 Your stop lists: %@ word from your global hidden-word list was removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.
 
 <!-- END SOURCE: wordcloud.export.caveat.stopLists.global.one -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 349–350 | key: wordcloud.export.caveat.stopLists.global.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 354–355 | key: wordcloud.export.caveat.stopLists.global.many | shared: iOS+macOS (single edit point) -->
 
 Your stop lists: %@ words from your global hidden-word list were removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.
 
@@ -1406,13 +1426,13 @@ Your stop lists: %@ words from your global hidden-word list were removed before 
 
 *`%1$@` is the count alone (“1”, “3”); `%2$@` is the lens’s name (“Concepts”).*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 355–356 | key: wordcloud.export.caveat.stopLists.lens.one %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 360–361 | key: wordcloud.export.caveat.stopLists.lens.one %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Your stop lists: %1$@ word from your list for the “%2$@” lens was removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.
 
 <!-- END SOURCE: wordcloud.export.caveat.stopLists.lens.one %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 357–358 | key: wordcloud.export.caveat.stopLists.lens.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 362–363 | key: wordcloud.export.caveat.stopLists.lens.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Your stop lists: %1$@ words from your list for the “%2$@” lens were removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.
 
@@ -1422,19 +1442,19 @@ Your stop lists: %1$@ words from your list for the “%2$@” lens were removed 
 
 *Two phrases joined by “and” take “were” at every count. `%1$@` and `%2$@` are each a count with its noun, from the two forms below (“1 word”, “3 words”); `%3$@` is the lens’s name.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 371–372 | key: wordcloud.export.caveat.stopLists.both %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 376–377 | key: wordcloud.export.caveat.stopLists.both %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Your stop lists: %1$@ from your global hidden-word list and %2$@ from your list for the “%3$@” lens were removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.
 
 <!-- END SOURCE: wordcloud.export.caveat.stopLists.both %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 364–365 | key: wordcloud.export.caveat.stopLists.words.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 369–370 | key: wordcloud.export.caveat.stopLists.words.one | shared: iOS+macOS (single edit point) -->
 
 %@ word
 
 <!-- END SOURCE: wordcloud.export.caveat.stopLists.words.one -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 366–367 | key: wordcloud.export.caveat.stopLists.words.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.stopListsCaveat | lines: 371–372 | key: wordcloud.export.caveat.stopLists.words.many | shared: iOS+macOS (single edit point) -->
 
 %@ words
 
@@ -1442,7 +1462,7 @@ Your stop lists: %1$@ from your global hidden-word list and %2$@ from your list 
 
 #### Active lens
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 172–173 | key: wordcloud.export.caveat.lens %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.provenance | lines: 176–177 | key: wordcloud.export.caveat.lens %@ | shared: iOS+macOS (single edit point) -->
 
 Lens: the cloud is filtered to the “%@” word list, so this is a subset of the scope’s vocabulary, not its whole frequency ranking.
 
@@ -1456,13 +1476,13 @@ Lens: the cloud is filtered to the “%@” word list, so this is a subset of th
 
 *Changed for decision 38 of the 2026-10-14 plan of record (2026-10-16). The image's two caption segments and the collection plate's line said only that the words were counted, or counted and compared, as printed, where the screen and the CSV also say that another device can count differently. They now carry your sentence, “Counted as printed on this device; another device may count differently.”: the plate as you wrote it, and the image's caption as a segment of its line, in the counted form under Frequency and the counted-and-compared form under Distinctive. Each replaces “not in dictionary forms” (the caption) or “the device that made this cloud was not reducing words to their dictionary forms” (the plate). A collection's cloud is sized by frequency, so its plate has no counted-and-compared form.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.countedAsPrintedCaveat | lines: 415–416 | key: wordcloud.export.caveat.countedAsPrinted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.countedAsPrintedCaveat | lines: 420–421 | key: wordcloud.export.caveat.countedAsPrinted | shared: iOS+macOS (single edit point) -->
 
 Counting: these words were counted as printed. When this cloud was made, the device’s language analysis was not reducing words to their dictionary forms, so “negotiate” and “negotiated” are two words here where a device whose language analysis works counts one. These counts and shares cannot be compared with a cloud counted in dictionary forms.
 
 <!-- END SOURCE: wordcloud.export.caveat.countedAsPrinted -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.countedAsPrintedCaptionSegment | lines: 477–478 | key: wordcloud.export.caption.countedAsPrinted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.countedAsPrintedCaptionSegment | lines: 482–483 | key: wordcloud.export.caption.countedAsPrinted | shared: iOS+macOS (single edit point) -->
 
 counted as printed on this device; another device may count differently
 
@@ -1474,13 +1494,13 @@ Counted as printed on this device; another device may count differently.
 
 <!-- END SOURCE: wordcloud.export.collection.countedAsPrinted -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.comparedAsPrintedCaveat | lines: 427–428 | key: wordcloud.export.caveat.keyness.comparedAsPrinted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.comparedAsPrintedCaveat | lines: 432–433 | key: wordcloud.export.caveat.keyness.comparedAsPrinted | shared: iOS+macOS (single edit point) -->
 
 Keyness reference: because these words were counted as printed, each was scored against a reference for the whole FRUS corpus that was counted as printed too. A device whose language analysis reduces words to their dictionary forms (a Mac, or another iPhone or iPad) scores dictionary forms against a reference counted in dictionary forms, so its keyness table for this scope can differ from this one.
 
 <!-- END SOURCE: wordcloud.export.caveat.keyness.comparedAsPrinted -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.printedFormsCaptionSegment | lines: 464–465 | key: wordcloud.export.caption.comparedAsPrinted | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.printedFormsCaptionSegment | lines: 469–470 | key: wordcloud.export.caption.comparedAsPrinted | shared: iOS+macOS (single edit point) -->
 
 counted and compared as printed on this device; another device may count and compare differently
 
@@ -1628,7 +1648,7 @@ There aren’t enough %@ in this scope to fill a cloud. Try a broader scope or a
 
 #### Axis label
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 440–441 | key: wordcloud.export.axis.keyness -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 445–446 | key: wordcloud.export.axis.keyness -->
 
 Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference
 
@@ -1636,7 +1656,7 @@ Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference
 
 *Added by #1608. The axis label of a Distinctive export whose words were counted as printed and scored against the reference counted as printed.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.keynessAxisLabel | lines: 438–439 | key: wordcloud.export.axis.keyness.printed -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | WordCloudAnalyticsExport.keynessAxisLabel | lines: 443–444 | key: wordcloud.export.axis.keyness.printed -->
 
 Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference, both counted as printed
 
@@ -1648,7 +1668,7 @@ Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference, bo
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 140–141 | key: wordcloud.export.caveat.keyness %lld %lld %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 144–145 | key: wordcloud.export.caveat.keyness %lld %lld %@ -->
 
 Keyness: each word is scored against a built-in reference for the whole FRUS corpus. That reference covers %lld of the corpus’s %lld distinct words for this lens, and was generated %@. Only words used more here than in the corpus are listed. A word this scope conspicuously avoids is a real finding, and this table does not carry it.
 
@@ -1660,7 +1680,7 @@ Keyness: each word is scored against a built-in reference for the whole FRUS cor
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 152–153 | key: wordcloud.export.caveat.keyness.complete %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 156–157 | key: wordcloud.export.caveat.keyness.complete %lld -->
 
 Keyness candidates: every word occurring at least %lld times in this scope was scored.
 
@@ -1672,7 +1692,7 @@ Keyness candidates: every word occurring at least %lld times in this scope was s
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 148–149 | key: wordcloud.export.caveat.keyness.truncated %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 152–153 | key: wordcloud.export.caveat.keyness.truncated %lld -->
 
 Keyness candidates: only this scope’s %lld most frequent words were scored, so a word that is rare here but unique to it is outside this ranking.
 
@@ -1684,7 +1704,7 @@ Keyness candidates: only this scope’s %lld most frequent words were scored, so
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 157–158 | key: wordcloud.export.caveat.keyness.cutoff %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | lines: 161–162 | key: wordcloud.export.caveat.keyness.cutoff %lld -->
 
 Reference coverage: the reference counts only words occurring at least %lld times across the corpus. A rarer word is marked unpriced rather than absent. It is scored as though the corpus never used it. Treat a high score on a rare word with care.
 

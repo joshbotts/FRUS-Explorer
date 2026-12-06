@@ -244,7 +244,7 @@ struct ArchivalAnalyticsHostTests {
                                             timeZone: TimeZone(secondsFromGMT: 0) ?? .current)
         let statement = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[1], lens: .namedCollections, weight: .documents, hiddenUmbrella: 12_060,
-            unitsReached: 749, bandVolumeCount: 120, indexedVolumeCount: 553)
+            unitsReached: 749, bandVolumeCount: 120)
         let table = ChartInspectorData(id: "archival.ranking", title: "Top collections by era",
                                        columns: ["Archival unit", "Documents"],
                                        rowCells: [["Whitman File", "1643"]])

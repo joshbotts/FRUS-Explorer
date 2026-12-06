@@ -21,6 +21,9 @@ import Foundation
 /// Version history:
 ///   1.0 — 2026-11-11 (FRUS Explorer Light, S24a): initial implementation, when the methods statement
 ///          moved into the kit
+///   1.1 — 2026-12-06 (row L118, the owner's answer 237): `AppState.catalogedVolumeIds` and
+///          `AppState.indexedVolumes`, the device's volumes set against the catalog, which the analytics
+///          builders take so an export says when its counts cover the whole series
 extension AnalyticsProvenance.Host {
 
     /// The app's host: its bundle's short version string and the reader's locale, calendar and time
@@ -59,6 +62,27 @@ extension AnalyticsProvenance {
 
     /// The complete method block as `#`-prefixed CSV comment lines, for the app's host.
     var csvPreambleLines: [String] { csvPreambleLines(for: .app) }
+}
+
+extension AppState {
+
+    /// The volumes the app catalogs: the ones the download browser offers (row L118).
+    ///
+    /// The live listing's known volumes, or the bundled manifest's until the listing is read, each of
+    /// 20,000 bytes or more: the rule Volumes & Storage's hero counts its denominator by
+    /// (`VolumesStorageHubView.catalogCount`, `MacVolumesStorageHub.catalogCount`), so an export that says
+    /// "all 553 cataloged volumes" names the number the hero shows. Measured against the bundled manifest,
+    /// the floor excludes none of its 553 volumes.
+    var catalogedVolumeIds: Set<String> {
+        let source = manifestStore.diffResult?.known ?? manifestStore.bundledEntries
+        return Set(source.filter { $0.sizeBytes >= 20_000 }.map(\.volumeId))
+    }
+
+    /// The volumes indexed on this device, set against the catalog: what an analytics export's corpus
+    /// caveat reads to say whether its counts cover the whole series (row L118).
+    var indexedVolumes: AnalyticsProvenance.IndexedVolumes {
+        AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: indexedVolumeIds, catalogedVolumeIds: catalogedVolumeIds)
+    }
 }
 
 extension ChartInspectorData {

@@ -35,7 +35,7 @@ The Word Cloud of the Entire Corpus, ranked by frequency.
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: counts cover only the 553 volumes indexed on this device, not the entire FRUS series.
+# Corpus: counts cover the whole FRUS series, because all 553 cataloged volumes are indexed on this device.
 # Population: these counts cover the 314,616 documents in this scope. The share column divides by 94,682,065, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
 # Tuning: words shorter than 3 characters and words occurring fewer than 1 time are excluded; plural folding is on.
@@ -53,7 +53,7 @@ The Word Cloud of the Entire Corpus, ranked by frequency.
 | 5 | `analytics.export.field.scope` · `wordcloud.scope.corpus` |
 | 6 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 8 | `analytics.export.preamble.method` |
-| 9 | `analytics.export.caveat.corpus %@` |
+| 9 | `analytics.export.caveat.corpus.wholeSeries.many` |
 | 10 | `wordcloud.export.caveat.population %@ %@ %@` |
 | 11 | `wordcloud.export.caveat.stopwords %@ %@` |
 | 12 | `wordcloud.export.caveat.tuning %@ %@ %@` |
@@ -106,7 +106,7 @@ The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: counts cover only the 553 volumes indexed on this device, not the entire FRUS series.
+# Corpus: counts cover the whole FRUS series, because all 553 cataloged volumes are indexed on this device.
 # Population: these counts cover the 963 documents in this scope. The share column divides by 289,810, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.
 # Coverage: 963 of 963 documents indexed on this device.
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
@@ -125,7 +125,7 @@ The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963
 | 5 | `analytics.export.field.scope` |
 | 6 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 8 | `analytics.export.preamble.method` |
-| 9 | `analytics.export.caveat.corpus %@` |
+| 9 | `analytics.export.caveat.corpus.wholeSeries.many` |
 | 10 | `wordcloud.export.caveat.population %@ %@ %@` |
 | 11 | `wordcloud.export.caveat.coverage %@` · `wordcloud.export.caption.terms %@ %@` · `workingCorpus.coverage.many %@ %@` |
 | 12 | `wordcloud.export.caveat.stopwords %@ %@` |
@@ -196,7 +196,7 @@ Line 10 of its CSV · `wordcloud.export.caveat.population %@ %@ %@`
 
 Line 11 of its CSV · `wordcloud.export.caveat.coverage %@` · `wordcloud.export.caveat.coverage.partial %@` · `workingCorpus.coverage.many %@ %@`
 
-Its CSV does not print: `# Corpus: counts cover only the 553 volumes indexed on this device, not the entire FRUS series.`
+Its CSV does not print: `# Corpus: counts cover the whole FRUS series, because all 553 cataloged volumes are indexed on this device.`
 
 Its CSV does not print: `# Population: these counts cover the 963 documents in this scope. The share column divides by 289,810, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.`
 

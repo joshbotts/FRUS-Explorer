@@ -271,7 +271,7 @@ struct AnalyticsExportSourcesTests {
     func pointerClassRankingStatesTheSchedule() {
         let ranking = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[1], lens: .centralFileClasses, weight: .unprintedPointers,
-            hiddenUmbrella: nil, unitsReached: 10, bandVolumeCount: 120, indexedVolumeCount: 5)
+            hiddenUmbrella: nil, unitsReached: 10, bandVolumeCount: 120)
         #expect(ranking.sources == [.frusText, .stateDeptSchedule], "\(ranking.sources)")
         #expect(ranking.csvPreambleLines.joined(separator: "\n").contains(sentence(.stateDeptSchedule)))
     }
@@ -285,7 +285,7 @@ struct AnalyticsExportSourcesTests {
     func frusOnlyRankingsStateTheVolumes(_ lens: ArchivalUnitLens, _ weight: ArchivalWeight) {
         let ranking = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[1], lens: lens, weight: weight,
-            hiddenUmbrella: nil, unitsReached: 10, bandVolumeCount: 120, indexedVolumeCount: 5)
+            hiddenUmbrella: nil, unitsReached: 10, bandVolumeCount: 120)
         #expect(ranking.sources == [.frusText], "\(lens) by \(weight): \(ranking.sources)")
     }
 
@@ -297,7 +297,7 @@ struct AnalyticsExportSourcesTests {
         func ranking(glossesWritten: Bool) -> AnalyticsProvenance {
             ArchivalAnalyticsExport.ranking(
                 band: ArchivalEraBand.all[1], lens: .centralFileClasses, weight: .documents,
-                hiddenUmbrella: nil, unitsReached: 10, bandVolumeCount: 120, indexedVolumeCount: 5,
+                hiddenUmbrella: nil, unitsReached: 10, bandVolumeCount: 120,
                 rowCapApplied: false, glossesWritten: glossesWritten)
         }
         #expect(ranking(glossesWritten: true).sources == [.frusText, .stateDeptSchedule])

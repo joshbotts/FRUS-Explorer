@@ -264,7 +264,7 @@ struct CountCopySiteTests {
         let provenance = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[1], lens: .namedCollections, weight: .documents,
             hiddenUmbrella: 12_067, unitsReached: 700, bandVolumeCount: 120,
-            indexedVolumeCount: 5, noteCount: 59_973, shownValue: 5_655)
+            noteCount: 59_973, shownValue: 5_655)
         let text = provenance.extraCaveats.joined(separator: " ")
         #expect(text.contains("accounts for \(Self.big) documents in this era"), "\(text)")
         #expect(text.contains("carry \(59_973.formatted()) source notes in all"), "\(text)")
@@ -272,7 +272,7 @@ struct CountCopySiteTests {
 
         let volumes = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[1], lens: .namedCollections, weight: .volumes,
-            hiddenUmbrella: 1, unitsReached: 700, bandVolumeCount: 120, indexedVolumeCount: 5)
+            hiddenUmbrella: 1, unitsReached: 700, bandVolumeCount: 120)
         let volumesText = volumes.extraCaveats.joined(separator: " ")
         #expect(volumesText.contains("accounts for 1 volume in this era"), "\(volumesText)")
 
@@ -281,7 +281,7 @@ struct CountCopySiteTests {
         let uncapped = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[1], lens: .namedCollections, weight: .documents,
             hiddenUmbrella: nil, unitsReached: 700, bandVolumeCount: 120,
-            indexedVolumeCount: 5, noteCount: 59_973, shownValue: 5_655, rowCapApplied: false)
+            noteCount: 59_973, shownValue: 5_655, rowCapApplied: false)
         let uncappedText = uncapped.extraCaveats.joined(separator: " ")
         #expect(uncappedText.contains("carry \(59_973.formatted()) source notes in all"), "\(uncappedText)")
         #expect(uncappedText.contains("uncapped — accounts for \(5_655.formatted()) of them"), "\(uncappedText)")
@@ -520,7 +520,7 @@ struct CountCopySiteTests {
                    weight: ArchivalWeight = .documents) -> String? {
             ArchivalAnalyticsExport.ranking(
                 band: ArchivalEraBand.all[1], lens: lens, weight: weight, hiddenUmbrella: nil,
-                unitsReached: units, bandVolumeCount: volumes, indexedVolumeCount: 5)
+                unitsReached: units, bandVolumeCount: volumes)
                 .extraCaveats.first { $0.hasPrefix("Scope: ") }
         }
         #expect(scope(.namedCollections, units: 1, volumes: 1)
@@ -639,7 +639,7 @@ struct CountCopyWiringTests {
              needle: "if let stopLists = stopListsCaveat(globalStops: globalStops,\n lensStops: lensStops,\n lensLabel: lensLabel,\n locale: locale) {\n caveats.append(stopLists)"),
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
              declaration: "private var cloudProvenance: AnalyticsProvenance",
-             needle: "WordCloudAnalyticsExport.provenance(\n title: title, result: result, lens: lens, lensLabel: lens.label, coverage: coverage,\n tuning: WordCloudSettings.tuning, excludeBoilerplate: excludeBoilerplate,\n hiddenByHand: hiddenWords.union(sessionHiddenWords).count,\n globalStops: WordCloudSettings.globalStopwords.count,\n lensStops: WordCloudSettings.lensStopwords(lens).count,\n ranking: ranking, indexedVolumeCount: appState.indexedVolumeIds.count)"),
+             needle: "WordCloudAnalyticsExport.provenance(\n title: title, result: result, lens: lens, lensLabel: lens.label, coverage: coverage,\n tuning: WordCloudSettings.tuning, excludeBoilerplate: excludeBoilerplate,\n hiddenByHand: hiddenWords.union(sessionHiddenWords).count,\n globalStops: WordCloudSettings.globalStopwords.count,\n lensStops: WordCloudSettings.lensStopwords(lens).count,\n ranking: ranking, indexedVolumes: appState.indexedVolumes)"),
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
              declaration: "private func cloudFigureCaption(drawnTerms: Int) -> String",
              needle: "WordCloudAnalyticsExport.figureCaption(\n statement: cloudProvenance, result: result, lens: lens, coverage: coverage,\n drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),

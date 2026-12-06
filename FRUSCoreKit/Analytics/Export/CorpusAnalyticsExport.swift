@@ -28,6 +28,9 @@ import Foundation
 ///   1.0 — 2026-12-05 (row Copy-1b): moved out of `AnalyticsView` (`exportProvenance`, `exportFigureTitle`,
 ///          `chartHeadingTerms`, `normalizationApplies` and `isNormalized`) into FRUSCoreKit, public, so the export
 ///          proofs call the builder the view calls (the owner's answer 232)
+///   1.1 — 2026-12-06 (row L118, the owner's answer 237): takes the device's volumes set against the catalog
+///          (`AnalyticsProvenance.IndexedVolumes`) where it took their count, so the corpus caveat says the counts
+///          cover the whole series on a device that has indexed every cataloged volume
 public enum CorpusAnalyticsExport {
 
     /// Whether the share-of-documents mode applies to `axis`: the date-based By Year and By Decade axes, which have a
@@ -94,7 +97,8 @@ public enum CorpusAnalyticsExport {
     ///   - terms: The committed terms.
     ///   - axis: The chart's axis.
     ///   - scopeLabel: The scope the counts are narrowed to, or `nil` for the whole index.
-    ///   - indexedVolumeCount: The volumes indexed on the device.
+    ///   - indexedVolumes: The volumes indexed on the device, set against the catalog: the corpus caveat names
+    ///     their count, or says the whole series is covered when they hold every cataloged volume (row L118).
     ///   - yearRange: The year range set on screen. A categorical axis ignores it, and the statement says so.
     ///   - isNormalized: Whether the values are shares of documents: what `isNormalized(axis:showsChart:unit:mode:)`
     ///     answered for the screen, as the view's chart and table read it.
@@ -103,7 +107,8 @@ public enum CorpusAnalyticsExport {
     ///     cannot serve occurrences contains document counts, whatever the picker still says.
     /// - Returns: The statement.
     public static func provenance(terms: [String], axis: AnalyticsChartAxis, scopeLabel: String?,
-                                  indexedVolumeCount: Int, yearRange: ClosedRange<Int>, isNormalized: Bool,
+                                  indexedVolumes: AnalyticsProvenance.IndexedVolumes, yearRange: ClosedRange<Int>,
+                                  isNormalized: Bool,
                                   normalizationMode: AnalyticsNormalizationMode,
                                   unit: AnalyticsValueUnit) -> AnalyticsProvenance {
         AnalyticsProvenance(
@@ -111,7 +116,8 @@ public enum CorpusAnalyticsExport {
             terms: terms,
             axisLabel: axis.pickerLabel,
             scopeLabel: scopeLabel,
-            indexedVolumeCount: indexedVolumeCount,
+            indexedVolumeCount: indexedVolumes.count,
+            wholeSeriesVolumeCount: indexedVolumes.wholeSeriesVolumeCount,
             // The categorical breakdowns ignore the range entirely — say so rather than implying it applied.
             yearRange: axis.isCategorical ? nil : yearRange,
             // `isNormalized`, not `normalizationApplies && mode`: exporting from the table writes raw counts, and

@@ -37,6 +37,8 @@ import SwiftUI
 ///         and the Export menu, the list, and a bottom bar with a default-button Done. The Mac drew
 ///         the one `NavigationStack`'s Done and never its Export menu at `.primaryAction`, so the
 ///         uncapped CSV was unreachable there. iOS keeps the `NavigationStack` and its toolbar
+///   1.3 — 2026-12-06 (row L118): no count of the device's, since the ranking's export states the whole
+///         published series
 struct ArchivalAllUnitsSheet: View {
 
     /// The era the rows describe.
@@ -49,8 +51,6 @@ struct ArchivalAllUnitsSheet: View {
     let hidingUmbrella: Bool
     /// The derivation the chart used.
     let data: ArchivalCollectionsData
-    /// Volumes indexed on this device, for the export's methods statement.
-    let indexedVolumeCount: Int
     /// The active volume scope's label, so this list's CSV names the same population the chart's
     /// does (#827).
     var scopeLabel: String?
@@ -254,7 +254,7 @@ struct ArchivalAllUnitsSheet: View {
         ArchivalAnalyticsExport.ranking(
             band: band, lens: lens, weight: weight,
             hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached,
-            bandVolumeCount: ranking.bandVolumeCount, indexedVolumeCount: indexedVolumeCount,
+            bandVolumeCount: ranking.bandVolumeCount,
             noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue,
             rowCapApplied: false, scopeLabel: scopeLabel,
             // PV-1: the table above writes each class's gloss, read from the State Department's schedule.

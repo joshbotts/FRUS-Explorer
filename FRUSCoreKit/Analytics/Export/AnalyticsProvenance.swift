@@ -68,6 +68,10 @@ import Foundation
 ///   1.5 — 2026-11-11 (FRUS Explorer Light, S24a): moved into FRUSCoreKit, public, with its memberwise
 ///          initialiser spelt out; the renderings that read the bundle's version or the reader's locale
 ///          take a ``Host`` instead, and the app's names forward to them with its own
+///   1.6 — 2026-12-06 (row L118, the owner's answer 237): ``IndexedVolumes`` sets the device's volumes
+///          against the catalog, and ``wholeSeriesVolumeCount`` carries what it found, so the corpus
+///          caveat says the counts cover the whole series on a device that has indexed every cataloged
+///          volume, where it said "only the N volumes indexed on this device, not the entire FRUS series"
 public struct AnalyticsProvenance: Sendable, Equatable {
 
     /// The figure's own title, e.g. `"sovereignty", "independence" — by Year`.
@@ -81,6 +85,13 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     public var scopeLabel: String?
     /// How many volumes are indexed on this device — the corpus the numbers actually cover.
     public var indexedVolumeCount: Int
+    /// How many volumes the catalog holds, when this device has indexed every one of them (row L118).
+    ///
+    /// Set, ``corpusCaveat(for:)`` says the counts cover the whole FRUS series, and why; `nil`, it says
+    /// they cover only the ``indexedVolumeCount`` volumes indexed on this device. ``IndexedVolumes`` decides
+    /// which, by comparing sets (``IndexedVolumes/wholeSeriesVolumeCount``). A surface that states its own
+    /// corpus (``corpusStatement``) leaves it `nil`.
+    public var wholeSeriesVolumeCount: Int? = nil
     /// The applied year range, or `nil` when the chart ignores it (the categorical breakdowns).
     public var yearRange: ClosedRange<Int>?
     /// Whether this artifact places documents on a timeline at all.
@@ -149,7 +160,7 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// Creates a methods statement, as the memberwise initialiser did: every parameter in the order the
     /// properties are declared, each with the default its property has, an optional one `nil`.
     public init(figureTitle: String, terms: [String] = [], axisLabel: String, scopeLabel: String? = nil,
-                indexedVolumeCount: Int, yearRange: ClosedRange<Int>? = nil,
+                indexedVolumeCount: Int, wholeSeriesVolumeCount: Int? = nil, yearRange: ClosedRange<Int>? = nil,
                 appliesDocumentDating: Bool = true, valueMode: String? = nil, countingUnit: String? = nil,
                 datingRule: String? = nil, corpusStatement: String? = nil, extraCaveats: [String] = [],
                 sources: Set<ProvenanceSource> = [.frusText], plateCaveats: [String]? = nil,
@@ -159,6 +170,7 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         self.axisLabel = axisLabel
         self.scopeLabel = scopeLabel
         self.indexedVolumeCount = indexedVolumeCount
+        self.wholeSeriesVolumeCount = wholeSeriesVolumeCount
         self.yearRange = yearRange
         self.appliesDocumentDating = appliesDocumentDating
         self.valueMode = valueMode
@@ -195,6 +207,47 @@ public struct AnalyticsProvenance: Sendable, Equatable {
             self.calendar = calendar
             self.timeZone = timeZone
         }
+    }
+
+    // MARK: - The device's volumes
+
+    /// The volumes indexed on this device, set against the volumes the host catalogs (row L118).
+    ///
+    /// An export counted from the device's index says which volumes its counts cover
+    /// (``corpusCaveat(for:)``). Until L118 it said "only the N volumes indexed on this device, not the
+    /// entire FRUS series" whatever N was, so a device that had indexed every cataloged volume
+    /// disclaimed the series it held (Copy-1's finding 3, the owner's answer 237).
+    ///
+    /// **The catalog** is the volumes the host offers for download. The app's is the live listing's
+    /// known volumes, or the bundled manifest's until the listing is read, each of 20,000 bytes or more:
+    /// the denominator Volumes & Storage shows (`AppState.catalogedVolumeIds`). The kit reads no
+    /// manifest, so a host passes the identifiers.
+    ///
+    /// **Coverage compares sets, not counts.** A device can index a volume the catalog does not hold
+    /// (one added from a file, `LocalVolumeCatalog`), so an equal count can still miss a cataloged
+    /// volume. An empty catalog covers nothing: a host that read none says only what the device holds.
+    public struct IndexedVolumes: Sendable, Equatable {
+        /// How many volumes are indexed on this device, cataloged or not.
+        public let count: Int
+        /// How many volumes the catalog holds.
+        public let catalogedCount: Int
+        /// Whether every cataloged volume is indexed on this device.
+        public let coversCatalog: Bool
+
+        /// Sets the device's volumes against the catalog.
+        ///
+        /// - Parameters:
+        ///   - indexedVolumeIds: The volumes indexed on this device.
+        ///   - catalogedVolumeIds: The volumes the host's catalog holds.
+        public init(indexedVolumeIds: Set<String>, catalogedVolumeIds: Set<String>) {
+            count = indexedVolumeIds.count
+            catalogedCount = catalogedVolumeIds.count
+            coversCatalog = !catalogedVolumeIds.isEmpty && catalogedVolumeIds.isSubset(of: indexedVolumeIds)
+        }
+
+        /// How many volumes the catalog holds when this device has indexed all of them, else `nil`: what a
+        /// builder passes as ``AnalyticsProvenance/wholeSeriesVolumeCount``.
+        public var wholeSeriesVolumeCount: Int? { coversCatalog ? catalogedCount : nil }
     }
 
     // MARK: - Fixed text
@@ -268,12 +321,26 @@ public struct AnalyticsProvenance: Sendable, Equatable {
                defaultValue: "Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 3% of the corpus). Every stored date is a full day, so nothing is dropped for want of a month or a day. A document with no stored date at all falls back to the start year of its volume on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts have no such fallback and leave it out.")
     }
 
-    /// What corpus the figure covers — the surface's own statement where it supplied one, else
-    /// the indexed-on-this-device caveat. The count goes through `CountCopy` (#1374 review,
+    /// What corpus the figure covers — the surface's own statement where it supplied one; else, on a
+    /// device that has indexed every cataloged volume, that the counts cover the whole series (row L118);
+    /// else the indexed-on-this-device caveat. Each count goes through `CountCopy` (#1374 review,
     /// round 1): the hedged "volume(s)" read "1 volume(s)" on a one-volume device. The count is grouped for
     /// the host's locale.
+    ///
+    /// The whole-series sentence names the catalog's count, not the device's, and says that is why: a
+    /// device can hold a volume the catalog does not (``IndexedVolumes``), and "all 555 cataloged volumes"
+    /// would then name two volumes no catalog lists.
     public func corpusCaveat(for host: Host) -> String {
         if let corpusStatement { return corpusStatement }
+        if let wholeSeriesVolumeCount {
+            return CountCopy.phrase(
+                wholeSeriesVolumeCount,
+                one: String(localized: "analytics.export.caveat.corpus.wholeSeries.one",
+                            defaultValue: "Corpus: counts cover the whole FRUS series, because its %@ cataloged volume is indexed on this device."),
+                many: String(localized: "analytics.export.caveat.corpus.wholeSeries.many",
+                             defaultValue: "Corpus: counts cover the whole FRUS series, because all %@ cataloged volumes are indexed on this device."),
+                locale: host.locale)
+        }
         return String(format: String(localized: "analytics.export.caveat.corpus %@",
                               defaultValue: "Corpus: counts cover only the %@ indexed on this device, not the entire FRUS series."),
                CountCopy.volumes(indexedVolumeCount, locale: host.locale))

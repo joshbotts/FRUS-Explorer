@@ -26,6 +26,9 @@ import Foundation
 ///   1.0 — 2026-12-05 (row Copy-1b): moved out of `PersonAnalyticsView` (`personProvenance` and
 ///          `decadeShareCaveat`) into FRUSCoreKit, public, so the export proofs call the builder the view calls (the
 ///          owner's answer 232)
+///   1.1 — 2026-12-06 (row L118, the owner's answer 237): takes the device's volumes set against the catalog
+///          (`AnalyticsProvenance.IndexedVolumes`) where it took their count, so the corpus caveat says the counts
+///          cover the whole series on a device that has indexed every cataloged volume
 public enum PersonAnalyticsExport {
 
     /// The methods statement for a Person Analytics export.
@@ -39,19 +42,21 @@ public enum PersonAnalyticsExport {
     ///   - periodGrain: The period grain shown (`Year` or `Decade`), or `nil` for the ranking.
     ///   - valueMode: The value mode, or `nil` where normalization does not apply.
     ///   - scopeLabel: The scope the counts are narrowed to, or `nil` for the whole index.
-    ///   - indexedVolumeCount: The volumes indexed on the device.
+    ///   - indexedVolumes: The volumes indexed on the device, set against the catalog: the corpus caveat names
+    ///     their count, or says the whole series is covered when they hold every cataloged volume (row L118).
     ///   - yearRange: The year range set on screen.
     ///   - extra: Any further chart-specific caveats.
     /// - Returns: The provenance to stamp on the export.
     public static func provenance(figureTitle: String, periodGrain: String?, valueMode: String?, scopeLabel: String?,
-                                  indexedVolumeCount: Int, yearRange: ClosedRange<Int>,
+                                  indexedVolumes: AnalyticsProvenance.IndexedVolumes, yearRange: ClosedRange<Int>,
                                   extra: [String] = []) -> AnalyticsProvenance {
         AnalyticsProvenance(
             figureTitle: figureTitle,
             axisLabel: periodGrain ?? String(localized: "personAnalytics.export.axis.ranking",
                                              defaultValue: "Ranked by mentions"),
             scopeLabel: scopeLabel,
-            indexedVolumeCount: indexedVolumeCount,
+            indexedVolumeCount: indexedVolumes.count,
+            wholeSeriesVolumeCount: indexedVolumes.wholeSeriesVolumeCount,
             yearRange: yearRange,
             // Person mentions are counted over DATED documents only — no volume-start-year fallback.
             // `appliesDocumentDating` defaults to `true`, so every Person export has been carrying

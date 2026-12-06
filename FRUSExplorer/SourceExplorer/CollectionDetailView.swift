@@ -860,9 +860,7 @@ struct CollectionDetailView: View {
                 exportCSV: {
                     timelineExportBox.deliver(
                         timelineTable,
-                        ArchivalAnalyticsExport.collectionTimeline(
-                            collectionName: record.name,
-                            indexedVolumeCount: appState.indexedVolumeIds.count))
+                        ArchivalAnalyticsExport.collectionTimeline(collectionName: record.name))
                 })
         }
     }

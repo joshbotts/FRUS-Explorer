@@ -26,6 +26,7 @@ import Foundation
 // Version history:
 //   1.0 — 2026-11-11 (FRUS Explorer Light, S24a): initial implementation, when the methods statement
 //          moved into the kit
+//   1.1 — 2026-12-06 (row L118): `AnalyticsProvenance.IndexedVolumes.device(indexed:of:)`, in both builds
 
 #if SWIFT_PACKAGE
 extension AnalyticsProvenance.Host {
@@ -55,3 +56,15 @@ extension ChartInspectorData {
     }
 }
 #endif
+
+// MARK: - A device's volumes, in both builds
+
+extension AnalyticsProvenance.IndexedVolumes {
+
+    /// A device that has indexed the first `indexed` volumes of a catalog of `cataloged`, named `v1`, `v2` and on
+    /// (row L118): it holds the whole catalog once `indexed` reaches `cataloged`.
+    static func device(indexed: Int, of cataloged: Int) -> AnalyticsProvenance.IndexedVolumes {
+        let named = { (count: Int) in Set((0..<count).map { "v\($0 + 1)" }) }
+        return AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: named(indexed), catalogedVolumeIds: named(cataloged))
+    }
+}

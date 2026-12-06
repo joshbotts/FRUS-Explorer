@@ -52,12 +52,11 @@ import SwiftUI
 ///          picker holds a name to three lines; #1437 — the export names the focus by its label
 ///   1.7 — 2026-10-12: #1643 — the dock's partner, held-back and class-square sentences are
 ///          `ArchivalCounts`', each with a form for one ("The 1 squares are central-file classes")
+///   1.8 — 2026-12-06 (row L118: no count of the device's, since the whole-series export it builds states the whole published series)
 struct ArchivalNetworkView: View {
 
     /// Every authority record, for the neighbourhood scan and the focus search.
     let collections: [AuthorityCollectionRecord]
-    /// Volumes indexed on this device, for the export's provenance line.
-    let indexedVolumeCount: Int
     /// The usage index, for the document measure and the umbrella expansion.
     let usage: CollectionUsageIndex?
     /// Opens Archival Neighbors for a collection.
@@ -1084,8 +1083,7 @@ struct ArchivalNetworkView: View {
             table: table,
             provenance: ArchivalAnalyticsExport.network(
                 focusName: graph.focusLabel, measure: measure, drawn: graph.nodes.count,
-                aboveThreshold: graph.nodesAboveThreshold, partnersTotal: graph.partnersTotal,
-                indexedVolumeCount: indexedVolumeCount)))
+                aboveThreshold: graph.nodesAboveThreshold, partnersTotal: graph.partnersTotal)))
     }
 
     private func rebuild() async {

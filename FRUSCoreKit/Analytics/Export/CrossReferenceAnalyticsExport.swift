@@ -27,6 +27,9 @@ import Foundation
 ///          `matrixCaveats` and the landmarks' score caveat) into FRUSCoreKit, public, so the export proofs call the
 ///          builder the view calls (the owner's answer 232); the excluded count is grouped in a locale a host passes,
 ///          the reader's own by default
+///   1.1 — 2026-12-06 (row L118, the owner's answer 237): takes the device's volumes set against the catalog
+///          (`AnalyticsProvenance.IndexedVolumes`) where it took their count, so the corpus caveat says the counts
+///          cover the whole series on a device that has indexed every cataloged volume
 public enum CrossReferenceAnalyticsExport {
 
     /// The methods statement for a Cross-Reference Analytics export.
@@ -40,13 +43,15 @@ public enum CrossReferenceAnalyticsExport {
     ///   - excludedCount: The cross-references excluded because they point to a document, page or volume not in the
     ///     corpus, over the scope and the year range.
     ///   - scopeLabel: The scope the counts are narrowed to, or `nil` for the whole index.
-    ///   - indexedVolumeCount: The volumes indexed on the device.
+    ///   - indexedVolumes: The volumes indexed on the device, set against the catalog: the corpus caveat names
+    ///     their count, or says the whole series is covered when they hold every cataloged volume (row L118).
     ///   - yearRange: The year range set on screen.
     ///   - extra: Any further chart-specific caveats.
     ///   - locale: The locale that groups the excluded count; the reader's own unless a host passes one.
     /// - Returns: The provenance to stamp on the export.
     public static func provenance(figureTitle: String, axisLabel: String, excludedCount: Int, scopeLabel: String?,
-                                  indexedVolumeCount: Int, yearRange: ClosedRange<Int>, extra: [String] = [],
+                                  indexedVolumes: AnalyticsProvenance.IndexedVolumes, yearRange: ClosedRange<Int>,
+                                  extra: [String] = [],
                                   locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         // #1374 review, round 1: the hedged "cross-reference(s) are" went through a `%lld`, so a
         // large count printed ungrouped; the verb agrees with the count, so each form is a sentence.
@@ -64,7 +69,8 @@ public enum CrossReferenceAnalyticsExport {
             figureTitle: figureTitle,
             axisLabel: axisLabel,
             scopeLabel: scopeLabel,
-            indexedVolumeCount: indexedVolumeCount,
+            indexedVolumeCount: indexedVolumes.count,
+            wholeSeriesVolumeCount: indexedVolumes.wholeSeriesVolumeCount,
             yearRange: yearRange,
             // Cross-reference dating is an inner join with `date_iso IS NOT NULL` — dated documents
             // only, no volume-start-year fallback. Same defaulted-to-true bug as the Person export:

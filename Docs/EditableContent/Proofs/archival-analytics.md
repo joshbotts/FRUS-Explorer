@@ -26,9 +26,9 @@ Collections and Documents, in the 1948–1960 era, with Central Files hidden.
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
 
-> Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+> Corpus: these figures cover the whole published FRUS series. They are counted from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 
-¶3 · caveat · `analytics.export.caveat.corpus %@`
+¶3 · caveat · `archival.export.caveat.corpus`
 
 > Method: these figures come from the source note on each published FRUS document. That note is the citation naming where the editors found the archival original. They record where the editors drew documents from, not what the archives themselves hold. Collections are grouped across volumes by name. When two spellings of one name fail to merge, a single body of records appears twice under nearby names.
 
@@ -112,9 +112,9 @@ The same, in the 1961–1968 era.
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
 
-> Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+> Corpus: these figures cover the whole published FRUS series. They are counted from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 
-¶3 · caveat · `analytics.export.caveat.corpus %@`
+¶3 · caveat · `archival.export.caveat.corpus`
 
 > Method: these figures come from the source note on each published FRUS document. That note is the citation naming where the editors found the archival original. They record where the editors drew documents from, not what the archives themselves hold. Collections are grouped across volumes by name. When two spellings of one name fail to merge, a single body of records appears twice under nearby names.
 
@@ -198,9 +198,9 @@ Central-file classes weighted by volumes, in the 1961–1968 era.
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
 
-> Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+> Corpus: these figures cover the whole published FRUS series. They are counted from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 
-¶3 · caveat · `analytics.export.caveat.corpus %@`
+¶3 · caveat · `archival.export.caveat.corpus`
 
 > Method: these figures come from the source note on each published FRUS document. That note is the citation naming where the editors found the archival original. They record where the editors drew documents from, not what the archives themselves hold. Collections are grouped across volumes by name. When two spellings of one name fail to merge, a single body of records appears twice under nearby names.
 
@@ -365,7 +365,7 @@ The Network mode focused on the Whitman File, linked by shared volumes above a q
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+# Corpus: these figures cover the whole published FRUS series. They are counted from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 # Method: these figures come from the source note on each published FRUS document. That note is the citation naming where the editors found the archival original. They record where the editors drew documents from, not what the archives themselves hold. Collections are grouped across volumes by name. When two spellings of one name fail to merge, a single body of records appears twice under nearby names.
 # What a link means: two collections are linked because the same volumes drew on both. Each document carries exactly one source note, so no document can cite two collections. The shared-documents measure takes, for each volume the two share, the smaller of their two document counts, and sums them. It does not count documents citing both. A blank Jointly supplied documents cell means the count is unknown, not zero: no document source note resolves to one of the two collections, or the document-usage index could not be loaded.
 # Scope: this table lists 18 of the 38 units above the current threshold. In all, 511 collections share two or more volumes with the focus. The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew.
@@ -383,7 +383,7 @@ The Network mode focused on the Whitman File, linked by shared volumes above a q
 | 6 | `analytics.export.field.counting` · `archival.measure.sharedVolumes` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
-| 10 | `analytics.export.caveat.corpus %@` |
+| 10 | `archival.export.caveat.corpus` |
 | 11 | `archival.export.caveat.base` |
 | 12 | `archival.export.caveat.network.grain` |
 | 13 | `archival.export.caveat.network.scope %lld %lld %lld` |
@@ -408,7 +408,7 @@ The Flows mode across the series, both layers.
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+# Corpus: these figures cover the whole published FRUS series. They are counted from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 # Read this first: 95.3% of these references are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves.
 # Coverage: only 255 of the 553 volumes in the series contribute any of these references. The cross-reference style they come from postdates 1945. The figures carry no dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period.
 # Excluded: central-file classes. Between them the whole series carries 5392 references over 3256 pairs — under two per pair — which is too thin to rank, and there are no labels to rank it with.
@@ -426,7 +426,7 @@ The Flows mode across the series, both layers.
 | 6 | `analytics.export.field.counting` · `archival.export.unit.references` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
-| 10 | `analytics.export.caveat.corpus %@` |
+| 10 | `archival.export.caveat.corpus` |
 | 11 | `archival.export.caveat.flows.footnotes %@` |
 | 12 | `archival.export.caveat.flows.coverage %lld %lld` |
 | 13 | `archival.export.caveat.flows.classes %lld %lld` |
@@ -493,7 +493,7 @@ The Whitman File's page, its citations over time.
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+# Corpus: these figures cover the whole published FRUS series. They are counted from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 # Method: these figures come from the source note on each published FRUS document. That note is the citation naming where the editors found the archival original. They record where the editors drew documents from, not what the archives themselves hold. Collections are grouped across volumes by name. When two spellings of one name fail to merge, a single body of records appears twice under nearby names.
 # Scope: the whole published series, not this device’s library. Each bar counts the volumes in one coverage era whose front matter or document source notes name this collection — volumes, not documents, so a volume citing it once counts the same as a volume built on it. The eras run contiguously from the first era that cites it to the last, so an interior gap is a real gap. From 1955 on, the buckets are FRUS’s own subseries rather than decades, because a decade axis splits a published subseries across two bars. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950 and 1951–1954.
 # Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
@@ -510,7 +510,7 @@ The Whitman File's page, its citations over time.
 | 6 | `analytics.export.field.counting` · `archival.weight.volumes` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
-| 10 | `analytics.export.caveat.corpus %@` |
+| 10 | `archival.export.caveat.corpus` |
 | 11 | `archival.export.caveat.base` |
 | 12 | `archival.export.caveat.timeline.v2` |
 | 13 | `provenance.method.frusText` |

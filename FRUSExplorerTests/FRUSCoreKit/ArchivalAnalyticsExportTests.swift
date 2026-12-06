@@ -61,16 +61,13 @@ struct ArchivalAnalyticsExportTests {
         let statements = [
             ArchivalAnalyticsExport.ranking(
                 band: ArchivalEraBand.all[1], lens: .namedCollections, weight: .documents,
-                hiddenUmbrella: nil, unitsReached: 10, bandVolumeCount: 120,
-                indexedVolumeCount: 5),
-            ArchivalAnalyticsExport.collectionTimeline(collectionName: "C", indexedVolumeCount: 5),
+                hiddenUmbrella: nil, unitsReached: 10, bandVolumeCount: 120),
+            ArchivalAnalyticsExport.collectionTimeline(collectionName: "C"),
             ArchivalAnalyticsExport.library(title: "T", axisLabel: "A", profile: profile(),
-                                            indexedVolumeCount: 5, corpusVolumeCount: 552),
+                                            indexedVolumes: .device(indexed: 5, of: 552)),
             ArchivalAnalyticsExport.network(focusName: "F", measure: .sharedVolumes, drawn: 6,
-                                            aboveThreshold: 20, partnersTotal: 40,
-                                            indexedVolumeCount: 5),
-            ArchivalAnalyticsExport.flows(title: "T", axisLabel: "A", data: flowsData(),
-                                          indexedVolumeCount: 5),
+                                            aboveThreshold: 20, partnersTotal: 40),
+            ArchivalAnalyticsExport.flows(title: "T", axisLabel: "A", data: flowsData()),
         ]
         for statement in statements {
             #expect(!statement.appliesDocumentDating,
@@ -84,7 +81,7 @@ struct ArchivalAnalyticsExportTests {
     @Test("A collection timeline export says it is series-wide, counts volumes, and names its buckets")
     func collectionTimelineStatesItsScope() {
         let provenance = ArchivalAnalyticsExport.collectionTimeline(
-            collectionName: "NSC Files", indexedVolumeCount: 3)
+            collectionName: "NSC Files")
         #expect(provenance.figureTitle.contains("NSC Files"))
         #expect(provenance.scopeLabel == "NSC Files")
         #expect(provenance.countingUnit == "Volumes", """
@@ -116,7 +113,7 @@ struct ArchivalAnalyticsExportTests {
     /// now names the boundaries, so they are read here against the era table the chart draws.
     @Test("The timeline caveat's buckets are the ones CollectionRelations draws (#1478)")
     func collectionTimelineNamesTheErasItDraws() throws {
-        let caveats = ArchivalAnalyticsExport.collectionTimeline(collectionName: "C", indexedVolumeCount: 1)
+        let caveats = ArchivalAnalyticsExport.collectionTimeline(collectionName: "C")
             .extraCaveats.joined(separator: " ")
         let eras = CollectionRelations.coverageEras
         let firstSubseries = try #require(eras.firstIndex { $0.startYear == 1955 },
@@ -144,8 +141,7 @@ struct ArchivalAnalyticsExportTests {
     func umbrellaWithholdingIsStated() {
         let hidden = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[1], lens: .namedCollections, weight: .documents,
-            hiddenUmbrella: 12_060, unitsReached: 749, bandVolumeCount: 120,
-            indexedVolumeCount: 5)
+            hiddenUmbrella: 12_060, unitsReached: 749, bandVolumeCount: 120)
         let text = hidden.extraCaveats.joined(separator: " ")
         #expect(text.contains("12,060") || text.contains("12060"), """
             The withheld figure is missing from the caveats: \(hidden.extraCaveats). A ranking \
@@ -154,7 +150,7 @@ struct ArchivalAnalyticsExportTests {
 
         let nothingHidden = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[0], lens: .namedCollections, weight: .documents,
-            hiddenUmbrella: nil, unitsReached: 131, bandVolumeCount: 261, indexedVolumeCount: 5)
+            hiddenUmbrella: nil, unitsReached: 131, bandVolumeCount: 261)
         #expect(!nothingHidden.extraCaveats.contains { $0.contains("Withheld") }, """
             A withholding caveat appeared for a band the umbrella contributes nothing to. It \
             supplies no documents before 1948, so a fixed sentence would be wrong in three bands \
@@ -173,7 +169,7 @@ struct ArchivalAnalyticsExportTests {
     func pointerExportSwapsItsBaseCaveat() {
         let pointers = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[0], lens: .namedCollections, weight: .unprintedPointers,
-            hiddenUmbrella: nil, unitsReached: 12, bandVolumeCount: 40, indexedVolumeCount: 0)
+            hiddenUmbrella: nil, unitsReached: 12, bandVolumeCount: 40)
         #expect(pointers.extraCaveats.contains(ArchivalAnalyticsExport.pointerBaseCaveat))
         #expect(!pointers.extraCaveats.contains(ArchivalAnalyticsExport.baseCaveat), """
             The pointers export carries the drawn-from methods statement, which describes work it \
@@ -184,7 +180,7 @@ struct ArchivalAnalyticsExportTests {
         for weight in [ArchivalWeight.documents, .volumes] {
             let printed = ArchivalAnalyticsExport.ranking(
                 band: ArchivalEraBand.all[0], lens: .namedCollections, weight: weight,
-                hiddenUmbrella: nil, unitsReached: 12, bandVolumeCount: 40, indexedVolumeCount: 0)
+                hiddenUmbrella: nil, unitsReached: 12, bandVolumeCount: 40)
             #expect(printed.extraCaveats.contains(ArchivalAnalyticsExport.baseCaveat))
             #expect(!printed.extraCaveats.contains(ArchivalAnalyticsExport.pointerBaseCaveat),
                     "\(weight.title) carries the pointers methods statement")
@@ -197,8 +193,7 @@ struct ArchivalAnalyticsExportTests {
             for lens in ArchivalUnitLens.allCases {
                 let statement = ArchivalAnalyticsExport.ranking(
                     band: ArchivalEraBand.all[2], lens: lens, weight: weight,
-                    hiddenUmbrella: nil, unitsReached: 5, bandVolumeCount: 64,
-                    indexedVolumeCount: 5)
+                    hiddenUmbrella: nil, unitsReached: 5, bandVolumeCount: 64)
                 #expect(statement.extraCaveats.contains(ArchivalAnalyticsExport.weightCaveat),
                         "\(lens.title)/\(weight.title) omits the weight caveat")
                 #expect(statement.countingUnit == weight.title,
@@ -212,8 +207,7 @@ struct ArchivalAnalyticsExportTests {
     @Test("The Flows export leads with the footnote share, computed rather than written")
     func flowsLeadsWithTheFootnoteShare() {
         let statement = ArchivalAnalyticsExport.flows(
-            title: "T", axisLabel: "A", data: flowsData(footnoteShare: 0.42),
-            indexedVolumeCount: 5)
+            title: "T", axisLabel: "A", data: flowsData(footnoteShare: 0.42))
         let first = statement.extraCaveats.first ?? ""
         #expect(first.contains("42"), """
             The leading caveat is \(statement.extraCaveats.first ?? "none"). It must quote the \
@@ -226,11 +220,11 @@ struct ArchivalAnalyticsExportTests {
     @Test("The Flows export states the same-unit exclusion only when there is one")
     func sameUnitExclusionIsConditional() {
         let excluded = ArchivalAnalyticsExport.flows(
-            title: "T", axisLabel: "A", data: flowsData(sameUnit: 900), indexedVolumeCount: 5)
+            title: "T", axisLabel: "A", data: flowsData(sameUnit: 900))
         #expect(excluded.extraCaveats.contains { $0.contains("900") })
 
         let none = ArchivalAnalyticsExport.flows(
-            title: "T", axisLabel: "A", data: flowsData(sameUnit: 0), indexedVolumeCount: 5)
+            title: "T", axisLabel: "A", data: flowsData(sameUnit: 0))
         #expect(!none.extraCaveats.contains { $0.contains("to itself") }, """
             An exclusion was disclosed for a collection that has none. A caveat that fires \
             unconditionally teaches a reader to skip caveats.
@@ -244,7 +238,7 @@ struct ArchivalAnalyticsExportTests {
         let statement = ArchivalAnalyticsExport.library(
             title: "Where your documents come from", axisLabel: "A",
             profile: profile(noteCount: 1_200, volumeCount: 12),
-            indexedVolumeCount: 14, corpusVolumeCount: 552)
+            indexedVolumes: .device(indexed: 14, of: 552))
         let text = statement.extraCaveats.joined(separator: " ")
         #expect(text.contains("1,200") || text.contains("1200"))
         #expect(text.contains("552"))
@@ -267,8 +261,7 @@ struct ArchivalAnalyticsExportTests {
             rowCells: [["Whitman File", "Presidential libraries", "1643"]])
         let statement = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[1], lens: .namedCollections, weight: .documents,
-            hiddenUmbrella: 12_060, unitsReached: 749, bandVolumeCount: 120,
-            indexedVolumeCount: 5)
+            hiddenUmbrella: 12_060, unitsReached: 749, bandVolumeCount: 120)
         let csv = table.provenancedCSV(statement)
 
         #expect(csv.hasPrefix("#"), "the method must precede the numbers, not follow them")
@@ -443,11 +436,11 @@ struct ArchivalExportWiringTests {
         let capped = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[1], lens: .namedCollections, weight: .documents,
             hiddenUmbrella: nil, unitsReached: 700, bandVolumeCount: 120,
-            indexedVolumeCount: 5, noteCount: 59_973, shownValue: 5_655)
+            noteCount: 59_973, shownValue: 5_655)
         let uncapped = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[1], lens: .namedCollections, weight: .documents,
             hiddenUmbrella: nil, unitsReached: 700, bandVolumeCount: 120,
-            indexedVolumeCount: 5, noteCount: 59_973, shownValue: 13_238,
+            noteCount: 59_973, shownValue: 13_238,
             rowCapApplied: false)
         #expect(capped.extraCaveats.joined().contains("below the row cap"))
         #expect(!uncapped.extraCaveats.joined().contains("below the row cap"), """
@@ -573,7 +566,7 @@ struct ArchivalExportWiringTests {
         let scoped = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[2], lens: .namedCollections, weight: .documents,
             hiddenUmbrella: nil, unitsReached: 214, bandVolumeCount: 11,
-            indexedVolumeCount: 5, noteCount: 8_124, shownValue: 1_616,
+            noteCount: 8_124, shownValue: 1_616,
             scopeLabel: "Vietnam volumes")
         #expect(scoped.scopeLabel?.contains("Vietnam volumes") == true, """
             A CSV headed only with an era is read as the whole series' era, which is a different \
@@ -588,7 +581,7 @@ struct ArchivalExportWiringTests {
 
         let unscoped = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[2], lens: .namedCollections, weight: .documents,
-            hiddenUmbrella: nil, unitsReached: 214, bandVolumeCount: 64, indexedVolumeCount: 5)
+            hiddenUmbrella: nil, unitsReached: 214, bandVolumeCount: 64)
         #expect(!unscoped.extraCaveats.joined().contains("only the volumes in"),
                 "an unscoped export must not claim a scope")
     }
