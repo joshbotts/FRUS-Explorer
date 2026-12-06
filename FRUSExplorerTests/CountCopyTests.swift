@@ -130,6 +130,8 @@ struct CountCopyTests {
 ///   1.7 — 2026-12-05: row L110 of the plan of record from 2026-12-05 — four more rows as VoiceOver reads them (a scope's,
 ///          a working corpus's, a person's mentions, a source's Archival Neighbors) and the semantic map's region list,
 ///          on the map and on a slice (#2086)
+///   1.8 — 2026-12-06: row Copy-2a of the plan of record from 2026-12-05 — the same two rows' captions, on screen (the
+///          owner's answer 259)
 struct CountCopySiteTests {
 
     /// 12,067 as this host groups it.

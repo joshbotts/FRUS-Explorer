@@ -148,6 +148,10 @@ import Foundation
 ///   1.26 — 2026-12-06: row L118 — five baseline entries gone: the Flows export's Coverage, Excluded and unprinted
 ///         Scope lines (the owner's answer 260), Your Library's Scope line and About the Series' corpus line (answers
 ///         261 and 263), each re-keyed with its counts through `CountCopy`, so the ceiling goes 263 → 258
+///   1.27 — 2026-12-06: row Copy-2a — three baseline entries gone: the captions of a scope's row in My Scopes, with and
+///         without the day it was edited, and of a working corpus's row (the owner's answer 259), which read "1
+///         volumes" and "1 documents"; the dated one is re-keyed with its count through `CountCopy`, and the other two
+///         are `CountCopy`'s phrase alone, so the ceiling goes 258 → 255
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -877,7 +881,7 @@ extension CodingStandardsAuditTests {
 
     /// Entries in `countCopyBaseline`. Equal to its size, so a PR that adds an entry must also
     /// raise this, in plain sight. Lower it with every entry deleted.
-    static let countCopyBaselineCeiling = 258
+    static let countCopyBaselineCeiling = 255
 
     /// Entries in `countScanFalsePositives`, pinned like the baseline's ceiling.
     static let countScanFalsePositivesCeiling = 2
@@ -1051,14 +1055,11 @@ extension CodingStandardsAuditTests {
         #"Browser/ClustersBrowseView.swift | browser.clusters.row.a11y"#,
         #"Browser/ClustersBrowseView.swift | browser.clusters.row.count"#,
         #"Browser/ClustersBrowseView.swift | browser.clusters.saved.truncated"#,
-        #"Browser/CorpusBrowseView.swift | browser.corpora.row.count"#,
         #"Browser/CorpusView.swift | browser.corpus.search.prompt"#,
         #"Browser/EditorIndexView.swift | browser.editors.coverage"#,
         #"Browser/EditorIndexView.swift | browser.editors.variants"#,
         #"Browser/PersonIndexView.swift | people.row.volumeCount"#,
         #"Browser/ScopeBrowseView.swift | browser.scopes.drill.caption"#,
-        #"Browser/ScopeBrowseView.swift | browser.scopes.row.caption"#,
-        #"Browser/ScopeBrowseView.swift | browser.scopes.row.caption.plain"#,
         #"Browser/SubjectIndexView.swift | subjects.detail.volumes.all"#,
         #"Browser/SubjectIndexView.swift | subjects.index.coverage.v2 %lld %lld"#,
         #"Browser/SubseriesDirectoryView.swift | \(documentCount) docs"#,

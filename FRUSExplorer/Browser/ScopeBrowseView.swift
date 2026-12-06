@@ -46,7 +46,8 @@ enum BrowseScopeFilterState: Equatable {
 ///   1.4 — row L110: `spokenRow(name:volumes:)`, a scope's row as VoiceOver reads it, its count through `CountCopy`
 ///          (`browser.scopes.row.a11y.v2`)
 ///   1.5 — row Copy-2a (the owner's answer 259): `rowCaption(volumes:lastModified:)`, the caption under a scope's
-///          name in My Scopes, lifted from `ScopeIndexView` so a test can read it
+///          name in My Scopes, lifted from `ScopeIndexView` so a test can read it, its count through `CountCopy`
+///          (`browser.scopes.row.caption.v2`; with no edit recorded, `CountCopy`'s phrase alone)
 enum ScopeAxis {
 
     /// The scope's display name — scopes may legitimately be saved unnamed.
@@ -74,7 +75,8 @@ enum ScopeAxis {
 
     /// The caption under a scope's name in My Scopes: how many volumes it holds, then the day it was last edited,
     /// "3 volumes · edited Dec 6, 2026", or the count alone when the scope records no edit; "No volumes yet" for a
-    /// scope that holds none.
+    /// scope that holds none. The count is `CountCopy`'s, so one volume reads "1 volume" (row Copy-2a, the owner's
+    /// answer 259: it read "1 volumes").
     ///
     /// - Parameters:
     ///   - volumes: How many volumes the scope lists.
@@ -85,11 +87,10 @@ enum ScopeAxis {
             return String(localized: "browser.scopes.row.empty", defaultValue: "No volumes yet")
         }
         if let modified = lastModified {
-            return String(localized: "browser.scopes.row.caption",
-                          defaultValue: "\(volumes) volumes · edited \(modified.formatted(date: .abbreviated, time: .omitted))")
+            return String(localized: "browser.scopes.row.caption.v2",
+                          defaultValue: "\(CountCopy.volumes(volumes)) · edited \(modified.formatted(date: .abbreviated, time: .omitted))")
         }
-        return String(localized: "browser.scopes.row.caption.plain",
-                      defaultValue: "\(volumes) volumes")
+        return CountCopy.volumes(volumes)
     }
 
     /// Resolves the browse filter (Q-3 live reference).
