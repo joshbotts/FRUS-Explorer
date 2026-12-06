@@ -8454,3 +8454,39 @@ The banner's scenario ran as job 2 on job 1's build. On the iPad Pro 13-inch (M5
 - **`Docs/EditableContent/`:** in `05-Analytics.md` 7 blocks added and 1 retired, with its header's count of blocks; 32 ranges re-pointed; the README's table and its count of retired blocks; the Amendment Log's bullet. The manuals describe none of what changed, so they are unchanged.
 - **`Planning/UI-Test-Destinations-Runbook.md` and `.claude/rules/ui-tests.md`:** the two suites.
 - **No web hand-over:** no shared code changed.
+
+## Session 2026-12-06 — L118, the exports say what they counted: Archival Analytics' exports drawn from the whole series say they cover the series, and an export from a device that has indexed every cataloged volume says its counts cover the whole series
+
+Row L118 of the plan of record from 2026-12-05 (Copy-1's findings 1 and 3; the owner's answer 237, "A fix row after Copy-1b"; and L116's finding on `06-Archives.md`'s count, answer 258, "Fold into 118"), one session from `v2` at `58ed26ed` (L110, #2185), in the worktree `cranky-wright-7b65e3`. The record is under L118's row in the plan.
+
+**What it does.**
+- **Finding 1:** Archival Analytics' exports drawn from the whole series (the ranking's figure and CSV, its every-unit list's CSV, the network's, both flows' and a collection's timeline CSV) say *Corpus: these figures cover the whole published FRUS series. They are counted from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.*, where they said their counts covered only the volumes indexed on the device. Their builders take no count from the device (decision 557).
+- **Finding 3:** on a device that has indexed every cataloged volume, the Word Cloud, Corpus, Cross-Reference and Person Analytics, and the archival library's export say *Corpus: counts cover the whole FRUS series, because all 553 cataloged volumes are indexed on this device.*, where they said *only the 553 volumes indexed on this device, not the entire FRUS series* (decisions 555, 556 and 558). A device that lacks any cataloged volume keeps the old sentence.
+- **L116's finding** (answer 258): `Docs/EditableContent/06-Archives.md`'s header and its row in the README's table say 276 blocks, the file's count, where they said 275.
+- In the kit: `AnalyticsProvenance.IndexedVolumes`, `AnalyticsProvenance.wholeSeriesVolumeCount`, `ArchivalAnalyticsExport.wholeSeriesCorpusStatement`, and six builders' new signatures. Nothing is stored, and no index version, CloudKit field or bundled file changes.
+
+**Shown first** (decision 183), at `586045fc`, the tests alone on `58ed26ed`, under `swift test --filter ExportCorpusStatementTests` with the package built from empty: 2 tests in 1 suite failed, with 20 issues. Each of the five whole-series archival statements named the device's 3 volumes, and each of the five device exports at 553 of 553 said *not the entire FRUS series*.
+
+**What the work taught.**
+- **A range moves with its source line, not with its key.** Many keys sit on two lines of their file, a `.one` and a `.many` or a string used twice, so re-pointing a block to "its key's line" has to choose. A block that held its key at the base moves with the line it started on, by the diff's own line map (`git diff -U0`), and 135 blocks needed no hand edit. A port of the gate's rule then read all 1,817 clean, the row's 3 new blocks among them.
+- **One value should give a sentence's count and its scope.** The library export named its series count in its corpus line and in its Scope line from two reads of the listing, one with the download browser's floor and one without, equal today. One `IndexedVolumes` now gives both.
+- **The proofs show what a fix leaves alone.** The lines that did not move (Your library at 3 volumes, the word cloud at 552 of 553) are as much the evidence as the ones that did.
+
+**Choices** (decisions 555 to 558, drafted from 555):
+- the catalog is the download browser's, and a device covers it by its volumes, not their count;
+- the whole-series sentence names the catalog's count, under new keys;
+- the archival exports drawn from the whole series state the series, with no count and no count from the device;
+- Your library reads one catalog for both its sentences.
+
+**Checks.**
+- **Development,** through `Scripts/heavy.sh`:
+  - the kit and the proofs, 13:49:12 to 13:49:44 UTC: `swift build --target FRUSCoreKit`; the proof run that writes failed once by design, with 2 issues, one for each proof it rewrote, and the run after it passed 20 tests in 3 suites;
+  - one job on the fix's tree, 13:59:30 to 14:10:11 UTC: the kit's build, without a warning; `swift test`, 40 runs, 5,896 tests in 704 suites, none failed and no proof rewritten; build-for-testing on the iPhone 17 under iOS 27.0, with the two known residues alone; and the 22 suites the row touches or whose scans read its files, 262 tests, none failed or skipped;
+  - `Scripts/check_repo_hygiene.py`, 6 of 6.
+- **EditableContent's ranges,** by a port of `EditableContentKeyTests`' rule run after the last Swift edit: 1,817 ranged blocks read, the row's 3 among them, none failing, 135 of them re-pointed.
+
+**Records.**
+- **The plan:** L118's row in §1's table and its entry, with its record; decisions 555 to 558; Copy-1's findings 1 and 3 marked as taken; §3's *Found by L118*; and at the head, #2185's Merged line under L110's row and the orchestrator's records-owed items 8 (1.1 carries index version 78) and 10 (decisions 543 to 552 kept by answer 256).
+- **`Docs/EditableContent/`:** 3 blocks added, a note under the old corpus block, 135 ranges re-pointed, the README's table and three files' headers (`05-Analytics.md` and `08-Reading-Research-Collections.md` for the row's blocks, `06-Archives.md` for L116's finding), and the Amendment Log's bullet; two proofs rewritten.
+- **§3's *Found by L116*:** its second item marked as taken by L118 (answer 258).
+- **Owed after the merge:** the web edition's hand-over, as a comment on the PR, and the memory hub's record.
