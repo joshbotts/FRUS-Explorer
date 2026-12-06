@@ -1,0 +1,136 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+import Foundation
+
+// MARK: - CountryRollReparse
+
+/// Reads the dates of every country-series roll an index holds again from the roll's own title, offline: no
+/// NARA call and no key (L105, #2070).
+///
+/// A roll's dates come from its title alone (`CountrySeriesParser`, through `CountrySeriesIndexBuilder`), and the
+/// index stores each roll's title, its file unit's NAID and its file unit's title: everything the keyed harvest
+/// handed the builder for a country roll. So a change to the date grammar reaches the shipped index without a
+/// harvest, as `REPARSE_COUNTRY_ROLLS=1` (`CentralFilesIndexGeneratorRunner`). Each series is built again from its
+/// stored rolls through the same builder the harvest and `TailSeriesFromHarvest` use, and only the dates are
+/// taken from the build: a roll keeps its NAID, title, geography, catalogue link and file unit as stored, and the
+/// lot files and the Numerical File are not read at all.
+///
+/// It refuses, writing nothing, when the build does not give back every stored roll, or when a roll the index
+/// dated would lose both its dates, since a dateless roll leaves every date-filtered lookup.
+///
+/// Version history:
+///   1.0 — 2026-12-05 (L105, #2070): initial implementation
+public enum CountryRollReparse {
+
+    /// One roll whose dates the new read moved.
+    public struct Change: Sendable, Equatable {
+        /// The series' category key (`diplomaticDespatches`).
+        public let category: String
+        /// The roll's NAID.
+        public let naId: String
+        /// The roll's title, which both reads parse.
+        public let title: String
+        /// The stored start, `yyyy-MM-dd`, or nil.
+        public let oldStart: String?
+        /// The stored end, `yyyy-MM-dd`, or nil.
+        public let oldEnd: String?
+        /// The new start, `yyyy-MM-dd`, or nil.
+        public let newStart: String?
+        /// The new end, `yyyy-MM-dd`, or nil.
+        public let newEnd: String?
+    }
+
+    /// What a read gives: the index with the new dates, and what moved.
+    public struct Outcome: Sendable, Equatable {
+        /// The index, each series' rolls dated by the new read and ordered as the builder orders them.
+        public let index: CentralFilesIndex
+        /// Every roll whose dates moved, in the order the index stores them.
+        public let changes: [Change]
+        /// How many rolls the build gave other places than the index stores: kept as stored, since this read is
+        /// of dates alone.
+        public let geographyKept: Int
+        /// How many rolls the build dated by the rolls beside them in their file unit
+        /// (`CountrySeriesIndexBuilder.boundedByNeighbours`), whether or not their dates moved.
+        public let boundedByNeighbours: Int
+    }
+
+    /// Why a read writes nothing.
+    public enum Refusal: Error, Sendable, Equatable, CustomStringConvertible {
+        /// A series whose category the generator does not know.
+        case unknownCategory(String)
+        /// A stored roll the build did not give back.
+        case rollNotRebuilt(category: String, naId: String)
+        /// A stored roll with a date that the new read leaves without one.
+        case datedRollLosesDates(category: String, naId: String, title: String)
+
+        /// The refusal, as the runner prints it.
+        public var description: String {
+            switch self {
+            case .unknownCategory(let category):
+                return "series \(category) is not a category the generator builds"
+            case let .rollNotRebuilt(category, naId):
+                return "\(category) roll \(naId) did not come back from the build"
+            case let .datedRollLosesDates(category, naId, title):
+                return "\(category) roll \(naId) “\(title)” would lose both its dates"
+            }
+        }
+    }
+
+    /// Reads every country roll's dates again from its title.
+    ///
+    /// - Parameter index: The index to read, as the generator wrote it.
+    /// - Returns: The index with the new dates, and the rolls that moved.
+    /// - Throws: ``Refusal`` when the build does not give back every roll, or a dated roll would lose its dates.
+    public static func reparse(_ index: CentralFilesIndex) throws -> Outcome {
+        var result = index
+        var changes: [Change] = []
+        var geographyKept = 0
+        var boundedByNeighbours = 0
+        for (position, series) in index.countrySeries.enumerated() {
+            guard let category = CountrySeriesCategory(rawValue: series.category) else {
+                throw Refusal.unknownCategory(series.category)
+            }
+            // The record the harvest handed the builder for this roll: its own title, and its file unit's NAID and
+            // title, which give an item its place.
+            let records = series.rolls.map { roll in
+                CatalogRecord(naId: roll.naId, title: roll.title, levelOfDescription: category.resolutionLevel,
+                              parentFileUnitNaId: roll.fileUnitNaId, parentFileUnitTitle: roll.fileUnitTitle)
+            }
+            let built = CountrySeriesIndexBuilder.build(category: category, records: records)
+            boundedByNeighbours += built.rollsBoundedByNeighbours
+            let rebuilt = Dictionary(built.index.rolls.map { ($0.naId, $0) }, uniquingKeysWith: { first, _ in first })
+            var rolls: [CountryRoll] = []
+            for stored in series.rolls {
+                guard let read = rebuilt[stored.naId] else {
+                    throw Refusal.rollNotRebuilt(category: series.category, naId: stored.naId)
+                }
+                if (stored.startISO != nil || stored.endISO != nil) && read.startISO == nil && read.endISO == nil {
+                    throw Refusal.datedRollLosesDates(category: series.category, naId: stored.naId,
+                                                      title: stored.title)
+                }
+                if read.geoKeys != stored.geoKeys { geographyKept += 1 }
+                var roll = stored
+                roll.startISO = read.startISO
+                roll.endISO = read.endISO
+                if roll != stored {
+                    changes.append(Change(category: series.category, naId: stored.naId, title: stored.title,
+                                          oldStart: stored.startISO, oldEnd: stored.endISO,
+                                          newStart: read.startISO, newEnd: read.endISO))
+                }
+                rolls.append(roll)
+            }
+            result.countrySeries[position] = CountrySeriesIndex(category: series.category,
+                                                                seriesNaId: series.seriesNaId,
+                                                                displayName: series.displayName,
+                                                                rolls: rolls)
+        }
+        return Outcome(index: result, changes: changes, geographyKept: geographyKept,
+                       boundedByNeighbours: boundedByNeighbours)
+    }
+}

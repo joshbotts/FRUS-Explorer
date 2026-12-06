@@ -43,6 +43,8 @@ import VolumeSourcesIndexGeneratorCore
 ///         (`DocumentYearExtractor` 2.0), and `run` is `async`, as the kit's parse of a volume is
 ///   1.3 — 2026-11-26 (#1974, L31, decision 176): the Numerical File's case number is read by SourceNoteKit's
 ///         `NumericalFileCitation`, through `NumericalFileIndex.caseNumber(fromFileNumber:)`, the kit's rule
+///   1.4 — 2026-12-05 (#2071, L105): each volume's years are read with the volume's id
+///         (`DocumentYearExtractor` 2.1), so a misprinted dateline is filed under the Office's year
 public enum SourceExplorerExportRunner {
 
     /// The export schema version.
@@ -122,7 +124,8 @@ public enum SourceExplorerExportRunner {
             let data = try Data(contentsOf: file)
             let volumeId = VolumeCorpusEnumerator.volumeId(for: file)
             let notes = DocumentNoteExtractor.extract(fromXML: data)
-            let years = try await DocumentYearExtractor.extract(fromXML: data, named: file.lastPathComponent)
+            let years = try await DocumentYearExtractor.extract(fromXML: data, named: file.lastPathComponent,
+                                                                 volumeId: volumeId)
 
             var records: [SourceExplorerExportRecord] = []
             records.reserveCapacity(notes.count)

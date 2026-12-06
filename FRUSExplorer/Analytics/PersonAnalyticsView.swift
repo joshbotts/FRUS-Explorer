@@ -136,6 +136,8 @@ enum PersonAnalyticsMode: String, CaseIterable, Codable, Hashable {
 ///         unchanged but for access
 ///   1.8 — R5 (1.0 (1823), decision 141): the ranking's names are drawn beside their bars
 ///         (`CategoryAxisTitles`); under iOS 27.2 and macOS 27.2 Swift Charts drew them half a row up
+///   1.9 — 2026-12-05 (row Copy-1b): the exports' statement and the decade-share caveat are the kit's
+///         (`PersonAnalyticsExport`), over what this screen holds
 struct PersonAnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -306,7 +308,8 @@ struct PersonAnalyticsView: View {
     /// A human-readable export failure, surfaced in an alert.
     @State private var exportError: String?
 
-    /// The methods statement for a Person Analytics export.
+    /// The methods statement for a Person Analytics export: the kit's
+    /// (`PersonAnalyticsExport.provenance`, row Copy-1b), over what this screen holds.
     ///
     /// Carries the caveat that distinguishes this view from Corpus Analytics: person mentions are
     /// counted over **dated documents only**, with no volume-start-year fallback, so a Person figure
@@ -322,45 +325,17 @@ struct PersonAnalyticsView: View {
                                   periodGrain: String?,
                                   valueMode: String?,
                                   extra: [String] = []) -> AnalyticsProvenance {
-        AnalyticsProvenance(
-            figureTitle: figureTitle,
-            axisLabel: periodGrain ?? String(localized: "personAnalytics.export.axis.ranking",
-                                             defaultValue: "Ranked by mentions"),
-            scopeLabel: scopeLabel,
-            indexedVolumeCount: appState.indexedVolumeIds.count,
-            yearRange: yearRangeStart...yearRangeEnd,
-            // Person mentions are counted over DATED documents only — no volume-start-year fallback.
-            // `appliesDocumentDating` defaults to `true`, so every Person export has been carrying
-            // `AnalyticsProvenance.datingCaveat`, which describes that fallback as applying here. The
-            // very next caveat below then says it does not. A methods block that contradicts itself
-            // one line later is worse than one that says nothing.
-            appliesDocumentDating: false,
-            valueMode: valueMode,
-            extraCaveats: [
-                String(localized: "personAnalytics.export.caveat.dated",
-                       defaultValue: "Population: person mentions are counted in dated documents only. The Corpus Analytics charts fall back to the volume’s start year for undated documents; these charts do not. Counts from the two views are therefore not directly comparable."),
-                String(localized: "personAnalytics.export.caveat.identity",
-                       defaultValue: "Identity: mentions are grouped by the app’s person authority, so spelling variants and name forms for one individual merge into a single identity. The person id column is that grouped identity."),
-            ] + extra,
-            // PV-1: a person is a `person_rollup` cluster, consolidated through the Office of the Historian's people
-            // register (`person-authority-index.json`) — the join is the app's, as PV-5 badges it on screen.
-            sources: [.frusText, .ohPeopleRegister]
-        )
+        PersonAnalyticsExport.provenance(
+            figureTitle: figureTitle, periodGrain: periodGrain, valueMode: valueMode, scopeLabel: scopeLabel,
+            indexedVolumeCount: appState.indexedVolumeIds.count, yearRange: yearRangeStart...yearRangeEnd,
+            extra: extra)
     }
 
-    /// The caveat a decade-grained **share** trajectory needs, and only that combination.
-    ///
-    /// A decade's plotted share is the mean of the yearly shares **for the years this person was
-    /// mentioned in**. A year with no mentions produces no point at all (the store's query groups
-    /// by year and emits no zero row), so it is dropped from the average rather than entered as a
-    /// zero — while the file's `Dated documents in period` column sums every year of the decade.
-    /// The gap is not a rounding difference: someone mentioned in one year of a decade plots that
-    /// single year's share for the whole decade, which against even denominators is ten times the
-    /// decade's own share. A reader dividing this file's columns must be told exactly that.
+    /// The caveat a decade-grained **share** trajectory needs, and only that combination: the kit's
+    /// (`PersonAnalyticsExport.decadeShareCaveat(byDecade:isNormalized:)`, row Copy-1b), whose
+    /// comment says why a decade's plotted share and the file's columns differ.
     private var decadeShareCaveat: [String] {
-        guard byDecade, isNormalized else { return [] }
-        return [String(localized: "personAnalytics.export.caveat.decadeShare",
-                       defaultValue: "Decade shares: the share plotted for a decade is the average of the yearly shares for the years this person was tagged. Years with no tags are dropped from that average rather than counted as zero. The “Dated documents in period” column, by contrast, sums every year of the decade. So dividing this file’s columns gives the decade’s own share, which can be far lower than the plotted value. Someone tagged in one year of a decade plots that single year’s share for the whole decade. Use the columns for the decade’s share and the plotted value for the average across the tagged years. They answer different questions.")]
+        PersonAnalyticsExport.decadeShareCaveat(byDecade: byDecade, isNormalized: isNormalized)
     }
 
     /// The period grain label for the trajectory/relationship charts.

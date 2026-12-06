@@ -188,6 +188,9 @@ private struct HeatCell: Identifiable, Equatable {
 ///          larger count, as the export's caveat does
 ///   1.8 — #1797: a bar of the Most-Referenced chart, or its title, opens the document as its row
 ///          in the list does; the exported figure's chart takes no action
+///   1.9 — 2026-12-05 (row Copy-1b): the exports' statement, the heat matrix's caveats and the
+///          landmarks' score caveat are the kit's (`CrossReferenceAnalyticsExport`), over what this
+///          screen holds
 /// What keys a Cross-Reference Analytics window (UI review F-11, CW-9e).
 ///
 /// ## An empty marker, deliberately — and the assessment that chose it
@@ -577,7 +580,8 @@ struct CrossReferenceAnalyticsView: View {
     /// A human-readable export failure, surfaced in an alert.
     @State private var exportError: String?
 
-    /// The methods statement for a Cross-Reference Analytics export.
+    /// The methods statement for a Cross-Reference Analytics export: the kit's
+    /// (`CrossReferenceAnalyticsExport.provenance`, row Copy-1b), over what this screen holds.
     ///
     /// Always discloses the unresolvable-reference exclusion — on screen that caption appears only
     /// when the count is non-zero, but "none were excluded" is itself a fact a reader needs.
@@ -590,30 +594,10 @@ struct CrossReferenceAnalyticsView: View {
     private func crossRefProvenance(figureTitle: String,
                                     axisLabel: String,
                                     extra: [String] = []) -> AnalyticsProvenance {
-        // #1374 review, round 1: the hedged "cross-reference(s) are" went through a `%lld`, so a
-        // large count printed ungrouped; the verb agrees with the count, so each form is a sentence.
-        let excluded = CountCopy.phrase(
-            excludedBrokenCount,
-            one: String(localized: "crossRefAnalytics.export.caveat.excluded.one",
-                        defaultValue: "Unresolvable references: %@ cross-reference is excluded from this analysis — a reference in the printed volumes that points to a document, page, or volume not present in this corpus."),
-            many: String(localized: "crossRefAnalytics.export.caveat.excluded.many",
-                         defaultValue: "Unresolvable references: %@ cross-references are excluded from this analysis — references in the printed volumes that point to a document, page, or volume not present in this corpus."))
-        let sameVolume = String(
-            localized: "crossRefAnalytics.export.caveat.sameVolume",
-            defaultValue: "Attribution: the document-level figures count same-volume references, including resolved page references, toward the document’s own volume. The volume heat matrix counts only citations between different volumes, so it leaves same-volume references out.")
-        return AnalyticsProvenance(
-            figureTitle: figureTitle,
-            axisLabel: axisLabel,
-            scopeLabel: scopeLabel,
-            indexedVolumeCount: appState.indexedVolumeIds.count,
-            yearRange: yearRangeStart...yearRangeEnd,
-            // Cross-reference dating is an inner join with `date_iso IS NOT NULL` — dated documents
-            // only, no volume-start-year fallback. Same defaulted-to-true bug as the Person export:
-            // these CSVs have been describing a fallback that never ran.
-            appliesDocumentDating: false,
-            valueMode: nil,
-            extraCaveats: [excluded, sameVolume] + extra
-        )
+        CrossReferenceAnalyticsExport.provenance(
+            figureTitle: figureTitle, axisLabel: axisLabel, excludedCount: excludedBrokenCount,
+            scopeLabel: scopeLabel, indexedVolumeCount: appState.indexedVolumeIds.count,
+            yearRange: yearRangeStart...yearRangeEnd, extra: extra)
     }
 
     /// Delivers one chart's provenance-stamped CSV.
@@ -760,21 +744,11 @@ struct CrossReferenceAnalyticsView: View {
             extra: matrixCaveats))
     }
 
-    /// The caveats every heat-matrix export carries, CSV and figure alike.
-    ///
-    /// Shared rather than duplicated because the two artifacts represent the same selection
-    /// differently — the CSV is an edge list that simply omits zero pairs, the figure draws the full
-    /// grid and leaves them blank — and a reader holding both must not be told two different things.
-    /// Only `csvPreambleLines` renders these today; the figure's caption strip is deliberately two
-    /// lines and points at the CSV for the rest.
+    /// The caveats every heat-matrix export carries, CSV and figure alike: the kit's
+    /// (`CrossReferenceAnalyticsExport.matrixCaveats(volumeLimit:)`, row Copy-1b), for the volumes
+    /// this view's matrix covers.
     private var matrixCaveats: [String] {
-        [
-            String(format: String(localized: "crossRefAnalytics.export.caveat.matrixLimit %lld",
-                                  defaultValue: "Selection: the matrix covers the %lld volumes with the most references in and out. The CSV lists only pairs with at least one reference between them. The figure draws the whole grid and leaves the rest of the cells blank."),
-                   Int64(Self.matrixVolumeLimit)),
-            String(localized: "crossRefAnalytics.export.caveat.matrixAxes",
-                   defaultValue: "Axes: rows cite columns. In the figure the column headings are abbreviated volume codes and the row labels are shortened descriptive labels; both volumes’ full titles appear in this CSV.")
-        ]
+        CrossReferenceAnalyticsExport.matrixCaveats(volumeLimit: Self.matrixVolumeLimit)
     }
 
     /// Exports the volume heat matrix as a figure.
@@ -828,8 +802,7 @@ struct CrossReferenceAnalyticsView: View {
             figureTitle: title,
             axisLabel: String(localized: "crossRefAnalytics.export.axis.pageRank",
                               defaultValue: "Ranked by PageRank influence score"),
-            extra: [String(localized: "crossRefAnalytics.export.caveat.pageRank",
-                           defaultValue: "Score: an offline PageRank over the resolved citation graph — a structural measure of how often a document is cited by other well-cited documents. It is a measure of editorial handling, not a claim of historical importance.")]))
+            extra: [CrossReferenceAnalyticsExport.pageRankCaveat]))
     }
 
     /// Out-degree overlay toggle for the degree distribution — moved out of the shared toolbar

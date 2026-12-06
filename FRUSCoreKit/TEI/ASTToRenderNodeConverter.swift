@@ -611,7 +611,7 @@ public struct ASTToRenderNodeConverter {
 
         // MARK: Dates (Session 36)
 
-        case .date(_, _, _, _, _, let children):
+        case .date(_, _, _, _, _, _, let children):
             // The structured date attributes (@when/@from/@to) are consumed by the
             // indexing pipeline only. Rendering passes through the display-text children
             // unchanged so the dateline reads identically to before this change.

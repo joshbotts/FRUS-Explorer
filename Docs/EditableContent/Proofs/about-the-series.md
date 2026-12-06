@@ -4,7 +4,7 @@
 
 What a reader gets from the four dashboards of About the Series: each chart's figure and CSV. In each situation the first chart of a dashboard is written in full, and its other charts by what differs.
 
-Read from the bundled files: manifest.json (553 volumes), source-provenance-index.json (generated 2026-10-10), administration-profiles-index.json (generated 2026-10-10) and document-subject-index.json.
+Read from the bundled files: manifest.json (553 volumes), source-provenance-index.json (generated 2026-10-10), administration-profiles-index.json (generated 2026-12-05) and document-subject-index.json.
 
 Every export here was taken under one fixed host: FRUS Explorer 1.1, in English (United States), on 5 December 2026 at 12:00 UTC. A date's no-break spaces are written as spaces. Under each paragraph are its number (¶), what it is on the plate, and the keys of the strings it was built from, in order; a string of one short word, such as a count's noun, is named only where it stands alone.
 

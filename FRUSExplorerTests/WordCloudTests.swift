@@ -1507,7 +1507,9 @@ struct NaturalLanguageReadinessWarmUpTests {
 // MARK: - #1373: every surface a cloud reaches asks the same rules
 
 /// Where each Word Cloud surface asks `WordCloudDisplayState`'s rules — the counted-as-printed
-/// wording, the header's count line, the main area's drawing (#1373).
+/// wording, the header's count line, the main area's drawing (#1373). The export's statement and
+/// caption ask them in the kit's builders (`WordCloudAnalyticsExport`, row Copy-1b), and the view
+/// is held to calling those.
 ///
 /// The rules are tested above as pure functions and the main area by rendering; these pin the CALLS,
 /// because a surface that stops asking compiles, passes every other test, and silently exports a
@@ -1526,16 +1528,26 @@ struct WordCloudRuleWiringTests {
     }
 
     static let sites: [Site] = [
+        // The export's statement and caption are the kit's builders since row Copy-1b, which ask the rules; the view
+        // passes them its result, its lens and its ranking.
+        Site(path: "FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift",
+             declaration: "public static func provenance(title: String, result: WordCloudResult, lens: WordCloudLens, lensLabel: String,",
+             needles: ["if let printed = countedAsPrintedCaveat(result, lens: lens) {\n caveats.append(printed)\n }",
+                       // #1608: what a ranking of printed forms was scored against, and the axis label.
+                       "if let compared = comparedAsPrintedCaveat(ranking) {\n caveats.append(compared)\n }",
+                       "axisLabel: ranking != nil\n ? keynessAxisLabel(for: ranking)"]),
+        Site(path: "FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift",
+             declaration: "public static func figureCaption(statement: AnalyticsProvenance, result: WordCloudResult, lens: WordCloudLens,",
+             needles: ["printedFormsCaptionSegment(result, lens: lens, ranking: ranking),",
+                       ".compactMap { $0 }.joined(separator: \" · \")"]),
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
              declaration: "private var cloudProvenance: AnalyticsProvenance",
-             needles: ["if let printed = WordCloudDisplayState.countedAsPrintedCaveat(result, lens: lens) {\n caveats.append(printed)\n }",
-                       // #1608: what a ranking of printed forms was scored against, and the axis label.
-                       "if let compared = WordCloudDisplayState.comparedAsPrintedCaveat(ranking) {\n caveats.append(compared)\n }",
-                       "axisLabel: ranking != nil\n ? WordCloudDisplayState.keynessAxisLabel(for: ranking)"]),
+             needles: ["WordCloudAnalyticsExport.provenance(\n title: title, result: result, lens: lens,",
+                       "ranking: ranking, indexedVolumeCount: appState.indexedVolumeIds.count)"]),
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
              declaration: "private func cloudFigureCaption(drawnTerms: Int) -> String",
-             needles: ["WordCloudDisplayState.printedFormsCaptionSegment(result, lens: lens, ranking: ranking),",
-                       ".compactMap { $0 }.joined(separator: \" · \")"]),
+             needles: ["WordCloudAnalyticsExport.figureCaption(\n statement: cloudProvenance, result: result, lens: lens,",
+                       "ranking: ranking, host: .app)"]),
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
              declaration: "private var scopeHeader: some View",
              needles: ["if let count = WordCloudDisplayState.headerCountLine(\n for: displayState,",

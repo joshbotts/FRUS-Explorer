@@ -4,7 +4,7 @@
 
 What a reader gets from Person Analytics: the ranking's figure and CSV written in full, then what the trajectories' and the relationship's differ by. The relationship draws no figure.
 
-Person Analytics builds its statement in its view (`PersonAnalyticsView.personProvenance`); this proof copies that wiring, and Xcode's run of the suite holds the copy to the view's source.
+Person Analytics builds its statement in the kit (`PersonAnalyticsExport.provenance`), and this proof calls that builder as the view does.
 
 Taken as given: the device's three indexed volumes, no scope, and the year range the screen opens with, 1861–1992.
 

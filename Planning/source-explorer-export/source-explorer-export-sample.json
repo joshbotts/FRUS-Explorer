@@ -769,7 +769,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "514.2A2a",
-      "decimalClass" : "514.2A2a",
+      "decimalClass" : "514.2A2A",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1910,
@@ -1130,7 +1130,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "868.001 G 29",
-      "decimalClass" : "868.001-G",
+      "decimalClass" : "868.001G",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1913,
@@ -2359,6 +2359,7 @@
   },
   {
     "derived" : {
+      "decimalClass" : "344D.112P59",
       "supportsArchivalNeighbors" : false
     },
     "documentYear" : 1915,
@@ -3041,6 +3042,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "123G98",
+      "decimalClass" : "123.G98",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1917,
@@ -4240,7 +4242,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "860d.48",
-      "decimalClass" : "860d.48",
+      "decimalClass" : "860D.48",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1918,
@@ -4372,7 +4374,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "860c.01",
-      "decimalClass" : "860c.01",
+      "decimalClass" : "860C.01",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1918,
@@ -4831,7 +4833,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "860d.01",
-      "decimalClass" : "860d.01",
+      "decimalClass" : "860D.01",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1919,
@@ -4921,7 +4923,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "860c.4016",
-      "decimalClass" : "860c.4016",
+      "decimalClass" : "860C.4016",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1919,
@@ -5191,7 +5193,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "894c.111",
-      "decimalClass" : "894c.111",
+      "decimalClass" : "894C.111",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1918,
@@ -5461,7 +5463,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "890d.512",
-      "decimalClass" : "890d.512",
+      "decimalClass" : "890D.512",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1922,
@@ -5660,7 +5662,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "893.001 L 76",
-      "decimalClass" : "893.001-L",
+      "decimalClass" : "893.001L",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1922,
@@ -5750,7 +5752,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "462.11 W 892",
-      "decimalClass" : "462.11-W",
+      "decimalClass" : "462.11W",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1922,
@@ -5930,7 +5932,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "793.003 C 73",
-      "decimalClass" : "793.003-C",
+      "decimalClass" : "793.003C",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1924,
@@ -5990,7 +5992,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "462.00 R 294",
-      "decimalClass" : "462.00-R",
+      "decimalClass" : "462.00R",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1923,
@@ -6140,7 +6142,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "551.A1a",
-      "decimalClass" : "551.A1a",
+      "decimalClass" : "551.A1A",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1923,
@@ -6230,7 +6232,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "890d.01",
-      "decimalClass" : "890d.01",
+      "decimalClass" : "890D.01",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1924,
@@ -6260,7 +6262,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "890g.6363 T 84",
-      "decimalClass" : "890g.6363-T",
+      "decimalClass" : "890G.6363T",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1924,
@@ -6350,7 +6352,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "860h.51",
-      "decimalClass" : "860h.51",
+      "decimalClass" : "860H.51",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1923,
@@ -6440,7 +6442,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "500.A 4 e",
-      "decimalClass" : "500.A",
+      "decimalClass" : "500.A4E",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1925,
@@ -6500,7 +6502,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "882.6176 F 51",
-      "decimalClass" : "882.6176-F",
+      "decimalClass" : "882.6176F",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1925,
@@ -6770,7 +6772,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "500.A15 a 1",
-      "decimalClass" : "500.A15",
+      "decimalClass" : "500.A15A1",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1927,
@@ -6980,7 +6982,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "817.00 H 35",
-      "decimalClass" : "817.00-H",
+      "decimalClass" : "817.00H",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1927,
@@ -7040,7 +7042,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "660c.116",
-      "decimalClass" : "660c.116",
+      "decimalClass" : "660C.116",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1927,
@@ -7070,6 +7072,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "711.4112Anti-War",
+      "decimalClass" : "711.4112",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1928,
@@ -7099,6 +7102,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "500.A15Franco–British",
+      "decimalClass" : "500.A15",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1928,
@@ -7428,7 +7432,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "711.60c12A",
-      "decimalClass" : "711.60c12A",
+      "decimalClass" : "711.60C12A",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1928,
@@ -7908,7 +7912,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "500.A15a3",
-      "decimalClass" : "500.A15a3",
+      "decimalClass" : "500.A15A3",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1930,
@@ -8448,7 +8452,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "500.A15a4",
-      "decimalClass" : "500.A15a4",
+      "decimalClass" : "500.A15A4",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1931,
@@ -9517,6 +9521,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "300.115(39) City of Flint",
+      "decimalClass" : "300.115",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1939,
@@ -11586,7 +11591,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "865d.01",
-      "decimalClass" : "865d.01",
+      "decimalClass" : "865D.01",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1936,
@@ -12636,6 +12641,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "026 Foreign Relations",
+      "decimalClass" : "026.Foreign",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1938,
@@ -12665,7 +12671,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "611.60i31",
-      "decimalClass" : "611.60i31",
+      "decimalClass" : "611.60I31",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1938,
@@ -14495,6 +14501,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "740.00111A.R.–N.C.",
+      "decimalClass" : "740.00111AR-NC",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1940,
@@ -14787,6 +14794,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "123 Steinhardt, Laurence A.",
+      "decimalClass" : "123 Steinhardt, Laurence A.",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1941,
@@ -15266,7 +15274,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "740.0011 P. W.",
-      "decimalClass" : "740.0011-P",
+      "decimalClass" : "740.0011P",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1941,
@@ -17779,6 +17787,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "103.9164",
+      "decimalClass" : "103.9164",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1944,
@@ -18934,7 +18943,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "860c.01",
-      "decimalClass" : "860c.01",
+      "decimalClass" : "860C.01",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1945,
@@ -19568,6 +19577,7 @@
   },
   {
     "derived" : {
+      "decimalClass" : "123 Klieforth, Alfred W.",
       "supportsArchivalNeighbors" : false
     },
     "documentYear" : 1945,
@@ -19862,6 +19872,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "150 Barred Zones",
+      "decimalClass" : "150.Barred",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1945,
@@ -20380,6 +20391,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "710 Conference W–PW",
+      "decimalClass" : "710.Conference",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1945,
@@ -21996,7 +22008,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "840.00b",
-      "decimalClass" : "840.00b",
+      "decimalClass" : "840.00B",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1947,
@@ -23936,7 +23948,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "711.60 C",
-      "decimalClass" : "711.60-C",
+      "decimalClass" : "711.60C",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1949,
@@ -25441,6 +25453,7 @@
   },
   {
     "derived" : {
+      "decimalClass" : "123 Henderson, Loy W.",
       "supportsArchivalNeighbors" : false
     },
     "documentYear" : 1950,
@@ -25977,6 +25990,7 @@
   {
     "derived" : {
       "archivalNeighborKey" : "762A. 00",
+      "decimalClass" : "762A.00",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1951,
@@ -31749,6 +31763,7 @@
     "derived" : {
       "archivalNeighborKey" : "794.5",
       "classificationMarking" : "Secret; Niact; Limit Distribution",
+      "decimalClass" : "794.5",
       "supportsArchivalNeighbors" : true
     },
     "documentYear" : 1959,
