@@ -8107,12 +8107,16 @@ No unit test can see a scroll stop short: the harness showed it before the fix a
   - The same list filtered to *war*.
 
   Each drag followed a one-notch wheel scroll with the pointer on the bar, which shows the overlay scroll bar. A press on the hidden bar went to the list instead.
+- **The landing set,** one `Scripts/heavy.sh` call at `3dfbb6e6` (tree `8fd1e724`), 01:13:19 to 01:34:00 UTC, under the orchestrator's flag *landing L115* (raised at 00:58:02 UTC), the tree unchanged during it:
+  - build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known residues;
+  - the unit target there, the app removed first and the TEI mirror set: 9,202 tests in 1,166 suites, 9,184 passed, 17 skipped and 1 expected failure (`SyncDiagnosticsEntryTests`' six known issues), none failed, and #1360's colour-picker test needed no second run. Copy-1's set ran 9,199 tests in 1,165 suites at `b50fa6e6`; this row adds one suite of three, `MacListLastRowsSourceTests`, which passed with its census's 10 cases;
+  - the Mac build (`FRUSExplorerMac`, DirectDistribution, unsigned, as the dev job built it), with the two known residues;
+  - `Scripts/check_repo_hygiene.py`, 6 of 6.
 - **Not run here:**
-  - the full unit target, which the landing set runs;
   - `swift test`, owed only for shared code, which this row does not touch;
   - the UI suites: on iOS the modifier returns the view as it is.
 
 **Records.**
-- The plan: L115's row in §1's table and its entry, decisions 525 to 527, #2088 moved from §3's *Not in 1.1* row and §4 to L115, and §3's *Found by L115*.
+- The plan: L115's row in §1's table and its entry, decisions 525 to 527, #2088 moved from §3's *Not in 1.1* row and §4 to L115, and §3's *Found by L115*; at the head, Copy-1's Merged line (#2176).
 - No manual, guide or EditableContent block describes the short scroll, so none changes, and no line of a cited file moves.
 - No shared code: no `swift test`, and no web hand-over.
