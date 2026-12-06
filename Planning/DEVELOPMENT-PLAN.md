@@ -8359,7 +8359,8 @@ Only at the moment the switch went off did the mirroring log CloudKit's *access 
 - **The plan:**
   - L116's row, entry and record;
   - decisions 543 and 544;
-  - §3's *Found by L116*: an undetermined account's line is cut off on an iPhone SE;
+  - §3's *Found by L116*: an undetermined account's line is cut off on an iPhone SE, and `06-Archives.md` holds one block more than its header and the README's table say;
+  - L114's Merged line, at the head;
   - #2106 moved from *Not in 1.1* and from §4.
 - **The manuals:** `Docs/iOS-User-Manual.md` §1's sync paragraph, and `Docs/macOS-User-Manual.md` §4.4's iCloud sync bullet.
 - **`Docs/EditableContent/09-Settings-and-App.md`:**
