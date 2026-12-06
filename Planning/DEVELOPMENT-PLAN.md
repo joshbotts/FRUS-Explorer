@@ -8180,3 +8180,59 @@ Row L108 of the plan of record from 2026-12-05 (#2044, #2045; the row's own choi
 - `Docs/EditableContent/08-Reading-Research-Collections.md`: three blocks added and seven re-pointed (633 blocks); the README's table; the amendment log's bullet.
 - The kit's files carry their own history (`ZoteroAPIClient` 1.5, `ZoteroAPIModels` 1.3, `ZoteroRetryWaitTests` 1.2, `ZoteroSendResumeTests` 1.2).
 - The web edition's hand-over, as a comment on the PR after its merge (kit code changed).
+
+## Session 2026-12-05 — L116, Settings says why iCloud can't sync: the no-account line names both causes CloudKit reports it for, and the Mac's status chip takes the banner's title
+
+Row L116 of the plan of record from 2026-12-05 (#2106; the owner's answer 221, "Take it"), one session from `v2` at `502ee476` (L108, #2179), in the worktree `xenodochial-tu-687842`. The record is under L116's row in the plan.
+
+**What it does.** CloudKit reports no account for a device with iCloud turned off for FRUS Explorer, as it does for a device with no iCloud account. So the iCloud status told a reader who is signed in *Not signed in to iCloud — notes, highlights, and collections won’t sync. Sign in via Settings → Apple ID.* The line now names both causes and no settings path: *This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.*, under a new key. It shows in three places:
+- the iPhone and iPad Settings row;
+- under the iPhone and iPad banner's title;
+- as the Mac status chip's help.
+
+The chip's own label, *Not Signed In* for every account status but available, is now the banner's title, *iCloud Account Issue*, from one string the two share (`ICloudAccountCopy.title`). Nothing is stored, and no index version, CloudKit field or kit code changes.
+
+**Can the app tell the two causes apart?** No, by nothing CloudKit or the system documents.
+- **The header:** `CKContainer.h` documents the status, 3, as a device with no iCloud account.
+- **The run:** the run of 2026-11-29 measured it for iCloud turned off for the app (`iCloud-Sync-Switch-Assessment-2026-11-28.md` §7).
+- **The launch:** at the next launch the mirroring said *Unable to initialize without an iCloud account*.
+
+Only at the moment the switch went off did the mirroring log CloudKit's *access was denied by user settings* (9/1002), a code `CKError.Code` doesn't document. So the line names both (decision 535).
+
+**Shown first** (decision 183), at `69d93efe`, with only the tests: build-for-testing on the iPhone 17 under iOS 27.0, then `ICloudNoAccountLineTests`: 3 tests in 1 suite, 2 failed. `noAccountLineNamesBothCauses` failed on the line, and `noStringNamesTheAccountAlone` on two strings, the line (`cloudkit.account.noAccount`, `AppState.swift:852`) and the Mac chip's label (`statusBar.sync.accountIssue`, *Not Signed In*, `SupportingViews.swift:644`); the scan's readings passed. At the fix the suite passed, 4 of 4, with `oneAccountTitle`.
+
+**What the work taught.**
+- **The banner's two lines decide the wording.** The banner sets its line in 12-pt caption, two lines at most, W − 130 pt wide: 245 pt on a 375-pt screen.
+  - The old line was cut off before its instruction on the iPhone SE and on the iPhone 17.
+  - Every wording that also named a settings path, 90 to 97 characters, took three lines at 375 pt.
+
+  Measured on a SwiftUI replica of the banner on the Mac with Core Text's line breaks, at the default text size, and not on a device.
+- **Scan for the claim, not the key.** The test that shows the defect reads every string the app declares for one that says a device isn't signed in without naming the app's switch. It found the Mac chip's *Not Signed In* beside the line, and a new string that says it alone fails too.
+- **The state can't be seen without cost here.** It shows only with no iCloud account, or with iCloud turned off for the app. Turning the switch off removes a device's research (decision 306), and the shared simulator stays out of iCloud. So the text was composed and measured, not seen, and a device check is the owner's to choose.
+
+**Choices** (decisions 535 and 536, drafted from 535):
+- the line names both causes and no path, and says it as a cause, not an instruction, under `cloudkit.account.noAccount.v2`;
+- the Mac chip's label is the banner's title, *iCloud Account Issue*.
+
+**Checks.**
+- **Development,** one job through `Scripts/heavy.sh`, 04:54:51 to 05:09:53 UTC on 2026-12-06, after L114's landing set:
+  - the control above, at `69d93efe`;
+  - at `f76be0b2`, build-for-testing with the two known residues alone;
+  - 17 suites the row touches or that read its files: 187 tests, none failed or skipped. These include `ICloudNoAccountLineTests` 4, `ICloudStatusSummaryTests` 13, `UnrecoveredExportTests` 13, `SyncStatusBannerTests` 14, `EditableContentKeyTests` 21 and `CodingStandardsAuditTests` 67, with the Mac chrome and toolbar scans that read `SupportingViews.swift`;
+  - the Mac build (`FRUSExplorerMac`, DirectDistribution, unsigned), with the two known residues;
+  - hygiene 6 of 6.
+- **EditableContent's ranges,** by a port of `EditableContentKeyTests`' rule run after the last Swift edit: 1,807 ranged blocks read, none failing, 11 re-pointed.
+- **The landing set:** at the head, after `v2` is merged in.
+
+**Records.**
+- **The plan:**
+  - L116's row, entry and record;
+  - decisions 535 and 536;
+  - §3's *Found by L116*: an undetermined account's line is cut off on an iPhone SE;
+  - #2106 moved from *Not in 1.1* and from §4.
+- **The manuals:** `Docs/iOS-User-Manual.md` §1's sync paragraph, and `Docs/macOS-User-Manual.md` §4.4's iCloud sync bullet.
+- **`Docs/EditableContent/09-Settings-and-App.md`:**
+  - one block re-keyed and one added, 352 blocks;
+  - 11 ranges re-pointed in three files;
+  - the README's table, and the amendment log's bullet.
+- **No web hand-over:** no shared code changed.
