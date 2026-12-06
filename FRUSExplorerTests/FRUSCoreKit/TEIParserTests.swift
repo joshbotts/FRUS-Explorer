@@ -67,7 +67,7 @@ private func containsCase(in nodes: [FRUSASTNode], where predicate: (FRUSASTNode
              .editorialNote(let c), .titlePage(let c), .figure(_, let c),
              .unknown(_, _, let c), .attachment(_, let c):
             children = c
-        case .date(_, _, _, _, _, let c):
+        case .date(_, _, _, _, _, _, let c):
             children = c
         case .table(let c), .tableRow(let c), .listItem(_, let c):
             children = c
@@ -101,7 +101,7 @@ private func extractAllText(from nodes: [FRUSASTNode]) -> String {
              .editorialNote(let c), .titlePage(let c), .figure(_, let c),
              .unknown(_, _, let c), .attachment(_, let c):
             result += extractAllText(from: c)
-        case .date(_, _, _, _, _, let c):
+        case .date(_, _, _, _, _, _, let c):
             result += extractAllText(from: c)
         case .table(let c), .tableRow(let c), .listItem(_, let c):
             result += extractAllText(from: c)
@@ -445,7 +445,7 @@ struct TEIParserTests {
                      .editorialNote(let c), .titlePage(let c), .figure(_, let c),
                      .unknown(_, _, let c), .attachment(_, let c):
                     children = c
-                case .date(_, _, _, _, _, let c):
+                case .date(_, _, _, _, _, _, let c):
                     children = c
                 case .table(let c), .tableRow(let c), .listItem(_, let c):
                     children = c
@@ -761,7 +761,7 @@ struct DateAttributeParsingTests {
             Issue.record("No .date node found in AST")
             return
         }
-        guard case .date(let when, _, _, _, _, _) = dateNode else {
+        guard case .date(let when, _, _, _, _, _, _) = dateNode else {
             Issue.record("Node is not .date")
             return
         }
@@ -780,7 +780,7 @@ struct DateAttributeParsingTests {
 
         let docs = try await FRUSDocumentParser().parse(volumeURL: url)
         guard let dateNode = firstDate(in: docs[0].nodes),
-              case .date(_, let from, let to, _, _, _) = dateNode else {
+              case .date(_, let from, let to, _, _, _, _) = dateNode else {
             Issue.record("No .date node with from/to found")
             return
         }
@@ -800,7 +800,7 @@ struct DateAttributeParsingTests {
 
         let docs = try await FRUSDocumentParser().parse(volumeURL: url)
         guard let dateNode = firstDate(in: docs[0].nodes),
-              case .date(_, _, _, let notBefore, _, _) = dateNode else {
+              case .date(_, _, _, let notBefore, _, _, _) = dateNode else {
             Issue.record("No .date node with notBefore found")
             return
         }
@@ -819,7 +819,7 @@ struct DateAttributeParsingTests {
 
         let docs = try await FRUSDocumentParser().parse(volumeURL: url)
         guard let dateNode = firstDate(in: docs[0].nodes),
-              case .date(let when, let from, let to, let notBefore, let notAfter, let children) = dateNode else {
+              case .date(let when, let from, let to, let notBefore, let notAfter, _, let children) = dateNode else {
             Issue.record("No .date node found")
             return
         }
@@ -842,7 +842,7 @@ struct DateAttributeParsingTests {
 
         let docs = try await FRUSDocumentParser().parse(volumeURL: url)
         guard let dateNode = firstDate(in: docs[0].nodes),
-              case .date(let when, _, _, _, _, _) = dateNode else {
+              case .date(let when, _, _, _, _, _, _) = dateNode else {
             Issue.record("No .date node found in body")
             return
         }

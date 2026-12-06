@@ -278,6 +278,37 @@ struct SourceExplorerResolutionTests {
         #expect(SourceExplorerResolution(rawSourceNote: "Lot 64 D 199").parsed
                 == SourceNoteParser().parse("Lot 64 D 199"))
     }
+
+    /// `frus1864p3` d186, Dayton's despatch No. 520 from Paris, prints *August 9, 1846* under the Office's mark
+    /// (#2071, the owner's answer 210). Its rolls are those covering 9 August 1864, as they are for the same
+    /// despatch printed right (d187), and both views say above them that the dateline misprints its date, where a
+    /// dateline printed right needs no line.
+    @Test("A dateline that misprints its year lists the rolls of the Office's date, and says so (#2071)")
+    func aMisprintedDatelineListsTheOfficesRolls() async throws {
+        let fixture = try await ResolutionFixtures.index(ResolutionFixtures.d186XML, volumeId: "frus1864p3")
+        defer { try? FileManager.default.removeItem(at: fixture.dir) }
+        func resolve(_ documentId: String) async -> SourceExplorerResolution {
+            let route = CountrySeriesRoute(header: documentId, dateline: nil, year: nil, volumeId: "frus1864p3",
+                                           documentId: documentId)
+            return await SourceExplorerResolution(rawSourceNote: "").resolved(
+                route: route, pipeline: fixture.pipeline,
+                dependencies: ResolutionFixtures.dependencies(ResolutionFixtures.Reads(), volumeURL: fixture.volumeURL))
+        }
+        func rolls(_ resolution: SourceExplorerResolution) -> [String] {
+            resolution.countrySeries.homes.filter { !$0.part.isEnclosure }.flatMap { $0.rolls.map(\.naId) }
+        }
+        let misprinted = await resolve("d186"), printed = await resolve("d187")
+        #expect(misprinted.documentContext?.year == 1864
+                && misprinted.documentContext?.rollDates == .corrected(from: "1864-08-09", through: "1864-08-09"),
+                "\(String(describing: misprinted.documentContext))")
+        #expect(printed.documentContext?.rollDates == .dateline("1864-08-09"), "fixture guard: printed right")
+        #expect(!rolls(printed).isEmpty && rolls(misprinted) == rolls(printed), """
+            The misprint is looked up as the despatch printed right is: \(rolls(misprinted)) against \
+            \(rolls(printed)), for \(misprinted.countrySeries)
+            """)
+        #expect(misprinted.documentRollsNote == CountrySeriesRollDates.correctedNote)
+        #expect(printed.documentRollsNote == nil)
+    }
 }
 
 // MARK: - ResolutionFixtures
@@ -363,6 +394,34 @@ enum ResolutionFixtures {
             <opener><dateline>Department of State , Washington , November 10, 1863.</dateline>
               <seg rendition="#left">No. 428.]</seg></opener>
             <p>Sir: Your despatch has been received.</p>
+          </div>
+        </div>
+        </body></text></TEI>
+        """
+
+    /// `frus1864p3` d186 as the corpus prints it, Dayton's despatch No. 520 from Paris under a `France.` chapter,
+    /// whose dateline prints *August 9, 1846* under the Office's mark (#2071), and d187, the same despatch with its
+    /// year printed right.
+    static let d186XML = """
+        <?xml version="1.0"?>
+        <TEI xmlns:frus="http://history.state.gov/frus/ns/1.0"><text><body>
+        <div type="chapter" xml:id="ch1">
+          <head>France.</head>
+          <div type="document" xml:id="d186" frus:doc-dateTime-min="1864-08-09T00:00:00-05:00"
+               frus:doc-dateTime-max="1864-08-09T23:59:59-05:00">
+            <head>Mr. Dayton to Mr. Seward</head>
+            <opener><seg rendition="#left">No. 520.]</seg>
+              <dateline><placeName>Paris,</placeName> <date ana="#date_apparent-typo-based-on-sibling-dates"
+                calendar="gregorian" when="1864-08-09"><hi rend="italic">August</hi> 9, 1846.</date></dateline></opener>
+            <p>Sir: I have the honor to report to you the arrival of the American war steamer Iroquois at Brest.</p>
+          </div>
+          <div type="document" xml:id="d187" frus:doc-dateTime-min="1864-08-09T00:00:00-05:00"
+               frus:doc-dateTime-max="1864-08-09T23:59:59-05:00">
+            <head>Mr. Dayton to Mr. Seward</head>
+            <opener><seg rendition="#left">No. 520.]</seg>
+              <dateline><placeName>Paris,</placeName> <date calendar="gregorian"
+                when="1864-08-09"><hi rend="italic">August</hi> 9, 1864.</date></dateline></opener>
+            <p>Sir: I have the honor to report to you the arrival of the American war steamer Iroquois at Brest.</p>
           </div>
         </div>
         </body></text></TEI>

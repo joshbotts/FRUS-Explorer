@@ -110,7 +110,10 @@ own `<date>`, so a start moved to the editors' day can pass an end left on the a
 day. The run counts such a range as its two days in order, a span, as the app's other counts of
 range-dated documents take it, and prints a `REVIEW:` line; the app's own index keeps the range as
 it is. At corpus `216cdb76` there is one: `frus1981-88v13` d322, dated 1982-06-04 to 1982-06-03
-(found by `SeriesMapsGenerator`'s refusal on the first run for the app, #2119).
+(found by `SeriesMapsGenerator`'s refusal on the first run for the app, #2119). Since index version 78
+(L105, the owner's answer 212) the app's index stores that document as one day, 1982-06-04, since its
+two ends name one moment; this port still counts the range's two days, so the files made at `216cdb76`
+stand, and the next run ports the mend (`maps_data.py`).
 
 ## How it agrees with the app
 

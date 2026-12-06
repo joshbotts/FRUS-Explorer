@@ -396,6 +396,12 @@ public struct CountryRoll: Codable, Sendable, Equatable, Identifiable {
 
     /// Whether the roll covers any day from `from` through `through`: the one date test both paths
     /// make, a day being the span from it through it (#1976).
+    ///
+    /// A roll with one bound filters on that bound alone, and an inverted one matches every day: each is a title the
+    /// generator could not date in full. Since L105 (#2070) it reads the titles in full and dates such a roll by the
+    /// rolls beside it in its file unit, so the index bundled on 2026-12-05 holds 9 with one bound and 22 inverted of
+    /// 6,654 (406 and 155 before, when a lookup of Mexico's despatches on 15 July 1865 listed 50 rolls). The guards
+    /// stay for those, and for an index built before.
     func matchesDates(from: String, through: String) -> Bool {
         let start = CountryRoll.plausibleDate(startISO)
         let end = CountryRoll.plausibleDate(endISO)

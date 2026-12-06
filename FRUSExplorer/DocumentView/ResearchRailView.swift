@@ -1018,8 +1018,10 @@ struct ResearchRailView: View {
             || appState.currentSourceNoteVolumeId != entry.volumeId {
             appState.currentSourceNote = entry.sourceNote ?? ""
             // The one rule (#1975), where an inline scan read the first 18xx–2029 number alone, so
-            // `Paris, 9 January, 1918 [1919].` was 1918.
-            appState.currentSourceNoteYear = CentralFilesClassifier.documentYear(fromDateline: entry.dateline)
+            // `Paris, 9 January, 1918 [1919].` was 1918; and the parse's year once there is one, the
+            // Office of the Historian's where the dateline misprints its own (#2071).
+            appState.currentSourceNoteYear = vm.sourceExplorerYear
+                ?? CentralFilesClassifier.documentYear(fromDateline: entry.dateline)
             appState.currentSourceNoteHeader     = entry.header
             appState.currentSourceNoteDateline   = entry.dateline
             appState.currentSourceNoteVolumeId   = entry.volumeId
@@ -1055,7 +1057,7 @@ struct ResearchRailView: View {
     private func openRelated() {
         let request = RelatedDocumentsRequest(
             anchor: DocumentKey(volumeId: entry.volumeId, documentId: entry.documentId),
-            anchorYear: MacDocumentView.extractYear(from: entry.dateline),
+            anchorYear: vm.sourceExplorerYear ?? MacDocumentView.extractYear(from: entry.dateline),
             weights: relatedWeights,
             scope: .allIndexed)
         appState.bindTool(.relatedDocuments(request), to: documentHostID)

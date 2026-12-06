@@ -440,7 +440,9 @@ public enum ArchiveVisitDerivation {
 /// stores, so its row, if a plan holds one, is an orphan. A class whose own spelling changes is
 /// followed by two rules: index version 69's dash, and version 77's one spelling (the owner's answer
 /// "As proposed": `760d.61` is `760D.61`, `462.00-R` is `462.00R`), which `sameTarget(stored:derived:)`
-/// reads a stored `class|` key under.
+/// reads a stored `class|` key under. Since L105 (#2073) it reads it under the class's fold
+/// (``classFold(_:)``), which holds the one spelling and the spellings it leaves apart, and a class the
+/// packet's rows print two ways is one target (``sharedClassKeys(_:)``).
 ///
 /// **Several rows can answer for one target** since decision 62: a target that had a row of its
 /// own and a note whose row now follows it there, two notes of one file that each had a row, or a
@@ -459,6 +461,9 @@ public enum ArchiveVisitDerivation {
 ///          and the earliest-created order it keeps by is ``DuplicateRecordOrder``'s; unchanged
 ///   1.4 — 2026-11-29 (L72, index version 77, the owner's answer "As proposed"): a stored `class|`
 ///          key joins the class's one spelling (`SourceNoteParser.canonicalDecimalSpelling(_:)`)
+///   1.5 — 2026-12-05 (L105, #2073): a class is one target however its rows print it (``classFold(_:)``):
+///          ``sharedClassKeys(_:)`` gives the packet one key for a class printed two ways, and a stored
+///          `class|` key joins any spelling of its class
 public enum ArchiveVisitTargetKeys {
 
     /// `key` with every space removed — the form the #1421 re-join cannot change, since it
@@ -467,10 +472,83 @@ public enum ArchiveVisitTargetKeys {
         String(key.unicodeScalars.filter { $0 != " " }.map(Character.init))
     }
 
-    /// Whether the stored key `stored` names the target derived as `derived`, across a re-index
-    /// that only removed spaces from the note both were built from.
+    /// The prefix of a central-file class's key (`TripPacketBuilder.targetKey(for:category:parsed:)`).
+    static let classPrefix = "class|"
+
+    /// A central-file class with what only its printing changes taken out (L105, #2073): the class's one spelling
+    /// (`SourceNoteParser.canonicalDecimalSpelling(_:)`), in capitals, with each run of spaces and dashes dropped,
+    /// except between two digits, where it is the file's subdivision and reads as one hyphen.
     ///
-    /// Equal keys, keys equal once spaces are removed, two `class|` keys that differ only where
+    /// Two classes with one fold are one file. Measured over a full index at version 77 (2026-12-05): of the classes
+    /// the two channels key a target by (a note's not worded through the National Archives, a footnote's outside the
+    /// Foreign Policy File), 28 print two or more ways, all one file each time: `123.En3` and `123.EN3`, which L72
+    /// left as printed since two letters together keep their case; `740.00112A-EW` and `740.00112-AEW`, where the
+    /// one spelling puts the dash after the `A` or before it; `POL 27 VIET S` and `POL 27 VIET-S`; `POL 7 GER W` and
+    /// `POL 7 GERW`. A visit of a whole volume listed 15 of them twice, in 14 volumes. A dash between digits is kept:
+    /// `POL 1-2 THAI` and `POL 12 THAI` are two files, as are `POL 2-3 INDON` and `POL 23 INDON`, both in the index.
+    /// A full stop is kept too (`POL 1 US.USSR`), as index version 69's rule keeps it.
+    ///
+    /// - Parameter decimalClass: A class, as a `class|` key carries it after its prefix.
+    /// - Returns: The class's fold: equal for two spellings of one class.
+    public static func classFold(_ decimalClass: String) -> String {
+        let characters = Array(SourceNoteParser.canonicalDecimalSpelling(decimalClass).uppercased())
+        func isSeparator(_ character: Character) -> Bool {
+            character.isWhitespace || character == "-" || character == "\u{2010}" || character == "\u{2011}"
+                || character == "\u{2013}"
+        }
+        func isDigit(_ character: Character?) -> Bool { character.map { $0.isASCII && $0.isNumber } ?? false }
+        var folded = ""
+        var index = 0
+        while index < characters.count {
+            guard isSeparator(characters[index]) else {
+                folded.append(characters[index])
+                index += 1
+                continue
+            }
+            var end = index
+            while end < characters.count, isSeparator(characters[end]) { end += 1 }
+            if isDigit(index > 0 ? characters[index - 1] : nil), isDigit(end < characters.count ? characters[end] : nil) {
+                folded.append("-")
+            }
+            index = end
+        }
+        return folded
+    }
+
+    /// The key a packet lists each of its `class|` keys under, where its rows print one class two or more ways
+    /// (``classFold(_:)``): the spelling more of the rows print, a tie going to the key that sorts first (L105,
+    /// #2073). Both channels' rows are counted together, so a class a note prints one way and a footnote the other
+    /// is one target with both claims, as a class printed one way always was (L63).
+    ///
+    /// The key is one the rows print, so a class printed one way keeps the key it had, and a row stored on another
+    /// spelling answers for the target (``sameTarget(stored:derived:)``). Where rows had been stored on two spellings,
+    /// the target shows the one on its own key and keeps the other (``shownRow(among:answeringFor:)``).
+    ///
+    /// - Parameter keys: The packet's rows' keys, a key once for each row that carries it: each drawn-from
+    ///   document's and each pointed-at citation's.
+    /// - Returns: Each `class|` key that another spelling of its class joins, to the key the packet lists the
+    ///   class under. A key absent here is listed under itself.
+    public static func sharedClassKeys(_ keys: [String]) -> [String: String] {
+        var counts: [String: Int] = [:]
+        for key in keys where key.hasPrefix(classPrefix) { counts[key, default: 0] += 1 }
+        let spellings = Dictionary(grouping: counts.keys) { classFold(String($0.dropFirst(classPrefix.count))) }
+        var shared: [String: String] = [:]
+        for keys in spellings.values where keys.count > 1 {
+            guard let listed = keys.min(by: { one, other in
+                let (oneCount, otherCount) = (counts[one] ?? 0, counts[other] ?? 0)
+                return oneCount != otherCount ? oneCount > otherCount : one < other
+            }) else { continue }
+            for key in keys where key != listed { shared[key] = listed }
+        }
+        return shared
+    }
+
+    /// Whether the stored key `stored` names the target derived as `derived`, across a re-index
+    /// that only removed spaces from the note both were built from, or a spelling of a class the
+    /// packet lists under another.
+    ///
+    /// Equal keys, two `class|` keys of one class however printed (``classFold(_:)``), keys equal once
+    /// spaces are removed, two `class|` keys that differ only where
     /// one has a hyphen and the other a space, or two `coll|` keys whose series were cut
     /// at ``IndexingPipeline/foreignArchiveSeriesLength`` characters where the shorter, once spaces
     /// are removed, begins the longer: the cut takes more of the printed text once its spaces are
@@ -482,11 +560,13 @@ public enum ArchiveVisitTargetKeys {
     /// minted on version 69 and read by a device still on 68.
     public static func sameTarget(stored: String, derived: String) -> Bool {
         if stored == derived { return true }
-        // A class stored under one of its old spellings (index version 77, the owner's answer "As proposed"): `760d.61`
-        // is `760D.61`, `462.00-R` is `462.00R`, `740.0011EW` is `740.0011-EW`.
-        if stored.hasPrefix("class|"), derived.hasPrefix("class|"),
-           SourceNoteParser.canonicalDecimalSpelling(String(stored.dropFirst("class|".count)))
-            == SourceNoteParser.canonicalDecimalSpelling(String(derived.dropFirst("class|".count))) {
+        // A class stored under another of its spellings: an old one (index version 77, the owner's answer "As
+        // proposed": `760d.61` is `760D.61`, `462.00-R` is `462.00R`, `740.0011EW` is `740.0011-EW`), or one the
+        // packet lists under another its rows print (L105, #2073: `123.EN3` is `123.En3`, `740.00112-AEW` is
+        // `740.00112A-EW`). The fold reads the one spelling first, so it holds every class version 77 joined.
+        if stored.hasPrefix(classPrefix), derived.hasPrefix(classPrefix),
+           classFold(String(stored.dropFirst(classPrefix.count)))
+            == classFold(String(derived.dropFirst(classPrefix.count))) {
             return true
         }
         let a = spacingInsensitive(stored), b = spacingInsensitive(derived)
