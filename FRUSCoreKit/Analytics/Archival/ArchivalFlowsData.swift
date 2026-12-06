@@ -124,6 +124,7 @@ public struct ArchivalFlowEndpoint: Identifiable, Sendable, Equatable {
 ///   1.0 — Session 2026-08-09: #765 stage 2
 ///   1.1 — Session 2026-08-10 (#784): the unprinted layer and its disclosures
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S24c): moved into FRUSCoreKit, public
+///   1.3 — 2026-12-06 (row L118, the owner's answer 260): `seriesCount`, the count and the day of the layer's file
 public struct ArchivalFlowsData: Sendable, Equatable {
 
     /// The id of the folded remainder block.
@@ -168,6 +169,12 @@ public struct ArchivalFlowsData: Sendable, Equatable {
     public var layer: ArchivalFlowLayer = .betweenPrinted
     /// The disclosures the unprinted layer owes, or `nil` on the printed layer.
     public var externalFacts: ExternalFacts?
+    /// How many volumes the layer's file counted, and the day it counted them: the flow index's on the printed
+    /// layer, the external-citation index's on the unprinted one (row L118, the owner's answer 260).
+    ///
+    /// The two files are counted on different days, so each layer names its own. An export's corpus line reads it
+    /// (`ArchivalAnalyticsExport.flows`); `nil` names no count and claims no whole series.
+    public var seriesCount: AnalyticsProvenance.SeriesCount? = nil
 
     /// What the unprinted layer has to say about itself (#784).
     ///
@@ -232,7 +239,8 @@ public struct ArchivalFlowsData: Sendable, Equatable {
             footnoteShare: footnoteShare(index), volumesWithEdges: index.coverage.volumesWithEdges,
             volumesScanned: index.coverage.volumesScanned,
             classBetweenReferences: index.coverage.classes.betweenUnitReferences,
-            classBetweenPairs: index.classFlows.count { !$0.isSameUnit })
+            classBetweenPairs: index.classFlows.count { !$0.isSameUnit },
+            seriesCount: index.seriesCount)
     }
 
     /// Builds the focused view.
@@ -264,7 +272,8 @@ public struct ArchivalFlowsData: Sendable, Equatable {
             volumesWithEdges: index.coverage.volumesWithEdges,
             volumesScanned: index.coverage.volumesScanned,
             classBetweenReferences: index.coverage.classes.betweenUnitReferences,
-            classBetweenPairs: index.classFlows.count { !$0.isSameUnit })
+            classBetweenPairs: index.classFlows.count { !$0.isSameUnit },
+            seriesCount: index.seriesCount)
     }
 
     /// Collections that appear at either end of any between-unit flow, for the focus search.
@@ -381,7 +390,8 @@ public struct ArchivalFlowsData: Sendable, Equatable {
                 referencesFound: index.coverage.referencesFound,
                 referencesJoined: index.coverage.referencesJoined,
                 inheritedShare: index.coverage.inheritedShare,
-                eraSpan: index.eraSpan(entriesById: entriesById)))
+                eraSpan: index.eraSpan(entriesById: entriesById)),
+            seriesCount: index.seriesCount)
     }
 
     // MARK: - Helpers

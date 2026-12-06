@@ -176,7 +176,7 @@ struct KeynessWiringAuditTests {
         #expect(!export.contains("axisLabel: measure == .keyness"))
         #expect(!view.contains("axisLabel: measure == .keyness"))
         // So the view passes both builders the ranking itself, never one made from the picker.
-        #expect(view.contains("ranking: ranking, indexedVolumeCount: appState.indexedVolumeIds.count)"),
+        #expect(view.contains("ranking: ranking, indexedVolumes: appState.indexedVolumes)"),
                 "the view must pass the export's statement the ranking that exists")
         #expect(view.contains("drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
                 "the view must pass the image's caption the ranking that exists")

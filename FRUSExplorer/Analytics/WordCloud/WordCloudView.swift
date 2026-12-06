@@ -1134,7 +1134,7 @@ struct WordCloudView: View {
             hiddenByHand: hiddenWords.union(sessionHiddenWords).count,
             globalStops: WordCloudSettings.globalStopwords.count,
             lensStops: WordCloudSettings.lensStopwords(lens).count,
-            ranking: ranking, indexedVolumeCount: appState.indexedVolumeIds.count)
+            ranking: ranking, indexedVolumes: appState.indexedVolumes)
     }
 
     /// Exports the cloud's terms as a provenance-stamped CSV.

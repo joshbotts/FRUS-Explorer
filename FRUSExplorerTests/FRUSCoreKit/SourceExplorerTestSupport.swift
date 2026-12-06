@@ -35,6 +35,7 @@ import Foundation
 //         has now
 //   1.4 — 2026-11-14 (FRUS Explorer Light, S21g's follow-up): the authority's store, for `PersonLifespanTests`,
 //         which runs in the package now that `PersonLifespan` is the kit's
+//   1.5 — 2026-12-06 (row L118, the owner's answer 260): the authority store's `seriesCount`, as the app's reads it
 
 /// The shipped copy of a JSON file bundled with the app: the app bundle's in Xcode, the repository's
 /// `FRUSExplorer/Resources` in the package, as `testManifestURL()` finds the manifest.
@@ -62,6 +63,11 @@ private func decodedSourceExplorerResource<T: Decodable>(_ type: T.Type, _ name:
 /// The app's `CollectionAuthorityStore`: `collection-authority.json`.
 enum CollectionAuthorityStore {
     static let shared = try? CollectionAuthorityIndex(contentsOf: sourceExplorerResource("collection-authority"))
+
+    /// The authority's count and day, read as the app's store reads them.
+    static var seriesCount: AnalyticsProvenance.SeriesCount? {
+        shared?.seriesCount(countedWith: CollectionUsageIndexStore.shared?.seriesCount)
+    }
 }
 
 /// The app's `ExternalCitationIndexStore`: `external-citation-index.json`.

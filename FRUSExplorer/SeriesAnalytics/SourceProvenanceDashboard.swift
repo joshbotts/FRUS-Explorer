@@ -71,6 +71,9 @@ import Charts
 ///   1.11 — 2026-10-02 (#1543, landing round 3): the trend chart is `provenanceMixChart(_:domain:)`,
 ///         static so a test draws it, over rows that give every category a point in every decade;
 ///         the rows added for that are hidden from VoiceOver
+///   1.12 — 2026-12-06 (row L118, the owner's answer 261): the exports pass the artifact's own count and
+///         day (`SourceProvenanceData.seriesCount`), which their corpus line names once, where they passed
+///         the scope's volumes with source notes as the series' and the stamp for a second line
 struct SourceProvenanceDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead of
@@ -380,10 +383,9 @@ struct SourceProvenanceDashboard: View {
             axisLabel: axisLabel,
             scopeLabel: scope.label,
             yearRange: yearRange,
-            volumeCount: data.volumesCovered,
+            counted: data.seriesCount,
             noteCount: data.totalSourceNotes,
-            hiddenCategories: hiddenCategories.map(\.displayName),
-            generated: data.generated)
+            hiddenCategories: hiddenCategories.map(\.displayName))
     }
 
     // MARK: - Chart 1: Provenance mix over time (stacked area, the anchor)

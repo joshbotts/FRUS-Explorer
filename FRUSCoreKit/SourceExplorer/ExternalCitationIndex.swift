@@ -49,6 +49,7 @@ import Foundation
 ///          nothing they answer changes
 ///   1.3 — 2026-11-26 (L26, decision 191): documentation only — the class axis holds subject-numeric
 ///          targets since the artifact built for index version 76
+///   1.4 — 2026-12-06 (row L118, the owner's answer 260): `seriesCount`, its count and the day it was counted
 public struct ExternalCitationIndex: Decodable, Sendable {
 
     /// One archival unit's references, broken down by the volume whose footnotes made them.
@@ -203,6 +204,12 @@ public struct ExternalCitationIndex: Decodable, Sendable {
 
     /// What the scan saw.
     let coverage: Coverage
+
+    /// How many volumes this file counted, and the day it counted them: what an archival export that claims the whole
+    /// series from it names (row L118, the owner's answer 260). `nil` when `generated` is not a day.
+    public var seriesCount: AnalyticsProvenance.SeriesCount? {
+        AnalyticsProvenance.SeriesCount(generated: generated, volumes: coverage.volumesScanned)
+    }
 
     // MARK: - Lookups
 

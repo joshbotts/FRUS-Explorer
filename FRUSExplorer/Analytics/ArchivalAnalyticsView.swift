@@ -66,6 +66,12 @@ import Charts
 ///         points under a legend of any height (`libraryCompositionChart(_:)`)
 ///   1.13 — R5 (1.0 (1823), decision 141): the ranking's names are drawn beside their bars
 ///         (`CategoryAxisTitles`); under iOS 27.2 and macOS 27.2 Swift Charts drew them half a row up
+///   1.14 — 2026-12-06 (row L118, the owner's answers 237 and 260): the library's exports pass the device's volumes
+///         set against the catalog (`indexedVolumes`), and the ranking's names the count and the day of the file it
+///         was read from (`ArchivalRanking.seriesCount`)
+///   1.15 — 2026-12-06 (row L118, the owner's answer 263): the library's exports set the device's volumes against
+///         the series as FRUS Explorer last checked it online (`AppState.indexedVolumes`), so they claim the whole
+///         series only with the day of the check
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -327,7 +333,7 @@ struct ArchivalAnalyticsView: View {
             ArchivalAllUnitsSheet(
                 band: presentation.band, lens: presentation.lens, weight: presentation.weight,
                 hidingUmbrella: presentation.hidingUmbrella,
-                data: presentation.data, indexedVolumeCount: appState?.indexedVolumeIds.count ?? 0,
+                data: presentation.data,
                 scopeLabel: presentation.scopeLabel,
                 onOpen: { row in
                     allUnits = nil
@@ -458,7 +464,6 @@ struct ArchivalAnalyticsView: View {
             VStack(alignment: .leading, spacing: 12) {
             ArchivalNetworkView(
                 collections: collections,
-                indexedVolumeCount: appState?.indexedVolumeIds.count ?? 0,
                 usage: CollectionUsageIndexStore.shared,
                 onOpenNeighbors: { openNeighbors(for: $0) },
                 onOpenCollection: { collectionDetail = $0 },
@@ -487,7 +492,6 @@ struct ArchivalAnalyticsView: View {
                               authority: authority,
                               onOpenCollection: { collectionDetail = $0 },
                               onOpenNeighbors: { openNeighbors(for: $0) },
-                              indexedVolumeCount: appState?.indexedVolumeIds.count ?? 0,
                               onExport: { deliver($0) })
             // #838(3): as above — the mode ends by pointing at the ⓘ.
             methodPointer
@@ -1098,9 +1102,8 @@ struct ArchivalAnalyticsView: View {
             band: band, lens: unitLens, weight: weight,
             hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached,
             bandVolumeCount: ranking.bandVolumeCount,
-            indexedVolumeCount: appState?.indexedVolumeIds.count ?? 0,
             noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue,
-            scopeLabel: scopeLabel)
+            scopeLabel: scopeLabel, counted: ranking.seriesCount)
         SeriesChartCard(
             title: title,
             caption: rankingCaption(ranking),
@@ -1394,8 +1397,7 @@ struct ArchivalAnalyticsView: View {
                           defaultValue: "Where your documents come from"),
             axisLabel: String(localized: "archival.export.axis.composition",
                               defaultValue: "Divided by kind of archival collection"),
-            profile: profile, indexedVolumeCount: appState?.indexedVolumeIds.count ?? 0,
-            corpusVolumeCount: corpusVolumeCount)
+            profile: profile, indexedVolumes: indexedVolumes)
         return SeriesChartCard(
             title: String(localized: "archival.library.composition.title",
                           defaultValue: "Where your documents come from"),
@@ -1467,8 +1469,7 @@ struct ArchivalAnalyticsView: View {
                           defaultValue: "Citation forms across your volumes"),
             axisLabel: String(localized: "archival.export.axis.bands",
                               defaultValue: "Divided by coverage era and kind of collection"),
-            profile: profile, indexedVolumeCount: appState?.indexedVolumeIds.count ?? 0,
-            corpusVolumeCount: corpusVolumeCount)
+            profile: profile, indexedVolumes: indexedVolumes)
         return SeriesChartCard(
             title: String(localized: "archival.library.bands.title",
                           defaultValue: "Citation forms across your volumes"),
@@ -1556,8 +1557,7 @@ struct ArchivalAnalyticsView: View {
                           defaultValue: "Your most-cited collections"),
             axisLabel: String(localized: "archival.export.axis.collections",
                               defaultValue: "Ranked by documents drawn from the collection"),
-            profile: profile, indexedVolumeCount: appState?.indexedVolumeIds.count ?? 0,
-            corpusVolumeCount: corpusVolumeCount)
+            profile: profile, indexedVolumes: indexedVolumes)
         return SeriesChartCard(
             title: String(localized: "archival.library.collections.title",
                           defaultValue: "Your most-cited collections"),
@@ -1772,6 +1772,16 @@ struct ArchivalAnalyticsView: View {
         guard let store = appState?.manifestStore else { return [] }
         let entries = store.diffResult?.known ?? store.bundledEntries
         return Set(entries.map(\.volumeId))
+    }
+
+    /// The volumes indexed on this device, set against the series as FRUS Explorer last checked it, for the
+    /// library's exports (row L118, the owner's answers 237 and 263): their corpus caveat names the device's
+    /// count, or says the counts cover the whole series as checked online on the reader's day of the check,
+    /// or every volume this version offers when FRUS Explorer has not checked; their Scope sentence names the
+    /// volumes FRUS Explorer offers.
+    private var indexedVolumes: AnalyticsProvenance.IndexedVolumes {
+        appState?.indexedVolumes
+            ?? AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: [], catalog: .init(offeredVolumeIds: [], listing: nil))
     }
 
     /// Volumes in the series, for the library footer's "more exist" clause.

@@ -36,6 +36,7 @@ import SwiftUI
 /// Version history:
 ///   1.0 — Session 2026-08-09: #765 stage 2
 ///   1.1 — Session 2026-08-10 (#784): the unprinted layer, its picker, and its own caveats
+///   1.2 — 2026-12-06 (row L118: no count of the device's, since the whole-series export it builds states the whole published series)
 struct ArchivalFlowsView: View {
 
     /// The bundled flow index.
@@ -51,8 +52,6 @@ struct ArchivalFlowsView: View {
     let onOpenCollection: (AuthorityCollectionRecord) -> Void
     /// Opens Archival Neighbors for a collection.
     let onOpenNeighbors: (AuthorityCollectionRecord) -> Void
-    /// Volumes indexed on this device, for the export's provenance line.
-    let indexedVolumeCount: Int
     /// Hands a table and its methods statement up to the shell, which owns the share sheet.
     let onExport: (ArchivalExportRequest) -> Void
 
@@ -298,8 +297,7 @@ struct ArchivalFlowsView: View {
             table: ChartInspectorData(id: "archival.flows", title: title, columns: columns,
                                       rowCells: rows),
             provenance: ArchivalAnalyticsExport.flows(
-                title: title, axisLabel: axis, data: data,
-                indexedVolumeCount: indexedVolumeCount)))
+                title: title, axisLabel: axis, data: data)))
     }
 
     // MARK: - Corpus-wide

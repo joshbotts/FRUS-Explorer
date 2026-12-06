@@ -6,6 +6,8 @@ What a reader gets from the four dashboards of About the Series: each chart's fi
 
 Read from the bundled files: manifest.json (553 volumes), source-provenance-index.json (generated 2026-10-10), administration-profiles-index.json (generated 2026-12-05) and document-subject-index.json.
 
+Taken as given: FRUS Explorer read the live listing of published volumes on the day of the export, when it named the 553 volumes this version offers.
+
 Every export here was taken under one fixed host: FRUS Explorer 1.1, in English (United States), on 5 December 2026 at 12:00 UTC. A date's no-break spaces are written as spaces. Under each paragraph are its number (¶), what it is on the plate, and the keys of the strings it was built from, in order; a string of one short word, such as a count's noun, is named only where it stands alone.
 
 ## 1. The whole series
@@ -28,9 +30,9 @@ No scope, and each dashboard's own year range, as it opens.
 
 ¶3 · caveat · `series.export.dating.production`
 
-> Corpus: these figures come from a data file that ships with the app and covers all 553 cataloged volumes of the series. They do not depend on which volumes you have indexed on this device. Every device shows the same numbers, and they are available before you download anything.
+> Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 
-¶4 · caveat · `series.export.caveat.corpus %lld`
+¶4 · caveat · `series.export.caveat.corpus.checked.many %@ %@`
 
 > Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
 
@@ -126,6 +128,26 @@ Its CSV does not print: `# Figure: Publication lag over time`
 
 Its CSV does not print: `# Grouped by: By print year, lag in years`
 
+### Production and timeliness: Publication lag over time, on a device that could not check online
+
+The same chart on a device that has not read the live listing of published volumes since it launched: offline, or every read failed. Geography's corpus line moves the same way.
+
+Everything else is as above. What differs:
+
+> Corpus: these figures come from all 553 volumes this version of FRUS Explorer offers. FRUS Explorer could not check online for volumes published since this version. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+
+¶4 on its plate · `series.export.caveat.corpus.offered.many %@`
+
+Its plate does not print: “Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.”
+
+```text
+# Corpus: these figures come from all 553 volumes this version of FRUS Explorer offers. FRUS Explorer could not check online for volumes published since this version. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+```
+
+Line 12 of its CSV · `series.export.caveat.corpus.offered.many %@`
+
+Its CSV does not print: `# Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.`
+
 ### Geography: Regional emphasis over time
 
 #### The figure's plate
@@ -142,9 +164,9 @@ Its CSV does not print: `# Grouped by: By print year, lag in years`
 
 ¶3 · caveat · `series.export.dating.geography`
 
-> Corpus: these figures come from a data file that ships with the app and covers all 553 cataloged volumes of the series. They do not depend on which volumes you have indexed on this device. Every device shows the same numbers, and they are available before you download anything.
+> Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 
-¶4 · caveat · `series.export.caveat.corpus %lld`
+¶4 · caveat · `series.export.caveat.corpus.checked.many %@ %@`
 
 > Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
 
@@ -276,29 +298,25 @@ Its CSV does not print: `# Year range: 1861–1993`
 
 ¶3 · caveat · `series.export.dating.provenance`
 
-> Corpus: these figures come from a data file that ships with the app and covers all 523 cataloged volumes of the series. They do not depend on which volumes you have indexed on this device. Every device shows the same numbers, and they are available before you download anything.
+> Corpus: these figures come from the source notes of the whole published FRUS series, as counted on October 10, 2026: 523 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 
-¶4 · caveat · `series.export.caveat.corpus %lld`
-
-> Artifact: drawn from the bundled source-provenance aggregate generated 2026-10-10. Every figure on this surface reads that one file; a plate from a different generation is a different figure.
-
-¶5 · caveat · `series.export.caveat.artifact %@`
+¶4 · caveat · `series.export.caveat.corpus.sourceNotes.many %@ %@`
 
 > Unit: 269288 parsed source notes. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” means a citation the parser could not classify, not a missing note.
 
-¶6 · caveat · `series.export.caveat.provenanceNotes %lld`
+¶5 · caveat · `series.export.caveat.provenanceNotes %lld`
 
 > Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
 
-¶7 · caveat · `provenance.method.frusText`
+¶6 · caveat · `provenance.method.frusText`
 
 > Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
 
-¶8 · credit · `analytics.export.plateAttribution`
+¶7 · credit · `analytics.export.plateAttribution`
 
 > The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
 
-¶9 · data pointer · `analytics.export.figure.seeData`
+¶8 · data pointer · `analytics.export.figure.seeData`
 
 #### The CSV's preamble
 
@@ -313,7 +331,7 @@ Its CSV does not print: `# Year range: 1861–1993`
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶7, word for word]
+# [the figure's ¶3–¶6, word for word]
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -406,9 +424,9 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 ¶3 · caveat · `series.export.dating.administration.v2`
 
-> Corpus: these figures come from a data file that ships with the app and covers all 553 cataloged volumes of the series. They do not depend on which volumes you have indexed on this device. Every device shows the same numbers, and they are available before you download anything.
+> Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 5, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 
-¶4 · caveat · `series.export.caveat.corpus %lld`
+¶4 · caveat · `series.export.caveat.corpus.documents %@ %@`
 
 > Year range: this selects which administrations appear, by whether the president’s term overlaps the range. It does not re-count documents. An administration shown here carries its full count even when only part of its term falls inside the range.
 
@@ -510,9 +528,9 @@ Scoped to the 1961-63 subseries (27 volumes), the Kennedy administration's, with
 
 ¶3 · caveat · `series.export.dating.production`
 
-> Corpus: these figures come from a data file that ships with the app and covers all 553 cataloged volumes of the series. They do not depend on which volumes you have indexed on this device. Every device shows the same numbers, and they are available before you download anything.
+> Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 
-¶4 · caveat · `series.export.caveat.corpus %lld`
+¶4 · caveat · `series.export.caveat.corpus.checked.many %@ %@`
 
 > Scoped to 1961-63 — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
 
@@ -628,9 +646,9 @@ Its CSV does not print: `# Grouped by: By print year, lag in years`
 
 ¶3 · caveat · `series.export.dating.geography`
 
-> Corpus: these figures come from a data file that ships with the app and covers all 553 cataloged volumes of the series. They do not depend on which volumes you have indexed on this device. Every device shows the same numbers, and they are available before you download anything.
+> Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 
-¶4 · caveat · `series.export.caveat.corpus %lld`
+¶4 · caveat · `series.export.caveat.corpus.checked.many %@ %@`
 
 > Scoped to 1961-63 — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
 
@@ -766,33 +784,29 @@ Its CSV does not print: `# Year range: 1961–1963`
 
 ¶3 · caveat · `series.export.dating.provenance`
 
-> Corpus: these figures come from a data file that ships with the app and covers all 27 cataloged volumes of the series. They do not depend on which volumes you have indexed on this device. Every device shows the same numbers, and they are available before you download anything.
+> Corpus: these figures come from the source notes of the whole published FRUS series, as counted on October 10, 2026: 523 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 
-¶4 · caveat · `series.export.caveat.corpus %lld`
+¶4 · caveat · `series.export.caveat.corpus.sourceNotes.many %@ %@`
 
 > Scoped to 1961-63 — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
 
 ¶5 · caveat · `series.export.caveat.scope %@`
 
-> Artifact: drawn from the bundled source-provenance aggregate generated 2026-10-10. Every figure on this surface reads that one file; a plate from a different generation is a different figure.
-
-¶6 · caveat · `series.export.caveat.artifact %@`
-
 > Unit: 9941 parsed source notes. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” means a citation the parser could not classify, not a missing note.
 
-¶7 · caveat · `series.export.caveat.provenanceNotes %lld`
+¶6 · caveat · `series.export.caveat.provenanceNotes %lld`
 
 > Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
 
-¶8 · caveat · `provenance.method.frusText`
+¶7 · caveat · `provenance.method.frusText`
 
 > Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
 
-¶9 · credit · `analytics.export.plateAttribution`
+¶8 · credit · `analytics.export.plateAttribution`
 
 > The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
 
-¶10 · data pointer · `analytics.export.figure.seeData`
+¶9 · data pointer · `analytics.export.figure.seeData`
 
 #### The CSV's preamble
 
@@ -807,7 +821,7 @@ Its CSV does not print: `# Year range: 1961–1963`
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶8, word for word]
+# [the figure's ¶3–¶7, word for word]
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -900,9 +914,9 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 ¶3 · caveat · `series.export.dating.administration.v2`
 
-> Corpus: these figures come from a data file that ships with the app and covers all 553 cataloged volumes of the series. They do not depend on which volumes you have indexed on this device. Every device shows the same numbers, and they are available before you download anything.
+> Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 5, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 
-¶4 · caveat · `series.export.caveat.corpus %lld`
+¶4 · caveat · `series.export.caveat.corpus.documents %@ %@`
 
 > Scoped to 1961-63 — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
 
@@ -1008,9 +1022,9 @@ Scoped By Subject to Arms Control and Disarmament ▸ Nuclear Weapons (327 volum
 
 ¶3 · caveat · `series.export.dating.production`
 
-> Corpus: these figures come from a data file that ships with the app and covers all 553 cataloged volumes of the series. They do not depend on which volumes you have indexed on this device. Every device shows the same numbers, and they are available before you download anything.
+> Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 
-¶4 · caveat · `series.export.caveat.corpus %lld`
+¶4 · caveat · `series.export.caveat.corpus.checked.many %@ %@`
 
 > Scoped to Arms Control and Disarmament · Nuclear Weapons — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
 
@@ -1126,9 +1140,9 @@ Its CSV does not print: `# Grouped by: By print year, lag in years`
 
 ¶3 · caveat · `series.export.dating.geography`
 
-> Corpus: these figures come from a data file that ships with the app and covers all 553 cataloged volumes of the series. They do not depend on which volumes you have indexed on this device. Every device shows the same numbers, and they are available before you download anything.
+> Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 
-¶4 · caveat · `series.export.caveat.corpus %lld`
+¶4 · caveat · `series.export.caveat.corpus.checked.many %@ %@`
 
 > Scoped to Arms Control and Disarmament · Nuclear Weapons — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
 
@@ -1264,33 +1278,29 @@ Its CSV does not print: `# Year range: 1861–1993`
 
 ¶3 · caveat · `series.export.dating.provenance`
 
-> Corpus: these figures come from a data file that ships with the app and covers all 327 cataloged volumes of the series. They do not depend on which volumes you have indexed on this device. Every device shows the same numbers, and they are available before you download anything.
+> Corpus: these figures come from the source notes of the whole published FRUS series, as counted on October 10, 2026: 523 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 
-¶4 · caveat · `series.export.caveat.corpus %lld`
+¶4 · caveat · `series.export.caveat.corpus.sourceNotes.many %@ %@`
 
 > Scoped to Arms Control and Disarmament · Nuclear Weapons — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
 
 ¶5 · caveat · `series.export.caveat.scope %@`
 
-> Artifact: drawn from the bundled source-provenance aggregate generated 2026-10-10. Every figure on this surface reads that one file; a plate from a different generation is a different figure.
-
-¶6 · caveat · `series.export.caveat.artifact %@`
-
 > Unit: 145005 parsed source notes. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” means a citation the parser could not classify, not a missing note.
 
-¶7 · caveat · `series.export.caveat.provenanceNotes %lld`
+¶6 · caveat · `series.export.caveat.provenanceNotes %lld`
 
 > Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
 
-¶8 · caveat · `provenance.method.frusText`
+¶7 · caveat · `provenance.method.frusText`
 
 > Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
 
-¶9 · credit · `analytics.export.plateAttribution`
+¶8 · credit · `analytics.export.plateAttribution`
 
 > The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
 
-¶10 · data pointer · `analytics.export.figure.seeData`
+¶9 · data pointer · `analytics.export.figure.seeData`
 
 #### The CSV's preamble
 
@@ -1305,7 +1315,7 @@ Its CSV does not print: `# Year range: 1861–1993`
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶8, word for word]
+# [the figure's ¶3–¶7, word for word]
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -1398,9 +1408,9 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 ¶3 · caveat · `series.export.dating.administration.v2`
 
-> Corpus: these figures come from a data file that ships with the app and covers all 553 cataloged volumes of the series. They do not depend on which volumes you have indexed on this device. Every device shows the same numbers, and they are available before you download anything.
+> Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 5, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 
-¶4 · caveat · `series.export.caveat.corpus %lld`
+¶4 · caveat · `series.export.caveat.corpus.documents %@ %@`
 
 > Scoped to Arms Control and Disarmament · Nuclear Weapons — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
 

@@ -214,6 +214,9 @@ struct CollectionDetailLoad {
 ///   1.7 — #1363 review round 1: the three "Show all" expansions are one ``Expansions`` value,
 ///          which a host may keep (``expansions``) — Browse does, so the iPad two-pane's Back from a
 ///          citing volume returns the lists as the reader left them; `nil` keeps them here
+///   1.8 — 2026-12-06 (row L118, the owner's answers 237 and 260): the Cited Over Time export names the
+///          authority's count and the day it was counted (`CollectionAuthorityStore.seriesCount`), where it named the
+///          volumes indexed on this device
 struct CollectionDetailView: View {
 
     /// Which of the detail's lists the reader has expanded past their preview of
@@ -861,8 +864,7 @@ struct CollectionDetailView: View {
                     timelineExportBox.deliver(
                         timelineTable,
                         ArchivalAnalyticsExport.collectionTimeline(
-                            collectionName: record.name,
-                            indexedVolumeCount: appState.indexedVolumeIds.count))
+                            collectionName: record.name, counted: CollectionAuthorityStore.seriesCount))
                 })
         }
     }

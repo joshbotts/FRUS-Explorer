@@ -28,19 +28,23 @@ import Foundation
 ///          detect upstream corrections to already-downloaded volumes.
 ///   1.2 — Session 2026-11-08 (FRUS Explorer Light, S21a): moved into FRUSCoreKit with the diff
 ///          that makes it, `diff(bundled:live:)`, unchanged
+///   1.3 — 2026-12-06 (row L118, the owner's answer 263): ``listedVolumeIds``, the published volumes the
+///          listing named, which an export's whole-series claim is checked against
 public struct ManifestDiffResult: Sendable {
     /// Volumes present in both manifests (use bundled rich metadata).
     public let known: [VolumeManifestEntry]
 
     /// Volumes present in the live listing only (newly released; no rich metadata yet).
     ///
-    /// **Computed and rendered NOWHERE**, by decision D-1 in `New-Volume-Release-Plan.md`, which
-    /// left the publication-to-release gap silent. This comment used to claim a "newly available"
-    /// badge in the Browser and download views; there is no such badge, and neither surface reads
-    /// this property. Nor could a badge alone fix it: every consumer of a `ManifestDiffResult`
-    /// reads ``known``, which is a filter OVER the bundled manifest and so can only shrink — a
-    /// volume published since this build shipped is not in `bundled`, has no rich metadata and no
-    /// download URL these surfaces read. Surfacing this bucket means growing a consumer.
+    /// **Rendered NOWHERE**, by decision D-1 in `New-Volume-Release-Plan.md`, which left the
+    /// publication-to-release gap silent. This comment used to claim a "newly available" badge in
+    /// the Browser and download views; there is no such badge, and neither surface reads this
+    /// property. Nor could a badge alone fix it: every consumer of a `ManifestDiffResult` reads
+    /// ``known``, which is a filter OVER the bundled manifest and so can only shrink — a volume
+    /// published since this build shipped is not in `bundled`, has no rich metadata and no download
+    /// URL these surfaces read. Surfacing this bucket means growing a consumer. Since row L118 it is
+    /// read by ``listedVolumeIds`` alone: an export claims the whole series only when it covers these
+    /// volumes too.
     public let newlyAvailable: [NewlyAvailableVolume]
 
     /// Volumes in the bundled manifest but absent from the live listing.
@@ -127,6 +131,22 @@ public struct GitHubLiveEntry: Codable, Sendable {
 // MARK: - The Diff
 
 extension ManifestDiffResult {
+
+    /// The published volumes the live listing named, offered by this version or not (row L118, the
+    /// owner's answer 263): ``known``'s and ``newlyAvailable``'s, each a file of 20,000 bytes or more,
+    /// since the listing's read drops a smaller file, a placeholder for a volume not yet published
+    /// (``GitHubLiveEntry/volumes(inListing:)``).
+    ///
+    /// An export says its counts cover the whole series as the app checked it online only when they
+    /// cover every one of these (`AnalyticsProvenance.SeriesCatalog`). A volume's identifier is its
+    /// file's name without `.xml`, as a `VolumeManifestEntry`'s is.
+    public var listedVolumeIds: Set<String> {
+        var ids = Set(known.map(\.volumeId))
+        for volume in newlyAvailable {
+            ids.insert(volume.filename.hasSuffix(".xml") ? String(volume.filename.dropLast(4)) : volume.filename)
+        }
+        return ids
+    }
 
     /// Diffs the bundled manifest against the live GitHub listing.
     public static func diff(bundled: [VolumeManifestEntry], live: [GitHubLiveEntry]) -> ManifestDiffResult {

@@ -35,6 +35,8 @@ import CoreGraphics
 // Version history:
 //   1.0 — 2026-11-12 (FRUS Explorer Light, S24c): initial implementation, when the archival derivations
 //          moved into the kit
+//   1.1 — 2026-12-06 (row L118, the owner's answer 260): `make` passes the authority store's count and day, as the
+//          app's does
 
 #if SWIFT_PACKAGE
 extension ArchivalCollectionsData {
@@ -44,10 +46,12 @@ extension ArchivalCollectionsData {
                      usage: CollectionUsageIndex?,
                      coverage: [String: ArchivalVolumeCoverage],
                      external: ExternalCitationIndex? = ExternalCitationIndexStore.shared,
-                     labels: DecimalClassLabelTable? = DecimalClassLabelStore.shared)
+                     labels: DecimalClassLabelTable? = DecimalClassLabelStore.shared,
+                     authorityCount: AnalyticsProvenance.SeriesCount? = CollectionAuthorityStore.seriesCount)
         -> ArchivalCollectionsData {
         make(authority: authority, usage: usage, coverage: coverage, external: external,
-             labels: labels, readingSubjectNumericLabels: { SubjectNumericLabelStore.shared })
+             labels: labels, readingSubjectNumericLabels: { SubjectNumericLabelStore.shared },
+             authorityCount: authorityCount)
     }
 }
 

@@ -68,6 +68,17 @@ import Foundation
 ///   1.5 — 2026-11-11 (FRUS Explorer Light, S24a): moved into FRUSCoreKit, public, with its memberwise
 ///          initialiser spelt out; the renderings that read the bundle's version or the reader's locale
 ///          take a ``Host`` instead, and the app's names forward to them with its own
+///   1.6 — 2026-12-06 (row L118, the owner's answer 237): ``IndexedVolumes`` sets the device's volumes
+///          against the catalog, and ``wholeSeriesVolumeCount`` carries what it found, so the corpus
+///          caveat says the counts cover the whole series on a device that has indexed every cataloged
+///          volume, where it said "only the N volumes indexed on this device, not the entire FRUS series"
+///   1.7 — 2026-12-06 (row L118, the owner's answer 260): ``SeriesCount``, how many volumes a bundled data file
+///          counted and the calendar day it counted them, which a whole-series archival export names
+///   1.8 — 2026-12-06 (row L118, the owner's answer 263, "Date online check"): ``SeriesCatalog``, the volumes this
+///          version offers and the live listing as the host last read it, and ``SeriesCoverage``, what a set of volumes
+///          may claim of the series. ``IndexedVolumes`` takes the catalog, and ``seriesCoverage`` replaces
+///          `wholeSeriesVolumeCount`, so a device export claims the whole series only with the day the host checked it
+///          online, and names the volumes this version offers when it has not
 public struct AnalyticsProvenance: Sendable, Equatable {
 
     /// The figure's own title, e.g. `"sovereignty", "independence" — by Year`.
@@ -81,6 +92,14 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     public var scopeLabel: String?
     /// How many volumes are indexed on this device — the corpus the numbers actually cover.
     public var indexedVolumeCount: Int
+    /// What this device's volumes cover of the series, when they cover the series as the host last checked it
+    /// online or every volume this version offers (row L118, the owner's answers 237 and 263).
+    ///
+    /// ``corpusCaveat(for:)`` says the counts cover the whole FRUS series as checked online on that day, or all the
+    /// volumes this version offers; `nil`, it says they cover only the ``indexedVolumeCount`` volumes indexed on this
+    /// device. ``IndexedVolumes`` decides which, by comparing sets (``SeriesCatalog/coverage(of:)``). A surface that
+    /// states its own corpus (``corpusStatement``) leaves it `nil`.
+    public var seriesCoverage: SeriesCoverage? = nil
     /// The applied year range, or `nil` when the chart ignores it (the categorical breakdowns).
     public var yearRange: ClosedRange<Int>?
     /// Whether this artifact places documents on a timeline at all.
@@ -149,7 +168,7 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// Creates a methods statement, as the memberwise initialiser did: every parameter in the order the
     /// properties are declared, each with the default its property has, an optional one `nil`.
     public init(figureTitle: String, terms: [String] = [], axisLabel: String, scopeLabel: String? = nil,
-                indexedVolumeCount: Int, yearRange: ClosedRange<Int>? = nil,
+                indexedVolumeCount: Int, seriesCoverage: SeriesCoverage? = nil, yearRange: ClosedRange<Int>? = nil,
                 appliesDocumentDating: Bool = true, valueMode: String? = nil, countingUnit: String? = nil,
                 datingRule: String? = nil, corpusStatement: String? = nil, extraCaveats: [String] = [],
                 sources: Set<ProvenanceSource> = [.frusText], plateCaveats: [String]? = nil,
@@ -159,6 +178,7 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         self.axisLabel = axisLabel
         self.scopeLabel = scopeLabel
         self.indexedVolumeCount = indexedVolumeCount
+        self.seriesCoverage = seriesCoverage
         self.yearRange = yearRange
         self.appliesDocumentDating = appliesDocumentDating
         self.valueMode = valueMode
@@ -194,6 +214,205 @@ public struct AnalyticsProvenance: Sendable, Equatable {
             self.locale = locale
             self.calendar = calendar
             self.timeZone = timeZone
+        }
+    }
+
+    // MARK: - The series as the host last checked it
+
+    /// The volumes this version of the host offers, and the published volumes the live listing named when the host
+    /// last read it (row L118, the owner's answer 263, "Date online check").
+    ///
+    /// A count of the volumes the host offers claims the whole series only with the day the host checked it online:
+    /// the owner's rule, "claims to represent "the whole series" are only valid when accompanied with a date" (answer
+    /// 260). The app's catalog is the bundled manifest, filtered by the live listing once the app has read it
+    /// (`ManifestDiffResult.known`), so it can only shrink: a volume published after this version was built is never in
+    /// it, and nothing downloads one. What the listing named, and when, is all the host knows of the series beyond its
+    /// own build.
+    ///
+    /// **Published means 20,000 bytes or more.** The listing also names placeholders for volumes not yet published,
+    /// files of a few kilobytes. The download browser drops a file under 20,000 bytes, and so does the app's read of the
+    /// listing (`GitHubLiveEntry.volumes(inListing:)`), so a host passes ``Listing/publishedVolumeIds`` without them
+    /// (`ManifestDiffResult.listedVolumeIds`). A placeholder that grew past the floor would make a complete device read
+    /// as incomplete: a wrong "not the entire FRUS series", never a wrong "whole series".
+    public struct SeriesCatalog: Sendable, Equatable {
+
+        /// The live listing as the host last read it.
+        public struct Listing: Sendable, Equatable {
+            /// The published volumes it named, offered by this version or not: its files of 20,000 bytes or more.
+            public let publishedVolumeIds: Set<String>
+            /// When the host read it. An export names the reader's calendar day of this moment, with no time.
+            public let readAt: Date
+
+            /// Creates a listing as the host read it.
+            ///
+            /// - Parameters:
+            ///   - publishedVolumeIds: The published volumes the listing named.
+            ///   - readAt: When the host read it.
+            public init(publishedVolumeIds: Set<String>, readAt: Date) {
+                self.publishedVolumeIds = publishedVolumeIds
+                self.readAt = readAt
+            }
+        }
+
+        /// The volumes this version offers: the app's catalog (`AppState.catalogedVolumeIds`), the volumes the download
+        /// browser lists.
+        public let offeredVolumeIds: Set<String>
+        /// The live listing as the host last read it, or `nil` when it has not read it: offline since launch, or every
+        /// read failed. The app keeps it in memory only.
+        public let listing: Listing?
+
+        /// Creates a catalog.
+        ///
+        /// - Parameters:
+        ///   - offeredVolumeIds: The volumes this version offers.
+        ///   - listing: The live listing as the host last read it, or `nil` when it has not read it.
+        public init(offeredVolumeIds: Set<String>, listing: Listing?) {
+            self.offeredVolumeIds = offeredVolumeIds
+            self.listing = listing
+        }
+
+        /// What a set of volumes covers of the series.
+        ///
+        /// When the host has read the listing: the whole series as it checked it, if every published volume the listing
+        /// named is among them. When it has not: every volume this version offers, if all of them are among them.
+        /// Otherwise `nil`, and they claim nothing of the series. **Sets, not counts:** a volume added from a file,
+        /// outside the catalog, counts toward neither, so an equal count can still miss a published volume.
+        ///
+        /// - Parameter volumeIds: The volumes a figure counts: the device's indexed volumes, or the catalog's own.
+        /// - Returns: What they may claim, or `nil`.
+        public func coverage(of volumeIds: Set<String>) -> SeriesCoverage? {
+            if let listing {
+                guard !listing.publishedVolumeIds.isEmpty, listing.publishedVolumeIds.isSubset(of: volumeIds)
+                else { return nil }
+                return .wholeSeries(volumes: listing.publishedVolumeIds.count, checkedAt: listing.readAt)
+            }
+            guard !offeredVolumeIds.isEmpty, offeredVolumeIds.isSubset(of: volumeIds) else { return nil }
+            return .offeredByThisVersion(volumes: offeredVolumeIds.count)
+        }
+    }
+
+    /// What a set of volumes may claim of the series (row L118, the owner's answer 263).
+    public enum SeriesCoverage: Sendable, Equatable {
+        /// Every published volume the live listing named, `volumes` of them, when the host read it at `checkedAt`.
+        case wholeSeries(volumes: Int, checkedAt: Date)
+        /// Every volume this version offers, `volumes` of them. The host has not read the live listing.
+        case offeredByThisVersion(volumes: Int)
+    }
+
+    /// The reader's calendar day of a moment, written with no time: "December 6, 2026" in American English (row L118).
+    ///
+    /// A moment, such as the time the host read the live listing, falls on different days in different zones, and the
+    /// day an export names is the reader's own. A file's `generated` day is not a moment: ``SeriesCount`` places it at
+    /// noon in the reader's zone before it writes it here, so it is the file's day in every zone.
+    ///
+    /// - Parameters:
+    ///   - moment: The moment.
+    ///   - locale: The locale the day is written in.
+    ///   - timeZone: The reader's time zone.
+    /// - Returns: The day, in the Gregorian calendar.
+    public static func dayText(of moment: Date, locale: Locale, timeZone: TimeZone) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return Date.FormatStyle(date: .long, time: .omitted, locale: locale, calendar: calendar, timeZone: timeZone)
+            .format(moment)
+    }
+
+    // MARK: - The device's volumes
+
+    /// The volumes indexed on this device, set against the series as the host last checked it (row L118).
+    ///
+    /// An export counted from the device's index says which volumes its counts cover (``corpusCaveat(for:)``). Until
+    /// L118 it said "only the N volumes indexed on this device, not the entire FRUS series" whatever N was, so a device
+    /// that had indexed every volume disclaimed the series it held (Copy-1's finding 3, the owner's answer 237). It
+    /// claims the whole series only with the day the host checked it online, and names the volumes this version offers
+    /// when the host has not checked (``SeriesCatalog``, answer 263). The kit reads no manifest, so a host passes the
+    /// identifiers.
+    public struct IndexedVolumes: Sendable, Equatable {
+        /// How many volumes are indexed on this device, offered by this version or not.
+        public let count: Int
+        /// How many volumes this version offers.
+        public let catalogedCount: Int
+        /// What the device's volumes cover of the series, or `nil` when they cover neither the series as the host last
+        /// checked it nor every volume this version offers: what a builder passes as
+        /// ``AnalyticsProvenance/seriesCoverage``.
+        public let coverage: SeriesCoverage?
+
+        /// Sets the device's volumes against the catalog.
+        ///
+        /// - Parameters:
+        ///   - indexedVolumeIds: The volumes indexed on this device.
+        ///   - catalog: The volumes this version offers, and the live listing as the host last read it.
+        public init(indexedVolumeIds: Set<String>, catalog: SeriesCatalog) {
+            count = indexedVolumeIds.count
+            catalogedCount = catalog.offeredVolumeIds.count
+            coverage = catalog.coverage(of: indexedVolumeIds)
+        }
+    }
+
+    // MARK: - The series as a data file counted it
+
+    /// How many volumes a bundled data file counted, and the calendar day it counted them (row L118, the owner's
+    /// answer 260).
+    ///
+    /// The owner's rule: "Because the scope of the series evolves as new volumes are published, claims to represent
+    /// "the whole series" are only valid when accompanied with a date." A file made from the whole published series
+    /// says when it was counted (`generated`, `yyyy-MM-dd`) and how many volumes it read, and an export that claims the
+    /// whole series from it names both (`ArchivalAnalyticsExport.corpusStatement(counted:locale:)`). Without both, it
+    /// claims no whole series.
+    ///
+    /// **The day is the day the data was counted, not a date of the series.** `generated` is the day the file's
+    /// generator ran, in UTC (`generatorDateStamp()`), unless `GENERATED_DATE` kept an earlier one for a run that
+    /// rewrote the same bytes.
+    ///
+    /// **It is a calendar day, never a moment.** Read as midnight UTC and written for a reader west of UTC,
+    /// 2026-10-20 is October 19: the trap #1326 fell into with `frus:doc-dateTime-min`. So
+    /// ``dayText(locale:timeZone:)`` places the day in the zone it writes it in, and it is the same day in every zone.
+    public struct SeriesCount: Sendable, Equatable {
+        /// How many volumes the file counted.
+        public let volumes: Int
+        /// The year the file was counted.
+        public let year: Int
+        /// The month it was counted, 1 to 12.
+        public let month: Int
+        /// The day of the month it was counted.
+        public let day: Int
+
+        /// Reads a file's count and its `generated` day.
+        ///
+        /// - Parameters:
+        ///   - generated: The file's `generated` stamp, `yyyy-MM-dd`.
+        ///   - volumes: How many volumes the file counted.
+        /// - Returns: `nil` when the stamp is not a day that exists, written `yyyy-MM-dd`, or the file counted no
+        ///   volume.
+        public init?(generated: String, volumes: Int) {
+            let parts = generated.split(separator: "-", omittingEmptySubsequences: false)
+            guard volumes > 0, parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
+                  parts.allSatisfy({ $0.unicodeScalars.allSatisfy { ("0"..."9").contains($0) } }),
+                  let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]) else { return nil }
+            // A day that exists: built and read back, February 30 comes back as March 2.
+            let calendar = Calendar(identifier: .gregorian)
+            guard let date = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
+            else { return nil }
+            let back = calendar.dateComponents([.year, .month, .day], from: date)
+            guard back.year == year, back.month == month, back.day == day else { return nil }
+            self.volumes = volumes
+            self.year = year
+            self.month = month
+            self.day = day
+        }
+
+        /// The day written for a reader, with no time: "October 20, 2026" in American English.
+        ///
+        /// - Parameters:
+        ///   - locale: The locale the day is written in.
+        ///   - timeZone: The reader's time zone. The day is placed at noon in it and written in it, so it is the same
+        ///     calendar day in every zone: a test passes several to show it.
+        public func dayText(locale: Locale, timeZone: TimeZone = .autoupdatingCurrent) -> String {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
+                ?? Date(timeIntervalSince1970: 0)
+            return AnalyticsProvenance.dayText(of: noon, locale: locale, timeZone: timeZone)
         }
     }
 
@@ -268,12 +487,38 @@ public struct AnalyticsProvenance: Sendable, Equatable {
                defaultValue: "Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 3% of the corpus). Every stored date is a full day, so nothing is dropped for want of a month or a day. A document with no stored date at all falls back to the start year of its volume on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts have no such fallback and leave it out.")
     }
 
-    /// What corpus the figure covers — the surface's own statement where it supplied one, else
-    /// the indexed-on-this-device caveat. The count goes through `CountCopy` (#1374 review,
-    /// round 1): the hedged "volume(s)" read "1 volume(s)" on a one-volume device. The count is grouped for
-    /// the host's locale.
+    /// What corpus the figure covers — the surface's own statement where it supplied one; else what the device's
+    /// volumes cover of the series (row L118, the owner's answers 237 and 263): the whole series as the host checked it
+    /// online, with the reader's day of the check, or every volume this version offers, when the host has not checked;
+    /// else the indexed-on-this-device caveat. Each count goes through `CountCopy` (#1374 review, round 1): the hedged
+    /// "volume(s)" read "1 volume(s)" on a one-volume device. The count is grouped for the host's locale.
+    ///
+    /// The whole-series sentence names the listing's published volumes, and the other the catalog's, never the
+    /// device's: a device can hold a volume neither lists (``IndexedVolumes``), and "all 555 published volumes" would
+    /// then name two volumes nobody published.
     public func corpusCaveat(for host: Host) -> String {
         if let corpusStatement { return corpusStatement }
+        switch seriesCoverage {
+        case let .wholeSeries(volumes, checkedAt)?:
+            return CountCopy.phrase(
+                volumes,
+                one: String(localized: "analytics.export.caveat.corpus.checked.one %@ %@",
+                            defaultValue: "Corpus: counts cover the whole FRUS series as checked online on %2$@. Its %1$@ published volume is indexed on this device."),
+                many: String(localized: "analytics.export.caveat.corpus.checked.many %@ %@",
+                             defaultValue: "Corpus: counts cover the whole FRUS series as checked online on %2$@. All %1$@ published volumes are indexed on this device."),
+                then: [Self.dayText(of: checkedAt, locale: host.locale, timeZone: host.timeZone)],
+                locale: host.locale)
+        case let .offeredByThisVersion(volumes)?:
+            return CountCopy.phrase(
+                volumes,
+                one: String(localized: "analytics.export.caveat.corpus.offered.one %@",
+                            defaultValue: "Corpus: counts cover the %@ volume this version of FRUS Explorer offers, and it is indexed on this device. FRUS Explorer could not check online for volumes published since this version."),
+                many: String(localized: "analytics.export.caveat.corpus.offered.many %@",
+                             defaultValue: "Corpus: counts cover all %@ volumes this version of FRUS Explorer offers, and every one is indexed on this device. FRUS Explorer could not check online for volumes published since this version."),
+                locale: host.locale)
+        case nil:
+            break
+        }
         return String(format: String(localized: "analytics.export.caveat.corpus %@",
                               defaultValue: "Corpus: counts cover only the %@ indexed on this device, not the entire FRUS series."),
                CountCopy.volumes(indexedVolumeCount, locale: host.locale))
