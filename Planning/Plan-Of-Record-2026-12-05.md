@@ -176,6 +176,27 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **`manifest.json` stays as it is.** R10c was regenerating it when the question was put, and the manifest carrying every volume's own title was proposed for after 1.1.
     - **The table cannot drift from the corpus:** where the TEI mirror is present, `CitationTitleCorpusTests` fails when a citation title lacks a word of its volume's title, or when the table holds anything but the volumes whose complete title leaves theirs out, each with its TEI title.
 
+### L115's, 2026-12-05
+
+*L115's own choices, made building its row. Drafted from 524, after L104's 523, and renumbered at L115's landing base.*
+
+524. **L115: a Mac `List` has its last rows measured before a scroll, by a view behind the list** (the row's own choice). `View.measuresLastRows()` (`FRUSTheme.swift`) puts behind the list a view that finds the list's table, has it make the rows a scroll to the end lands among, and tells it their heights have changed (`noteHeightOfRows(withIndexesChanged:)`), with no animation. In L115's self-driving harness on macOS 27.2, the shipped code, read from `FRUSTheme.swift`, had a first drag of the scroll bar stop at the end with 6, 12, 60 and 200 two-line volumes and with 6 one-line ones. The list alone stopped 38, 236 and 500 pt short with the first three, and 8 pt with the one-line rows.
+    - Not taken: a grouped `Form` for each list. It ended where it should, but it draws every list as grouped boxes, and a `List`'s selection and row actions would be rebuilt in each.
+    - Not taken: a taller estimate. Setting the table's `rowHeight` after it opened changed nothing; a 60 pt `defaultMinListRowHeight` ended right, but stretched every shorter row to 60 pt; and a 40 pt minimum row left 57 pt.
+    - Not taken: every row measured. The last 39 rows of 213 took 37 ms, so a long list's every row would cost several times that at each open.
+
+525. **L115: every `List` the Mac compiles applies it as its first modifier, and a scan holds each to that** (the row's own choice).
+    - **All of them:** a list ends short wherever its rows are taller than 24 pt, and which those are changes with their text, the text size and the window's width. A short list's rows are measured in about 10 ms.
+    - **First:** the view behind the list finds the list's table by having the list's own frame, which a `.padding` or `.frame` before it would change.
+    - **On the list's closing line,** `}.measuresLastRows()`, so no line of the 72 files moves, and no EditableContent range is re-pointed. On a line of its own, it would have moved 243.
+    - `MacListLastRowsSourceTests` fails on a `List` the Mac compiles that does not open its modifiers with it.
+
+526. **L115: the rows measured are the last two screens' worth, measured again 0.25 s after a change** (the row's own choice).
+    - **Two screens,** by the table's present heights: a sheet's short list is measured whole, and a long list from two screens above its end.
+    - **Measured again** when rows are added or removed, when the list's width or height changes, and when the table forgets the heights it was given, which SwiftUI's first load of a list does once (seen in the harness: a list measured at 688 pt fell back to 650).
+    - **The wait** keeps a reader typing in a list's filter from measuring at each key.
+    - **A row's `onAppear` and `task` run when the row is measured,** as when it is drawn. So a list that loads more rows as its last row appears could not take it; L115's survey of the 109 found none.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -229,6 +250,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | **Copy-2** | The voice guide, `.claude/rules/copy.md` | — | copy | no |
 | L108 | Zotero's 503 and `Backoff` | #2044, #2045 | broken | yes |
 | L109 | The reader's rail under Read, and the Collections inspector | #2043, #2084; L84's *Done* finding | broken and accessibility | no |
+| L115 | A Mac list's first scroll reaches its end | #2088 | broken | no |
 | **Copy-3** | Pilot: the three series-map plates | — | copy (D1) | yes |
 | L110 | Accessibility: VoiceOver's labels and Browse's counts | #2085, #2086; L103's two findings | accessibility | no |
 | **Copy-4** | The checks | — | copy (D3) | yes |
@@ -530,6 +552,16 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **Files:** `FRUSExplorer/DocumentView/DocumentView.swift`, `FRUSExplorer/Collections/CollectionEntryInspector.swift`.
   - **Owed:** the Mac's *Done* walked in the check copy; VoiceOver on the field, at R12.
 
+- **L115: a Mac list's first scroll reaches its end** (#2088; the owner took it on 2026-12-05, "Take it": answer 219).
+  - **The defect:** a Mac `List` counts a row it has not drawn as 24 pt, and measures the row only when it draws it. A first drag of the scroll bar to its foot stops where that estimate ends, and the last rows stay out of sight until a second scroll. L38 saw it on the Berlin crisis subject sheet: 51 pt short, with the area door under the Done bar. L115's harness, with the sheet's shape, measured 38 pt short with six two-line volumes, 236 pt with twelve and 500 pt with sixty. A grouped `Form` ended where it should.
+  - **The fix:** `measuresLastRows()`, the first modifier of each of the 109 `List`s the Mac compiles, in 72 files. A view behind the list has the list's table measure the rows a scroll to the end lands among, before the reader scrolls (decisions 524 to 526).
+  - **Shown first** by `MacListLastRowsSourceTests`, failing on all 109 before the modifier went on them.
+  - **Files:** `FRUSExplorer/Theme/FRUSTheme.swift`; each Mac `List`'s closing line; `FRUSExplorerTests/ToolbarAccessibilityAuditTests.swift`.
+  - **Walked** in the check copy at `2296d381` with the owner at the Mac, 2026-12-05. One drag of the scroll bar to its foot reached the end of three lists, and a second scroll moved nothing:
+    - the Berlin crisis sheet: its six volumes, *Show all 76 volumes* and the footer all sat above the Done bar;
+    - the Subject Index's 491 subjects;
+    - the same list filtered to *war*.
+
 - **Copy-3: the pilot, the three series-map plates.** The strategy's §4, *Copy-3 in detail*.
   - **Waits on:** D1, put to the owner first (decision 509), and Copy-1 and Copy-2.
   - **Done:**
@@ -681,11 +713,12 @@ The order is decision 506's. Rows are developed side by side where their files d
 | #2105, #2015, #2077, #2078 | L107 |
 | #2044, #2045 | L108 |
 | #2043, #2084 | L109 |
+| #2088 | L115 (answer 219) |
 | #2085, #2086 | L110 |
 | #2145 | L111 |
 | #2108, #2109 | L112 |
 | #2090, #2107 | L113 |
-| #2081 (the cross-reference network's archival nodes), #2083 (`CrossReferenceStore`'s batch reads stop silently), #2088 (a Mac list's first scroll), #2091 (keyness tests' shared reference), #2106 (the iCloud status with iCloud off for the app) | Not in 1.1: not in the groups put to the owner, or in none of them by its kind. Each can be offered to the owner as a row before the freeze, one at a time. |
+| #2081 (the cross-reference network's archival nodes), #2083 (`CrossReferenceStore`'s batch reads stop silently), #2091 (keyness tests' shared reference), #2106 (the iCloud status with iCloud off for the app) | Not in 1.1: not in the groups put to the owner, or in none of them by its kind. Each can be offered to the owner as a row before the freeze, one at a time. |
 | #1723 (A7, App Intents and Siri) | After 1.1 (§4) |
 | #1696 | Waits for the Office's subject export (decision 71) |
 | #234 | Deferred indefinitely (decision 92) |
@@ -717,6 +750,10 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
 
   So on those screens the 1877 Appendix reads as the 1877 volume, 1894's Appendix II as *Foreign Relations of the United States, 1894*, and the 1872 parts by their part and number alone. Where a screen shows the id beside the title, the id is the only difference. Read from the code, not seen. Not taken: the brief asked for the citations. A fix would show `citationTitle`, or a display title of its own, on those screens.
 
+### Found by L115
+
+- **On the Mac, a `LazyVStack` in a `ScrollView` can stop a first scroll short too, by SwiftUI's own estimate of the rows it has not drawn.** In L115's harness, 60 two-line rows in one stopped a first drag of the scroll bar 285 pt short, and a second 75 pt short; the third reached the end. Six rows, all on screen when it opened, ended where they should. `measuresLastRows()` does not reach such a stack, which has no table to measure. The Mac compiles the app's four lazy stacks, in `ConcordanceView.swift` (line 74), `SeriesSelectionCards.swift` (lines 155 and 281) and `OnboardingView.swift` (line 438), and its lazy grids may do the same. Not measured in the app.
+
 ---
 
 ## 4. After 1.1
@@ -731,7 +768,7 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
   - the carried A14, A15, A18b and A19.
 - **The accessibility sweep** (the 2026-11-25 plan's §5, P2).
 - **The Office's next volume,** by `New-Volume-Release-Plan.md`, in the update after 1.1 (decision 507).
-- **#2081, #2083, #2088, #2091, #2106,** and L76's d322 range, whose clean fix is an index bump.
+- **#2081, #2083, #2091, #2106,** and L76's d322 range, whose clean fix is an index bump.
 
 ---
 
