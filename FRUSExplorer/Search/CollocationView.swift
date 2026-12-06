@@ -198,7 +198,7 @@ struct CollocationView: View {
                     }
                 }
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.plain)
         #else
@@ -279,7 +279,7 @@ struct CollocationView: View {
                 printedFormsNoteRow(note)
                 message
                     .listRowSeparator(.hidden)
-            }
+            }.measuresLastRows()
             #if os(iOS)
             .listStyle(.plain)
             #else

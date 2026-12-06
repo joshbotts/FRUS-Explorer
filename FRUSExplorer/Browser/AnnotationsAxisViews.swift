@@ -140,7 +140,7 @@ struct AnnotationsIndexView: View {
                     )
                 }
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else
@@ -433,7 +433,7 @@ struct AnnotationCategoryView: View {
                     )
                 }
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else

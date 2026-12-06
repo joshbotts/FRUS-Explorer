@@ -1370,7 +1370,7 @@ struct ProjectCollectionsEditor: View {
                             Text(String(localized: "project.collections.manage.footer",
                                         defaultValue: "A collection can belong to more than one project. Attaching it here doesn’t remove it from any others."))
                         }
-                    }
+                    }.measuresLastRows()
                 }
             }
             .navigationTitle(projectName.isEmpty
@@ -1543,7 +1543,7 @@ struct ProjectFocusTagsEditor: View {
                                 Text(String(localized: "project.focusTags.footer",
                                             defaultValue: "Documents you’ve tagged with the chosen tags anchor this project’s Suggested Next."))
                             }
-                        }
+                        }.measuresLastRows()
                     }
                 } else {
                     ContentUnavailableView(

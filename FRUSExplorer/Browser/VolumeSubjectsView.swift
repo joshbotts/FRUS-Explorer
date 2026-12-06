@@ -289,7 +289,7 @@ struct VolumeSubjectVolumesSheet: View {
                 }
                 archivalProfileSection
                 subjectExplorerSection
-            }
+            }.measuresLastRows()
             .navigationTitle(subject.name)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

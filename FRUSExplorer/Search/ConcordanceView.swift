@@ -89,7 +89,7 @@ struct ConcordanceView: View {
                     Button { onOpen(line) } label: { row(line) }
                         .buttonStyle(.plain)
                         .contentShape(Rectangle())
-                }
+                }.measuresLastRows()
                 #if os(iOS)
                 .listStyle(.plain)
                 #else

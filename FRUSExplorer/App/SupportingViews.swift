@@ -1821,7 +1821,7 @@ struct SummaryPromptPickerView: View {
                     }
                     .buttonStyle(.plain)
                 }
-            }
+            }.measuresLastRows()
             .listStyle(.plain)
             .overlay {
                 if allPrompts.isEmpty {

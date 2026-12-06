@@ -216,7 +216,7 @@ struct CompilationView: View {
 
             // Document list
             documentListSection
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else

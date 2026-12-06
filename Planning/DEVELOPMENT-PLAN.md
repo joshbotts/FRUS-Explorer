@@ -8027,6 +8027,160 @@ Every full citation read the manifest's title, so a document of the 1877 Appendi
 - `Docs/EditableContent/`: 12 ranges re-pointed, and the Amendment Log's bullet.
 - The web edition: `VolumeManifestEntry.citationTitle` is new and public, and `FRUSVolumeMetadata.init(_:)` and the engine read it. The hand-over is posted on the pull request after the merge.
 
+## Session 2026-12-05 — Copy-1, proofs of the analytics exports' finished text and a baseline against the copy strategy's budgets: nine proofs a test writes, three builders that take a locale, and the figures and findings the next copy rows start from
+
+Row Copy-1 of the plan of record from 2026-12-05 (decision 501, and the row's own choice, decision 524), one session from `v2` at `42f7521c` (#2171), with `v2` merged in at `6f075b0a` (R10c, #2172), in the worktree `wonderful-albattani-6c53f7`. Its landing base, which the orchestrator named, holds `v2` at `5a9e2081` (#2173, L107), L106's head `af67654d` (#2174) and L104's tested head `eafcf6f6`, merged in that order. The record is under Copy-1's brief in the plan.
+
+**What it does.** It changes no app text.
+- **The proofs.** `ExportProofTests` (`FRUSExplorerTests/FRUSCoreKit/`) builds the finished text of every analytics export built on `AnalyticsProvenance`: the plate under a figure, the Word Cloud's one-line caption, and each CSV's preamble. It uses real values from the bundled files, under one fixed host (FRUS Explorer 1.1, en_US, UTC, 5 December 2026 at 12:00 UTC), and compares the text with nine proofs committed in `Docs/EditableContent/Proofs/`. Together they hold 72 exports, in two or three situations each. Only the package's run writes; it fails once, naming each proof it rewrote. Xcode's run compares and never writes, so a change that moves an export's text fails the unit target until its proofs are rewritten.
+- **The keys.** Each paragraph is followed by its number, its role on the plate and the keys of the strings it was built from. `ExportProofKeyMatcher` reads them from the text, against the strings of the files the export is built from.
+- **The views' wiring** (decision 524). Corpus, Cross-Reference and Person Analytics, and the Word Cloud, build their statements in their views, which the package cannot call. The suite copies that wiring and the app's strings into `ExportProofAppStrings.swift`. Xcode's run holds the copy to the app (`ExportProofAppStringsTests`): each value to its literal, each call to its keys, each default to the source, and each copied function to the SHA-256 of its source.
+- **The locale.** `SemanticMapExport.provenance`, `ArchivalAnalyticsExport.ranking` and `.flows` (through `ArchivalCounts` and `ArchivalWeight.countPhrase`) take `locale:`, the reader's own by default, as #1973's builders do.
+- **The baseline.** `Planning/app-copy-strategy/Baseline-2026-12-05.md`, measured by `proof_metrics.py` against §3.3's budgets.
+
+**Shown first** (decision 183). At `42f7521c`, `ExportLocaleTests` was written against the builders as they were, which could take no locale. Under a German host (de_DE) it failed 3 tests with 7 issues: the map's corpus statement, the archival ranking's five counts and the flows' footnote share were written in the machine's locale (en_US). With the change, 3 of 3 passed.
+
+**What the baseline found.**
+- **All 60 plates are over 100 words**: the shortest has 127 words, the longest 508 and the median 203. The lines every plate carries take 52 to 100 of the 100 words before any sentence of its own. The Word Cloud's captions are within their 40.
+- **Seven statements are wrong or misleading** under real values, the worst being that every Archival Analytics export drawn from the whole series says its counts "cover only the 3 volumes indexed on this device". No archival builder passes a corpus statement. The plan's record lists all seven for the rows that will meet them.
+
+**What the runs taught.**
+- **A key list read from text over-lists until it knows what wrote what.** The first pass named "Department of State" (an archival custodian's label) under every plate's credit. It named "%1$@ and %2$@" under any paragraph with an "and", and seven keys from four features for "Documents". Three rules cut those without losing a true key: a value inside another value's own words is that value's text; a value that opens on a placeholder needs a short value at the start of a sentence, clause or list item; and glue needs short values. A list of the files each proof is built from cut more. A Python model of the matcher, checked first to reproduce all 825 printed lists exactly, measured each rule in seconds before a package run did: 178 lists changed, each by dropping keys, and none gained or emptied. The package's run then wrote the model's lists, all 825 of them.
+- **Xcode's build compiles what the package's cannot.** The package ran the proofs twice, the second run green, and build-for-testing then failed on a line neither run had compiled. The suite that holds the copy to the app sits inside `#if !SWIFT_PACKAGE`, and its one test that reads the app's figure width (`AnalyticsFigureExporter.defaultWidth`, on a `@MainActor` enum) was not on the main actor. The test is now `@MainActor`.
+- **A merge can move what a proof copies without moving its text.** L106 moved the Distinctive ranking's floor into a rule (`KeynessCloud.minimumScopeCount(for:)`, #2080), the higher of the measure's 3 and the count's minimum. The word cloud proof built its ranking with the measure's 3, which is the same number at the defaults, so no proof changed. At the landing base it takes the floor from the rule, so a change to the defaults moves the proof too.
+- **A proof shows what no template does.** The archival corpus sentence reads correctly as a template. Under real values it sits one line above "Scope: the whole published series, not this device's library".
+- **A kit edit moves EditableContent's ranges, and the row's own suites never see it.** Each builder's `locale:` parameter and its history lines moved every key below them, down 6 to 10 lines, and 45 blocks cite those keys by line. The development runs were the row's new suites and `swift test`, so the range gate (#1424) first ran in the landing set's unit target. The gate reads the source at test time and takes a second; run it whenever a branch moves lines in a Swift file that holds keys.
+- **The splitter joins two sentences.** `stats.py`'s rule splits a sentence only before a capital, a quotation mark or a parenthesis, so "…in 31 volumes. 946 of them…" counts as one sentence of 37 words. The baseline reads each flag by hand and confirms 11 of 13.
+
+**Checks**, on the heavy lock as development jobs (the orchestrator's go: filtered runs while a landing flag is up):
+- shown first, at `42f7521c` under a German host: `ExportLocaleTests` failed 3 tests with 7 issues;
+- `swift test --filter "ExportProofTests|ExportLocaleTests"`: the run that writes failed once by design, with 9 issues, one for each proof it rewrote, and the next passed 13 of 13;
+- Xcode on the iPhone 17 under iOS 27.0: build-for-testing failed once, on the isolation error above; with the test on the main actor, at `ba19c9e5`: build-for-testing (incremental) with the AppIntents note alone, and the three suites alone, 18 tests in 3 suites, all passed;
+- `Scripts/check_repo_hygiene.py`: 6 of 6.
+
+**The landing set,** under the orchestrator's flag *landing Copy-1*, ran first at `b50fa6e6` (tree `dae35948`), 22:55:55 to 23:20:34 UTC. The kit's build, `swift test` (40 runs, 5,816 tests, no proof rewritten), build-for-testing, the Mac build and hygiene passed. The unit target ran 9,199 tests and failed one, `EditableContentKeyTests`' range gate, on 45 blocks citing the row's three kit files. `44e66bb2` re-points them, changing only those EditableContent files and the Amendment Log. On the orchestrator's word, a re-check ran in place of a second whole set: `EditableContentKeyTests` at `44e66bb2` (tree `1d04519e`), 23:38:18 to 23:39:28 UTC, 21 tests in 1 suite, all passed, the 21 the set's unit run had run. Hygiene passed 6 of 6. After it only records changed.
+
+**Records.**
+- The plan: decision 524 and Copy-1's record; at the head, L104's Merged line (#2175).
+- `Docs/EditableContent/`: `Proofs/` with its README, the folder's paragraph in `README.md`, and the amendment log's bullet. `EditableContentKeyTests`' doc comment says the suite does not read `Proofs/` (1.6).
+- `Planning/app-copy-strategy/`: `proof_metrics.py` and `Baseline-2026-12-05.md`.
+- The kit's three files carry their own history (`SemanticMapExport` 1.7, `ArchivalAnalyticsExport` 1.9, `ArchivalCounts` 1.4).
+
+## Session 2026-12-05 — L115, a Mac list's first scroll reaches its end: every List the Mac draws has its last rows measured before the reader scrolls
+
+Row L115 of the plan of record from 2026-12-05 (#2088), which the owner took on 2026-12-05 ("Take it", answer 219) and placed after L114, with the broken-feature fixes. One session, from `v2` at `12a07bcf` (#2175, L104's squash), in its own worktree, on `claude/l115-mac-list-scroll`. The record is under L115's brief in the plan.
+
+**What it does.** On the Mac, a SwiftUI `List` is an `NSOutlineView` with automatic row heights. It counts each row it has not drawn as its `rowHeight`, which SwiftUI sets to `defaultMinListRowHeight`, 24 pt, and it measures a row only when it first draws it. So a first drag of the scroll bar to its foot stops where the estimate ends; the rows that then come on screen are measured, the list grows, and its last rows stay out of sight until a second scroll. `View.measuresLastRows()` (`FRUSTheme.swift`) puts behind the list a view that finds the list's table by the list's own frame, has it make the last two screens' worth of rows, and tells it their heights have changed, with no animation; it does so again 0.25 s after the rows, the list's size or the table's heights change. Each of the 109 `List`s the Mac compiles, in 72 files, applies it first, on its closing line. On iOS it returns the view as it is.
+
+**Measured first.** A self-driving harness drew a 470 × 660 sheet of the subject sheet's shape on macOS 27.2, scrolled it itself and logged the table's figures: swiftc, a hand-made `.app` launched with `open -n -g`, and a watchdog (`L115-list-scroll-harness.swift.txt`, the orchestrator's notes).
+- A first drag of the scroll bar stopped 38 pt short with Berlin crisis's six two-line volumes, 236 pt with twelve and 500 pt with sixty, the last row out of sight each time, and 8 pt with one-line rows. A second drag reached the end.
+- The table said why. With twelve volumes, before the drag, the rows below the fold counted 24 pt each and an empty header 28; drawn, they measured 57 pt and 0, and the list grew from 794 to 1,030 pt after the drag had stopped.
+- No gap with a grouped `Form`, by `scrollRowToVisible` on the last row, or by 40 wheel events, which kept coming while the rows grew. L38's 15 wheel ticks on the sheet itself had stopped 51 pt short.
+- A `LazyVStack` in a `ScrollView` stopped 285 pt short with sixty rows, then 75 pt (§3, *Found by L115*).
+
+**Survey.** `MacListLastRowsSourceTests`' census read 109 `List`s the Mac compiles, in 72 files. Their first modifiers were `listStyle` (72), none (17), `navigationTitle` (12), `searchable` (5), and `contextMenu`, `sheet` and `task` (one each): each acts the same on a list with a view behind it. Two lists choose with `contextMenu(forSelectionType:)`, Working Corpora's and Add to Collection's; in the harness, a list with the modifier before its context menu built the same menu and the same double-click action as one without. None loads more rows as its last row appears, so measuring the last rows early starts no load.
+
+**Shown first** (decision 183). `MacListLastRowsSourceTests` (in `ToolbarAccessibilityAuditTests.swift`) went in with the modifier, before any list applied it (`7a933b41`). One `heavy.sh` call ran it twice on the iPhone 17 under iOS 27.0:
+- With the 72 list files as they were at `7a933b41`, the gate failed alone: "109 of the 109 Lists the Mac compiles do not apply measuresLastRows() first", each list named with its first modifier. Its ten fixtures and the modifier's own test passed (3 tests, 1 issue, `** TEST FAILED **`).
+- At `0fa1aa02`, with all 109 applying it, the three passed, the census with its 10 cases (`** TEST SUCCEEDED **`).
+
+No unit test can see a scroll stop short: the harness showed it before the fix and the end after (*Measured first*), and the check copy showed the app (*Checks*).
+
+**What the work taught.**
+- **A table measures a row only when it makes the row's view.** `noteHeightOfRows(withIndexesChanged:)` alone left the estimates where they were, and once gave wrong heights. Making each row's view first (`view(atColumn:row:makeIfNecessary:)`), then noting the rows, measured them.
+- **SwiftUI rebuilds a list's table once after its first load,** which drops the heights measured before it: a list measured to 688 pt fell back to 650. A guard on the row count alone missed it; a guard on the heights measured, with the table's frame watched, measures again.
+- **The estimate cannot be set from outside.** Setting the table's `rowHeight` after SwiftUI opened it changed nothing, and `defaultMinListRowHeight` is a minimum, not an estimate: 60 pt ended right but stretched every shorter row, and 40 pt left 57 pt.
+- **`NSScrollView` does not answer `scrollToEndOfDocument(_:)`.** The harness's first try at the End key sent it there; the run swallowed the unrecognised selector and hung, which `sample` showed. So the End key's own path was not measured: the harness asks the table for its last row instead (`scrollRowToVisible`). A watchdog now quits a run that hangs.
+- **An insertion on the closing line moves no line.** On lines of their own, the 109 modifiers would have re-pointed 243 EditableContent ranges.
+
+**Choices** (decisions 525 to 527, drafted as 524 to 526 and renumbered after Copy-1's 524; the row's own): a view behind the list that has its table measure the last rows, rather than a `Form`, a taller estimate or every row measured; every Mac `List` taking it first, on its closing line, held there by `MacListLastRowsSourceTests`; and the last two screens' worth of rows, measured again 0.25 s after a change.
+
+**Found** (§3, *Found by L115*): a Mac `LazyVStack` in a `ScrollView` can stop a first scroll short by SwiftUI's own estimate, which the modifier does not reach. The Mac compiles four. Not measured in the app.
+
+**Checks.**
+- `MacListLastRowsSourceTests`, twice in one `heavy.sh` call, as above: it failed before the modifier went on the lists and passed after.
+- The Mac build (`FRUSExplorerMac`, DirectDistribution, unsigned) at `0fa1aa02`: `** BUILD SUCCEEDED **`, with no warning but the two known residues (`GeneratedSummary`'s redundant `Sendable`, 4 lines, and the AppIntents metadata note).
+- `Scripts/check_repo_hygiene.py`: 6 of 6.
+- **The check copy at `2296d381`, walked with the owner at the Mac on 2026-12-05.** One drag of the scroll bar's knob to its foot reached the end of three lists. A second scroll, five notches, moved nothing: the screenshots before and after it were identical byte for byte.
+  - The Berlin crisis subject sheet: its six covering volumes, *Show all 76 volumes* and the footer sat above the Done bar.
+  - The Subject Index's 491 subjects: the list ended at *Yalta Conference (1945)*.
+  - The same list filtered to *war*.
+
+  Each drag followed a one-notch wheel scroll with the pointer on the bar, which shows the overlay scroll bar. A press on the hidden bar went to the list instead.
+- **The landing set,** one `Scripts/heavy.sh` call at `3dfbb6e6` (tree `8fd1e724`), 01:13:19 to 01:34:00 UTC, under the orchestrator's flag *landing L115* (raised at 00:58:02 UTC), the tree unchanged during it:
+  - build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known residues;
+  - the unit target there, the app removed first and the TEI mirror set: 9,202 tests in 1,166 suites, 9,184 passed, 17 skipped and 1 expected failure (`SyncDiagnosticsEntryTests`' six known issues), none failed, and #1360's colour-picker test needed no second run. Copy-1's set ran 9,199 tests in 1,165 suites at `b50fa6e6`; this row adds one suite of three, `MacListLastRowsSourceTests`, which passed with its census's 10 cases;
+  - the Mac build (`FRUSExplorerMac`, DirectDistribution, unsigned, as the dev job built it), with the two known residues;
+  - `Scripts/check_repo_hygiene.py`, 6 of 6.
+- **Not run here:**
+  - `swift test`, owed only for shared code, which this row does not touch;
+  - the UI suites: on iOS the modifier returns the view as it is.
+
+**Records.**
+- The plan: L115's row in §1's table and its entry, decisions 525 to 527, #2088 moved from §3's *Not in 1.1* row and §4 to L115, and §3's *Found by L115*; at the head, Copy-1's Merged line (#2176).
+- No manual, guide or EditableContent block describes the short scroll, so none changes, and no line of a cited file moves.
+- No shared code: no `swift test`, and no web hand-over.
+
+## Session 2026-12-05 — L109, the reader's rail under Read, and the Collections inspector: a tab's return and Back keep the rail as the reader left it, Title override named with a plain placeholder, and the Mac inspector's Done closes the column
+
+Row L109 of the plan of record from 2026-12-05 (Wave 11: #2043, #2084 and L84's *Done* finding), one session from `v2` at `5a9e2081` (L107, #2173), in the worktree `magical-dijkstra-86bc0c`, beside L108. The record is under L109's row in the plan.
+
+**What it does.**
+- **#2043:** under *Open Documents In*, only a newly opened document takes the setting. A reader's per-open task runs again each time the reader comes back to the screen; it is a return when it runs for the document the reader last ran for, or when Browse's two-pane layout, which shows each document in one reused reader, says the path went Back. A return, like L37's rebuild, leaves the rail as the reader left it (the owner's answer 230, decision 528).
+- **#2084:** a document's *Title override* is named *Title override*, and its placeholder is the citation without the exporters' italic marks (decision 530).
+- **L84's finding:** on the Mac, the inspector column's **Done** closes the column, through the close the iPad's settings column already takes, where `dismiss()` closed the whole Collections window (decision 529).
+- Nothing is stored, and no index version, CloudKit field or kit code changes.
+
+**Shown first** (decision 183), as job 1, `v2` at `5a9e2081` with only the branch's three test files: the Mac's two scans failed, the manager's call giving the column no close and the list's *Done* no branch but `dismiss()`; #2084's test failed on the iPhone 17 and the iPad Pro 13-inch (M5) under 27.0 at its placeholder, which read `_Foreign Relations of the United States_, 1961–1963, …, Document 1.`; #2043's failed on the iPad Pro 13-inch (M5) under 27.2 at its verdict, the rail closed after Search and Browse again.
+
+**What the work taught.**
+- **A reader on iOS runs its task again whenever it comes back; on the Mac it doesn't.** In a scratch SwiftUI app on macOS 27.2.1, a `NavigationStack`'s covered view logged no `onDisappear` on a push, and no `onAppear` or second `.task` run on Back, nor when its window's tab was chosen. So the Mac's reader, whose plain `.task` applies the setting, needed nothing, while iOS's needed the reader to remember what it last ran for.
+- **A per-instance memory covers every host but one.** `@State` survives a tab's return and a stack's Back, so a reader can tell a return by the document it last ran for. Browse's two-pane layout reuses one reader for the path's last level (#1301), so Back hands it the document beneath as a link would: only Browse can say which it was, so it says so (`pathWentBack`, from the path's own `didSet`: shorter, and a prefix of what it was).
+- **A test can only walk what its fixture links.** No fixture document links to another, so Back is held in the unit target, the reader's rule and Browse's signal apart, and the tab's return, which runs the same rule in the reader, is walked.
+- **Computer use cannot grant the check copy over Remote Control.** The copy's name is the installed app's, so the grant would be ambiguous; the owner chose to land without the Mac walk (answer 231), which R12 owes.
+
+**Choices** (decisions 528 to 531, drafted from 524): only an open applies *Open Documents In* (the owner's answer 230); the Mac's *Done* through `onCloseColumn`; the placeholder as plain text and the field named by its own title's key; Back not walked in a UI test.
+
+**Checks.**
+- **Development,** jobs 2 and 3 through `Scripts/heavy.sh`: build-for-testing with no warning but the known `GeneratedSummary` one; the twelve touched unit suites, 183 tests passed; the facts suite 3 of 3 on the iPhone 17 and the iPad Pro 13-inch (M5) under 27.0; the three rail tests 3 of 3 on the iPad Pro 13-inch (M5) under 27.2, none skipped; the Mac build succeeded, with the same one warning; hygiene 6 of 6. Job 2 was stopped between two steps at the orchestrator's word, for L115's walk at the Mac, and its last two steps ran as job 3.
+- **The landing set,** on the flag *landing L109*, one `Scripts/heavy.sh` call at `767a1f32` (tree `06eaa632`), the base the orchestrator named (`v2` at `cbab5b34`, then L115's tested head `3dfbb6e6`, L109's decisions renumbered 528 to 531), 01:35:15 to 01:58:21 UTC: build-for-testing with the two known residues alone; the full unit target, 9,215 tests in 1,169 suites, 9,197 passed, 17 skipped, 1 expected failure, none failed; the Mac build; hygiene 6 of 6.
+
+**Records.**
+- The plan: L109's record under its row, and decisions 528 to 531.
+- `Docs/iOS-User-Manual.md` §4.4 and `Docs/macOS-User-Manual.md`'s inspector paragraph. `Docs/EditableContent/`: 44 ranges re-pointed, and the Amendment Log's bullet.
+- `Planning/UI-Test-Destinations-Runbook.md` and `.claude/rules/ui-tests.md`: the two suites.
+- No web hand-over: no shared code changed.
+
+## Session 2026-12-05 — L108, Zotero's maintenance and its pauses: a 503 with a `Retry-After` waited out as a 429 is, a write Zotero took though it answered one settled in the send, and a `Backoff` on a refusal holding the account's next request
+
+Row L108 of the plan of record from 2026-12-05 (#2044, #2045; the row's own choices, decisions 532 to 534), one session from `v2` at `6f075b0a`, in the worktree `hopeful-mahavira-f54813`, with `v2` merged in at `90ca5d11` (#2178, L109) at its head. The record is under L108's brief in the plan.
+
+**What it does.** Zotero answers HTTP 503 with a `Retry-After` while its API is down for maintenance, and can put a `Backoff` on any answer (its Web API v3 documentation, *Basics*, *Rate Limiting*, read 2026-12-05). The client read that 503 as an unexpected error and stopped the send at once, and read a `Backoff` only after a success. A 503 with a `Retry-After` is now `ZoteroAPIError.unavailable(retryAfter:)`, waited out as a 429 is, within the same three retries and the same minute: *Zotero is down for maintenance: trying again in 30 seconds…* before each wait, and *Zotero is down for maintenance. Try again later.* when it can't be waited out. An answer's `Backoff` now sets the account's deadline before its status is read, so a refusal's pause holds the next request as a success's does.
+
+**The write the 503 hid** (decision 533). A write's retry goes out under the write's own token, which is what makes it safe: Zotero keeps a token only for a request that succeeded (*Write Requests*). So when Zotero took the attempt it answered with the 503, the retry draws a 412. Read as the refusal a 412 otherwise is, that would clear the write in flight, and a finish would send it twice. The client throws a private marker instead, `EarlierAttemptTaken`, and `send` settles the write through L64's finish path, reading what it made, and goes on. A fourth in one send stops it, as `http(412)`, with the write in flight.
+
+**Shown first** (decision 183), at `f35b5b5e`: four tests in L41's suite, two for each issue. `swift test --filter ZoteroRetryWaitTests` there, from a detached worktree so that the queued job tested `v2`'s client: 30 tests in 1 suite, the four failed with 11 issues, and the other 26 passed. The other sixteen of the row's tests came with the fix.
+
+**What a reader sees** (read from the code and the tests; Zotero's maintenance can't be called up): during the maintenance a send says it is waiting and goes on, where it stopped at once with *Zotero returned an unexpected error (HTTP 503).*; a maintenance that outlasts a minute, or three waits, stops it with *Zotero is down for maintenance. Try again later.*, keeping how far it got; connecting an account says the same; and a pause Zotero asks for as it turns a request away holds the next one. The Share tile's paragraph in both manuals says so.
+
+**What the row taught.**
+- **A queued heavy job tests the tree it finds when it takes the lock,** so the control ran from a detached worktree at the tests' commit, whose kit is `v2`'s, while the fix went on here.
+- **A 412 on a retried write is not always a refusal.** L64 read one only in a finish, where it means the write landed. Within a send, after a waited 503, it means the same, and the go-around reuses the finish's settle path rather than a second reading of what Zotero made.
+
+**Checks,** each its own `Scripts/heavy.sh` call:
+- **The unit target's suites the row touches,** at `532e0bd4` on the iPhone 17 under iOS 27.0: 14 suites, 203 tests, none failed or skipped.
+- **The kit build and `swift test`** there: the build with no warning; 40 test targets, 5,803 tests in 694 suites, none failed, each of the row's 20 once.
+- **`v2`'s control,** above.
+- **Three parts of the fix taken out alone,** in a second worktree, each caught by the tests it should be: the go-around, and the 412's reading after a maintenance wait, by the four tests of a write Zotero took though it answered a 503; and `unavailable` as a refusal by the long maintenance's.
+- **The landing set,** on the flag *landing L108*, one `Scripts/heavy.sh` call at `f1018648` (tree `981abb83`), the base the orchestrator named (`v2` at `85cbd31b`, then L109's pushed head `5a7389ef`, this row's decisions renumbered 532 to 534), 02:49:46 to 03:14:26 UTC: the kit build with no warning; `swift test`, 5,836 tests in 698 suites, none failed; build-for-testing with the two known residues alone; the full unit target, 9,235 tests in 1,169 suites, 9,217 passed, 17 skipped, 1 expected failure, none failed; the Mac build; hygiene 6 of 6. The row's 20 tests passed once each in `swift test` and in the unit target, and #1360's colour-picker test needed no second run.
+
+**Records.**
+- The plan: decisions 532 to 534, L108's record, §3's *Found by L108* (`resolveAccount(key:)` reads no `Backoff`), and #2178's Merged line in L109's entry.
+- The iOS and macOS manuals: the Share tile's paragraph.
+- `Docs/EditableContent/08-Reading-Research-Collections.md`: three blocks added and seven re-pointed (633 blocks); the README's table; the amendment log's bullet.
+- The kit's files carry their own history (`ZoteroAPIClient` 1.5, `ZoteroAPIModels` 1.3, `ZoteroRetryWaitTests` 1.2, `ZoteroSendResumeTests` 1.2).
+- The web edition's hand-over, as a comment on the PR after its merge (kit code changed).
+
 ## Session 2026-12-05 — L114, the cross-reference graph's archival nodes: a small network draws them, the timeline's Undated band takes the width it needs and its dates end short of it, a brushed range hides the teal nodes of the documents it hides, and a store read that fails is an error
 
 Row L114 of the plan of record from 2026-12-05 (#2081, the owner's answer 217; #2083, folded in by answer 218). One session, from `v2` at `351bea22` (#2174, L106's squash), on `claude/l114-xref-archival`, with `v2` merged in at `12a07bcf` (#2175, L104). The record is under L114's brief in the plan.

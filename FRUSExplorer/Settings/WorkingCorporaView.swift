@@ -86,7 +86,7 @@ struct WorkingCorporaView: View {
             // On the List, constant: a row's swipe must not turn choosing on (Collections' rule, #1823).
             .environment(\.editMode, .constant(isSelecting ? .active : .inactive))
         #else
-        List(selection: $selection) { listContent }
+        List(selection: $selection) { listContent }.measuresLastRows()
             .contextMenu(forSelectionType: UUID.self) { ids in
                 selectionMenu(for: ids)
             }

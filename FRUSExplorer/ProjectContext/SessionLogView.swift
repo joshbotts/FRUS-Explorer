@@ -84,7 +84,7 @@ struct SessionLogView: View {
                         SessionRowView(session: session)
                     }
                     if snapshot.hasMore { showMoreSection }
-                }
+                }.measuresLastRows()
                 #if os(iOS)
                 .listStyle(.insetGrouped)
                 #else

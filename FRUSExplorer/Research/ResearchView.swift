@@ -904,7 +904,7 @@ struct ResearchView: View {
                     }
                 }
             }
-        }
+        }.measuresLastRows()
         .listStyle(.sidebar)
         .navigationTitle(String(localized: "research.title", defaultValue: "Research"))
     }
@@ -955,7 +955,7 @@ struct ResearchView: View {
                             .onTapGesture { openDocument(entry) }
                             .contextMenu { contextMenuItems(for: entry) }
                     }
-                }
+                }.measuresLastRows()
                 .listStyle(.plain)
             }
         }

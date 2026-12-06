@@ -1720,11 +1720,21 @@ final class AllNotesFollowsOtherDevicesTests: XCTestCase {
 /// Then the compilation's second document must open without its rail, since Read still applies when a different
 /// document opens. It needs Windowed Apps, as the narrowing test does, and skips without it.
 ///
+/// ## A return to the reader's tab under Read (L109, #2043)
+/// `testUnderReadReturningToTheReadersTabKeepsTheRail` launches under Read, widens the window as the Read test does,
+/// opens the fixture's first document in Browse, where it must open without its rail, and opens the rail. Then Search
+/// is chosen, and Browse again 3 s later, longer than L37's ledger's second: the rail must still be open. The reader's
+/// task runs again at each return to the screen, and before L109 it applied Read again unless the ledger read a rebuild.
+/// Only a newly opened document takes the setting now; a return, and **Back** to a document (the owner's answer 230),
+/// leave the rail as the reader left it. **Back** is not driven here, since no fixture document links to another: the
+/// rule is the reader's own (`DocumentView.readerStart`) and Browse's signal (`BrowserViewModel.pathWentBack`), both
+/// pinned in the unit target (`RailThroughRebuildTests`, `BrowsePathWentBackTests`).
+///
 /// ## Running it
 /// iPad only (an iPhone skips): name `FRUSExplorerUITests/RailAtCompactWidthTests` and run it on iPad Pro 13-inch (M5),
-/// `OS=27.0`, allowing 600 s, and the narrowing test and the Read test on the same iPad under `OS=27.2` in Windowed
-/// Apps, allowing 900 s. On the code before L19 the first test fails at that tap, which there turned the stored setting
-/// off and opened nothing.
+/// `OS=27.0`, allowing 600 s, and the narrowing test and the two Read tests on the same iPad under `OS=27.2` in
+/// Windowed Apps, allowing 900 s. On the code before L19 the first test fails at that tap, which there turned the stored
+/// setting off and opened nothing.
 ///
 /// Version history:
 ///   1.0 — L19 (#1919, IPA-6): initial implementation
@@ -1733,6 +1743,7 @@ final class AllNotesFollowsOtherDevicesTests: XCTestCase {
 ///          `FacetsAtCompactWidthTests` shares
 ///   1.3 — L37 (F11): `testUnderReadAResizeAcrossBrowsesTwoPaneWidthKeepsTheRail`, and the Browse walk it opens its
 ///          document by
+///   1.4 — L109 (#2043): `testUnderReadReturningToTheReadersTabKeepsTheRail`
 @MainActor
 final class RailAtCompactWidthTests: XCTestCase {
     private lazy var navigator = TabBarNavigator { [unowned self] in self.app }
@@ -1897,6 +1908,55 @@ final class RailAtCompactWidthTests: XCTestCase {
     func testUnderReadAResizeAcrossBrowsesTwoPaneWidthKeepsTheRail() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only: an iPhone's rail is always a sheet")
         try resizeAcrossBrowsesTwoPaneWidth(underMode: "read")
+    }
+
+    /// #2043 (L109): under *Open Documents In* ▸ Read, a rail the reader opened stays open when the reader's tab is left
+    /// and chosen again. The reader's per-open task runs again each time it comes back to the screen, and before L109 it
+    /// took a return seconds later for an open, which L37's ledger tells from a rebuild only within its second, and
+    /// applied Read again: measured on L37's code, iPad Pro 13-inch (M5) under iOS 27.2, the fixture's document in
+    /// Browse, its rail opened, Search chosen, and Browse chosen again 3 s later. The document must open without its rail
+    /// first, so that Read is shown in force. In Windowed Apps the window is widened first, as the Read test widens it,
+    /// so that the rail is the reader's column and not the sheet a compact width draws, which would cover the tab bar.
+    func testUnderReadReturningToTheReadersTabKeepsTheRail() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only: an iPhone's rail is always a sheet")
+        app.terminate()
+        app.launchArguments = UITestLaunch.arguments(startingOn: .browse, activeProjectId: Self.projectId)
+            + ["-frus.reading.defaultMode", "read", "-frus.filterDownloadedOnly", "YES"]
+        app.launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 1.5)
+        widenTheWindow(to: WindowedAppsGrip.landscapeScreen)
+        closeTheGuideIfPresent()
+        let window = app.windows.firstMatch.frame
+        try XCTSkipUnless(window.width >= Self.browseTwoPaneWindowWidth, """
+            The window is \(Int(window.width)) pt, under the \(Int(Self.browseTwoPaneWindowWidth)) pt that is sure of \
+            Browse's two-pane layout and the rail's column: run on the iPad Pro 13-inch (M5), which this test turns to \
+            landscape.
+            """)
+
+        // Read in force: the document opens without its rail, and its toggle opens it.
+        openTheFixtureDocumentInBrowse(Self.documentTitle)
+        XCTAssertFalse(railTiles.waitForExistence(timeout: 3), "Under Read the document opened with its rail")
+        try toggleRail()
+        XCTAssertTrue(railTiles.waitForExistence(timeout: Self.patience), "The rail's toggle opened no rail")
+        attachScreenshot("Browse, the rail opened")
+
+        // Another tab, for longer than the ledger's second, and back to the reader's.
+        XCTAssertTrue(navigator.select(.search, resolveTimeout: 15).tapped, "no Search tab")
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertTrue(navigator.select(.browse, resolveTimeout: 15).tapped, "no Browse tab to come back to")
+        XCTAssertTrue(app.navigationBars[Self.documentTitle].waitForExistence(timeout: Self.patience),
+                      "Back in Browse, the reader no longer shows \(Self.documentTitle)")
+        // The task writes the rail after an await, so it is given time to run before the rail is read.
+        Thread.sleep(forTimeInterval: 3)
+        let kept = railTiles.exists
+        attachScreenshot(kept ? "Browse again, the rail kept" : "Browse again, the rail closed")
+        // The stored setting back on before the verdict, which the suite's other tests and `AuxWindowCloseTests` need.
+        if !kept { try toggleRail() }
+        XCTAssertTrue(kept, """
+            Back in Browse's tab, the rail the reader opened is closed: the reader's return to the screen applied \
+            Open Documents In ▸ Read again, as an open (#2043).
+            """)
     }
 
     /// Opens the fixture's first document in Browse's two-pane layout under `mode`, opens its rail, narrows the window to
