@@ -84,6 +84,104 @@ struct ExportLocaleTests {
     }
 }
 
+// MARK: - ExportCorpusStatementTests
+
+/// An export says which volumes its counts cover (row L118, the owner's answer 237).
+///
+/// Copy-1's proofs showed two corpus statements that claimed a scope their counts do not have (findings 1 and 3 of
+/// `Planning/app-copy-strategy/Baseline-2026-12-05.md`). Archival Analytics' exports drawn from the bundled indexes
+/// of the whole series said "Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS
+/// series", because no builder passed a corpus statement and `AnalyticsProvenance.corpusCaveat(for:)` fell back to the
+/// device's count. And that fallback said "only the 553 volumes indexed on this device, not the entire FRUS series" on
+/// a device that had indexed every cataloged volume.
+///
+/// Version history:
+///   1.0 — 2026-12-06 (row L118): initial implementation
+@Suite("An export says which volumes its counts cover")
+struct ExportCorpusStatementTests {
+
+    /// A host in English, so the sentences read as the proofs print them.
+    private static let host = AnalyticsProvenance.Host(appVersion: "1.1", locale: Locale(identifier: "en_US"))
+
+    /// A reader's archival profile, for the Your Library export.
+    private static let profile = ArchivalLibraryProfile(
+        noteCount: 1_200, volumeCount: 3, composition: [], bands: [], collections: [], centralFileNoteCount: 300,
+        unresolvedCollectionNoteCount: 40)
+
+    @Test("An archival export drawn from the whole series says so, and names no count of the device's")
+    func wholeSeriesArchivalExports() {
+        let band = ArchivalEraBand.all[1]
+        let flows = ArchivalFlowsData(
+            focus: nil, focusCategory: nil, endpoints: [], allEndpoints: [], totalReferences: 100,
+            sameUnitReferences: 0, topPairs: [], footnoteShare: 0.953, volumesWithEdges: 254, volumesScanned: 553,
+            classBetweenReferences: 4_663, classBetweenPairs: 2_730)
+        let statements = [
+            ArchivalAnalyticsExport.ranking(band: band, lens: .namedCollections, weight: .documents,
+                                            hiddenUmbrella: 12_076, unitsReached: 753, bandVolumeCount: 120,
+                                            indexedVolumeCount: 3),
+            ArchivalAnalyticsExport.ranking(band: band, lens: .centralFileClasses, weight: .volumes,
+                                            hiddenUmbrella: nil, unitsReached: 75, bandVolumeCount: 27,
+                                            indexedVolumeCount: 3, scopeLabel: "1961-63"),
+            ArchivalAnalyticsExport.network(focusName: "Whitman File", measure: .sharedVolumes, drawn: 6,
+                                            aboveThreshold: 20, partnersTotal: 40, indexedVolumeCount: 3),
+            ArchivalAnalyticsExport.flows(title: "Flows", axisLabel: "Axis", data: flows, indexedVolumeCount: 3),
+            ArchivalAnalyticsExport.collectionTimeline(collectionName: "Whitman File", indexedVolumeCount: 3),
+        ]
+        for statement in statements {
+            let corpus = statement.corpusCaveat(for: Self.host)
+            #expect(corpus.contains("the whole published FRUS series"), "\(statement.figureTitle): \(corpus)")
+            #expect(!corpus.contains(CountCopy.volumes(3, locale: Self.host.locale)),
+                    "\(statement.figureTitle) names the device's volumes: \(corpus)")
+        }
+        // The reader's own library is counted from the device's index, and says so.
+        let library = ArchivalAnalyticsExport.library(title: "Where your documents come from", axisLabel: "A",
+                                                      profile: Self.profile, indexedVolumeCount: 3,
+                                                      corpusVolumeCount: 553)
+        #expect(library.corpusCaveat(for: Self.host)
+                == "Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.")
+    }
+
+    /// The five exports counted from the device's own index: Corpus, Cross-Reference and Person Analytics', the word
+    /// cloud's and the reader's archival library's, each built as its view builds it.
+    private static func deviceStatements(indexedVolumeCount: Int) -> [AnalyticsProvenance] {
+        let tuning = WordCloudTuning(
+            minimumLength: WordCloudTuning.minimumLength(fromSetting: nil),
+            minimumCount: WordCloudTuning.minimumCount(fromSetting: nil),
+            foldPlurals: WordCloudTuning.foldPlurals(fromSetting: nil),
+            filterMarkings: WordCloudTuning.filterMarkings(fromSetting: nil))
+        let cloud = WordCloudResult(terms: [], documentCount: 314_616, totalTokenCount: 98_765_432, lens: .allTerms,
+                                    languageAnalysis: .fullyWorking)
+        return [
+            CorpusAnalyticsExport.provenance(terms: ["Berlin"], axis: .byYear, scopeLabel: nil,
+                                             indexedVolumeCount: indexedVolumeCount, yearRange: 1861...1992,
+                                             isNormalized: false, normalizationMode: .raw, unit: .documents),
+            CrossReferenceAnalyticsExport.provenance(figureTitle: "Most-cited documents", axisLabel: "Axis",
+                                                     excludedCount: 1_214, scopeLabel: nil,
+                                                     indexedVolumeCount: indexedVolumeCount, yearRange: 1861...1992),
+            PersonAnalyticsExport.provenance(figureTitle: "Most-mentioned people", periodGrain: nil, valueMode: nil,
+                                             scopeLabel: nil, indexedVolumeCount: indexedVolumeCount,
+                                             yearRange: 1861...1992),
+            WordCloudAnalyticsExport.provenance(title: "Entire Corpus", result: cloud, lens: .allTerms,
+                                                lensLabel: "All terms", coverage: nil, tuning: tuning,
+                                                excludeBoilerplate: true, hiddenByHand: 0, globalStops: 0,
+                                                lensStops: 0, ranking: nil, indexedVolumeCount: indexedVolumeCount),
+            ArchivalAnalyticsExport.library(title: "Where your documents come from", axisLabel: "A",
+                                            profile: profile, indexedVolumeCount: indexedVolumeCount,
+                                            corpusVolumeCount: 553),
+        ]
+    }
+
+    @Test("An export counted from the device says it covers the whole series once every cataloged volume is indexed")
+    func completeLibraryCoversTheSeries() {
+        // The device has indexed all 553 cataloged volumes.
+        for statement in Self.deviceStatements(indexedVolumeCount: 553) {
+            let corpus = statement.corpusCaveat(for: Self.host)
+            #expect(corpus.contains("the whole FRUS series"), "\(statement.figureTitle): \(corpus)")
+            #expect(!corpus.contains("not the entire FRUS series"), "\(statement.figureTitle): \(corpus)")
+        }
+    }
+}
+
 #if canImport(Darwin)
 
 // MARK: - ExportProofTests
