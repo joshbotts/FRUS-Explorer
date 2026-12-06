@@ -496,6 +496,32 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **Answer 266,** "Fold into Copy-2a" (about 15:23 UTC), over "As copy rows reach them" and "Tell me more", to "Where should the audit's 10 clear lines get fixed?": the audit's rows 1 to 10, its 5 CLAIMS and 5 IMPLIES, go to Copy-2a, which shows each first, re-checks it at its base, fixes it and records it as taken. The 11 AMBIGUOUS rows stay for the copy rows as they reach each screen (answer 262).
     - **L118 commits the lines and the rule:** `Planning/app-copy-strategy/Whole-series-lines-2026-12-06.md` (the 30 lines that name the series, sorted by what they count, and the audit) and the copy strategy's line beside D2. It changes none of these strings: rows 1 to 10 are Copy-2a's, and a note above the audit's findings says so (answer 266).
 
+*Copy-2a's: the owner's rulings on the voice trial (answers 241 and 243 to 248, 03:19 to 03:35 UTC on 2026-12-06), each with the amendment it makes to Appendix A of the copy strategy. Where an answer names a change and not a reason, the amendment is the row's reading of it. Drafted from 567.*
+
+567. **The owner: the voice trial's blind pick took the voice in 24 of its 27 items** (answer 241, at 03:19 UTC on 2026-12-06). Each of the 27 pairs set an item's text as the app has it beside the same text in D2's voice, read with real values, with the sides drawn from seed 20261205 and recorded only in the key. Scored against the key (`Planning/app-copy-strategy/voice-trial/Picks-Scored.md`): the voice 24, the app's text 3, neither 0.
+    - **The three kept:** items 2.2 (Browse: a section that would not load), 3.3 (the reader: a document a correction removed) and 3.6 (Search: Meaning search offered after a keyword search finds nothing). A pick takes a whole item, so the owner then named the change rejected in each (570 to 572).
+    - **Pair 27,** the semantic map's plate over a working corpus of three volumes (item 1.1), went to the voice "but it is still too long". A plate's length is D1's (decision 509), not the voice's.
+    - **Decision 501's condition,** *the rules work*, is the owner's word on the trial's evidence. The pick and the rulings below are that evidence. Copy-2a put the question with its report rather than read the words into the answers.
+
+568. **The owner: "the app" on screen where the app acts, the name where it is a name, and "FRUS Explorer" in what leaves the app, the owner's own edits included** (answer 243, "Trial's reading", at 03:25 UTC, over "Use the name" and "Tell me more"; and pair 17's pick, recorded under answer 244). This is D2's sixth choice (decision 502) as the trial applied it:
+    - on screen, "the app" where the app acts in a sentence, and "FRUS Explorer" where the name is a name (the welcome, a title, About);
+    - in everything that leaves the app, "FRUS Explorer"; never "we".
+    - **The owner's own edits:** pair 17's one change, "the app's default" to "FRUS Explorer's default" in an export, was taken.
+    - **Item 2.2's text** stays as the app has it ("FRUS Explorer could not read this section…"). The pick kept it, and this answer does not by itself rewrite it.
+    - **Appendix A:** rule 2 carries it.
+
+569. **The owner: a date written into the app's own text reads month first, "January 1, 1860"; a date the app computes keeps the reader's region** (answer 244, "American order", at 03:28 UTC, over "American order everywhere", "Spelling only" and "Tell me more"). A citation keeps the Chicago Manual's form (decision 161). A string that writes a date day first now, such as `SeriesMapsExport`'s "on or after 1 January 1860", is rewritten by the copy row that reaches it. **Appendix A:** rule 21, new.
+
+570. **The owner: "it" stays where only one thing can be meant** (answer 246, "Change 3, that", at 03:33 UTC). In item 2.2 the trial wrote "if that keeps failing" for "if it keeps failing" (rule 4, "Name the thing; don't point at it"), and the owner rejected that change. The owner named neither "The app" for the name (D2's sixth choice) nor "couldn't" (D2's third). **Appendix A, rule 4, the row's reading:** keep "it" where it can only be what the sentence has just named. The rule's changes in items 3.3 and 3.6 were not named, and it was taken in 10 of the 13 items it changed.
+
+571. **The owner: a volume's change is "a volume update", not the Office of the Historian's correction** (answer 247, "Change 1, Office", at 03:34 UTC). In item 3.3 the trial wrote "the Office of the Historian's correction removed it" for "a volume update removed it" (rules 3 and 9), and the owner rejected it. Not named: the app as the subject (rule 2), the colon for the dash (rule 12), and "attached to the document stays" (rules 4 and 5). **Appendix A, rules 3 and 9, the row's reading:** name the editors for what they did to the text a reader judges, not as the author of each change the app finds in a volume's file.
+
+572. **The owner: a model's work in a literal verb, and a case kept as a case** (answer 248, "both 1 and 2", at 03:35 UTC). In item 3.6 the owner rejected two changes:
+    - "by meaning: an AI model reads what your question means" for "by what an AI model detects your question to mean" (rule 5);
+    - "so it can find documents that never use your words" for "— including questions whose words never appear in the documents" (rules 12 and 8).
+
+    Not rejected: "The model is a one-time 310 MB download" for "This needs a one-time 310 MB model download" (rule 4). **Appendix A, the row's reading:** rule 5, say what a model does (detect, match, rank), not that it reads or understands; rule 12, a dash that names a case stays; rule 8, a reason does not turn a case the reader can check into a claim of what the app finds.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:

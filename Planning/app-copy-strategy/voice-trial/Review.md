@@ -1,8 +1,10 @@
 # The voice trial: 27 pieces of the app's text, before and after D2's voice
 
-**Status:** for your review, 2026-12-05. It changes no app text. Row Copy-2a of the plan of record from 2026-12-05 (decisions 501 and 502).
+**Status:** written for your review on 2026-12-05, and reviewed on 2026-12-06 (the outcome below). It changes no app text. Row Copy-2a of the plan of record from 2026-12-05 (decisions 501 and 502).
 
 You asked for "a useful way for me to confirm the voice decisions, as applied, will actually advance my goals". This file applies D2's six choices (decision 502) and Appendix A's twenty rules (`Planning/App-Copy-Strategy-2026-12-04.md`) to 27 pieces of the app's text, as a reader meets them, with real values. Under each item, every change names the choice or rule that made it, so a ruling on a change is a ruling on its rule.
+
+**Outcome (2026-12-06).** The owner took the voice in 24 of the 27 pairs, and named the change rejected in each of the three where the app's text was kept (answers 241 and 243 to 248). They are scored in `Picks-Scored.md`, recorded as decisions 567 to 572 of the plan of record from 2026-12-05, and Appendix A of the copy strategy is amended by them. The sections below are the trial as the owner read it.
 
 ## What to do with it
 
