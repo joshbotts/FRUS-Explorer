@@ -39,6 +39,8 @@ import SwiftData
 ///          moved and cut the one bar it shares with the corpus list whenever the search ran
 ///   1.5 — 2026-11-06: the editors' annotations design, lane D — `PeopleTaggingCaption` over the
 ///          list and in the empty state, its link opening People tagged's page on the axis
+///   1.6 — 2026-12-05: row L110 — a row's VoiceOver label says its mentions through `CountCopy`
+///          (`spokenMentionCount(_:)`), "1 mention" at one, where it said "1 mentions"
 struct PersonIndexView: View {
 
     /// Whether the title is pinned `.inline` instead of this view's usual `.large` (#1367).
@@ -244,6 +246,21 @@ struct PersonIndexView: View {
     }
 }
 
+extension PersonIndexView {
+
+    /// A person's mentions, as VoiceOver reads them in the row's label: "12 mentions". The count is `CountCopy`'s, so
+    /// one reads "1 mention" and a count past 999 is grouped (row L110, from L103's §5: the `%lld` form said "1
+    /// mentions" for a person mentioned once, and grouped nothing).
+    ///
+    /// - Parameter count: How many times the corpus mentions the person.
+    /// - Returns: The phrase.
+    nonisolated static func spokenMentionCount(_ count: Int) -> String {
+        CountCopy.phrase(count,
+                         one: String(localized: "people.row.mentionCount.a11y.one", defaultValue: "%@ mention"),
+                         many: String(localized: "people.row.mentionCount.a11y.many", defaultValue: "%@ mentions"))
+    }
+}
+
 // MARK: - PersonIndexSection
 
 struct PersonIndexSection: Identifiable {
@@ -288,9 +305,7 @@ private struct PersonIndexRow: View {
         var parts: [String] = [indexEntry.entry.name]
         if let subtitle { parts.append(subtitle) }
         if indexEntry.mentionCount > 0 {
-            parts.append(String(format: String(localized: "people.row.mentionCount.a11y %lld",
-                                               defaultValue: "%lld mentions"),
-                                Int64(indexEntry.mentionCount)))
+            parts.append(PersonIndexView.spokenMentionCount(indexEntry.mentionCount))
         }
         if hasCandidate {
             parts.append(String(localized: "people.row.candidate.a11y", defaultValue: "Possible duplicate"))

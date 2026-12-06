@@ -430,6 +430,8 @@ struct CollectionBibTeXSummaryFreeTests {
 ///
 /// Version history:
 ///   1.0 — L35 (#2006): initial implementation
+///   1.1 — L110 (#2085): the Collections list's swipe button is hidden from VoiceOver, and the list is drawn anew
+///         when VoiceOver turns on or off
 @Suite("The list rows' menus are their VoiceOver actions (#2006)")
 struct CollectionListRowActionWiringTests {
 
@@ -444,6 +446,16 @@ struct CollectionListRowActionWiringTests {
         let delete = try #require(builder.range(of: "pendingDeletionId = collection.id"))
         let guarded = try #require(builder.range(of: "if !forVoiceOver {"))
         #expect(guarded.lowerBound < delete.lowerBound, "VoiceOver would be offered Delete twice")
+        // And the swipe's button is hidden from VoiceOver, whose own action for the swipe is that Delete: the button's
+        // element read as a second one (#2085, L110).
+        let swipe = try #require(Self.body(of: ".swipeActions(edge: .trailing, allowsFullSwipe: false) {", in: list))
+        #expect(swipe.contains("pendingDeletionId = collection.id"), "the swipe's button is not its Delete:\n\(swipe)")
+        #expect(swipe.contains(".accessibilityHidden(true)"), "VoiceOver would read the swipe's Delete twice:\n\(swipe)")
+        // A row drawn before VoiceOver turned on kept the button's action all the same, so the list is drawn anew
+        // when VoiceOver turns on or off (#2085, L110).
+        let drawn = try #require(Self.body(of: "private var collectionList: some View {", in: list))
+        #expect(drawn.contains(".id(voiceOverIsOn)"), "a row drawn before VoiceOver was on reads Delete twice:\n\(drawn)")
+        #expect(list.contains("@Environment(\\.accessibilityVoiceOverEnabled) private var voiceOverIsOn"))
         let export = try #require(builder.range(of: "exporting = collection"))
         let rename = try #require(builder.range(of: "renaming = collection"))
         #expect(export.lowerBound < rename.lowerBound, "Export… is the menu's first item")

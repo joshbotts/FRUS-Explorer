@@ -2431,6 +2431,7 @@ final class CollectionListExportTests: XCTestCase {
 ///
 /// Version history:
 ///   1.0 — L35 (#2006): initial implementation
+///   1.1 — row L110 (#2085): Delete is required once, where it was required among the actions; L35's run read it twice
 @MainActor
 final class CollectionListRowActionsTests: XCTestCase {
 
@@ -2506,8 +2507,13 @@ final class CollectionListRowActionsTests: XCTestCase {
                        "The actions VoiceOver offers on \(Self.unattached)'s row, in order: \(unattached)")
         XCTAssertEqual(smart.filter { $0 != "Delete" }, menu + ["Create Static Snapshot"],
                        "The actions VoiceOver offers on \(Self.smart)'s row, in order: \(smart)")
-        XCTAssertTrue(unattached.contains("Delete"), "VoiceOver offers no Delete on \(Self.unattached)'s row: \(unattached)")
-        XCTAssertTrue(smart.contains("Delete"), "VoiceOver offers no Delete on \(Self.smart)'s row: \(smart)")
+        // Delete once (#2085): L35's run read it twice on each row, as 1.0's had, which offers a reader two actions where
+        // the row has one. The second was the swipe button's own element, which L110 hides from VoiceOver and, since a
+        // row drawn before VoiceOver turned on kept it all the same, draws the list anew as VoiceOver turns on.
+        XCTAssertEqual(unattached.filter { $0 == "Delete" }.count, 1,
+                       "VoiceOver offers Delete other than once on \(Self.unattached)'s row: \(unattached)")
+        XCTAssertEqual(smart.filter { $0 == "Delete" }.count, 1,
+                       "VoiceOver offers Delete other than once on \(Self.smart)'s row: \(smart)")
     }
 
     /// Flicks up through the focused element's actions until VoiceOver reads its own *Activate Default*, which it

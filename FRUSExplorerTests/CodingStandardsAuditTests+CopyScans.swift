@@ -142,6 +142,9 @@ import Foundation
 ///         unchanged
 ///   1.24 — 2026-12-05: row L103 — one baseline entry gone: Browse ▸ Subseries' row's VoiceOver label, re-keyed
 ///         `.v2` with its count through `CountCopy`, so the ceiling goes 269 → 268
+///   1.25 — 2026-12-05: row L110 — five baseline entries gone: the VoiceOver labels of a scope's row, a working
+///         corpus's row, a person's mentions and Archival Neighbors, and the semantic map's region list, each re-keyed
+///         with its counts through `CountCopy`, so the ceiling goes 268 → 263
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -871,7 +874,7 @@ extension CodingStandardsAuditTests {
 
     /// Entries in `countCopyBaseline`. Equal to its size, so a PR that adds an entry must also
     /// raise this, in plain sight. Lower it with every entry deleted.
-    static let countCopyBaselineCeiling = 268
+    static let countCopyBaselineCeiling = 263
 
     /// Entries in `countScanFalsePositives`, pinned like the baseline's ceiling.
     static let countScanFalsePositivesCeiling = 2
@@ -926,7 +929,10 @@ extension CodingStandardsAuditTests {
     /// from volumes not on the device (#788's), "1 documents in 1 volumes" on the Mac sitting of
     /// 2026-12-03, says its counts through `CountCopy`. L103 took it from 269 to 268: Browse ▸ Subseries'
     /// row's VoiceOver label, "Subseries 1989-92, 1 volumes" on the 40 subseries of one volume, says its
-    /// count through `CountCopy`, re-keyed `.v2`.
+    /// count through `CountCopy`, re-keyed `.v2`. L110 took it from 268 to 263: four more VoiceOver labels L103
+    /// found by reading, a scope's row ("1 volumes"), a working corpus's ("1 documents"), a person's mentions
+    /// ("1 mentions") and Archival Neighbors ("1 indexed documents"), and the semantic map's region list ("1
+    /// regions covering 1 documents"), say their counts through `CountCopy`, each under a new key.
     static let countCopyBaseline: [String] = [
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.documents %lld"#,
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.volumes %lld"#,
@@ -1041,15 +1047,12 @@ extension CodingStandardsAuditTests {
         #"Browser/ClustersBrowseView.swift | browser.clusters.row.a11y"#,
         #"Browser/ClustersBrowseView.swift | browser.clusters.row.count"#,
         #"Browser/ClustersBrowseView.swift | browser.clusters.saved.truncated"#,
-        #"Browser/CorpusBrowseView.swift | browser.corpora.row.a11y"#,
         #"Browser/CorpusBrowseView.swift | browser.corpora.row.count"#,
         #"Browser/CorpusView.swift | browser.corpus.search.prompt"#,
         #"Browser/EditorIndexView.swift | browser.editors.coverage"#,
         #"Browser/EditorIndexView.swift | browser.editors.variants"#,
-        #"Browser/PersonIndexView.swift | people.row.mentionCount.a11y %lld"#,
         #"Browser/PersonIndexView.swift | people.row.volumeCount"#,
         #"Browser/ScopeBrowseView.swift | browser.scopes.drill.caption"#,
-        #"Browser/ScopeBrowseView.swift | browser.scopes.row.a11y"#,
         #"Browser/ScopeBrowseView.swift | browser.scopes.row.caption"#,
         #"Browser/ScopeBrowseView.swift | browser.scopes.row.caption.plain"#,
         #"Browser/SubjectIndexView.swift | subjects.detail.volumes.all"#,
@@ -1059,7 +1062,6 @@ extension CodingStandardsAuditTests {
         #"Browser/SubseriesView.swift | indexing.capsule.meta.persons"#,
         #"Browser/VolumeCatalogueView.swift | browser.catalogue.coverage"#,
         #"Browser/VolumeListView.swift | browser.scopes.capture.prefill"#,
-        #"Browser/VolumeSourcesView.swift | browser.sources.archivalNeighbors.count.accessibility %lld"#,
         #"Browser/VolumeSourcesView.swift | browser.sources.collection"#,
         #"Browser/VolumeSourcesView.swift | browser.sources.crossVolume"#,
         #"Browser/VolumeSubjectsView.swift | browser.volume.subjectVolumes.archival.footer %lld"#,
@@ -1129,7 +1131,6 @@ extension CodingStandardsAuditTests {
         #"Search/SearchViewModel.swift | search.narrowing.volumes"#,
         #"Search/SearchViewModel.swift | search.narrowing.years %lld"#,
         #"Semantic/Map/SemanticMapSpikeView.swift | \(model.placedCount) documents"#,
-        #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.a11y.summary %lld %lld %lld"#,
         #"SeriesAnalytics/AdministrationProfilesDashboard.swift | series.admin.caveats.body.v2 %lld"#,
         #"SeriesAnalytics/AdministrationProfilesDashboard.swift | series.admin.docs.pointPlusRange"#,
         #"SeriesAnalytics/AdministrationProfilesDashboard.swift | series.admin.volumes.docCount"#,

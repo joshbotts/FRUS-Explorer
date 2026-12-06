@@ -127,6 +127,9 @@ struct CountCopyTests {
 ///   1.4 — 2026-10-21: #1761 — a working corpus's coverage line
 ///   1.5 — 2026-11-15: #1905 (L15) — the shared-subjects chip reads *subjects: …*
 ///   1.6 — 2026-12-05: row L103 of the plan of record from 2026-11-25 — Browse ▸ Subseries' row, as VoiceOver reads it
+///   1.7 — 2026-12-05: row L110 of the plan of record from 2026-12-05 — four more rows as VoiceOver reads them (a scope's,
+///          a working corpus's, a person's mentions, a source's Archival Neighbors) and the semantic map's region list,
+///          on the map and on a slice (#2086)
 struct CountCopySiteTests {
 
     /// 12,067 as this host groups it.
@@ -139,6 +142,65 @@ struct CountCopySiteTests {
         #expect(SubseriesDirectoryView.spokenRow(subseries: "1989-92", volumes: 1) == "Subseries 1989-92, 1 volume")
         #expect(SubseriesDirectoryView.spokenRow(subseries: "1969-76", volumes: 12_067)
                 == "Subseries 1969-76, \(Self.big) volumes")
+    }
+
+    /// My Scopes' row, to VoiceOver (row L110, L103's §5): "Berlin, 1 volumes" for a scope of one volume.
+    @Test("A scope's row tells VoiceOver one volume in the singular, and groups many")
+    func scopeRowSpokenLabel() {
+        #expect(ScopeAxis.spokenRow(name: "Berlin", volumes: 1) == "Berlin, 1 volume")
+        #expect(ScopeAxis.spokenRow(name: "Berlin", volumes: 12_067) == "Berlin, \(Self.big) volumes")
+    }
+
+    /// Working Corpora's row, to VoiceOver (row L110, L103's §5): "Cuba, 1 documents" for a corpus of one document.
+    @Test("A working corpus's row tells VoiceOver one document in the singular, and groups many")
+    func corpusRowSpokenLabel() {
+        #expect(CorporaAxis.spokenRow(name: "Cuba", documents: 1) == "Cuba, 1 document")
+        #expect(CorporaAxis.spokenRow(name: "Cuba", documents: 12_067) == "Cuba, \(Self.big) documents")
+    }
+
+    /// A person's row in People, to VoiceOver (row L110, L103's §5): "1 mentions" for a person mentioned once, and a
+    /// count past 999 ungrouped, as `%lld` prints it.
+    @Test("A person's row tells VoiceOver one mention in the singular, and groups many")
+    func personRowSpokenMentions() {
+        #expect(PersonIndexView.spokenMentionCount(1) == "1 mention")
+        #expect(PersonIndexView.spokenMentionCount(12_067) == "\(Self.big) mentions")
+    }
+
+    /// A source's Archival Neighbors on a volume's page, to VoiceOver (row L110, L103's §5): "1 indexed documents" where
+    /// one indexed document cites the collection, and a count past 999 ungrouped.
+    @Test("Archival Neighbors tells VoiceOver one indexed document in the singular, and groups many")
+    func archivalNeighborsSpokenCount() {
+        #expect(VolumeSourcesView.neighborsAccessibilityLabel(count: 1) == "Archival Neighbors, 1 indexed document")
+        #expect(VolumeSourcesView.neighborsAccessibilityLabel(count: 12_067)
+                == "Archival Neighbors, \(Self.big) indexed documents")
+        // The two states with no count to say keep their words.
+        #expect(VolumeSourcesView.neighborsAccessibilityLabel(count: nil) == "Archival Neighbors")
+        #expect(VolumeSourcesView.neighborsAccessibilityLabel(count: 0)
+                == "Archival Neighbors — no documents in your indexed volumes cite this collection; indexing more volumes may surface some")
+    }
+
+    /// The semantic map's region list, to VoiceOver (row L110): its header's three counts went through `%lld`, which
+    /// said "1 regions covering 1 documents. 1 more sit" at one and grouped nothing past 999.
+    @Test("The semantic map's region list says its counts in the singular at one, and groups many")
+    func semanticMapSpokenSummary() {
+        let position = "Position shows similarity, not time; distances between far-apart regions are not meaningful."
+        #expect(SemanticMapSpikeView.spokenSummary(regions: 1, covered: 1, between: 1, slice: nil)
+                == "Semantic map: 1 region covering 1 document. 1 more sits between regions and is not listed. \(position)")
+        #expect(SemanticMapSpikeView.spokenSummary(regions: 140, covered: 12_067, between: 92_268, slice: nil)
+                == "Semantic map: 140 regions covering \(Self.big) documents. \(92_268.formatted()) more sit between regions and are not listed. \(position)")
+    }
+
+    /// On a slice the region list said *Position shows similarity, not time*, where up and down is each volume's
+    /// coverage year (#2086). On a slice it says what the slice's two directions are, as the caveat under it does.
+    @Test("On a slice, the region list says what left to right and up and down are")
+    func semanticMapSpokenSummaryOnASlice() {
+        let spoken = SemanticMapSpikeView.spokenSummary(regions: 140, covered: 12_067, between: 92_268,
+                                                        slice: (from: "frus1961-63v05", to: "frus1969-76v12"))
+        #expect(spoken == "Semantic map: 140 regions covering \(Self.big) documents. \(92_268.formatted()) more sit "
+                + "between regions and are not listed. On this slice, left to right is how far each document leans from "
+                + "frus1961-63v05 toward frus1969-76v12. Up and down is the volume’s coverage midpoint, not each "
+                + "document’s own date.")
+        #expect(!spoken.contains("not time"))
     }
 
     /// Corpus Analytics' totals footnote and its VoiceOver value: the `%lld` forms printed
@@ -530,6 +592,8 @@ struct CountCopySiteTests {
 ///   1.3 — 2026-12-05: row L103 — Browse ▸ Subseries' row and its VoiceOver label
 ///   1.4 — 2026-12-05: row Copy-1b — the Word Cloud export's three sites are in the kit's builders
 ///          (`WordCloudAnalyticsExport`), where they moved, and two more hold the view to calling them
+///   1.5 — 2026-12-05: row L110 — the VoiceOver labels of a scope's, a working corpus's and a person's rows, of Archival
+///          Neighbors, and of the semantic map's region list
 struct CountCopyWiringTests {
 
     private typealias Scan = NaturalLanguageReadinessScanTests
@@ -621,6 +685,22 @@ struct CountCopyWiringTests {
         Site(path: "FRUSExplorer/Browser/SubseriesDirectoryView.swift",
              declaration: "var body: some View",
              needle: ".accessibilityLabel(Self.spokenRow(subseries: group.subseries, volumes: group.totalVolumes))"),
+        // Row L110's sites, driven by `CountCopySiteTests`' four rows and the semantic map's summary.
+        Site(path: "FRUSExplorer/Browser/ScopeBrowseView.swift",
+             declaration: "private func row(_ scope: CustomVolumeScope) -> some View",
+             needle: ".accessibilityLabel(ScopeAxis.spokenRow(name: ScopeAxis.displayName(scope),\n volumes: scope.volumeIds.count))"),
+        Site(path: "FRUSExplorer/Browser/CorpusBrowseView.swift",
+             declaration: "private func openButton(_ corpus: WorkingCorpus) -> some View",
+             needle: ".accessibilityLabel(CorporaAxis.spokenRow(name: CorporaAxis.displayName(corpus),\n documents: corpus.documentCount))"),
+        Site(path: "FRUSExplorer/Browser/PersonIndexView.swift",
+             declaration: "private var accessibilityLabelText: String",
+             needle: "parts.append(PersonIndexView.spokenMentionCount(indexEntry.mentionCount))"),
+        Site(path: "FRUSExplorer/Browser/VolumeSourcesView.swift",
+             declaration: "private func sourceNodeRow(",
+             needle: ".accessibilityLabel(Self.neighborsAccessibilityLabel(count: count))"),
+        Site(path: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
+             declaration: "private var accessibilitySummary: String",
+             needle: "return Self.spokenSummary(regions: model.labelledClusters.count,"),
     ]
 
     /// `text` with every whitespace character removed.

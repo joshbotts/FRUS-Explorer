@@ -63,8 +63,14 @@ import UIKit
 /// query per row: a `List` is lazy, so the rows in the tree change as it scrolls, and a per-row frame query costs a
 /// round trip each.
 ///
+/// `testAnnotationLayerPageRestsAboveTheBanner` (row L110) reads one of Browse's pages in the iPad's two-pane detail
+/// column, People tagged's, whose last row L103's runs saw under the banner's top edge, in both tab representations:
+/// the lists' lowest text, as the scenarios above read it, and the row's own frame, its foot included.
+///
 /// Version history:
 ///   1.0 — #1565: initial implementation
+///   1.1 — row L110: People tagged's page, in both representations on an iPad, its last row's foot included
+///         (`dragListsToTheirEnd(_:skipsWhenShort:)`)
 @MainActor
 final class TabShellBannerClearanceTests: XCTestCase {
 
@@ -193,17 +199,48 @@ final class TabShellBannerClearanceTests: XCTestCase {
     /// - Parameter screen: The screen's name, for the log line a run records and for the failure message.
     private func assertListsRestAboveTheBanner(_ screen: String,
                                                file: StaticString = #filePath, line: UInt = #line) throws {
+        let rest = try dragListsToTheirEnd(screen, skipsWhenShort: true, file: file, line: line)
+        for reading in rest.readings {
+            XCTAssertLessThanOrEqual(reading.lowestEdge, rest.bannerFrame.minY + 0.5, """
+                \(screen): scrolled to its end, the list rests with \(reading.lowestElement) below the banner's \
+                top edge at y \(rest.bannerFrame.minY), where it cannot be tapped.
+                """, file: file, line: line)
+        }
+    }
+
+    /// Where a screen's lists came to rest once dragged to their end.
+    private struct Rest {
+        /// The banner's frame, read once before the drags.
+        let bannerFrame: CGRect
+        /// Each list the banner reaches, as the last reading found it.
+        let readings: [Reading]
+        /// Whether a list's lowest text or control ran below the banner's top edge before the drags.
+        let ranUnder: Bool
+    }
+
+    /// Drags every list the banner reaches to its end and returns where each rests.
+    ///
+    /// - Parameters:
+    ///   - screen: The screen's name, for the log line a run records and for the failure message.
+    ///   - skipsWhenShort: Whether to skip the test when nothing runs below the banner before the drags: a list too short
+    ///     to reach it rests above it on any code. `false` where an earlier reading of the same screen has already
+    ///     shown it long enough, and the drags since may have left it at rest above the banner.
+    /// - Returns: The banner's frame and the readings at rest.
+    private func dragListsToTheirEnd(_ screen: String, skipsWhenShort: Bool,
+                                     file: StaticString = #filePath, line: UInt = #line) throws -> Rest {
         XCTAssertTrue(banner.waitForExistence(timeout: 15), """
             \(screen): the Local Only banner is not up, so this run cannot judge what it covers. UI-test launches \
             skip CloudKit, which should always show it.
             """, file: file, line: line)
         let bannerFrame = banner.frame
         let before = try readScrollContainers(under: bannerFrame)
-        try XCTSkipUnless(before.contains { $0.lowestEdge > bannerFrame.minY }, """
-            \(screen): nothing here runs below the banner's top edge (y \(bannerFrame.minY)) before scrolling, so \
-            the list is too short on this device to show whether it would rest under the banner. Read: \
-            \(before.map(\.lowestElement))
-            """)
+        if skipsWhenShort {
+            try XCTSkipUnless(before.contains { $0.lowestEdge > bannerFrame.minY }, """
+                \(screen): nothing here runs below the banner's top edge (y \(bannerFrame.minY)) before scrolling, so \
+                the list is too short on this device to show whether it would rest under the banner. Read: \
+                \(before.map(\.lowestElement))
+                """)
+        }
 
         let origin = app.coordinate(withNormalizedOffset: .zero)
         var readings = before
@@ -234,11 +271,9 @@ final class TabShellBannerClearanceTests: XCTestCase {
             // The measurement the doc comments cite, printed so a run records it.
             print("[#1565] \(screen): banner top \(bannerFrame.minY), list at y \(Self.span(reading.container)), "
                   + "lowest \(reading.lowestElement) after \(drags) drag(s)")
-            XCTAssertLessThanOrEqual(reading.lowestEdge, bannerFrame.minY + 0.5, """
-                \(screen): scrolled to its end, the list rests with \(reading.lowestElement) below the banner's \
-                top edge at y \(bannerFrame.minY), where it cannot be tapped.
-                """, file: file, line: line)
         }
+        return Rest(bannerFrame: bannerFrame, readings: readings,
+                    ranUnder: before.contains { $0.lowestEdge > bannerFrame.minY })
     }
 
     /// Keeps a screenshot in the result bundle: what the banner sits over is drawing no assertion here reads.
@@ -277,6 +312,97 @@ final class TabShellBannerClearanceTests: XCTestCase {
         XCTAssertTrue(app.buttons["Provenance Types"].waitForExistence(timeout: 10),
                       "Archives did not open on its lens picker")
         try assertListsRestAboveTheBanner("browse-archives")
+    }
+
+    /// Browse ▸ Editors' Annotations ▸ People tagged's page rests with its last row, *Volumes without it*, above the
+    /// banner (row L110, from L103's §5). On an iPad the page is the detail column of Browse's two-pane, and it is read
+    /// in both tab representations before the test judges, so a failure names each; on an iPhone the page is pushed onto
+    /// Browse's stack, which is the control.
+    ///
+    /// Besides each list's lowest text or control, it reads the row's own frame, before the drags and after them: L103
+    /// saw the row from 913.5 to 965.5 points down on an iPad Pro 13-inch, its foot under the banner's top edge at 958.5
+    /// where its text was above it. It skips only when neither ran under the banner before the drags, with the tabs
+    /// either way: then the page fits on the device whatever the reserve does.
+    func testAnnotationLayerPageRestsAboveTheBanner() throws {
+        app.launchArguments = UITestLaunch.arguments(startingOn: .browse) + ["-frus.filterDownloadedOnly", "NO"]
+        app.launch()
+        XCTAssertTrue(navigator.select(.browse, resolveTimeout: 15).tapped, "Browse could not be selected")
+        let door = app.descendants(matching: .any).matching(identifier: "browse.root.annotationsTile").firstMatch
+        XCTAssertTrue(door.waitForExistence(timeout: 15), "The Browse root has no Editors' Annotations door")
+        swipeRootUntilClear(door)
+        door.tap()
+        let layer = app.descendants(matching: .any).matching(identifier: "annotations.layer.people").firstMatch
+        XCTAssertTrue(layer.waitForExistence(timeout: 30), "Editors' Annotations lists no People tagged")
+        layer.tap()
+        let reach = app.descendants(matching: .any).matching(identifier: "annotations.category.reach").firstMatch
+        XCTAssertTrue(reach.waitForExistence(timeout: 30), "People tagged's page did not open")
+
+        var under: [String] = []
+        var judged: [String] = []
+        let lastRow = app.descendants(matching: .any).matching(identifier: "annotations.drill.without").firstMatch
+        let passes = UIDevice.current.userInterfaceIdiom == .pad ? 2 : 1
+        for pass in 0..<passes {
+            if pass == 1 {
+                let wasExpanded = navigator.sidebarIsExpanded
+                let toggle = try XCTUnwrap(navigator.sidebarToggleButton(timeout: 5),
+                                           "This iPad shows no control that switches between the tab bar and the sidebar")
+                sidebarWasExpanded = wasExpanded
+                toggle.tap()
+                let deadline = Date().addingTimeInterval(8)
+                while navigator.sidebarIsExpanded == wasExpanded, Date() < deadline {
+                    Thread.sleep(forTimeInterval: 0.3)
+                }
+                XCTAssertNotEqual(navigator.sidebarIsExpanded, wasExpanded,
+                                  "The control did not switch the representation, so the page was read once")
+                Thread.sleep(forTimeInterval: 0.6)
+            }
+            let representation = navigator.sidebarIsExpanded ? "sidebar" : "tab-bar"
+            let screen = "browse-annotations-people-\(representation)"
+            // A lazy list draws no row below the screen, so a row not there yet is under the banner.
+            let rowBefore = lastRow.exists ? lastRow.frame : nil
+            let rest = try dragListsToTheirEnd(screen, skipsWhenShort: false)
+            let bannerTop = rest.bannerFrame.minY
+            let rowAfter = lastRow.exists ? lastRow.frame : nil
+            print("[#1565] \(screen): banner top \(bannerTop), last row at y \(rowBefore.map(Self.span) ?? "off screen") "
+                  + "before the drags and \(rowAfter.map(Self.span) ?? "off screen") after them")
+            if rest.ranUnder || (rowBefore?.maxY ?? .infinity) > bannerTop + 0.5 { judged.append(representation) }
+            for reading in rest.readings where reading.lowestEdge > bannerTop + 0.5 {
+                under.append("""
+                    with the tabs as a \(representation), \(reading.lowestElement) in the list at \
+                    y \(Self.span(reading.container)), under the banner's top edge at y \(bannerTop)
+                    """)
+            }
+            if let rowAfter {
+                if rowAfter.maxY > bannerTop + 0.5 {
+                    under.append("""
+                        with the tabs as a \(representation), the row Volumes without it at y \(Self.span(rowAfter)), \
+                        its foot under the banner's top edge at y \(bannerTop)
+                        """)
+                }
+            } else {
+                under.append("with the tabs as a \(representation), the row Volumes without it is not on screen")
+            }
+        }
+        XCTAssertTrue(under.isEmpty, """
+            Scrolled to its end, People tagged's page rests with its last row under the banner, where it cannot be \
+            tapped whole: \(under.joined(separator: "; "))
+            """)
+        try XCTSkipIf(judged.isEmpty, """
+            Neither the page's text nor its last row ran under the banner before the drags, with the tabs either way, \
+            so the page fits on this device whatever the reserve does.
+            """)
+    }
+
+    /// Swipes the Browse root's own list until `element` is hittable and its centre is above the banner, where a tap
+    /// lands on it. On an iPad the root is the two-pane's list pane, which a swipe at the window's middle would miss.
+    private func swipeRootUntilClear(_ element: XCUIElement) {
+        let root = app.collectionViews.containing(.textField, identifier: "browse.root.searchField").firstMatch
+        let bannerTop = banner.waitForExistence(timeout: 15) ? banner.frame.minY : .infinity
+        for _ in 0..<8 {
+            if element.exists, element.isHittable, element.frame.midY < bannerTop { return }
+            root.swipeUp(velocity: .slow)
+            Thread.sleep(forTimeInterval: 0.4)
+        }
     }
 
     /// The Settings root's last row, under Diagnostics, rests above the banner.

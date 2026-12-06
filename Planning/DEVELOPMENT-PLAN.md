@@ -8408,3 +8408,49 @@ Row L117 of the plan of record from 2026-12-05, which the owner made of two find
 - The plan: decisions 545 to 548; L117's row, brief and record; §3's *Found by L106* and *Found by L117*, each marked as taken; at the head, L116's Merged line (#2183).
 - `Docs/EditableContent/`: five ranges re-pointed in `08-Reading-Research-Collections.md`, and the Amendment Log's bullet. The manuals are unchanged.
 - The web hand-over follows the merge, since the kit's doc comments changed.
+
+## Session 2026-12-06 — L110, accessibility: VoiceOver reads a Collections row's Delete once, the semantic map's region list says what a slice's directions are, four counts VoiceOver reads in Browse go through CountCopy, and L103's banner finding is measured and is not a defect
+
+Row L110 of the plan of record from 2026-12-05 (#2085, #2086; the 2026-11-25 plan's §5, *Found by L103*), one session from `v2` at `90ca5d11` (L109, #2178), in the worktree `fervent-lewin-59241f`. The record is under L110's row in the plan.
+
+**What it does.**
+- **#2085:** VoiceOver reads a Collections row's Delete once, where it read it twice. VoiceOver offers the swipe as an action of the row of itself, and the swipe's button added its own element as a second Delete. The button is hidden from VoiceOver, and the iOS list is drawn anew when VoiceOver turns on or off, since a row drawn before it turned on could keep the button's action all the same (decision 551).
+- **#2086:** the semantic map's region list says, on a slice, what left to right and up and down are, in the words of the caveat under the slice, where it said *Position shows similarity, not time* there too; and its counts go through `CountCopy` (decision 550).
+- **L103's four counts:** a scope's row, a working corpus's row, a person's mentions and Archival Neighbors' label say *1 volume*, *1 document*, *1 mention* and *1 indexed document* at one, and group a count past 999 (decision 549). Their five entries leave the count scan's baseline, whose ceiling falls from 268 to 263.
+- **L103's banner:** not a defect (decision 552). People tagged's last row starts under the banner on the 13-inch iPad, as L103 saw, and rests 20 points above it once the page is scrolled, with the tabs either way. No layout changes, and the suite's new scenario stays as the guard.
+- Nothing is stored, and no index version, CloudKit field or kit code changes.
+
+**Shown first** (decision 183), as job 1, at a harness commit never pushed (`1025cd0c`), built from empty, 05:09:53 to 05:30:42 UTC:
+- all six of `CountCopySiteTests`' new tests failed, each at one, past 999 or on a slice, with 10 issues;
+- `CollectionListRowActionsTests` failed at its count of Delete, read twice on each row;
+- the harness's four variants of the swipe, one run each on the same build, found where the second Delete came from: none with no swipe, once with the button hidden, first and last with Delete among the row's own actions as well, and once, last, with no swipe while VoiceOver runs.
+
+The banner's scenario ran as job 2 on job 1's build. On the iPad Pro 13-inch (M5) under iOS 27.2 it skipped, since it read text alone and the row's text was above the banner; it passed on the iPad Pro 11-inch (M5) under 27.0 and on the iPhone 17. `32b08520` made it read the row's frame.
+
+**What the work taught.**
+- **A SwiftUI swipe action reaches VoiceOver twice on iOS 27.** VoiceOver offers the swipe as an action of the row's cell, and SwiftUI offers the swipe's button as an element of its own. `.accessibilityHidden(true)` on the button takes the second away and leaves the first, which runs the same closure. Adding Delete to the row's own actions does not replace the system's: it joins it.
+- **A hidden modifier can miss a row drawn before VoiceOver turned on.** At the button hidden alone, in one run of two on the iPhone, the first row VoiceOver reached read Delete twice and the second once; the test draws the list before it turns VoiceOver on. The one variant whose rows read VoiceOver's state, and so were drawn anew as it turned on, read Delete once. So the list reads `accessibilityVoiceOverEnabled` and takes it as its id, and the test then passed 4 of 4 on the iPhone and 2 of 2 on the iPad.
+- **A harness commit can measure four fixes in one build.** The swipe was chosen at launch by an environment value, so one build-for-testing served five runs. The commit was never pushed, and the fix was written on the row's branch without it.
+- **A list's lowest text is not its last row's foot.** The suite's scenarios judge a list by its lowest text or control, which sat 15.7 points above the row's foot on People tagged's page. L103's finding was the foot, so the scenario reads the row's frame as well.
+- **A count of blocks in a file's header drifts with its README's row.** This row's first commit wrote 385 in the README's row and left the file's own header at 378, the drift L116 found in `06-Archives.md`. No test checks either.
+- **#1620's abort is still there on the 11-inch iPad under iOS 27.0.** A run of the whole banner suite there read nothing: `backboardd` aborted in Metal twice, and the runner then timed out waiting for accessibility to load. The scenario runs alone, on an iPad booted for it.
+
+**Choices** (decisions 549 to 552, drafted from 539 and renumbered at the landing base):
+- the keys and wording of the four counts;
+- the slice's sentence in the caveat's words;
+- #2085's fix by the system's own action, with the list drawn anew as VoiceOver turns on or off;
+- the banner finding, measured and left as it is.
+
+**Checks.**
+- **Development,** two jobs through `Scripts/heavy.sh`:
+  - job 3, at `32b08520`, 06:56:59 to 07:43:21 UTC: build-for-testing with the two known residues alone; 1,086 tests in the 113 suites that read the row's sources, none failed; `CollectionListRowActionsTests` failed on the iPhone and passed on the iPad; the banner suite on the iPhone, and its scenario on the 13-inch under 27.2 and 27.0, passed; the 11-inch read nothing (#1620); the Mac build; hygiene 6 of 6;
+  - job 4, at `c22be7aa`, 07:46:12 to 08:36:01 UTC: build-for-testing with the two known residues alone; 1,087 tests in 114 suites, none failed; `CollectionListRowActionsTests` 4 of 4 on the iPhone and 2 of 2 on the iPad, every row reading Delete once; the three suites that swipe a Collections row, tap its Delete or open its menu, 7 of 7 on each; the banner scenario alone on the 11-inch under 27.0, passed; the Mac build; hygiene 6 of 6.
+- **EditableContent's ranges,** by a port of `EditableContentKeyTests`' rule run after the last Swift edit: 1,809 ranged blocks read, none failing.
+- **After the merge** of `v2` at `32079571`, as `bf885c27`, job 5, 08:42:39 to 08:47:57 UTC: build-for-testing with the two known residues alone; `EditableContentKeyTests`, `CodingStandardsAuditTests` and `CountCopyTests.swift`'s seven suites, 141 tests in 9 suites, none failed; hygiene, 6 of 6.
+- **The landing set,** at `bf885c27` (tree `7645d3b3`), 08:48:48 to 09:08:03 UTC, on the orchestrator's flag: build-for-testing, with nothing to compile after job 5's; the unit target, the app removed first and the TEI mirror set, 9,285 tests in 1,175 suites, 9,267 passed, 17 skipped and 1 expected failure (`SyncDiagnosticsEntryTests`' six known issues), none failed, and #1360's colour-picker test passed on its first run, so it needed no second; the Mac build, with the two known residues; hygiene, 6 of 6.
+
+**Records.**
+- **The plan:** L110's record under its row; decisions 549 to 552; §3's *Found by L110*; at the head, L117's Merged line (#2184) and the owner's answers on the orchestrator's records-owed list of 2026-12-06: decisions 525 to 537 marked kept (answers 249, 251, 252 and 253), §3's *Found by L108* after 1.1 with its bullet in §4 (answer 250), and decisions 553 and 554 (answers 220 and 236).
+- **`Docs/EditableContent/`:** in `05-Analytics.md` 7 blocks added and 1 retired, with its header's count of blocks; 32 ranges re-pointed; the README's table and its count of retired blocks; the Amendment Log's bullet. The manuals describe none of what changed, so they are unchanged.
+- **`Planning/UI-Test-Destinations-Runbook.md` and `.claude/rules/ui-tests.md`:** the two suites.
+- **No web hand-over:** no shared code changed.

@@ -1514,13 +1514,22 @@ iOS 27, alone, on a simulator shut down before it,** as `SearchResultVoiceOverTe
 Xcode 27.2 VoiceOver stays on once its speech has been read. It seeds the unattached collection and the smart one
 (`FRUS_UI_TEST_SEED_SAVED_SEARCH=linked`), does every tap first, then turns VoiceOver on, moves to each row and flicks up
 through its actions until VoiceOver's own *Activate Default*. It requires, Delete set aside, Export…, Rename, Duplicate
-and Word Cloud in that order, and Create Static Snapshot after them on the smart one; and Delete among them, which is the
-row's swipe and which VoiceOver offers of itself. The service cannot make VoiceOver do an action, so
+and Word Cloud in that order, and Create Static Snapshot after them on the smart one; and Delete once (since L110, #2085;
+L35's version required it among them), which is the row's swipe and which VoiceOver offers of itself. The service cannot
+make VoiceOver do an action, so
 `CollectionListRowActionWiringTests` (unit) holds each action to the menu's own builder. **On the code before L35** it
 fails at the first row: VoiceOver read its actions as Delete, Delete, and nothing of the menu. **Measured on L35's code,
 iOS 27.0:** 1 of 1 on the iPhone 17 (140 s) and on the iPad Pro 13-inch (M5) (150 s), each alone on a simulator shut down
 before it. VoiceOver read Delete, Delete, Export…, Rename, Duplicate and Word Cloud, and on the smart row Create Static
-Snapshot after them: the two Deletes are the system's, from the swipe, as on 1.0.
+Snapshot after them: the two Deletes are the swipe's, as on 1.0.
+
+**Since L110 it fails on the code before L110, at its count of Delete.** At the row's harness commit, with the swipe as
+it was, VoiceOver read Delete, Delete on each row (216 s, the iPhone 17): one is the system's action for the swipe, and
+the other the swipe button's own element, which L110 hides from VoiceOver. With the button hidden alone (`32b08520`) the
+iPhone failed one run of two, its first row reading Delete twice and its second once, the list drawn before the test
+turned VoiceOver on; the iPad passed its one. So the list is drawn anew as VoiceOver turns on (`93bc46db`). **Measured
+at `c22be7aa`, iOS 27.0:** 4 of 4 on the iPhone 17 (167 to 178 s) and 2 of 2 on the iPad Pro 13-inch (M5) (190 and
+207 s), each alone on a simulator shut down before it, every row reading Delete once, first, then the menu's items.
 
 ```bash
 xcodebuild test \
@@ -1662,7 +1671,33 @@ and `tearDown` returns either to portrait. Measured on 2026-10-09:
 - **The same iPad in portrait, before the suite pinned landscape: 5 tests, 3 passed, 2 skipped.**
   The Browse root and Browse ▸ Archives fit above the banner (top at y 1136.5).
 
-On the iPad each scenario takes one to two and a half minutes, about ten minutes for the suite. The
+**Since L110, 7 tests: `testAnnotationLayerPageRestsAboveTheBanner` reads a page in the iPad's two-pane detail
+column**, Browse ▸ Editors' Annotations ▸ People tagged, whose last row, *Volumes without it*
+(`annotations.drill.without`), L103 saw under the banner's top edge on an iPad Pro 13-inch (M5) under iOS 27.2 (the
+2026-11-25 plan's §5, *Found by L103*); on an iPhone the page is pushed onto Browse's stack, the control. It drags the
+page to its end as the scenarios above do and requires each list's lowest text or control above the banner's top
+edge, and the row's own frame, its foot included, read before the drags and after them; on an iPad it reads the page
+with the tabs as a sidebar and as a tab bar before it judges, and `tearDown` puts the representation back. It skips
+only when neither the text nor the row ran under the banner before the drags, either way. The row's frame is the
+guard: its text ends 15.7 points above its foot, and a first version that read the text alone skipped on the 13-inch
+(212 s), where the text, 929.2 to 949.8, was above the banner's top at 958.5 and the foot, at 965.5, under it.
+**Measured by L110 at `32b08520`:** on the iPad Pro 13-inch (M5) under 27.2, 1 of 1 (550 s; the test 489 s): the row
+from 913.5 to 965.5 before the drags, as L103 read it, and from 886.5 to 938.5 after them, its foot 20 points above
+the banner, with the tabs either way; under 27.0 the same figures (578 s; the test 510 s). On the iPhone 17 under
+27.0, the suite's 7, 6 passed and the sidebar scenario skipped (382 s; the test 127 s), the row off the screen before
+the drags and from 649.7 to 701.7 after them, against the banner's 721.7. At the row's harness commit, which read the
+text alone, the iPad Pro 11-inch (M5) under 27.0 passed the scenario with the suite's other six (7 of 7, 1,054 s; the
+test 399 s), its last text resting at 704.2 to 724.8 with the tabs either way against the banner's 760.5. So the
+reserve reaches the detail column, and the row runs under the banner only before the page is scrolled, as any list
+longer than its room does: L103's finding is not a defect (decision 552). Give the scenario 600 s on an iPad, and run
+it alone on an iPad booted for it: a run of the whole suite on the 11-inch under 27.0 read nothing at `32b08520`,
+`backboardd` aborting in Metal (#1620's frames) 22 seconds into the scenario and again in the next test, after which
+the runner timed out waiting for accessibility to load (205 s). Alone, on the same 11-inch booted for it, the scenario
+passed at `c22be7aa` (436 s; the test 386 s): the row off the screen before the drags and from 688.5 to 740.5 after
+them, 20 points above the banner's 760.5, with the tabs either way.
+
+On the iPad each scenario takes one to two and a half minutes, and L110's People tagged scenario six
+to eight: about seventeen minutes for the suite (1,054 s on the 11-inch). The
 list reading leaves out images and anything wider than its list: while a list has rows under the
 tab bar, iOS keeps an image named `AdditionalDimmingOverlay` inside it (measured on 26.5), which
 reaches below the screen and once ended a scenario halfway down the Settings list. With the tabs as
@@ -1691,8 +1726,15 @@ xcodebuild test \
   -project FRUSExplorer.xcodeproj \
   -scheme FRUSExplorer \
   -destination "platform=iOS Simulator,name=iPad Pro 11-inch (M5),OS=27.0" \
-  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 \
+  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 \
   -only-testing FRUSExplorerUITests/TabShellBannerClearanceTests
+
+xcodebuild test \
+  -project FRUSExplorer.xcodeproj \
+  -scheme FRUSExplorer \
+  -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=27.2" \
+  -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 \
+  -only-testing FRUSExplorerUITests/TabShellBannerClearanceTests/testAnnotationLayerPageRestsAboveTheBanner
 ```
 
 **A device NAME does not name an OS, and a simulator carries state between runs.** This machine
