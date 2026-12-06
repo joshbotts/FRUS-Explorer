@@ -8520,3 +8520,21 @@ Row Copy-2a of the plan of record from 2026-12-05 (decisions 501 and 502), in th
 - **A rule read word for word can fail where it was never meant to apply.** "The app" on screen, read literally, renames the welcome. The trial shows both readings and asks.
 
 **Records.** The plan: Copy-2a's record. No EditableContent block, Appendix A or app file changes until the owner rules.
+
+## Session 2026-12-06 — Copy-2a, the trial's outcome and the app text folded in: the owner's rulings as decisions and Appendix A, two Browse captions in the singular, and ten device-count lines that say what they count
+
+Row Copy-2a of the plan of record from 2026-12-05 (decisions 501 and 502; the owner's answers 241, 243 to 248, 259 and 266), in the session that made Copy-1 and Copy-1b, from `v2` at `355e1e31` (#2186, L118), in the worktree `wonderful-albattani-6c53f7`. The record is under Copy-2a's brief in the plan, after the trial's.
+
+**What it does.**
+- **Part 1, the trial's outcome.** The owner's blind pick (answer 241) and five rulings (answers 243, 244 and 246 to 248) are decisions 567 to 572. Appendix A of the copy strategy is amended by them: rules 2, 3, 4, 5, 8, 9 and 12 are narrowed or made plain, and rule 21, dates written month first, is new. `voice-trial/Picks-Scored.md` scores the pick against the key, by rule. Decision 501's condition, *the rules work*, is left for the owner to say (567).
+- **Part 2, the app text the owner folded in,** written in the amended voice, each change shown first by a failing test (decision 183):
+  - answer 259: a scope's row says "1 volume · edited Dec 6, 2026" and a working corpus's "1 document · …", where they said "1 volumes" and "1 documents" (573);
+  - answer 266: the audit's ten device-count lines say what they count (574 to 576). Search's prompts search "the volumes you’ve downloaded". Corpus Analytics, Chronology and the Word Cloud say "indexed". The analytics scope bar says "All indexed volumes" where its host counts the device, and keeps "Whole corpus" where it reads data that ships with the app. The two "nothing distinctive" lines say what is compared with what.
+
+**What the runs taught.**
+- **A shared control can't take one string.** The audit read the bar's "Whole corpus" on Corpus Analytics, but five views draw the bar. Two of them, Archival Analytics and the semantic map, scope over data that ships with the app, where decision 566 lets "Whole corpus" stand. So each host says what it counts, with no default, and one test holds each host to its choice.
+- **A screen's own disclosure picks the word.** Search's Query Inspector already says "downloaded to this device", and Analytics' and Chronology's own captions say "indexed". Taking each screen's own word keeps a screen from saying two things about itself.
+- **One OCR job finds the stale captures.** Vision read 243 captures and frames in one job. Its hits for the old words were the scope bar's "Whole corpus" on nine captures, two tour crops and four store frames, plus the screens that keep it; its six hits for "1 volumes" and "1 documents" were larger counts ("51 volumes"), read and set aside.
+- **The proof suite rewrites under `swift test` and only compares under Xcode,** so a change to a proof's text runs the package filter twice, the second pass to see it pass, before the Xcode job reads the rewritten file.
+
+**Records.** The plan: decisions 573 to 576, Copy-2a's record of 2026-12-06, §3's *Found by L110* taken, *Found by Copy-2a, taken into Copy-5*, Copy-5's brief and T3's captures. `Whole-series-lines-2026-12-06.md`: rows 1 to 10 taken. EditableContent: the Amendment Log's bullet.

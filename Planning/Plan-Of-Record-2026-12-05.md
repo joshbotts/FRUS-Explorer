@@ -522,6 +522,40 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
     Not rejected: "The model is a one-time 310 MB download" for "This needs a one-time 310 MB model download" (rule 4). **Appendix A, the row's reading:** rule 5, say what a model does (detect, match, rank), not that it reads or understands; rule 12, a dash that names a case stays; rule 8, a reason does not turn a case the reader can check into a claim of what the app finds.
 
+*Copy-2a's own choices on the app text the owner folded into the row: two Browse captions (answer 259) and the audit's ten device-count lines (answer 266). Drafted from 573.*
+
+573. **Copy-2a: a scope's and a working corpus's captions say their counts through `CountCopy`** (the row's own choice, on answer 259).
+    - **The keys:** the dated scope caption is `browser.scopes.row.caption.v2`, its count through `CountCopy.volumes`. The undated caption and a working corpus's count are `CountCopy`'s phrase alone, so `browser.scopes.row.caption.plain` and `browser.corpora.row.count` are retired. As in 549, a key that kept its name would keep a translation's old plural.
+    - **Where a test reads them:** the scope's caption moved out of `ScopeIndexView`, where it was private, to `ScopeAxis.rowCaption(volumes:lastModified:)`, beside `CorporaAxis.rowCaption(_:)`.
+    - **Read composed** (`CountCopySiteTests`): "1 volume · edited Dec 6, 2026", "1 volume", "12,067 volumes"; "1 document · Search results · Dec 6, 2026", "3 documents · captured from “Bay of Pigs”". A count past 999 was already grouped. Only the singular was wrong.
+    - **The count scan's baseline** loses the three entries, 258 to 255.
+    - **EditableContent:** the new dated caption has a block. The three old keys had none.
+
+574. **Copy-2a: the audit's device-count lines say what they count, in the word each screen already uses** (the row's own choice, on answer 266).
+    - **Re-checked at the base,** `355e1e31`: each of rows 1 to 10 read as the audit quotes it. Rows 6 and 7 are a bar that five views draw (575).
+    - **Search says "downloaded".** Its two prompts search "the volumes you’ve downloaded", the words of Search's own Query Inspector ("Search reads only the volumes downloaded to this device"). They show on iPhone and iPad only; the Mac window has no pre-search prompt.
+    - **Analytics, Chronology and the Word Cloud say "indexed",** as their own captions and empty states do ("Only downloaded, indexed volumes are counted"; "No indexed documents fall within this date range").
+    - **The lines,** each under a new key, the old one retired:
+      - `search.prompt.v2`: "Enter keywords to search the volumes you’ve downloaded."
+      - `search.prompt.meaning.v2`: "Ask a question to search by meaning in the volumes you’ve downloaded."
+      - `analytics.prompt.detail.v2` and `.mac.v2`: "Type a keyword and tap Search to chart its frequency across the volumes you’ve indexed." The Mac's says "click".
+      - `chronology.prompt.detail.v2` and `.mac.v2`: "Pick a start and end date, then tap Show to browse every indexed document from that period." The Mac's says "click".
+      - `wordcloud.scope.corpus.v2`: "All Indexed Volumes", in Title Case like the menu it sits in. It is the cloud's heading, its menu item, and its exports' title and file name. #1483's rule, one text at its three declarations, moves to the new key.
+      - `wordcloud.info.tap.detail.v2`: "Charts how often that term appears across all the volumes you’ve indexed, in Corpus Analytics; …".
+      - `wordcloud.info.shows.detail.v3` and `wordcloud.window.empty.detail.v2`: each list of scopes ends "or all the volumes you’ve indexed".
+    - **Contractions:** "you’ve" on screen, by D2 (decision 502).
+    - **The test:** `deviceCountLinesSayWhatTheyCount` holds each retired key absent and each new key to its one text at its declarations, and the bar's five hosts each to its choice (575). It failed first, in `98ed86b7` (decision 183).
+
+575. **Copy-2a: the analytics scope bar names its whole scope by what its host counts** (the row's own choice, on answers 264 and 266). The audit read rows 6 and 7, "Whole corpus" and "…or chart the whole corpus.", on Corpus Analytics. The bar, `AnalyticsScopeBar`, is drawn by five views:
+    - **Three count the device's index:** Corpus, Person and Cross-Reference Analytics. There the menu's first item, the bar's label and its clear button read "All indexed volumes" (`analytics.scope.indexed`), and so does the "Scope: %@" line on Person and Cross-Reference Analytics. The help reads "Restrict the analysis to a subseries or a single volume, or chart all the volumes you’ve indexed." (`analytics.scope.menu.help.indexed`).
+    - **Two read data that ships with the app:** Archival Analytics, over the series as the catalog lists it, and the semantic map, over the bundled map's volumes. There the bar keeps "Whole corpus" and its help, which decision 566 lets stand.
+    - **The host says which** (`AnalyticsScopeBar.WholeScope`, `.indexed` or `.series`). There is no default, so a new host must choose.
+    - **Not changed:** the exports' Scope line, "Whole corpus" (`analytics.export.scope.wholeCorpus`), which is export text and Copy-5's (§3, *Found by Copy-2a*).
+
+576. **Copy-2a: the "nothing distinctive" lines say what is compared with what** (the row's own choice, on answer 266 and the go's "say what is compared with what rather than drop the series"). The audit's row 10 leaned ambiguous. The reference is the series, which ships with the app, and the text compared is the reader's own. Each line now opens with the comparison:
+    - `wordcloud.keyness.unavailable.nothingDistinctive.v2`: "Compared with the whole series, no word is used more often in this scope. Its vocabulary is typical of the series." It read "Nothing here is used more than it is across the corpus. This scope’s vocabulary is typical of the series."
+    - `search.collocation.unavailable.nothingDistinctive.v2`: "Compared with the whole series, no word is used more often near your matches. That is a real result, not an error: this query sits in ordinary FRUS prose." It read "Nothing near your matches is used more here than across the corpus. …"
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -568,7 +602,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | **Copy-1** | Proofs and a baseline | — | copy, early | yes |
 | **Copy-1b** | The four views' export builders in the kit | — (answers 232 and 233) | copy, early | yes |
 | **R10c** | `frus1917-72PubDip`'s correction taken in | `HistoryAtState/frus#477` | corpus | bundled files, and the kit (decision 513) |
-| **Copy-2a** | The voice trial | — | copy, early | no |
+| **Copy-2a** | The voice trial, and the app text folded in | — (answers 259 and 266) | copy, early | the kit's tests |
 | L104 | A full citation says which volume it is | #2076 | wrong data | yes |
 | L105 | Source Explorer and the Archives Visit read their keys alike | #2070, #2071, #2073 | wrong data | yes |
 | L106 | The word cloud and Chronology after a change | #2080, #2104; L102's chart finding | wrong data | yes |
@@ -724,7 +758,7 @@ The order is decision 506's. Rows are developed side by side where their files d
     - **Owed after the merge:** the web edition's hand-over, as a comment on the pull request; and step 7, the clone's working tree moved to `e971439bc`, on the orchestrator's word.
   - **Merged** as #2172, `6f075b0a`, a squash onto `42f7521c` (#2171, this plan) at 21:09:48 UTC on 2026-12-05, from its head `8e080375`, whose tree, `00113d77`, it keeps; it closed no issue. A and B passed on the pull request, and C is skipped on pull requests; the landing set ran at `37e4e7a6` (tree `f20d84d9`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L107, at its head.
 
-- **Copy-2a: the voice trial** (decisions 501 and 502). A gate between D2 and Copy-2. It changes no app text and needs no heavy job. A copy-editing session drafts it as a review file, the way the EditableContent passes are made. Copy-1's proofs are used where they exist.
+- **Copy-2a: the voice trial** (decisions 501 and 502). A gate between D2 and Copy-2. The trial changes no app text and needs no heavy job. The app text the owner folded into the row later does both (answers 259 and 266, and the record of 2026-12-06). A copy-editing session drafts it as a review file, the way the EditableContent passes are made. Copy-1's proofs are used where they exist.
   - **The task, in the owner's words:** "a useful way for me to confirm the voice decisions, as applied, will actually advance my goals".
   - **The sample:** 25 to 30 items of existing text, by kind, in the strategy's §3.5 order:
     1. what leaves the app: a plate, an export's generated block, a citation, a trip packet's lines;
@@ -753,6 +787,28 @@ The order is decision 506's. Rows are developed side by side where their files d
     - **The blind pick:** `Blind-Pick.md`, the 27 pairs in an order and with sides drawn from seed 20261205, and `Answer-Key.md`. No model judge was run.
     - **Three questions the items raise:** D2's sixth choice and the app's name (item 2.1, "Welcome to the app"); D2's fourth choice and dates (item 1.2, "January 1, 1860"); and D2's sixth choice against the owner's own 12-03 wording (item 1.4).
     - **Owed:** the owner's pick and rulings, recorded as decisions, and Appendix A amended by them before Copy-2 writes the guide.
+  - **Record (2026-12-06, `claude/copy-2a-voice`).** From `v2` at `355e1e31` (#2186, L118), in the worktree `wonderful-albattani-6c53f7`, on the orchestrator's go after L118 merged (answer 257's order). The trial's commit was taken across from `claude/copy-2a-voice-trial` as `c454110f`, with its session-log entry after L118's; that branch is left as it was, unpushed. Commits:
+    - `02c1f995`: part 1, the owner's rulings as decisions 567 to 572, Appendix A amended by them, and `voice-trial/Picks-Scored.md`;
+    - `f3e91da7` (shown first, decision 183) and `eb5234ad`: answer 259;
+    - `98ed86b7` (shown first) and `a41846a3`: answer 266, with the word cloud's proof and EditableContent;
+    - these records.
+
+    Decisions 573 to 576 are the row's own choices on answers 259 and 266. No `@Model`, CloudKit field or index version changes. No kit code changes. Two files in the kit's test folder do: the proofs' copy of the app's strings and the proof test's word cloud title. So the landing set owes `swift build --target FRUSCoreKit` and `swift test`. Nothing was harvested or packed.
+    - **The row now changes app text** (answers 259 and 266). The brief's "changes no app text and needs no heavy job" held for the trial alone. The app text the owner folded in owes tests first, EditableContent blocks and a landing set, and has them.
+    - **Part 1 first,** so part 2 is written in the amended voice. **Decision 501's condition is open:** the owner has not said *the rules work* in those words, and the row did not read it into the answers (567).
+    - **Part 2:** a scope's row says "1 volume" and a working corpus's "1 document" (573), and §3's *Found by L110* is taken. The audit's ten device-count lines say what they count (574 to 576), and rows 1 to 10 are marked taken in `Whole-series-lines-2026-12-06.md`. The 11 ambiguous rows and the 5 low ones are not this row's.
+    - **Which lines changed, and why:** each line that said "the FRUS corpus", "corpus", "Entire Corpus" or "Whole corpus" over the reader's own downloads now names what it counts (574 and 575). The two lines that compare the reader's text with the series name the series as the comparison (576).
+    - **Captures for the owner to retake.** Vision OCR read all 243 captures and frames, in `Docs/screenshots/`, both tours' images, `Planning/marketing-drafts/` and `~/Desktop/store/`. These show the scope bar's "Whole corpus" on a screen that now says "All indexed volumes":
+      - on iPad: `analytics`, `crossref-analytics` and `person-analytics-network`;
+      - on the Mac: `analytics`, `analytics-table`, `crossref-analytics`, `crossref-analytics-ranking`, `person-analytics-network` and `person-analytics-trends`;
+      - the tour's `analytics.jpg` and `table.jpg`, in `Docs/Website/tour/img/` and `Planning/website-drafts/tour/img/`;
+      - the store frames built from them (`tools/marketing/shots.json`): `teachers-10-corpus-analytics` and `analysts-13-person-network`, each for iPad and Mac, and `contact-sheet-all`.
+
+      Archival Analytics' and the semantic map's captures keep "Whole corpus", as the app does. No capture shows a changed prompt, the Word Cloud's "Entire Corpus", Chronology's first screen, either "nothing distinctive" line, or either caption at one.
+    - **Runs** (iPhone 17 under iOS 27.0, each one `Scripts/heavy.sh` call):
+      - answer 259 shown first: the two caption tests failed with 3 issues, of 124 tests in 3 suites;
+      - answer 266 shown first: the new test failed with 41 issues, of 125 tests in 3 suites;
+      - the fix: `swift test --filter ExportProofTests` rewrote the word cloud's proof (1 issue of 42 tests) and then passed, and 234 tests in 11 suites passed, with the build's two known warnings and no other.
 
 ### Wave 11 and the copy rows, interleaved (decision 506)
 
@@ -1359,6 +1415,7 @@ The order is decision 506's. Rows are developed side by side where their files d
   4. the query method appendix;
   5. the provenance statement's lines.
 
+  - **Copy-2a's finding:** with no scope chosen, the exports of Corpus, Person and Cross-Reference Analytics print *Scope: Whole corpus*, where their scope bar now reads *All indexed volumes* (decision 575). §3, *Found by Copy-2a, taken into Copy-5*, has what it reads.
   - **Waits on:** Copy-3, and D4 and D5 put first.
   - **Done:** each surface's proof at its budget, or the gap stated.
   - **Owed:**
@@ -1408,6 +1465,7 @@ The order is decision 506's. Rows are developed side by side where their files d
     - L98's `ipad/browse-clusters-detail.png`;
     - L101's `ipad/browse-corpus-drill.png`;
     - L100's `ios/semantic-map` and store frame 03 at iphone-6.9;
+    - Copy-2a's, whose scope bar now reads *All indexed volumes* (decision 575): `ipad/analytics`, `ipad/crossref-analytics` and `ipad/person-analytics-network`; `macos/analytics`, `macos/analytics-table`, `macos/crossref-analytics`, `macos/crossref-analytics-ranking`, `macos/person-analytics-network` and `macos/person-analytics-trends`; the tour's `analytics.jpg` and `table.jpg`; and store frames 10 and 13 for iPad and Mac, with the contact sheet;
     - and any a row here names.
   - **What's New in This Version,** drafted into `app-store-connect/paste/` for the owner. It says the iPhone has the series' two views.
 
@@ -1534,7 +1592,7 @@ Read from the code, not seen in the app. The owner had the row take both, on ans
 
 ### Found by L110
 
-- **Two visible captions beside the spoken counts still say *1 volumes* and *1 documents*.** A scope's row in My Scopes prints its count as *1 volumes · edited …* (`browser.scopes.row.caption`, and `.caption.plain` without the date; `ScopeIndexView.rowCaption(_:)` in `ScopeBrowseView.swift`), and a working corpus's row as *1 documents · …* (`browser.corpora.row.count`, `CorporaAxis.rowCaption(_:)` in `CorpusBrowseView.swift`). All three are entries of the count scan's baseline. Read from the code, not seen in the app. L110 left them: its brief named the spoken labels, and a caption is copy a reader sees, which is the owner's to take. The fix would be the labels' own: each count through `CountCopy` under a new key, and the baseline three entries shorter.
+- **Two visible captions beside the spoken counts still say *1 volumes* and *1 documents*.** A scope's row in My Scopes prints its count as *1 volumes · edited …* (`browser.scopes.row.caption`, and `.caption.plain` without the date; `ScopeIndexView.rowCaption(_:)` in `ScopeBrowseView.swift`), and a working corpus's row as *1 documents · …* (`browser.corpora.row.count`, `CorporaAxis.rowCaption(_:)` in `CorpusBrowseView.swift`). All three are entries of the count scan's baseline. Read from the code, not seen in the app. L110 left them: its brief named the spoken labels, and a caption is copy a reader sees, which is the owner's to take. The fix would be the labels' own: each count through `CountCopy` under a new key, and the baseline three entries shorter. **Taken by Copy-2a** (answer 259, "Fold into Copy-2a", at about 13:23 UTC on 2026-12-06; decision 573): each count goes through `CountCopy`, and the baseline is three entries shorter.
 
 ### Found by L118
 
@@ -1542,6 +1600,11 @@ Read from the proofs and the code, not seen in the app. None states a wrong coun
 - **A fact stated twice.** A collection's timeline CSV now says the whole series in its corpus line and in its Scope line (*Scope: the whole published series, not this device’s library*). **Taken by L118** (answer 260, decision 561): the timeline drops its Scope sentence and says the series once, in its corpus line, with its day.
 - **Your library on a complete device** keeps *These figures change as you index more volumes. Do not compare them with the figures for the whole series.* under a corpus line that says its counts cover the whole series (decision 558).
 - **A doc comment names a reader the count does not have.** `SeriesAnalyticsExport.corpusStatement(volumeCount:)` says the series' count is passed as `indexedVolumeCount` "so the figure caption's volume count is the corpus rather than the device". Nothing in `AnalyticsProvenance` reads that count but the corpus line, which the series' statement replaces, here and at `58ed26ed`. **Taken by L118** (answer 261, decision 565): the function and its doc comment are gone, and the four builders pass no device count.
+
+### Found by Copy-2a, taken into Copy-5
+
+Read from the code, not seen in the app. Export text, so it is Copy-5's, under decision 559's rule.
+- **The analytics exports still say "Whole corpus".** With no scope chosen, the exports of Corpus, Person and Cross-Reference Analytics print *Scope: Whole corpus* (`analytics.export.scope.wholeCorpus`, `AnalyticsProvenance.scopeDescription`), where the bar on screen now reads *All indexed volumes* (decision 575). The Word Cloud's export takes the cloud's title, *All Indexed Volumes*. Each export's corpus line already says what its counts cover (L118), so no count is misstated; only the two names differ.
 
 ---
 
