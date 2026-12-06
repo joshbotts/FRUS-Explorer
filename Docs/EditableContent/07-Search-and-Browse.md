@@ -3461,14 +3461,14 @@ Fixed document sets captured from Search results or the semantic map — browse 
 <!-- END SOURCE: browser.corpus.corpora.help -->
 
 #### Empty state — A scope is a set of volumes you assemble yourself. Create…
-<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | ScopeIndexView.body | lines: 345–346 | key: browser.scopes.empty.detail -->
+<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | ScopeIndexView.body | lines: 367–368 | key: browser.scopes.empty.detail -->
 
 A scope is a set of volumes you assemble yourself. Create one here, or use “Save as Scope” on any axis’s volume list.
 
 <!-- END SOURCE: browser.scopes.empty.detail -->
 
 #### Volume sets you assemble yourself, most recently edited…
-<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | ScopeIndexView.body | lines: 351–352 | key: browser.scopes.coverage -->
+<!-- SOURCE: FRUSExplorer/Browser/ScopeBrowseView.swift | ScopeIndexView.body | lines: 373–374 | key: browser.scopes.coverage -->
 
 Volume sets you assemble yourself, most recently edited first. Scopes also narrow Search, analytics, and word clouds — and sync via iCloud.
 

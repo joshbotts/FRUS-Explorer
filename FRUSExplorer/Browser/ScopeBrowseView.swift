@@ -45,6 +45,8 @@ enum BrowseScopeFilterState: Equatable {
 ///   1.3 — row L101: a scope's spec names its scope in the page on an iPad (`namesItselfInPage`)
 ///   1.4 — row L110: `spokenRow(name:volumes:)`, a scope's row as VoiceOver reads it, its count through `CountCopy`
 ///          (`browser.scopes.row.a11y.v2`)
+///   1.5 — row Copy-2a (the owner's answer 259): `rowCaption(volumes:lastModified:)`, the caption under a scope's
+///          name in My Scopes, lifted from `ScopeIndexView` so a test can read it
 enum ScopeAxis {
 
     /// The scope's display name — scopes may legitimately be saved unnamed.
@@ -68,6 +70,26 @@ enum ScopeAxis {
     static func spokenRow(name: String, volumes: Int) -> String {
         String(localized: "browser.scopes.row.a11y.v2",
                defaultValue: "\(name), \(CountCopy.volumes(volumes))")
+    }
+
+    /// The caption under a scope's name in My Scopes: how many volumes it holds, then the day it was last edited,
+    /// "3 volumes · edited Dec 6, 2026", or the count alone when the scope records no edit; "No volumes yet" for a
+    /// scope that holds none.
+    ///
+    /// - Parameters:
+    ///   - volumes: How many volumes the scope lists.
+    ///   - lastModified: When the scope was last edited, if it says.
+    /// - Returns: The caption.
+    static func rowCaption(volumes: Int, lastModified: Date?) -> String {
+        if volumes == 0 {
+            return String(localized: "browser.scopes.row.empty", defaultValue: "No volumes yet")
+        }
+        if let modified = lastModified {
+            return String(localized: "browser.scopes.row.caption",
+                          defaultValue: "\(volumes) volumes · edited \(modified.formatted(date: .abbreviated, time: .omitted))")
+        }
+        return String(localized: "browser.scopes.row.caption.plain",
+                      defaultValue: "\(volumes) volumes")
     }
 
     /// Resolves the browse filter (Q-3 live reference).
@@ -404,7 +426,7 @@ struct ScopeIndexView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ScopeAxis.displayName(scope))
                         .font(.body)
-                    Text(rowCaption(scope))
+                    Text(ScopeAxis.rowCaption(volumes: scope.volumeIds.count, lastModified: scope.lastModified))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -466,18 +488,6 @@ struct ScopeIndexView: View {
                 }
             }
         }
-    }
-
-    private func rowCaption(_ scope: CustomVolumeScope) -> String {
-        if scope.volumeIds.isEmpty {
-            return String(localized: "browser.scopes.row.empty", defaultValue: "No volumes yet")
-        }
-        if let modified = scope.lastModified {
-            return String(localized: "browser.scopes.row.caption",
-                          defaultValue: "\(scope.volumeIds.count) volumes · edited \(modified.formatted(date: .abbreviated, time: .omitted))")
-        }
-        return String(localized: "browser.scopes.row.caption.plain",
-                      defaultValue: "\(scope.volumeIds.count) volumes")
     }
 }
 
