@@ -325,6 +325,7 @@ The order is decision 506's. Rows are developed side by side where their files d
       - **the re-check,** on the orchestrator's word in place of a second whole set, since `44e66bb2` changes only `06-Archives.md`, `08-Reading-Research-Collections.md` and the Amendment Log, which `EditableContentKeyTests` alone reads at run time: one `Scripts/heavy.sh` call at `44e66bb2` (tree `1d04519e`), 23:38:18 to 23:39:28 UTC, under the flag raised again at 23:22:17 UTC. `EditableContentKeyTests`, with test-without-building on the set's build, ran 21 tests in 1 suite, all passed: the 21 the set's unit run had run, 20 passed and 1 failed there. Hygiene passed 6 of 6.
 
       At the head `v2` at `12a07bcf` (#2175's squash, whose tree is `ecdec858`'s) was merged in as `743a9445`, which changes the plan and the session log alone. A squash keeps no history, so Git merged over #2174's and #2175's squashes and conflicted in the plan, the session log and the Amendment Log; each was taken from `v2` with this row's own lines put back, and outside Planning the tree is `44e66bb2`'s. After it only records changed: this bullet, L104's Merged line and the session log's.
+  - **Merged** as #2176, `cbab5b34`, a squash onto `12a07bcf` (#2175, L104) at 00:29:22 UTC on 2026-12-06, from its head `a24adb92`, whose tree, `0f040f92`, it keeps; it closed no issue. A and B passed on the pull request, and C is skipped on pull requests; the landing set ran at `b50fa6e6` (tree `dae35948`), and its one failure, `EditableContentKeyTests`' range gate (#1424) on 45 blocks, was fixed at `44e66bb2` (tree `1d04519e`) and re-checked 21 of 21, that suite alone on the set's build, after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L115, at its head.
 
 - **R10c: `frus1917-72PubDip`'s correction taken in** (decision 507). `HistoryAtState/frus#477`, "Remove a non-document div wrapper … which was the source of erroneous date attributes", merged 2026-12-04 as `e971439bc`. It removes an *Online Video Supplement* `div`, which carried `frus:doc-dateTime-min`/`-max` of 1918, and corrects a `subtype` spelling (*acknowledgements*). By the diff, the `div` is front matter and not a document.
   - **The runbook:** `New-Volume-Release-Plan.md` §10, *Phase D for a CORRECTED volume*, and §13.
@@ -644,6 +645,16 @@ The order is decision 506's. Rows are developed side by side where their files d
     - the Berlin crisis sheet: its six volumes, *Show all 76 volumes* and the footer all sat above the Done bar;
     - the Subject Index's 491 subjects;
     - the same list filtered to *war*.
+  - **Record (2026-12-05, `claude/l115-mac-list-scroll`).** From `v2` at `12a07bcf` (#2175, L104), in the worktree `cranky-wright-7b65e3`. Commits: `7a933b41` (the modifier and the scan), `2296d381` (the 109 lists), `0fa1aa02` (the comments say what was measured) and `4dfb5210` (the records). `v2` was merged in at `cbab5b34` (#2176, Copy-1) as `3dfbb6e6`, which conflicted in the plan and the session log alone: each was taken from `v2`, with this row's lines put back after Copy-1's and its decisions renumbered 525 to 527.
+    - **Runs**, as development jobs on the heavy lock: the scan twice in one call (109 of 109 lists failed it before the change, and it passed after); the Mac build (DirectDistribution), with the two known residues; hygiene, 6 of 6. The harness built and ran outside the lock, about 5 s a build.
+    - **The landing set,** one `Scripts/heavy.sh` call at `3dfbb6e6` (tree `8fd1e724`), 01:13:19 to 01:34:00 UTC, under the orchestrator's flag *landing L115* (raised at 00:58:02 UTC), the tree unchanged during it:
+      - build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known residues;
+      - the unit target there, the app removed first and the TEI mirror set: 9,202 tests in 1,166 suites, 9,184 passed, 17 skipped and 1 expected failure (`SyncDiagnosticsEntryTests`' six known issues), none failed, and #1360's colour-picker test needed no second run. Copy-1's set ran 9,199 tests in 1,165 suites at `b50fa6e6`; this row adds one suite of three, `MacListLastRowsSourceTests`, which passed with its census's 10 cases;
+      - the Mac build (`FRUSExplorerMac`, DirectDistribution, unsigned, as the dev job built it), with the two known residues;
+      - `Scripts/check_repo_hygiene.py`, 6 of 6.
+
+      After the landing set only records changed: this bullet, #2176's Merged line and the session log's checks.
+    - **Owed after the merge:** the memory hub's record. No web hand-over: no shared code changed.
 
 - **Copy-3: the pilot, the three series-map plates.** The strategy's §4, *Copy-3 in detail*.
   - **Waits on:** D1, put to the owner first (decision 509), and Copy-1 and Copy-2.
