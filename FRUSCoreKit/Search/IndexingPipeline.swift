@@ -1876,10 +1876,11 @@ public actor IndexingPipeline {
     ///     `<date>` in the document's own dateline carries one of the Office's `#date_apparent-typo-…` pointers
     ///     (`extractDatelineApparentTypo(from:)`). Source Explorer reads a marked document's year and its rolls'
     ///     days by the Office's date, as it reads one whose dateline prints a year ten or more years outside its
-    ///     volume's (`SourceExplorerDocumentContext.year(dateline:indexDateISO:volumeId:datelineApparentTypo:)`):
+    ///     volume's where the Office's is inside them
+    ///     (`SourceExplorerDocumentContext.year(dateline:indexDateISO:volumeId:datelineApparentTypo:)`):
     ///     `frus1910` d91 prints *February 5, 1914*. The mark is stored because hydration reads the index and not
-    ///     the file: without it, History, a restored window and the Mac rail would give 20 of the rule's 41
-    ///     documents another year than the reader. Additive, `ALTER TABLE ADD COLUMN`, as `despatch_serial` was; a
+    ///     the file: without it, History, a restored window and the Mac rail would give the 21 of the rule's 42
+    ///     documents that the mark alone moves another year than the reader. Additive, `ALTER TABLE ADD COLUMN`, as `despatch_serial` was; a
     ///     read-only open of an index from before 78 reads every dateline as unmarked.
     ///   - **One day for a document the corpus dates to one moment** (the owner's answer 212): where
     ///     `frus:doc-dateTime-min` and `-max` are one value with a time, the end is the start's day.
@@ -7920,9 +7921,13 @@ public actor IndexingPipeline {
     /// ana="#date_apparent-typo-based-on-document-content">`. Stored as `document_cache.dateline_apparent_typo`,
     /// so Source Explorer reads it where it opens without the reader's parse (History, a restored window).
     ///
-    /// The editors mark 80 dates in 79 documents this way at corpus `216cdb764`, each inside a document's own
-    /// dateline, by three pointers: `#date_apparent-typo-based-on-sibling-dates`, `…-on-document-content` and
-    /// `…-on-document-scan`. A footnote inside the dateline is passed over, as the date rule passes it over.
+    /// The editors mark 80 dates in 79 documents this way at corpus `216cdb764` and at `e971439bc`, by three
+    /// pointers: `#date_apparent-typo-based-on-sibling-dates`, `…-on-document-content` and `…-on-document-scan`.
+    /// Measured over a full index at version 78 at `e971439bc`, 63 of the documents carry the mark in the dateline
+    /// this reads. Of the other 16, 13 carry it in an enclosure's or a postscript's dateline, which dates the
+    /// enclosure and not the document (`frus1909` d498's enclosure, *March 10, 1990*), and 3 in the document's
+    /// closer, whose dateline the index does not read, so Source Explorer's year for each is the Office's already.
+    /// A footnote inside the dateline is passed over, as the date rule passes it over.
     ///
     /// - Parameter nodes: A document's nodes, as the parse gives them.
     /// - Returns: `true` when a `<date>` in that dateline carries the mark; `false` otherwise, and when the

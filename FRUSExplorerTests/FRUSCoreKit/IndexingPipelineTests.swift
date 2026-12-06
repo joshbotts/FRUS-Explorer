@@ -5854,7 +5854,8 @@ struct DateTimeZoneDayTests {
 
 /// The Office of the Historian's mark on a misprinted dateline, `ana="#date_apparent-typo-…"` on its `<date>`,
 /// read from the parse and stored since index version 78 (#2071, the owner's answer 210). The corpus at
-/// `216cdb764` carries 80 such marks in 79 documents, every one on the document's own dateline.
+/// `216cdb764` carries 80 such marks in 79 documents: at `e971439bc`, 63 on the dateline the index reads, 13 on an
+/// enclosure's or a postscript's, and 3 in the document's closer.
 ///
 /// Version history:
 ///   1.0 — 2026-12-05 (#2071, plan of record row L105): initial implementation

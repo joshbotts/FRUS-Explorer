@@ -206,8 +206,9 @@ struct DocumentYearExtractorTests {
     /// A dateline that misprints its year is filed under the Office of the Historian's (#2071, the owner's answer
     /// 210), as the views hydrate it: where the Office marks the dateline's date as an apparent typo (`frus1910`
     /// d91's shape, a second opener whose `<date>` carries the mark over *February 5, 1914*), and where the printed
-    /// year is ten or more years outside the volume's. A slip of seven years stays as printed, as `frus1914` d602's
-    /// *February 11, 1907* does, which its neighbour confirms; and with no volume only the mark tells a misprint.
+    /// year is ten or more years outside the volume's and the Office's is inside them. A slip of seven years stays as
+    /// printed, as `frus1914` d602's *February 11, 1907* does, which its neighbour confirms; and with no volume only
+    /// the mark tells a misprint.
     @Test("a misprinted dateline is filed under the Office's year, as the views read it (#2071)")
     func misprintedDateline() async throws {
         let xml = """

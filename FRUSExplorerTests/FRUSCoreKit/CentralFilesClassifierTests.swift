@@ -1786,22 +1786,29 @@ struct SourceExplorerEvaluationTests {
     }
 
     /// The owner's answer 210: the Office's date wins where it marks the dateline's date as an apparent typo, or
-    /// where the printed year is ten or more years outside the volume's. `frus1914` d602's *February 11, 1907*,
-    /// seven years out, is right, as the document beside it confirms, and stays; `frus1949v09` d28's
-    /// *Lisbon, May 19, 1919* does not.
-    @Test("The Office's date wins on its own mark, or ten years outside the volume's, and not before")
+    /// where the printed year is ten or more years outside the volume's and the Office's year is inside them.
+    /// `frus1914` d602's *February 11, 1907*, seven years out, is right, as the document beside it confirms, and
+    /// stays; `frus1949v09` d28's *Lisbon, May 19, 1919* does not. `frus1872p2v5`'s papers of 1663 to 1863, whose
+    /// Office's dates are outside their volume's 1872 too, are read as printed.
+    @Test("The Office's date wins on its own mark, or ten years outside the volume's with the Office's inside")
     func theOfficesDateWinsOnEvidence() {
-        func wins(_ printed: Int?, _ volumeId: String?, marked: Bool = false) -> Bool {
-            DatelineMisprint.officeDateWins(printedYear: printed, volumeId: volumeId, apparentTypo: marked)
+        func wins(_ printed: Int?, _ office: Int?, _ volumeId: String?, marked: Bool = false) -> Bool {
+            DatelineMisprint.officeDateWins(printedYear: printed, officeYear: office, volumeId: volumeId,
+                                            apparentTypo: marked)
         }
-        #expect(!wins(1907, "frus1914"), "seven years before the volume's: frus1914 d602, which is right")
-        #expect(!wins(1905, "frus1914") && wins(1904, "frus1914"), "nine years before stays, ten does not")
-        #expect(!wins(1923, "frus1914") && wins(1924, "frus1914"), "and after")
-        #expect(!wins(1960, "frus1952-54v07p2") && wins(1964, "frus1952-54v07p2"), "a span is bounded by its last year")
-        #expect(wins(1919, "frus1949v09"), "frus1949v09 d28, thirty years before")
-        #expect(wins(1914, "frus1910", marked: true) && wins(nil, nil, marked: true),
-                "the Office's mark alone suffices: frus1910 d91, four years out")
-        #expect(!wins(1919, nil) && !wins(nil, "frus1949v09"), "with no volume or no printed year, only the mark tells")
+        #expect(!wins(1907, 1914, "frus1914"), "seven years before the volume's: frus1914 d602, which is right")
+        #expect(!wins(1905, 1914, "frus1914") && wins(1904, 1914, "frus1914"), "nine years before stays, ten does not")
+        #expect(!wins(1923, 1914, "frus1914") && wins(1924, 1914, "frus1914"), "and after")
+        #expect(!wins(1960, 1953, "frus1952-54v07p2") && wins(1964, 1953, "frus1952-54v07p2"),
+                "a span is bounded by its last year")
+        #expect(wins(1919, 1949, "frus1949v09"), "frus1949v09 d28, thirty years before")
+        #expect(!wins(1862, 1861, "frus1872p2v5") && !wins(1663, 1863, "frus1872p2v5"),
+                "the Office's year outside the volume's too: frus1872p2v5's d108 and its Carolina charter, d7")
+        #expect(wins(1914, 1910, "frus1910", marked: true) && wins(nil, nil, nil, marked: true)
+                && wins(1896, 1869, "frus1872p2v1", marked: true),
+                "the Office's mark alone suffices: frus1910 d91, four years out, and frus1872p2v1 d268")
+        #expect(!wins(1919, 1949, nil) && !wins(nil, 1949, "frus1949v09") && !wins(1919, nil, "frus1949v09"),
+                "with no volume, no printed year or no Office's date, only the mark tells")
     }
 
     /// The days the pre-1906 section looks the document's rolls up by, where its dateline misprints its date: the

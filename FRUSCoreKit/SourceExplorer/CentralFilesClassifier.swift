@@ -1339,8 +1339,8 @@ public enum CountrySeriesRollDates: Sendable, Equatable {
                         volumeId: String? = nil) -> CountrySeriesRollDates {
         guard let dateline else { return .undated }
         let printed = CentralFilesClassifier.documentYear(fromDateline: dateline)
-        if let from = indexed?.dateISO, Int(from.prefix(4)) != nil,
-           DatelineMisprint.officeDateWins(printedYear: printed, volumeId: volumeId,
+        if let from = indexed?.dateISO, let office = Int(from.prefix(4)),
+           DatelineMisprint.officeDateWins(printedYear: printed, officeYear: office, volumeId: volumeId,
                                            apparentTypo: indexed?.datelineApparentTypo ?? false) {
             return .corrected(from: from, through: max(indexed?.dateISOMax ?? from, from))
         }

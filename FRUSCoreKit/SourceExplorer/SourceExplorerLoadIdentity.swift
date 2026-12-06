@@ -159,7 +159,7 @@ public struct SourceExplorerDocumentContext: Sendable, Equatable {
                             datelineApparentTypo: Bool) -> Int? {
         let printed = CentralFilesClassifier.documentYear(fromDateline: dateline)
         let office = indexDateISO.flatMap { Int($0.prefix(4)) }
-        if let office, DatelineMisprint.officeDateWins(printedYear: printed, volumeId: volumeId,
+        if let office, DatelineMisprint.officeDateWins(printedYear: printed, officeYear: office, volumeId: volumeId,
                                                        apparentTypo: datelineApparentTypo) {
             return office
         }
@@ -241,15 +241,21 @@ public struct SourceExplorerDocumentContext: Sendable, Equatable {
 /// of 1892 letters in `frus1891`; `frus1914` d602, *February 11, 1907*, which its neighbour confirms). So the
 /// Office's date wins only on evidence of a misprint:
 ///
-/// - **The Office marks the dateline's date as an apparent typo**, `ana="#date_apparent-typo-…"` on its `<date>`
-///   (80 marks in 79 documents at corpus `216cdb764`), stored in the index since version 78; or
-/// - **the printed year is ten or more years outside the volume's years** (``yearsOutside``). Eight years is the
-///   tightest threshold that moves none of the 71 right datelines (`frus1914` d602 is seven years out); ten keeps
-///   a margin.
+/// - **The Office marks the dateline's date as an apparent typo**, `ana="#date_apparent-typo-…"` on its `<date>`,
+///   stored in the index since version 78 (`IndexingPipeline.extractDatelineApparentTypo(from:)`); or
+/// - **the printed year is ten or more years outside the volume's years, and the Office's year is inside them**
+///   (``yearsOutside``). Eight years is the tightest threshold that moves none of the 71 right datelines
+///   (`frus1914` d602 is seven years out); ten keeps a margin. Where the Office's date is outside the volume's
+///   years too, the volume prints papers older than itself and the ten years tell nothing: `frus1872p2v5`, the
+///   Treaty of Washington's papers of 1663 to 1863 in a volume of 1872, prints Charles II's Carolina charter,
+///   *March 24, 1663*, whose `<date>` the Office encodes as 1863.
 ///
-/// Measured over the kept index at version 77 and the corpus at `216cdb764`, the two move 41 documents' years,
-/// every one a misprint, 9 of them before 1906, where the roll lookup reads the date. A misprint of a year or so
-/// stays as printed: nothing tells it from the adjacent-year runs the annual volumes print.
+/// Measured with this code over a full index at version 78 and the corpus at `e971439bc`, the two move 42
+/// documents' years: 21 by the mark alone, 11 by the ten years alone and 10 by both. Each was wrong as read: 41
+/// misprints, and `frus1941v04` d607, whose 1931 is the year of the footnote its dateline carries (*Foreign
+/// Relations, Japan, 1931–1941*). Ten are before 1906, where the roll lookup reads the date. A misprint of a year
+/// or so stays as printed, since nothing tells it from the adjacent-year runs the annual volumes print; so does
+/// `frus1872p2v1` d420's *July 15, 1809*, beside the Office's 1869, which the years cannot tell from the charter.
 ///
 /// Version history:
 ///   1.0 — 2026-12-05 (#2071, plan of record row L105): initial implementation
@@ -276,16 +282,21 @@ public enum DatelineMisprint {
     }
 
     /// Whether the Office's date replaces the printed one: the Office marks the dateline's date as an apparent
-    /// typo, or the printed year is ``yearsOutside`` or more years outside the volume's.
+    /// typo, or the printed year is ``yearsOutside`` or more years outside the volume's while the Office's year is
+    /// inside them.
     ///
     /// - Parameters:
     ///   - printedYear: The dateline's year (`CentralFilesClassifier.documentYear(fromDateline:)`), or `nil`.
+    ///   - officeYear: The year of the Office's date, the first day the index stores for the document, or `nil`.
     ///   - volumeId: The document's volume, or `nil`.
     ///   - apparentTypo: Whether the Office marks the dateline's date as an apparent typo.
     /// - Returns: `true` where the Office's date is the document's.
-    public static func officeDateWins(printedYear: Int?, volumeId: String?, apparentTypo: Bool) -> Bool {
+    public static func officeDateWins(printedYear: Int?, officeYear: Int?, volumeId: String?,
+                                      apparentTypo: Bool) -> Bool {
         if apparentTypo { return true }
-        guard let printedYear, let years = volumeYears(volumeId) else { return false }
+        guard let printedYear, let officeYear, let years = volumeYears(volumeId), years.contains(officeYear) else {
+            return false
+        }
         return printedYear <= years.lowerBound - yearsOutside || printedYear >= years.upperBound + yearsOutside
     }
 }
