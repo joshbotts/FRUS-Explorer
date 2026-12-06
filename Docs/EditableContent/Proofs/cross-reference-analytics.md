@@ -4,7 +4,7 @@
 
 What a reader gets from Cross-Reference Analytics: the ranking's figure and CSV written in full, then what the distribution's, the matrix's and the landmarks' differ by. The landmarks draw no figure.
 
-Cross-Reference Analytics builds its statement in its view (`CrossReferenceAnalyticsView.crossRefProvenance`); this proof copies that wiring, and Xcode's run of the suite holds the copy to the view's source.
+Cross-Reference Analytics builds its statement in the kit (`CrossReferenceAnalyticsExport.provenance`), and this proof calls that builder as the view does.
 
 Taken as given: the device's three indexed volumes, and the count of unresolvable references its index answers, here 1,214, and 1 to show the singular.
 

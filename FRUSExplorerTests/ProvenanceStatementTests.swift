@@ -26,6 +26,8 @@ import Foundation
 ///         where they moved, `../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift`
 ///   1.3 — 2026-12-01 (row L76, #2119): `SeriesMapsExport`'s two builders, the series' chronology and graph,
 ///         classified with the volumes and this app's model, as the map's is: 16 builders in all
+///   1.4 — 2026-12-05 (row Copy-1b): the four views' builders are read where they moved,
+///         `../FRUSCoreKit/Analytics/Export/`, still 16 in all
 @Suite("Provenance statements in exports")
 struct ProvenanceStatementTests {
 
@@ -224,9 +226,9 @@ struct ProvenanceStatementTests {
 /// fourteen analytics builders passed anything else — so a word cloud, a semantic map, a regional-emphasis chart, a
 /// person ranking and a glossed class table each printed "Read from … the FRUS volumes, and from no other source"
 /// above figures this app computed, or joined to the Office of the Historian's or the State Department's data. The
-/// builders a test can call are driven here; the two whose statement is built inside a view (the word cloud's and
-/// Person Analytics') are pinned by `everyBuilderStatesItsSources`, which reads every call in the app. Runs on any
-/// destination.
+/// builders a test can call are driven here. The word cloud's and Person Analytics', which a view built until Copy-1b
+/// moved them into the kit, are driven by `ExportProofTests`, whose proofs print each statement's source sentences;
+/// `everyBuilderStatesItsSources` reads every call in the app. Runs on any destination.
 @Suite("Analytics exports state the sources their figures drew on (PV-1)")
 struct AnalyticsExportSourcesTests {
 
@@ -316,10 +318,11 @@ struct AnalyticsExportSourcesTests {
     /// A new analytics surface fails this until it is classified here, which is the point: the default is right for
     /// a figure counted from the index and wrong for one that joined or computed anything.
     static let expectedSources: [String: [String?]] = [
-        "Analytics/AnalyticsView.swift": [nil],
-        "Analytics/CrossReferenceAnalyticsView.swift": [nil],
-        "Analytics/PersonAnalyticsView.swift": ["[.frusText, .ohPeopleRegister]"],
-        "Analytics/WordCloud/WordCloudView.swift": ["[.frusText, .appWordLists]"],
+        // Copy-1b: the four views' builders moved into the kit, each with the sources its view passed.
+        "../FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift": [nil],
+        "../FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift": [nil],
+        "../FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift": ["[.frusText, .ohPeopleRegister]"],
+        "../FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift": ["[.frusText, .appWordLists]"],
         // S28a: the map's export moved into the kit with the map's rules.
         "../FRUSCoreKit/Semantic/SemanticMapExport.swift": ["[.frusText, .appModel]"],
         // L76: the series' chronology and cross-reference graph beside the map, drawn from the volumes, coloured by the

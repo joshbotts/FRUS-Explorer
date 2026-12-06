@@ -72,6 +72,10 @@ enum WordCloudViewMode: String, CaseIterable {
 ///          another device; the CSV caveat's example is one the plural fold leaves apart
 ///   1.6 — 2026-10-16: #1608, decision 38 of the 2026-10-14 plan of record — an exported image's
 ///          caption segments and a collection's plate line carry the device caveat in the owner's words
+///   1.7 — 2026-12-05 (row Copy-1b): the export's sentences (the Population, coverage, stop-lists,
+///          counted-as-printed and compared-as-printed caveats, the keyness axis label and the caption's
+///          segments) and the two printed-forms rules moved into FRUSCoreKit's `WordCloudAnalyticsExport`;
+///          these names forward to it
 enum WordCloudDisplayState: Equatable {
     /// The index could not be opened, so there is no word-frequency service.
     case serviceUnavailable
@@ -146,9 +150,10 @@ enum WordCloudDisplayState: Equatable {
 
     /// Whether `result` was counted as printed: a word lens (the entity lenses never lemmatise)
     /// whose own stamp says the lemmatiser did not work. Read from the RESULT, because a cloud from
-    /// the disk cache was counted by another process (#1373).
+    /// the disk cache was counted by another process (#1373). The rule is the kit's
+    /// (`WordCloudAnalyticsExport.countedAsPrinted(_:lens:)`, row Copy-1b), which the export reads too.
     static func countedAsPrinted(_ result: WordCloudResult, lens: WordCloudLens) -> Bool {
-        !lens.isEntity && result.languageAnalysis?.lemmatizes == false && !result.terms.isEmpty
+        WordCloudAnalyticsExport.countedAsPrinted(result, lens: lens)
     }
 
     // MARK: Saying so on every surface a cloud reaches (#1373)
@@ -159,7 +164,9 @@ enum WordCloudDisplayState: Equatable {
     // (`countedAsPrintedCaptionSegment`) and a collection export's plate (`countedAsPrintedPlateLine`).
     // Each is `nil` exactly when `countedAsPrinted` is false, so the rule is decided once. They are
     // separate strings because they are read at different times: the screen is read now, and an
-    // exported file after the device that made it has moved on.
+    // exported file after the device that made it has moved on. Since row Copy-1b the rule and the
+    // export's sentences are the kit's (`WordCloudAnalyticsExport`), and these names forward to them;
+    // the notes on screen and the collection's plate line stay here.
     //
     // The examples are verbs on purpose (#1608). Under the default settings a printed count still
     // folds a regular plural by rule, so "negotiation" and "negotiations" are one word in it, as in
@@ -177,13 +184,9 @@ enum WordCloudDisplayState: Equatable {
     }
 
     /// The methods caveat a CSV export carries for a cloud counted as printed, or `nil` when
-    /// ``countedAsPrinted(_:lens:)`` is false. Lemmatisation is a counting rule rather than a
-    /// filter, but it changes the numbers as a filter does, so a caveat list without it
-    /// mis-describes them.
+    /// ``countedAsPrinted(_:lens:)`` is false (`WordCloudAnalyticsExport.countedAsPrintedCaveat(_:lens:)`).
     static func countedAsPrintedCaveat(_ result: WordCloudResult, lens: WordCloudLens) -> String? {
-        guard countedAsPrinted(result, lens: lens) else { return nil }
-        return String(localized: "wordcloud.export.caveat.countedAsPrinted",
-                      defaultValue: "Counting: these words were counted as printed. When this cloud was made, the device’s language analysis was not reducing words to their dictionary forms, so “negotiate” and “negotiated” are two words here where a device whose language analysis works counts one. These counts and shares cannot be compared with a cloud counted in dictionary forms.")
+        WordCloudAnalyticsExport.countedAsPrintedCaveat(result, lens: lens)
     }
 
     // MARK: Saying that Distinctive compared printed forms (#1608)
@@ -195,9 +198,10 @@ enum WordCloudDisplayState: Equatable {
     // the ranking's `wordForm` is not `.printed`, so a ranking of dictionary forms says what it
     // always said.
 
-    /// Whether `ranking` compared printed forms with the reference counted as printed.
+    /// Whether `ranking` compared printed forms with the reference counted as printed: the kit's rule
+    /// (`WordCloudAnalyticsExport.comparedAsPrinted(_:)`, row Copy-1b), which the export reads too.
     static func comparedAsPrinted(_ ranking: KeynessCloud.Ranking?) -> Bool {
-        ranking?.wordForm == .printed
+        WordCloudAnalyticsExport.comparedAsPrinted(ranking)
     }
 
     /// The line the Word Cloud's header prints under a Distinctive ranking that compared printed
@@ -221,22 +225,14 @@ enum WordCloudDisplayState: Equatable {
     }
 
     /// The methods caveat a CSV export carries for a Distinctive ranking that compared printed
-    /// forms, or `nil` for any other. It follows ``countedAsPrintedCaveat(_:lens:)`` in the list,
-    /// which says how the words were counted; this says what they were scored against.
+    /// forms, or `nil` for any other (`WordCloudAnalyticsExport.comparedAsPrintedCaveat(_:)`).
     static func comparedAsPrintedCaveat(_ ranking: KeynessCloud.Ranking?) -> String? {
-        guard comparedAsPrinted(ranking) else { return nil }
-        return String(localized: "wordcloud.export.caveat.keyness.comparedAsPrinted",
-                      defaultValue: "Keyness reference: because these words were counted as printed, each was scored against a reference for the whole FRUS corpus that was counted as printed too. A device whose language analysis reduces words to their dictionary forms (a Mac, or another iPhone or iPad) scores dictionary forms against a reference counted in dictionary forms, so its keyness table for this scope can differ from this one.")
+        WordCloudAnalyticsExport.comparedAsPrintedCaveat(ranking)
     }
 
-    /// The axis label of a Distinctive export: the reference it was ranked against, and that both
-    /// were counted as printed when they were.
+    /// The axis label of a Distinctive export (`WordCloudAnalyticsExport.keynessAxisLabel(for:)`).
     static func keynessAxisLabel(for ranking: KeynessCloud.Ranking?) -> String {
-        comparedAsPrinted(ranking)
-            ? String(localized: "wordcloud.export.axis.keyness.printed",
-                     defaultValue: "Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference, both counted as printed")
-            : String(localized: "wordcloud.export.axis.keyness",
-                     defaultValue: "Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference")
+        WordCloudAnalyticsExport.keynessAxisLabel(for: ranking)
     }
 
     // The device caveat (decision 38 of the 2026-10-14 plan of record). Until then an exported image
@@ -244,27 +240,19 @@ enum WordCloudDisplayState: Equatable {
     // printed, where the screen and the CSV also say that another device can count differently.
     // The owner's sentence, "Counted as printed on this device; another device may count
     // differently.", is the plate's line; the image's caption carries it as a segment, and the same
-    // in the counted-and-compared form.
+    // in the counted-and-compared form. The caption's segments are the kit's since row Copy-1b.
 
-    /// The segment an exported image's caption carries about printed forms: that they were counted
-    /// and compared as printed on this device under such a Distinctive ranking, that they were
-    /// counted as printed under Frequency, each with the device caveat, and `nil` for a cloud
-    /// counted in dictionary forms.
+    /// The segment an exported image's caption carries about printed forms, or `nil` for a cloud
+    /// counted in dictionary forms (`WordCloudAnalyticsExport.printedFormsCaptionSegment(_:lens:ranking:)`).
     static func printedFormsCaptionSegment(_ result: WordCloudResult, lens: WordCloudLens,
                                            ranking: KeynessCloud.Ranking?) -> String? {
-        guard comparedAsPrinted(ranking) else {
-            return countedAsPrintedCaptionSegment(result, lens: lens)
-        }
-        return String(localized: "wordcloud.export.caption.comparedAsPrinted",
-                      defaultValue: "counted and compared as printed on this device; another device may count and compare differently")
+        WordCloudAnalyticsExport.printedFormsCaptionSegment(result, lens: lens, ranking: ranking)
     }
 
-    /// The segment an exported image's caption carries for a cloud counted as printed, with the
-    /// device caveat, or `nil` when ``countedAsPrinted(_:lens:)`` is false.
+    /// The segment an exported image's caption carries for a cloud counted as printed, or `nil`
+    /// (`WordCloudAnalyticsExport.countedAsPrintedCaptionSegment(_:lens:)`).
     static func countedAsPrintedCaptionSegment(_ result: WordCloudResult, lens: WordCloudLens) -> String? {
-        guard countedAsPrinted(result, lens: lens) else { return nil }
-        return String(localized: "wordcloud.export.caption.countedAsPrinted",
-                      defaultValue: "counted as printed on this device; another device may count differently")
+        WordCloudAnalyticsExport.countedAsPrintedCaptionSegment(result, lens: lens)
     }
 
     /// The line a collection export's cloud plate carries for a cloud counted as printed, the device
@@ -313,80 +301,27 @@ enum WordCloudDisplayState: Equatable {
                CountCopy.documents(documents))
     }
 
-    /// "40 of 1,204 terms drawn" — the exported image's caption segment for what the plate placed.
-    ///
-    /// The drawn count went through a `%lld` (#1374). The scan flags only a count set before a
-    /// noun, so it saw the second figure and never this one; this function is its guard.
-    ///
-    /// - Parameters:
-    ///   - drawn: How many words the layout placed on the plate.
-    ///   - total: How many words the layout was offered.
-    /// - Returns: The caption segment.
+    /// "40 of 1,204 terms drawn" — the exported image's caption segment for what the plate placed
+    /// (`WordCloudAnalyticsExport.figureCaptionTerms(drawn:of:locale:)`, row Copy-1b).
     static func figureCaptionTerms(drawn: Int, of total: Int) -> String {
-        String(format: String(localized: "wordcloud.export.caption.terms %@ %@",
-                              defaultValue: "%1$@ of %2$@"),
-               drawn.formatted(),
-               CountCopy.phrase(total,
-                                one: String(localized: "wordcloud.export.caption.terms.one",
-                                            defaultValue: "%@ term drawn"),
-                                many: String(localized: "wordcloud.export.caption.terms.many",
-                                             defaultValue: "%@ terms drawn")))
+        WordCloudAnalyticsExport.figureCaptionTerms(drawn: drawn, of: total)
     }
 
     /// The export's Population caveat: which documents the counts cover, and what the share column
-    /// divides by.
-    ///
-    /// Both figures went through `%lld`s under a hedged "document(s)" (#1374 review, round 1), so a
-    /// scope's document count and its token total — which runs to six figures for one volume —
-    /// printed ungrouped. The token total has no noun after it; this function is its guard.
-    ///
-    /// - Parameters:
-    ///   - documentCount: Documents in the scope.
-    ///   - totalTokens: Every word counted under the lens after the filters — the share
-    ///     column's denominator.
-    ///   - lensLabel: The lens's name.
-    /// - Returns: The caveat.
+    /// divides by (`WordCloudAnalyticsExport.populationCaveat(documentCount:totalTokens:lensLabel:locale:)`).
     static func populationCaveat(documentCount: Int, totalTokens: Int, lensLabel: String) -> String {
-        String(format: String(localized: "wordcloud.export.caveat.population %@ %@ %@",
-                              defaultValue: "Population: these counts cover the %1$@ in this scope. The share column divides by %2$@, which is every word counted under the “%3$@” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared."),
-               CountCopy.documents(documentCount), totalTokens.formatted(), lensLabel)
+        WordCloudAnalyticsExport.populationCaveat(documentCount: documentCount, totalTokens: totalTokens,
+                                                  lensLabel: lensLabel)
     }
 
-    // MARK: A working corpus's coverage (L65)
-    //
-    // A corpus may name documents in volumes this device has not indexed, and the count reads the index, so a corpus's
-    // cloud is of the documents indexed here. It says so in the corpus's own sentence, both numbers always
-    // (`WorkingCorpusResolution.coverageDescription`): under the count on screen and in a comparison column, in the
-    // CSV's caveats (``coverageCaveat(_:)``) and in an exported image's caption, where the sentence is a segment.
-
-    /// The CSV's coverage caveat for a working corpus's cloud (L65), or `nil` for any other scope: the corpus's own
-    /// sentence, and, while some of its documents are not indexed here, that the counts leave those out.
-    ///
-    /// - Parameter coverage: What the corpus amounts to on this device, or `nil` for a scope that is not one.
-    /// - Returns: The caveat, or `nil`.
+    /// The CSV's coverage caveat for a working corpus's cloud (L65), or `nil` for any other scope
+    /// (`WordCloudAnalyticsExport.coverageCaveat(_:)`).
     static func coverageCaveat(_ coverage: WorkingCorpusResolution?) -> String? {
-        guard let coverage else { return nil }
-        if coverage.isComplete {
-            return String(format: String(localized: "wordcloud.export.caveat.coverage %@",
-                                         defaultValue: "Coverage: %@."), coverage.coverageDescription)
-        }
-        return String(format: String(localized: "wordcloud.export.caveat.coverage.partial %@",
-                                     defaultValue: "Coverage: %@. These counts cover those documents alone. The working corpus’s other documents are in volumes this device has not indexed."),
-                      coverage.coverageDescription)
+        WordCloudAnalyticsExport.coverageCaveat(coverage)
     }
 
-    /// The export's personal stop-lists caveat: how many words each of the reader's own lists took
-    /// out before counting, naming only the lists that took something out (#1478).
-    ///
-    /// It was one sentence for both lists, "%lld word(s) from your global hidden-word list and %lld
-    /// from your list for the “%@” lens", which hedged at every count, printed "0" for a list
-    /// holding nothing, and set both counts ungrouped. The owner chose to name only the lists that
-    /// removed something, so there are three shapes: the global list alone and the lens's list alone
-    /// agree with their one count ("1 word … was", "3 words … were"), and the two together take
-    /// "were" at every count, since two phrases joined by "and" are a plural subject.
-    ///
-    /// Each count is the size of a list, as it always was: every word on it is removed before
-    /// counting, whether or not this scope uses it, and a word on both lists is counted in both.
+    /// The export's personal stop-lists caveat, naming only the lists that took something out (#1478;
+    /// `WordCloudAnalyticsExport.stopListsCaveat(globalStops:lensStops:lensLabel:locale:)`).
     ///
     /// - Parameters:
     ///   - globalStops: Words on the reader's global hidden-word list.
@@ -396,40 +331,8 @@ enum WordCloudDisplayState: Equatable {
     /// - Returns: The caveat, or `nil` when neither list holds a word.
     static func stopListsCaveat(globalStops: Int, lensStops: Int, lensLabel: String,
                                 locale: Locale = .autoupdatingCurrent) -> String? {
-        switch (globalStops > 0, lensStops > 0) {
-        case (false, false):
-            return nil
-        case (true, false):
-            return CountCopy.phrase(
-                globalStops,
-                one: String(localized: "wordcloud.export.caveat.stopLists.global.one",
-                            defaultValue: "Your stop lists: %@ word from your global hidden-word list was removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud."),
-                many: String(localized: "wordcloud.export.caveat.stopLists.global.many",
-                             defaultValue: "Your stop lists: %@ words from your global hidden-word list were removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud."),
-                locale: locale)
-        case (false, true):
-            return CountCopy.phrase(
-                lensStops,
-                one: String(localized: "wordcloud.export.caveat.stopLists.lens.one %@ %@",
-                            defaultValue: "Your stop lists: %1$@ word from your list for the “%2$@” lens was removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud."),
-                many: String(localized: "wordcloud.export.caveat.stopLists.lens.many %@ %@",
-                             defaultValue: "Your stop lists: %1$@ words from your list for the “%2$@” lens were removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud."),
-                then: [lensLabel],
-                locale: locale)
-        case (true, true):
-            let words = { (count: Int) in
-                CountCopy.phrase(count,
-                                 one: String(localized: "wordcloud.export.caveat.stopLists.words.one",
-                                             defaultValue: "%@ word"),
-                                 many: String(localized: "wordcloud.export.caveat.stopLists.words.many",
-                                              defaultValue: "%@ words"),
-                                 locale: locale)
-            }
-            return String(format: String(
-                localized: "wordcloud.export.caveat.stopLists.both %@ %@ %@",
-                defaultValue: "Your stop lists: %1$@ from your global hidden-word list and %2$@ from your list for the “%3$@” lens were removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud."),
-                words(globalStops), words(lensStops), lensLabel)
-        }
+        WordCloudAnalyticsExport.stopListsCaveat(globalStops: globalStops, lensStops: lensStops,
+                                                 lensLabel: lensLabel, locale: locale)
     }
 
     /// The per-lens explanation the Word Cloud shows for ``noTerms(_:)``. Exhaustive, so a new lens
@@ -642,6 +545,8 @@ struct WordCloudMainArea<TermsSurface: View>: View {
 ///          (`Mismatch.tokenizer`), which the app's own counts, all NaturalLanguage's, never meet
 ///   1.14 — 2026-11-29: L65 — a working corpus's cloud: its coverage under the count, in the CSV's caveats and on the
 ///          exported image; *Compare with…* lists the corpora; *Analyze within…* is not offered, as for a collection
+///   1.15 — 2026-12-05 (row Copy-1b): the CSV's statement and the image's caption are the kit's
+///          (`WordCloudAnalyticsExport`), over what this screen holds and the settings it reads
 
 struct WordCloudView: View {
 
@@ -1216,149 +1121,20 @@ struct WordCloudView: View {
 
     // MARK: - Research-grade export (D3 Phase 4)
 
-    /// The methods statement for a word-cloud export.
+    /// The methods statement for a word-cloud export: the kit's
+    /// (`WordCloudAnalyticsExport.provenance`, row Copy-1b), over what this screen holds and the
+    /// Word Cloud's settings, which the kit does not read.
     ///
-    /// `appliesDocumentDating` is **false**: a cloud counts tokens across whatever documents its
-    /// scope resolves to and never reads a date, so the shared dating rule and the year-range line
-    /// would both describe work this export did not do.
-    ///
-    /// The caveats disclose what the picture cannot: **every** filter that removed a word before it
-    /// could be counted, and — the ones that most affect a reader's trust — the user's own hand
-    /// hides and personal stop lists.
-    ///
-    /// Getting this list complete matters more than usual, because a word never counted is also
-    /// absent from `totalTokenCount`, which is the share column's denominator. A caveat that names
-    /// only some of the filters therefore mis-describes the numbers themselves, not just the
-    /// selection.
+    /// The ranking passed is the one that EXISTS, not the measure picked: an export taken while
+    /// Distinctive is picked but unavailable has frequency rows, and its statement says so.
     private var cloudProvenance: AnalyticsProvenance {
-        let tuning = WordCloudSettings.tuning
-        let globalStops = WordCloudSettings.globalStopwords.count
-        let lensStops = WordCloudSettings.lensStopwords(lens).count
-        var caveats: [String] = [
-            // The denominator is LENS-SCOPED: under every lens but "All terms" the tokenizer only
-            // counts words that pass the lens gate, so this total — and every share computed from
-            // it — describes that lens's vocabulary, not the scope's whole text.
-            WordCloudDisplayState.populationCaveat(documentCount: result.documentCount,
-                                                   totalTokens: result.totalTokenCount,
-                                                   lensLabel: lens.label),
-        ]
-        // A working corpus's coverage (L65), beside the Population caveat it qualifies: the counts are of the documents
-        // indexed here, which may be fewer than the corpus names.
-        if let coverageCaveat = WordCloudDisplayState.coverageCaveat(coverage) {
-            caveats.append(coverageCaveat)
-        }
-        caveats += [
-            String(format: String(localized: "wordcloud.export.caveat.stopwords %@ %@",
-                                  defaultValue: "Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is %@; classification markings, months, and weekdays (secret, confidential, january…) are %@."),
-                   excludeBoilerplate
-                   ? String(localized: "wordcloud.export.caveat.stopwords.excluded", defaultValue: "also removed")
-                   : String(localized: "wordcloud.export.caveat.stopwords.kept", defaultValue: "kept"),
-                   tuning.filterMarkings
-                   ? String(localized: "wordcloud.export.caveat.stopwords.excluded", defaultValue: "also removed")
-                   : String(localized: "wordcloud.export.caveat.stopwords.kept", defaultValue: "kept")),
-            // #1374 review, round 1: each threshold is a count and its noun, singular at one.
-            String(format: String(localized: "wordcloud.export.caveat.tuning %@ %@ %@",
-                                  defaultValue: "Tuning: words shorter than %1$@ and words occurring fewer than %2$@ are excluded; plural folding is %3$@."),
-                   CountCopy.phrase(tuning.minimumLength,
-                                    one: String(localized: "wordcloud.export.caveat.tuning.characters.one",
-                                                defaultValue: "%@ character"),
-                                    many: String(localized: "wordcloud.export.caveat.tuning.characters.many",
-                                                 defaultValue: "%@ characters")),
-                   CountCopy.phrase(tuning.minimumCount,
-                                    one: String(localized: "wordcloud.export.caveat.tuning.times.one",
-                                                defaultValue: "%@ time"),
-                                    many: String(localized: "wordcloud.export.caveat.tuning.times.many",
-                                                 defaultValue: "%@ times")),
-                   tuning.foldPlurals
-                   ? String(localized: "common.on", defaultValue: "on")
-                   : String(localized: "common.off", defaultValue: "off")),
-        ]
-        // Two distinct kinds of user curation, and they act at different points, so they are stated
-        // separately rather than added together:
-        //  - the SESSION hide removes a word from an already-counted result, so it leaves the
-        //    denominator alone;
-        //  - a personal stop list removes the word BEFORE counting, so it also shrinks the
-        //    denominator. Nothing else in the file reveals either one.
-        let handHidden = hiddenWords.union(sessionHiddenWords).count
-        if handHidden > 0 {
-            // #1374 review, round 1: the verb and pronouns agree with the count, so each form is
-            // a whole sentence.
-            caveats.append(CountCopy.phrase(
-                handHidden,
-                one: String(localized: "wordcloud.export.caveat.hidden.one",
-                            defaultValue: "Hidden words: %@ word was hidden by hand in this cloud and is absent from this export. It was counted before being hidden, so it remains in the denominator above."),
-                many: String(localized: "wordcloud.export.caveat.hidden.many",
-                             defaultValue: "Hidden words: %@ words were hidden by hand in this cloud and are absent from this export. They were counted before being hidden, so they remain in the denominator above.")))
-        }
-        if let stopLists = WordCloudDisplayState.stopListsCaveat(globalStops: globalStops,
-                                                                 lensStops: lensStops,
-                                                                 lensLabel: lens.label) {
-            caveats.append(stopLists)
-        }
-        if let ranking {
-            caveats.append(String(format: String(
-                localized: "wordcloud.export.caveat.keyness %lld %lld %@",
-                defaultValue: "Keyness: each word is scored against a built-in reference for the whole FRUS corpus. That reference covers %lld of the corpus’s %lld distinct words for this lens, and was generated %@. Only words used more here than in the corpus are listed. A word this scope conspicuously avoids is a real finding, and this table does not carry it."),
-                Int64(ranking.referenceRetained), Int64(ranking.referenceDistinct),
-                ranking.generated ?? String(localized: "common.unknown", defaultValue: "unknown")))
-            caveats.append(ranking.rankedAmongTopFrequent
-                ? String(format: String(
-                    localized: "wordcloud.export.caveat.keyness.truncated %lld",
-                    defaultValue: "Keyness candidates: only this scope’s %lld most frequent words were scored, so a word that is rare here but unique to it is outside this ranking."),
-                    Int64(ranking.candidateCount))
-                : String(format: String(
-                    localized: "wordcloud.export.caveat.keyness.complete %lld",
-                    defaultValue: "Keyness candidates: every word occurring at least %lld times in this scope was scored."),
-                    Int64(ranking.minimumScopeCount)))
-            if ranking.referenceCutoffCount > 1 {
-                caveats.append(String(format: String(
-                    localized: "wordcloud.export.caveat.keyness.cutoff %lld",
-                    defaultValue: "Reference coverage: the reference counts only words occurring at least %lld times across the corpus. A rarer word is marked unpriced rather than absent. It is scored as though the corpus never used it. Treat a high score on a rare word with care."),
-                    Int64(ranking.referenceCutoffCount)))
-            }
-        }
-        // How the words were counted, when it was not in dictionary forms (#1373): a CSV that leaves
-        // the app has no header above it to say so.
-        if let printed = WordCloudDisplayState.countedAsPrintedCaveat(result, lens: lens) {
-            caveats.append(printed)
-        }
-        // And what they were scored against, when that was the reference counted as printed (#1608).
-        if let compared = WordCloudDisplayState.comparedAsPrintedCaveat(ranking) {
-            caveats.append(compared)
-        }
-        if lens != .allTerms {
-            caveats.append(String(format: String(localized: "wordcloud.export.caveat.lens %@",
-                                                 defaultValue: "Lens: the cloud is filtered to the “%@” word list, so this is a subset of the scope’s vocabulary, not its whole frequency ranking."),
-                                  lens.label))
-        }
-        return AnalyticsProvenance(
-            // Named rather than reusing the bare scope title, which is also the Scope: line — a
-            // preamble that prints the same long volume title twice reads like a bug.
-            figureTitle: String(format: String(localized: "wordcloud.export.figureTitle %@",
-                                               defaultValue: "Word Cloud — %@"), title),
-            // Not a constant: under keyness the ranking is not by frequency, and a plate or CSV
-            // that says it is would be a positive assertion of the wrong method — the one thing an
-            // exported research artefact must never do.
-            axisLabel: ranking != nil
-                ? WordCloudDisplayState.keynessAxisLabel(for: ranking)
-                : String(localized: "wordcloud.export.axis",
-                         defaultValue: "Ranked by frequency across the scope’s documents"),
-            scopeLabel: title,
-            indexedVolumeCount: appState.indexedVolumeIds.count,
-            yearRange: nil,
-            appliesDocumentDating: false,
-            // Deliberately nil in BOTH measures. `AnalyticsProvenance.valueModeCaveat` appends a
-            // fixed sentence explaining that "a share is that period's matching documents divided by
-            // all indexed documents in the same period" — true of the Corpus Analytics charts it was
-            // written for, and nonsense above a word cloud, which has no periods and (under keyness)
-            // no share column at all. The measure travels in `axisLabel` and the caveats instead.
-            valueMode: nil,
-            extraCaveats: caveats,
-            // PV-1: the volumes' words, counted through this app's lexicons and stopwords — and, for keyness, scored
-            // against its bundled reference (`keyness-baseline.json`, or `keyness-baseline-printed.json`
-            // for a cloud counted as printed; both `.appWordLists`).
-            sources: [.frusText, .appWordLists]
-        )
+        WordCloudAnalyticsExport.provenance(
+            title: title, result: result, lens: lens, lensLabel: lens.label, coverage: coverage,
+            tuning: WordCloudSettings.tuning, excludeBoilerplate: excludeBoilerplate,
+            hiddenByHand: hiddenWords.union(sessionHiddenWords).count,
+            globalStops: WordCloudSettings.globalStopwords.count,
+            lensStops: WordCloudSettings.lensStopwords(lens).count,
+            ranking: ranking, indexedVolumeCount: appState.indexedVolumeIds.count)
     }
 
     /// Exports the cloud's terms as a provenance-stamped CSV.
@@ -1382,38 +1158,17 @@ struct WordCloudView: View {
                                                filename: filename))
     }
 
-    /// The identifying facts printed under the cloud's title in an exported image.
-    ///
-    /// Deliberately **not** the shared `captionLines`, whose second line leads with the scope — on a
-    /// cloud the scope is already the heading directly above, so repeating it wasted the line and
-    /// pushed the export date off the end. These are the facts the picture itself cannot carry.
+    /// The identifying facts printed under the cloud's title in an exported image: the kit's
+    /// (`WordCloudAnalyticsExport.figureCaption`, row Copy-1b), for the app's host.
     ///
     /// - Parameter drawnTerms: How many words the layout actually placed. The cloud can rank many
     ///   more than the plate draws, so this is counted from the placements — a caption built from
     ///   `visibleTerms.count` would claim words the reader cannot find.
     /// - Returns: The caption line.
     private func cloudFigureCaption(drawnTerms: Int) -> String {
-        [
-            // Through `CountCopy` (#1374): the ungrouped number reached the exported PNG.
-            CountCopy.documents(result.documentCount),
-            // A working corpus's own sentence (L65): how many of its documents this device had indexed when the
-            // plate was made. `nil`, and so absent, for every other scope.
-            coverage?.coverageDescription,
-            WordCloudDisplayState.figureCaptionTerms(drawn: drawnTerms, of: layoutInputTerms.count),
-            // Without this a keyness plate and a frequency plate are indistinguishable once they
-            // leave the app, and they are answers to different questions.
-            ranking != nil
-                ? String(localized: "wordcloud.export.caption.keyness",
-                         defaultValue: "sized by keyness vs. the FRUS corpus")
-                : String(localized: "wordcloud.export.caption.frequency",
-                         defaultValue: "sized by frequency"),
-            // The same holds for a plate counted as printed beside one counted in dictionary
-            // forms (#1373), and for one whose Distinctive sizing compared printed forms (#1608).
-            // `nil`, and so absent, for every other cloud.
-            WordCloudDisplayState.printedFormsCaptionSegment(result, lens: lens, ranking: ranking),
-            AnalyticsProvenance.appCredit,
-            cloudProvenance.formattedDate,
-        ].compactMap { $0 }.joined(separator: " · ")
+        WordCloudAnalyticsExport.figureCaption(
+            statement: cloudProvenance, result: result, lens: lens, coverage: coverage,
+            drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)
     }
 
     /// Exports the cloud artwork as a PNG or PDF.
