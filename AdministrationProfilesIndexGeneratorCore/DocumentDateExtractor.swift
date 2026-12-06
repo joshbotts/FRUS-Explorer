@@ -48,6 +48,9 @@ public enum DocumentDate: Equatable, Sendable {
 ///          it when the two name the same instant. The attribute alone put 11,847 documents on the
 ///          wrong day, two of which changed presidential administration in this very artifact —
 ///          `frus1923v02/d954` (Harding → Coolidge) and `frus1945v07/d55` (Roosevelt → Truman).
+///   1.2 — 2026-12-05 (#2071, plan of record row L105, the owner's answer 212): a document whose two values are
+///          one moment is a point on the start's day, as `extractDateRange` reads it at index version 78;
+///          `frus1981-88v13` d322 was a range from 3 June 1982 to the 4th
 public final class DocumentDateExtractor: NSObject, XMLParserDelegate, @unchecked Sendable {
 
     /// Extracts one `DocumentDate` per document div, in document order.
@@ -164,6 +167,12 @@ public final class DocumentDateExtractor: NSObject, XMLParserDelegate, @unchecke
         // `DocumentDateExtractorTests` pins this one against the same fixtures.
         let minDay = Self.sameInstantDay(instant: min, attribute: minAttribute) ?? day(from: min)
         let maxDay = Self.sameInstantDay(instant: max, attribute: maxAttribute) ?? day(from: max)
+        // The owner's answer 212 (#2071), the rule `extractDateRange` applies since index version 78: where the
+        // two values are one moment, the document is dated to one day, the start's. `frus1981-88v13` d322's start is
+        // its Paris dateline's `when`, the moment both values name, and its end an attachment's `notAfter`, another
+        // moment, so the end fell back to the value's −05:00 day and the document spanned 3 and 4 June 1982. The
+        // values compare as written, as the app compares them.
+        if let min, min == max, min.contains("T"), let minDay { return .point(minDay) }
         switch (minDay, maxDay) {
         case let (m?, x?):
             return m == x ? .point(m) : .range(start: Swift.min(m, x), end: Swift.max(m, x))

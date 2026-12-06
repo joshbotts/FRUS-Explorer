@@ -41,6 +41,9 @@ import Foundation
 ///         own date for a year the dateline does not give (`year(dateline:indexDateISO:)`, the owner's
 ///         decision 175), carries the days the pre-1906 section matches rolls by (`rollDates`), and gives the
 ///         Source Explorer export the same year for a parsed document (`year(of:)`)
+///   1.6 — 2026-12-05 (#2071, plan of record row L105, the owner's answer 210): the year and the rolls' days are the
+///         Office of the Historian's date where the dateline misprints it (`DatelineMisprint`), so `hydrate` and
+///         `year(of:volumeId:)` take the volume and the index's typo mark
 enum MacSourceExplorerLoadIdentity {
 
     /// A key that changes whenever anything `load()` reads changes.
@@ -103,12 +106,16 @@ public struct SourceExplorerDocumentContext: Sendable, Equatable {
     /// - **R3** — no index row: keep the route's values.
     /// - **R4** — the serial always comes from the index.
     ///
-    /// The year is the route's when it passed one, else ``year(dateline:indexDateISO:)``'s: the chosen
-    /// dateline's, else the index's own date for the document (#1976, the owner's decision 175: "views
-    /// fall back to the index's date"). A blank dateline counts as none. The roll dates are
-    /// ``CountrySeriesRollDates/reading(dateline:indexed:)``'s.
+    /// The year is the route's when it passed one, else ``year(dateline:indexDateISO:volumeId:datelineApparentTypo:)``'s:
+    /// the chosen dateline's, else the index's own date for the document (#1976, the owner's decision 175: "views
+    /// fall back to the index's date"), and the index's date where the dateline misprints its year
+    /// (``DatelineMisprint``, #2071). A blank dateline counts as none. The roll dates are
+    /// ``CountrySeriesRollDates/reading(dateline:indexed:volumeId:)``'s.
+    ///
+    /// - Parameter volumeId: The document's volume, whose years tell a misprinted year (`frus1949v09`, 1949), or
+    ///   `nil` where the route names none.
     static func hydrate(routeHeader: String?, routeDateline: String?, routeYear: Int?,
-                        documentId: String?,
+                        volumeId: String? = nil, documentId: String?,
                         indexed: IndexingPipeline.SourceExplorerFacts?) -> SourceExplorerDocumentContext {
         let routeDatelineValue = nonBlank(routeDateline)
         let header: String
@@ -127,38 +134,60 @@ public struct SourceExplorerDocumentContext: Sendable, Equatable {
         }
         return SourceExplorerDocumentContext(
             header: header, dateline: dateline,
-            year: routeYear ?? year(dateline: dateline, indexDateISO: indexed?.dateISO),
+            year: routeYear ?? year(dateline: dateline, indexDateISO: indexed?.dateISO, volumeId: volumeId,
+                                    datelineApparentTypo: indexed?.datelineApparentTypo ?? false),
             despatchSerial: indexed?.despatchSerial,
-            rollDates: .reading(dateline: dateline, indexed: indexed))
+            rollDates: .reading(dateline: dateline, indexed: indexed, volumeId: volumeId))
     }
 
     /// The year Source Explorer gives a document from its dateline and its own date: the dateline's
     /// (`CentralFilesClassifier.documentYear(fromDateline:)`), else the date's, `yyyy-MM-dd` as
-    /// `document_dates` stores it, else `nil`.
+    /// `document_dates` stores it, else `nil`; and the date's where the dateline misprints it (``DatelineMisprint``,
+    /// #2071): `frus1949v09` d28, *Lisbon, May 19, 1919*, is 1949.
     ///
-    /// The one rule the views' hydration and the Source Explorer export read a year by (#1976): the
-    /// export read `frus:doc-dateTime-min` alone where the views read the dateline alone, and the two gave
-    /// 8,175 documents of the catalogue different years.
-    static func year(dateline: String?, indexDateISO: String?) -> Int? {
-        CentralFilesClassifier.documentYear(fromDateline: dateline) ?? indexDateISO.flatMap { Int($0.prefix(4)) }
+    /// The one rule the views' hydration, the reader's routes and the Source Explorer export read a year by
+    /// (#1976): the export read `frus:doc-dateTime-min` alone where the views read the dateline alone, and the two
+    /// gave 8,175 documents of the catalogue different years.
+    ///
+    /// - Parameters:
+    ///   - dateline: The printed dateline, or `nil`.
+    ///   - indexDateISO: The document's first day as the index stores it, or `nil`.
+    ///   - volumeId: The document's volume, whose years tell a misprinted year, or `nil`.
+    ///   - datelineApparentTypo: Whether the Office marks the dateline's date as an apparent typo.
+    /// - Returns: The year, or `nil` when neither the dateline nor the date gives one.
+    public static func year(dateline: String?, indexDateISO: String?, volumeId: String?,
+                            datelineApparentTypo: Bool) -> Int? {
+        let printed = CentralFilesClassifier.documentYear(fromDateline: dateline)
+        let office = indexDateISO.flatMap { Int($0.prefix(4)) }
+        if let office, DatelineMisprint.officeDateWins(printedYear: printed, officeYear: office, volumeId: volumeId,
+                                                       apparentTypo: datelineApparentTypo) {
+            return office
+        }
+        return printed ?? office
     }
 
-    /// The year Source Explorer gives a parsed document, from the dateline and the first day the index
-    /// stores for it: ``year(dateline:indexDateISO:)`` over `IndexingPipeline.extractDateline(from:)` and
-    /// the first day of `IndexingPipeline.extractDateRange(from:dateTimeMin:dateTimeMax:)`, the two
-    /// functions the index stores them by.
+    /// The year Source Explorer gives a parsed document, from the dateline, the first day the index stores for
+    /// it and the Office's mark on the dateline's date: ``year(dateline:indexDateISO:volumeId:datelineApparentTypo:)``
+    /// over `IndexingPipeline.extractDateline(from:)`, the first day of
+    /// `IndexingPipeline.extractDateRange(from:dateTimeMin:dateTimeMax:)` and
+    /// `IndexingPipeline.extractDatelineApparentTypo(from:)`, the three functions the index stores them by.
     ///
     /// For the Source Explorer export, which parses each volume as the index does
     /// (`FRUSDocumentParser.parseVolumeFull(volumeData:named:)`) and so reads the year the views hydrate
-    /// from an index of the same file. `SourceExplorerEvaluationTests.yearOfAParseIsTheHydratedYear` holds the
+    /// from an index of the same file, and for the reader, which opens Source Explorer and Related Documents with
+    /// the year of the document it parsed. `SourceExplorerEvaluationTests.yearOfAParseIsTheHydratedYear` holds the
     /// two to each other.
     ///
-    /// - Parameter document: One document of a volume's parse.
+    /// - Parameters:
+    ///   - document: One document of a volume's parse.
+    ///   - volumeId: The volume the document is in.
     /// - Returns: The year, or `nil` when neither the dateline nor the document's date gives one.
-    public static func year(of document: FRUSDocumentAST) -> Int? {
+    public static func year(of document: FRUSDocumentAST, volumeId: String?) -> Int? {
         year(dateline: IndexingPipeline.extractDateline(from: document.nodes),
              indexDateISO: IndexingPipeline.extractDateRange(from: document.nodes, dateTimeMin: document.dateTimeMin,
-                                                             dateTimeMax: document.dateTimeMax).min)
+                                                             dateTimeMax: document.dateTimeMax).min,
+             volumeId: volumeId,
+             datelineApparentTypo: IndexingPipeline.extractDatelineApparentTypo(from: document.nodes))
     }
 
     /// The document's own day from the index (`IndexingPipeline.documentDay`), or `nil` when there
@@ -195,5 +224,79 @@ public struct SourceExplorerDocumentContext: Sendable, Equatable {
     private static func nonBlank(_ value: String?) -> String? {
         guard let value, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
         return value
+    }
+}
+
+
+// MARK: - DatelineMisprint (#2071)
+
+/// Where Source Explorer reads the Office of the Historian's date for a document rather than its printed
+/// dateline's: the owner's answer 210 (2026-12-05, #2071, plan of record row L105).
+///
+/// A dateline sometimes prints a year its document cannot have: `frus1949v09` d28, a telegram the Office dates
+/// 19 May 1949, prints *Lisbon, May 19, 1919*; `frus1910` d91 prints *February 5, 1914*. Source Explorer read
+/// the printed year, so it listed the wrong era's rolls and the export filed the record under the wrong year.
+/// Which side is wrong is not uniform, though: in 71 of the 133 documents of the catalogue whose dateline prints
+/// a year outside its volume's while the Office's date falls inside, the dateline is the one that is right (a run
+/// of 1892 letters in `frus1891`; `frus1914` d602, *February 11, 1907*, which its neighbour confirms). So the
+/// Office's date wins only on evidence of a misprint:
+///
+/// - **The Office marks the dateline's date as an apparent typo**, `ana="#date_apparent-typo-…"` on its `<date>`,
+///   stored in the index since version 78 (`IndexingPipeline.extractDatelineApparentTypo(from:)`); or
+/// - **the printed year is ten or more years outside the volume's years, and the Office's year is inside them**
+///   (``yearsOutside``). Eight years is the tightest threshold that moves none of the 71 right datelines
+///   (`frus1914` d602 is seven years out); ten keeps a margin. Where the Office's date is outside the volume's
+///   years too, the volume prints papers older than itself and the ten years tell nothing: `frus1872p2v5`, the
+///   Treaty of Washington's papers of 1663 to 1863 in a volume of 1872, prints Charles II's Carolina charter,
+///   *March 24, 1663*, whose `<date>` the Office encodes as 1863.
+///
+/// Measured with this code over a full index at version 78 and the corpus at `e971439bc`, the two move 42
+/// documents' years: 21 by the mark alone, 11 by the ten years alone and 10 by both. Each was wrong as read: 41
+/// misprints, and `frus1941v04` d607, whose 1931 is the year of the footnote its dateline carries (*Foreign
+/// Relations, Japan, 1931–1941*). Ten are before 1906, where the roll lookup reads the date. A misprint of a year
+/// or so stays as printed, since nothing tells it from the adjacent-year runs the annual volumes print; so does
+/// `frus1872p2v1` d420's *July 15, 1809*, beside the Office's 1869, which the years cannot tell from the charter.
+///
+/// Version history:
+///   1.0 — 2026-12-05 (#2071, plan of record row L105): initial implementation
+public enum DatelineMisprint {
+
+    /// How many years outside its volume's years a printed year must be to read as a misprint: 10.
+    public static let yearsOutside = 10
+
+    /// The years a volume covers, from its id: `frus1952-54v07p2` → 1952…1954, `frus1910` → 1910…1910,
+    /// `frus1969-76ve05p1` → 1969…1976. They are the manifest's `subseries` for each of the 553 catalogue volumes,
+    /// read from the id by the one rule (`CorpusAnalyticsService.subseries(fromVolumeId:)`), so the kit reads no
+    /// bundle.
+    ///
+    /// - Parameter volumeId: A volume id, or `nil`.
+    /// - Returns: The years, or `nil` for an id that names none.
+    public static func volumeYears(_ volumeId: String?) -> ClosedRange<Int>? {
+        guard let volumeId, let subseries = CorpusAnalyticsService.subseries(fromVolumeId: volumeId) else { return nil }
+        let parts = subseries.split(separator: "-")
+        guard let first = parts.first.flatMap({ Int($0) }) else { return nil }
+        guard parts.count == 2, let tail = Int(parts[1]) else { return first...first }
+        // `1969-76` names its last year by two digits, `1917-1972` by four.
+        let last = parts[1].count == 4 ? tail : (first / 100) * 100 + tail
+        return last >= first ? first...last : first...first
+    }
+
+    /// Whether the Office's date replaces the printed one: the Office marks the dateline's date as an apparent
+    /// typo, or the printed year is ``yearsOutside`` or more years outside the volume's while the Office's year is
+    /// inside them.
+    ///
+    /// - Parameters:
+    ///   - printedYear: The dateline's year (`CentralFilesClassifier.documentYear(fromDateline:)`), or `nil`.
+    ///   - officeYear: The year of the Office's date, the first day the index stores for the document, or `nil`.
+    ///   - volumeId: The document's volume, or `nil`.
+    ///   - apparentTypo: Whether the Office marks the dateline's date as an apparent typo.
+    /// - Returns: `true` where the Office's date is the document's.
+    public static func officeDateWins(printedYear: Int?, officeYear: Int?, volumeId: String?,
+                                      apparentTypo: Bool) -> Bool {
+        if apparentTypo { return true }
+        guard let printedYear, let officeYear, let years = volumeYears(volumeId), years.contains(officeYear) else {
+            return false
+        }
+        return printedYear <= years.lowerBound - yearsOutside || printedYear >= years.upperBound + yearsOutside
     }
 }

@@ -123,7 +123,7 @@ extension FRUSASTNode {
              .supplied(let c), .sic(let c), .corr(let c):
             return c
         case .attachment(_, let c): return c
-        case .date(_, _, _, _, _, let c): return c
+        case .date(_, _, _, _, _, _, let c): return c
         case .emphasis(_, let c): return c
         case .persName(_, let c): return c
         case .gloss(_, let c):    return c

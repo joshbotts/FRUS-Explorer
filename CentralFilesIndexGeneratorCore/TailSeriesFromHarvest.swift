@@ -212,6 +212,7 @@ enum TailSeriesFromHarvest {
                     resolutionRecords: result.resolutionRecords,
                     rollsWithoutGeo: result.rollsWithoutGeo,
                     rollsWithoutDate: result.rollsWithoutDate,
+                    rollsBoundedByNeighbours: result.rollsBoundedByNeighbours,
                     sampleNoGeo: result.sampleNoGeo,
                     sampleNoDate: result.sampleNoDate)
             }

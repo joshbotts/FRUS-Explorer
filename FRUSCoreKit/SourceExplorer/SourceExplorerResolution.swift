@@ -58,6 +58,8 @@ import SourceNoteKit
 ///         matched to the index's date, which both views say above them
 ///   1.3 — 2026-11-28 (L63, decision 235): documentation only — `packetPointers` holds a footnote's central-file
 ///         class too, since the packet takes it; it reads the rule it always read
+///   1.4 — 2026-12-05 (#2071, L105): `documentRollsNote`, the line both views print above the document's own rolls,
+///         `CountrySeriesRollDates.correctedNote` where the dateline misprints its date
 public struct SourceExplorerResolution: Sendable {
 
     /// The source note as the host passed it: blank for a document that prints none.
@@ -104,6 +106,15 @@ public struct SourceExplorerResolution: Sendable {
     public var documentRollsAreIndexDated: Bool {
         guard case .indexed = documentContext?.rollDates else { return false }
         return countrySeries.homes.contains { !$0.part.isEnclosure }
+    }
+
+    /// What both views print above the rolls the pre-1906 section lists for the document itself, where they were
+    /// not matched to the dateline's own date: ``CountrySeriesRollDates/indexedNote`` where the dateline prints
+    /// none, ``CountrySeriesRollDates/correctedNote`` where it misprints it (#2071), and `nil` otherwise. An
+    /// enclosure's rolls are matched by its own dateline, so they never raise it.
+    public var documentRollsNote: String? {
+        guard countrySeries.homes.contains(where: { !$0.part.isEnclosure }) else { return nil }
+        return documentContext?.rollDates.note
     }
 
     /// The documents from the same archival collection (step 7): `.notRun` until the step, and when there
