@@ -722,7 +722,7 @@ struct ArchiveVisitEditorView: View {
                     orphanSection(derived)
                 }
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #endif
@@ -1319,7 +1319,7 @@ struct ArchiveVisitEditorView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #endif
@@ -1713,7 +1713,7 @@ struct ArchiveVisitTierSheet: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-        }
+        }.measuresLastRows()
     }
 
     /// The rename alert's fields, shared by both platforms' chrome.

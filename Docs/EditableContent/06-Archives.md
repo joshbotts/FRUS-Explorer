@@ -87,7 +87,7 @@ Reading the archival authority…
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 94–95 | key: archival.ranking.caption %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 104–105 | key: archival.ranking.caption %@ %@ %@ -->
 
 Volumes covering %1$@ — %2$@ of them — draw on %3$@. Bars are colored by who holds the records. *(Interpolated with the era band's title, its volume count grouped, and the units the ranking reaches as a count and its noun — “5,893 classes”, “1 collection” — grouped and singular at one (#1374 review, round 1), where it read “draw on 5893 classes”.)*
 
@@ -137,7 +137,7 @@ Archival locations are parsed from the source note on each published document, n
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaCaveat | lines: 130–131 | key: archival.caveats.umbrella %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.umbrellaCaveat | lines: 140–141 | key: archival.caveats.umbrella %@ %@ -->
 
 The Central Files umbrella record is hidden here. On its own it accounts for %1$@ in the %2$@ volumes, and its bar would flatten the scale. The era-specific Central Files records are still shown. *(Interpolated with the umbrella's count in the Count-by weight's own words — “12,067 documents”, “1 volume” — grouped and singular at one (#1374), then the era band's title.)*
 
@@ -244,13 +244,13 @@ Select a node to see the link
      for any other count, where each had one form: "1 collections share", "1 more are held back",
      "The 1 squares are central-file classes". %@ is the count, grouped ("1,204"). The wording is
      otherwise what it was; only the words that must agree with the count differ between a pair. -->
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkPartners | lines: 150–151 | key: archival.network.dock.grain.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkPartners | lines: 160–161 | key: archival.network.dock.grain.one | shared: iOS+macOS (single edit point) -->
 
 %@ collection shares two or more volumes with this one. Links are volume-grain — the same volumes drew on both — which is not document-level affinity.
 
 <!-- END SOURCE: archival.network.dock.grain.one -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkPartners | lines: 152–153 | key: archival.network.dock.grain.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkPartners | lines: 162–163 | key: archival.network.dock.grain.many | shared: iOS+macOS (single edit point) -->
 
 %@ collections share two or more volumes with this one. Links are volume-grain — the same volumes drew on both — which is not document-level affinity.
 
@@ -262,13 +262,13 @@ Select a node to see the link
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkHeldBack | lines: 170–171 | key: archival.network.dock.capped.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkHeldBack | lines: 180–181 | key: archival.network.dock.capped.one | shared: iOS+macOS (single edit point) -->
 
 %@ more is held back so each custodian’s quadrant stays readable; every quadrant keeps its strongest members. Raising the threshold narrows the neighborhood rather than seeing more of it.
 
 <!-- END SOURCE: archival.network.dock.capped.one -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkHeldBack | lines: 172–173 | key: archival.network.dock.capped.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkHeldBack | lines: 182–183 | key: archival.network.dock.capped.many | shared: iOS+macOS (single edit point) -->
 
 %@ more are held back so each custodian’s quadrant stays readable; every quadrant keeps its strongest members. Raising the threshold narrows the neighborhood rather than seeing more of it.
 
@@ -280,13 +280,13 @@ Select a node to see the link
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkClassSquares | lines: 191–192 | key: archival.network.dock.classes.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkClassSquares | lines: 201–202 | key: archival.network.dock.classes.one | shared: iOS+macOS (single edit point) -->
 
 The %@ square is a central-file class drawn from inside the Central Files record, which is hidden while it is shown.
 
 <!-- END SOURCE: archival.network.dock.classes.one -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkClassSquares | lines: 193–194 | key: archival.network.dock.classes.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.networkClassSquares | lines: 203–204 | key: archival.network.dock.classes.many | shared: iOS+macOS (single edit point) -->
 
 The %@ squares are central-file classes drawn from inside the Central Files record, which is hidden while they are shown.
 
@@ -1818,7 +1818,7 @@ This source note cites the Subject-Numeric File, but not in a form the app can m
 ### Archival analytics — the three weights
 
 #### The three weights count different things. A document coun…
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 358–359 | key: archival.export.caveat.weight.v2 -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 368–369 | key: archival.export.caveat.weight.v2 -->
 
 The three weights count different things. A document counts only when its own source note names the collection. A volume counts when either its front matter or any document source note names the collection. So a collection named only in front matter has volumes but no documents. Unprinted pointers counts neither: it counts footnotes naming material FRUS did not print, and is never added to the other two. Switching the weight changes which collections appear in the ranking, not just their order.
 
@@ -2323,7 +2323,7 @@ Files with no subject number
 <!-- END SOURCE: archival.classLabel.noSubjectNumber -->
 
 #### Footnotes in the volumes covering %1$@ — %2$@ of them…
-<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 89–90 | key: archival.ranking.caption.pointers %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Archival/ArchivalCounts.swift | ArchivalCounts.rankingCaption | lines: 99–100 | key: archival.ranking.caption.pointers %@ %@ %@ -->
 
 Footnotes in the volumes covering %1$@ — %2$@ of them — point at unprinted material in %3$@. Bars are colored by who holds the records. *(Interpolated as §9.2's ranking caption is.)*
 

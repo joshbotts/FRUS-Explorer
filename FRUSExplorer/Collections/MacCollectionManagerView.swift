@@ -726,7 +726,7 @@ private struct MacManageCollectionsSheet: View {
                     .onDelete { offsets in
                         deleting = offsets.map { collections[$0] }
                     }
-                }
+                }.measuresLastRows()
             }
         }
         .frame(minWidth: 440, minHeight: 420)
@@ -1535,7 +1535,7 @@ private struct CollectionDetailPane: View {
                                                          onRemove: { removeEntriesFromBeforeLink() },
                                                          headingIsRow: true)
                 }
-            }
+            }.measuresLastRows()
             .listStyle(.inset)
             // ↩ toggles the selected entry's inspector (A7) — same action as the
             // row's ⓘ button, gated to the kinds the inspector supports. Fires only

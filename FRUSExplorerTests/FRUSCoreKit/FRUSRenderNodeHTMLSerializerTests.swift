@@ -409,6 +409,19 @@ struct FRUSRenderNodeHTMLSerializerTests {
         #expect(out.contains("<li id=\"ix-in&lt;3&gt;&amp;&quot;\">Odd</li>"))
     }
 
+    /// #2105 (L107): on a page that holds several documents, an item's id is scoped by its document's place, as a
+    /// note's is (#985), so two indexes on one page, or one index entered twice, write no id twice. The reader's
+    /// scope is empty, so it writes the id it always wrote, which its landing script finds.
+    @Test("An item's id takes the page's scope, as a note's does, and the reader's takes none")
+    func listItemIdsTakeTheScope() {
+        let index = model(body: [.listBlock(type: nil, heading: nil, items: [
+            ListItemEntry(children: [.plainText("China")], id: "in2"),
+        ], trailing: [])])
+        let scoped = FRUSRenderNodeHTMLSerializer(idScope: "doc-frus1932v04-index-").serialize(index)
+        #expect(scoped.contains("<li id=\"ix-doc-frus1932v04-index-in2\">China</li>"), "\(scoped)")
+        #expect(s.serialize(index).contains("<li id=\"ix-in2\">China</li>"))
+    }
+
     /// A person link as an index entry or a list of participants names one.
     private static func name(_ text: String) -> FRUSRenderNode {
         .persNameLink(ref: "#p_1", children: [.plainText(text)], person: nil)

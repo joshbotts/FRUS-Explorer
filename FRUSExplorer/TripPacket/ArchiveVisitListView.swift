@@ -113,7 +113,7 @@ struct ArchiveVisitListView: View {
                     opened = plan
                 }
             }
-        }
+        }.measuresLastRows()
         .navigationTitle(String(localized: "archiveVisit.list.title",
                                 defaultValue: "Archives Visits"))
         #if os(iOS)

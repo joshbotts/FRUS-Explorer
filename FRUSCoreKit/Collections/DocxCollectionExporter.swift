@@ -237,6 +237,11 @@ import Foundation
 ///          before it was kept with the next block, which Pages 16 reads as the whole table: the word cloud's
 ///          *Distinctive terms* stood alone at the top of a page and its table began on the next. A volume's captioned
 ///          tables and the cloud's two alike; a shorter table keeps its heading paragraph as before
+///   1.35 — L107 (#2077): a page of the volume turning between two blocks of a document prints nothing, as it never has
+///          inside a run, a list or a note. Until L107 it was a paragraph holding a page break, so under every choice a
+///          document broke where its volume's page had turned, Run on's included, which asks for no break at all.
+///          Between two tables it prints an empty paragraph, which keeps them two tables as the break's paragraph did:
+///          Word joins two tables with nothing between them (`blocksDocxXML`)
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -1549,9 +1554,7 @@ public final class DocxCollectionExporter: CollectionExporter {
         }
 
         // Render body paragraphs
-        let bodyXML = model.bodyNodes
-            .map { blockNodeToDocxXML($0, story: .body, footnoteIDMap: footnoteIDMap, tracker: tracker) }
-            .joined()
+        let bodyXML = blocksDocxXML(model.bodyNodes, story: .body, footnoteIDMap: footnoteIDMap, tracker: tracker)
 
         // Render footnote bodies and register with context — tracker: nil (see above).
         // With footnotes gated off the map is empty, so nothing registers.
@@ -1573,6 +1576,34 @@ public final class DocxCollectionExporter: CollectionExporter {
         return bodyXML
     }
 
+    /// `nodes` one after another, each as `blockNodeToDocxXML` prints it in `story`, except where the volume's page turned
+    /// between two tables: there the story's empty paragraph (`closingCellParagraph`, the one a table cell ending in a
+    /// table closes on) keeps them two tables (L107). Word joins two tables with nothing between them into one, and
+    /// until L107 the paragraph that held the page's break kept them apart (#2077). The 553 volumes' documents hold 58
+    /// such turns with nothing else printed between the tables, in 28 volumes: `frus1955-57v06`'s d19 has a table of 4
+    /// columns, the page's turn and one of 11. Where the second table prints its caption first, as one short enough for
+    /// a page does (L94), the caption keeps the two apart. Two tables the volume prints with nothing between them are
+    /// written as they always were, and so are two a page turned between inside a `<p>`, whose content
+    /// `paragraphsDocx` writes, the turn as a run that prints nothing.
+    private func blocksDocxXML(_ nodes: [FRUSRenderNode], story: DocxStory, footnoteIDMap: [String: Int],
+                               tracker: HighlightPaintTracker? = nil) -> String {
+        var xml = ""
+        var turnedAfterTable = false
+        for node in nodes {
+            if case .pageBreak = node {
+                turnedAfterTable = turnedAfterTable || xml.hasSuffix("</w:tbl>\n")
+                continue
+            }
+            let block = blockNodeToDocxXML(node, story: story, footnoteIDMap: footnoteIDMap, tracker: tracker)
+            if turnedAfterTable, block.hasPrefix("    <w:tbl>") {
+                xml += "    \(story.closingCellParagraph)\n"
+            }
+            if !block.isEmpty { turnedAfterTable = false }
+            xml += block
+        }
+        return xml
+    }
+
     /// Converts a block render node to one or more `<w:p>` XML strings.
     ///
     /// - Parameters:
@@ -1582,9 +1613,9 @@ public final class DocxCollectionExporter: CollectionExporter {
     ///     spans can be painted onto leaf text. `nil` for footnote-body rendering.
     private func blockNodeToDocxXML(_ node: FRUSRenderNode, story: DocxStory, footnoteIDMap: [String: Int],
                                      tracker: HighlightPaintTracker? = nil) -> String {
-        /// Each child of a container block, in the same story.
+        /// Each child of a container block, in the same story: two tables a page's turn stood between kept two.
         func children(_ c: [FRUSRenderNode]) -> String {
-            c.map { blockNodeToDocxXML($0, story: story, footnoteIDMap: footnoteIDMap, tracker: tracker) }.joined()
+            blocksDocxXML(c, story: story, footnoteIDMap: footnoteIDMap, tracker: tracker)
         }
         switch node {
         // #1371 review: each paragraph-like block prints through `paragraphsDocx`, so a list, table
@@ -1649,9 +1680,12 @@ public final class DocxCollectionExporter: CollectionExporter {
         case .footnoteBody:
             return "" // serialised separately via model.footnotes
         case .pageBreak:
-            // A page of the volume turning inside a note is not a page of the export turning, so in a
-            // footnote it prints nothing, as a `<pb/>` in a run always has.
-            return story == .body ? "    <w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>\n" : ""
+            // A page of the volume turning is not a page of the export turning (#2077): between two blocks
+            // it prints nothing, as a `<pb/>` in a run, a list or a note always has, and between two tables
+            // the empty paragraph that keeps them two (`blocksDocxXML`). The export's pages break where its
+            // own parts and the collection's choice ask: before the word cloud's page and before the body,
+            // and before each document under a new page for each (`withPageBreakBefore(_:)`).
+            return ""
         case .unknown(_, let c):
             return children(c)
         default:

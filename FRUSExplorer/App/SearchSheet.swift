@@ -2525,7 +2525,7 @@ struct MacSearchWindowView: View {
             // Meaning mode's beyond-library stratum (#262 rows); renders nothing when empty,
             // which is every Keywords-mode search by construction.
             SemanticBeyondLibrarySection(hits: searchVM.beyondLibraryHits)
-        }
+        }.measuresLastRows()
         .listStyle(.plain)
         // A new list opens at its top (#1758): re-identified when a search's rows arrive and when the
         // page changes, as iPhone and iPad re-identify theirs on a page. The window keeps the last

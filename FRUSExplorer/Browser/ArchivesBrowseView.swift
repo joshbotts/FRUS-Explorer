@@ -443,7 +443,7 @@ struct ArchivesIndexView: View {
                         })
                 }
             }
-        }
+        }.measuresLastRows()
     }
 
     /// One class row: the key, its reading under this era's schedule, and its document count.
@@ -527,7 +527,7 @@ struct ArchivesIndexView: View {
                                      defaultValue: "Browse the volumes with documents drawn from this kind of file"))
                     }
                 }
-            }
+            }.measuresLastRows()
             #if os(iOS)
             .listStyle(.insetGrouped)
             #else

@@ -1048,7 +1048,7 @@ struct WordCloudView: View {
                 }
                 .contextMenu { wordContextMenu(term: score.term) }
             }
-        }
+        }.measuresLastRows()
         .listStyle(.plain)
     }
 
@@ -1630,7 +1630,7 @@ struct WordCloudView: View {
                 }
                 .contextMenu { wordContextMenu(term: term.term) }
             }
-        }
+        }.measuresLastRows()
         .listStyle(.plain)
     }
 

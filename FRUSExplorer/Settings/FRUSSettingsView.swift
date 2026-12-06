@@ -111,7 +111,7 @@ struct FRUSSettingsView: View {
                         }
                     }
                 }
-            }
+            }.measuresLastRows()
             .listStyle(.sidebar)
             .frame(minWidth: 186)
             // `.searchable` on the sidebar column, which is where AppKit puts a list filter and

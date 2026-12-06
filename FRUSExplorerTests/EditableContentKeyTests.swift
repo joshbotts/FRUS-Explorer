@@ -82,6 +82,8 @@ import Foundation
 ///         the test cleanly instead of trapping the host
 ///   1.5 — FRUSCoreKit, part 1: the Search Tips key scan reads `FRUSCoreKit/` as well as
 ///         `FRUSExplorer/`, through `AppSourceTree`
+///   1.6 — 2026-12-05 (row Copy-1): `editableContentFiles()` says that `Proofs/` is not read, as
+///         `History/` is not; neither is a file directly inside the folder
 @Suite("EditableContent blocks address a live localization key")
 struct EditableContentKeyTests {
 
@@ -93,7 +95,9 @@ struct EditableContentKeyTests {
     }
 
     /// The owner's editing surface: every markdown file directly inside `Docs/EditableContent/`
-    /// (not `History/`, whose snapshots name retired keys), in name order. The single
+    /// (not `History/`, whose snapshots name retired keys, nor `Proofs/`, whose exports
+    /// `ExportProofTests` writes with each paragraph's keys after it, not in a block), in name
+    /// order. The single
     /// `Docs/EditableContent.md` was split by app area on 2026-09-28; a block may sit in any file,
     /// because write-back is by key.
     static func editableContentFiles() throws -> [(name: String, text: String)] {

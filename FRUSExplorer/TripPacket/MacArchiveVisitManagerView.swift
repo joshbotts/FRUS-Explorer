@@ -324,7 +324,7 @@ private struct MacManageArchiveVisitsSheet: View {
                                               onDuplicate: { duplicate(plan) },
                                               onDelete: { deleting = plan })
                     }
-                }
+                }.measuresLastRows()
             }
         }
         .frame(minWidth: 440, minHeight: 420)

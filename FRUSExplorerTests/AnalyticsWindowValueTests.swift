@@ -6,7 +6,9 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+import Charts
 import Foundation
+import SwiftUI
 import Testing
 @testable import FRUSExplorer
 
@@ -29,6 +31,8 @@ import Testing
 ///   1.0 — CW-9b
 ///   1.1 — #2047 (L71): the empty Chronology request hands the screen no range
 ///   1.2 — L102: a Chronology request names two days, and a string that names no day is no hand-off
+///   1.3 — L106: Chronology's chart across a change of the device's zone (`ChronologyChartZoneTests`), which draws a
+///          chart, so the file imports Charts and SwiftUI
 @Suite("Analytics window values")
 struct AnalyticsWindowValueTests {
 
@@ -558,5 +562,387 @@ struct ChronologyRangeZoneTests {
         #expect(bar.contains("vm.deviceTimeZoneChanged()"), "a change of the system's zone leaves the pickers as they were")
         #expect(bar.contains(".id(\"from \\(vm.rangeRevision)\")"), "From is not keyed by the revision")
         #expect(bar.contains(".id(\"to \\(vm.rangeRevision)\")"), "To is not keyed by the revision")
+    }
+}
+
+// MARK: - ChronologyChartZoneTests (L106)
+
+/// L106: Chronology's chart stays where its range is when the device's time zone changes: each bar over its own day,
+/// month or year, and the chart's two ends at the range's first and last buckets, until the next *Show* and after it.
+///
+/// ## The defect
+/// A bar stands at the first moment of its bucket (`ChronologyChartBucket.date`, and a section's
+/// `ChronologyDateGroup.sortDate`, which the uncapped chart's bars take), which the kit made in the process's zone at the
+/// load, and the chart's two ends (`chartDomainStart`, `chartDomainEnd`) were made at the load too. Swift Charts draws a
+/// bar of a date and a unit over the unit of its calendar that holds the date, and the calendar SwiftUI draws with is
+/// the device's, made again when the device's zone changes (`Calendar.autoupdatingCurrent`). So after a change to a
+/// zone further west, a bucket's first moment in the old zone fell in the bucket before, and each bar stood a day, a
+/// month or a year early; and after any change, the chart's ends cut off its first or last bar, or showed part of a
+/// bucket outside the range. L102 found it beside the range's pickers.
+///
+/// ## How a change of zone is made here
+/// As `ChronologyRangeZoneTests` makes it: the view model reads in `rangeTimeZone`, which a test sets to the zone before
+/// and then to the zone after, and `deviceTimeZoneChanged()` is what the screen calls when the system's zone changes.
+/// The process's own zone does not change, so before the fix the kit's bars stood at their first moments in the
+/// simulator's zone throughout. What a test expects is made here, by a calendar in the zone, and not by the code under
+/// test. The chart is drawn as `ChronologyView.distributionChart` draws its bars, each binned in the view model's chart
+/// calendar (`chartCalendar`), in an environment whose calendar is the new zone's.
+///
+/// Version history:
+///   1.0 — L106: initial implementation, the defect first (decision 183): the bars, the sections and the chart's two
+///          ends after a change of zone, a *Show* after it, and the chart drawn in the new zone's calendar
+///   1.1 — L106, with the fix: the drawing passes each bar the view model's chart calendar, as the screen now does, where
+///          it left the bar to the calendar Swift Charts reads by default, which the environment's did not decide; and
+///          the screen's wiring, read from its source (`theChartBinsInTheViewModelsCalendar`)
+///   1.2 — L106 (answer 214): the unit the screen draws its bars at, read from its source (`theChartDrawsAtTheLoadedUnit`),
+///          the defect first (decision 183)
+///   1.3 — L106 (answer 214), with the fix: the view model's unit, read by behaviour (`theChartKeepsTheLoadedUnitUntilShow`)
+@Suite("Chronology's chart across a change of the device's zone (L106)")
+@MainActor
+struct ChronologyChartZoneTests {
+
+    /// A range, the unit Chronology groups it by, and the keys of the buckets the fixture's documents fill in it.
+    struct ChartRange: Sendable, CustomStringConvertible {
+        let start: String
+        let end: String
+        let unit: Calendar.Component
+        let keys: [String]
+        var description: String { "\(start)…\(end) by \(unit)" }
+    }
+
+    /// The fixture's volume.
+    private static let volumeId = "frus1961-63v10"
+
+    /// The fixture's documents, one a day each.
+    private static let days = ["1950-03-01", "1962-01-15", "1962-10-01", "1962-10-15", "1962-10-31", "1963-12-31",
+                               "1975-06-30"]
+
+    /// A month of days, two years of months and twenty-six years, the three units the chart draws by.
+    private static let ranges = [
+        ChartRange(start: "1962-10-01", end: "1962-10-31", unit: .day, keys: ["1962-10-01", "1962-10-15", "1962-10-31"]),
+        ChartRange(start: "1962-01-01", end: "1963-12-31", unit: .month, keys: ["1962-01", "1962-10", "1963-12"]),
+        ChartRange(start: "1950-01-01", end: "1975-12-31", unit: .year, keys: ["1950", "1962", "1963", "1975"]),
+    ]
+
+    /// The width the chart is drawn at, in points and, at a scale of 1, in pixels.
+    private static let chartWidth: CGFloat = 1240
+
+    /// `body` over an index of the fixture's volume, its seven documents dated by their datelines.
+    private func withDatedIndex(_ body: @MainActor (IndexingPipeline) async throws -> Void) async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSChronologyChartZone-\(UUID().uuidString)", isDirectory: true)
+        let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let documents = Self.days.enumerated().map { index, day in
+            "<div type=\"document\" xml:id=\"d\(index + 1)\"><dateline><date when=\"\(day)\">\(day)</date></dateline>"
+                + "<head>\(index + 1). Memorandum</head><p>Body.</p></div>"
+        }.joined(separator: "\n")
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <TEI xmlns="http://www.tei-c.org/ns/1.0">
+          <teiHeader><fileDesc><titleStmt><title>\(Self.volumeId)</title></titleStmt>
+          <publicationStmt><date>2003</date></publicationStmt>
+          <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+          <text><body><div type="compilation" xml:id="comp1">
+        \(documents)
+          </div></body></text>
+        </TEI>
+        """
+        try Data(xml.utf8).write(to: volumes.appendingPathComponent("\(Self.volumeId).xml"))
+        let databaseURL = dir.appendingPathComponent("chart.sqlite")
+        let store = try FTS5Store(databaseURL: databaseURL)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: databaseURL, volumesDirectory: volumes,
+                                            concurrencyLimit: 1)
+        try await pipeline.indexVolume(Self.volumeId)
+        try await body(pipeline)
+    }
+
+    /// A view model that has loaded `range`, reading it in `zone`.
+    private func loaded(_ range: ChartRange, in zone: TimeZone,
+                        pipeline: IndexingPipeline) async throws -> ChronologyViewModel {
+        let vm = ChronologyViewModel(startDay: range.start, endDay: range.end)
+        vm.rangeTimeZone = zone
+        vm.pipeline = pipeline
+        await vm.reload()
+        #expect(vm.errorMessage == nil)
+        #expect(vm.chartBuckets.map(\.bucketKey) == range.keys, "\(range)")
+        #expect(vm.groups.map(\.bucketKey) == range.keys, "\(range)")
+        return vm
+    }
+
+    /// A Gregorian calendar in `zone`.
+    private static func calendar(in zone: TimeZone) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        return calendar
+    }
+
+    /// The key of the bucket at `unit` that holds `day` (`yyyy-MM-dd`).
+    private static func key(of day: String, at unit: Calendar.Component) -> String {
+        String(day.prefix(unit == .day ? 10 : unit == .month ? 7 : 4))
+    }
+
+    /// The first moment of the bucket `key` names (`1962`, `1962-10` or `1962-10-15`) in `zone`.
+    private static func firstMoment(of key: String, in zone: TimeZone) throws -> Date {
+        let fields = key.split(separator: "-").compactMap { Int($0) }
+        return try #require(calendar(in: zone).date(from: DateComponents(
+            year: fields[0], month: fields.count > 1 ? fields[1] : 1, day: fields.count > 2 ? fields[2] : 1)))
+    }
+
+    /// The first moment of the bucket after `key`'s at `unit`, in `zone`: where `key`'s bucket ends.
+    private static func firstMoment(after key: String, unit: Calendar.Component, in zone: TimeZone) throws -> Date {
+        try #require(calendar(in: zone).date(byAdding: unit, value: 1, to: try firstMoment(of: key, in: zone)))
+    }
+
+    /// The chart as a reader sees it: each bar's key, name and date, and the chart's two ends.
+    private static func drawn(_ vm: ChronologyViewModel) -> [String] {
+        vm.chartBuckets.map { "\($0.bucketKey) \($0.label) \($0.date.timeIntervalSince1970)" }
+            + ["\(vm.chartDomainStart.timeIntervalSince1970)…\(vm.chartDomainEnd.timeIntervalSince1970)"]
+    }
+
+    /// Expects each bar and each section of `vm` at its bucket's first moment in `zone`, and the chart's two ends at
+    /// the first moment of `range`'s first bucket and the last second of its last.
+    private func expectChart(of vm: ChronologyViewModel, _ range: ChartRange, in zone: TimeZone,
+                             _ context: String) throws {
+        #expect(vm.chartBuckets.map(\.bucketKey) == range.keys, "\(context)")
+        for bucket in vm.chartBuckets {
+            #expect(bucket.date == (try Self.firstMoment(of: bucket.bucketKey, in: zone)),
+                    "the bar of \(bucket.bucketKey) stands at \(bucket.date), \(context)")
+        }
+        for group in vm.groups {
+            #expect(group.sortDate == (try Self.firstMoment(of: group.bucketKey, in: zone)),
+                    "the section of \(group.bucketKey) stands at \(group.sortDate), \(context)")
+        }
+        let start = try Self.firstMoment(of: Self.key(of: range.start, at: range.unit), in: zone)
+        let end = try Self.firstMoment(after: Self.key(of: range.end, at: range.unit), unit: range.unit, in: zone)
+            .addingTimeInterval(-1)
+        #expect(vm.chartDomainStart == start, "the chart begins at \(vm.chartDomainStart), \(context)")
+        #expect(vm.chartDomainEnd == end, "the chart ends at \(vm.chartDomainEnd), \(context)")
+    }
+
+    /// The device's zone changes under a loaded chart. A bucket's first moment differs from zone to zone, so each bar and
+    /// each section is dated again in the new zone, and the chart's ends are made again for the range loaded; the keys
+    /// and the names (`October 15, 1962`) are the same in every zone. A *Show* in the new zone draws that chart again,
+    /// and so does a change of the legend's colours, which builds the bars again from the sections.
+    @Test("A change of the device's zone puts each bar, each section and the chart's two ends in the new zone",
+          arguments: SearchDateFilterZoneTests.zoneChanges)
+    func aChangeOfZoneDatesTheChartAgain(_ fromID: String, _ toID: String) async throws {
+        let from = try #require(TimeZone(identifier: fromID))
+        let to = try #require(TimeZone(identifier: toID))
+        try await withDatedIndex { pipeline in
+            for range in Self.ranges {
+                let vm = try await loaded(range, in: from, pipeline: pipeline)
+                // The control: at the load, the chart's ends are made in the zone the range is read in.
+                let start = try Self.firstMoment(of: Self.key(of: range.start, at: range.unit), in: from)
+                #expect(vm.chartDomainStart == start, "\(range), loaded in \(fromID)")
+                let names = vm.chartBuckets.map(\.label)
+                let sections = vm.groups.map(\.displayLabel)
+
+                // The device's zone changes, and the screen hears it (`ChronologyView.rangeBar`).
+                vm.rangeTimeZone = to
+                vm.deviceTimeZoneChanged()
+                let context = "\(range), loaded in \(fromID), read in \(toID)"
+                try expectChart(of: vm, range, in: to, context)
+                #expect(vm.chartBuckets.map(\.label) == names, "a bar's name changed, \(context)")
+                #expect(vm.groups.map(\.displayLabel) == sections, "a section's name changed, \(context)")
+
+                // The legend's colours, which build the bars again from the sections.
+                vm.applySeriesCount(vm.seriesCount + 1)
+                try expectChart(of: vm, range, in: to, "after the legend's colours changed, \(context)")
+
+                // Show, in the new zone, draws the chart the change left.
+                let left = Self.drawn(vm)
+                await vm.reload()
+                #expect(vm.errorMessage == nil)
+                #expect(Self.drawn(vm) == left, "Show drew another chart, \(context)")
+            }
+        }
+    }
+
+    // MARK: Drawn
+
+    /// The plot a chart drew and where each bucket's slot lies across it, read from the chart's proxy as it draws.
+    @MainActor
+    private final class PlotProbe {
+        /// Each bucket's slot, from its first moment to the next bucket's.
+        let slots: [(start: Date, end: Date)]
+        /// The plot's frame in the drawing.
+        var plot: CGRect?
+        /// Each slot's span across the drawing, in points.
+        var slotSpans: [ClosedRange<CGFloat>] = []
+
+        init(slots: [(start: Date, end: Date)]) { self.slots = slots }
+
+        /// Reads the plot's frame and the slots' positions from the chart's proxy. Returns nothing a view draws.
+        func record(_ proxy: ChartProxy, _ geometry: GeometryProxy) -> Bool {
+            guard let anchor = proxy.plotFrame else { return false }
+            let frame = geometry[anchor]
+            plot = frame
+            slotSpans = slots.compactMap { slot in
+                guard let start = proxy.position(forX: slot.start), let end = proxy.position(forX: slot.end) else {
+                    return nil
+                }
+                return (frame.minX + start)...(frame.minX + end)
+            }
+            return true
+        }
+    }
+
+    /// The bars as `ChronologyView.distributionChart` draws them, a date of a unit each, over `domain`; black and red in
+    /// turn, so that two bars side by side are told apart; with no axes and no legend.
+    private struct DrawnChart: View {
+        let buckets: [ChronologyChartBucket]
+        let domain: ClosedRange<Date>
+        let unit: Calendar.Component
+        /// The calendar each bar is binned in, as the screen passes `ChronologyViewModel.chartCalendar`.
+        let calendar: Calendar
+        let probe: PlotProbe
+
+        var body: some View {
+            Chart(Array(buckets.enumerated()), id: \.element.bucketKey) { index, bucket in
+                BarMark(x: .value("Date", bucket.date, unit: unit, calendar: calendar), y: .value("Documents", 1))
+                    .foregroundStyle(index.isMultiple(of: 2) ? Color.black : Color.red)
+            }
+            .chartXScale(domain: domain)
+            .chartYScale(domain: 0...1)
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            .chartLegend(.hidden)
+            .chartOverlay { proxy in
+                GeometryReader { geometry in
+                    let _ = probe.record(proxy, geometry)
+                    Color.clear
+                }
+            }
+            .frame(width: ChronologyChartZoneTests.chartWidth, height: 60)
+        }
+    }
+
+    /// A run of a bar's colour across one row of a drawing.
+    private struct BarRun: CustomStringConvertible {
+        let isBlack: Bool
+        let minX: CGFloat
+        let maxX: CGFloat
+        var description: String { "\(isBlack ? "black" : "red") \(minX)…\(maxX)" }
+    }
+
+    /// The runs of black and of red across row `y` of `image`, left to right. A pixel that blends a bar into the white
+    /// around it is neither.
+    private static func barRuns(in image: CGImage, atY y: Int) throws -> [BarRun] {
+        let pixels = try RenderedText.pixels(of: image)
+        var runs: [BarRun] = []
+        var current: (isBlack: Bool, start: Int)?
+        for x in 0...image.width {
+            var colour: Bool?
+            if x < image.width {
+                let offset = (y * image.width + x) * 4
+                let (r, g, b) = (pixels[offset], pixels[offset + 1], pixels[offset + 2])
+                if r < 80 && g < 80 && b < 80 { colour = true } else if r > 180 && g < 110 && b < 110 { colour = false }
+            }
+            if let run = current, colour != run.isBlack {
+                runs.append(BarRun(isBlack: run.isBlack, minX: CGFloat(run.start), maxX: CGFloat(x)))
+                current = nil
+            }
+            if current == nil, let colour { current = (colour, x) }
+        }
+        return runs
+    }
+
+    /// What a reader sees after the change: the chart drawn, as the screen draws it, in a calendar of the new zone, as
+    /// the device's calendar is once its zone has changed. Each bar must stand inside its own bucket's slot, and each
+    /// slot inside the plot, so that no bar is drawn over another bucket or cut off at either end.
+    @Test("Drawn in the new zone's calendar, each bar stands whole over its own day, month or year",
+          arguments: SearchDateFilterZoneTests.zoneChanges)
+    func theBarsAreDrawnOverTheirBuckets(_ fromID: String, _ toID: String) async throws {
+        // The premise: the calendar SwiftUI draws with, unless a view sets one, is the device's, which follows its zone.
+        #expect(EnvironmentValues().calendar == Calendar.autoupdatingCurrent)
+        let from = try #require(TimeZone(identifier: fromID))
+        let to = try #require(TimeZone(identifier: toID))
+        try await withDatedIndex { pipeline in
+            for range in Self.ranges {
+                let vm = try await loaded(range, in: from, pipeline: pipeline)
+                vm.rangeTimeZone = to
+                vm.deviceTimeZoneChanged()
+                let context = "\(range), loaded in \(fromID), drawn in \(toID)"
+                #expect(vm.chartCalendar.timeZone == to, "the chart's calendar is not the new zone's, \(context)")
+                let probe = PlotProbe(slots: try range.keys.map { key in
+                    (try Self.firstMoment(of: key, in: to), try Self.firstMoment(after: key, unit: range.unit, in: to))
+                })
+                let image = try RenderedText.image(
+                    of: DrawnChart(buckets: vm.chartBuckets, domain: vm.chartDomainStart...vm.chartDomainEnd,
+                                   unit: range.unit, calendar: vm.chartCalendar, probe: probe)
+                        .environment(\.calendar, Self.calendar(in: to))
+                        .environment(\.timeZone, to),
+                    width: Self.chartWidth, scale: 1)
+                let plot = try #require(probe.plot, "the chart drew no plot, \(context)")
+                try #require(probe.slotSpans.count == range.keys.count, "a slot has no place on the chart, \(context)")
+                let runs = try Self.barRuns(in: image, atY: Int(plot.midY))
+                #expect(runs.count == range.keys.count, "\(runs.count) bars drawn, \(runs), \(context)")
+                for (index, key) in range.keys.enumerated() {
+                    let slot = probe.slotSpans[index]
+                    #expect(slot.lowerBound >= plot.minX - 1.5 && slot.upperBound <= plot.maxX + 1.5,
+                            "the slot of \(key), \(slot), runs off the plot, \(plot.minX)…\(plot.maxX), \(context)")
+                    guard index < runs.count else { continue }
+                    let run = runs[index]
+                    #expect(run.isBlack == index.isMultiple(of: 2), "bar \(index) is \(run), \(runs), \(context)")
+                    #expect(run.minX >= slot.lowerBound - 1.5 && run.maxX <= slot.upperBound + 1.5,
+                            "the bar of \(key) is drawn at \(run.minX)…\(run.maxX), its slot is \(slot), \(context)")
+                }
+            }
+        }
+    }
+
+    /// The chart is a view no unit test makes, so its wiring is read from the source, as `theRangeBarFollowsTheDevicesZone`
+    /// reads the range bar's: each bar is binned in the view model's chart calendar, the zone its date is made in.
+    @Test("The screen's chart bins each bar in the view model's chart calendar")
+    func theChartBinsInTheViewModelsCalendar() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appending(path: "FRUSExplorer/Chronology/ChronologyView.swift"),
+                                encoding: .utf8)
+        let start = try #require(source.range(of: "private func distributionChart"), "the chart moved")
+        let end = try #require(source.range(of: ".chartXScale(domain: chartXDomain)",
+                                            range: start.upperBound..<source.endIndex))
+        let marks = source[start.lowerBound..<end.lowerBound]
+        #expect(marks.contains("bucket.date, unit: chartUnit, calendar: vm.chartCalendar"),
+                "a bar is binned in a calendar the view model does not make its date in")
+        #expect(marks.components(separatedBy: "BarMark(").count == 2, "the chart draws another kind of bar")
+    }
+
+    /// The bars are bucketed at the granularity the last *Show* loaded, so the screen draws them at that unit until the
+    /// next *Show*, whatever the pickers hold meanwhile (L106's finding (b), answer 214). The unit is chosen in the view,
+    /// which no unit test makes, so its rule is read from the source, as the bars' calendar is above.
+    @Test("The screen draws its bars at the unit they were loaded at, not at the unit of the pickers' range")
+    func theChartDrawsAtTheLoadedUnit() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appending(path: "FRUSExplorer/Chronology/ChronologyView.swift"),
+                                encoding: .utf8)
+        let start = try #require(source.range(of: "private var chartUnit: Calendar.Component {"), "the chart's unit moved")
+        let end = try #require(source.range(of: "\n    }\n", range: start.upperBound..<source.endIndex))
+        let rule = source[start.upperBound..<end.lowerBound]
+        #expect(!rule.contains("vm.rangeStart") && !rule.contains("vm.rangeEnd"),
+                "the chart's unit is read from the pickers' dates, which a reader moves before Show: \(rule)")
+        #expect(rule.contains("vm.chartUnit"), "the chart's unit is not the one the view model loaded: \(rule)")
+    }
+
+    /// The rule the screen reads (L106, answer 214): the chart's unit is the granularity of the last load, which the
+    /// pickers do not change until *Show*. A month loaded by day, then two years set in the pickers, whose sections and
+    /// bars would be months.
+    @Test("The chart's unit is the last load's until Show loads the pickers' range")
+    func theChartKeepsTheLoadedUnitUntilShow() async throws {
+        // Before a load there are no bars, and the unit is the pickers' range's: a year, by day.
+        #expect(ChronologyViewModel(startDay: "1969-01-01", endDay: "1969-12-31").chartUnit == .day)
+        let zone = try #require(TimeZone(identifier: "America/New_York"))
+        try await withDatedIndex { pipeline in
+            let vm = try await loaded(Self.ranges[0], in: zone, pipeline: pipeline)
+            #expect(vm.chartUnit == .day)
+            vm.setRange(startDay: "1962-01-01", endDay: "1963-12-31")
+            #expect(vm.chartUnit == .day, "the pickers' two years redrew the loaded days")
+            #expect(vm.chartBuckets.map(\.bucketKey) == Self.ranges[0].keys, "the bars changed without Show")
+            await vm.reload()
+            #expect(vm.errorMessage == nil)
+            #expect(vm.chartUnit == .month)
+            #expect(vm.chartBuckets.map(\.bucketKey) == Self.ranges[1].keys)
+        }
     }
 }
