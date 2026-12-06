@@ -1108,6 +1108,181 @@ extension WrappingFooterSection where Header == EmptyView {
     }
 }
 
+// MARK: - A Mac List's last rows, measured before a scroll (#2088)
+
+extension View {
+    /// Has a macOS `List` measure the rows at its end before the reader scrolls, so that a first scroll to the end
+    /// stops at the last row and not short of it (#2088). Apply it to a `List` first, straight after its closing
+    /// brace, so the view it puts behind the list has the list's own frame. On iOS it returns the view unchanged.
+    ///
+    /// **Why.** A macOS `List` is an `NSOutlineView` that measures a row only when it first draws it, and counts
+    /// each row not yet drawn as its `rowHeight`, which SwiftUI sets to `defaultMinListRowHeight` (24 pt). Until the
+    /// rows below the fold have been drawn, the list's height, and so the end of a scroll, is that estimate. Dragging
+    /// the scroll bar's knob to its foot or paging down stops at the estimated end. The rows that come on screen are
+    /// then measured, and the list grows by what they add over 24 pt each, after the scroll has stopped. A second
+    /// scroll reaches the end. L115 measured it in a self-driving harness on macOS 27.2, with the subject sheet's
+    /// shape: 38 pt short with Berlin crisis's six two-line volumes, 236 pt with twelve and 500 pt with sixty. The
+    /// last row was out of sight each time. L38 saw 51 pt on the sheet itself, which left the area door under the
+    /// Done bar (#1931, decision 220). A `scrollTo` and the End key landed at the end, since `scrollRowToVisible`
+    /// measures its target, and so did a wheel scroll whose events kept coming while the rows grew.
+    ///
+    /// **What it does.** A view behind the list finds the list's table. It has the table make and measure the rows
+    /// that a scroll to the end lands among: the last two screens' worth by the table's present heights, which is
+    /// every row of a sheet's short list. It measures them again when rows are added or removed, when the list's
+    /// size changes, and when the table forgets the heights it measured, as SwiftUI's first load of a list does once.
+    /// Measured in the same harness, a measured list's first scroll stopped at its end: 19 rows in about 10 ms, and
+    /// the last 39 rows of a 213-row list in 37 ms. A change waits 0.25 s, so a reader typing in a list's filter is
+    /// not slowed at each key. A row's `onAppear` and `task` run when the row is measured, as when it is drawn, so a
+    /// list that loads more rows as its last row appears must not use this.
+    ///
+    /// `MacListLastRowsSourceTests` fails on a `List` the Mac compiles that does not apply it first.
+    ///
+    /// Version history:
+    ///   1.0 — L115 (#2088): initial implementation
+    func measuresLastRows() -> some View {
+        #if os(macOS)
+        background(LastRowsMeasure())
+        #else
+        self
+        #endif
+    }
+}
+
+#if os(macOS)
+/// The view ``View/measuresLastRows()`` puts behind a Mac `List`: a ``LastRowsMeasureView``.
+private struct LastRowsMeasure: NSViewRepresentable {
+    /// Makes the view.
+    func makeNSView(context: Context) -> LastRowsMeasureView { LastRowsMeasureView() }
+
+    /// The list around it has been drawn again, so its rows may have changed.
+    func updateNSView(_ nsView: LastRowsMeasureView, context: Context) { nsView.measureWhenSettled() }
+}
+
+/// Behind a Mac `List`, the view that has the list's table measure the rows a scroll to its end lands among, and
+/// measure them again when they change (#2088): see ``View/measuresLastRows()``. It draws nothing, takes no clicks and
+/// is not an accessibility element.
+private final class LastRowsMeasureView: NSView {
+
+    /// The list's table, once found.
+    private weak var table: NSTableView?
+
+    /// What the last measuring saw: the table's row count and width, the height of the screen it scrolls in, and
+    /// the height it measured for each row it measured. While all of them still hold, there is nothing to measure.
+    private var measured: (rowCount: Int, width: CGFloat, screen: CGFloat, heights: [Int: CGFloat])?
+
+    /// How long a change waits before the rows are measured again: a list's filter changes its rows at every key.
+    private static let settle: TimeInterval = 0.25
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil else { return }
+        // On the next pass of the run loop, once the list has laid out its first rows.
+        perform(#selector(measureIfNeeded), with: nil, afterDelay: 0)
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        measureWhenSettled()
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func isAccessibilityElement() -> Bool { false }
+
+    /// Measures the rows again once the list has been still for ``settle``; a later call restarts the wait.
+    func measureWhenSettled() {
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(settledMeasure), object: nil)
+        perform(#selector(settledMeasure), with: nil, afterDelay: Self.settle)
+    }
+
+    /// The table's frame changed: rows were added, removed or measured.
+    @objc private func tableFrameDidChange(_ notification: Notification) {
+        measureWhenSettled()
+    }
+
+    /// The end of ``measureWhenSettled()``'s wait.
+    @objc private func settledMeasure() {
+        measureIfNeeded()
+    }
+
+    /// Has the table make and measure its last rows, unless they stand as it last measured them.
+    @objc private func measureIfNeeded() {
+        guard window != nil else { return }
+        if table == nil || table?.window !== window { attach(to: findTable()) }
+        guard let table, table.usesAutomaticRowHeights, table.numberOfColumns > 0 else { return }
+        let rowCount = table.numberOfRows
+        let screen = table.enclosingScrollView?.contentView.bounds.height ?? 0
+        if let measured, measured.rowCount == rowCount, measured.width == table.bounds.width, measured.screen == screen,
+           measured.heights.allSatisfy({ $0.key < rowCount && table.rect(ofRow: $0.key).height == $0.value }) {
+            return
+        }
+        let rows = rowsAtTheEnd(of: table, rowCount: rowCount, screen: screen)
+        guard !rows.isEmpty else { return }
+        NSAnimationContext.beginGrouping()
+        NSAnimationContext.current.duration = 0
+        for row in rows { _ = table.view(atColumn: 0, row: row, makeIfNecessary: true) }
+        table.noteHeightOfRows(withIndexesChanged: rows)
+        NSAnimationContext.endGrouping()
+        measured = (rowCount, table.bounds.width, screen,
+                    Dictionary(uniqueKeysWithValues: rows.map { ($0, table.rect(ofRow: $0).height) }))
+    }
+
+    /// The rows a scroll to the end lands among: from the last row up, until they fill two screens by the table's
+    /// present heights. A row not drawn yet counts as its estimate, which is never more than the rows this is for.
+    private func rowsAtTheEnd(of table: NSTableView, rowCount: Int, screen: CGFloat) -> IndexSet {
+        var rows = IndexSet()
+        var covered: CGFloat = 0
+        var row = rowCount - 1
+        while row >= 0, covered < screen * 2 {
+            rows.insert(row)
+            covered += table.rect(ofRow: row).height
+            row -= 1
+        }
+        return rows
+    }
+
+    /// Watches `newTable`'s frame, and stops watching the table before it.
+    private func attach(to newTable: NSTableView?) {
+        if let table {
+            NotificationCenter.default.removeObserver(self, name: NSView.frameDidChangeNotification, object: table)
+        }
+        table = newTable
+        measured = nil
+        guard let newTable else { return }
+        newTable.postsFrameChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(tableFrameDidChange(_:)),
+                                               name: NSView.frameDidChangeNotification, object: newTable)
+    }
+
+    /// The table of the list this view stands behind: of the tables under the nearest ancestor that holds any, the
+    /// one whose scroll view lines up with this view, edge for edge across and over at least half its height.
+    private func findTable() -> NSTableView? {
+        let mine = convert(bounds, to: nil)
+        guard mine.width > 1, mine.height > 1 else { return nil }
+        var ancestor = superview
+        while let current = ancestor {
+            let lined = Self.tables(in: current).compactMap { table -> (table: NSTableView, overlap: CGFloat)? in
+                guard let scrollView = table.enclosingScrollView else { return nil }
+                let frame = scrollView.convert(scrollView.bounds, to: nil)
+                guard abs(frame.minX - mine.minX) <= 2, abs(frame.width - mine.width) <= 2 else { return nil }
+                let overlap = frame.intersection(mine).height
+                return overlap >= mine.height / 2 ? (table, overlap) : nil
+            }
+            if let best = lined.max(by: { $0.overlap < $1.overlap }) { return best.table }
+            if current === window?.contentView { break }
+            ancestor = current.superview
+        }
+        return nil
+    }
+
+    /// The tables in `view`'s subtree, not looking inside a table.
+    private static func tables(in view: NSView) -> [NSTableView] {
+        if let table = view as? NSTableView { return [table] }
+        return view.subviews.flatMap { tables(in: $0) }
+    }
+}
+#endif
+
 // MARK: - ChartSeriesPalette: line patterns
 
 extension ChartSeriesPalette {
