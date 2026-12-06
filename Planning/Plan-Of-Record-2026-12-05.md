@@ -561,6 +561,63 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **#2083:** `CrossReferenceStore`'s batch reads loop `while sqlite3_step(stmt) == SQLITE_ROW`, so a step that fails (the file locked past the store's five seconds, a page that cannot be read) returns what was read so far, with no error. The fix reports a failed step instead.
   - **Files:** `FRUSExplorer/CrossReference/CrossReferenceGraphViewModel.swift` and `CrossReferenceGraphView.swift`; `FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift` and `CrossReferenceStore.swift`.
   - **Owed:** `swift test`; the manuals where they describe the layouts; the graph seen on the iPad; the web hand-over. A walk of the timeline on the Mac goes to R12 if the row cannot make it (answer 231's precedent).
+  - **By hand (R12):** on the Mac, in the check copy, the graph's window on d16 of `frus1952-54v02p1`:
+    - Network at one hop draws the four teal units, each on its line to its document.
+    - Timeline at three hops, at the window's default size and widened, ends the axis and its dates before the Undated column.
+    - A range dragged across the strip hides the teal nodes of the documents it hides, and the clear button brings them back.
+    - The row saw the same on the iPad simulator, not on the Mac.
+  - **Record (2026-12-05 and 06, `claude/l114-xref-archival`).** From `v2` at `351bea22` (L106, #2174). The work began in a second worktree on `claude/l114-dev`, whose commits this branch carries, and `v2` at `12a07bcf` (L104, #2175) was merged in at `6a5469dc`. Commits:
+    - `c382e882`: the tests, shown first;
+    - `661f8bda`: the fixes, with the manuals and 40 EditableContent ranges;
+    - `c372cf70`: this row, its brief, decisions 524 to 527 and §3's finding;
+    - `b5d7e1f6`: three assertions bound to a local first;
+    - `09253466`: d16's figures after the fix;
+    - then this record.
+    - **Shown first** (decision 183), the tests alone at `c382e882`:
+      - **The kit,** through `swift test --filter` over the two new suites and a throwaway measurement, in one `Scripts/heavy.sh` call (01:58:38 to 02:00:39 UTC on 2026-12-06): 6 tests in 3 suites, 14 issues.
+        - Both tests in `TimelineArchivalNodeTests` failed. In `undatedColumnStandsClearOfTheDates`, over 36 archival nodes and 13 dated documents, the band's leading discs reached the last date's disc; in `brushedRangeHidesTheArchivalNodesOfHiddenDocuments`, 10 archival nodes were parked beside hidden documents.
+        - All three tests in `CrossReferenceStoreFailedStepTests` failed: a page made unreadable partway through a scan, a write lock held past the store's five seconds, and a read of the store's source for a loop of its own.
+        - The measurement passed. It ran over the kept full index and wrote d16's figures in decisions 525 and 526, and it was never committed.
+      - **The app,** built for testing on the iPhone 17 under iOS 27.0 with the two known residues alone (217 s), then `CrossReferenceGraphTests` and the two kit suites by type (02:16:28 to 02:21:22 UTC): 29 tests in 3 suites, 15 issues.
+        - `CrossReferenceGraphTests.smallNetworkDrawsItsArchivalNodes` failed: in a network of six documents, the three columns gave its three archival nodes (two units and a central-file class) no point.
+        - The suite's other 23 tests passed, and the kit's five failed again.
+        - The app half waited for space. The kit half's `swift test` left the Mac at 38 GB free, under the floor of 40, and the app half ran once the orchestrator found room (02:14 UTC).
+    - **The fixes.**
+      - **A small network** (app, `CrossReferenceGraphViewModel.rerunLayout`; decision 524): a network that draws a unit or a class (`terminatesWalk`) takes the force-directed layout at any size, as a network with a node two hops out has done since #1764.
+      - **The Undated band** (kit, `CrossReferenceGraphDisplay.undatedBand(count:canvasWidth:canvasHeight:)`; decision 525):
+        - The columns stand as before: the first 44 pt in, rows 52 pt apart and columns 46 pt apart.
+        - The plot's trailing margin is 96 pt plus the band's width past its first column, so the last date stands 52 pt short of the band.
+        - The columns past the first take at most half the width the plot has beside one column (`max(W − 56 − 96, 1) / 2`). Past that, rows and columns close to 32 pt; past that again, the columns share the half evenly.
+        - `timelineLayout` takes the edges and returns `axisEndX`, 32 pt past the last date, where `CrossReferenceGraphView` ends the axis's line. `dateClusteredDisplay` takes the canvas's height.
+        - With one column, every point and tick is as it was.
+      - **A brushed range** (kit, `CrossReferenceGraphDisplay.undatedNodes(nodes:edges:dateValues:domain:)`; decision 526): an archival node parks only while a node at the other end of one of its edges is drawn, either dated within the range or parked itself.
+      - **A failed read** (kit, `CrossReferenceStore.step(_:)`; decision 527): each of the store's 20 reads steps through one call, which returns a row or the statement's end, or throws `CrossReferenceError.queryFailed` with SQLite's message.
+    - **Tests.**
+      - The kit's `TimelineArchivalNodeTests` (6 tests): the two shown first; the axis's line past the last date and short of the band; one column, drawn as before; an iPhone's canvas, where the band takes at most half the plot; and date clusters, which change nothing in the band.
+      - The kit's `CrossReferenceStoreFailedStepTests` (3 tests).
+      - The app's `CrossReferenceGraphTests.smallNetworkDrawsItsArchivalNodes`, inside `#if !SWIFT_PACKAGE`.
+      - `CrossReferenceHostTests` passes the new arguments.
+      - Three assertions did not compile at first, because Swift Testing's macros take two forms apart: an optional chain in a `#require`'s receiver, and a key path passed to `contains(where:)` in an `#expect`. Each is now bound to a local first (`b5d7e1f6`).
+    - **Development checks** at `b5d7e1f6` (tree `4876dbac`), each in one `Scripts/heavy.sh` call:
+      - **02:30:32 to 02:37:36 UTC:**
+        - `swift build --target FRUSCoreKit`, no warning;
+        - build-for-testing on the iPhone 17 under iOS 27.0, incremental, with the AppIntents note alone;
+        - 21 suites by type, 189 tests, all passed: `CrossReferenceGraphTests`, `CentralFileClassNodeTests`, `VolumeConnectionHoverSelectionTests`, `VolumeConnectionGraphRecentreTests`, `VolumeConnectionLabelTests`, `CrossReferenceGraphHelpTests`, `NetworkAtThreeHopsTests`, `CrossReferenceGraphCaptureTests`, `TimelineArchivalNodeTests`, `CrossReferenceHostTests`, `CrossReferenceStoreTests`, `WholeVolumeReferenceRowTests`, `UndatedEndpointTests`, `CrossReferenceStoreFailedStepTests`, `ReduceMotionTests`, `CollectionExportParityTests`, `ResearchRowHeadsTests`, `UITestCrossReferenceMatrixSeederTests`, `PrintedDocumentNumberExportTests`, `DocumentsCitedGapTests` and `EditableContentKeyTests`.
+        - That call's `swift test` crashed in the throwaway measurement, which formatted a band that a range had emptied (`Int(.nan)`). Swift Testing runs a target's suites in one process, so the trap stopped the whole target.
+      - **02:40:28 to 02:43:45 UTC:** the whole of `swift test`, 40 `Test run with` lines, 5,813 tests in 699 suites, none failed. That is L104's landing set's 5,803 in 696, this row's 9 in 2, and the measurement's 1.
+      - `Scripts/check_repo_hygiene.py`: 6 of 6.
+    - **On the iPad** (one `Scripts/heavy.sh` call, 03:50:08 to 03:56:21 UTC): the iPad Pro 13-inch (M5) simulator under iOS 27.2, with the build of `b5d7e1f6` and the 27 volumes that d16's three-hop graph reaches indexed on it. d16's graph was opened from the reader's Research rail, as a sheet. The positions below were read off its screenshots.
+      - **Network, one hop:** the eleven documents and four teal units, each unit on its line to its document, laid out by the springs.
+      - **Timeline, one hop:** its one Undated column, as before.
+      - **Timeline, three hops:**
+        - at the sheet's 1,032 pt, the 81 teal nodes in five columns from x 804, the last date at x 752, and the axis's line ending at x 784;
+        - with the details pane open (711 pt), five columns from x 483 and the last dates at x 431;
+        - in a window about 899 pt wide, the same.
+      - **A range:** dragged across the strip from March 1948 to early 1953, it left 37 teal nodes in two columns, and the clear button brought the five columns back.
+      - **Not reached:** a canvas under about 520 pt, where d16's five columns close up. The 402 pt figures in decision 525 are the measurement's.
+    - **The manuals:** the iOS and macOS manuals' *Layouts* paragraph says that the Undated column stands at the right with the teal nodes, that the axis ends before it, and that a zoomed range hides the teal nodes of the documents outside it.
+    - **EditableContent:** no block's text changes. 40 ranges are re-pointed, with the Amendment Log's bullet: 22 in `05-Analytics.md` citing `CrossReferenceGraphDisplay.swift`, and 18 in `05-Analytics.md` and `08-Reading-Research-Collections.md` citing `CrossReferenceGraphView.swift`.
+    - **Found** (§3, *Found by L114*): the graph's error state shows the store's type name and SQLite's message. This was read from the code, not seen.
 
 - **Copy-3: the pilot, the three series-map plates.** The strategy's §4, *Copy-3 in detail*.
   - **Waits on:** D1, put to the owner first (decision 509), and Copy-1 and Copy-2.
