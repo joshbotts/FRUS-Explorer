@@ -173,8 +173,9 @@ struct ExportCorpusStatementTests {
     }
 
     /// The five exports counted from the device's own index: Corpus, Cross-Reference and Person Analytics', the word
-    /// cloud's and the reader's archival library's, each built as its view builds it.
-    private static func deviceStatements(_ indexedVolumes: AnalyticsProvenance.IndexedVolumes) -> [AnalyticsProvenance] {
+    /// cloud's and the reader's archival library's, each built as its view builds it. `WholeSeriesDayTests` reads them
+    /// too.
+    static func deviceStatements(_ indexedVolumes: AnalyticsProvenance.IndexedVolumes) -> [AnalyticsProvenance] {
         let tuning = WordCloudTuning(
             minimumLength: WordCloudTuning.minimumLength(fromSetting: nil),
             minimumCount: WordCloudTuning.minimumCount(fromSetting: nil),
@@ -502,6 +503,195 @@ struct ArchivalCountedDayTests {
             generated: day == "2000-01-01" ? "2000-01-02" : "2000-01-01", volumes: 553))
         #expect(authority.seriesCount(countedWith: otherDay) == nil)
         #expect(authority.seriesCount(countedWith: nil) == nil)
+    }
+}
+
+// MARK: - WholeSeriesDayTests
+
+/// An export that says its figures cover the whole series names the day that was so (row L118, the owner's answers 261
+/// and 263, under answer 260's rule).
+///
+/// The owner's rule (answer 260): "Because the scope of the series evolves as new volumes are published, claims to
+/// represent "the whole series" are only valid when accompanied with a date." Answer 261 ("Fix in L118") brings About
+/// the Series under it, with the right count; answer 263 ("Date online check") dates a count of the volumes FRUS
+/// Explorer offers by the day it read the live listing of published volumes.
+///
+/// - The four exports counted from the device's index, and Your library, claim the whole series only with the day FRUS
+///   Explorer checked online. A device that holds every volume this version offers, and has not checked, names those
+///   volumes; Your library's Scope names them where it named "the series".
+/// - About the Series' production and geography count the volumes FRUS Explorer offers, under the same rule. Its
+///   administration profiles and source provenance name the count and the day of their own bundled files, and source
+///   provenance names that day once, and calls no scope's volumes with source notes the whole catalog (Copy-1's
+///   finding 2: "all 523", "all 27" and "all 327 cataloged volumes of the series").
+///
+/// The tests were shown failing at `83eed64e`, written against its API (decision 183).
+///
+/// Version history:
+///   1.0 — 2026-12-06 (row L118, answers 261 and 263): initial implementation, failing at `83eed64e`
+@Suite("An export that claims the whole series names the day")
+struct WholeSeriesDayTests {
+
+    /// A host in American English, in UTC, as the proofs are written.
+    private static let host: AnalyticsProvenance.Host = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
+        return AnalyticsProvenance.Host(appVersion: "1.1", locale: Locale(identifier: "en_US"), calendar: calendar,
+                                        timeZone: calendar.timeZone)
+    }()
+
+    /// A reader's archival profile, for the Your Library export.
+    private static let profile = ArchivalLibraryProfile(
+        noteCount: 1_200, volumeCount: 3, composition: [], bands: [], collections: [], centralFileNoteCount: 300,
+        unresolvedCollectionNoteCount: 40)
+
+    /// The months as an American reader reads them.
+    private static let months = ["January", "February", "March", "April", "May", "June", "July", "August",
+                                 "September", "October", "November", "December"]
+
+    /// Whether a line claims to cover the whole series, or all of its volumes.
+    private static func claimsTheSeries(_ line: String) -> Bool {
+        ["whole FRUS series", "whole published FRUS series", "volumes of the series", "volumes in the series"]
+            .contains { line.contains($0) }
+    }
+
+    /// Whether a line names the day the series was checked online or counted, written for an American reader.
+    private static func namesItsDay(_ line: String) -> Bool {
+        ["as checked online on ", "as counted on "].contains { lead in months.contains { line.contains(lead + $0 + " ") } }
+    }
+
+    /// A bundled file's `generated` day as an American reader reads it, built from the stamp's own digits, so no time
+    /// zone can move it.
+    private static func day(_ generated: String) throws -> String {
+        let parts = generated.split(separator: "-").compactMap { Int($0) }
+        try #require(parts.count == 3 && (1...12).contains(parts[1]), "\(generated) is not yyyy-MM-dd")
+        return "\(months[parts[1] - 1]) \(parts[2]), \(parts[0])"
+    }
+
+    /// A bundled file of About the Series, by name.
+    private static func seriesFile(_ name: String) throws -> URL {
+        try #require(appBundledURL(forResource: name, withExtension: "json"), "\(name).json is not bundled")
+    }
+
+    /// One of About the Series' exports: its dashboard, its scope and its statement.
+    private struct SeriesExport {
+        /// "production", "geography", "provenance" or "administration".
+        let dashboard: String
+        /// The scope's label, or `nil` for the whole series.
+        let scope: String?
+        /// The statement, as the dashboard builds it.
+        let statement: AnalyticsProvenance
+    }
+
+    /// The first chart of each of About the Series' four dashboards, for the whole series and the proofs' two scopes,
+    /// built from the bundled files as the dashboards and the proofs build them.
+    private static func seriesExports() throws -> [SeriesExport] {
+        let entries = try testManifestEntries()
+        let provenanceIndex = try SourceProvenanceIndex(contentsOf: try seriesFile("source-provenance-index"))
+        let administrations = try AdministrationProfilesIndex(contentsOf: try seriesFile("administration-profiles-index"))
+        let subjects = try JSONDecoder().decode(DocumentSubjectIndex.self,
+                                                from: Data(contentsOf: try seriesFile("document-subject-index")))
+        let catalogued = Set(entries.map(\.volumeId))
+        let kennedy = Set(entries.filter { $0.subseries == "1961-63" }.map(\.volumeId))
+        let subject = ScopeFacets.volumeIds(forCategory: "Arms Control and Disarmament", subcategory: "Nuclear Weapons",
+                                            resolvedByVolume: subjects.subjectsByVolume).intersection(catalogued)
+        let scopes: [(label: String?, ids: Set<String>?)] = [(nil, nil), ("1961-63", kennedy),
+                                                              ("Arms Control and Disarmament · Nuclear Weapons", subject)]
+        var exports: [SeriesExport] = []
+        for scope in scopes {
+            exports.append(SeriesExport(dashboard: "production", scope: scope.label, statement:
+                SeriesAnalyticsExport.production(figureTitle: "Publication lag over time", axisLabel: "A",
+                                                 scopeLabel: scope.label, yearRange: 1861...2026,
+                                                 volumeCount: entries.count)))
+            exports.append(SeriesExport(dashboard: "geography", scope: scope.label, statement:
+                SeriesAnalyticsExport.geography(figureTitle: "Regional emphasis over time", axisLabel: "A",
+                                                scopeLabel: scope.label, yearRange: 1861...1993,
+                                                volumeCount: entries.count)))
+            let provenance = SourceProvenanceData(index: provenanceIndex, scopeVolumeIds: scope.ids)
+            exports.append(SeriesExport(dashboard: "provenance", scope: scope.label, statement:
+                SeriesAnalyticsExport.provenance(figureTitle: "Archival provenance over time", axisLabel: "A",
+                                                 scopeLabel: scope.label, yearRange: nil,
+                                                 volumeCount: provenance.volumesCovered,
+                                                 noteCount: provenance.totalSourceNotes, hiddenCategories: [],
+                                                 generated: provenance.generated, locale: host.locale)))
+            let administration = AdministrationProfilesData(index: administrations, includeEditorialNotes: false,
+                                                            scopeVolumeIds: scope.ids)
+            exports.append(SeriesExport(dashboard: "administration", scope: scope.label, statement:
+                SeriesAnalyticsExport.administration(figureTitle: "Documents per administration", axisLabel: "A",
+                                                     scopeLabel: scope.label, yearRange: 1861...2026,
+                                                     volumeCount: administration.volumesCovered,
+                                                     includesEditorialNotes: false)))
+        }
+        return exports
+    }
+
+    @Test("A device export claims the whole series only with the day it checked online, and otherwise names what this version offers")
+    func deviceExportsDateTheirClaim() {
+        // Every volume this version offers is indexed, and FRUS Explorer has not read the live listing.
+        for statement in ExportCorpusStatementTests.deviceStatements(.device(indexed: 553, of: 553)) {
+            let corpus = statement.corpusCaveat(for: Self.host)
+            #expect(!Self.claimsTheSeries(corpus) || Self.namesItsDay(corpus), "\(statement.figureTitle): \(corpus)")
+            #expect(corpus.contains("all 553 volumes this version of FRUS Explorer offers"),
+                    "\(statement.figureTitle): \(corpus)")
+        }
+    }
+
+    @Test("Your library's Scope names the volumes FRUS Explorer offers, not the series")
+    func libraryScopeNamesWhatFRUSExplorerOffers() {
+        let library = ArchivalAnalyticsExport.library(title: "Where your documents come from", axisLabel: "A",
+                                                      profile: Self.profile, indexedVolumes: .device(indexed: 3, of: 553))
+        let scope = library.extraCaveats.first { $0.hasPrefix("Scope:") } ?? ""
+        #expect(scope.contains("out of the 553 volumes FRUS Explorer offers"), "\(scope)")
+        #expect(!Self.claimsTheSeries(scope), "\(scope)")
+    }
+
+    @Test("About the Series claims the whole series only with a day")
+    func aboutTheSeriesDatesItsClaims() throws {
+        for export in try Self.seriesExports() {
+            for line in [export.statement.corpusCaveat(for: Self.host)] + export.statement.extraCaveats {
+                #expect(!Self.claimsTheSeries(line) || Self.namesItsDay(line),
+                        "\(export.dashboard), \(export.scope ?? "the whole series"): \(line)")
+            }
+        }
+    }
+
+    @Test("Production and geography say they come from the volumes FRUS Explorer offers, not a data file")
+    func productionAndGeographyNameWhatTheyCount() throws {
+        for export in try Self.seriesExports() where ["production", "geography"].contains(export.dashboard) {
+            let corpus = export.statement.corpusCaveat(for: Self.host)
+            #expect(!corpus.contains("data file"), "\(export.dashboard), \(export.scope ?? "the whole series"): \(corpus)")
+            #expect(corpus.contains("553 volumes") && corpus.contains("FRUS Explorer offers"),
+                    "\(export.dashboard), \(export.scope ?? "the whole series"): \(corpus)")
+        }
+    }
+
+    @Test("Administration profiles and source provenance name their file's count and day once, and the right count")
+    func seriesFilesNameTheirCountAndDay() throws {
+        let administrationDay = try Self.day(
+            try AdministrationProfilesIndex(contentsOf: try Self.seriesFile("administration-profiles-index")).generated)
+        let provenanceIndex = try SourceProvenanceIndex(contentsOf: try Self.seriesFile("source-provenance-index"))
+        let provenanceDay = try Self.day(provenanceIndex.generated)
+        let withNotes = CountCopy.volumes(provenanceIndex.volumesCovered, locale: Self.host.locale)
+        for export in try Self.seriesExports() {
+            let corpus = export.statement.corpusCaveat(for: Self.host)
+            let lines = [corpus] + export.statement.extraCaveats
+            let situation = "\(export.dashboard), \(export.scope ?? "the whole series")"
+            switch export.dashboard {
+            case "administration":
+                #expect(corpus.contains("553 volumes") && corpus.contains("as counted on \(administrationDay)"),
+                        "\(situation): \(corpus)")
+            case "provenance":
+                // The file's day, once: in the corpus line, and in no other line in any form.
+                #expect(corpus.contains("as counted on \(provenanceDay)"), "\(situation): \(corpus)")
+                #expect(lines.filter { $0.contains(provenanceDay) || $0.contains(provenanceIndex.generated) }.count == 1,
+                        "\(situation): \(lines.joined(separator: "\n"))")
+                // The volumes whose documents carry source notes, the file's, named as what they are.
+                #expect(corpus.contains(withNotes) && corpus.contains("source notes"), "\(situation): \(corpus)")
+                #expect(!lines.contains { $0.contains("cataloged volumes of the series") },
+                        "\(situation): \(lines.joined(separator: "\n"))")
+            default:
+                break
+            }
+        }
     }
 }
 
