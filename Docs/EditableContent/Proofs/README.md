@@ -44,14 +44,14 @@ Darwin is.
 
 ## How the app's own text gets in
 
-The kit's builders are called as the app calls them. Corpus, Cross-Reference and Person Analytics build their
-statements in their views, and the Word Cloud its statement and its caption, which neither run can call, so the suite
-copies that wiring (decision 524 of the plan of record). The app's strings a proof prints, those views' and the titles
-and axis labels the dashboards pass the kit, are copied with their keys in `ExportProofAppStrings.swift`, because the
-package's run reads no app source. Xcode's run holds the copy to the app
-(`ExportProofAppStringsTests`): each value to the app's literal for its key, each copied call to the keys it passes,
-each default and argument a proof relies on to the source, and each copied function to the SHA-256 of its source. A
-failure there prints the lines to paste, after the proof's copy is brought to the app.
+The kit's builders are called as the app calls them. Every export's statement is built in the kit: Corpus,
+Cross-Reference and Person Analytics' and the Word Cloud's moved there from their views in row Copy-1b (decision 524
+of the plan of record). The app's strings a proof prints, the titles and axis labels a view or a dashboard passes the
+kit, are copied with their keys in `ExportProofAppStrings.swift`, because the package's run reads no app source.
+Xcode's run holds the copy to the app (`ExportProofAppStringsTests`): each value to the app's literal for its key, each
+copied call to the keys it passes, each default and argument a proof relies on to the source, and each function that
+turns a screen's state into a builder's arguments to the SHA-256 of its source. A failure there prints the lines to
+paste, after the proof's copy is brought to the app.
 
 ## How a paragraph's keys are found
 

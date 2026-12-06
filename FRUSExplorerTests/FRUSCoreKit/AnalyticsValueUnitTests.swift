@@ -179,10 +179,11 @@ struct AnalyticsValueUnitTests {
 /// The D2 surface rules: what the unit resolves to, how a decade is summed, and the one combination
 /// that must be unreachable.
 ///
-/// These are pure restatements of logic that lives in `AnalyticsView`'s private members, asserted
-/// here against the same arithmetic. That is a deliberate compromise: the view's own copies cannot be
-/// reached from a test, and the alternative — trusting three interacting gates because the app
-/// compiles — is how the mislabels this workstream removed got in.
+/// The unit and the decade are restatements of logic that lives in `AnalyticsView`'s private members,
+/// asserted here against the same arithmetic. That is a deliberate compromise: the view's own copies
+/// cannot be reached from a test, and the alternative — trusting three interacting gates because the
+/// app compiles — is how the mislabels this workstream removed got in. The share rule is the kit's
+/// since row Copy-1b (`CorpusAnalyticsExport.isNormalized`), so it is called rather than restated.
 @Suite("Analytics occurrence measure")
 struct AnalyticsOccurrenceMeasureTests {
 
@@ -233,12 +234,15 @@ struct AnalyticsOccurrenceMeasureTests {
         #expect(decades(from: []).isEmpty)
     }
 
-    /// The `isNormalized` rule from `AnalyticsView`, including the PR-D unit term.
+    /// The `isNormalized` rule, including the PR-D unit term: the kit's since row Copy-1b
+    /// (`CorpusAnalyticsExport.isNormalized(axis:showsChart:unit:mode:)`), which `AnalyticsView` reads, so these
+    /// call it rather than restate it. By Year is an axis the share applies to, and By Month one it does not.
     private func isNormalized(unit: AnalyticsValueUnit,
                               normalizationApplies: Bool,
                               isChart: Bool,
                               mode: AnalyticsNormalizationMode) -> Bool {
-        normalizationApplies && isChart && unit == .documents && mode == .percentOfDocuments
+        CorpusAnalyticsExport.isNormalized(axis: normalizationApplies ? .byYear : .byMonth, showsChart: isChart,
+                                           unit: unit, mode: mode)
     }
 
     @Test("Occurrences and '% of documents' is an unreachable combination")
@@ -252,6 +256,21 @@ struct AnalyticsOccurrenceMeasureTests {
         // The documents case still normalises, so the guard is specific rather than a blanket off.
         #expect(isNormalized(unit: .documents, normalizationApplies: true,
                              isChart: true, mode: .percentOfDocuments))
+    }
+
+    @Test("Each term of the share rule is load-bearing: the axis, the chart on screen and the mode")
+    func everyTermOfTheShareRuleHolds() {
+        // The table writes raw counts whatever the mode says, so a share is never claimed for it.
+        #expect(!isNormalized(unit: .documents, normalizationApplies: true, isChart: false, mode: .percentOfDocuments),
+                "the table's raw counts were called a share of documents")
+        // An axis with no per-period corpus total has no share to plot.
+        #expect(!isNormalized(unit: .documents, normalizationApplies: false, isChart: true, mode: .percentOfDocuments),
+                "a share was plotted on an axis with no denominator")
+        // Raw counts asked for are raw counts drawn.
+        #expect(!isNormalized(unit: .documents, normalizationApplies: true, isChart: true, mode: .raw))
+        // The axes with a per-period corpus total: By Decade and By Year, and no other.
+        let sharing = AnalyticsChartAxis.allCases.filter { CorpusAnalyticsExport.normalizationApplies(to: $0) }
+        #expect(sharing == [.byDecade, .byYear])
     }
 
     @Test("The occurrences unit labels every surface, distinctly from documents")
@@ -379,6 +398,9 @@ struct HandOffCountUnitTests {
 ///
 /// Version history:
 ///   1.0 — 2026-10-09: #1583 — initial implementation
+///   1.1 — 2026-12-05 (row Copy-1b): the share rule the gates read is the kit's,
+///         `CorpusAnalyticsExport.isNormalized`, which the view's `isNormalized` passes the display on
+///         screen; the export's statement reads that property, so the gates are still eight
 @Suite("The display a Corpus Analytics comparison is drawn in (#1583)")
 struct AnalyticsDisplayedModeTests {
 
@@ -412,8 +434,10 @@ struct AnalyticsDisplayedModeTests {
         #expect(code.contains {
             $0.hasPrefix("AnalyticsViewModePicker(viewMode: viewModeBinding,")
         })
-        // The rule every gate reads, and the gate the defect was reported through.
-        #expect(code.contains("normalizationApplies && viewMode == .chart && valueUnit == .documents"))
+        // The rule every gate reads, and the gate the defect was reported through: the kit's since row
+        // Copy-1b (`AnalyticsOccurrenceMeasureTests` drives it), given the display on screen.
+        #expect(code.contains(
+            "CorpusAnalyticsExport.isNormalized(axis: chartAxis, showsChart: viewMode == .chart, unit: valueUnit,"))
         // The content switch has no branch of its own for a comparison any more.
         #expect(!code.contains("} else if isComparing {"))
         // Measured 2026-10-09: eight gates read `viewMode ==` or `viewMode !=`. Fewer means a gate

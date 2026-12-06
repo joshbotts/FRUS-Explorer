@@ -63,6 +63,8 @@ import Testing
 ///   1.10 — 2026-11-12: FRUS Explorer Light's S24c moved `ArchivalAnalyticsExport.swift`,
 ///         `ArchivalAnalyticsAxes.swift` and `ArchivalCounts.swift` into FRUSCoreKit (`Analytics/Export/`
 ///         and `Analytics/Archival/`), so `sources` names them there
+///   1.11 — 2026-12-05 (row Copy-1b): Person Analytics' export statement and decade-share caveat moved into
+///         FRUSCoreKit's `Analytics/Export/PersonAnalyticsExport.swift`, so `sources` names it
 @Suite("Archival copy rules (#838)")
 struct ArchivalCopyRulesTests {
 
@@ -121,6 +123,8 @@ struct ArchivalCopyRulesTests {
         "../FRUSCoreKit/Semantic/SemanticMapSlice.swift",
         "../FRUSCoreKit/Semantic/SemanticMapCapture.swift",
         "Analytics/PersonAnalyticsView.swift",
+        // Copy-1b: the export's statement and the decade-share caveat moved into the kit; the guard follows them.
+        "../FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift",
         "Analytics/PersonCoMentionGraphView.swift",
         // S24b: the trajectory picker's labels and the co-mention cap's sentence moved into the kit with the
         // person maths and the network's choice of nodes; the guard follows them.

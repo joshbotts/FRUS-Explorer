@@ -92,11 +92,10 @@ struct ExportLocaleTests {
 /// fixed host, to `Docs/EditableContent/Proofs/`.
 ///
 /// A test per proof file builds that file's situations from the bundled files, calls the builders the app calls with
-/// what the screen passes them, and compares the text with the committed proof (`ExportProof.check`). The kit's
-/// builders are called directly. Corpus, Cross-Reference and Person Analytics build their statements in their views,
-/// and the Word Cloud its statement and its image's caption, so the tests here copy that wiring, with the app's
-/// strings from `ExportProofAppStrings`; Xcode's run holds the table to the app's literals and the copied wiring to its
-/// source's digests (`ExportProofAppStringsTests`, decision 524).
+/// what the screen passes them, and compares the text with the committed proof (`ExportProof.check`). Every builder is
+/// the kit's and is called directly, the four views' since row Copy-1b. The titles and axis labels a view passes a
+/// builder are the app's strings, which come from `ExportProofAppStrings`; Xcode's run holds that table to the app's
+/// literals (`ExportProofAppStringsTests`).
 ///
 /// What a test cannot read from a bundled file it takes as given, and its proof's head says so: the counts the
 /// device's own index answers, the ranks the graph's figure names, which the app picks by measuring its font, and the
@@ -104,6 +103,10 @@ struct ExportLocaleTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-05 (row Copy-1): initial implementation
+///   1.1 — 2026-12-05 (row Copy-1b): Corpus, Cross-Reference and Person Analytics' statements and the Word Cloud's
+///          statement and caption are the kit's builders (`CorpusAnalyticsExport`, `CrossReferenceAnalyticsExport`,
+///          `PersonAnalyticsExport`, `WordCloudAnalyticsExport`), which the tests call where they copied the views'
+///          wiring (the owner's answer 232); each proof reads its builder's file for its strings
 @Suite("Export proofs: an export's finished text under a fixed host")
 struct ExportProofTests {
 
@@ -132,12 +135,18 @@ struct ExportProofTests {
     private static let archivalFiles = statementFiles
         + ["FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift", "FRUSCoreKit/Analytics/Archival/",
            "FRUSCoreKit/Analytics/DecimalClassLabelTable.swift", "FRUSCoreKit/Analytics/SubjectNumericLabelTable.swift"]
-    /// The kit's files Corpus and Cross-Reference Analytics' strings come from.
+    /// The kit's files the strings of Corpus, Cross-Reference and Person Analytics' charts come from.
     private static let analyticsFiles = statementFiles
         + ["FRUSCoreKit/Analytics/Export/AnalyticsChartTables.swift", "FRUSCoreKit/Analytics/AnalyticsChartAxis.swift",
            "FRUSCoreKit/Analytics/AnalyticsValueUnit.swift", "FRUSCoreKit/Analytics/OccurrenceAvailability.swift"]
+    /// The kit's files Corpus Analytics' strings come from.
+    private static let corpusFiles = analyticsFiles + ["FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift"]
+    /// The kit's files Cross-Reference Analytics' strings come from.
+    private static let crossReferenceFiles = analyticsFiles
+        + ["FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift"]
     /// The kit's files Person Analytics' strings come from.
-    private static let personFiles = analyticsFiles + ["FRUSCoreKit/Analytics/PersonAnalyticsMath.swift"]
+    private static let personFiles = analyticsFiles
+        + ["FRUSCoreKit/Analytics/PersonAnalyticsMath.swift", "FRUSCoreKit/Analytics/Export/PersonAnalyticsExport.swift"]
 
     /// A map figure's plate in points: the figure canvas's width less its margins, by 900
     /// (`AnalyticsFigureExporter.defaultWidth - 56`, which Xcode's run checks).
@@ -498,30 +507,20 @@ struct ExportProofTests {
         ExportProof.check(document.text, file: "archival-analytics.md")
     }
 
-    // MARK: The analytics the views build
+    // MARK: The analytics
 
-    /// Corpus Analytics' statement, as `AnalyticsView.exportProvenance` builds it from the screen's state: a chart
-    /// exported from its chart, not its table.
+    /// Corpus Analytics' statement, as `AnalyticsView.exportProvenance` calls the kit's builder for a chart exported
+    /// from its chart, not its table, counting documents. `normalization` is the mode in force, the view's
+    /// `effectiveNormalizationMode`: a single term's, or a comparison's own, which opens on a share of documents.
     private static func corpusStatement(terms: [String], axis: AnalyticsChartAxis,
                                         normalization: AnalyticsNormalizationMode,
-                                        unit: AnalyticsValueUnit, scopeLabel: String?) -> AnalyticsProvenance {
-        let isComparing = terms.count >= 2
-        let normalizationApplies = axis == .byYear || axis == .byDecade
-        // A comparison has its own mode, which opens on a share of documents.
-        let effective = isComparing ? AnalyticsNormalizationMode.percentOfDocuments : normalization
-        let isNormalized = normalizationApplies && unit == .documents && effective == .percentOfDocuments
-        let heading = terms.map { "\"\(PinnedResultBase.quotable($0))\"" }.joined(separator: ", ")
-        return AnalyticsProvenance(
-            figureTitle: "\(heading) — \(axis.pickerLabel)",
-            terms: terms,
-            axisLabel: axis.pickerLabel,
-            scopeLabel: scopeLabel,
-            indexedVolumeCount: indexedVolumeCount,
-            yearRange: axis.isCategorical ? nil : analyticsYears,
-            valueMode: normalizationApplies
-                ? (isNormalized ? effective.pickerLabel : AnalyticsNormalizationMode.raw.pickerLabel)
-                : nil,
-            countingUnit: unit.axisLabel)
+                                        scopeLabel: String?) -> AnalyticsProvenance {
+        CorpusAnalyticsExport.provenance(
+            terms: terms, axis: axis, scopeLabel: scopeLabel, indexedVolumeCount: indexedVolumeCount,
+            yearRange: analyticsYears,
+            isNormalized: CorpusAnalyticsExport.isNormalized(axis: axis, showsChart: true, unit: .documents,
+                                                             mode: normalization),
+            normalizationMode: normalization, unit: .documents)
     }
 
     @Test("Corpus Analytics: a chart's figure and CSV")
@@ -530,19 +529,18 @@ struct ExportProofTests {
             title: "Corpus Analytics",
             intro: [
                 "What a reader gets from a Corpus Analytics chart: its figure and its CSV, which carry one statement.",
-                "Corpus Analytics builds its statement in its view (`AnalyticsView.exportProvenance`); this proof copies that wiring, and Xcode's run of the suite holds the copy to the view's source.",
+                "Corpus Analytics builds its statement in the kit (`CorpusAnalyticsExport.provenance`), and this proof calls that builder as the view does.",
                 "Taken as given: the reader's terms and choices below, and the device's three indexed volumes. The year range is the one the screen opens with, 1861–1992.",
             ],
-            strings: ExportProofStrings.kit(in: Self.analyticsFiles))
+            strings: ExportProofStrings.kit(in: Self.corpusFiles))
         let charts: [(title: String, description: String, statement: AnalyticsProvenance)] = [
             ("1. One term, by year", "“Berlin” by year, counting documents, as the screen opens.",
-             Self.corpusStatement(terms: ["Berlin"], axis: .byYear, normalization: .raw, unit: .documents,
-                                  scopeLabel: nil)),
+             Self.corpusStatement(terms: ["Berlin"], axis: .byYear, normalization: .raw, scopeLabel: nil)),
             ("2. Two terms compared, by decade", "“Berlin” and “Khrushchev” by decade; a comparison plots each decade's share of documents.",
-             Self.corpusStatement(terms: ["Berlin", "Khrushchev"], axis: .byDecade, normalization: .raw,
-                                  unit: .documents, scopeLabel: nil)),
+             Self.corpusStatement(terms: ["Berlin", "Khrushchev"], axis: .byDecade, normalization: .percentOfDocuments,
+                                  scopeLabel: nil)),
             ("3. A working corpus, by volume", "“Berlin” by volume, scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”.",
-             Self.corpusStatement(terms: ["Berlin"], axis: .byVolume, normalization: .raw, unit: .documents,
+             Self.corpusStatement(terms: ["Berlin"], axis: .byVolume, normalization: .raw,
                                   scopeLabel: ExportProofSituations.workingCorpusName)),
         ]
         for chart in charts {
@@ -554,24 +552,6 @@ struct ExportProofTests {
         ExportProof.check(document.text, file: "corpus-analytics.md")
     }
 
-    /// Cross-Reference Analytics' statement, as `CrossReferenceAnalyticsView.crossRefProvenance` builds it.
-    private static func crossReferenceStatement(title: String, axis: String, extra: [String] = [], excluded: Int,
-                                                years: ClosedRange<Int>, scopeLabel: String?) -> AnalyticsProvenance {
-        let app = ExportProofAppStrings.value
-        let excludedLine = CountCopy.phrase(excluded, one: app("crossRefAnalytics.export.caveat.excluded.one"),
-                                            many: app("crossRefAnalytics.export.caveat.excluded.many"),
-                                            locale: ExportProof.locale)
-        return AnalyticsProvenance(
-            figureTitle: title,
-            axisLabel: axis,
-            scopeLabel: scopeLabel,
-            indexedVolumeCount: indexedVolumeCount,
-            yearRange: years,
-            appliesDocumentDating: false,
-            valueMode: nil,
-            extraCaveats: [excludedLine, app("crossRefAnalytics.export.caveat.sameVolume")] + extra)
-    }
-
     @Test("Cross-Reference Analytics: its charts' figures and CSVs")
     func crossReferenceAnalytics() {
         let app = ExportProofAppStrings.value
@@ -579,10 +559,10 @@ struct ExportProofTests {
             title: "Cross-Reference Analytics",
             intro: [
                 "What a reader gets from Cross-Reference Analytics: the ranking's figure and CSV written in full, then what the distribution's, the matrix's and the landmarks' differ by. The landmarks draw no figure.",
-                "Cross-Reference Analytics builds its statement in its view (`CrossReferenceAnalyticsView.crossRefProvenance`); this proof copies that wiring, and Xcode's run of the suite holds the copy to the view's source.",
+                "Cross-Reference Analytics builds its statement in the kit (`CrossReferenceAnalyticsExport.provenance`), and this proof calls that builder as the view does.",
                 "Taken as given: the device's three indexed volumes, and the count of unresolvable references its index answers, here 1,214, and 1 to show the singular.",
             ],
-            strings: ExportProofStrings.kit(in: Self.analyticsFiles)
+            strings: ExportProofStrings.kit(in: Self.crossReferenceFiles)
                 + ExportProofAppStrings.strings(in: [ExportProofAppStrings.crossReferenceView]))
         let situations: [(title: String, description: String, excluded: Int, years: ClosedRange<Int>,
                           scope: String?)] = [
@@ -590,16 +570,16 @@ struct ExportProofTests {
             ("2. A working corpus and its years", "Scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”, over 1961–1963.",
              1, 1961...1963, ExportProofSituations.workingCorpusName),
         ]
-        let matrixCaveats = [
-            String(format: app("crossRefAnalytics.export.caveat.matrixLimit %lld"), Int64(15)),
-            app("crossRefAnalytics.export.caveat.matrixAxes"),
-        ]
+        // The heat matrix's volumes (`CrossReferenceAnalyticsView.matrixVolumeLimit`, which Xcode's run checks).
+        let matrixCaveats = CrossReferenceAnalyticsExport.matrixCaveats(volumeLimit: 15)
         for situation in situations {
             document.situation(situation.title, [situation.description])
+            // As `CrossReferenceAnalyticsView.crossRefProvenance` calls the kit's builder.
             let statement = { (title: String, axis: String, extra: [String]) in
-                Self.crossReferenceStatement(title: app(title), axis: app(axis), extra: extra,
-                                             excluded: situation.excluded, years: situation.years,
-                                             scopeLabel: situation.scope)
+                CrossReferenceAnalyticsExport.provenance(
+                    figureTitle: app(title), axisLabel: app(axis), excludedCount: situation.excluded,
+                    scopeLabel: situation.scope, indexedVolumeCount: Self.indexedVolumeCount,
+                    yearRange: situation.years, extra: extra, locale: ExportProof.locale)
             }
             let ranking = statement("crossRefAnalytics.ranking.heading", "crossRefAnalytics.export.axis.inDegree", [])
             document.export(app("crossRefAnalytics.ranking.heading"))
@@ -613,27 +593,18 @@ struct ExportProofTests {
                                        matrixCaveats), of: ranking)
             document.variant(app("crossRefAnalytics.landmarks.heading"),
                              statement("crossRefAnalytics.landmarks.heading", "crossRefAnalytics.export.axis.pageRank",
-                                       [app("crossRefAnalytics.export.caveat.pageRank")]),
+                                       [CrossReferenceAnalyticsExport.pageRankCaveat]),
                              of: ranking, hasFigure: false)
         }
         ExportProof.check(document.text, file: "cross-reference-analytics.md")
     }
 
-    /// Person Analytics' statement, as `PersonAnalyticsView.personProvenance` builds it.
+    /// Person Analytics' statement, as `PersonAnalyticsView.personProvenance` calls the kit's builder with no scope.
     private static func personStatement(title: String, periodGrain: String?, valueMode: String?,
                                         extra: [String] = []) -> AnalyticsProvenance {
-        let app = ExportProofAppStrings.value
-        return AnalyticsProvenance(
-            figureTitle: title,
-            axisLabel: periodGrain ?? app("personAnalytics.export.axis.ranking"),
-            scopeLabel: nil,
-            indexedVolumeCount: indexedVolumeCount,
-            yearRange: analyticsYears,
-            appliesDocumentDating: false,
-            valueMode: valueMode,
-            extraCaveats: [app("personAnalytics.export.caveat.dated"), app("personAnalytics.export.caveat.identity")]
-                + extra,
-            sources: [.frusText, .ohPeopleRegister])
+        PersonAnalyticsExport.provenance(figureTitle: title, periodGrain: periodGrain, valueMode: valueMode,
+                                         scopeLabel: nil, indexedVolumeCount: indexedVolumeCount,
+                                         yearRange: analyticsYears, extra: extra)
     }
 
     @Test("Person Analytics: its charts' figures and CSVs")
@@ -643,7 +614,7 @@ struct ExportProofTests {
             title: "Person Analytics",
             intro: [
                 "What a reader gets from Person Analytics: the ranking's figure and CSV written in full, then what the trajectories' and the relationship's differ by. The relationship draws no figure.",
-                "Person Analytics builds its statement in its view (`PersonAnalyticsView.personProvenance`); this proof copies that wiring, and Xcode's run of the suite holds the copy to the view's source.",
+                "Person Analytics builds its statement in the kit (`PersonAnalyticsExport.provenance`), and this proof calls that builder as the view does.",
                 "Taken as given: the device's three indexed volumes, no scope, and the year range the screen opens with, 1861–1992.",
             ],
             strings: ExportProofStrings.kit(in: Self.personFiles)
@@ -673,7 +644,8 @@ struct ExportProofTests {
         let plate = document.plate(Self.personStatement(title: trajectoriesTitle, periodGrain: decade,
                                                         valueMode: percent))
         document.csv(Self.personStatement(title: trajectoriesTitle, periodGrain: decade, valueMode: percent,
-                                          extra: [app("personAnalytics.export.caveat.decadeShare")]),
+                                          extra: PersonAnalyticsExport.decadeShareCaveat(byDecade: true,
+                                                                                         isNormalized: true)),
                      plate: plate)
         ExportProof.check(document.text, file: "person-analytics.md")
     }
@@ -681,9 +653,10 @@ struct ExportProofTests {
     // MARK: The word cloud
 
     /// The kit's files the word cloud's export prints from: the statement, the sources, the counts' nouns, a working
-    /// corpus's coverage and the cloud's own scopes.
+    /// corpus's coverage, the cloud's own scopes and its export's builders.
     private static let wordCloudFiles = statementFiles
-        + ["FRUSCoreKit/Models/WorkingCorpusResolver.swift", "FRUSCoreKit/Analytics/WordCloud/"]
+        + ["FRUSCoreKit/Models/WorkingCorpusResolver.swift", "FRUSCoreKit/Analytics/WordCloud/",
+           "FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift"]
 
     /// What the word cloud's export is built from, as the screen holds it.
     private struct CloudState {
@@ -708,6 +681,13 @@ struct ExportProofTests {
         var lensStops = 0
         /// The volumes the device has indexed.
         var indexedVolumeCount: Int
+
+        /// The loaded result, as the builders read it: its counts, under "All terms", counted in dictionary forms. Its
+        /// words are left out, since no sentence of the export names one.
+        var result: WordCloudResult {
+            WordCloudResult(terms: [], documentCount: documentCount, totalTokenCount: totalTokens, lens: .allTerms,
+                            languageAnalysis: .fullyWorking)
+        }
     }
 
     /// The Word Cloud's settings as a reader who never changed them has them: the kit's defaults, which
@@ -718,108 +698,25 @@ struct ExportProofTests {
         foldPlurals: WordCloudTuning.foldPlurals(fromSetting: nil),
         filterMarkings: WordCloudTuning.filterMarkings(fromSetting: nil))
 
-    /// The word cloud's statement, as `WordCloudView.cloudProvenance` builds it under the "All terms" lens, counted in
-    /// dictionary forms, with FRUS boilerplate removed (the switch's default). The copy groups its counts in the fixed
-    /// host's locale, where the view groups them in the reader's.
+    /// The word cloud's statement, as `WordCloudView.cloudProvenance` calls the kit's builder under the "All terms"
+    /// lens, with FRUS boilerplate removed (the switch's default) and the counts grouped in the fixed host's locale,
+    /// where the view groups them in the reader's.
     private static func cloudStatement(_ cloud: CloudState) -> AnalyticsProvenance {
-        let app = ExportProofAppStrings.value
-        let locale = ExportProof.locale
-        let tuning = cloudTuning
-        let excludeBoilerplate = true
-        let lensLabel = app("wordcloud.lens.all")
-        var caveats = [String(format: app("wordcloud.export.caveat.population %@ %@ %@"),
-                              CountCopy.documents(cloud.documentCount, locale: locale),
-                              cloud.totalTokens.formatted(.number.locale(locale)), lensLabel)]
-        if let coverage = cloud.coverage {
-            caveats.append(String(format: app(coverage.isComplete ? "wordcloud.export.caveat.coverage %@"
-                                                                  : "wordcloud.export.caveat.coverage.partial %@"),
-                                  coverage.coverageDescription))
-        }
-        let removal = { (removed: Bool) in
-            app(removed ? "wordcloud.export.caveat.stopwords.excluded" : "wordcloud.export.caveat.stopwords.kept")
-        }
-        caveats += [
-            String(format: app("wordcloud.export.caveat.stopwords %@ %@"),
-                   removal(excludeBoilerplate), removal(tuning.filterMarkings)),
-            String(format: app("wordcloud.export.caveat.tuning %@ %@ %@"),
-                   CountCopy.phrase(tuning.minimumLength, one: app("wordcloud.export.caveat.tuning.characters.one"),
-                                    many: app("wordcloud.export.caveat.tuning.characters.many"), locale: locale),
-                   CountCopy.phrase(tuning.minimumCount, one: app("wordcloud.export.caveat.tuning.times.one"),
-                                    many: app("wordcloud.export.caveat.tuning.times.many"), locale: locale),
-                   app(tuning.foldPlurals ? "common.on" : "common.off")),
-        ]
-        if cloud.hidden > 0 {
-            caveats.append(CountCopy.phrase(cloud.hidden, one: app("wordcloud.export.caveat.hidden.one"),
-                                            many: app("wordcloud.export.caveat.hidden.many"), locale: locale))
-        }
-        if let stopLists = cloudStopListsCaveat(globalStops: cloud.globalStops, lensStops: cloud.lensStops,
-                                                lensLabel: lensLabel) {
-            caveats.append(stopLists)
-        }
-        if let ranking = cloud.ranking {
-            caveats.append(String(format: app("wordcloud.export.caveat.keyness %lld %lld %@"),
-                                  Int64(ranking.referenceRetained), Int64(ranking.referenceDistinct),
-                                  ranking.generated ?? app("common.unknown")))
-            caveats.append(ranking.rankedAmongTopFrequent
-                ? String(format: app("wordcloud.export.caveat.keyness.truncated %lld"), Int64(ranking.candidateCount))
-                : String(format: app("wordcloud.export.caveat.keyness.complete %lld"),
-                         Int64(ranking.minimumScopeCount)))
-            if ranking.referenceCutoffCount > 1 {
-                caveats.append(String(format: app("wordcloud.export.caveat.keyness.cutoff %lld"),
-                                      Int64(ranking.referenceCutoffCount)))
-            }
-        }
-        return AnalyticsProvenance(
-            figureTitle: String(format: app("wordcloud.export.figureTitle %@"), cloud.title),
-            axisLabel: app(cloud.ranking != nil ? "wordcloud.export.axis.keyness" : "wordcloud.export.axis"),
-            scopeLabel: cloud.title,
-            indexedVolumeCount: cloud.indexedVolumeCount,
-            yearRange: nil,
-            appliesDocumentDating: false,
-            valueMode: nil,
-            extraCaveats: caveats,
-            sources: [.frusText, .appWordLists])
+        WordCloudAnalyticsExport.provenance(
+            title: cloud.title, result: cloud.result, lens: .allTerms,
+            lensLabel: ExportProofAppStrings.value("wordcloud.lens.all"), coverage: cloud.coverage,
+            tuning: cloudTuning, excludeBoilerplate: true, hiddenByHand: cloud.hidden,
+            globalStops: cloud.globalStops, lensStops: cloud.lensStops, ranking: cloud.ranking,
+            indexedVolumeCount: cloud.indexedVolumeCount, locale: ExportProof.locale)
     }
 
-    /// The reader's stop lists' caveat, as `WordCloudDisplayState.stopListsCaveat(globalStops:lensStops:lensLabel:locale:)`
-    /// builds it.
-    private static func cloudStopListsCaveat(globalStops: Int, lensStops: Int, lensLabel: String) -> String? {
-        let app = ExportProofAppStrings.value
-        let locale = ExportProof.locale
-        switch (globalStops > 0, lensStops > 0) {
-        case (false, false):
-            return nil
-        case (true, false):
-            return CountCopy.phrase(globalStops, one: app("wordcloud.export.caveat.stopLists.global.one"),
-                                    many: app("wordcloud.export.caveat.stopLists.global.many"), locale: locale)
-        case (false, true):
-            return CountCopy.phrase(lensStops, one: app("wordcloud.export.caveat.stopLists.lens.one %@ %@"),
-                                    many: app("wordcloud.export.caveat.stopLists.lens.many %@ %@"),
-                                    then: [lensLabel], locale: locale)
-        case (true, true):
-            let words = { (count: Int) in
-                CountCopy.phrase(count, one: app("wordcloud.export.caveat.stopLists.words.one"),
-                                 many: app("wordcloud.export.caveat.stopLists.words.many"), locale: locale)
-            }
-            return String(format: app("wordcloud.export.caveat.stopLists.both %@ %@ %@"),
-                          words(globalStops), words(lensStops), lensLabel)
-        }
-    }
-
-    /// The caption under an exported image's title, as `WordCloudView.cloudFigureCaption(drawnTerms:)` builds it.
+    /// The caption under an exported image's title, as `WordCloudView.cloudFigureCaption(drawnTerms:)` calls the kit's
+    /// builder, for the fixed host.
     private static func cloudCaption(_ cloud: CloudState, drawn: Int) -> String {
-        let app = ExportProofAppStrings.value
-        let locale = ExportProof.locale
-        return [
-            CountCopy.documents(cloud.documentCount, locale: locale),
-            cloud.coverage?.coverageDescription,
-            String(format: app("wordcloud.export.caption.terms %@ %@"), drawn.formatted(.number.locale(locale)),
-                   CountCopy.phrase(cloud.offeredTerms, one: app("wordcloud.export.caption.terms.one"),
-                                    many: app("wordcloud.export.caption.terms.many"), locale: locale)),
-            app(cloud.ranking != nil ? "wordcloud.export.caption.keyness" : "wordcloud.export.caption.frequency"),
-            AnalyticsProvenance.appCredit(for: ExportProof.host),
-            ExportProof.stamped(cloudStatement(cloud)).formattedDate(for: ExportProof.host),
-        ].compactMap { $0 }.joined(separator: " · ")
+        WordCloudAnalyticsExport.figureCaption(
+            statement: ExportProof.stamped(cloudStatement(cloud)), result: cloud.result, lens: .allTerms,
+            coverage: cloud.coverage, drawnTerms: drawn, offeredTerms: cloud.offeredTerms, ranking: cloud.ranking,
+            host: ExportProof.host)
     }
 
     @Test("The word cloud: its image's caption and its CSV, by frequency and by keyness")
@@ -855,7 +752,7 @@ struct ExportProofTests {
             title: "The word cloud",
             intro: [
                 "What a reader gets from the Word Cloud's export: the caption under the title of its image (PNG or PDF) and the preamble of its CSV. The caption is one line; the CSV carries the method. Every export here is at the Word Cloud's default settings, under the “All terms” lens, counted in dictionary forms.",
-                "The Word Cloud builds both in its view (`WordCloudView.cloudProvenance` and `cloudFigureCaption(drawnTerms:)`); this proof copies that wiring, and Xcode's run of the suite holds the copy to the view's source (decision 524).",
+                "The Word Cloud builds both in the kit (`WordCloudAnalyticsExport.provenance` and `figureCaption`), and this proof calls those builders as the view does.",
                 "This proof's device has indexed every volume, \(number(library)) of them. The whole corpus's figures are the bundled keyness reference's (keyness-baseline.json, generated \(baseline.generated)), which counted every volume under these settings: \(number(corpusDocuments)) documents and \(number(reference.totalTokens)) words. A working corpus's word total is the device's own count, which no bundled file holds, so this proof takes the corpus's mean per document, \(String(format: "%.1f", perDocument)) words, times the scope's documents.",
                 "Taken as given: the image places \(number(drawn)) words, the most it can; and a Distinctive ranking scores the scope's \(number(termLimit)) most frequent words, of which \(number(overRepresented)) are used more here than in the corpus.",
             ],
