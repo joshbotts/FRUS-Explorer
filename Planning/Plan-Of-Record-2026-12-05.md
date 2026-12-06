@@ -223,6 +223,23 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 531. **L109: Back is not walked in a UI test** (the row's own choice). No fixture document links to another, so a test could go Back only from a document to its compilation, which opens the next document anew. Back's rule is held by unit tests: the reader's (`RailThroughRebuildTests`, a run for its own document, a document Back went to, a rebuild) and Browse's signal (`BrowsePathWentBackTests`: Back, a page turn, a truncation, a write of the same path, another shorter path). The tab's return, which runs the same rule in the reader, is walked (`RailAtCompactWidthTests.testUnderReadReturningToTheReadersTabKeepsTheRail`). A fixture document with a link was judged more than the row needed; R12 walks Back by hand.
 
+### L108's, 2026-12-05
+
+*L108's own choices, made building its row, each the owner's to keep or change (§2). Drafted as 524 to 526, and renumbered at L108's landing base, after L109's 528 to 531.*
+
+532. **L108: a 503 is Zotero's maintenance when it carries a `Retry-After`, and is waited as a 429 is** (#2044; the row's own choice). Zotero's documentation gives a 503 a `Retry-After` "when the server is undergoing maintenance" (*Basics*, *Rate Limiting*, read 2026-12-05), and names no wait for any other 503.
+    - The `Retry-After` is read as a 429's: its seconds, or those until its date, or 30 when it gives none the client can use. The 503 shares a 429's three retries and its bound of a minute, and each wait says *Zotero is down for maintenance: trying again in 30 seconds…*.
+    - One the client can't wait out reaches the caller as a new case, `ZoteroAPIError.unavailable(retryAfter:)`: *Zotero is down for maintenance. Try again later.*, where it was *Zotero returned an unexpected error (HTTP 503).* Connecting an account in Settings says the same and doesn't try again, as for a 429 (L41).
+    - It isn't a refusal: Zotero may have taken the write that drew it (#1923's rule for a 5xx). So a stop keeps the write in flight, and a finish sends it again under its token.
+    - A 503 with no `Retry-After` is the server error it was, `http(503)`, and isn't tried again.
+
+533. **L108: a write Zotero took though it answered that 503 is settled in the send, as a finish settles one** (#2044; the row's own choice). The retry goes out under the write's own token, which is what makes it safe. Zotero keeps a token only for a request that succeeded (*Write Requests*, `Zotero-Write-Token`), so a 412 on the retry says Zotero took the attempt that drew the 503, as something in front of Zotero might answer when its own wait runs out.
+    - Read as the refusal a 412 otherwise is, it would clear the write in flight, and a finish would send the write twice.
+    - So the send reads what the write made, as L64's finish does, and goes on.
+    - A fourth such write in one send stops it there, as `http(412)`, with that write in flight for a finish to read.
+
+534. **L108: a `Backoff` on a refused attempt runs alongside its `Retry-After`** (#2045; the row's own choice). Both count from the answer, so the retry waits for whichever ends later, never their sum, and each attempt still waits a minute at most. A `Backoff` on a refusal that stops the send holds the account's next request, from this send's finish or the next send, as one on a 2xx does.
+
 ### L105's, 2026-12-05
 
 *L105's own choices, made building its row (535 to 537), each the owner's to keep or change (§2), and the owner's answers 210 and 212 (538). Drafted as 513 to 516 and renumbered at L105's landing base, after L108's 534.*
@@ -667,6 +684,28 @@ The order is decision 506's. Rows are developed side by side where their files d
   - A `Backoff` on a 429 or a 5xx sets the account's next deadline, as on a 2xx.
   - **Files:** `FRUSCoreKit/Zotero/ZoteroAPIClient.swift` (`checkStatus`), with L41's and L64's tests.
   - **Owed:** `swift test`; the web hand-over.
+  - **Record (2026-12-05, `claude/l108-zotero-retry`).** From `v2` at `6f075b0a` (R10c, #2172), in the worktree `hopeful-mahavira-f54813`. Commits: `f35b5b5e` (shown first), `b3158af0` (the fix), `532e0bd4` (the row's decisions and the amendment log's bullet), and these records. Decisions 532 to 534 are the row's own choices (§2). Kit code changed, so the landing set owes `swift build --target FRUSCoreKit` and `swift test`, and the web edition a hand-over after the merge. No index version, no `@Model` or CloudKit field, no bundled file. Nothing was sent to Zotero: every test answers through a stand-in.
+    - **Zotero's documentation,** read 2026-12-05: a `Backoff` "can be included in any response, including successful ones", and a `Retry-After` comes with a 503 "when the server is undergoing maintenance" (*Basics*, *Rate Limiting*). A write token is kept for a request that succeeded, and "If a request fails, the write token will not be stored" (*Write Requests*).
+    - **Shown first** (decision 183), at `f35b5b5e`: four tests in L41's `ZoteroRetryWaitTests` (the suite's 1.2).
+      - #2044: `maintenanceWaitedOut`, a 503 with `Retry-After: 5` to every attempt, which must wait 5 s three times and send four; and `maintenanceThenWrite`, a 503 with `Retry-After: 2` and then a success, which must wait 2 s and write the item.
+      - #2045: `backoffOnARetriedRefusal`, a 429 with `Retry-After: 1` and `Backoff: 5`, whose retry must wait 1 s and then the 4 s left of the pause; and `backoffOnARefusalHoldsTheNextSend`, over five refusals that stop a send, each with `Backoff: 5` (a 429 past the longest wait, a 500, a 502, a 503 with no `Retry-After` and a 403), where the next send, 2 s later by a new client, must wait the 3 s left.
+      - **On `v2`'s client:** `swift test --filter ZoteroRetryWaitTests` at `f35b5b5e`, from a detached worktree so that the queued job tested `v2`'s client, 6 December 02:28:25 to 02:30:32 UTC, with its build from empty (115 s). 30 tests in 1 suite: the four failed with 11 issues, and the suite's other 26 passed. `maintenanceWaitedOut` failed on its three waits and its four requests (2 issues), `maintenanceThenWrite` on its wait, its item and its two requests (3), `backoffOnARetriedRefusal` on its waits, `[1, 4]` (1), and `backoffOnARefusalHoldsTheNextSend` in each of its five cases, on the events the next send must show, the pause's status and its 3 s wait among them (5); its item and its two requests held.
+    - **The fix** (decisions 532 to 534):
+      - `ZoteroAPIError.unavailable(retryAfter:)` (`ZoteroAPIModels` 1.3): a 503 with a `Retry-After`, its seconds read as a 429's are. It says *Zotero is down for maintenance. Try again later.* A 503 with none stays `http(503)`.
+      - `ZoteroAPIClient` (1.5): `checkStatus` throws it; `exchange` waits it out as it does a 429, within the same three retries and the same minute, saying *Zotero is down for maintenance: trying again in 30 seconds…* before each wait; and it reads an answer's `Backoff` before its status, so a refusal's pause sets the account's deadline as a success's does.
+      - A write Zotero took though it answered the 503 (decision 533): a 412 on the retry, once a maintenance wait has run, is a private marker, `EarlierAttemptTaken`. `send` settles that write through L64's finish path and goes on, three times in a send at most; a fourth stops the send as `http(412)`, with the write in flight for a finish.
+      - `isRefusal(_:)` is unchanged: `unavailable` falls to its default, so a stop on one keeps the write in flight.
+    - **Tests:** 15 in `ZoteroRetryWaitTests`, the four above and eleven more, over the bounds, the unusable `Retry-After`s, a 503 with none, the retries a 429 and a 503 share, the reports and their copy, the account, and a `Backoff` beside a `Retry-After`; and 5 in L64's `ZoteroSendResumeTests` (its 1.2), whose stand-in can now take a write and answer it with a status, and refuse with headers.
+    - **What a reader sees** (read from the code and the tests, not seen against Zotero): during Zotero's maintenance a send says *Zotero is down for maintenance: trying again in 30 seconds…* and goes on, where it stopped at once with *Zotero returned an unexpected error (HTTP 503).*; a maintenance that outlasts a minute, or three waits, stops it with *Zotero is down for maintenance. Try again later.*, which connecting an account says too; and a pause Zotero asks for as it turns a request away holds the app's next request to Zotero. The Share tile's paragraph in both manuals says so. `08-Reading-Research-Collections.md` gains three blocks and re-points seven (633 blocks), with the amendment log's bullet.
+    - **Found:** §3, *Found by L108*.
+    - **Runs,** each its own `Scripts/heavy.sh` call under the side-row loop:
+      - **The unit target's suites the row touches,** at `532e0bd4` (tree `9084eebc`), on the iPhone 17 under iOS 27.0, 22:47:50 to 22:55:55 UTC, 485 s with the build from empty: 14 suites, 203 tests (530 runs with the parameterized cases), none failed or skipped. L41's suite ran 41 (26 and the row's 15), L64's 26 (21 and the row's 5), the progress store's 8, the host's 6 and the four model suites 10; `EditableContentKeyTests` 21, `ResearchGuideCoverageTests` 4, `CodingStandardsAuditTests` 67, the two boundary suites 13 and 5, and `AppSourceTreeTests` 2. The log's warnings were the two known residues alone.
+      - **The kit build and `swift test`,** at `532e0bd4` (tree `9084eebc`), 6 December 02:23:28 to 02:28:25 UTC. `swift build --target FRUSCoreKit` exited 0 in 18 s with no warning line. `swift test` exited 0 in 279 s: 40 `Test run with` lines, one per test target, 5,803 tests in 694 suites, none failed. `FRUSCoreKitTests` ran 3,693 tests in 456 suites, each of the row's 20 once and passed (the parameterized ones with 4, 4, 5, 5 and 4 cases). The log's 12 warning lines are six diagnostics, each printed twice, in five generator files the row doesn't touch.
+      - **Each part of the fix taken out alone,** at `532e0bd4` in the control's worktree, 6 December 02:43:45 to 02:44:56 UTC, with `swift test --filter 'ZoteroSendResumeTests|ZoteroRetryWaitTests'` each time. As committed, 67 tests in 2 suites passed.
+        - With `send`'s go-around never taken (`takenSettled < 0`), 4 failed with 7 issues: `aBatchTakenThoughAnswered503`, `aCollectionTakenThoughAnswered503`, `notesTakenThoughAnswered503` and `aFourthTakenWriteStopsTheSend`.
+        - With the 412 after a maintenance wait read as the refusal it otherwise is, the same four failed, with 4 issues.
+        - With `unavailable` a refusal in `isRefusal(_:)`, 1 failed with 2 issues: `aLongMaintenanceStopsWithTheWriteInFlight`.
+        - The worktree was left clean.
 
 - **L109: the reader's rail under Read, and the Collections inspector** (#2043, #2084; the 2026-11-25 plan's §5, *Found by L84*).
   - **#2043:** under *Open Documents In: Read*, returning to a reader's tab applies the setting again and closes a rail the reader opened (measured once, on an iPad Pro 13-inch (M5) under iOS 27.2). In `DocumentView.swift`, the `.task(id:)`.
@@ -929,6 +968,9 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
 
 - **On the Mac, a `LazyVStack` in a `ScrollView` can stop a first scroll short too, by SwiftUI's own estimate of the rows it has not drawn.** In L115's harness, 60 two-line rows in one stopped a first drag of the scroll bar 285 pt short, and a second 75 pt short; the third reached the end. Six rows, all on screen when it opened, ended where they should. `measuresLastRows()` does not reach such a stack, which has no table to measure. The Mac compiles the app's four lazy stacks, in `ConcordanceView.swift` (line 74), `SeriesSelectionCards.swift` (lines 155 and 281) and `OnboardingView.swift` (line 438), and its lazy grids may do the same. Not measured in the app.
 
+### Found by L108
+
+- **A `Backoff` Zotero gives when an account is connected holds nothing.** `ZoteroAPIClient.resolveAccount(key:)` reads no `Backoff`, on a success or a refusal, so one on the answer to `GET /keys/<key>` sets no deadline for the account's first send. Zotero's documentation says a `Backoff` "can be included in any response". Read from the code beside the documentation, not seen. It matters only when a send follows a connection within the pause, at most a minute as the client bounds it.
 
 ### Found by L105
 

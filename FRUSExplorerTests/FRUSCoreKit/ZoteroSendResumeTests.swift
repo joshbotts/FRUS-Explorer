@@ -27,8 +27,9 @@ import FoundationNetworking
 /// test's own, which keeps what each write made and answers as Zotero's Web API v3 documents (*Write
 /// Requests*, read 2026-11-28): a write token of a request that succeeded is remembered, and a second
 /// request under it is refused with a 412; one of a request that failed is not. A test names the writes it
-/// wants answered otherwise: refused before anything is written, written with the answer lost, or the
-/// connection dropped before the write arrived. Its reads list a collection's items or the library's, newest
+/// wants answered otherwise: refused before anything is written, written with the answer lost, written and
+/// answered with an error in place of its 200, or the connection dropped before the write arrived. Its reads
+/// list a collection's items or the library's, newest
 /// first, and the account's collections, as `format=json` does. No test reaches the network, and no test
 /// waits: the client's sleep returns at once, so the suite's limit is for a hang alone.
 ///
@@ -39,6 +40,9 @@ import FoundationNetworking
 /// Version history:
 ///   1.0 — 2026-11-28: L64 (#1923), the defect shown first
 ///   1.1 — 2026-11-28: L64's fix: each finish from the stop's progress, and the resume's own tests
+///   1.2 — 2026-12-05: L108 (#2044): a write Zotero took though it answered a 503 during maintenance, and a stop on
+///          a 503 that asks for longer than a minute; the stand-in answers a refusal with headers, and a write it
+///          took as something in front of it whose wait ran out would
 @Suite("Zotero send — a stopped send and its finish (#1923)", .timeLimit(.minutes(5)))
 struct ZoteroSendResumeTests {
 
@@ -70,12 +74,16 @@ struct ZoteroSendResumeTests {
 
         /// How one write is answered, where the test wants something other than Zotero's 200.
         enum Fault {
-            /// Zotero refuses the write with this status and writes nothing, as a 403, a 429 or a 503 does.
-            case refuse(Int)
+            /// Zotero refuses the write with this status, and these headers, and writes nothing, as a 403, a 429 or
+            /// a 503 does.
+            case refuse(Int, headers: [String: String] = [:])
             /// Zotero writes it, and its answer never arrives: the client sees the connection lost.
             case loseAnswer
             /// The connection drops before the write reaches Zotero, which writes nothing.
             case dropBeforeWrite
+            /// Zotero writes it and keeps its token, and the client is answered with this status and these headers
+            /// in place of its 200, as by something in front of Zotero whose wait for the answer ran out (L108).
+            case takeAndAnswer(Int, headers: [String: String])
         }
 
         private let lock = NSLock()
@@ -182,7 +190,9 @@ struct ZoteroSendResumeTests {
             writes += 1
             if tokens.contains(token) { return Answer(status: 412) }
             let fault = faults[writes]
-            if case .refuse(let status) = fault { return Answer(status: status, body: Data("{}".utf8)) }
+            if case .refuse(let status, let headers) = fault {
+                return Answer(status: status, headers: headers, body: Data("{}".utf8))
+            }
             if case .dropBeforeWrite = fault { return Answer(status: nil) }
             let objects = (try? JSONSerialization.jsonObject(with: body)) as? [[String: Any]] ?? []
             var successful: [String: Any] = [:]
@@ -216,6 +226,9 @@ struct ZoteroSendResumeTests {
             }
             tokens.insert(token)
             if case .loseAnswer = fault { return Answer(status: nil) }
+            if case .takeAndAnswer(let status, let headers) = fault {
+                return Answer(status: status, headers: headers, body: Data("{}".utf8))
+            }
             let answer: [String: Any] = ["successful": successful, "success": [:] as [String: Any],
                                          "unchanged": [:] as [String: Any], "failed": failed]
             return Answer(status: 200, body: (try? JSONSerialization.data(withJSONObject: answer)) ?? Data())
@@ -748,6 +761,106 @@ struct ZoteroSendResumeTests {
 
         _ = try await Self.finish(after: stopped, items, collection: true, user: user)
         #expect(library.items.count == 60 && library.duplicatedURLs.isEmpty)
+    }
+
+    // MARK: L108 — a 503 during maintenance (#2044)
+
+    // The client tries a write again under its own token once it has waited out a 503 with a Retry-After. Zotero
+    // keeps the token of a request that succeeded alone, so when it refuses the retry's token as used (412), it
+    // took the attempt that drew the 503, and the send reads what that attempt made, as a finish does.
+
+    @Test("L108 (#2044): a batch Zotero took though it answered a 503 during maintenance is read as taken once its retry is refused as used, and the send goes on, each document once")
+    func aBatchTakenThoughAnswered503() async throws {
+        let (user, library) = StandIn.register()
+        // Writes: 1 the collection; 2 items 1–50, which Zotero takes, the client answered with a 503 and a
+        // Retry-After; 3 its retry, and 4 the settle's sending of it again, each refused as used; 5 items 51–60.
+        library.answer(write: 2, with: .takeAndAnswer(503, headers: ["Retry-After": "5"]))
+        let heard = Heard()
+        let result = try await Self.send(Self.items(60), collection: true, user: user, heard: heard).get()
+        #expect(result.addedItems == 60 && result.failedItems == 0)
+        #expect(library.items.count == 60 && library.duplicatedURLs.isEmpty)
+        #expect(library.collections.count == 1)
+        let tokens = Self.writeTokens(library.log)
+        #expect(tokens.count == 5)
+        #expect(Set(tokens[1...3]).count == 1, "the batch, its retry and the settle's went out under one token")
+        #expect(Set(tokens).count == 3)
+        #expect(heard.status.contains(ZoteroAPIClient.maintenanceStatus(seconds: 5)))
+        #expect(heard.status.contains(ZoteroAPIClient.checkingStatus))
+        #expect(heard.progress.last?.inFlight == nil)
+    }
+
+    @Test("L108 (#2044): a collection write Zotero took though it answered a 503 during maintenance is found by its name, and the send fills it")
+    func aCollectionTakenThoughAnswered503() async throws {
+        let (user, library) = StandIn.register()
+        // Writes: 1 the collection, which Zotero takes, the client answered with a 503 and a Retry-After; 2 its
+        // retry, and 3 the settle's, each refused as used; 4 the three items.
+        library.answer(write: 1, with: .takeAndAnswer(503, headers: ["Retry-After": "5"]))
+        let result = try await Self.send(Self.items(3), collection: true, user: user).get()
+        #expect(library.collections.count == 1)
+        let key = try #require(library.collections.first?.key)
+        #expect(result.collectionKey == key)
+        #expect(result.addedItems == 3)
+        #expect(library.items.count == 3 && library.items.allSatisfy { $0.collections == [key] })
+    }
+
+    @Test("L108 (#2044): a notes write Zotero took though it answered a 503 during maintenance is counted as written, and its notes are not written twice")
+    func notesTakenThoughAnswered503() async throws {
+        let (user, library) = StandIn.register()
+        // Writes: 1 the document; 2 its notes, which Zotero takes, the client answered with a 503 and a
+        // Retry-After; 3 the retry, and 4 the settle's, each refused as used.
+        library.answer(write: 2, with: .takeAndAnswer(503, headers: ["Retry-After": "5"]))
+        let items = Self.items(1, notes: 2)
+        let result = try await Self.send(items, collection: false, user: user).get()
+        #expect(result.addedItems == 1 && result.addedNotes == 2)
+        #expect(library.notes(under: items[0].url!) == ["<p>Note 1 on 1</p>", "<p>Note 2 on 1</p>"])
+        #expect(Self.writeTokens(library.log).count == 4)
+    }
+
+    @Test("L108 (#2044): a 503 during maintenance that asks for more than a minute stops the send with its write in flight, and the finish sends it under its own token")
+    func aLongMaintenanceStopsWithTheWriteInFlight() async throws {
+        let (user, library) = StandIn.register()
+        // Writes: 1 the collection, 2 items 1–50, which Zotero refuses with a 503 and an hour's Retry-After.
+        library.answer(write: 2, with: .refuse(503, headers: ["Retry-After": "3600"]))
+        let items = Self.items(60)
+        let stopped = try await Self.stop(items, collection: true, user: user)
+        guard case ZoteroAPIError.unavailable(let seconds) = stopped.cause else {
+            Issue.record("the cause is \(stopped.cause)")
+            return
+        }
+        #expect(seconds == 3600)
+        #expect(stopped.errorDescription == ZoteroAPIError.unavailable(retryAfter: 3600).errorDescription)
+        // A 503 may follow a write Zotero took, so the batch is in flight, under the token it went out with.
+        #expect(stopped.progress.writeInFlight == .items)
+        let token = try #require(stopped.progress.inFlight?.writeToken)
+        #expect(Self.writeTokens(library.log).count == 2 && Self.writeTokens(library.log).last == token)
+
+        _ = try await Self.finish(after: stopped, items, collection: true, user: user)
+        #expect(library.items.count == 60 && library.duplicatedURLs.isEmpty)
+        #expect(Self.writeTokens(library.log)[2] == token, "the finish's first write was not the batch under its token")
+    }
+
+    @Test("L108 (#2044): a fourth write in one send that Zotero took though it answered a 503 stops the send with that write in flight, and the finish reads what it made")
+    func aFourthTakenWriteStopsTheSend() async throws {
+        let (user, library) = StandIn.register()
+        // Writes 1, 4, 7 and 10 are taken and answered with a 503 and a Retry-After, and each one's retry is
+        // refused as used: 1–3 the collection, its retry and the settle's; 4–6 items 1–50; 7–9 items 51–100;
+        // 10–11 items 101–150 and its retry, which stops the send.
+        for write in [1, 4, 7, 10] {
+            library.answer(write: write, with: .takeAndAnswer(503, headers: ["Retry-After": "5"]))
+        }
+        let items = Self.items(150)
+        let stopped = try await Self.stop(items, collection: true, user: user)
+        guard case ZoteroAPIError.http(412) = stopped.cause else {
+            Issue.record("the cause is \(stopped.cause)")
+            return
+        }
+        #expect(stopped.progress.writtenItemCount == 100)
+        #expect(stopped.progress.writeInFlight == .items)
+        #expect(library.items.count == 150, "Zotero took the fourth write")
+
+        let result = try await Self.finish(after: stopped, items, collection: true, user: user)
+        #expect(result.addedItems == 50)
+        #expect(library.items.count == 150 && library.duplicatedURLs.isEmpty)
     }
 
     // MARK: The progress as a value
