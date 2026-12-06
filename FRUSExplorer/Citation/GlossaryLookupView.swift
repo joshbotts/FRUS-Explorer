@@ -56,7 +56,7 @@ struct GlossaryLookupView: View {
                         entryRow(entry)
                     }
                 }
-            }
+            }.measuresLastRows()
             .navigationTitle(String(localized: "glossary.title", defaultValue: "Abbreviations"))
             .searchable(text: $query,
                         prompt: String(localized: "glossary.search.prompt",

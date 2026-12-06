@@ -357,7 +357,7 @@ struct UserTagPickerSheet: View {
 
             List(selection: $listSelection) {
                 tagRows
-            }
+            }.measuresLastRows()
             .listStyle(.inset)
             .onKeyPress(.space) { switchListSelection() }
 

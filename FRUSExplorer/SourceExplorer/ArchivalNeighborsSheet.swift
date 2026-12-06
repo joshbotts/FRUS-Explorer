@@ -377,7 +377,7 @@ struct ArchivalNeighborsContent: View {
                                 .foregroundStyle(Color.accentColor)
                         }
                         .buttonStyle(.plain)
-                    }
+                    }.measuresLastRows()
                     .listStyle(.plain)
                 }
             }

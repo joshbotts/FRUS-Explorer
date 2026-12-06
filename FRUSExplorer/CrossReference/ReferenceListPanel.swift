@@ -144,7 +144,7 @@ struct ReferenceListPanel: View {
                         return false
                     })
                 )
-            }
+            }.measuresLastRows()
             .listStyle(.plain)
             .onChange(of: vm.selectedNodeKey) { _, newKey in
                 guard let newKey else { return }

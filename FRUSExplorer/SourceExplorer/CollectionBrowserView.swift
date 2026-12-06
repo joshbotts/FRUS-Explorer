@@ -185,7 +185,7 @@ struct CollectionBrowserView: View {
                             }
                         }
                     }
-                }
+                }.measuresLastRows()
                 #if os(macOS)
                 .listStyle(.inset)
                 #endif

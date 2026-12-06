@@ -1184,7 +1184,7 @@ struct SearchFilterView: View {
                     vm.selectedSubseriesIds.contains(group.subseries) ? .isSelected : []
                 )
             }
-        }
+        }.measuresLastRows()
         .navigationTitle(String(localized: "search.section.subseries", defaultValue: "Subseries"))
     }
 
@@ -1222,7 +1222,7 @@ struct SearchFilterView: View {
                     vm.selectedVolumeIds.contains(volume.volumeId) ? .isSelected : []
                 )
             }
-        }
+        }.measuresLastRows()
         .navigationTitle(String(localized: "search.section.volumes", defaultValue: "Volumes"))
     }
 
@@ -1514,7 +1514,7 @@ private struct SubjectCategoryFacetPicker: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-        }
+        }.measuresLastRows()
     }
 
     /// One applying row: title + reach; taps hand the volume set back and dismiss.

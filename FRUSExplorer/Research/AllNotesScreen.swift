@@ -298,7 +298,7 @@ struct AllNotesScreen: View {
                                      defaultValue: "Delete"), systemImage: "trash")
                     }
                 }
-            }
+            }.measuresLastRows()
             .listStyle(.inset)
         }
     }

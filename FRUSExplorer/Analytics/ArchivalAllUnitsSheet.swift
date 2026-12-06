@@ -132,7 +132,7 @@ struct ArchivalAllUnitsSheet: View {
             } footer: {
                 Text(footer)
             }
-        }
+        }.measuresLastRows()
     }
 
     /// The Export menu, writing the whole list — the uncapped table the screen draws — as CSV. One

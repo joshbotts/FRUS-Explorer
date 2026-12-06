@@ -425,7 +425,7 @@ struct SubjectIndexView: View {
                     }
                 }
             }
-        }
+        }.measuresLastRows()
         .searchable(text: $host.index.query,
                     prompt: Text(String(localized: "subjects.index.search.prompt",
                                         defaultValue: "Search subjects")))
@@ -664,7 +664,7 @@ struct SubjectDetailSheet: View {
                 }
 
                 coveringVolumesSection
-            }
+            }.measuresLastRows()
             .navigationTitle(subject.name)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

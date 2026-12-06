@@ -343,7 +343,7 @@ struct CollectionEntryInspector: View {
                 } else {
                     documentSections
                 }
-            }
+            }.measuresLastRows()
             .task { await load() }
             // L46: what the document prints at the selected passages depth, read as its export reads it.
             .task(id: passagesSignature) {

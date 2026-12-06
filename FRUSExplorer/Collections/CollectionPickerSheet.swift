@@ -313,7 +313,7 @@ struct CollectionPickerSheet: View {
                 // with v2's list: Tab reached it, and the arrows, Return and Space chose nothing.
                 List(filtered, selection: $listSelection) { collection in
                     collectionRow(collection)
-                }
+                }.measuresLastRows()
                 .listStyle(.inset)
                 .contextMenu(forSelectionType: UUID.self, menu: { _ in }, primaryAction: addToSelected)
                 .onKeyPress(.space) {

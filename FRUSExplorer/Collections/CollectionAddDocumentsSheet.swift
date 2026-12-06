@@ -617,7 +617,7 @@ struct CollectionAddDocumentsSheet: View {
                         badges: badges(editorial: result.isEditorialNote,
                                        frontMatter: result.isFrontMatter)
                     ) { toggle(pick) }
-                }
+                }.measuresLastRows()
                 .listStyle(.plain)
             }
         }
@@ -735,7 +735,7 @@ struct CollectionAddDocumentsSheet: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-            }
+            }.measuresLastRows()
             .listStyle(.plain)
         }
     }
@@ -810,7 +810,7 @@ struct CollectionAddDocumentsSheet: View {
                             inCollection: existingDocumentKeys.contains(pick.key),
                             badges: badges(editorial: doc.isEditorialNote, frontMatter: false)
                         ) { toggle(pick) }
-                    }
+                    }.measuresLastRows()
                     .listStyle(.plain)
                 }
             } else if isDownloaded {
@@ -959,7 +959,7 @@ struct CollectionAddDocumentsSheet: View {
                     citationResultsHeader(results)
                     List(results) { result in
                         citationRow(result)
-                    }
+                    }.measuresLastRows()
                     .listStyle(.plain)
                 }
             } else {
@@ -1139,7 +1139,7 @@ struct CollectionAddDocumentsSheet: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                }
+                }.measuresLastRows()
                 .listStyle(.plain)
             }
         }
@@ -1186,7 +1186,7 @@ struct CollectionAddDocumentsSheet: View {
                         inCollection: existingDocumentKeys.contains(pick.key),
                         badges: []
                     ) { toggle(pick) }
-                }
+                }.measuresLastRows()
                 .listStyle(.plain)
             }
         }

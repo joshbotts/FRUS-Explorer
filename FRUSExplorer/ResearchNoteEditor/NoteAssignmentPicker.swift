@@ -202,7 +202,7 @@ private struct NoteAssignmentPickerSheet: View {
                     ))
                 }
                 .onMove(perform: reorderAction)
-            }
+            }.measuresLastRows()
             .navigationTitle(title)
             .onAppear { if ordered.isEmpty { ordered = storedOrdering } }
             .onChange(of: preferences.first?.listOrderJSON) { _, _ in ordered = storedOrdering }
