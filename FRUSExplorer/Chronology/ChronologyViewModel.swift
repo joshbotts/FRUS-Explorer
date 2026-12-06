@@ -68,6 +68,8 @@ import Observation
 ///          bars in `chartCalendar`, a calendar of that zone
 ///   1.17 — L106 (answer 214): `chartUnit`, the unit the chart draws its bars at, the granularity of the last load,
 ///          which the pickers do not change until Show; the screen read it from the pickers' dates
+///   1.18 — L117: `chartBucket(at:)`, the bar a point over the chart picks, moved here unchanged from
+///          `ChronologyView.bucket(near:proxy:geo:)`, so that a test reaches the rule the tap and the Mac's magnifier use
 @Observable
 @MainActor
 final class ChronologyViewModel {
@@ -130,6 +132,18 @@ final class ChronologyViewModel {
         case .month: return .month
         case .year: return .year
         }
+    }
+
+    /// The bar a point over the chart picks, from the date the chart reads at the point (`ChartProxy.value(atX:)`): the
+    /// bucket whose first moment is nearest it. The tap that scrolls the list to a section and the Mac's magnifier both
+    /// ask it, through `ChronologyView.bucket(near:proxy:geo:)` (L117).
+    ///
+    /// - Parameter date: The date the chart reads at the point.
+    /// - Returns: The bar's bucket, or `nil` when the chart has no bars.
+    func chartBucket(at date: Date) -> ChronologyChartBucket? {
+        chartBuckets.min(by: {
+            abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date))
+        })
     }
 
     /// Sort oldest-first when `true`.

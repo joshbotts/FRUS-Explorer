@@ -64,6 +64,8 @@ import Combine
 ///          the range holds, which a change of zone no longer moves
 ///   1.12 — L106: each bar is binned in the view model's chart calendar (`chartCalendar`), its date's zone, which a
 ///          change of the device's zone makes again, and drawn at the unit of the last load (`chartUnit`, answer 214)
+///   1.13 — L117: a point over the chart picks its bar by the view model's rule (`ChronologyViewModel.chartBucket(at:)`),
+///          where a test reaches it; the rule moved there unchanged
 struct ChronologyView: View {
 
     @Environment(AppState.self) private var appState
@@ -795,15 +797,13 @@ struct ChronologyView: View {
         )))
     }
 
-    /// Maps a point in the chart overlay to the nearest `chartBuckets` entry, or `nil` when
+    /// Maps a point in the chart overlay to the bar it picks (`ChronologyViewModel.chartBucket(at:)`), or `nil` when
     /// the point falls outside the plot. Shared by the tap-to-scroll and macOS hover paths.
     private func bucket(near location: CGPoint, proxy: ChartProxy, geo: GeometryProxy) -> ChronologyChartBucket? {
         guard let plotAnchor = proxy.plotFrame else { return nil }
         let xInPlot = location.x - geo[plotAnchor].origin.x
         guard let target: Date = proxy.value(atX: xInPlot) else { return nil }
-        return vm.chartBuckets.min(by: {
-            abs($0.date.timeIntervalSince(target)) < abs($1.date.timeIntervalSince(target))
-        })
+        return vm.chartBucket(at: target)
     }
 
     #if os(macOS)
