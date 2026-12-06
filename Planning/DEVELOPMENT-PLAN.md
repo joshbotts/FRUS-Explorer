@@ -8350,7 +8350,11 @@ Only at the moment the switch went off did the mirroring log CloudKit's *access 
   - the Mac build (`FRUSExplorerMac`, DirectDistribution, unsigned), with the two known residues;
   - hygiene 6 of 6.
 - **EditableContent's ranges,** by a port of `EditableContentKeyTests`' rule run after the last Swift edit: 1,807 ranged blocks read, none failing, 11 re-pointed.
-- **The landing set:** at the head, after `v2` is merged in.
+- **The landing set,** on the flag *landing L116*, one `Scripts/heavy.sh` call at `ee4c8e85` (tree `00ef8bec`), the base the orchestrator named (`v2` at `65366768`, L105's #2180, then Copy-1b's head `2d6dc081` and L114's `c98570b1`; this row's decisions renumbered 543 and 544), 05:30:43 to 05:53:34 UTC:
+  - build-for-testing with the two known residues alone;
+  - the full unit target: 9,267 tests in 1,173 suites, 9,249 passed, 17 skipped, 1 expected failure, none failed;
+  - the Mac build;
+  - hygiene 6 of 6.
 
 **Records.**
 - **The plan:**
