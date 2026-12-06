@@ -55,6 +55,17 @@ enum ScopeAxis {
             : scope.name
     }
 
+    /// What VoiceOver reads for a scope's row in My Scopes: its name, then how many volumes it holds.
+    ///
+    /// - Parameters:
+    ///   - name: The scope's name, as `displayName(_:)` gives it.
+    ///   - volumes: How many volumes the scope lists.
+    /// - Returns: The label.
+    static func spokenRow(name: String, volumes: Int) -> String {
+        String(localized: "browser.scopes.row.a11y",
+               defaultValue: "\(name), \(volumes) volumes")
+    }
+
     /// Resolves the browse filter (Q-3 live reference).
     ///
     /// - Parameters:
@@ -396,10 +407,8 @@ struct ScopeIndexView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(
-                String(localized: "browser.scopes.row.a11y",
-                       defaultValue: "\(ScopeAxis.displayName(scope)), \(scope.volumeIds.count) volumes")
-            )
+            .accessibilityLabel(ScopeAxis.spokenRow(name: ScopeAxis.displayName(scope),
+                                                    volumes: scope.volumeIds.count))
             .accessibilityValue(isNarrowedTo ? narrowedNote : "")
             if isNarrowedTo {
                 // The banner's glyph and colour, so the row reads as the source of that banner.

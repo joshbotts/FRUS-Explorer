@@ -441,7 +441,7 @@ struct VolumeSourcesView: View {
                                    defaultValue: "No documents in your indexed volumes cite this collection — indexing more volumes may surface some")
                           : String(localized: "browser.sources.archivalNeighbors.help",
                                    defaultValue: "Show indexed documents drawn from this archival source"))
-                    .accessibilityLabel(neighborsAccessibilityLabel(count: count))
+                    .accessibilityLabel(Self.neighborsAccessibilityLabel(count: count))
                 }
             }
             // #668 follow-up: the editors' own description of this collection, where the
@@ -528,7 +528,10 @@ struct VolumeSourcesView: View {
     }
 
     /// VoiceOver label for the three-state neighbors affordance.
-    private func neighborsAccessibilityLabel(count: Int?) -> String {
+    ///
+    /// - Parameter count: The row's neighbor count, or `nil` while the batch is loading or when it failed.
+    /// - Returns: The label.
+    nonisolated static func neighborsAccessibilityLabel(count: Int?) -> String {
         switch count {
         case .some(0):
             return String(localized: "browser.sources.archivalNeighbors.zero.accessibility",

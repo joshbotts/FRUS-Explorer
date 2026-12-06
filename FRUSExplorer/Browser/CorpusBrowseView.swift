@@ -78,6 +78,17 @@ enum CorporaAxis {
             : corpus.name
     }
 
+    /// What VoiceOver reads for a corpus's row in Working Corpora: its name, then how many documents it holds.
+    ///
+    /// - Parameters:
+    ///   - name: The corpus's name, as `displayName(_:)` gives it.
+    ///   - documents: How many documents the corpus holds.
+    /// - Returns: The label.
+    static func spokenRow(name: String, documents: Int) -> String {
+        String(localized: "browser.corpora.row.a11y",
+               defaultValue: "\(name), \(documents) documents")
+    }
+
     /// The corpora-list row caption: count · origin · capture date.
     ///
     /// - Parameter corpus: The corpus.
@@ -346,10 +357,8 @@ struct CorporaIndexView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(
-            String(localized: "browser.corpora.row.a11y",
-                   defaultValue: "\(CorporaAxis.displayName(corpus)), \(corpus.documentCount) documents")
-        )
+        .accessibilityLabel(CorporaAxis.spokenRow(name: CorporaAxis.displayName(corpus),
+                                                  documents: corpus.documentCount))
         .help(String(localized: "browser.corpora.row.help",
                      defaultValue: "Browse this corpus’s documents, grouped by volume"))
         // L65: the corpus's word cloud, as a volume scope's row offers its own; L66: a new name, and a delete, as

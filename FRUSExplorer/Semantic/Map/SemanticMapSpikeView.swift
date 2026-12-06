@@ -3887,12 +3887,27 @@ struct SemanticMapSpikeView: View {
             return String(localized: "semanticMap.a11y.unavailable",
                           defaultValue: "The semantic map is unavailable.")
         }
-        return String(format: String(
+        return Self.spokenSummary(regions: model.labelledClusters.count,
+                                  covered: index.documentCount - index.layout.unclusteredCount,
+                                  between: index.layout.unclusteredCount,
+                                  slice: model.slice.map { (from: $0.negativeLabel, to: $0.positiveLabel) })
+    }
+
+    /// What the region list's header says: how many regions it lists and the documents they cover, how many more sit
+    /// between regions, and what a point's position means.
+    ///
+    /// - Parameters:
+    ///   - regions: The regions listed.
+    ///   - covered: The documents those regions hold.
+    ///   - between: The documents between regions, which the list cannot reach.
+    ///   - slice: The two ends of the slice on screen, or `nil` on the map.
+    /// - Returns: The summary.
+    nonisolated static func spokenSummary(regions: Int, covered: Int, between: Int,
+                                          slice: (from: String, to: String)?) -> String {
+        String(format: String(
             localized: "semanticMap.a11y.summary %lld %lld %lld",
             defaultValue: "Semantic map: %1$lld regions covering %2$lld documents. %3$lld more sit between regions and are not listed. Position shows similarity, not time — distances between far-apart regions are not meaningful."),
-            Int64(model.labelledClusters.count),
-            Int64(index.documentCount - index.layout.unclusteredCount),
-            Int64(index.layout.unclusteredCount))
+            Int64(regions), Int64(covered), Int64(between))
     }
 
     /// A region's spoken name, following the accessibility decision's "[name], [element type]" form.

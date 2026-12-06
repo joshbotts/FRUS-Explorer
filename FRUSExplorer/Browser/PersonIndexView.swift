@@ -244,6 +244,19 @@ struct PersonIndexView: View {
     }
 }
 
+extension PersonIndexView {
+
+    /// A person's mentions, as VoiceOver reads them in the row's label: "12 mentions".
+    ///
+    /// - Parameter count: How many times the corpus mentions the person.
+    /// - Returns: The phrase.
+    nonisolated static func spokenMentionCount(_ count: Int) -> String {
+        String(format: String(localized: "people.row.mentionCount.a11y %lld",
+                              defaultValue: "%lld mentions"),
+               Int64(count))
+    }
+}
+
 // MARK: - PersonIndexSection
 
 struct PersonIndexSection: Identifiable {
@@ -288,9 +301,7 @@ private struct PersonIndexRow: View {
         var parts: [String] = [indexEntry.entry.name]
         if let subtitle { parts.append(subtitle) }
         if indexEntry.mentionCount > 0 {
-            parts.append(String(format: String(localized: "people.row.mentionCount.a11y %lld",
-                                               defaultValue: "%lld mentions"),
-                                Int64(indexEntry.mentionCount)))
+            parts.append(PersonIndexView.spokenMentionCount(indexEntry.mentionCount))
         }
         if hasCandidate {
             parts.append(String(localized: "people.row.candidate.a11y", defaultValue: "Possible duplicate"))
