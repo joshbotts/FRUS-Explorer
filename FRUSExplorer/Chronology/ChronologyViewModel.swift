@@ -61,6 +61,13 @@ import Observation
 ///          `rangeTimeZone` at each read, so a day picked stays that day when the device's zone changes, where the date
 ///          held read as another day. `setRange(startDay:endDay:)` takes a hand-off's days, `setRange(start:end:)` the
 ///          days its dates fall on now, and `deviceTimeZoneChanged()` makes the pickers again
+///   1.16 — L106: the chart's dates, its domain and its sections' and bars' first moments, are made in `rangeTimeZone`,
+///          and `deviceTimeZoneChanged()` makes them again in the zone the device is in now, from the loaded days, keys
+///          and granularity (`loadedViewBucket`, `chartDomain(startISO:endISO:bucket:in:)`), where they stood in the
+///          zone of the load and a bar could stand in the slot before its own until the next Show; the chart bins its
+///          bars in `chartCalendar`, a calendar of that zone
+///   1.17 — L106 (answer 214): `chartUnit`, the unit the chart draws its bars at, the granularity of the last load,
+///          which the pickers do not change until Show; the screen read it from the pickers' dates
 @Observable
 @MainActor
 final class ChronologyViewModel {
@@ -95,11 +102,36 @@ final class ChronologyViewModel {
     /// reader's edit moves one day through its own picker and leaves the count as it is.
     private(set) var rangeRevision = 0
 
-    /// The zone the two date pickers show and set the range's days in, and ``reload()`` makes the chart's range in: the
-    /// device's, at the time of each read (`ChronologyView.rangeBar` puts the pickers in it). Until L102 the range held two
-    /// dates and read their days in this zone at each read, so a change of the device's zone moved them. The tests set it,
-    /// to read and write in a zone of their own and to change it under a live view model; nothing else does.
+    /// The zone the two date pickers show and set the range's days in, and the chart's dates are made in, its domain and
+    /// its bars' first moments (L106): the device's, at the time of each read (`ChronologyView.rangeBar` puts the pickers
+    /// in it, and the chart bins its bars in it, through ``chartCalendar``). Until L102 the range held two dates and read
+    /// their days in this zone at each read, so a change of the device's zone moved them. The tests set it, to read and
+    /// write in a zone of their own and to change it under a live view model; nothing else does.
     @ObservationIgnored var rangeTimeZone: TimeZone = .autoupdatingCurrent
+
+    /// The calendar the chart bins each bar in: Gregorian, in ``rangeTimeZone``, the zone the bars' dates are made in
+    /// (L106). `ChronologyView.distributionChart` passes it with each bar's date and unit, so a bar's slot is the day,
+    /// month or year its key names in that zone. Passed none, Swift Charts bins a bar in the process's own calendar,
+    /// whatever calendar the environment holds (a probe for L106), and that need not be the zone the dates are made in.
+    var chartCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = rangeTimeZone
+        return calendar
+    }
+
+    /// The unit the chart draws its bars at: the granularity the last load bucketed them by (L106, answer 214), so a
+    /// range moved in the pickers redraws nothing until *Show* loads it. Before a load, the pickers' range's, by the
+    /// sections' own rule (`ChronologyGrouping.bucket(forDaysBetween:and:calendar:)`); there are no bars then.
+    var chartUnit: Calendar.Component {
+        let bucket = loadedViewBucket ?? Self.bucket(forDaysBetween: min(rangeStart, rangeEnd),
+                                                     and: max(rangeStart, rangeEnd), calendar: chartCalendar)
+        switch bucket {
+        case .day: return .day
+        case .month: return .month
+        case .year: return .year
+        }
+    }
+
     /// Sort oldest-first when `true`.
     var ascending: Bool = true
 
@@ -123,7 +155,8 @@ final class ChronologyViewModel {
 
     /// Inclusive chart x-domain, the picked range rounded **out** to whole buckets at the
     /// view granularity. Anchors the distribution chart to the user's range rather than to
-    /// the uncertainty bounds of overlapping documents. Set on every `reload()`.
+    /// the uncertainty bounds of overlapping documents. Set on every `reload()`, in ``rangeTimeZone``,
+    /// and made again there when the device's zone changes (``deviceTimeZoneChanged()``, L106).
     var chartDomainStart: Date
     var chartDomainEnd: Date
 
@@ -205,6 +238,10 @@ final class ChronologyViewModel {
     private var cachedChartCounts: [(bucketKey: String, volumeId: String, count: Int)]?
     private var cachedViewBucket: DateBucket?
 
+    /// The granularity the last load bucketed its sections by, at which ``deviceTimeZoneChanged()`` makes the chart's
+    /// domain again (L106). `nil` before a load.
+    private var loadedViewBucket: DateBucket?
+
     // MARK: - Init
 
     /// A view model holding the range `startDay`…`endDay`, whose first moments the chart's domain holds until a load.
@@ -253,8 +290,22 @@ final class ChronologyViewModel {
     /// now. `ChronologyView` calls it when the system's zone changes (`NSSystemTimeZoneDidChange`): a picker made before
     /// the change shows the first moment of its day in the old zone, which falls on the day before or after in the new
     /// one, until it is given the new zone's date (L102). The days themselves do not change.
+    ///
+    /// The chart's dates are moments too, and are made again with the pickers, from the loaded days, keys and
+    /// granularity, in the new zone: the domain (``chartDomain(startISO:endISO:bucket:in:)``) and each section's and
+    /// bar's first moment (`ChronologyDateGroup.redated(in:)`, `ChronologyChartBucket.redated(in:)`). The chart bins a
+    /// bar at its date in ``chartCalendar``, in the device's zone now, so a bar made in a zone east of the new one would
+    /// stand in the slot before its own, a day, a month or a year early, and the old domain would cut the first or the
+    /// last bar, until the next Show (L106). Nothing is loaded again, and the list's sections keep their order.
     func deviceTimeZoneChanged() {
         rangeRevision += 1
+        guard let viewBucket = loadedViewBucket else { return }
+        let zone = rangeTimeZone
+        let domain = Self.chartDomain(startISO: loadedStartISO, endISO: loadedEndISO, bucket: viewBucket, in: zone)
+        chartDomainStart = domain.start
+        chartDomainEnd = domain.end
+        groups = groups.map { $0.redated(in: zone) }
+        chartBuckets = chartBuckets.map { $0.redated(in: zone) }
     }
 
     /// `day`, when it names a day, read in GMT, which skips no day: a day code may set the range to. `nil` for no day
@@ -272,6 +323,24 @@ final class ChronologyViewModel {
         DateRange.firstMoment(ofDay: day, in: timeZone) ?? DateRange.firstMoment(ofDay: day, in: .gmt) ?? .distantPast
     }
 
+    /// The chart's x-domain for the days `startISO` to `endISO` at `bucket` in `timeZone`: from the first moment of the
+    /// first day's bucket to the last moment of the last day's, so it rounds out to the whole buckets the chart bins its
+    /// bars in, in that zone (L106). Each day stands at the date its picker holds (``pickerDate(ofDay:in:)``).
+    ///
+    /// - Parameters:
+    ///   - startISO: The range's first day, `yyyy-MM-dd`.
+    ///   - endISO: The range's last day, `yyyy-MM-dd`.
+    ///   - bucket: The granularity the sections were bucketed by.
+    ///   - timeZone: The zone the chart is drawn in.
+    /// - Returns: The domain's first and last moments.
+    nonisolated static func chartDomain(startISO: String, endISO: String, bucket: DateBucket,
+                                        in timeZone: TimeZone) -> (start: Date, end: Date) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return (startOfBucket(pickerDate(ofDay: startISO, in: timeZone), bucket: bucket, calendar: calendar),
+                endOfBucket(pickerDate(ofDay: endISO, in: timeZone), bucket: bucket, calendar: calendar))
+    }
+
     // MARK: - Loading
 
     /// Loads documents overlapping the current range and rebuilds the grouped sections.
@@ -283,8 +352,8 @@ final class ChronologyViewModel {
 
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = rangeTimeZone
-        // The two days the range holds, in order (`yyyy-MM-dd` sorts as its days do), and, for the chart, their first
-        // moments in the zone the device is in now (L102).
+        // The two days the range holds, in order (`yyyy-MM-dd` sorts as its days do), and their first moments in the
+        // zone the device is in now, whose distance chooses the sections' granularity (L102).
         let startISO = min(rangeStartDay, rangeEndDay)
         let endISO = max(rangeStartDay, rangeEndDay)
         let startDay = Self.pickerDate(ofDay: startISO, in: rangeTimeZone)
@@ -316,9 +385,13 @@ final class ChronologyViewModel {
             totalShown = inRange.count
 
             let viewBucket = Self.bucket(forDaysBetween: startDay, and: endDay, calendar: cal)
-            chartDomainStart = Self.startOfBucket(startDay, bucket: viewBucket, calendar: cal)
-            chartDomainEnd = Self.endOfBucket(endDay, bucket: viewBucket, calendar: cal)
-            groups = Self.group(inRange, viewBucket: viewBucket, ascending: ascending)
+            loadedViewBucket = viewBucket
+            // The chart's dates are moments, made in the zone the device is in as each is made; a change of zone makes
+            // them again (`deviceTimeZoneChanged()`, L106).
+            let domain = Self.chartDomain(startISO: startISO, endISO: endISO, bucket: viewBucket, in: rangeTimeZone)
+            chartDomainStart = domain.start
+            chartDomainEnd = domain.end
+            groups = Self.group(inRange, viewBucket: viewBucket, ascending: ascending, timeZone: rangeTimeZone)
 
             if isCapped {
                 // The list is truncated to `loadLimit`, but the distribution chart should
@@ -331,7 +404,8 @@ final class ChronologyViewModel {
                     cachedViewBucket = viewBucket
                     let chart = Self.makeChart(fromCounts: counts,
                                                viewBucket: viewBucket,
-                                               maxSeries: seriesCount)
+                                               maxSeries: seriesCount,
+                                               timeZone: rangeTimeZone)
                     chartBuckets = chart.buckets
                     chartSeries = chart.series
                     totalShown = counts.reduce(0) { $0 + $1.count }
@@ -406,7 +480,8 @@ final class ChronologyViewModel {
         guard count != seriesCount else { return }
         seriesCount = count
         if let counts = cachedChartCounts, let viewBucket = cachedViewBucket {
-            let chart = Self.makeChart(fromCounts: counts, viewBucket: viewBucket, maxSeries: count)
+            let chart = Self.makeChart(fromCounts: counts, viewBucket: viewBucket, maxSeries: count,
+                                       timeZone: rangeTimeZone)
             chartBuckets = chart.buckets
             chartSeries = chart.series
         } else if !groups.isEmpty {
@@ -452,13 +527,15 @@ final class ChronologyViewModel {
     // they moved line for line (FRUS Explorer Light, S24b); these are the names `reload()`, the view and
     // the suites call.
 
-    /// Buckets `rows` into date sections: `ChronologyGrouping.group(_:viewBucket:ascending:locale:)`, in the reader's own locale.
+    /// Buckets `rows` into date sections: `ChronologyGrouping.group(_:viewBucket:ascending:locale:timeZone:)`, in the
+    /// reader's own locale, each section's first moment in `timeZone` (L106).
     nonisolated private static func group(
         _ rows: [ChronologyRow],
         viewBucket: DateBucket,
-        ascending: Bool
+        ascending: Bool,
+        timeZone: TimeZone
     ) -> [ChronologyDateGroup] {
-        ChronologyGrouping.group(rows, viewBucket: viewBucket, ascending: ascending)
+        ChronologyGrouping.group(rows, viewBucket: viewBucket, ascending: ascending, timeZone: timeZone)
     }
 
     /// Splits loaded rows into day-placeable and spanning documents: `ChronologyGrouping.partition(_:)`.
@@ -548,13 +625,15 @@ final class ChronologyViewModel {
     }
 
     /// The distribution chart from aggregate counts:
-    /// `ChronologyGrouping.makeChart(fromCounts:viewBucket:maxSeries:locale:)`, in the reader's own locale.
+    /// `ChronologyGrouping.makeChart(fromCounts:viewBucket:maxSeries:locale:timeZone:)`, in the reader's own locale,
+    /// each bar's first moment in `timeZone`: the process's by default, as before (L106).
     nonisolated static func makeChart(
         fromCounts counts: [(bucketKey: String, volumeId: String, count: Int)],
         viewBucket: DateBucket,
-        maxSeries: Int
+        maxSeries: Int,
+        timeZone: TimeZone = .current
     ) -> (buckets: [ChronologyChartBucket], series: [ChronologyChartSeries]) {
-        ChronologyGrouping.makeChart(fromCounts: counts, viewBucket: viewBucket, maxSeries: maxSeries)
+        ChronologyGrouping.makeChart(fromCounts: counts, viewBucket: viewBucket, maxSeries: maxSeries, timeZone: timeZone)
     }
 
     // MARK: - Volume Labelling

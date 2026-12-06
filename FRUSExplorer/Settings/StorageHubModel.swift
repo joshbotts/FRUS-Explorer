@@ -374,6 +374,8 @@ struct StorageHeroContent: Equatable, Sendable {
 ///   1.3 — #1476: ``measure(_:)``, which both hubs now measure through and which keeps the last
 ///          report on a failure; ``heroContent(catalogCount:interruptedCount:)`` and
 ///          ``librarySummary(catalogCount:interruptedCount:)``, the hero both hubs draw
+///   1.4 — L106 (#2104, answer 213): ``removeVolumes(_:in:context:remeasure:)`` flushes the counts
+///          in memory of the word cloud and of Corpus Analytics once each volume's index rows are gone
 @MainActor
 @Observable
 final class DownloadedVolumesListModel {
@@ -603,13 +605,21 @@ final class DownloadedVolumesListModel {
     /// Each hub used to build these steps itself, around its own call to
     /// ``removeVolumes(_:unindex:deleteFile:remeasure:)`` — so a hub gone back to removing inline
     /// would have passed every unit test while its list lost the mark. The steps: delete the
-    /// volume's index rows and drop it from `AppState.indexedVolumeIds`; delete its file; then,
-    /// once, VACUUM after a multi-volume removal (a single one is not worth the pause for a few
-    /// megabytes), reopen the read-only stores so analytics stop counting the removed rows (#275),
-    /// and let the hub re-measure. A DEBUG launch can hold each volume's first step — its unindex —
-    /// open (`UITestVolumeSeeder.holdStorageRemovalIfRequested()`), so every volume of a Free Up
-    /// Space batch is held in turn. That is how a UI test reads the mark, leaves the hub, or reads
-    /// Free Up Space while a removal is still running.
+    /// volume's index rows, drop it from `AppState.indexedVolumeIds` and flush the counts in memory
+    /// of the word cloud (#2104) and of Corpus Analytics (answer 213); delete its file; then, once,
+    /// VACUUM after a multi-volume removal (a single one is not worth the pause for a few megabytes),
+    /// reopen the read-only stores so analytics stop counting the removed rows (#275), and let the
+    /// hub re-measure.
+    ///
+    /// The flushes are the two the end of a volume's indexing makes: a count in memory is keyed by
+    /// its scope or term and its settings, and by nothing that says what the index held, so without
+    /// them the cloud of the series, a subseries, a volume or a date range, and a term's chart in
+    /// Corpus Analytics, read again in the same session, gave the count from before the removal.
+    /// They come after the rows are deleted, so no count made while the rows were there can outlive
+    /// them. A DEBUG launch can hold each volume's first step — its unindex — open
+    /// (`UITestVolumeSeeder.holdStorageRemovalIfRequested()`), so every volume of a Free Up Space
+    /// batch is held in turn. That is how a UI test reads the mark, leaves the hub, or reads Free Up
+    /// Space while a removal is still running.
     ///
     /// - Parameters:
     ///   - volumeIds: The volumes to remove.
@@ -631,6 +641,10 @@ final class DownloadedVolumesListModel {
                 #endif
                 try? await pipeline.removeVolume(volumeId)
                 appState.markVolumeUnindexed(volumeId)
+                // Its rows are gone: flush the counts in memory of the word cloud (#2104) and of
+                // Corpus Analytics (answer 213), whose keys say nothing of what the index held.
+                await appState.wordFrequencyService?.invalidateCache()
+                await appState.analyticsService?.invalidateCache()
             },
             deleteFile: { volumeId in
                 try? await dm.deleteVolume(volumeId: volumeId)

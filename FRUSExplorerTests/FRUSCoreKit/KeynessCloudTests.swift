@@ -41,6 +41,7 @@ import Testing
 /// Version history:
 ///   1.0 — S-1: initial implementation
 ///   1.1 — 2026-11-24 (FRUS Explorer Light, S29b): moved into the kit's suites with the ranking
+///   1.2 — L106 (#2080): the floor a ranking states, at minimum counts from the settings' lowest (1) to their highest (20), shown first
 @Suite("Keyness cloud", .serialized)
 @MainActor
 struct KeynessCloudTests {
@@ -246,6 +247,28 @@ struct KeynessCloudTests {
         // the ranking's reach in the caveat the user reads.
         let r = try #require(ranking(rank([("quemoy", 60), ("treaty", 300), ("kamchatka", 1)])))
         #expect(r.candidateCount == 2)
+    }
+
+    /// #2080: the caveat under Distinctive names the floor the ranking states, "Ranked over every word occurring at
+    /// least 3 times here". The count keeps no word below the reader's minimum count (1 to 20 in the settings), since
+    /// `WordCloudCount.finalize` drops them before the ranking sees the scope. So at a minimum count of 4 or more, a word
+    /// that occurs three times was never a candidate, and a floor of 3 names words the ranking never saw. The export
+    /// under a collection's cloud has passed the higher of the two since L55 (`WordCloudExport`); the screen's ranking,
+    /// and the export of the screen's cloud, which reads the same ranking, passed none and stated 3.
+    @Test("The floor a ranking states is the count's minimum where that is higher, so the caveat names a floor that held (#2080)",
+          arguments: [1, 2, 3, 4, 5, 20])
+    func theStatedFloorHeld(minimumCount: Int) throws {
+        injectReference()
+        defer { KeynessFixtureReferences.clear() }
+        var tuning = WordCloudTuning.standard
+        tuning.minimumCount = minimumCount
+        // Fewer terms than the limit, as a scope that ran out of words gives: the ranking says it is complete under
+        // its floor, which is the caveat that names the floor.
+        let r = try #require(ranking(rank([("quemoy", 60), ("treaty", 300)], termLimit: 220, tuning: tuning)),
+                             "the settings' minimum count refused the comparison")
+        #expect(!r.rankedAmongTopFrequent)
+        #expect(r.minimumScopeCount == max(Keyness.defaultMinimumScopeCount, minimumCount),
+                "a count that kept no word below \(minimumCount) states a floor of \(r.minimumScopeCount)")
     }
 
     @Test("The reference's coverage travels with the ranking, so the view can disclose it")

@@ -7949,3 +7949,119 @@ Row L107 of the plan of record from 2026-12-05 (Wave 11: #2105, #2015, #2077 and
 - The plan: L107's record under its row, decisions 514 to 516, §3's *Found by L107, taken into L112*, and a line naming them in L112's entry; and #2172's Merged line, closing R10c's record.
 - `Docs/iOS-User-Manual.md` and `Docs/macOS-User-Manual.md`: the format table's **HTML** row and the cross-references paragraph. `Docs/EditableContent/`: 18 ranges re-pointed, and the Amendment Log's bullet.
 - The web edition: the hand-over, posted on the pull request after the merge.
+
+## Session 2026-12-05 — L106, the word cloud and Chronology after a change: Distinctive states the floor that held, a removed volume leaves no counts in memory, and Chronology's chart follows a change of time zone and keeps the last Show's unit
+
+Row L106 of the plan of record from 2026-12-05 (Wave 11, wrong data: #2080, #2104, and the finding the 2026-11-25 plan's §5 holds as *Found by L102*), with two findings of its own the owner had it take (answers 213 and 214). One session from `v2` at `d8fe7403` (L100, #2170), with `v2` at `42f7521c` (#2171, this plan) merged in. The record is under L106's brief in the plan.
+
+**What it does.**
+- **#2080:** *Distinctive* states the floor that held: the higher of 3 and the minimum count set in Settings → Research → Word Cloud. One rule in the kit, `KeynessCloud.minimumScopeCount(for:)`, which the screen's ranking and the export now share.
+- **#2104 and answer 213:** a volume removed in Volumes & Storage leaves no counts in memory. The removal flushes the word cloud's and Corpus Analytics', the two flushes the end of a volume's indexing makes.
+- **Chronology's chart** follows a change of the device's zone. The kit makes its sections' and bars' dates in the zone passed; on a change, the view model makes the chart's two ends and those dates again, loading nothing; and the screen bins each bar in a calendar of that zone.
+- **Answer 214:** the chart draws its bars at the unit of the last *Show*, as its two ends already were, where it took the unit from the pickers as they stood.
+
+**Shown first** (decision 183): three tests at `46a8bf0a`, 3 issues in the kit's #2080 case and, on the iPhone 17 under iOS 27.0, 76 tests with 308 issues, all in the three suites; then (a)'s test at `e809ef1a`, 51 suites, 397 tests, 2 issues, both in its suite: the series' counts and the removed volume's, given from memory; then (b)'s at `d27308da`, its suite's 4 tests, 2 issues, both in it: the screen's rule read the pickers' dates, not the view model's unit.
+
+**What the work taught.**
+- **Swift Charts bins a dated bar in the calendar passed with it, and with none in the process's own calendar, not the environment's.** A probe drew one bar in a process set to New York's zone: with no calendar it stood over New York's day whether the environment's calendar was Tokyo's, Los Angeles' or unset; passed Tokyo's, over Tokyo's day. The shown-first drawing set only the environment's calendar, so the screen now passes `chartCalendar` with each date. A later chart of dates made in a chosen zone meets the same rule.
+- **A cache whose key says nothing of what the index held needs a flush at every change of the index,** and the end of indexing was not the only change: the hub's removal flushed neither cache. Reopening the read-only stores after a removal (#275) is not such a flush: a connection made again does not empty an actor's counted results.
+- **A test closure whose only `try`s sit inside `#expect` does not compile.** Its effects are inferred before the macros expand, so it is inferred not to throw, and each expansion's `try` then fails as "errors thrown from here are not handled". Read each value into a constant first, as `CorpusAnalyticsMemoryAfterRemovalTests` does.
+
+**Choices** (decisions 517 and 518, the row's own, kept by the owner: answer 228): the kit's two makers take a zone, the process's by default; a change of zone makes the chart's dates again, loading nothing. Decisions 519 and 520 are the owner's answers 213 and 214.
+
+**Found** (§3, *Found by L106*), read from the code, not seen, and taken into L117 by the owner (answers 225 and 226): (c) the word cloud's disk cache knows the index by its document count alone; (d) a tap or a hover on a bar's right half picks the next bucket.
+
+**Checks.**
+- **Development,** two `Scripts/heavy.sh` calls, the unit runs on the iPhone 17 under iOS 27.0: at `e809ef1a` and `61766b59` (20:39 to 20:54 UTC), the kit's build with no warning, `swift test` over the kit's suites the row reaches (164 tests in 22 suites), 51 unit suites with (a)'s 2 issues alone (397 tests), then 152 tests in 12 suites, passed; at `d27308da` and `a97501f5` (20:56 to 21:02 UTC), (b)'s 2 issues in 4 tests, then 205 tests in 20 suites, passed.
+- **The landing set,** one `Scripts/heavy.sh` call at `df087133` (tree `db800083`), on L107's tested head `e9d759e9` and `v2` at `6f075b0a`, the corpus clone at `e971439bc` (21:37 to 21:59 UTC): the kit's build with no warning; the whole of `swift test`, 5,795 tests in 695 suites; build-for-testing; the full unit target on the iPhone 17 under iOS 27.0, 9,171 tests in 1,160 suites, none failed; the Mac build; hygiene, 6 of 6. At the head `v2` at `5a9e2081` (#2173) merged in as `7a58de71`, bringing L107's records alone, and only records after it.
+- **Not run:** a change of zone under the running app. The owner left the Mac's zone alone (answer 216); R12's device pass walks it beside L102's.
+
+**Records.**
+- The plan: L106's brief with its *By hand (R12)* lines and its record; decisions 517 to 520; §3's *Found by L106, taken into L117*; and #2173's Merged line, closing L107's record.
+- `Docs/iOS-User-Manual.md` and `Docs/macOS-User-Manual.md`, §15.2 and §15.7; `Docs/EditableContent/`: 19 ranges re-pointed, with the Amendment Log's bullet.
+- The web edition: `KeynessCloud` and `ChronologyGrouping` changed; the hand-over is posted on the pull request after the merge.
+
+## Session 2026-12-05 — L104, a full citation says which volume it is: the 1877 Appendix, 1894's Appendix II and *Affairs in Hawaii*, the 1961–63 microfiche supplement and the 1872 Treaty of Washington volumes named in every style and record, and Citation Lookup reading the same title
+
+Row L104 of the plan of record from 2026-12-05 (#2076; the owner's answer 190, decision 504), Wave 11's first wrong-data row. One session, from `v2` at `d8fe7403` (#2170, L100's squash), in L100's worktree, on `claude/l104-volume-citations-1f08a2`, with `v2` merged in at `42f7521c` (#2171) and at `6f075b0a` (R10c, #2172). The record is under L104's brief in the plan.
+
+**What it does.** Eight volumes' complete titles say less than the volumes do:
+- `frus1877app`'s is `frus1877`'s, word for word;
+- `frus1894app2`'s stops at "Foreign Relations of the United States, 1894", where its TEI's volume number reads "Appendix II";
+- `frus1961-63v07-09mSupp`'s does not say that it is a microfiche supplement, which its id and its TEI do;
+- six leave out the volume title their TEI holds apart: `frus1894app2`'s *Affairs in Hawaii*, and *Papers Relating to the Treaty of Washington* for the five 1872 Part II volumes. The row's fourth point raised the first, and the orchestrator's scan of the corpus found the other five.
+
+Every full citation read the manifest's title, so a document of the 1877 Appendix was cited as the 1877 volume's document of the same number, and the others named no appendix, no supplement and no volume title. The kit's `VolumeManifestEntry.citationTitle` is the manifest's title with what the id names, read as L49's short form reads the id, and with the six volume titles from a table in the kit, taken from the TEI (the owner's answer 209), each where the title does not say it. `FRUSVolumeMetadata.init(_:)` reads it, so every full citation does: History at State, Chicago and Turabian, notes and bibliography entries, and BibTeX, RIS and Zotero. Citation Lookup's engine matches a citation's title against it. `manifest.json` is unchanged, and so are the screens.
+
+**Shown first** (decision 183), twice.
+- **Points 1 to 3:** `FullCitationNamesItsVolumeTests` and two changes to `CitationMatchingEngineTests`, committed alone at `d555733d` and run with `swift test --filter` on the unfixed code: 7 tests in 2 suites, 46 issues. `frus1877` and `frus1877app` shared all nine forms of a citation; 27 forms of the three volumes named no appendix or supplement where their ids do; `ownCitationsAreNeverBestGuesses`, excusing no volume, missed `frus1877app` and `frus1894app2` in all ten forms; and "Foreign Relations, 1894, Appendix II" and "Foreign Relations, 1877, Appendix" found other volumes. Only the control, `titlesPrintedWholeComeFirst`, passed. The fix (`e01c409f`) passed them all.
+- **Point 4:** the tests alone at `4c24382e`, over the first fix. The kit's half: 83 tests in 3 suites, 5 failed with 35 issues, and "Foreign Relations, 1894, Affairs in Hawaii" found Appendix I. The app's half: `CitationTitleCorpusTests`, with the TEI mirror, failed naming the six volumes. The table (`c909d9f7`) passed them all.
+
+**What the work taught.**
+- **One title fed every style and record, so one property fixed them all.** `FRUSVolumeMetadata.title` is read by the three formatters and the three exporters and by nothing on screen, so the seam was its initialiser.
+- **A citation the app writes must still be one it can look up.** The corrected citation of 1894's Appendix II, read against the manifest's title, would have gone to Appendix I. The engine reads the same title, so `ownCitationsAreNeverBestGuesses` now excuses none.
+- **A rule read from the id cannot reach a title the id does not name.** The appendix and the supplement are in the ids, so a rule covers every such volume, a new one included. A volume's own title is in the TEI alone, which the manifest does not carry, so the six came from the corpus, and a test that reads the corpus keeps the table honest.
+- **A Swift Testing comment is a `Comment`, not a `String`.** `"…" + text` in an `#expect`'s comment does not compile; one interpolated literal does.
+- **Gate a script on what success prints.** The kit's suites log the XML parser's own `[TEIParser] Parse error:` lines by design, so a grep for `error: ` stopped a run whose tests had built and run. The second run looked for Swift Testing's `Test run with` line, and for `: error: `, the compiler's form.
+- **A self-closing element defeats a lazy regex.** A check of the TEI's volume numbers read `<title type="volume-number"/>` through to the next `</title>`, and gave `frus1877app` its volume title as its number. Read with the empty form handled, 69 volume numbers are empty, the 1877 Appendix's among them.
+
+**Choices** (decisions 521 and 522, the row's own, which the owner kept, answer 229): the id read as the short form reads it, its words placed where the volumes' own titles place them; and Citation Lookup matching against the same title. **The owner's answer** (decision 523, answer 209): the six volume titles added from a table in the kit, with `manifest.json` left alone, and a test that holds the table to the corpus where the TEI mirror is present.
+
+**Found** (§3, *Found by L104*): the screens show the manifest's title. So the 1877 Appendix still reads as the 1877 volume in Browse, Search's filter, Citation Lookup's row and elsewhere, and the 1872 parts without their title. Read from the code, not seen.
+
+**Checks.**
+- **Development, points 1 to 3,** at `e01c409f` (tree `3a19c382`), one `Scripts/heavy.sh` call through the side-row loop, 19:09:43 to 19:21:45 UTC: `swift build --target FRUSCoreKit`, no warning; the kit's suites (`swift test --filter 'FRUSCoreKitTests\.'`), 3,678 tests in 457 suites, all passed; build-for-testing on the iPhone 17 under iOS 27.0, with the two known residues alone; 27 suites, 432 tests, all passed.
+- **Development, point 4,** over `4c24382e` with the table (committed unchanged as `c909d9f7`), 21:04:18 to 21:12:57 UTC: no warning; the kit's suites, 3,681 tests in 458 suites, all passed, a throwaway composer's suite of one test among them; build-for-testing, the residues alone; 28 suites with the TEI mirror, 436 tests, all passed and none skipped, `CitationTitleCorpusTests`' two and `CollectionRenderingPinTests`' seven among them.
+- **The landing set** at `eafcf6f6` (tree `32e7e7e1`), the base the orchestrator named: `v2` at `6f075b0a` with L107's pushed head `51b7d443` and L106's tested head `df087133` merged in, L104's decisions renumbered 521 to 523, and the corpus clone at `e971439bc`. One `Scripts/heavy.sh` call under the flag *landing L104*, 22:02:18 to 22:27:42 UTC, with the tree unchanged:
+  - `swift build --target FRUSCoreKit`, no warning;
+  - `swift test`: 40 test targets, 5,803 tests in 696 suites, none failed;
+  - build-for-testing on the iPhone 17 under iOS 27.0, with the residues alone;
+  - the unit target there, the app removed first and the TEI mirror set: 9,181 tests (L106's 9,171 and this row's ten), 9,162 passed, 17 skipped, 1 expected failure, and 1 failed, `RichTextRestingCapTests.theColorPickerKeepsTheBlockOpen` (#1360) on the boot's first run;
+  - the Mac build, with the residues alone;
+  - hygiene, 6 of 6.
+
+  The #1360 suite alone, rerun from the same build three times in one boot under a second flag (22:41:02 to 22:43:51 UTC): the boot's first run failed the colour picker again, and the second and third passed 21 of 21, the pattern the memory note records. At the head `v2` at `351bea22` (#2174) merged in as `90c14b4d`, bringing L106's records alone, and only records after it.
+
+**Records.**
+- The plan: L104's record under its brief, decisions 521 to 523, and §3's *Found by L104*; and #2174's Merged line, closing L106's record.
+- `Docs/EditableContent/`: 12 ranges re-pointed, and the Amendment Log's bullet.
+- The web edition: `VolumeManifestEntry.citationTitle` is new and public, and `FRUSVolumeMetadata.init(_:)` and the engine read it. The hand-over is posted on the pull request after the merge.
+
+## Session 2026-12-05 — Copy-1, proofs of the analytics exports' finished text and a baseline against the copy strategy's budgets: nine proofs a test writes, three builders that take a locale, and the figures and findings the next copy rows start from
+
+Row Copy-1 of the plan of record from 2026-12-05 (decision 501, and the row's own choice, decision 524), one session from `v2` at `42f7521c` (#2171), with `v2` merged in at `6f075b0a` (R10c, #2172), in the worktree `wonderful-albattani-6c53f7`. Its landing base, which the orchestrator named, holds `v2` at `5a9e2081` (#2173, L107), L106's head `af67654d` (#2174) and L104's tested head `eafcf6f6`, merged in that order. The record is under Copy-1's brief in the plan.
+
+**What it does.** It changes no app text.
+- **The proofs.** `ExportProofTests` (`FRUSExplorerTests/FRUSCoreKit/`) builds the finished text of every analytics export built on `AnalyticsProvenance`: the plate under a figure, the Word Cloud's one-line caption, and each CSV's preamble. It uses real values from the bundled files, under one fixed host (FRUS Explorer 1.1, en_US, UTC, 5 December 2026 at 12:00 UTC), and compares the text with nine proofs committed in `Docs/EditableContent/Proofs/`. Together they hold 72 exports, in two or three situations each. Only the package's run writes; it fails once, naming each proof it rewrote. Xcode's run compares and never writes, so a change that moves an export's text fails the unit target until its proofs are rewritten.
+- **The keys.** Each paragraph is followed by its number, its role on the plate and the keys of the strings it was built from. `ExportProofKeyMatcher` reads them from the text, against the strings of the files the export is built from.
+- **The views' wiring** (decision 524). Corpus, Cross-Reference and Person Analytics, and the Word Cloud, build their statements in their views, which the package cannot call. The suite copies that wiring and the app's strings into `ExportProofAppStrings.swift`. Xcode's run holds the copy to the app (`ExportProofAppStringsTests`): each value to its literal, each call to its keys, each default to the source, and each copied function to the SHA-256 of its source.
+- **The locale.** `SemanticMapExport.provenance`, `ArchivalAnalyticsExport.ranking` and `.flows` (through `ArchivalCounts` and `ArchivalWeight.countPhrase`) take `locale:`, the reader's own by default, as #1973's builders do.
+- **The baseline.** `Planning/app-copy-strategy/Baseline-2026-12-05.md`, measured by `proof_metrics.py` against §3.3's budgets.
+
+**Shown first** (decision 183). At `42f7521c`, `ExportLocaleTests` was written against the builders as they were, which could take no locale. Under a German host (de_DE) it failed 3 tests with 7 issues: the map's corpus statement, the archival ranking's five counts and the flows' footnote share were written in the machine's locale (en_US). With the change, 3 of 3 passed.
+
+**What the baseline found.**
+- **All 60 plates are over 100 words**: the shortest has 127 words, the longest 508 and the median 203. The lines every plate carries take 52 to 100 of the 100 words before any sentence of its own. The Word Cloud's captions are within their 40.
+- **Seven statements are wrong or misleading** under real values, the worst being that every Archival Analytics export drawn from the whole series says its counts "cover only the 3 volumes indexed on this device". No archival builder passes a corpus statement. The plan's record lists all seven for the rows that will meet them.
+
+**What the runs taught.**
+- **A key list read from text over-lists until it knows what wrote what.** The first pass named "Department of State" (an archival custodian's label) under every plate's credit. It named "%1$@ and %2$@" under any paragraph with an "and", and seven keys from four features for "Documents". Three rules cut those without losing a true key: a value inside another value's own words is that value's text; a value that opens on a placeholder needs a short value at the start of a sentence, clause or list item; and glue needs short values. A list of the files each proof is built from cut more. A Python model of the matcher, checked first to reproduce all 825 printed lists exactly, measured each rule in seconds before a package run did: 178 lists changed, each by dropping keys, and none gained or emptied. The package's run then wrote the model's lists, all 825 of them.
+- **Xcode's build compiles what the package's cannot.** The package ran the proofs twice, the second run green, and build-for-testing then failed on a line neither run had compiled. The suite that holds the copy to the app sits inside `#if !SWIFT_PACKAGE`, and its one test that reads the app's figure width (`AnalyticsFigureExporter.defaultWidth`, on a `@MainActor` enum) was not on the main actor. The test is now `@MainActor`.
+- **A merge can move what a proof copies without moving its text.** L106 moved the Distinctive ranking's floor into a rule (`KeynessCloud.minimumScopeCount(for:)`, #2080), the higher of the measure's 3 and the count's minimum. The word cloud proof built its ranking with the measure's 3, which is the same number at the defaults, so no proof changed. At the landing base it takes the floor from the rule, so a change to the defaults moves the proof too.
+- **A proof shows what no template does.** The archival corpus sentence reads correctly as a template. Under real values it sits one line above "Scope: the whole published series, not this device's library".
+- **A kit edit moves EditableContent's ranges, and the row's own suites never see it.** Each builder's `locale:` parameter and its history lines moved every key below them, down 6 to 10 lines, and 45 blocks cite those keys by line. The development runs were the row's new suites and `swift test`, so the range gate (#1424) first ran in the landing set's unit target. The gate reads the source at test time and takes a second; run it whenever a branch moves lines in a Swift file that holds keys.
+- **The splitter joins two sentences.** `stats.py`'s rule splits a sentence only before a capital, a quotation mark or a parenthesis, so "…in 31 volumes. 946 of them…" counts as one sentence of 37 words. The baseline reads each flag by hand and confirms 11 of 13.
+
+**Checks**, on the heavy lock as development jobs (the orchestrator's go: filtered runs while a landing flag is up):
+- shown first, at `42f7521c` under a German host: `ExportLocaleTests` failed 3 tests with 7 issues;
+- `swift test --filter "ExportProofTests|ExportLocaleTests"`: the run that writes failed once by design, with 9 issues, one for each proof it rewrote, and the next passed 13 of 13;
+- Xcode on the iPhone 17 under iOS 27.0: build-for-testing failed once, on the isolation error above; with the test on the main actor, at `ba19c9e5`: build-for-testing (incremental) with the AppIntents note alone, and the three suites alone, 18 tests in 3 suites, all passed;
+- `Scripts/check_repo_hygiene.py`: 6 of 6.
+
+**The landing set,** under the orchestrator's flag *landing Copy-1*, ran first at `b50fa6e6` (tree `dae35948`), 22:55:55 to 23:20:34 UTC. The kit's build, `swift test` (40 runs, 5,816 tests, no proof rewritten), build-for-testing, the Mac build and hygiene passed. The unit target ran 9,199 tests and failed one, `EditableContentKeyTests`' range gate, on 45 blocks citing the row's three kit files. `44e66bb2` re-points them, changing only those EditableContent files and the Amendment Log. On the orchestrator's word, a re-check ran in place of a second whole set: `EditableContentKeyTests` at `44e66bb2` (tree `1d04519e`), 23:38:18 to 23:39:28 UTC, 21 tests in 1 suite, all passed, the 21 the set's unit run had run. Hygiene passed 6 of 6. After it only records changed.
+
+**Records.**
+- The plan: decision 524 and Copy-1's record; at the head, L104's Merged line (#2175).
+- `Docs/EditableContent/`: `Proofs/` with its README, the folder's paragraph in `README.md`, and the amendment log's bullet. `EditableContentKeyTests`' doc comment says the suite does not read `Proofs/` (1.6).
+- `Planning/app-copy-strategy/`: `proof_metrics.py` and `Baseline-2026-12-05.md`.
+- The kit's three files carry their own history (`SemanticMapExport` 1.7, `ArchivalAnalyticsExport` 1.9, `ArchivalCounts` 1.4).

@@ -52,6 +52,9 @@ import WordCloudKit
 ///          and holds no state, so it is not isolated; the measure's label stays the app's
 ///   1.4 — L55: a reading becomes the distinctive terms a collection export prints
 ///          (`CollectionWordCloud.Distinctive.init(_:limit:)`, below)
+///   1.5 — L106 (#2080): a ranking of a count made under a tuning states the count's minimum as its floor where that
+///          is higher than the measure's own (``minimumScopeCount(for:)``), so a caveat that names the floor names one
+///          that held
 ///
 /// Not isolated since it moved into the kit: it ranks over the references its caller passes, and holds
 /// nothing. The app's ranking against `BundledKeynessBaseline`, which is `@MainActor` because the
@@ -186,7 +189,8 @@ public enum KeynessCloud {
     ///     reference counted in that form is the one read.
     ///   - references: The corpus references to rank against, by the form their words are counted in.
     ///   - tokenizer: The tokenizer `terms` were counted by (S29a).
-    ///   - minimumScopeCount: The fewest occurrences in the scope a term needs to be scored.
+    ///   - minimumScopeCount: The fewest occurrences in the scope a term needs to be scored, or `nil`, the default, for
+    ///     the floor that held in a count made under `tuning` (``minimumScopeCount(for:)``, #2080).
     public static func rank(
         terms: [TermCount],
         scopeTotal: Int,
@@ -198,12 +202,24 @@ public enum KeynessCloud {
         languageAnalysis: NaturalLanguageHealth,
         references: KeynessReferences,
         tokenizer: WordCloudTokenizerIdentity,
-        minimumScopeCount: Int = Keyness.defaultMinimumScopeCount
+        minimumScopeCount: Int? = nil
     ) -> Outcome {
         rank(terms: terms, scopeTotal: scopeTotal, fetchedTermCount: fetchedTermCount, termLimit: termLimit,
              availability: references.baseline(for: lens, tuning: tuning, includeDiplomatic: includeDiplomatic,
                                                languageAnalysis: languageAnalysis, tokenizer: tokenizer),
-             minimumScopeCount: minimumScopeCount)
+             minimumScopeCount: minimumScopeCount ?? Self.minimumScopeCount(for: tuning))
+    }
+
+    /// The floor a ranking of a count made under `tuning` states: the fewest occurrences a word needs to be scored. It is
+    /// the measure's own (`Keyness.defaultMinimumScopeCount`, 3) or the count's minimum (`WordCloudTuning.minimumCount`,
+    /// the minimum count in the Word Cloud's settings), whichever is higher. The count keeps no word below its minimum
+    /// (`WordCloudCount.finalize`), so a ranking of it never saw a word between the two, and a caveat naming the lower
+    /// floor, "every word occurring at least 3 times here", was false at a minimum count of 4 or more (#2080).
+    ///
+    /// - Parameter tuning: The tuning the scope's words were counted under.
+    /// - Returns: The floor that held.
+    public static func minimumScopeCount(for tuning: WordCloudTuning) -> Int {
+        max(Keyness.defaultMinimumScopeCount, tuning.minimumCount)
     }
 
     /// Ranks a computed cloud's terms by keyness against the reference a lookup found for the scope, or
