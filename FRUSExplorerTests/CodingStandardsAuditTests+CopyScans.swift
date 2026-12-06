@@ -152,6 +152,8 @@ import Foundation
 ///         without the day it was edited, and of a working corpus's row (the owner's answer 259), which read "1
 ///         volumes" and "1 documents"; the dated one is re-keyed with its count through `CountCopy`, and the other two
 ///         are `CountCopy`'s phrase alone, so the ceiling goes 258 → 255
+///   1.28 — 2026-12-06: row Copy-2a — `deviceCountLinesSayWhatTheyCount`: the audit's ten device-count lines that
+///         claimed the whole series (the owner's answers 265 and 266), and the analytics scope bar's hosts
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -3195,5 +3197,121 @@ extension CodingStandardsAuditTests {
             self.masked = out
             self.literals = literals
         }
+    }
+}
+
+// MARK: - Device-count lines say what they count (row Copy-2a)
+
+extension CodingStandardsAuditTests {
+
+    /// One line on a screen that counts the reader's own downloads and index, which said, or let a reader take it, that
+    /// it covered the whole series (the owner's answers 265 and 266; decision 566): its row in the audit,
+    /// `Planning/app-copy-strategy/Whole-series-lines-2026-12-06.md`, the key it shipped under, and the key and text it
+    /// ships under now.
+    struct DeviceCountLine: Sendable {
+        /// The audit's row, 1 to 10.
+        let row: Int
+        /// The key the claim shipped under, which no declaration carries now; `nil` where the key stays, for the screens
+        /// that count data bundled with the app.
+        let retired: String?
+        /// The key the line ships under now.
+        let key: String
+        /// Its one text, as ``LexedSource/Literal/catalogText`` reads it.
+        let text: String
+        /// How many `defaultValue:`s declare it.
+        let declarations: Int
+    }
+
+    /// The audit's ten rows as row Copy-2a rewrote them, most with the words "indexed" or "downloaded"; row 10, whose
+    /// comparison really is with the series, says what it compares with what. Each text is a language pin (decision 9
+    /// of the plan of record from 2026-10-14): a good reason to reword one is enough, with its entry brought to the new
+    /// text in the same change. What the entries hold is decision 566's rule: the old key does not come back.
+    static let deviceCountLines: [DeviceCountLine] = [
+        DeviceCountLine(row: 1, retired: "search.prompt", key: "search.prompt.v2",
+                        text: "Enter keywords to search the volumes you’ve downloaded.", declarations: 1),
+        DeviceCountLine(row: 2, retired: "search.prompt.meaning", key: "search.prompt.meaning.v2",
+                        text: "Ask a question to search by meaning in the volumes you’ve downloaded.", declarations: 1),
+        DeviceCountLine(row: 3, retired: "analytics.prompt.detail", key: "analytics.prompt.detail.v2",
+                        text: "Type a keyword and tap Search to chart its frequency across the volumes you’ve indexed.",
+                        declarations: 1),
+        DeviceCountLine(row: 3, retired: "analytics.prompt.detail.mac", key: "analytics.prompt.detail.mac.v2",
+                        text: "Type a keyword and click Search to chart its frequency across the volumes you’ve indexed.",
+                        declarations: 1),
+        DeviceCountLine(row: 4, retired: "chronology.prompt.detail", key: "chronology.prompt.detail.v2",
+                        text: "Pick a start and end date, then tap Show to browse every indexed document from that period.",
+                        declarations: 1),
+        DeviceCountLine(row: 4, retired: "chronology.prompt.detail.mac", key: "chronology.prompt.detail.mac.v2",
+                        text: "Pick a start and end date, then click Show to browse every indexed document from that period.",
+                        declarations: 1),
+        DeviceCountLine(row: 5, retired: "wordcloud.scope.corpus", key: "wordcloud.scope.corpus.v2",
+                        text: "All Indexed Volumes", declarations: 3),
+        DeviceCountLine(row: 6, retired: nil, key: "analytics.scope.indexed",
+                        text: "All indexed volumes", declarations: 1),
+        DeviceCountLine(row: 7, retired: nil, key: "analytics.scope.menu.help.indexed",
+                        text: "Restrict the analysis to a subseries or a single volume, or chart all the volumes you’ve indexed.",
+                        declarations: 1),
+        DeviceCountLine(row: 8, retired: "wordcloud.info.tap.detail", key: "wordcloud.info.tap.detail.v2",
+                        text: "Charts how often that term appears across all the volumes you’ve indexed, in Corpus Analytics; the word’s menu also offers a scoped chart and a direct Search.",
+                        declarations: 1),
+        DeviceCountLine(row: 9, retired: "wordcloud.info.shows.detail.v2", key: "wordcloud.info.shows.detail.v3",
+                        text: "The meaningful terms in the chosen scope — a document, volume, subseries, collection, tag, saved search, custom volume scope, working corpus, or all the volumes you’ve indexed. “Size words by” chooses what the sizes mean.",
+                        declarations: 1),
+        DeviceCountLine(row: 9, retired: "wordcloud.window.empty.detail", key: "wordcloud.window.empty.detail.v2",
+                        text: "Pick a scope above, or open a word cloud from a document, volume, collection, tag, saved search, volume scope, working corpus, or all the volumes you’ve indexed.",
+                        declarations: 1),
+        DeviceCountLine(row: 10, retired: "wordcloud.keyness.unavailable.nothingDistinctive",
+                        key: "wordcloud.keyness.unavailable.nothingDistinctive.v2",
+                        text: "Compared with the whole series, no word is used more often in this scope. Its vocabulary is typical of the series.",
+                        declarations: 1),
+        DeviceCountLine(row: 10, retired: "search.collocation.unavailable.nothingDistinctive",
+                        key: "search.collocation.unavailable.nothingDistinctive.v2",
+                        text: "Compared with the whole series, no word is used more often near your matches. That is a real result, not an error: this query sits in ordinary FRUS prose.",
+                        declarations: 1),
+    ]
+
+    /// Each screen that hosts `AnalyticsScopeBar`, with what its whole scope counts (rows 6 and 7). The bar names that
+    /// scope for its host: "All indexed volumes" where the host counts the device's index, and "Whole corpus", as it
+    /// read, where it counts the series from data bundled with the app (decision 566 lets a line over bundled data
+    /// stand). The audit read the bar as Corpus Analytics' alone; Archival Analytics and the semantic map scope over the
+    /// series.
+    static let scopeBarHosts: [String: String] = [
+        "Analytics/AnalyticsView.swift": ".indexed",
+        "Analytics/PersonAnalyticsView.swift": ".indexed",
+        "Analytics/CrossReferenceAnalyticsView.swift": ".indexed",
+        "Analytics/ArchivalAnalyticsView.swift": ".series",
+        "Semantic/Map/SemanticMapSpikeView.swift": ".series",
+    ]
+
+    /// The audit's ten device-count lines say what they count (the owner's answer 266, row Copy-2a): none of the keys
+    /// they shipped under is declared, each ships its new text, and each host of the analytics scope bar names what its
+    /// whole scope counts.
+    @Test("CodingStandardsAudit: the audit's device-count lines say what they count (answer 266)")
+    func deviceCountLinesSayWhatTheyCount() throws {
+        let lexed = try Self.lexedAppSources()
+        let texts = Self.declaredTexts(in: lexed)
+        for line in Self.deviceCountLines {
+            if let retired = line.retired {
+                #expect(texts[retired] == nil, """
+                    row \(line.row): \(retired) still ships \(texts[retired]?.keys.sorted() ?? []) \
+                    at \(texts[retired]?.values.flatMap { $0 }.sorted() ?? [])
+                    """)
+            }
+            let found = texts[line.key] ?? [:]
+            #expect(Array(found.keys) == [line.text],
+                    "row \(line.row): \(line.key) ships \(found.keys.sorted()), not \"\(line.text)\"")
+            #expect(found.values.map(\.count).reduce(0, +) == line.declarations,
+                    "row \(line.row): \(line.key) is declared at \(found.values.flatMap { $0 }.sorted())")
+        }
+        // The bar's hosts, read with comments and strings blanked, so only code counts.
+        var hosts: [String: String] = [:]
+        for (path, source) in lexed {
+            let code = String(decoding: source.masked, as: UTF8.self)
+            let constructions = code.components(separatedBy: "AnalyticsScopeBar(").count - 1
+            guard constructions > 0 else { continue }
+            #expect(constructions == 1, "\(path) constructs the scope bar \(constructions) times")
+            let names = [".indexed", ".series"].filter { code.contains("wholeScope: \($0)") }
+            hosts[path] = names.count == 1 ? names[0] : "\(names)"
+        }
+        #expect(hosts == Self.scopeBarHosts, "the scope bar's hosts name \(hosts.sorted { $0.key < $1.key })")
     }
 }
