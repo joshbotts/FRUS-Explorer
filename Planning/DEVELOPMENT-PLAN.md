@@ -8224,7 +8224,7 @@ Row L105 of the plan of record from 2026-12-05 (Wave 11's wrong-data group, deci
 
 ## Session 2026-12-05 — Copy-1b, the four views' export builders in the kit: Corpus, Cross-Reference and Person Analytics and the Word Cloud build their statements and the cloud's caption in FRUSCoreKit, and the proofs call those builders where they copied the views' wiring
 
-Row Copy-1b of the plan of record from 2026-12-05 (decision 524, from the owner's answers 232 and 233), in Copy-1's session, from `v2` at `cbab5b34` (#2176, Copy-1) in the worktree `wonderful-albattani-6c53f7`, on the orchestrator's go of 01:37 UTC on 2026-12-06. The record is under the row's brief in the plan.
+Row Copy-1b of the plan of record from 2026-12-05 (decision 524, from the owner's answers 232 and 233), in Copy-1's session, from `v2` at `cbab5b34` (#2176, Copy-1) in the worktree `wonderful-albattani-6c53f7`, on the orchestrator's go of 01:37 UTC on 2026-12-06, with `v2` merged in at `65366768` (#2180, L105) at its head. The record is under the row's brief in the plan.
 
 **What it does.** It changes no app text.
 - **The builders.** `CorpusAnalyticsExport`, `CrossReferenceAnalyticsExport`, `PersonAnalyticsExport` and `WordCloudAnalyticsExport`, public, in `FRUSCoreKit/Analytics/Export/`, as `SeriesAnalyticsExport` is. They hold every sentence the four statements and the cloud's caption print, 53 strings under 51 keys, each with its key and value as they were, and the rules that decide which sentence prints: whether a share of documents applies to the axis and whether the chart is drawn as one, and whether a cloud was counted or compared as printed. Each view passes what its screen holds, and keeps its old names as forwarders.
@@ -8238,15 +8238,17 @@ Row Copy-1b of the plan of record from 2026-12-05 (decision 524, from the owner'
 - **A forwarder should pass what the view decided, not decide it again.** The first forwarder for Corpus Analytics' statement passed the screen's state for the kit to work out the share again. That gave the same answer, but it was a second reading of the screen, which the view's own comment warns can drift, and `AnalyticsDisplayedModeTests` counted it as a ninth gate. The statement is passed the view's `isNormalized`, the property its chart and table read.
 - **A rule in the kit can be tested where its copy could not.** The share rule was private to the view, so a suite restated it and tested the copy. It now calls `CorpusAnalyticsExport.isNormalized`, and a new test holds each of its terms: the chart on screen, the axis and the mode.
 
-**Checks**, on the heavy lock as development jobs:
+**Checks**, on the heavy lock: the development jobs, then the landing set:
 - the kit's build, incremental, with no warning;
 - `swift test`: 40 runs, 5,817 tests in 698 suites. The run that writes failed once by design, with 4 issues, one for each proof it rewrote. Run again on the proof suites alone, it passed 13 of 13;
 - Xcode on the iPhone 17 under iOS 27.0: build-for-testing, incremental, with the two known residues alone, and the 176 test types declared in the 42 files that read the four views, the moved names or keys, or the source tree: 1,159 tests in 159 suites, all passed, none skipped;
 - the Mac build, incremental, with the same two residues alone;
 - a port of `EditableContentKeyTests`' range gate: 1,803 ranged blocks, none failed;
-- `Scripts/check_repo_hygiene.py`: 6 of 6.
+- `Scripts/check_repo_hygiene.py`: 6 of 6;
+- **the landing set,** on the flag *landing Copy-1b*, one `Scripts/heavy.sh` call at `bbba4e89` (tree `7752695d`), the base the orchestrator named (`v2` at `90ca5d11`, then #2179's pushed head `908c1562`, then L105's tested head `f8a40232`), 04:00:37 to 04:24:57 UTC: the kit build with no warning; `swift test`, 5,880 tests in 701 suites, none failed, and no proof rewritten; build-for-testing with the two known residues alone; the full unit target, 9,253 tests in 1,170 suites, 9,235 passed, 17 skipped, 1 expected failure, none failed; the Mac build; hygiene 6 of 6. The share rule's new test passed once in `swift test` and once in the unit target, and #1360's colour-picker test needed no second run.
 
 **Records.**
-- The plan: decision 524 rewritten from the owner's answers, the row in §1's table, and its brief and record.
+- The plan: decision 524 rewritten from the owner's answers, the row in §1's table, and its brief and record; at the head, #2180's Merged line in L105's entry.
 - `Docs/EditableContent/`: the four proofs' sentences, the Proofs README's paragraph on how the app's text gets in, `05-Analytics.md` and `07-Search-and-Browse.md`'s blocks, and the Amendment Log's bullet.
 - The four kit files carry their own history (1.0); the views and the suites carry theirs.
+- The web edition's hand-over, as a comment on the PR after its merge (the kit gains four public builders).
