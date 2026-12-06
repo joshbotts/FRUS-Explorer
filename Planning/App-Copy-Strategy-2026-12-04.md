@@ -468,7 +468,7 @@ draft. Within it, six choices are yours:
 - **What the app calls itself:** "the app" on screen; "FRUS Explorer" in text that leaves the app,
   where the reader may not know which app made it; never "we".
 
-**Beside D2: "the whole series" names its day** (your answers 260 to 265, 2026-12-06; the plan's
+**Beside D2: "the whole series" names its day** (your answers 260 to 266, 2026-12-06; the plan's
 decisions 559 and 562 to 566, built by row L118). In your words: "Because the scope of the series
 evolves as new volumes are published, claims to represent "the whole series" are only valid when
 accompanied with a date." In exports, a whole-series claim names the date it was counted (260, 261
@@ -476,6 +476,7 @@ and 263). On screen, "whole series" or "entire series" over bundled data stands,
 to claims over the reader's own downloads and index (262 and 264). Each copy row takes the lines it
 rewrites. The on-screen lines that name the series, and the audit of the device-count screens that
 claim it in other words (265), are in `Planning/app-copy-strategy/Whole-series-lines-2026-12-06.md`.
+The audit's ten clear lines go to Copy-2a (266); its ambiguous ones wait for the copy rows (262).
 
 **D3. How strict the checks are.**
 - *Recommended:* the clear-cut errors fail the build: internal names and counts without commas.

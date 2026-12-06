@@ -1,6 +1,6 @@
 # On-screen lines that name "the whole series", sorted by what they count (orchestrator, 2026-12-06, read at `cb200cfa`)
 
-*Committed by row L118 at its head, as the orchestrator asked (the owner's answers 262, 264 and 265), from its notes file `Onscreen-whole-series-2026-12-06.md`: Part 1 as re-sorted after answer 264, and Part 2, the audit of answer 265. The text is the orchestrator's and the audit's, but for the ten line numbers L118's own change moved, each given at its head. L118 changes none of these strings: who fixes the audit's lines is a question still open with the owner. The copy strategy's rule, beside D2 (`Planning/App-Copy-Strategy-2026-12-04.md`, §6), points here.*
+*Committed by row L118 at its head, as the orchestrator asked (the owner's answers 262, 264, 265 and 266), from its notes file `Onscreen-whole-series-2026-12-06.md`: Part 1 as re-sorted after answer 264, and Part 2, the audit of answer 265. The text is the orchestrator's and the audit's, but for the ten line numbers L118's own change moved, each given at its head. L118 changes none of these strings: the audit's rows 1 to 10 are Copy-2a's (answer 266), and its other rows the copy rows' as they reach each screen (answer 262). The copy strategy's rule, beside D2 (`Planning/App-Copy-Strategy-2026-12-04.md`, §6), points here.*
 
 **The rule on screen**
 - **Answer 262** ("As copy rows reach them", about 15:01 UTC) says how the work is done: no row of its own; each copy row (Copy-2a to Copy-6) handles the lines it rewrites.
@@ -57,6 +57,12 @@ The other rows are the agent's reading: each names the code it traced, and its l
 Method: `git grep` / `git show` at `58ed26ed` only. I dumped every `defaultValue:` line in `FRUSExplorer/` and `FRUSCoreKit/` (7,178, minus the export builders, `Collections/` and `Citation/` under the kit), then swept it for series-claiming words ("corpus", "the series", "all/every volume/document", "entire", "whole", "complete", "FRUS", "published"), for counts with no device word, and for empty states ("no", "nothing", "none", "not found"). I read the surrounding code for each hit to decide what it counts. Lines already in the 30-line "whole series" note are not repeated.
 
 Line numbers were read at `58ed26ed` and are given at L118's head, where its own change moved two of them (listed at the end). "Traced" says how I established the data source.
+
+**Who fixes these** (the owner's answer 266, "Fold into Copy-2a", at about 15:23 UTC on 2026-12-06, asked "Where should the audit's 10 clear lines get fixed?"):
+- **Rows 1 to 10,** the 5 CLAIMS and the 5 IMPLIES, go to Copy-2a. It shows each first (decision 183), re-checks it against `v2` at its base, fixes it (new keys where a meaning changes, with EditableContent blocks) and records it as taken.
+- **The 11 AMBIGUOUS rows,** and the AMBIGUOUS-low lines after them, stay for the copy rows as they reach each screen (answer 262).
+
+L118 changes none of these strings: they are Copy-2a's and the copy rows'.
 
 ### Findings
 
