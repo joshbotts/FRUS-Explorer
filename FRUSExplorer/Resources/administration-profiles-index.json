@@ -4701,9 +4701,9 @@
       "id" : "reagan",
       "number" : 40,
       "party" : "Republican",
-      "pointDocCount" : 4060,
+      "pointDocCount" : 4061,
       "president" : "Ronald Reagan",
-      "rangeDocCount" : 304,
+      "rangeDocCount" : 303,
       "start" : "1981-01-20",
       "volumeCount" : 17,
       "volumeCountPointOnly" : 17,
@@ -4714,8 +4714,8 @@
           "volumeId" : "frus1981-88v24"
         },
         {
-          "pointDocs" : 434,
-          "rangeDocs" : 16,
+          "pointDocs" : 435,
+          "rangeDocs" : 15,
           "volumeId" : "frus1981-88v13"
         },
         {
@@ -4906,10 +4906,10 @@
       ]
     }
   ],
-  "generated" : "2026-10-10",
+  "generated" : "2026-12-05",
   "schemaVersion" : 1,
-  "totalDocumentsPointDated" : 303450,
-  "totalDocumentsRangeDated" : 11166,
+  "totalDocumentsPointDated" : 303451,
+  "totalDocumentsRangeDated" : 11165,
   "totalDocumentsUndated" : 0,
   "volumeTotals" : {
     "frus1861" : {
@@ -7643,8 +7643,8 @@
       "undatedDocs" : 0
     },
     "frus1981-88v13" : {
-      "pointDocs" : 436,
-      "rangeDocs" : 16,
+      "pointDocs" : 437,
+      "rangeDocs" : 15,
       "undatedDocs" : 0
     },
     "frus1981-88v16" : {

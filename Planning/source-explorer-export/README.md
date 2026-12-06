@@ -1,15 +1,18 @@
-# `source-explorer-export/` — the export of 2026-11-26, at row L31
+# `source-explorer-export/` — the export of 2026-12-05, at row L105
 
 `source-explorer-export-summary.json` and `source-explorer-export-sample.json` are the committed part of a
-`SourceExplorerExportGenerator` run (#335), made for row L31 of the plan of record from 2026-11-25 (#1975,
-#1976, #1974) with the stamp `GENERATED_DATE=2026-11-26`. They replace the snapshot of 2026-07-29, which
-nothing had kept current and which recorded nothing of the indexes it read.
+`SourceExplorerExportGenerator` run (#335), made for row L105 of the plan of record from 2026-12-05 (#2071)
+with the stamp `GENERATED_DATE=2026-12-05`. They replace L31's export of 2026-11-26 (#1975, #1976, #1974),
+which replaced the snapshot of 2026-07-29, which nothing had kept current and which recorded nothing of the
+indexes it read.
 
-**What it read.** The corpus at `~/Development/frus` `216cdb764` (its `volumes/` is `6170e4b32`'s); the 553
-volumes of `FRUSExplorer/Resources/manifest.json` (191 files of the corpus are outside it and skipped); and
-the bundled `central-files-index.json`, `volume-sources-index.json` and `collection-authority.json` as L26's
-merge left them (`bbe6686c`, index version 76), which L31 does not change. 264,736 records, one for each
-source note.
+**What it read.** The corpus at `~/Development/frus` `e971439bc` (R10c's); the 553 volumes of
+`FRUSExplorer/Resources/manifest.json` (191 files of the corpus are outside it and skipped); and the bundled
+`central-files-index.json`, `volume-sources-index.json` and `collection-authority.json` as `v2` held them at
+`6f075b0a`. L105 also reads the central-files index's country rolls again (#2070), which the export never
+reads: it takes the index's lots and its Numerical File, which that change leaves as they were. 264,736
+records, one for each source note. L31's export read the corpus at `216cdb764` and the indexes as L26's merge
+left them (`bbe6686c`, index version 76).
 
 **A record's year, since L31,** is the one Source Explorer gives the document (#1976, decision 175): its
 dateline's, by the one rule the app reads a dateline by (#1975), else the document's own date as the index
@@ -18,8 +21,23 @@ year (`SourceExplorerDocumentContext.year(of:)`); until L31 it read the first fo
 `frus:doc-dateTime-min`. The year opens the 1906–1910 Numerical File's window and files the record under its
 decade. **The Numerical File's case number, since L31,** is read by the kit's rule (SourceNoteKit's
 `NumericalFileCitation`, #1974), so a citation in the decimal file's form names no case and lists no roll.
+**Since L105** (#2071) the kit reads a dateline's year as misprinted, and gives the Office's, where the Office
+marks the dateline's date as an apparent typo, or where the dateline prints a year ten or more years outside
+its volume's while the Office's year falls inside them.
 
-**What moved, and why.** A control of the unchanged generator at `bbe6686c`, over the same inputs with the
+**What moved at L105, and why.** A control of the unchanged generator at `6f075b0a` (`v2` with R10c), over
+the same inputs with L31's stamp, came first. It is not L31's export, and could not be: L72 (`e09f2f4c`,
+index version 77) taught the decimal-class reader its one spelling after L31, so 88 records move strategy
+(`unrecognized` 2,222 → 2,140) and 45 of the sample's 1,324 change their `decimalClass` (`514.2A2a` →
+`514.2A2A`, `123G98` → `123.G98`). Against the control, #2071 moves 30 records' years and nothing else, 15 of
+them across a decade, each a document whose dateline the rule reads as misprinted: `frus1949v09` d28 from
+1919 to 1949, `frus1929v02` d1030 from 1829 to 1929, and `frus1914Supp` d483 from 2014 to 1914, which empties
+the decade of 2010. One record's outcome moves with its year: `frus1910` d91, whose File No. 21614/4 is in
+the Numerical File's roll 21588–21650 again, which L31 had taken from it by its dateline's 1914
+(`resolvedVolumeSources` → `resolvedNumericalFile`). The 30 are the documents the rule moves that carry a
+source note; the other 12 of its 42 have no record.
+
+**What moved at L31, and why.** A control of the unchanged generator at `bbe6686c`, over the same inputs with the
 same stamp, came first, so that each issue's count is its own and not #1854's (L26 gave the export 138 more
 notes, and four months of the corpus and the indexes moved the rest):
 - the control against the July snapshot: 264,736 records where it had 264,464, and 553 volumes where it had
@@ -42,4 +60,4 @@ measured figures are in `Planning/Generators-Runbook.md`, under `SourceExplorerE
 `library-collections-ranked.tsv` (2026-08-05, #691) are curation worklists that sessions built from the
 export of their day, the first by the `jq` recipe in `Planning/Completed/352-lot-resolution-runbook.md`; no
 recipe for the second was recorded. They rank lot files and library collections, which no change of L31
-reaches, and they were not rebuilt, so they describe the export of their own dates.
+or L105 reaches, and they were not rebuilt, so they describe the export of their own dates.
