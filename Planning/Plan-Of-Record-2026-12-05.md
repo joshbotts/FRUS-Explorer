@@ -634,7 +634,16 @@ The order is decision 506's. Rows are developed side by side where their files d
       - **The Mac** (answer 231), on the first build with L109: in the Collections window, a document row's **Configure**, then the inspector's **Done**: the column closes, and the window stays open with the collection in it. Before L109 the window closed.
       - **VoiceOver** on an iPhone and an iPad: a document's *Title override* reads *Title override*, then its placeholder, the citation with no underscores.
       - **Back under Read,** on an iPad and on the Mac: a document whose text links to another, the link followed, the second document's rail opened, then Back: the rail stays open on the first.
-    - **The landing set:** TBD-LANDING.
+    - **The landing set,** on the orchestrator's flag *landing L109* (raised at 01:14 UTC), as one `Scripts/heavy.sh` call at `767a1f32` (tree `06eaa632`). That commit is the base the orchestrator named: `v2` at `cbab5b34` (#2176, Copy-1) merged in as `b5af6cb3`, then L115's tested head `3dfbb6e6` (tree `8fd1e724`) merged after it, where L109's decisions are renumbered 528 to 531; every EditableContent range still held its key on the merged tree (1,803 ranged blocks). It ran from 01:35:15 to 01:58:21 UTC, after L115's set, with the tree unchanged:
+      - build-for-testing on the iPhone 17 under iOS 27.0 (by its UDID), 200 s, with the two known residues alone: `GeneratedSummary`'s conformance (4 lines) and the AppIntents note (2);
+      - the full unit target there (`-only-testing:FRUSExplorerTests`), the app removed first and the TEI mirror set, 939 s: 9,215 tests in 1,169 suites (L115's 9,202 and this row's thirteen, in three new suites), 9,197 passed, 17 skipped, 1 expected failure (`SyncDiagnosticsEntryTests`' six known issues, #1606), none failed. The simulator was shut down after;
+      - the Mac build (DirectDistribution, unsigned, on job 3's build folder), 233 s, with the residues alone (4 lines and 1);
+      - `Scripts/check_repo_hygiene.py`, 6 of 6.
+
+      No package input changed, so no `swift test` was owed.
+
+      At the head `v2` at `85cbd31b` (#2177's squash, whose tree is L115's head `535e70a4`'s) was merged in as `8d78c74b`. That head had gained records after the tested commit this branch holds, so each of the two conflicted records, the plan and the session log, was merged over `3dfbb6e6`: against the tested commit it adds what L115's head added after its test, and against `v2` it adds L109's lines alone. After the landing set only records changed: this bullet, #2177's Merged line and the session log's.
+    - **Owed after the merge:** the memory hub's record. No web hand-over: no shared code changed.
 
 - **L115: a Mac list's first scroll reaches its end** (#2088; the owner took it on 2026-12-05, "Take it": answer 219).
   - **The defect:** a Mac `List` counts a row it has not drawn as 24 pt, and measures the row only when it draws it. A first drag of the scroll bar to its foot stops where that estimate ends, and the last rows stay out of sight until a second scroll. L38 saw it on the Berlin crisis subject sheet: 51 pt short, with the area door under the Done bar. L115's harness, with the sheet's shape, measured 38 pt short with six two-line volumes, 236 pt with twelve and 500 pt with sixty. A grouped `Form` ended where it should.
@@ -655,6 +664,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 
       After the landing set only records changed: this bullet, #2176's Merged line and the session log's checks.
     - **Owed after the merge:** the memory hub's record. No web hand-over: no shared code changed.
+  - **Merged** as #2177, `85cbd31b`, a squash onto `cbab5b34` (#2176, Copy-1) at 02:28:10 UTC on 2026-12-06, from its head `535e70a4`, whose tree, `85609cb3`, it keeps; it closed #2088. A and B passed on the pull request, and C is skipped on pull requests; the landing set ran at `3dfbb6e6` (tree `8fd1e724`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L109, at its head.
 
 - **Copy-3: the pilot, the three series-map plates.** The strategy's §4, *Copy-3 in detail*.
   - **Waits on:** D1, put to the owner first (decision 509), and Copy-1 and Copy-2.
