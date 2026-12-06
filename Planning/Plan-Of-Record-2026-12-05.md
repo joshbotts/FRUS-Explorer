@@ -11,7 +11,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-11-25.md`, marked supersede
 **In brief:**
 - **1.1 no longer waits for the Office's release** (decision 499). The freeze starts on the owner's word once the work below has merged (decision 510).
 - **The early rows are the tone and clarity strategy's first steps** (decision 501). Copy-1 builds proofs and a baseline. Copy-2a, the voice trial, shows the owner the voice applied to the app's existing text before the guide is adopted. D2, the voice, is already taken: all six of Appendix A's choices (decision 502).
-- **If the trial shows the rules work,** Copy-2 to Copy-5 are 1.1 rows, and so are Copy-6's main paths (decision 503). They land as each is ready, alongside the fixes (decision 506). D1 and D3 to D5 are put to the owner before the rows that wait on them (decision 509).
+- **The trial showed the rules work** (answer 270, decision 577), so Copy-2 to Copy-5 are 1.1 rows, and so are Copy-6's main paths (decision 503). They land as each is ready, alongside the fixes (decision 506). D1 and D3 to D5 are put to the owner before the rows that wait on them (decision 509).
 - **Wave 11: ten rows of fixes,** L104 to L113, from all four groups the owner chose (decision 504):
   - wrong data;
   - broken features;
@@ -805,7 +805,8 @@ The order is decision 506's. Rows are developed side by side where their files d
     - `98ed86b7` (shown first) and `a41846a3`: answer 266, with the word cloud's proof and EditableContent;
     - `fa096c1b`: the records of part 2;
     - `f2d9e941`: at the head, #2186's Merged line, L118's eight choices kept (answer 267) and the new-volume question after 1.1 (answers 268 and 269), Planning only. The landing set ran at it;
-    - after the landing set, these records, Planning only: the heading over decisions 567 to 577, decision 577 (answer 270) with 567's pointer to it, the copy strategy's D2 and Appendix A, the session log's entry, and the landing set's line.
+    - `4dcabec8`, after the landing set, Planning only: the heading over decisions 567 to 577, decision 577 (answer 270) with 567's pointer to it, the copy strategy's D2 and Appendix A, the session log's entry, and the landing set's line;
+    - these records, Planning only, on the orchestrator's word: 577 taken into the plan's *In brief*, Copy-2's brief and Copy-2's **Done**.
 
     Decisions 573 to 576 are the row's own choices on answers 259 and 266, and 577 is the owner's answer 270. No `@Model`, CloudKit field or index version changes. No kit code changes. Two files in the kit's test folder do: the proofs' copy of the app's strings and the proof test's word cloud title. So the landing set owes `swift build --target FRUSCoreKit` and `swift test`. Nothing was harvested or packed.
     - **The row now changes app text** (answers 259 and 266). The brief's "changes no app text and needs no heavy job" held for the trial alone. The app text the owner folded in owes tests first, EditableContent blocks and a landing set, and has them.
@@ -1024,8 +1025,8 @@ The order is decision 506's. Rows are developed side by side where their files d
     - **Found, taken into L112 by the owner** (answers 222 to 224): with no break chosen, each document's notes print on the page after its text, measured in both engines; two tables a volume prints together are one table in Word, 219 pairs in 79 volumes; and a table's label row is an ordinary row in Word, 362 tables in 67 volumes (§3, *Found by L107, taken into L112*).
   - **Merged** as #2173, `5a9e2081`, a squash onto `6f075b0a` (#2172, R10c) at 22:12:36 UTC on 2026-12-05, from its head `51b7d443`, whose tree, `daf604a8`, it keeps; it closed #2015, #2077, #2078 and #2105. A and B passed on the pull request, and C is skipped on pull requests; the landing set ran at `e9d759e9` (tree `d6170194`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L106, at its head.
 
-- **Copy-2: the voice guide.** `.claude/rules/copy.md`, from Appendix A as the trial amends it (decision 502).
-  - **Done:** the rules file is merged, loaded by path for every file that holds user-facing strings, and Appendix A is marked adopted.
+- **Copy-2: the voice guide.** `.claude/rules/copy.md`, from Appendix A as the trial amends it (decision 502). The guide marks its rules a work in progress, and says that a row proposes an amendment to the owner rather than making it, each amendment being the owner's word (answer 270, decision 577).
+  - **Done:** the rules file is merged, loaded by path for every file that holds user-facing strings, and Appendix A is marked adopted as a work in progress, each amendment the owner's word (answer 270, decision 577).
   - **Waits on:** Copy-2a's rulings.
   - **Owed:** `CLAUDE.md`'s budget test, if a paragraph there names the file; hygiene.
 
