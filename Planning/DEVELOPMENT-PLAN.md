@@ -8251,6 +8251,7 @@ Row Copy-1b of the plan of record from 2026-12-05 (decision 524, from the owner'
 - The plan: decision 524 rewritten from the owner's answers, the row in §1's table, and its brief and record; at the head, #2180's Merged line in L105's entry.
 - `Docs/EditableContent/`: the four proofs' sentences, the Proofs README's paragraph on how the app's text gets in, `05-Analytics.md` and `07-Search-and-Browse.md`'s blocks, and the Amendment Log's bullet.
 - The four kit files carry their own history (1.0); the views and the suites carry theirs.
+- The web edition's hand-over, as a comment on the PR after its merge (the kit gains four public builders).
 
 ## Session 2026-12-05 — L114, the cross-reference graph's archival nodes: a small network draws them, the timeline's Undated band takes the width it needs and its dates end short of it, a brushed range hides the teal nodes of the documents it hides, and a store read that fails is an error
 
@@ -8306,8 +8307,6 @@ Row L114 of the plan of record from 2026-12-05 (#2081, the owner's answer 217; #
 - The iOS and macOS manuals' *Layouts* paragraph.
 - `Docs/EditableContent/`: 40 ranges re-pointed, and the Amendment Log's bullet.
 - The web edition: `timelineLayout` takes the edges and returns `axisEndX`, `dateClusteredDisplay` takes the canvas's height, and the store throws where it returned a short read. The hand-over is posted on the pull request after the merge.
-
-- The web edition's hand-over, as a comment on the PR after its merge (the kit gains four public builders).
 
 ## Session 2026-12-05 — L116, Settings says why iCloud can't sync: the no-account line names both causes CloudKit reports it for, and the Mac's status chip takes the banner's title
 
