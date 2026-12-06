@@ -67,6 +67,15 @@ import Foundation
 ///          persistence rules moved into FRUSCoreKit (`WordCloudCount`), with `WordCloudProgress`; this
 ///          actor keeps its caches and the gate, and counts with NaturalLanguage's tagger, as before
 ///   1.8 — L106 (#2104): docs only — Volumes & Storage's removal is a third caller of `invalidateCache()`
+///   1.9 — L117 (answer 226): the disk key's fingerprint names the index's files as well as its count of documents
+///          (`WordCloudDiskCache.fingerprint(of:)`), and one that cannot be read keeps the count off the disk, where it
+///          was keyed as an index of no documents
+///   1.10 — L117 (answer 242): a count kept on disk is given the index's fingerprint its caller read (`persistentUnder:`,
+///          where it took `persistent: true`), and `indexFingerprint()` reads it; the count still reads the fingerprint
+///          again for its key, as before
+///   1.11 — L117 (answer 242): the caller reads the fingerprint before the documents, the count's key is built from it,
+///          and the count is kept only if the fingerprint reads the same after it, where a store pass that finished
+///          between the documents' reading and the key's had a count of the index before it kept under the index after
 actor WordFrequencyService {
 
     // MARK: - Dependencies
@@ -100,6 +109,16 @@ actor WordFrequencyService {
         cacheOrder.removeAll()
     }
 
+    /// The index's fingerprint as it is now (`WordCloudDiskCache.fingerprint(of:)`), or `nil` when it cannot be read.
+    ///
+    /// A caller that counts a scope to keep on disk reads it before it reads the scope's documents, and passes it as
+    /// `persistentUnder:` (L117, answer 242). The count is keyed by it, and kept only if it reads the same after the
+    /// count: a store pass that finishes in between changes it, so a count of the documents read before the pass is not
+    /// kept under a key that names the index after it.
+    func indexFingerprint() async -> String? {
+        try? await WordCloudDiskCache.fingerprint(of: pipeline)
+    }
+
     // MARK: - Queries
 
     /// Top terms for a bounded scope whose document keys are already resolved.
@@ -113,9 +132,10 @@ actor WordFrequencyService {
     ///     excluded in addition to the always-on English stopwords.
     ///   - extraStopwords: Additional per-scope terms to exclude (e.g. words the
     ///     user has hidden from this cloud). Folded into the cache key.
-    ///   - persistent: When `true`, the result is also read from and written to the
-    ///     on-disk cache (keyed by an index fingerprint), so heavy scopes survive
-    ///     relaunch. Reserved for corpus and large subseries.
+    ///   - persistentFingerprint: The index's fingerprint (``indexFingerprint()``), read before `keys` were (L117,
+    ///     answer 242). When given, the result is also read from and written to the on-disk cache under it, so heavy
+    ///     scopes survive relaunch, and written only if the fingerprint reads the same after the count. Reserved for the
+    ///     series, subseries and subject categories. `nil`, the default, keeps the count off the disk.
     ///   - progress: Optional per-chunk progress callback `(processed, total)`.
     /// - Returns: The computed word-cloud result.
     func topTerms(
@@ -126,7 +146,7 @@ actor WordFrequencyService {
         extraStopwords: Set<String> = [],
         lens: WordCloudLens = .allTerms,
         tuning: WordCloudTuning = .standard,
-        persistent: Bool = false,
+        persistentUnder persistentFingerprint: String? = nil,
         progress: WordCloudProgress? = nil
     ) async throws -> WordCloudResult {
         // What the tagger can do in this process (#1373). Awaited rather than read, so a cloud
@@ -136,13 +156,13 @@ actor WordFrequencyService {
         return try await topTerms(
             signature: signature, keys: keys, limit: limit,
             includeDiplomaticStopwords: includeDiplomaticStopwords, extraStopwords: extraStopwords,
-            lens: lens, tuning: tuning, persistent: persistent,
+            lens: lens, tuning: tuning, persistentUnder: persistentFingerprint,
             countedUnder: languageAnalysis, progress: progress)
     }
 
     /// The count itself, under a verdict the caller read.
     ///
-    /// ``topTerms(signature:keys:limit:includeDiplomaticStopwords:extraStopwords:lens:tuning:persistent:progress:)``
+    /// ``topTerms(signature:keys:limit:includeDiplomaticStopwords:extraStopwords:lens:tuning:persistentUnder:progress:)``
     /// awaits this process's verdict and calls it; nothing else in the app does. It is a method of
     /// its own so a test can count under a verdict its host does not have (#1608): the words are
     /// counted in that verdict's form and the result is stamped with it, and Distinctive ranks the
@@ -157,7 +177,7 @@ actor WordFrequencyService {
         extraStopwords: Set<String> = [],
         lens: WordCloudLens = .allTerms,
         tuning: WordCloudTuning = .standard,
-        persistent: Bool = false,
+        persistentUnder persistentFingerprint: String? = nil,
         countedUnder languageAnalysis: NaturalLanguageHealth,
         progress: WordCloudProgress? = nil
     ) async throws -> WordCloudResult {
@@ -182,10 +202,14 @@ actor WordFrequencyService {
             return cached
         }
 
-        // Heavy scopes consult the on-disk cache, keyed by an index fingerprint.
+        // Heavy scopes consult the on-disk cache, keyed by an index fingerprint: the index's count of documents and the
+        // file each volume was indexed from (L117), where the count alone gave an index changed to as many documents
+        // the key of the index before it. The fingerprint is the caller's, read before `keys` were (L117, answer 242),
+        // where this count read its own after them: a store pass that finished in between had the documents from
+        // before it keyed as the index after it. A caller whose fingerprint could not be read keeps the count off the
+        // disk.
         var diskKey: String?
-        if persistent {
-            let fingerprint = (try? await pipeline.documentCacheCount()) ?? 0
+        if let fingerprint = persistentFingerprint {
             let key = WordCloudDiskCache.key(
                 signature: effectiveSignature, limit: limit,
                 includeDiplomatic: includeDiplomaticStopwords,
@@ -232,7 +256,11 @@ actor WordFrequencyService {
         // cloud of printed forms, for as long as the index fingerprint holds. The in-memory
         // entry above stays, but answers again only under the verdict it was counted under
         // (`isReusableInMemory`), since a re-check can replace that verdict (#1539).
-        if let diskKey, Self.isPersistable(countedUnder: languageAnalysis, lens: lens) {
+        // Kept only if the index is still the one the key names (L117, answer 242): a store pass that finished while
+        // the documents were read, or after, leaves a count that is not that index's, which the next launch would
+        // otherwise read back whenever the index is again as the key names it.
+        if let diskKey, let persistentFingerprint, Self.isPersistable(countedUnder: languageAnalysis, lens: lens),
+           await indexFingerprint() == persistentFingerprint {
             WordCloudDiskCache.save(result, key: diskKey)
         }
         return result
@@ -266,7 +294,7 @@ actor WordFrequencyService {
     }
 
     #if DEBUG
-    /// Test seam (#1539): puts `result` in the in-memory cache under the key ``topTerms(signature:keys:limit:includeDiplomaticStopwords:extraStopwords:lens:tuning:persistent:progress:)``
+    /// Test seam (#1539): puts `result` in the in-memory cache under the key ``topTerms(signature:keys:limit:includeDiplomaticStopwords:extraStopwords:lens:tuning:persistentUnder:progress:)``
     /// builds for the same arguments, so a test can drive the memory cache's reuse rule through the
     /// service. `WordFrequencyServiceStampWiringTests`' three #1539 memory-cache tests are its only callers.
     func storeInMemoryForTesting(_ result: WordCloudResult, signature: String, limit: Int,
@@ -295,7 +323,7 @@ actor WordFrequencyService {
     ///
     /// - Parameters:
     ///   - limit: Maximum number of terms to return.
-    ///   - includeDiplomaticStopwords: See `topTerms(signature:keys:limit:includeDiplomaticStopwords:persistent:progress:)`.
+    ///   - includeDiplomaticStopwords: See `topTerms(signature:keys:limit:includeDiplomaticStopwords:persistentUnder:progress:)`.
     ///   - progress: Optional per-chunk progress callback `(processed, total)`.
     /// - Returns: The computed corpus word-cloud result.
     func corpusTopTerms(
@@ -306,6 +334,9 @@ actor WordFrequencyService {
         tuning: WordCloudTuning = .standard,
         progress: WordCloudProgress? = nil
     ) async throws -> WordCloudResult {
+        // The index's fingerprint before its documents (L117, answer 242), so that a store pass finishing after the one
+        // read and before the other does not have a count of the documents before it kept under the index after it.
+        let fingerprint = await indexFingerprint()
         let keys = try await pipeline.allDocumentKeys()
         return try await topTerms(
             signature: WordCloudScope.corpus.signature,
@@ -315,7 +346,7 @@ actor WordFrequencyService {
             extraStopwords: extraStopwords,
             lens: lens,
             tuning: tuning,
-            persistent: true,
+            persistentUnder: fingerprint,
             progress: progress
         )
     }

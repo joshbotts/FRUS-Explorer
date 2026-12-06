@@ -21,6 +21,11 @@ import SwiftData
 ///   1.1 — 2026-11-29: L65 — a working corpus is resolved against `AppState.indexedVolumeIds`, its coverage handed
 ///          back with the result, and its count reports progress; the cache signature of a scope the reader builds
 ///          names its documents (`cacheSignature(for:keys:)`), the owner's answer of 2026-11-29
+///   1.2 — L117: docs only — `cacheSignature(for:keys:)` names the disk cache's fingerprint as it now reads, the index's
+///          count of documents and the file each volume was indexed from
+///   1.3 — L117 (answer 242): a subseries' or a subject category's count kept on disk is given the index's fingerprint
+///          (`persistentUnder:`, where it took `persistent:`)
+///   1.4 — L117 (answer 242): the fingerprint is read before the scope's documents
 @MainActor
 enum WordCloudLoader {
 
@@ -71,6 +76,20 @@ enum WordCloudLoader {
     ) async throws -> (result: WordCloudResult, title: String, coverage: WorkingCorpusResolution?) {
         guard let service = appState.wordFrequencyService else { return (.empty, "", nil) }
 
+        // Subseries and subject-category clouds span many volumes and are drawn from a
+        // small, shared, stable set of signatures — worth the persistent disk cache and a
+        // progress readout. Custom scopes are user-specific and unbounded, so they stay
+        // transient (Phase 5).
+        let isPersistentScope: Bool = {
+            if case .subseries = scope { return true }
+            if case .subjectCategory = scope { return true }
+            return false
+        }()
+        // The index's fingerprint, read before the scope's documents (L117, answer 242), for the count kept on disk
+        // (`persistentUnder:`): a store pass that finishes after it changes it, and the count is then not kept. The
+        // series' cloud reads its own, in `WordFrequencyService.corpusTopTerms`.
+        let fingerprint = isPersistentScope ? await service.indexFingerprint() : nil
+
         let resolver = WordCloudScopeResolver(
             manifestStore: appState.manifestStore,
             pipeline: appState.indexingPipeline,
@@ -85,15 +104,6 @@ enum WordCloudLoader {
         let extras = hiddenWords.union(WordCloudSettings.extraStopwords(for: lens))
         let tuning = WordCloudSettings.tuning
 
-        // Subseries and subject-category clouds span many volumes and are drawn from a
-        // small, shared, stable set of signatures — worth the persistent disk cache and a
-        // progress readout. Custom scopes are user-specific and unbounded, so they stay
-        // transient (Phase 5).
-        let isPersistentScope: Bool = {
-            if case .subseries = scope { return true }
-            if case .subjectCategory = scope { return true }
-            return false
-        }()
         // A working corpus is held in memory and not on disk, as a collection is, and reports its progress as a
         // subseries does (L65): a corpus at the record's budget of 7,500 documents (1945's first 7,500 by date, on a
         // full index at version 76) counted in 19 s on the Mac and in 136 s in the iPhone 17 simulator, long enough to
@@ -115,7 +125,7 @@ enum WordCloudLoader {
                 signature: cacheSignature, keys: resolved.keys,
                 limit: limit, includeDiplomaticStopwords: excludeBoilerplate,
                 extraStopwords: extras, lens: lens, tuning: tuning,
-                persistent: isPersistentScope, progress: reportsProgress ? progress : nil
+                persistentUnder: fingerprint, progress: reportsProgress ? progress : nil
             )
         }
         return (result, resolved.title, resolved.coverage)
@@ -126,9 +136,9 @@ enum WordCloudLoader {
     /// Never the scope's canonical signature alone, which names hidden words and windows. A subject cloud's key set
     /// derives from the BUNDLED profiles, not just the index, so its entries must also rotate when an app update ships
     /// a regenerated volume-subject-profiles-index.json (the era-sanity regen did exactly that): decorate with the
-    /// bundle's `generated` stamp. The disk cache's index-count fingerprint covers a volume added or removed, and each
-    /// result's `indexVersion` stamp a re-index that rewrites the text without changing the count (#1421 review); this
-    /// covers bundle changes.
+    /// bundle's `generated` stamp. The disk cache's index fingerprint covers a volume added, removed or indexed again
+    /// from a corrected file (`WordCloudDiskCache.fingerprint(of:)`, L117), and each result's `indexVersion` stamp a
+    /// re-index that rewrites the text from the same files (#1421 review); this covers bundle changes.
     ///
     /// A scope the reader builds names its documents too (L65, the owner's answer of 2026-11-29): a collection, a tag,
     /// a saved search, a volume scope and a working corpus. Its set can change in a launch with nothing indexed: a
