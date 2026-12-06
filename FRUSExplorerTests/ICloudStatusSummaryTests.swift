@@ -624,6 +624,28 @@ struct ICloudNoAccountLineTests {
         }
     }
 
+    /// The Mac's status chip names the state with the iOS banner's title, from one declaration, so
+    /// neither can name it in words of its own again. The chip is compiled only for macOS, so its
+    /// arm is read from the source with comments and strings masked; the banner's is run.
+    @Test("The Mac chip and the iOS banner show one account title")
+    func oneAccountTitle() throws {
+        for status: CKAccountStatus in [.noAccount, .restricted, .couldNotDetermine,
+                                        .temporarilyUnavailable] {
+            let content = try #require(SyncStatusBanner.content(for: .accountUnavailable(status)))
+            #expect(content.title == ICloudAccountCopy.title,
+                    Comment(rawValue: "the banner's title for account status \(status.rawValue)"))
+        }
+        let chip = String(decoding: CodingStandardsAuditTests.maskedCode(
+            try DebugStoreSeparationTests.appSource("FRUSExplorer/App/SupportingViews.swift")), as: UTF8.self)
+        let arm = try #require(chip.range(of: "case .accountUnavailable(let status):"))
+        let next = try #require(chip.range(of: "case .zoneMissing:", range: arm.upperBound..<chip.endIndex))
+        let code = chip[arm.upperBound..<next.lowerBound]
+        #expect(code.contains("ICloudAccountCopy.title"),
+                "the Mac chip names an unavailable account in words of its own")
+        #expect(!code.contains("String(localized:"),
+                "the Mac chip's account arm declares a string of its own")
+    }
+
     /// Whether `text` tells the reader they, or their device, aren't signed in.
     static func saysNotSignedIn(_ text: String) -> Bool {
         text.range(of: #"\b(not|isn[’']t|aren[’']t)\s+signed\s+in\b"#,

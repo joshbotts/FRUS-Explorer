@@ -240,6 +240,19 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 534. **L108: a `Backoff` on a refused attempt runs alongside its `Retry-After`** (#2045; the row's own choice). Both count from the answer, so the retry waits for whichever ends later, never their sum, and each attempt still waits a minute at most. A `Backoff` on a refusal that stops the send holds the account's next request, from this send's finish or the next send, as one on a 2xx does.
 
+### L116's, 2026-12-05
+
+*L116's own choices, made building its row, each the owner's to keep or change (§2). Drafted as 535 and 536, after L108's 534, and renumbered at L116's landing base.*
+
+535. **L116: the no-account line names both causes CloudKit reports it for, and no place to go** (#2106; the row's own choice, on the owner's answer 221). The line is *This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.* (81 characters), under a new key, `cloudkit.account.noAccount.v2`, because its meaning changed.
+    - **Why both:** neither CloudKit nor the system tells the two causes apart by any status it documents. The status's header names one cause (`CKContainer.h`: `CKAccountStatusNoAccount`, "The device doesn't have an iCloud account"), and the run of 2026-11-29 measured the other: with iCloud turned off for the app on a simulator signed in to iCloud, `accountStatus()` gave 3, no account (`iCloud-Sync-Switch-Assessment-2026-11-28.md` §7). The mirroring error that run logged, CKError 9 with the underlying code 1002, *CloudKit access was denied by user settings*, is not documented, comes only from an operation the health check skips when there's no account, and wasn't measured on a device with no account. So the app doesn't read it to tell the causes apart.
+    - **Why no path:** the line names neither *Settings → Apple ID*, as it did, nor the place where iOS 27 and macOS 27 keep the app's iCloud switch. Neither place was seen in this row: seeing it means signing in to iCloud, which this row may not do on the shared simulator, or turning the switch off on a device with research on it, which purges the research (decision 306). And the iPhone's banner shows two lines of caption: at 375 pt, the iPhone SE and an iPhone at Display Zoom, every wording that also named a place, 90 to 97 characters, took three, and the banner cuts off the third.
+    - **Why a cause and not an instruction:** a reader who turned iCloud off for the app on purpose isn't told to turn it on. The line says only what the app knows: it doesn't say research has left the device, since the app can't tell whether the device held any.
+    - **Not taken:** *…or iCloud is off for FRUS Explorer* (74 characters), which fits as well but reads less plainly as a switch someone turned.
+
+536. **L116: the Mac's status chip names an account the app can't use as the iPhone's banner does, *iCloud Account Issue*** (#2106, and HCD-7 of the review of 2026-11-15; the row's own choice). The chip read *Not Signed In* for every status but available: restricted, undetermined and temporarily unavailable as well as no account, and so for iCloud turned off for the app. The banner and the chip now take their title from one string, `ICloudAccountCopy.title` (`sync.banner.account.title`). The chip's help is the line beneath the banner's title, as it was.
+    - **Not taken:** *Account Issue*, the label of the iPhone's Settings row, which in a status bar with no heading could name any account the app holds; and *iCloud Unavailable*, which would have changed the iPhone's and iPad's titles too.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -296,6 +309,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | L115 | A Mac list's first scroll reaches its end | #2088 | broken | no |
 | **Copy-3** | Pilot: the three series-map plates | — | copy (D1) | yes |
 | L110 | Accessibility: VoiceOver's labels and Browse's counts | #2085, #2086; L103's two findings | accessibility | no |
+| L116 | Settings says why iCloud can't sync | #2106 | wrong data | no |
 | **Copy-4** | The checks | — | copy (D3) | yes |
 | L111 | Two parsers for a launch's re-index | #2145 | speed | yes |
 | **Copy-5** | Rollout to the other exports | — | copy (D4, D5) | yes |
@@ -741,6 +755,24 @@ The order is decision 506's. Rows are developed side by side where their files d
     - a change to Browse on the iPad may make iPad captures stale, so the row names any it does;
     - VoiceOver's speech heard on a device at R12.
 
+- **L116: Settings says why iCloud can't sync** (#2106; the owner took it on 2026-12-05, "Take it": answer 221, at 21:12:43 UTC).
+  - **The defect:** with iCloud turned off for FRUS Explorer, the iCloud status told a reader who is signed in to iCloud *Not signed in to iCloud — notes, highlights, and collections won’t sync. Sign in via Settings → Apple ID.*, because CloudKit reports no account for both (`iCloud-Sync-Switch-Assessment-2026-11-28.md` §7, measured 2026-11-29). The line shows in three places:
+    - the iPhone and iPad Settings root's iCloud Sync row, under **Account Issue**;
+    - the iPhone and iPad workspace banner, under **iCloud Account Issue**;
+    - the Mac status bar chip's help, under a label of the chip's own, **Not Signed In**, which it showed for every account status but available.
+
+    On the iPhone, at 375 and 402 pt, the banner cut the line off in its second line, before it said where to sign in.
+  - **The fix:** the line names both causes and no settings path, *This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.*, under a new key (decision 535, which says how the row knows the system can't tell the two apart). The Mac chip's label is the banner's title, *iCloud Account Issue*, one string the two share (decision 536). That settles HCD-7 of the review of 2026-11-15 too, which the 2026-11-25 plan's §5 kept unfiled: the Mac's *Not Signed In* for every such status, and *Settings → Apple ID* on both platforms.
+  - **Shown first** by `ICloudNoAccountLineTests` at `69d93efe`: `noAccountLineNamesBothCauses` fails on the line; `noStringNamesTheAccountAlone`, a scan of every string the app declares for one that says a device isn't signed in without naming the app's switch, fails on the line and on the chip's label; and the third test, of the scan's readings, passes. The fix adds `oneAccountTitle`, which holds the banner's and the chip's titles to one string.
+  - **As a reader meets it,** the banner's line in 12-pt caption at the default text size, on a replica of the banner's layout with Core Text's line breaks (not seen on a device):
+    - at 375 pt, before: *Not signed in to iCloud — notes, highlights, / and collections won’t sync. Sign in via Se…*; after: *This device isn’t signed in to iCloud, or / iCloud is turned off for FRUS Explorer.*
+    - at 402 pt, the iPhone 17, before: *Not signed in to iCloud — notes, highlights, and / collections won’t sync. Sign in via Settings →…*; after: *This device isn’t signed in to iCloud, or iCloud is / turned off for FRUS Explorer.*
+    - at 440 pt, before, the line whole on two lines; after, as at 402 pt.
+
+    VoiceOver reads the banner as *iCloud Account Issue. This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.* On the Mac the chip reads **iCloud Account Issue**, where it read **Not Signed In**, and its help is the new line.
+  - **Files:** `FRUSExplorer/App/AppState.swift` (the line), `ICloudStatusSummary.swift` (`ICloudAccountCopy`), `SyncStatusBanner.swift` and `SupportingViews.swift` (the chip), and a comment in `FRUSExplorerApp.swift`; `FRUSExplorerTests/ICloudStatusSummaryTests.swift`; `Docs/EditableContent/09-Settings-and-App.md`, a block re-keyed and one added, with 11 ranges re-pointed in three files; both manuals.
+  - **Not seen on a device.** The new text shows only on a device with no iCloud account, or with iCloud turned off for the app, which purges the device's research (decision 306), so the row leaves no such step. The Mac chip has no runtime test, since the unit target runs on iOS alone; the Mac build compiles it. Whether to see it on a device is the owner's to choose.
+
 - **Copy-4: the checks.** The strategy's §3.4: three scans and the readability report.
   - **Waits on:** D3, put to the owner first.
   - **Done:** the scans and baselines are merged, and the report runs.
@@ -869,10 +901,11 @@ The order is decision 506's. Rows are developed side by side where their files d
 | #2043, #2084 | L109 |
 | #2088 | L115 (answer 219) |
 | #2085, #2086 | L110 |
+| #2106 | L116 (answer 221) |
 | #2145 | L111 |
 | #2108, #2109 | L112 |
 | #2090, #2107 | L113 |
-| #2081 (the cross-reference network's archival nodes), #2083 (`CrossReferenceStore`'s batch reads stop silently), #2091 (keyness tests' shared reference), #2106 (the iCloud status with iCloud off for the app) | Not in 1.1: not in the groups put to the owner, or in none of them by its kind. Each can be offered to the owner as a row before the freeze, one at a time. |
+| #2081 (the cross-reference network's archival nodes), #2083 (`CrossReferenceStore`'s batch reads stop silently), #2091 (keyness tests' shared reference) | Not in 1.1: not in the groups put to the owner, or in none of them by its kind. Each can be offered to the owner as a row before the freeze, one at a time. |
 | #1723 (A7, App Intents and Siri) | After 1.1 (§4) |
 | #1696 | Waits for the Office's subject export (decision 71) |
 | #234 | Deferred indefinitely (decision 92) |
@@ -912,6 +945,10 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
 
 - **A `Backoff` Zotero gives when an account is connected holds nothing.** `ZoteroAPIClient.resolveAccount(key:)` reads no `Backoff`, on a success or a refusal, so one on the answer to `GET /keys/<key>` sets no deadline for the account's first send. Zotero's documentation says a `Backoff` "can be included in any response". Read from the code beside the documentation, not seen. It matters only when a send follows a connection within the pause, at most a minute as the client bounds it.
 
+### Found by L116
+
+- **On an iPhone SE, the account banner cuts off an undetermined account's line.** The banner draws its line in 12-pt caption on two lines at most (`SyncStatusBanner.swift`, `.lineLimit(2)`), 245 pt wide on a 375-pt screen. *Could not determine iCloud account status. Check your network connection and try again.* (87 characters, `cloudkit.account.couldNotDetermine`) takes three there, so the banner shows *Could not determine iCloud account / status. Check your network connection a…*. Each of the banner's other lines fits two at 375, 402 and 440 pt. Measured on the replica L116 drew its own line on, at the default text size, and not seen on a device; a larger text size cuts more.
+
 ---
 
 ## 4. After 1.1
@@ -926,7 +963,7 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
   - the carried A14, A15, A18b and A19.
 - **The accessibility sweep** (the 2026-11-25 plan's §5, P2).
 - **The Office's next volume,** by `New-Volume-Release-Plan.md`, in the update after 1.1 (decision 507).
-- **#2081, #2083, #2091, #2106,** and L76's d322 range, whose clean fix is an index bump.
+- **#2081, #2083, #2091,** and L76's d322 range, whose clean fix is an index bump.
 
 ---
 
