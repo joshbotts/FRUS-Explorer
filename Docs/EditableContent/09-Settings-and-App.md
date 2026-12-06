@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §18.13–§18.15, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 352 blocks · no ⚑ wording issues
+**In this file:** 353 blocks · no ⚑ wording issues
 
 ✓ #1476 written in by lane STOR at Volumes & Storage (Library) · ✓ the five two-text keys settled 2026-10-01 (18.15 One key, one text (#1483), its last part) · ✓ the Privacy Policy's sentences on turning iCloud off for the app, answered and written into the policy 2026-11-29 (iCloud Sync, Settings Sync & Privacy)
 
@@ -2710,13 +2710,25 @@ Share of source notes
 
 #### `wordcloud.scope.corpus`
 
-<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | key: wordcloud.scope.corpus | ships at: WordCloudView.swift:2483, WordCloudView.swift:2623, WordCloudScopeResolver.swift:87 | same text also in: FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift -->
+> ⚠️ **RETIRED — editing this block has no effect.** Copy-2a (your answer 266) replaced it with the next block,
+> which says what the cloud counts, the volumes indexed on the device, where “Entire Corpus” read as the whole
+> series. Kept so the wording is not lost; delete it when you next revise this section.
+
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | key: wordcloud.scope.corpus | same text also in: FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift -->
 
 Entire Corpus
 
 <!-- END SOURCE: wordcloud.scope.corpus -->
 
-*Used for the scope menu, the scope bar, the cloud’s header, a comparison column, and the export’s title and file name.*
+#### `wordcloud.scope.corpus.v2` (Copy-2a)
+
+<!-- SOURCE: FRUSExplorer/Analytics/WordCloud/WordCloudView.swift | key: wordcloud.scope.corpus.v2 | ships at: WordCloudView.swift:2336, WordCloudView.swift:2499, WordCloudScopeResolver.swift:99 | same text also in: FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift -->
+
+All Indexed Volumes
+
+<!-- END SOURCE: wordcloud.scope.corpus.v2 -->
+
+*Used for the scope menu, the scope bar, the cloud’s header, a comparison column, and the export’s title and file name. Your answer 266; a test holds its one text at its three declarations, as #1483 settled the key before it.*
 
 #### `graph.resetView.a11y`
 

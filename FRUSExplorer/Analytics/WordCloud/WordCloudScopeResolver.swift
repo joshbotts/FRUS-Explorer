@@ -92,9 +92,11 @@ struct WordCloudScopeResolver {
             return Resolved(scope: scope, title: subseriesId, keys: keys, isCorpus: false)
 
         case .corpus:
+            // The cloud folds every document indexed on this device, so its title says so (row Copy-2a, the owner's
+            // answer 266: "Entire Corpus" read as the whole series, on screen and on the export's title).
             return Resolved(
                 scope: scope,
-                title: String(localized: "wordcloud.scope.corpus", defaultValue: "Entire Corpus"),
+                title: String(localized: "wordcloud.scope.corpus.v2", defaultValue: "All Indexed Volumes"),
                 keys: [], isCorpus: true
             )
 

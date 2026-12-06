@@ -12,9 +12,9 @@ Taken as given: the image places 140 words, the most it can; and a Distinctive r
 
 Every export here was taken under one fixed host: FRUS Explorer 1.1, in English (United States), on 5 December 2026 at 12:00 UTC. A date's no-break spaces are written as spaces. Under each paragraph are its number (¶), what it is on the plate, and the keys of the strings it was built from, in order; a string of one short word, such as a count's noun, is named only where it stands alone.
 
-## 1. The whole corpus
+## 1. All indexed volumes
 
-The Word Cloud of the Entire Corpus, ranked by frequency.
+The Word Cloud of every volume the device has indexed, which here is every volume, ranked by frequency.
 
 ### The image and the CSV
 
@@ -29,9 +29,9 @@ The Word Cloud of the Entire Corpus, ranked by frequency.
 ```text
 # FRUS Explorer — analytics export
 #
-# Figure: Word Cloud — Entire Corpus
+# Figure: Word Cloud — All Indexed Volumes
 # Grouped by: Ranked by frequency across the scope’s documents
-# Scope: Entire Corpus
+# Scope: All Indexed Volumes
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
@@ -48,9 +48,9 @@ The Word Cloud of the Entire Corpus, ranked by frequency.
 | Line | Keys |
 | --- | --- |
 | 1 | `analytics.export.preamble.header` |
-| 3 | `analytics.export.field.figure` · `wordcloud.export.figureTitle %@` |
+| 3 | `analytics.export.field.figure` · `wordcloud.export.figureTitle %@` · `wordcloud.scope.corpus.v2` |
 | 4 | `analytics.export.field.groupedBy` · `wordcloud.export.axis` |
-| 5 | `analytics.export.field.scope` · `wordcloud.scope.corpus` |
+| 5 | `analytics.export.field.scope` · `wordcloud.scope.corpus.v2` |
 | 6 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 8 | `analytics.export.preamble.method` |
 | 9 | `analytics.export.caveat.corpus.checked.many %@ %@` |

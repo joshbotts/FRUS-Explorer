@@ -318,16 +318,17 @@ struct WordCloudScopeTests {
     }
 
     /// #1483: the corpus scope's resolved title heads the cloud, its exports and their file name,
-    /// and it is now the scope menu's own "Entire Corpus" — the key had carried "Entire corpus"
-    /// here beside the menu's capital C.
-    @Test("WordCloudScopeResolver: the corpus scope is titled \"Entire Corpus\"")
+    /// and it is the scope menu's own — the key had carried "Entire corpus" here beside the menu's
+    /// capital C. Since row Copy-2a (the owner's answer 266) it is "All Indexed Volumes", which says
+    /// what the cloud counts, where "Entire Corpus" read as the whole series.
+    @Test("WordCloudScopeResolver: the corpus scope is titled \"All Indexed Volumes\"")
     @MainActor
     func corpusScopeTitle() async throws {
         let container = try ModelContainer.makeTestContainer()
         let resolver = WordCloudScopeResolver(manifestStore: ManifestStore(bundledEntries: []), pipeline: nil,
                                               searchService: nil, modelContext: container.mainContext)
         let resolved = try await resolver.resolve(.corpus)
-        #expect(resolved.title == "Entire Corpus")
+        #expect(resolved.title == "All Indexed Volumes")
         #expect(resolved.isCorpus)
         withExtendedLifetime(container) {}
     }

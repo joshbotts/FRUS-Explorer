@@ -1052,8 +1052,10 @@ struct WordCloudView: View {
                 defaultValue: "No word occurs at least %lld times in this scope. A word appearing once or twice can top a keyness ranking without saying anything about the documents, so nothing is ranked."),
                 Int64(minimum))
         case .nothingOverRepresented:
-            detail = String(localized: "wordcloud.keyness.unavailable.nothingDistinctive",
-                            defaultValue: "Nothing here is used more than it is across the corpus. This scope’s vocabulary is typical of the series.")
+            // What the scope is compared with is the series' bundled reference, so the line says so (row Copy-2a, the
+            // owner's answer 266: "across the corpus" read as the reader's own index).
+            detail = String(localized: "wordcloud.keyness.unavailable.nothingDistinctive.v2",
+                            defaultValue: "Compared with the whole series, no word is used more often in this scope. Its vocabulary is typical of the series.")
         }
         return ContentUnavailableView(
             String(localized: "wordcloud.keyness.unavailable.title", defaultValue: "No Distinctiveness Ranking"),
@@ -1514,8 +1516,8 @@ struct WordCloudView: View {
                 items: [
                     FeatureInfoItem(
                         title: String(localized: "wordcloud.info.shows.title", defaultValue: "What you’re seeing"),
-                        detail: String(localized: "wordcloud.info.shows.detail.v2",
-                                       defaultValue: "The meaningful terms in the chosen scope — a document, volume, subseries, collection, tag, saved search, custom volume scope, working corpus, or the whole corpus. “Size words by” chooses what the sizes mean.")),
+                        detail: String(localized: "wordcloud.info.shows.detail.v3",
+                                       defaultValue: "The meaningful terms in the chosen scope — a document, volume, subseries, collection, tag, saved search, custom volume scope, working corpus, or all the volumes you’ve indexed. “Size words by” chooses what the sizes mean.")),
                     FeatureInfoItem(
                         title: String(localized: "wordcloud.info.measure.title", defaultValue: "Frequency vs. Distinctive"),
                         detail: String(localized: "wordcloud.info.measure.detail",
@@ -1535,8 +1537,8 @@ struct WordCloudView: View {
                                        defaultValue: "Common stopwords are always removed. A word’s own menu can hide it from this cloud only, which lasts until you next open it. The same menu can add it to a hidden-word list, either global or for one lens. You manage those lists in Settings → Word Cloud. You can also hide diplomatic boilerplate. Use “Show hidden words” in the Options menu to bring hidden words back.")),
                     FeatureInfoItem(
                         title: String(localized: "wordcloud.info.tap.title", defaultValue: "Selecting a word"),
-                        detail: String(localized: "wordcloud.info.tap.detail",
-                                       defaultValue: "Charts how often that term appears across the whole corpus in Corpus Analytics; the word’s menu also offers a scoped chart and a direct Search.")),
+                        detail: String(localized: "wordcloud.info.tap.detail.v2",
+                                       defaultValue: "Charts how often that term appears across all the volumes you’ve indexed, in Corpus Analytics; the word’s menu also offers a scoped chart and a direct Search.")),
                 ]
             )
         }
@@ -2187,8 +2189,8 @@ struct WordCloudWindowContent: View {
                     String(localized: "wordcloud.window.empty.title", defaultValue: "No Word Cloud"),
                     systemImage: WordCloudGlyph.symbol,
                     description: Text(String(
-                        localized: "wordcloud.window.empty.detail",
-                        defaultValue: "Pick a scope above, or open a word cloud from a document, volume, collection, tag, saved search, volume scope, working corpus, or the corpus."
+                        localized: "wordcloud.window.empty.detail.v2",
+                        defaultValue: "Pick a scope above, or open a word cloud from a document, volume, collection, tag, saved search, volume scope, working corpus, or all the volumes you’ve indexed."
                     ))
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -2331,7 +2333,7 @@ private struct WordCloudScopeBar: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Menu {
-                Button(String(localized: "wordcloud.scope.corpus", defaultValue: "Entire Corpus")) {
+                Button(String(localized: "wordcloud.scope.corpus.v2", defaultValue: "All Indexed Volumes")) {
                     scope = .corpus
                 }
                 Menu(String(localized: "wordcloud.scope.subseries", defaultValue: "Subseries")) {
@@ -2494,7 +2496,7 @@ private struct WordCloudScopeBar: View {
         }
         switch scope {
         case .corpus:
-            return String(localized: "wordcloud.scope.corpus", defaultValue: "Entire Corpus")
+            return String(localized: "wordcloud.scope.corpus.v2", defaultValue: "All Indexed Volumes")
         case let .subseries(subseriesId):
             return subseriesId
         case let .volume(volumeId):

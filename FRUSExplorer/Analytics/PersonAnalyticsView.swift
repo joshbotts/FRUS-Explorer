@@ -610,6 +610,7 @@ struct PersonAnalyticsView: View {
     private var scopeBar: some View {
         AnalyticsScopeBar(
             indexedVolumeIds: appState.indexedVolumeIds,
+            wholeScope: .indexed,
             volumeTitle: { appState.manifestStore.entry(forVolumeId: $0)?.title ?? $0 },
             scopeVolumeIds: $scopeVolumeIds,
             scopeLabel: $scopeLabel,

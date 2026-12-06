@@ -429,6 +429,7 @@ struct CrossReferenceAnalyticsView: View {
     private var scopeBar: some View {
         AnalyticsScopeBar(
             indexedVolumeIds: appState.indexedVolumeIds,
+            wholeScope: .indexed,
             volumeTitle: volumeTitle,
             scopeVolumeIds: $scopeVolumeIds,
             scopeLabel: $scopeLabel,

@@ -1534,12 +1534,15 @@ extension CodingStandardsAuditTests {
 
     /// The sentences that name a control, and so read "tap" on iOS and "click" on the Mac.
     static let macClickVariants: [MacClickVariant] = [
+        // Row Copy-2a (the owner's answer 266) re-keyed both pairs `.v2`, each platform's text as it was but for what it
+        // counts: the volumes and the documents indexed on this device, where they read "across the FRUS corpus" and
+        // "every corpus document" (`deviceCountLinesSayWhatTheyCount`).
         MacClickVariant(file: "Analytics/AnalyticsView.swift",
-                        iOSKey: "analytics.prompt.detail", macKey: "analytics.prompt.detail.mac",
-                        iOSText: "Type a keyword and tap Search to chart its frequency across the FRUS corpus."),
+                        iOSKey: "analytics.prompt.detail.v2", macKey: "analytics.prompt.detail.mac.v2",
+                        iOSText: "Type a keyword and tap Search to chart its frequency across the volumes you’ve indexed."),
         MacClickVariant(file: "Chronology/ChronologyView.swift",
-                        iOSKey: "chronology.prompt.detail", macKey: "chronology.prompt.detail.mac",
-                        iOSText: "Pick a start and end date, then tap Show to browse every corpus document from that period."),
+                        iOSKey: "chronology.prompt.detail.v2", macKey: "chronology.prompt.detail.mac.v2",
+                        iOSText: "Pick a start and end date, then tap Show to browse every indexed document from that period."),
         MacClickVariant(file: "Search/SavedSearchesView.swift",
                         iOSKey: "savedSearches.empty.detail", macKey: "savedSearches.empty.detail.mac",
                         iOSText: "Tap the bookmark button in Search to save a search for quick access later."),
@@ -2643,7 +2646,10 @@ extension CodingStandardsAuditTests {
         SettledKey(key: "series.geography.totals.title", text: "Overall regional emphasis", declarations: 3),
         SettledKey(key: "series.geography.trend.y", text: "Share of volumes", declarations: 3),
         SettledKey(key: "series.provenance.trend.y", text: "Share of source notes", declarations: 4),
-        SettledKey(key: "wordcloud.scope.corpus", text: "Entire Corpus", declarations: 3),
+        // Row Copy-2a (the owner's answer 266) re-keyed the cloud's corpus scope `.v2`, "All Indexed Volumes": the cloud
+        // counts the volumes indexed on the device, and "Entire Corpus" read as the whole series. #1483's rule holds for
+        // the new key: one text at its three declarations.
+        SettledKey(key: "wordcloud.scope.corpus.v2", text: "All Indexed Volumes", declarations: 3),
         SettledKey(key: "graph.resetView.a11y", text: "Reset view", declarations: 1),
         // The five found after the ten. The cross-reference alert keeps its text on iOS, whose
         // alert has a View Connections button; the Mac's has none.

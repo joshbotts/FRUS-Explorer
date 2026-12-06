@@ -653,6 +653,7 @@ struct ArchivalAnalyticsView: View {
     private var scopeControls: some View {
         AnalyticsScopeBar(
             indexedVolumeIds: scopableVolumeIds,
+            wholeScope: .series,
             volumeTitle: { appState?.manifestStore.entry(forVolumeId: $0)?.title ?? $0 },
             // The bar writes both halves through `setScope`, so its selections invalidate the
             // derivation exactly as the administration menu's do. Assigning the state directly

@@ -1451,6 +1451,7 @@ struct AnalyticsView: View {
     private var scopeChip: some View {
         AnalyticsScopeBar(
             indexedVolumeIds: appState.indexedVolumeIds,
+            wholeScope: .indexed,
             volumeTitle: volumeTitle,
             scopeVolumeIds: $scopeVolumeIds,
             scopeLabel: $scopeLabel,
@@ -2764,14 +2765,16 @@ struct AnalyticsView: View {
 
     /// The empty state's instruction. It names the Search button, so it says "tap" on iPhone and
     /// iPad and "click" on the Mac — each under its own key, because two `String(localized:)`
-    /// calls sharing a key with different default values collide (#1380).
+    /// calls sharing a key with different default values collide (#1380). It names what the chart
+    /// counts, the volumes indexed on this device (row Copy-2a, the owner's answer 266: it read
+    /// "across the FRUS corpus").
     private var promptDetail: String {
         #if os(macOS)
-        String(localized: "analytics.prompt.detail.mac",
-               defaultValue: "Type a keyword and click Search to chart its frequency across the FRUS corpus.")
+        String(localized: "analytics.prompt.detail.mac.v2",
+               defaultValue: "Type a keyword and click Search to chart its frequency across the volumes you’ve indexed.")
         #else
-        String(localized: "analytics.prompt.detail",
-               defaultValue: "Type a keyword and tap Search to chart its frequency across the FRUS corpus.")
+        String(localized: "analytics.prompt.detail.v2",
+               defaultValue: "Type a keyword and tap Search to chart its frequency across the volumes you’ve indexed.")
         #endif
     }
 

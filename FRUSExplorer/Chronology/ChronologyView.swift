@@ -417,14 +417,16 @@ struct ChronologyView: View {
 
     /// The empty state's instruction. It names the Show button, so it says "tap" on iPhone and iPad
     /// and "click" on the Mac — each under its own key, because two `String(localized:)` calls
-    /// sharing a key with different default values collide (#1380).
+    /// sharing a key with different default values collide (#1380). It names what the list holds,
+    /// the documents indexed on this device (row Copy-2a, the owner's answer 266: it read "every
+    /// corpus document").
     private var promptDetail: String {
         #if os(macOS)
-        String(localized: "chronology.prompt.detail.mac",
-               defaultValue: "Pick a start and end date, then click Show to browse every corpus document from that period.")
+        String(localized: "chronology.prompt.detail.mac.v2",
+               defaultValue: "Pick a start and end date, then click Show to browse every indexed document from that period.")
         #else
-        String(localized: "chronology.prompt.detail",
-               defaultValue: "Pick a start and end date, then tap Show to browse every corpus document from that period.")
+        String(localized: "chronology.prompt.detail.v2",
+               defaultValue: "Pick a start and end date, then tap Show to browse every indexed document from that period.")
         #endif
     }
 
