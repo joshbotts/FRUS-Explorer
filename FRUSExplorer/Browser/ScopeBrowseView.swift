@@ -43,6 +43,8 @@ enum BrowseScopeFilterState: Equatable {
 ///          under each filter state (moved here from `CorpusView`, which counted the series only)
 ///   1.2 — #1374, on merging #1364: the tile caption's counts through `CountCopy.volumes`
 ///   1.3 — row L101: a scope's spec names its scope in the page on an iPad (`namesItselfInPage`)
+///   1.4 — row L110: `spokenRow(name:volumes:)`, a scope's row as VoiceOver reads it, its count through `CountCopy`
+///          (`browser.scopes.row.a11y.v2`)
 enum ScopeAxis {
 
     /// The scope's display name — scopes may legitimately be saved unnamed.
@@ -55,15 +57,17 @@ enum ScopeAxis {
             : scope.name
     }
 
-    /// What VoiceOver reads for a scope's row in My Scopes: its name, then how many volumes it holds.
+    /// What VoiceOver reads for a scope's row in My Scopes: its name, then how many volumes it holds, "Berlin, 3
+    /// volumes". The count is `CountCopy`'s, so one volume reads "1 volume" and a count past 999 is grouped (row L110,
+    /// from L103's §5: the label read "Berlin, 1 volumes" for a scope of one volume).
     ///
     /// - Parameters:
     ///   - name: The scope's name, as `displayName(_:)` gives it.
     ///   - volumes: How many volumes the scope lists.
     /// - Returns: The label.
     static func spokenRow(name: String, volumes: Int) -> String {
-        String(localized: "browser.scopes.row.a11y",
-               defaultValue: "\(name), \(volumes) volumes")
+        String(localized: "browser.scopes.row.a11y.v2",
+               defaultValue: "\(name), \(CountCopy.volumes(volumes))")
     }
 
     /// Resolves the browse filter (Q-3 live reference).
@@ -305,6 +309,8 @@ enum ScopeAxis {
 ///          the filter's id and left the reader looking at an unchanged list; the scope the
 ///          subseries hierarchy is narrowed to now carries the banner's filter glyph and says so
 ///          to VoiceOver
+///   1.2 — row L110: a row's VoiceOver label says its count through `CountCopy`, "1 volume" at one, where it said
+///          "1 volumes" (`ScopeAxis.spokenRow(name:volumes:)`)
 struct ScopeIndexView: View {
 
     /// Every browsable volume id, for membership resolution.

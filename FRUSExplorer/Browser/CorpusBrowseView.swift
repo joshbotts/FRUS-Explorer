@@ -39,6 +39,8 @@ import SwiftData
 ///   1.4 — 2026-11-29: L66 — the stance reads "captured, or made from corpora" (decision 265)
 ///   1.5 — 2026-12-03: L94 — a corpus made from others says it was made from a capture cut short
 ///          (`truncationLine(_:documentCount:isMeaningCapture:isDerived:)`, D7)
+///   1.6 — 2026-12-05: row L110 — `spokenRow(name:documents:)`, a corpus's row as VoiceOver reads it, its count
+///          through `CountCopy` (`browser.corpora.row.a11y.v2`)
 enum CorporaAxis {
 
     /// One member document, split from its `"volumeId/documentId"` key.
@@ -78,15 +80,17 @@ enum CorporaAxis {
             : corpus.name
     }
 
-    /// What VoiceOver reads for a corpus's row in Working Corpora: its name, then how many documents it holds.
+    /// What VoiceOver reads for a corpus's row in Working Corpora: its name, then how many documents it holds, "Cuba,
+    /// 40 documents". The count is `CountCopy`'s, so one document reads "1 document" and a count past 999 is grouped
+    /// (row L110, from L103's §5: the label read "Cuba, 1 documents" for a corpus of one document).
     ///
     /// - Parameters:
     ///   - name: The corpus's name, as `displayName(_:)` gives it.
     ///   - documents: How many documents the corpus holds.
     /// - Returns: The label.
     static func spokenRow(name: String, documents: Int) -> String {
-        String(localized: "browser.corpora.row.a11y",
-               defaultValue: "\(name), \(documents) documents")
+        String(localized: "browser.corpora.row.a11y.v2",
+               defaultValue: "\(name), \(CountCopy.documents(documents))")
     }
 
     /// The corpora-list row caption: count · origin · capture date.
@@ -229,6 +233,8 @@ enum CorporaAxis {
 ///   1.1 — 2026-11-29: L65 — a row's menu has *Word Cloud* (`WorkingCorpusWordCloudButton`)
 ///   1.2 — 2026-11-29: L66 — *Select* and its bar, and *Rename* and *Delete* on a row's menu
 ///   1.3 — 2026-12-03: L94 (D8) — on the Mac a click toggles a row while corpora are chosen (`WorkingCorpusChoiceRow`)
+///   1.4 — 2026-12-05: row L110 — a row's VoiceOver label says its count through `CountCopy`, "1 document" at one,
+///          where it said "1 documents" (`CorporaAxis.spokenRow(name:documents:)`)
 struct CorporaIndexView: View {
 
     /// Opens a corpus's document drill.

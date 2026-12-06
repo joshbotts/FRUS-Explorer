@@ -1359,7 +1359,7 @@ NARA divided this lot file across %lld series. Each series lists the lot among i
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | lines: 322–323 | key: browser.sources.lotFile.divided %lld -->
+<!-- SOURCE: FRUSExplorer/Browser/VolumeSourcesView.swift | lines: 324–325 | key: browser.sources.lotFile.divided %lld -->
 
 NARA divides this lot across %lld series — open Collection to see them.
 

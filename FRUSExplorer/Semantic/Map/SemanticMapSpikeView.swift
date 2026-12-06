@@ -1275,6 +1275,9 @@ final class SemanticMapModel {
 ///         (`compactSeriesCard`), taking its height before the view upright (`compactSeriesCardLeads`), and on a
 ///         phone a document card's cross-reference graph opens in a sheet over the map, where `openWindow` opened
 ///         nothing
+///   1.10 — 2026-12-05: row L110 (#2086) — the region list's header says its counts through `CountCopy`, and on a
+///         slice what left to right and up and down are, where it said *Position shows similarity, not time* there too
+///         (`spokenSummary(regions:covered:between:slice:)`)
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -3896,6 +3899,12 @@ struct SemanticMapSpikeView: View {
     /// What the region list's header says: how many regions it lists and the documents they cover, how many more sit
     /// between regions, and what a point's position means.
     ///
+    /// Row L110 split it. Its three counts are `CountCopy`'s, where one `%lld` format said "1 regions covering 1
+    /// documents. 1 more sit" at one and grouped nothing; and its last sentence is the map's or the slice's. On a slice
+    /// it said *Position shows similarity, not time* (#2086), where left to right is a lean between two volumes and up
+    /// and down is each volume's coverage midpoint: it now says what the caveat under the slice says of the two
+    /// directions (`SemanticMapSlice.caveat`), and leaves the caveat's note on how approximate a lean is to the caveat.
+    ///
     /// - Parameters:
     ///   - regions: The regions listed.
     ///   - covered: The documents those regions hold.
@@ -3904,10 +3913,24 @@ struct SemanticMapSpikeView: View {
     /// - Returns: The summary.
     nonisolated static func spokenSummary(regions: Int, covered: Int, between: Int,
                                           slice: (from: String, to: String)?) -> String {
-        String(format: String(
-            localized: "semanticMap.a11y.summary %lld %lld %lld",
-            defaultValue: "Semantic map: %1$lld regions covering %2$lld documents. %3$lld more sit between regions and are not listed. Position shows similarity, not time — distances between far-apart regions are not meaningful."),
-            Int64(regions), Int64(covered), Int64(between))
+        let regionCount = CountCopy.phrase(
+            regions,
+            one: String(localized: "semanticMap.a11y.summary.regions.one", defaultValue: "%@ region"),
+            many: String(localized: "semanticMap.a11y.summary.regions.many", defaultValue: "%@ regions"))
+        let counts = String(localized: "semanticMap.a11y.summary.counts",
+                            defaultValue: "Semantic map: \(regionCount) covering \(CountCopy.documents(covered)).")
+        let unlisted = CountCopy.phrase(
+            between,
+            one: String(localized: "semanticMap.a11y.summary.between.one",
+                        defaultValue: "%@ more sits between regions and is not listed."),
+            many: String(localized: "semanticMap.a11y.summary.between.many",
+                         defaultValue: "%@ more sit between regions and are not listed."))
+        let position = slice.map {
+            String(localized: "semanticMap.a11y.summary.position.slice",
+                   defaultValue: "On this slice, left to right is how far each document leans from \($0.from) toward \($0.to). Up and down is the volume’s coverage midpoint, not each document’s own date.")
+        } ?? String(localized: "semanticMap.a11y.summary.position.map",
+                    defaultValue: "Position shows similarity, not time; distances between far-apart regions are not meaningful.")
+        return [counts, unlisted, position].joined(separator: " ")
     }
 
     /// A region's spoken name, following the accessibility decision's "[name], [element type]" form.

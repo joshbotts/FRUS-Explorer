@@ -79,6 +79,8 @@ import SwiftUI
 ///          (`openWindow(value: CrossVolumeProvenanceRequest(…))`) instead of setting
 ///          the hoisted sheet binding — mirroring the S6 neighbors conversion.
 ///          `crossVolumeTarget` is now written on iOS only.
+///   1.9 — 2026-12-05: row L110 — the neighbors affordance's VoiceOver label says its count through `CountCopy`,
+///          "1 indexed document" at one, where it said "1 indexed documents" (`neighborsAccessibilityLabel(count:)`)
 struct VolumeSourcesView: View {
 
     /// The volume whose sources list is being shown.
@@ -527,7 +529,9 @@ struct VolumeSourcesView: View {
         return counts[key] ?? 0
     }
 
-    /// VoiceOver label for the three-state neighbors affordance.
+    /// VoiceOver label for the three-state neighbors affordance. A count is `CountCopy`'s, so one reads "1 indexed
+    /// document" and a count past 999 is grouped (row L110, from L103's §5: the `%lld` form said "1 indexed documents"
+    /// where one indexed document cites the collection, and grouped nothing).
     ///
     /// - Parameter count: The row's neighbor count, or `nil` while the batch is loading or when it failed.
     /// - Returns: The label.
@@ -537,9 +541,11 @@ struct VolumeSourcesView: View {
             return String(localized: "browser.sources.archivalNeighbors.zero.accessibility",
                           defaultValue: "Archival Neighbors — no documents in your indexed volumes cite this collection; indexing more volumes may surface some")
         case .some(let n):
-            return String(format: String(localized: "browser.sources.archivalNeighbors.count.accessibility %lld",
-                                         defaultValue: "Archival Neighbors — %lld indexed documents"),
-                          Int64(n))
+            return CountCopy.phrase(n,
+                                    one: String(localized: "browser.sources.archivalNeighbors.count.accessibility.one",
+                                                defaultValue: "Archival Neighbors, %@ indexed document"),
+                                    many: String(localized: "browser.sources.archivalNeighbors.count.accessibility.many",
+                                                 defaultValue: "Archival Neighbors, %@ indexed documents"))
         case nil:
             return String(localized: "browser.sources.archivalNeighbors",
                           defaultValue: "Archival Neighbors")
