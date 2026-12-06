@@ -136,6 +136,8 @@ import SwiftData
 ///          working corpus
 ///   2.24 — L79: consumes `AppState.pendingBrowseCluster`, the semantic map's card opening its document's
 ///          cluster on the Semantic Clusters axis
+///   2.25 — L109 (#2043): a document level's reader is told when Back went to it (`BrowserViewModel.pathWentBack`),
+///          which the two-pane layout hands a new document in place, so that Back keeps the rail as the reader left it
 struct BrowserView: View {
 
     @Environment(AppState.self) private var appState
@@ -1053,7 +1055,9 @@ struct BrowserView: View {
             case .subseries(let g):  SubseriesView(vm: vm, group: g)
             case .volume(let e):     VolumeView(vm: vm, volume: e)
             case .compilation(let vid, let s): CompilationView(vm: vm, volumeId: vid, section: s)
-            case .document(let e):   DocumentView(entry: e, onNavigateToDocument: pushInBrowseStack)
+            // L109 (#2043): the two-pane layout's one reader is handed the document Back went to in place, so it is told.
+            case .document(let e):   DocumentView(entry: e, onNavigateToDocument: pushInBrowseStack,
+                                                  arrivedByBack: vm.pathWentBack)
             case .people:            PersonIndexView(pinsInlineTitle: inTwoPane)
             case .subjects:          SubjectIndexView(host: Bindable(vm).topicIndex)
             case .subseriesIndex:    SubseriesDirectoryView(vm: vm)

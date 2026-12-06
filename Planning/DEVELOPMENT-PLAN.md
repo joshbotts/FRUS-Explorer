@@ -8120,3 +8120,33 @@ No unit test can see a scroll stop short: the harness showed it before the fix a
 - The plan: L115's row in §1's table and its entry, decisions 525 to 527, #2088 moved from §3's *Not in 1.1* row and §4 to L115, and §3's *Found by L115*; at the head, Copy-1's Merged line (#2176).
 - No manual, guide or EditableContent block describes the short scroll, so none changes, and no line of a cited file moves.
 - No shared code: no `swift test`, and no web hand-over.
+
+## Session 2026-12-05 — L109, the reader's rail under Read, and the Collections inspector: a tab's return and Back keep the rail as the reader left it, Title override named with a plain placeholder, and the Mac inspector's Done closes the column
+
+Row L109 of the plan of record from 2026-12-05 (Wave 11: #2043, #2084 and L84's *Done* finding), one session from `v2` at `5a9e2081` (L107, #2173), in the worktree `magical-dijkstra-86bc0c`, beside L108. The record is under L109's row in the plan.
+
+**What it does.**
+- **#2043:** under *Open Documents In*, only a newly opened document takes the setting. A reader's per-open task runs again each time the reader comes back to the screen; it is a return when it runs for the document the reader last ran for, or when Browse's two-pane layout, which shows each document in one reused reader, says the path went Back. A return, like L37's rebuild, leaves the rail as the reader left it (the owner's answer 230, decision 528).
+- **#2084:** a document's *Title override* is named *Title override*, and its placeholder is the citation without the exporters' italic marks (decision 530).
+- **L84's finding:** on the Mac, the inspector column's **Done** closes the column, through the close the iPad's settings column already takes, where `dismiss()` closed the whole Collections window (decision 529).
+- Nothing is stored, and no index version, CloudKit field or kit code changes.
+
+**Shown first** (decision 183), as job 1, `v2` at `5a9e2081` with only the branch's three test files: the Mac's two scans failed, the manager's call giving the column no close and the list's *Done* no branch but `dismiss()`; #2084's test failed on the iPhone 17 and the iPad Pro 13-inch (M5) under 27.0 at its placeholder, which read `_Foreign Relations of the United States_, 1961–1963, …, Document 1.`; #2043's failed on the iPad Pro 13-inch (M5) under 27.2 at its verdict, the rail closed after Search and Browse again.
+
+**What the work taught.**
+- **A reader on iOS runs its task again whenever it comes back; on the Mac it doesn't.** In a scratch SwiftUI app on macOS 27.2.1, a `NavigationStack`'s covered view logged no `onDisappear` on a push, and no `onAppear` or second `.task` run on Back, nor when its window's tab was chosen. So the Mac's reader, whose plain `.task` applies the setting, needed nothing, while iOS's needed the reader to remember what it last ran for.
+- **A per-instance memory covers every host but one.** `@State` survives a tab's return and a stack's Back, so a reader can tell a return by the document it last ran for. Browse's two-pane layout reuses one reader for the path's last level (#1301), so Back hands it the document beneath as a link would: only Browse can say which it was, so it says so (`pathWentBack`, from the path's own `didSet`: shorter, and a prefix of what it was).
+- **A test can only walk what its fixture links.** No fixture document links to another, so Back is held in the unit target, the reader's rule and Browse's signal apart, and the tab's return, which runs the same rule in the reader, is walked.
+- **Computer use cannot grant the check copy over Remote Control.** The copy's name is the installed app's, so the grant would be ambiguous; the owner chose to land without the Mac walk (answer 231), which R12 owes.
+
+**Choices** (decisions 528 to 531, drafted from 524): only an open applies *Open Documents In* (the owner's answer 230); the Mac's *Done* through `onCloseColumn`; the placeholder as plain text and the field named by its own title's key; Back not walked in a UI test.
+
+**Checks.**
+- **Development,** jobs 2 and 3 through `Scripts/heavy.sh`: build-for-testing with no warning but the known `GeneratedSummary` one; the twelve touched unit suites, 183 tests passed; the facts suite 3 of 3 on the iPhone 17 and the iPad Pro 13-inch (M5) under 27.0; the three rail tests 3 of 3 on the iPad Pro 13-inch (M5) under 27.2, none skipped; the Mac build succeeded, with the same one warning; hygiene 6 of 6. Job 2 was stopped between two steps at the orchestrator's word, for L115's walk at the Mac, and its last two steps ran as job 3.
+- **The landing set,** on the flag *landing L109*, one `Scripts/heavy.sh` call at `767a1f32` (tree `06eaa632`), the base the orchestrator named (`v2` at `cbab5b34`, then L115's tested head `3dfbb6e6`, L109's decisions renumbered 528 to 531), 01:35:15 to 01:58:21 UTC: build-for-testing with the two known residues alone; the full unit target, 9,215 tests in 1,169 suites, 9,197 passed, 17 skipped, 1 expected failure, none failed; the Mac build; hygiene 6 of 6.
+
+**Records.**
+- The plan: L109's record under its row, and decisions 528 to 531.
+- `Docs/iOS-User-Manual.md` §4.4 and `Docs/macOS-User-Manual.md`'s inspector paragraph. `Docs/EditableContent/`: 44 ranges re-pointed, and the Amendment Log's bullet.
+- `Planning/UI-Test-Destinations-Runbook.md` and `.claude/rules/ui-tests.md`: the two suites.
+- No web hand-over: no shared code changed.
