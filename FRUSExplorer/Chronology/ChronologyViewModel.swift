@@ -70,6 +70,8 @@ import Observation
 ///          which the pickers do not change until Show; the screen read it from the pickers' dates
 ///   1.18 — L117: `chartBucket(at:)`, the bar a point over the chart picks, moved here unchanged from
 ///          `ChronologyView.bucket(near:proxy:geo:)`, so that a test reaches the rule the tap and the Mac's magnifier use
+///   1.19 — L117 (answer 225): a point picks the bar whose slot holds it (`chartBucket(at:among:unit:calendar:)`), where
+///          it picked the bucket whose first moment is nearest, which past a bar's middle is the next bar's
 @Observable
 @MainActor
 final class ChronologyViewModel {
@@ -134,16 +136,49 @@ final class ChronologyViewModel {
         }
     }
 
-    /// The bar a point over the chart picks, from the date the chart reads at the point (`ChartProxy.value(atX:)`): the
-    /// bucket whose first moment is nearest it. The tap that scrolls the list to a section and the Mac's magnifier both
-    /// ask it, through `ChronologyView.bucket(near:proxy:geo:)` (L117).
+    /// The bar a point over the chart picks, from the date the chart reads at the point (`ChartProxy.value(atX:)`):
+    /// ``chartBucket(at:among:unit:calendar:)`` over the chart's bars, at the unit and in the calendar they are drawn by.
+    /// The tap that scrolls the list to a section and the Mac's magnifier both ask it, through
+    /// `ChronologyView.bucket(near:proxy:geo:)` (L117).
     ///
     /// - Parameter date: The date the chart reads at the point.
     /// - Returns: The bar's bucket, or `nil` when the chart has no bars.
     func chartBucket(at date: Date) -> ChronologyChartBucket? {
-        chartBuckets.min(by: {
-            abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date))
-        })
+        Self.chartBucket(at: date, among: chartBuckets, unit: chartUnit, calendar: chartCalendar)
+    }
+
+    /// The bar a date over the chart picks (L117): the bar whose slot holds the date, from its bucket's first moment to
+    /// the next bucket's; over the space between bars, the bar whose slot is nearest, the earlier on a tie.
+    ///
+    /// Swift Charts draws a bar of a date and a unit over the whole of the unit that holds the date, in the calendar it
+    /// is passed (`ChronologyView.distributionChart` passes ``chartCalendar``), so the slot is where the bar stands. Until
+    /// L117 the rule took the bucket whose first moment is nearest the date. Past the middle of a bar that is the next
+    /// bucket's, so wherever the next slot held a bar, a tap there scrolled the list to the next section and the Mac's
+    /// magnifier showed the next bucket's breakdown.
+    ///
+    /// A slot is the calendar's own (`Calendar.dateInterval(of:for:)`). A day of 23 or 25 hours, or one that begins at
+    /// 1 a.m. because its midnight was skipped, is as long as the bar drawn over it.
+    ///
+    /// - Parameters:
+    ///   - date: The date the chart reads at the point.
+    ///   - buckets: The chart's bars, in any order.
+    ///   - unit: The unit the bars are drawn at (``chartUnit``).
+    ///   - calendar: The calendar the bars are binned in (``chartCalendar``).
+    /// - Returns: The bar's bucket, or `nil` when there are no bars.
+    static func chartBucket(at date: Date, among buckets: [ChronologyChartBucket], unit: Calendar.Component,
+                            calendar: Calendar) -> ChronologyChartBucket? {
+        var nearest: (bucket: ChronologyChartBucket, distance: TimeInterval)?
+        for bucket in buckets {
+            let slot = calendar.dateInterval(of: unit, for: bucket.date) ?? DateInterval(start: bucket.date, duration: 0)
+            if slot.start <= date && date < slot.end { return bucket }
+            let distance = date < slot.start ? slot.start.timeIntervalSince(date) : date.timeIntervalSince(slot.end)
+            if let best = nearest,
+               best.distance < distance || (best.distance == distance && best.bucket.date <= bucket.date) {
+                continue
+            }
+            nearest = (bucket, distance)
+        }
+        return nearest?.bucket
     }
 
     /// Sort oldest-first when `true`.

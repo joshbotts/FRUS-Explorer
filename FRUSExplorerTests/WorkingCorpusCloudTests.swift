@@ -31,6 +31,8 @@ import Testing
 //   1.4 — L117 (answer 226): the series' cloud kept on disk, after a change that keeps the index's count
 //          (`WordCloudDiskAfterIndexChangeTests`), shown first; `TwoVolumeRemovalFixture.runOverFolder(_:)` hands a case
 //          the volumes' folder
+//   1.5 — L117 (answer 226): after the fix, the disk keys the two cloud suites read and take out are built by the
+//          fingerprint as it now reads (`WordCloudDiskCache.fingerprint(of:)`)
 
 // MARK: - The gap, shown first
 
@@ -395,8 +397,9 @@ private enum TwoVolumeRemovalFixture {
 /// remeasure:)`, the routing both hubs call) emptied nothing: a cloud opened again in the same launch gave the count from
 /// before the removal, the documents the device no longer has among them.
 ///
-/// Over ``TwoVolumeRemovalFixture``'s two volumes. The series' cloud is also kept on disk, under a count of the index's
-/// documents, so its entries are taken out after the test, as every test that writes one does.
+/// Over ``TwoVolumeRemovalFixture``'s two volumes. The series' cloud is also kept on disk, under a fingerprint of the
+/// index (`WordCloudDiskCache.fingerprint(of:)`), so its entries are taken out after the test, as every test that writes
+/// one does.
 @Suite("L106 — a volume removed in Volumes & Storage is not counted from memory (#2104)", .serialized)
 @MainActor
 struct WordCloudMemoryAfterRemovalTests {
@@ -411,19 +414,20 @@ struct WordCloudMemoryAfterRemovalTests {
                                        appState: state, modelContext: context).result
     }
 
-    /// The disk key of the series' cloud over an index of `fingerprint` documents, as the loader's count builds it.
-    private func seriesDiskKey(fingerprint: Int) -> String {
+    /// The disk key of the series' cloud over the index `pipeline` holds now, as the loader's count builds it.
+    private func seriesDiskKey(_ pipeline: IndexingPipeline) async throws -> String {
         let extras = WordCloudSettings.extraStopwords(for: .allTerms)
         return WordCloudDiskCache.key(signature: WordCloudScope.corpus.signature, limit: Self.limit,
                                       includeDiplomatic: true,
                                       extras: extras.isEmpty ? "" : extras.sorted().joined(separator: ","),
-                                      tuning: WordCloudSettings.tuning.cacheToken, fingerprint: fingerprint)
+                                      tuning: WordCloudSettings.tuning.cacheToken,
+                                      fingerprint: try await WordCloudDiskCache.fingerprint(of: pipeline))
     }
 
     @Test("The series' cloud and a volume's, opened again after a volume is removed, count what the device has")
     func aRemovedVolumeIsNotCountedFromMemory() async throws {
         try await TwoVolumeRemovalFixture.run { state, context, pipeline in
-            var diskKeys = [seriesDiskKey(fingerprint: try await pipeline.documentCacheCount())]
+            var diskKeys = [try await seriesDiskKey(pipeline)]
             defer { discardWordCloudDiskEntries(diskKeys) }
             // Each cloud opened once before the removal, as a reader would have: its count is in memory now.
             #expect(try await cloud(.corpus, state, context).documentCount == 6)
@@ -433,7 +437,7 @@ struct WordCloudMemoryAfterRemovalTests {
             await DownloadedVolumesListModel().removeVolumes(["vol2"], in: state, context: context, remeasure: {})
             #expect(!state.indexedVolumeIds.contains("vol2"), "the removal did not reach the index")
             #expect(try await pipeline.documentCacheCount() == 3, "the removal left the volume's documents in the index")
-            diskKeys.append(seriesDiskKey(fingerprint: try await pipeline.documentCacheCount()))
+            diskKeys.append(try await seriesDiskKey(pipeline))
 
             #expect(try await cloud(.corpus, state, context).documentCount == 3,
                     "the series' cloud counted the removed volume's three documents from memory")
@@ -528,7 +532,7 @@ struct WordCloudDiskAfterIndexChangeTests {
                                       includeDiplomatic: true,
                                       extras: extras.isEmpty ? "" : extras.sorted().joined(separator: ","),
                                       tuning: WordCloudSettings.tuning.cacheToken,
-                                      fingerprint: try await pipeline.documentCacheCount())
+                                      fingerprint: try await WordCloudDiskCache.fingerprint(of: pipeline))
     }
 
     /// The series' cloud of the index before the change, as a count made as designed at `indexVersion` stores it.

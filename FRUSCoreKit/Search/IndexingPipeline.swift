@@ -620,6 +620,9 @@ private let SQLITE_TRANSIENT_IP = unsafeBitCast(-1, to: sqlite3_destructor_type.
 ///         corpus's instant, and reads both through two formatters the process keeps
 ///         (`ISOInstantReader`), where it built one for each value. `ParseWorkTally` counts that work
 ///         for a test. Nothing stored changes, so no index version
+///  4.76 — 2026-12-05 (plan of record row L117): docs only — `documentCacheCount()` says it is half of
+///         the word cloud's disk fingerprint, which names the volumes' files too, and `allDocumentKeys()`
+///         has its own doc comment again, which had stood above the count's; nothing stored or read changes
 public actor IndexingPipeline {
 
     // MARK: - Configuration
@@ -12407,24 +12410,17 @@ public actor IndexingPipeline {
         return trimmed + "…"
     }
 
-    /// Returns the `(volumeId, documentId)` key of every indexed document.
+    /// The number of documents the index holds: the `document_cache` row count.
     ///
-    /// Used to enumerate the corpus scope for a corpus-wide word cloud. The
-    /// caller chunks the result through `documentBodyTexts(forKeys:)` so document
-    /// text is never all held in memory at once.
+    /// Half of the app's word-cloud disk fingerprint (`WordCloudDiskCache.fingerprint(of:)`): a
+    /// persisted corpus or subseries cloud is keyed on it and on the file each volume was indexed
+    /// from (`indexedVolumeFiles()`), so it is counted again after the index changes and reused
+    /// across launches while it has not. The count alone does not name the index (L117): a volume
+    /// removed and another of as many documents indexed, or a corrected volume indexed again with
+    /// as many documents, leaves it as it was.
     ///
-    /// - Returns: All indexed document keys.
-    /// A cheap fingerprint of the indexed corpus, used to invalidate persisted
-    /// word-cloud results when volumes are added or removed.
-    ///
-    /// Returns the `document_cache` row count. A change in the set of indexed
-    /// volumes changes this count, so a persisted corpus/subseries cloud keyed on
-    /// it is recomputed after the index changes (and reused across launches when
-    /// it has not).
-    ///
-    /// A re-index that rewrites the stored text does NOT change it — v59 re-joined
-    /// 313,949 bodies and kept every row — so the count is only half of what a stored
-    /// cloud must match: `WordFrequencyService` also compares the result's own
+    /// A re-index that rewrites the stored text from the same files changes neither — v59 re-joined
+    /// 313,949 bodies and kept every row — so `WordFrequencyService` also compares the result's own
     /// `indexVersion` stamp with `installedDateIndexVersion` (#1421 review).
     ///
     /// - Returns: The number of cached documents.
@@ -12435,6 +12431,13 @@ public actor IndexingPipeline {
         return Int(sqlite3_column_int64(stmt, 0))
     }
 
+    /// Returns the `(volumeId, documentId)` key of every indexed document.
+    ///
+    /// Used to enumerate the corpus scope for a corpus-wide word cloud. The
+    /// caller chunks the result through `documentBodyTexts(forKeys:)` so document
+    /// text is never all held in memory at once.
+    ///
+    /// - Returns: All indexed document keys.
     public func allDocumentKeys() throws -> [WordCloudDocumentKey] {
         let stmt = try auxPrepare("SELECT volume_id, document_id FROM document_cache")
         defer { sqlite3_finalize(stmt) }

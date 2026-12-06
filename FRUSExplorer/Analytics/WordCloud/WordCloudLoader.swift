@@ -21,6 +21,8 @@ import SwiftData
 ///   1.1 — 2026-11-29: L65 — a working corpus is resolved against `AppState.indexedVolumeIds`, its coverage handed
 ///          back with the result, and its count reports progress; the cache signature of a scope the reader builds
 ///          names its documents (`cacheSignature(for:keys:)`), the owner's answer of 2026-11-29
+///   1.2 — L117: docs only — `cacheSignature(for:keys:)` names the disk cache's fingerprint as it now reads, the index's
+///          count of documents and the file each volume was indexed from
 @MainActor
 enum WordCloudLoader {
 
@@ -126,9 +128,9 @@ enum WordCloudLoader {
     /// Never the scope's canonical signature alone, which names hidden words and windows. A subject cloud's key set
     /// derives from the BUNDLED profiles, not just the index, so its entries must also rotate when an app update ships
     /// a regenerated volume-subject-profiles-index.json (the era-sanity regen did exactly that): decorate with the
-    /// bundle's `generated` stamp. The disk cache's index-count fingerprint covers a volume added or removed, and each
-    /// result's `indexVersion` stamp a re-index that rewrites the text without changing the count (#1421 review); this
-    /// covers bundle changes.
+    /// bundle's `generated` stamp. The disk cache's index fingerprint covers a volume added, removed or indexed again
+    /// from a corrected file (`WordCloudDiskCache.fingerprint(of:)`, L117), and each result's `indexVersion` stamp a
+    /// re-index that rewrites the text from the same files (#1421 review); this covers bundle changes.
     ///
     /// A scope the reader builds names its documents too (L65, the owner's answer of 2026-11-29): a collection, a tag,
     /// a saved search, a volume scope and a working corpus. Its set can change in a launch with nothing indexed: a

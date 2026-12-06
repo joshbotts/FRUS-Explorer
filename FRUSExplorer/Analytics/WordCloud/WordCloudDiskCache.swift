@@ -14,18 +14,23 @@ import Foundation
 ///
 /// Entries live under `Library/Caches/WordCloud/` as JSON. The cache key folds in
 /// the scope signature, stopword policy, term limit, and an index fingerprint
-/// (the `document_cache` row count), so a stored result is only reused while it
-/// remains valid; adding or removing indexed volumes changes the fingerprint and
-/// the old file is simply never read again. Being in `Caches`, the OS may purge
-/// entries under storage pressure — that only triggers a recompute, never
-/// incorrect data.
+/// (``fingerprint(of:)``: the `document_cache` row count and the file each volume was
+/// indexed from), so a stored result is only reused while it remains valid; adding,
+/// removing or correcting an indexed volume changes the fingerprint and the old file is
+/// simply never read again. Being in `Caches`, the OS may purge entries under storage
+/// pressure — that only triggers a recompute, never incorrect data.
 ///
-/// **The count is not the whole fingerprint.** A re-index that rewrites the stored text keeps
-/// every row, so the key it builds is the key an entry counted from the old text was saved under
-/// (#1421 review: v59 re-joined 313,949 bodies). This cache does not decide reuse on its own —
-/// `WordFrequencyService.isReusable(_:for:indexVersion:)` reads the entry's own `indexVersion`
-/// stamp and counts again when the installed index has moved, writing the new count over the
-/// same key.
+/// **The count alone did not name the index (L117).** Until L117 the fingerprint was the count,
+/// so a volume removed and another of as many documents indexed, or a corrected volume indexed
+/// again with as many documents, built the key the old index's cloud was saved under, and the
+/// series' cloud was read back with the old index's words.
+///
+/// **Nor do the files name everything a count read.** A re-index that rewrites the stored text
+/// from the same files keeps every row and every file's record, so the key it builds is the key
+/// an entry counted from the old text was saved under (#1421 review: v59 re-joined 313,949
+/// bodies). This cache does not decide reuse on its own — `WordFrequencyService.isReusable(_:for:indexVersion:)`
+/// reads the entry's own `indexVersion` stamp and counts again when the installed index has moved,
+/// writing the new count over the same key.
 ///
 /// Version history:
 ///   1.0 — Word Cloud feature: Phase 3 on-disk cache
@@ -34,6 +39,8 @@ import Foundation
 ///          ``remove(key:)``, so a test that writes into this directory can take its entries out
 ///   1.2 — #1421 review: documents that the key's count fingerprint misses a re-index, and that
 ///          the entry's `indexVersion` stamp is what the service checks for it
+///   1.3 — L117 (answer 226): the fingerprint names the index's files as well as its count
+///          (``fingerprint(of:)``, ``fingerprint(documentCount:files:)``), and a key takes it as text
 enum WordCloudDiskCache {
 
     /// Directory holding cached word-cloud JSON files.
@@ -56,13 +63,44 @@ enum WordCloudDiskCache {
     ///   - includeDiplomatic: Whether the diplomatic stopword layer is active.
     ///   - extras: A token summarising any per-scope extra stopwords.
     ///   - tuning: A token summarising the tunable criteria (`WordCloudTuning.cacheToken`).
-    ///   - fingerprint: The index fingerprint (`documentCacheCount`).
+    ///   - fingerprint: The index fingerprint (``fingerprint(of:)``).
     /// - Returns: A composite key string.
     static func key(
         signature: String, limit: Int, includeDiplomatic: Bool,
-        extras: String = "", tuning: String = "", fingerprint: Int
+        extras: String = "", tuning: String = "", fingerprint: String
     ) -> String {
         "\(signature)|n=\(limit)|diplo=\(includeDiplomatic)|x=\(extras)|t=\(tuning)|fp=\(fingerprint)"
+    }
+
+    /// The fingerprint of the index `pipeline` holds now, which a key folds in (L117):
+    /// ``fingerprint(documentCount:files:)`` of its count of documents (`documentCacheCount()`) and the file each of
+    /// its volumes was indexed from (`indexedVolumeFiles()`).
+    ///
+    /// Throws when either cannot be read. A key without them would name every index alike, so the caller keeps its
+    /// count off the disk then; until L117 an unreadable count was keyed as an index of no documents.
+    ///
+    /// - Parameter pipeline: The index the count reads.
+    /// - Returns: The fingerprint, as text.
+    static func fingerprint(of pipeline: IndexingPipeline) async throws -> String {
+        let documentCount = try await pipeline.documentCacheCount()
+        return fingerprint(documentCount: documentCount, files: try pipeline.indexedVolumeFiles())
+    }
+
+    /// The fingerprint of an index of `documentCount` documents whose volumes were indexed from `files` (L117): the
+    /// count, and a SHA-256 digest of each volume's id, its file's git blob SHA-1 and its file's size, one line each,
+    /// in the order of their lines, so the order the records are read in does not move it.
+    ///
+    /// The count covers what the records leave out: a volume whose store pass did not finish has documents and no
+    /// record (`volumesWithUnfinishedStore()`).
+    ///
+    /// - Parameters:
+    ///   - documentCount: The index's count of documents.
+    ///   - files: The file each volume was indexed from.
+    /// - Returns: `"<count>:<digest>"`, the digest as 64 lowercase hexadecimal digits.
+    static func fingerprint(documentCount: Int, files: [IndexedVolumeFile]) -> String {
+        let lines = files.map { "\($0.volumeId)\t\($0.blobSHA1)\t\($0.sizeBytes)" }.sorted()
+        let digest = SHA256.hash(data: Data(lines.joined(separator: "\n").utf8))
+        return "\(documentCount):" + digest.map { String(format: "%02x", $0) }.joined()
     }
 
     /// Loads a cached result for `key`, or `nil` if none is stored.

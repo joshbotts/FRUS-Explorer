@@ -34,7 +34,8 @@ import Testing
 ///   1.3 — L106: Chronology's chart across a change of the device's zone (`ChronologyChartZoneTests`), which draws a
 ///          chart, so the file imports Charts and SwiftUI
 ///   1.4 — L117: a point over Chronology's chart picks the bar it is over (`ChronologyChartPickTests`), which reads the
-///          drawn bars as `ChronologyChartZoneTests` does, through its bar reader, now file-private
+///          drawn bars as `ChronologyChartZoneTests` does, through its bar reader, now file-private, and reads the rule's
+///          cases over values
 @Suite("Analytics window values")
 struct AnalyticsWindowValueTests {
 
@@ -970,8 +971,15 @@ struct ChronologyChartZoneTests {
 /// of each edge, must pick that bar. Only a bar with another in the next slot can be mistaken, so the fixture's documents
 /// fall on neighbouring days, months and years.
 ///
+/// ## The rule
+/// A date picks the bar whose slot holds it, from its bucket's first moment to the next bucket's, in the calendar the
+/// bars are binned in (`ChronologyViewModel.chartBucket(at:among:unit:calendar:)`); over the space between bars, the
+/// bar whose slot is nearest, the earlier on a tie. Its cases are read over values: the last instant of a slot, a day
+/// whose midnight was skipped, a tie across an empty month, and the bars in either order.
+///
 /// Version history:
 ///   1.0 — L117: initial implementation, the defect first (decision 183), with the screen's wiring read from its source
+///   1.1 — L117 (answer 225): the rule's cases over values, after the fix
 @Suite("A point over Chronology's chart picks the bar it is over (L117)")
 @MainActor
 struct ChronologyChartPickTests {
@@ -1207,5 +1215,82 @@ struct ChronologyChartPickTests {
         #expect(pickBody.contains("return vm.chartBucket(at: target)"),
                 "the point's date is not handed to the view model's rule: \(pickBody)")
         #expect(!pickBody.contains("chartBuckets"), "the screen picks a bar by a rule of its own: \(pickBody)")
+    }
+
+    // MARK: The rule, over values
+
+    /// A Gregorian calendar in the zone `zoneID` names.
+    private static func calendar(_ zoneID: String) throws -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: zoneID))
+        return calendar
+    }
+
+    /// A bar of the bucket `key` names at `unit`, dated at the bucket's first moment in `calendar`, as the view model
+    /// dates its bars. The first moment is the calendar's (`dateInterval(of:for:)` of the bucket's noon), so a day whose
+    /// midnight was skipped begins when the calendar says it does.
+    private static func bar(_ key: String, _ unit: Calendar.Component,
+                            in calendar: Calendar) throws -> ChronologyChartBucket {
+        let fields = key.split(separator: "-").compactMap { Int($0) }
+        let noon = try #require(calendar.date(from: DateComponents(
+            year: fields[0], month: fields.count > 1 ? fields[1] : 1, day: fields.count > 2 ? fields[2] : 1, hour: 12)))
+        let start = try #require(calendar.dateInterval(of: unit, for: noon)).start
+        return ChronologyChartBucket(bucketKey: key, label: key, date: start, segments: [])
+    }
+
+    /// The key of the bar `date` picks among `bars`, in their order and reversed, which must agree.
+    private static func pick(_ date: Date, among bars: [ChronologyChartBucket], _ unit: Calendar.Component,
+                             in calendar: Calendar) -> String {
+        let forward = ChronologyViewModel.chartBucket(at: date, among: bars, unit: unit, calendar: calendar)
+        let backward = ChronologyViewModel.chartBucket(at: date, among: Array(bars.reversed()), unit: unit,
+                                                       calendar: calendar)
+        let keys = [forward?.bucketKey ?? "no bar", backward?.bucketKey ?? "no bar"]
+        return keys[0] == keys[1] ? keys[0] : "\(keys[0]) forward, \(keys[1]) reversed"
+    }
+
+    @Test("A date picks the bar whose slot holds it, to the last instant before the next bar's")
+    func aDatePicksTheSlotThatHoldsIt() throws {
+        let calendar = try Self.calendar("America/New_York")
+        let bars = try ["1962-10-01", "1962-10-02"].map { try Self.bar($0, .day, in: calendar) }
+        let first = bars[0].date
+        let second = bars[1].date
+        #expect(Self.pick(first, among: bars, .day, in: calendar) == "1962-10-01")
+        #expect(Self.pick(first.addingTimeInterval(18 * 3600), among: bars, .day, in: calendar) == "1962-10-01",
+                "six in the evening is past the bar's middle, and the bar is still its day's")
+        #expect(Self.pick(second.addingTimeInterval(-1), among: bars, .day, in: calendar) == "1962-10-01")
+        #expect(Self.pick(second, among: bars, .day, in: calendar) == "1962-10-02",
+                "the first instant of a slot is that slot's")
+        #expect(Self.pick(second.addingTimeInterval(23 * 3600), among: bars, .day, in: calendar) == "1962-10-02")
+    }
+
+    @Test("A day whose midnight was skipped is as long as the bar drawn over it")
+    func aDayWithoutItsMidnight() throws {
+        // São Paulo moved its clocks from midnight to one on 4 November 2018, so that day had 23 hours, from 1 a.m.
+        let calendar = try Self.calendar("America/Sao_Paulo")
+        let bars = try ["2018-11-03", "2018-11-04", "2018-11-05"].map { try Self.bar($0, .day, in: calendar) }
+        let short = try #require(calendar.dateInterval(of: .day, for: bars[1].date))
+        try #require(short.duration == 23 * 3600, "the fixture's day is to have lost its midnight: \(short)")
+        #expect(Self.pick(bars[1].date.addingTimeInterval(-1), among: bars, .day, in: calendar) == "2018-11-03")
+        #expect(Self.pick(bars[1].date, among: bars, .day, in: calendar) == "2018-11-04")
+        #expect(Self.pick(bars[1].date.addingTimeInterval(12 * 3600), among: bars, .day, in: calendar) == "2018-11-04",
+                "1 p.m. on the short day is nearer the next day's first moment, and is still its own day's")
+        #expect(Self.pick(bars[2].date.addingTimeInterval(-1), among: bars, .day, in: calendar) == "2018-11-04")
+    }
+
+    @Test("Between two bars a date picks the nearer slot's bar, and the earlier on a tie")
+    func betweenTwoBars() throws {
+        // February 1962 has no bar: its slot runs 28 days, from the end of January's to the start of March's.
+        let calendar = try Self.calendar("America/New_York")
+        let bars = try ["1962-01", "1962-03"].map { try Self.bar($0, .month, in: calendar) }
+        let february = try #require(calendar.dateInterval(of: .month, for: bars[0].date.addingTimeInterval(40 * 86_400)))
+        let middle = february.start.addingTimeInterval(february.duration / 2)
+        #expect(Self.pick(february.start, among: bars, .month, in: calendar) == "1962-01")
+        #expect(Self.pick(middle.addingTimeInterval(-1), among: bars, .month, in: calendar) == "1962-01")
+        #expect(Self.pick(middle, among: bars, .month, in: calendar) == "1962-01", "a tie goes to the earlier bar")
+        #expect(Self.pick(middle.addingTimeInterval(1), among: bars, .month, in: calendar) == "1962-03")
+        // Before the first bar and after the last, the bar at that end.
+        #expect(Self.pick(bars[0].date.addingTimeInterval(-86_400), among: bars, .month, in: calendar) == "1962-01")
+        #expect(Self.pick(bars[1].date.addingTimeInterval(40 * 86_400), among: bars, .month, in: calendar) == "1962-03")
+        #expect(Self.pick(middle, among: [], .month, in: calendar) == "no bar")
     }
 }

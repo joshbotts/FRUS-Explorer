@@ -67,6 +67,9 @@ import Foundation
 ///          persistence rules moved into FRUSCoreKit (`WordCloudCount`), with `WordCloudProgress`; this
 ///          actor keeps its caches and the gate, and counts with NaturalLanguage's tagger, as before
 ///   1.8 — L106 (#2104): docs only — Volumes & Storage's removal is a third caller of `invalidateCache()`
+///   1.9 — L117 (answer 226): the disk key's fingerprint names the index's files as well as its count of documents
+///          (`WordCloudDiskCache.fingerprint(of:)`), and one that cannot be read keeps the count off the disk, where it
+///          was keyed as an index of no documents
 actor WordFrequencyService {
 
     // MARK: - Dependencies
@@ -182,10 +185,11 @@ actor WordFrequencyService {
             return cached
         }
 
-        // Heavy scopes consult the on-disk cache, keyed by an index fingerprint.
+        // Heavy scopes consult the on-disk cache, keyed by an index fingerprint: the index's count of documents and the
+        // file each volume was indexed from (L117), where the count alone gave an index changed to as many documents
+        // the key of the index before it. A fingerprint that cannot be read keeps this count off the disk.
         var diskKey: String?
-        if persistent {
-            let fingerprint = (try? await pipeline.documentCacheCount()) ?? 0
+        if persistent, let fingerprint = try? await WordCloudDiskCache.fingerprint(of: pipeline) {
             let key = WordCloudDiskCache.key(
                 signature: effectiveSignature, limit: limit,
                 includeDiplomatic: includeDiplomaticStopwords,
