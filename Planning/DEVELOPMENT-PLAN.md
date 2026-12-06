@@ -8405,6 +8405,6 @@ Row L117 of the plan of record from 2026-12-05, which the owner made of two find
 - **The landing set,** on the flag *landing L117*, one `Scripts/heavy.sh` call at `4d3f3b26` (tree `5b081766`), 06:32:11 to 06:56:48 UTC. The orchestrator named the base: `v2` at `b1c42875`, L114's head `43f75f06` and L116's head `3394103b`, merged in that order, then this row's decisions renumbered 545 to 548. The kit's build had no warning line. `swift test` ran 5,889 tests in 703 suites, none failed. Build-for-testing showed the two known residues alone. The unit target, with the app removed first and the TEI mirror set, ran 9,279 tests in 1,175 suites: 9,261 passed, 17 skipped and 1 expected failure, none failed, the row's 12 among them. The Mac build showed the two known residues alone. Hygiene passed 6 of 6.
 
 **Records.**
-- The plan: decisions 545 to 548; L117's row, brief and record; §3's *Found by L106* and *Found by L117*, each marked as taken.
+- The plan: decisions 545 to 548; L117's row, brief and record; §3's *Found by L106* and *Found by L117*, each marked as taken; at the head, L116's Merged line (#2183).
 - `Docs/EditableContent/`: five ranges re-pointed in `08-Reading-Research-Collections.md`, and the Amendment Log's bullet. The manuals are unchanged.
 - The web hand-over follows the merge, since the kit's doc comments changed.
