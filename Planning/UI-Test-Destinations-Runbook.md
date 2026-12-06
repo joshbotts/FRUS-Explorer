@@ -1514,13 +1514,22 @@ iOS 27, alone, on a simulator shut down before it,** as `SearchResultVoiceOverTe
 Xcode 27.2 VoiceOver stays on once its speech has been read. It seeds the unattached collection and the smart one
 (`FRUS_UI_TEST_SEED_SAVED_SEARCH=linked`), does every tap first, then turns VoiceOver on, moves to each row and flicks up
 through its actions until VoiceOver's own *Activate Default*. It requires, Delete set aside, Export…, Rename, Duplicate
-and Word Cloud in that order, and Create Static Snapshot after them on the smart one; and Delete among them, which is the
-row's swipe and which VoiceOver offers of itself. The service cannot make VoiceOver do an action, so
+and Word Cloud in that order, and Create Static Snapshot after them on the smart one; and Delete once (since L110, #2085;
+L35's version required it among them), which is the row's swipe and which VoiceOver offers of itself. The service cannot
+make VoiceOver do an action, so
 `CollectionListRowActionWiringTests` (unit) holds each action to the menu's own builder. **On the code before L35** it
 fails at the first row: VoiceOver read its actions as Delete, Delete, and nothing of the menu. **Measured on L35's code,
 iOS 27.0:** 1 of 1 on the iPhone 17 (140 s) and on the iPad Pro 13-inch (M5) (150 s), each alone on a simulator shut down
 before it. VoiceOver read Delete, Delete, Export…, Rename, Duplicate and Word Cloud, and on the smart row Create Static
-Snapshot after them: the two Deletes are the system's, from the swipe, as on 1.0.
+Snapshot after them: the two Deletes are the swipe's, as on 1.0.
+
+**Since L110 it fails on the code before L110, at its count of Delete.** At the row's harness commit, with the swipe as
+it was, VoiceOver read Delete, Delete on each row (216 s, the iPhone 17): one is the system's action for the swipe, and
+the other the swipe button's own element, which L110 hides from VoiceOver. With the button hidden alone (`32b08520`) the
+iPhone failed one run of two, its first row reading Delete twice and its second once, the list drawn before the test
+turned VoiceOver on; the iPad passed its one. So the list is drawn anew as VoiceOver turns on (`93bc46db`). **Measured
+at `c22be7aa`, iOS 27.0:** 4 of 4 on the iPhone 17 (167 to 178 s) and 2 of 2 on the iPad Pro 13-inch (M5) (190 and
+207 s), each alone on a simulator shut down before it, every row reading Delete once, first, then the menu's items.
 
 ```bash
 xcodebuild test \
@@ -1683,7 +1692,9 @@ reserve reaches the detail column, and the row runs under the banner only before
 longer than its room does: L103's finding is not a defect (decision 542). Give the scenario 600 s on an iPad, and run
 it alone on an iPad booted for it: a run of the whole suite on the 11-inch under 27.0 read nothing at `32b08520`,
 `backboardd` aborting in Metal (#1620's frames) 22 seconds into the scenario and again in the next test, after which
-the runner timed out waiting for accessibility to load (205 s).
+the runner timed out waiting for accessibility to load (205 s). Alone, on the same 11-inch booted for it, the scenario
+passed at `c22be7aa` (436 s; the test 386 s): the row off the screen before the drags and from 688.5 to 740.5 after
+them, 20 points above the banner's 760.5, with the tabs either way.
 
 On the iPad each scenario takes one to two and a half minutes, and L110's People tagged scenario six
 to eight: about seventeen minutes for the suite (1,054 s on the 11-inch). The
