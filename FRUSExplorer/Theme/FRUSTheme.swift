@@ -1118,13 +1118,13 @@ extension View {
     /// **Why.** A macOS `List` is an `NSOutlineView` that measures a row only when it first draws it, and counts
     /// each row not yet drawn as its `rowHeight`, which SwiftUI sets to `defaultMinListRowHeight` (24 pt). Until the
     /// rows below the fold have been drawn, the list's height, and so the end of a scroll, is that estimate. Dragging
-    /// the scroll bar's knob to its foot or paging down stops at the estimated end. The rows that come on screen are
-    /// then measured, and the list grows by what they add over 24 pt each, after the scroll has stopped. A second
-    /// scroll reaches the end. L115 measured it in a self-driving harness on macOS 27.2, with the subject sheet's
-    /// shape: 38 pt short with Berlin crisis's six two-line volumes, 236 pt with twelve and 500 pt with sixty. The
-    /// last row was out of sight each time. L38 saw 51 pt on the sheet itself, which left the area door under the
-    /// Done bar (#1931, decision 220). A `scrollTo` and the End key landed at the end, since `scrollRowToVisible`
-    /// measures its target, and so did a wheel scroll whose events kept coming while the rows grew.
+    /// the scroll bar's knob to its foot stops at the estimated end. The rows that come on screen are then measured,
+    /// and the list grows by what they add over 24 pt each, after the scroll has stopped. A second scroll reaches the
+    /// end. L115 measured it in a self-driving harness on macOS 27.2, with the subject sheet's shape: 38 pt short with
+    /// Berlin crisis's six two-line volumes, 236 pt with twelve and 500 pt with sixty, the last row out of sight each
+    /// time. L38 saw 51 pt on the sheet itself, which left the area door under the Done bar (#1931, decision 220).
+    /// Asking the table for its last row (`scrollRowToVisible`) landed at the end, since that measures the row first,
+    /// and so did a wheel scroll whose events kept coming while the rows grew.
     ///
     /// **What it does.** A view behind the list finds the list's table. It has the table make and measure the rows
     /// that a scroll to the end lands among: the last two screens' worth by the table's present heights, which is

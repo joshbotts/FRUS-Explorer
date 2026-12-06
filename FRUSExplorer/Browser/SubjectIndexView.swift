@@ -626,11 +626,11 @@ struct SubjectDetailSheet: View {
                 }
 
                 // The two doors stand above the covering volumes, not after them (L38, #1931,
-                // decision 220). On the Mac the list measures a row only as it comes on screen, so
-                // its first end falls short by what the unmeasured rows below the fold add: with
+                // decision 220). On the Mac the list measured a row only as it came on screen, so
+                // its first end fell short by what the unmeasured rows below the fold added: with
                 // Berlin crisis's six volumes, 51 pt, which left *All Cold War subjects* under the
-                // sheet's Done bar until a second scroll. Here both show when the sheet opens, and
-                // the volume list, whose two-line titles are the rows it misjudges, ends the sheet.
+                // sheet's Done bar until a second scroll (#2088, which `measuresLastRows()` fixes
+                // since L115). Both doors still show when the sheet opens, and the volumes end it.
                 WrappingFooterSection {
                     Button {
                         findDocuments()

@@ -1529,15 +1529,17 @@ struct SubjectDataCaptionTests {
 ///
 /// #1931 read the Mac's sheet as drawing no *All «area» subjects* door. In the check copy of `v2`
 /// the door was built and drawn: its accessibility element was there, enabled, under
-/// `subjects.detail.browseArea`. But the Mac's list measures a row only as it comes on screen, so
-/// its first scroll to the end stopped 51 pt short for *Berlin crisis*, whose six previewed volumes
-/// have one- and two-line titles, and the door sat under the sheet's Done bar until a second
-/// scroll. The owner's choice was to move both doors above the volume list on every platform,
-/// so they show when the sheet opens. The unit target runs no Mac code; this reads the sheet's
-/// source, comments removed, and the check copy shows the sheet itself.
+/// `subjects.detail.browseArea`. But the Mac's list measured a row only as it came on screen
+/// (#2088, until L115's `measuresLastRows()`), so its first scroll to the end stopped 51 pt short
+/// for *Berlin crisis*, whose six previewed volumes have one- and two-line titles, and the door
+/// sat under the sheet's Done bar until a second scroll. The owner's choice was to move both doors
+/// above the volume list on every platform, so they show when the sheet opens. The unit target
+/// runs no Mac code; this reads the sheet's source, comments removed, and the check copy shows
+/// the sheet itself.
 ///
 /// Version history:
 ///   1.0 — L38 (#1931): initial implementation
+///   1.1 — L115 (#2088): the short first scroll is told in the past; the doors' order stays
 @Suite("A subject's sheet: the doors above the covering volumes (#1931)")
 struct SubjectSheetDoorOrderTests {
 

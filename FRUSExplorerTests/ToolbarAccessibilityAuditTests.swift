@@ -3487,9 +3487,9 @@ extension MaskedSwift {
 ///
 /// ## The defect it stops
 /// A macOS `List` is an `NSOutlineView` that counts a row it has not drawn yet as 24 pt (`defaultMinListRowHeight`)
-/// and measures the row only when it first draws it. Dragging the scroll bar's knob to its foot, or paging down, stops
-/// at the end that estimate gives; the rows that then come on screen are measured, the list grows, and its last rows
-/// stay out of sight until a second scroll. L38 saw it on the Berlin crisis subject sheet, 51 pt short with the area
+/// and measures the row only when it first draws it. Dragging the scroll bar's knob to its foot stops at the end that
+/// estimate gives; the rows that then come on screen are measured, the list grows, and its last rows stay out of
+/// sight until a second scroll. L38 saw it on the Berlin crisis subject sheet, 51 pt short with the area
 /// door under the Done bar (#1931). L115 measured it in a self-driving harness on macOS 27.2, with the sheet's shape:
 /// 38 pt short with six two-line volumes, 236 pt with twelve and 500 pt with sixty.
 ///
