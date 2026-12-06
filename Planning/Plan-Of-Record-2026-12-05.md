@@ -1179,6 +1179,7 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
 ### Found by L116
 
 - **On an iPhone SE, the account banner cuts off an undetermined account's line.** The banner draws its line in 12-pt caption on two lines at most (`SyncStatusBanner.swift`, `.lineLimit(2)`), 245 pt wide on a 375-pt screen. *Could not determine iCloud account status. Check your network connection and try again.* (87 characters, `cloudkit.account.couldNotDetermine`) takes three there, so the banner shows *Could not determine iCloud account / status. Check your network connection a…*. Each of the banner's other lines fits two at 375, 402 and 440 pt. Measured on the replica L116 drew its own line on, at the default text size, and not seen on a device; a larger text size cuts more.
+- **`Docs/EditableContent/06-Archives.md` says it holds 275 blocks, and holds 276.** Since #2180 (L105) added `centralFiles.rolls.correctedNote`, the file holds 276 blocks, counted by their opening `<!-- SOURCE:` comments, while its header (*In this file:* 275 blocks) and its row in `Docs/EditableContent/README.md` (275) say one fewer. L116 found it at its landing base (`ee4c8e85`), checking the README's table against every file after the merges, since its own row changes `09-Settings-and-App.md`'s count: the other eight files' headers and rows match their blocks and their sizes. No test reads the counts. Not changed here: it waits for the owner's word.
 
 ---
 
