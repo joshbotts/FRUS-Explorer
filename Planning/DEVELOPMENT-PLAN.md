@@ -8292,6 +8292,7 @@ Row L114 of the plan of record from 2026-12-05 (#2081, the owner's answer 217; #
   - A range from March 1948 to early 1953 left 37 in two columns, and clearing it brought the five back.
   - Not reached: a canvas narrow enough to close the band, under about 520 pt.
   - The Mac's walk is R12's.
+- **The landing set,** on the flag *landing L114*, one `Scripts/heavy.sh` call at `e7c9c2fb` (tree `c9d15eb8`), the base the orchestrator named (`v2` at `502ee476`, then Copy-1b's tested commit `bbba4e89`, this row's decisions renumbered 539 to 542), 04:26:06 to 04:50:38 UTC: the kit build with no warning; `swift test`, 5,889 tests in 703 suites, none failed; build-for-testing with the two known residues alone; the full unit target, 9,263 tests in 1,172 suites, 9,245 passed, 17 skipped, 1 expected failure, none failed; the Mac build; hygiene 6 of 6. The row's tests passed once each, 9 in `swift test` and 10 in the unit target, and #1360's colour-picker test needed no second run. The same call then put the shared iPad Pro 13's FRUS Explorer window back to the full screen (04:50:38 to 04:54:32 UTC).
 
 **Records.**
 - The plan: L114's row, its brief and record, decisions 539 to 542, and §3's *Found by L114*; #2081 and #2083 out of §3's *Not in 1.1* row and §4.
