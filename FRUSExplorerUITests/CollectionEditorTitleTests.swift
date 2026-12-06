@@ -2741,7 +2741,10 @@ func documentRowText(in app: XCUIApplication) -> XCUIElement {
 ///   State in the UI-test store (decision 160); and *Wording*'s ten fields, each named "Contents, printed as" and valued
 ///   with the word it prints, on Wording's own screen since L44.
 /// - **A section's sheet:** *Headnotes*, following the collection: *Follow the collection: Off* since L44.
-/// - **A document's settings:** *Date line*, offered once the document has a title, and not before (decision 163).
+/// - **A document's settings:** *Date line*, offered once the document has a title, and not before (decision 163); and
+///   *Title override*, named for VoiceOver, its placeholder the citation without the exporters' italic marks (L109,
+///   #2084). iOS 27 gives a form's text field no name, so before L109 VoiceOver read the field by that placeholder,
+///   `_Foreign Relations of the United States_` and all.
 ///
 /// **Run it on iPhone 17 and iPad Pro 13-inch (M5), both `OS=27.0`**: the iPhone pushes Collection settings and a
 /// document's settings, the iPad presents both as sheets, and each is different code. The document's fixture is
@@ -2750,6 +2753,7 @@ func documentRowText(in app: XCUIApplication) -> XCUIElement {
 /// Version history:
 ///   1.0 — L43: initial implementation
 ///   1.1 — L44: Opening and See also in step 1, Wording a screen of its own, a section's Headnotes saying what it follows
+///   1.2 — L109 (#2084): `testTheDocumentsTitleOverrideSpeaksItsNameAndAPlainPlaceholder`
 @MainActor
 final class CollectionFactsAccessibilityTests: XCTestCase {
 
@@ -2877,6 +2881,31 @@ final class CollectionFactsAccessibilityTests: XCTestCase {
         XCTAssertTrue(waitUntil { (dateLine.value as? String) == "Washington, 26 January 1961" },
                       "The date line does not speak what was typed: \(dateLine.value ?? "nil")")
         attachScreenshot("A document's date line")
+    }
+
+    /// A document's *Title override* speaks its name, and its placeholder, the citation the export's heading prints when
+    /// the field is blank, shows the series' name without the exporters' italic marks (#2084, L109). Before L109 iOS 27
+    /// named the field by its placeholder alone, `_Foreign Relations of the United States_, …`, underscores and all.
+    func testTheDocumentsTitleOverrideSpeaksItsNameAndAPlainPlaceholder() throws {
+        launch(seedingProject: true)
+        let collection = app.collectionViews.staticTexts[Self.collectionName].firstMatch
+        XCTAssertTrue(collection.waitForExistence(timeout: Self.patience), "The seeded collection is not listed")
+        collection.tap()
+        XCTAssertTrue(app.navigationBars[Self.collectionName].waitForExistence(timeout: Self.patience),
+                      "The seeded collection's editor did not open")
+        let row = documentRowText(in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: Self.patience), "The seeded document's row is not in Contents")
+        row.tap()
+        let title = element("collection.inspector.titleOverride.field")
+        XCTAssertTrue(title.waitForExistence(timeout: Self.patience), "The document's settings have no Title override")
+        // The placeholder names the volume until the citation resolves, then is the citation.
+        XCTAssertTrue(waitUntil { (title.placeholderValue ?? "").contains("Foreign Relations of the United States") },
+                      "The title field's placeholder never showed the citation: \(title.placeholderValue ?? "nil")")
+        attachScreenshot("A document's Title override")
+        let placeholder = title.placeholderValue ?? ""
+        XCTAssertFalse(placeholder.contains("_") || placeholder.contains("*"),
+                       "The title field's placeholder shows the exporters' italic marks: \(placeholder)")
+        XCTAssertEqual(title.label, "Title override", "The title field is named \"\(title.label)\"")
     }
 
     // MARK: - Helpers

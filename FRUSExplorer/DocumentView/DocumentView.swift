@@ -262,6 +262,9 @@ enum DocumentSheet: Identifiable {
 ///          (`.romanPage`, the Preface's) opens what `PageLink` finds on it; both did nothing
 ///   3.20 — L72 (#2074): a page link on a line of the volume's own Contents opens what begins on its page,
 ///          a division before a document the page is printed in (`PageLink`'s `fromContents:`)
+///   3.21 — L109 (#2043): *Open Documents In* is applied when a document opens and not when the reader comes back to
+///          it, its tab chosen again or Back gone to it (``openedHere``, ``arrivedByBack``, ``ReaderStart``; the owner's
+///          answer of 2026-12-05), so under Read a rail the reader opened stays open
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -287,6 +290,15 @@ struct DocumentView: View {
     /// and the Archives Visit editor (2026-09-11). `nil` falls back to the scene-addressed Browse
     /// hand-off.
     var onNavigateToDocument: ((DocumentBrowserEntry, DocumentJump) -> Void)? = nil
+
+    /// Whether the host shows this document because Back went to it (L109, #2043), so that *Open Documents In* is not
+    /// applied again (the owner's answer of 2026-12-05: Back keeps the rail as the reader left it).
+    ///
+    /// Only Browse's two-pane layout needs to say so: it draws the path's last level in one reader, which Back hands the
+    /// document beneath (`BrowserViewModel.pathWentBack`), and a reader given a new document in place cannot tell Back
+    /// from a link. A stack uncovers the reader it kept, which knows its own document (``openedHere``), so every other
+    /// host leaves this `false`.
+    var arrivedByBack: Bool = false
 
     /// Point size of the "…unavailable" empty-state glyphs (person / gloss not
     /// found sheets), scaled with Dynamic Type relative to `.largeTitle` so the
@@ -395,6 +407,10 @@ struct DocumentView: View {
     /// The document this reader is counted as showing in ``readerLedger``, from its per-open task until it leaves the
     /// screen (L37, F11).
     @State private var countedShowing: ReaderRebuildLedger.Key?
+    /// The document this reader last ran its per-open task for (L109, #2043). When the task runs again for it, the reader
+    /// has come back to the document, its tab chosen again or Back uncovering it in a stack, and nothing opened. `nil`
+    /// until the task's first run.
+    @State private var openedHere: String?
     /// The readers on screen in every scene, which tell a reader built again from a document opened (L37, F11).
     private static let readerLedger = ReaderRebuildLedger()
 
@@ -455,12 +471,18 @@ struct DocumentView: View {
 
     // MARK: - Init
 
-    /// - Parameter onNavigateToDocument: where document-to-document jumps go when this reader is
-    ///   hosted by a sheet rather than the Browse tab (#750). See the property's doc comment.
+    /// - Parameters:
+    ///   - entry: The document to read.
+    ///   - onNavigateToDocument: where document-to-document jumps go when this reader is
+    ///     hosted by a sheet rather than the Browse tab (#750). See the property's doc comment.
+    ///   - arrivedByBack: Whether the host shows the document because Back went to it (L109). See the property's doc
+    ///     comment.
     init(entry: DocumentBrowserEntry,
-         onNavigateToDocument: ((DocumentBrowserEntry, DocumentJump) -> Void)? = nil) {
+         onNavigateToDocument: ((DocumentBrowserEntry, DocumentJump) -> Void)? = nil,
+         arrivedByBack: Bool = false) {
         self.entry = entry
         self.onNavigateToDocument = onNavigateToDocument
+        self.arrivedByBack = arrivedByBack
         let vId = entry.volumeId
         let dId = entry.documentId
         self._highlights = Query(
@@ -532,6 +554,12 @@ struct DocumentView: View {
             // L37 (F11): whether this run opens the document or is its reader built again by a layout that changed with
             // width, asked first, before anything here awaits, so that the moment it reads is this reader's start.
             let builtAgain = startShowing(entry)
+            // L109 (#2043): a run for the document this reader last ran for, or for the one Back went to, is the reader
+            // come back to it, which keeps the rail as the reader left it, as a rebuild does. Asked before anything here
+            // awaits, as the ledger is.
+            let start = Self.readerStart(builtAgain: builtAgain, openedHere: openedHere, document: entry.id,
+                                         arrivedByBack: arrivedByBack)
+            openedHere = entry.id
             // Reset vm if we detect view reuse for a different entry.
             // bootstrapViewModel() alone is not enough because it guards on vm == nil.
             if let existingVm = vm,
@@ -567,9 +595,9 @@ struct DocumentView: View {
             // every open is intrusive. So every mode resolves to CLOSED on iPhone (which also makes a
             // fresh install's unset `panelVisible` key, defaulting `true`, read as closed).
             //
-            // L37 (F11): never on an iPad reader built again for the document it showed, which keeps the rail as the
-            // reader left it. `railSetting(for:isPhone:isBuiltAgain:)` has the rule.
-            if let rail = Self.railSetting(for: defaultDocumentMode, isPhone: isPhone, isBuiltAgain: builtAgain) {
+            // L37 (F11) and L109 (#2043): never on an iPad reader built again for the document it showed, or come back
+            // to it, which keeps the rail as the reader left it. `railSetting(for:isPhone:start:)` has the rule.
+            if let rail = Self.railSetting(for: defaultDocumentMode, isPhone: isPhone, start: start) {
                 panelVisible = rail
             }
             // #404: the iPhone rail is user-triggered only, so never leave its sheet up across a
@@ -646,7 +674,7 @@ struct DocumentView: View {
         }
     }
 
-    // MARK: - The rail through a rebuild (L37, F11)
+    // MARK: - The rail through a rebuild (L37, F11) and a return (L109, #2043)
 
     /// Counts this reader as showing `entry` in its scene, and answers whether it is that document's reader built again
     /// rather than the document opened (L37, F11; ``ReaderRebuildLedger``).
@@ -677,23 +705,60 @@ struct DocumentView: View {
         countedShowing = nil
     }
 
+    /// How a reader's per-open task came to run, which decides whether *Open Documents In* is applied (L37, F11; L109,
+    /// #2043). The task runs each time the reader comes to the screen, and only an open applies the setting: the
+    /// setting chooses how a newly opened document starts, and the rail's toggle wins for a document being read.
+    ///
+    /// Version history:
+    ///   1.0 — L109 (#2043): initial implementation, where L37's rule read one flag for its rebuild
+    enum ReaderStart: Equatable, Sendable {
+        /// The document opened: from a list, a search, a link, a page turn or a hand-off. The setting applies.
+        case opened
+        /// The document's reader built again by a layout that changed with width (L37, F11; ``ReaderRebuildLedger``).
+        case builtAgain
+        /// The reader come back to a document it showed: its tab chosen again, Back uncovering it in a stack, or Back
+        /// going to it in Browse's two-pane layout (L109, #2043).
+        case returned
+    }
+
+    /// How this run of a reader's per-open task came about (L37, F11; L109, #2043).
+    ///
+    /// Before L109 a reader's return was taken for an open whenever it came more than ``ReaderRebuildLedger/window``
+    /// after the reader left: under Read, the rail a reader opened closed when its tab was chosen again 3 s later
+    /// (#2043, measured on an iPad Pro 13-inch (M5) under iOS 27.2), and Back to a document applied the setting too.
+    /// The owner's answer of 2026-12-05 keeps the rail through Back as through a tab: only an open applies the setting.
+    ///
+    /// - Parameters:
+    ///   - builtAgain: Whether the ledger reads the reader as its document's built again (``ReaderRebuildLedger``).
+    ///   - openedHere: The document the reader last ran its task for, or `nil` before its first run.
+    ///   - document: The document this run is for (`DocumentBrowserEntry.id`).
+    ///   - arrivedByBack: Whether the host shows the document because Back went to it (``arrivedByBack``).
+    /// - Returns: A rebuild, a return, or an open.
+    static func readerStart(builtAgain: Bool, openedHere: String?, document: String,
+                            arrivedByBack: Bool) -> ReaderStart {
+        if builtAgain { return .builtAgain }
+        if arrivedByBack || openedHere == document { return .returned }
+        return .opened
+    }
+
     /// What a reader's per-open task writes to the stored rail setting, or `nil` to leave it as it is (D2, Session 154;
-    /// #404; L37, F11).
+    /// #404; L37, F11; L109, #2043).
     ///
     /// - On iPhone the rail is a sheet only the reader raises, so every mode closes it, at every start (#404).
-    /// - On iPad a reader built again for the document it showed writes nothing, so the rail stays as the reader left
-    ///   it. Before L37 it applied the mode again: under Read a window resized across Browse's two-pane width closed
-    ///   the rail the reader had opened (F11), and under Research the same code opened one the reader had closed.
-    /// - Otherwise the mode: Read closes the rail, Research opens it, Remember Last leaves it.
+    /// - On iPad a reader built again for the document it showed, or come back to it, writes nothing, so the rail stays
+    ///   as the reader left it. Before L37 a rebuild applied the mode again: under Read a window resized across
+    ///   Browse's two-pane width closed the rail the reader had opened (F11), and under Research the same code opened
+    ///   one the reader had closed. Before L109 a return did the same (#2043).
+    /// - Otherwise, at an open, the mode: Read closes the rail, Research opens it, Remember Last leaves it.
     ///
     /// - Parameters:
     ///   - mode: *Open Documents In*.
     ///   - isPhone: Whether the reader runs on an iPhone.
-    ///   - isBuiltAgain: Whether the reader is its document's built again (``ReaderRebuildLedger``).
+    ///   - start: How the per-open task came to run (``readerStart(builtAgain:openedHere:document:arrivedByBack:)``).
     /// - Returns: The rail setting to store, or `nil` to store nothing.
-    static func railSetting(for mode: DefaultDocumentMode, isPhone: Bool, isBuiltAgain: Bool) -> Bool? {
+    static func railSetting(for mode: DefaultDocumentMode, isPhone: Bool, start: ReaderStart) -> Bool? {
         if isPhone { return false }
-        guard !isBuiltAgain else { return nil }
+        guard start == .opened else { return nil }
         switch mode {
         case .read:         return false
         case .research:     return true
@@ -3261,9 +3326,13 @@ private struct GlossDetailSheet: View {
 /// A reader built again starts in the same update as its predecessor stops, in an order SwiftUI does not promise, so a
 /// reader is the document's built again when another reader in its scene still shows the document, or one stopped
 /// showing it within ``window`` of this one's start. Whether the document is the one the scene last opened would not do:
-/// it would skip the setting when a reader goes back to the document it just read, and apply it to a rebuild after
-/// another reader, in a sheet or another tab, opened something else in between. So every open applies the setting as
-/// before, a document opened again included, and only a rebuild keeps the rail as it was.
+/// it would apply the setting to a rebuild after another reader, in a sheet or another tab, opened something else in
+/// between. So the ledger tells only a rebuild: every other start is an open to it, a document opened again included.
+///
+/// **A reader's return is told by the reader, not here** (L109, #2043): a reader keeps the document it last ran for
+/// (`DocumentView.openedHere`), so its tab chosen again, or Back uncovering it in a stack, comes back to it, and Browse's
+/// two-pane layout says when Back went to the document it hands its reader (`DocumentView.arrivedByBack`). Before L109 a
+/// return more than ``window`` after the reader left was an open, and under Read closed the rail the reader had opened.
 ///
 /// Two opens count as a rebuild too, and keep the rail as it is: a document opened again within ``window`` of leaving
 /// it, and a second reader of a document already on screen in the scene, such as a sheet opened over it. The window is
@@ -3271,6 +3340,8 @@ private struct GlossDetailSheet: View {
 ///
 /// Version history:
 ///   1.0 — L37 (F11): initial implementation
+///   1.1 — L109 (#2043): the doc says a reader's return is told by the reader, which the owner's answer of 2026-12-05
+///          keeps the rail through. Comment only
 @MainActor
 final class ReaderRebuildLedger {
 

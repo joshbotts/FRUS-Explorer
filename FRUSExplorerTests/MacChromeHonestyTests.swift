@@ -19,6 +19,7 @@ import Testing
 ///   1.2 — L21 (#1921): MAC-1, the main window's title and centre, beside M-8's tests; MAC-6, the
 ///          empty main window's two ways in
 ///   1.3 — L92: `MacCollectionPopoverScanTests`, the Mac sitting's C1–C4 and D3
+///   1.4 — L109: `MacInspectorColumnDoneScanTests`, L84's finding: the inspector column's Done closed the window
 @Suite("Mac chrome honesty")
 struct MacChromeHonestyTests {
 
@@ -1214,5 +1215,54 @@ struct CollectionSettingsCaretTests {
         #expect(text.count == 31)
         #expect(CollectionSettingsCaret.endOfText(text) == NSRange(location: 32, length: 0))
         #expect(CollectionSettingsCaret.endOfText("Café") == NSRange(location: 4, length: 0))
+    }
+}
+
+// MARK: - MacInspectorColumnDoneScanTests
+
+/// L109 (L84's finding): on the Mac, **Done** at the head of the Collections window's inspector column closed the whole
+/// window. The column is the manager's `.inspector(isPresented:)`, not a presentation of its own, and the Done its list
+/// draws called the `dismiss()` a sheet's Done calls, which there reached the window. The manager now hands the column
+/// its own close (`onCloseColumn`, which clears `inspectedEntryId`), and the list's Done calls it before `dismiss()`.
+///
+/// ## Where it can fail
+/// Source scans: no test target runs on macOS ([[env_mac_only_code_has_no_runtime_tests]]), so no test sees the window
+/// stay open. These scans keep the shape of the fix; the walk in a check copy (Done in the column, the window still
+/// open, the column closed) is owed to R12 by the owner's answer 231, as the row's record says.
+///
+/// Version history:
+///   1.0 — L109: initial implementation
+@Suite("On the Mac, the inspector column's Done closes the column, not the Collections window (L109)")
+struct MacInspectorColumnDoneScanTests {
+
+    /// The Mac manager hands its inspector column a close that clears the entry the column is presented for.
+    @Test("The Mac's inspector column is given a close that clears its entry")
+    func theColumnIsGivenItsOwnClose() throws {
+        let code = MacFocusFollowingScanTests.squeezed(
+            try MacFocusFollowingScanTests.code("FRUSExplorer/Collections/MacCollectionManagerView.swift"))
+        #expect(code.contains(".inspector(isPresented:Binding(get:{inspectedEntryId!=nil}"),
+                "the column is no longer presented for inspectedEntryId, so clearing it may not close the column")
+        let column = try #require(code.range(of: "isInspectorColumn:true"), "the manager draws no inspector column")
+        let call = String(code[column.upperBound...].prefix(400))
+        #expect(call.contains("onCloseColumn:{inspectedEntryId=nil}"), """
+            The Mac's inspector column is given no close of its own: its Done calls dismiss(), which closes the whole \
+            Collections window (L84's walk, L109)
+            """)
+    }
+
+    /// The list's Done calls the column's close where there is one, and dismisses a sheet only where there is none.
+    @Test("The inspector's Done closes the column it stands in before it dismisses anything")
+    func doneClosesTheColumnFirst() throws {
+        let code = try MacFocusFollowingScanTests.code("FRUSExplorer/Collections/CollectionEntryInspector.swift")
+        let list = MacFocusFollowingScanTests.squeezed(
+            try MacFocusFollowingScanTests.body(after: "private var inspectorList: some View", in: code))
+        #expect(list.contains("ifletonCloseColumn{onCloseColumn()}else{dismiss()}"), """
+            The inspector's Done calls dismiss() in the Mac's column too, which closes the whole Collections window \
+            (L84's walk, L109)
+            """)
+        let body = MacFocusFollowingScanTests.squeezed(
+            try MacFocusFollowingScanTests.body(after: "var body: some View", in: code))
+        #expect(body.hasPrefix("{ifisInspectorColumn{inspectorBody"),
+                "the Mac's column no longer draws the list whose Done this suite reads")
     }
 }
