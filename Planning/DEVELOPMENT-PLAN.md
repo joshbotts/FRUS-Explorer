@@ -8065,3 +8065,32 @@ Row Copy-1 of the plan of record from 2026-12-05 (decision 501, and the row's ow
 - `Docs/EditableContent/`: `Proofs/` with its README, the folder's paragraph in `README.md`, and the amendment log's bullet. `EditableContentKeyTests`' doc comment says the suite does not read `Proofs/` (1.6).
 - `Planning/app-copy-strategy/`: `proof_metrics.py` and `Baseline-2026-12-05.md`.
 - The kit's three files carry their own history (`SemanticMapExport` 1.7, `ArchivalAnalyticsExport` 1.9, `ArchivalCounts` 1.4).
+
+## Session 2026-12-05 — Copy-1b, the four views' export builders in the kit: Corpus, Cross-Reference and Person Analytics and the Word Cloud build their statements and the cloud's caption in FRUSCoreKit, and the proofs call those builders where they copied the views' wiring
+
+Row Copy-1b of the plan of record from 2026-12-05 (decision 524, from the owner's answers 232 and 233), in Copy-1's session, from `v2` at `cbab5b34` (#2176, Copy-1) in the worktree `wonderful-albattani-6c53f7`, on the orchestrator's go of 01:37 UTC on 2026-12-06. The record is under the row's brief in the plan.
+
+**What it does.** It changes no app text.
+- **The builders.** `CorpusAnalyticsExport`, `CrossReferenceAnalyticsExport`, `PersonAnalyticsExport` and `WordCloudAnalyticsExport`, public, in `FRUSCoreKit/Analytics/Export/`, as `SeriesAnalyticsExport` is. They hold every sentence the four statements and the cloud's caption print, 53 strings under 51 keys, each with its key and value as they were, and the rules that decide which sentence prints: whether a share of documents applies to the axis and whether the chart is drawn as one, and whether a cloud was counted or compared as printed. Each view passes what its screen holds, and keeps its old names as forwarders.
+- **The proofs** call the builders as the views do. `ExportProofAppStrings.swift` keeps only what still lives in the views: the titles and axis labels a proof prints, the keys each call passes, the views' defaults, the digests of the functions that turn a screen's state into a builder's arguments, and, as facts, each view's call of its builder.
+- **EditableContent.** 35 blocks follow their keys into the kit files, and 58 more are re-pointed in the views, each to start on its key's line.
+
+**Shown first** (decision 183). The row moves code and changes no behaviour, so what it shows is that nothing a reader gets moved. The package's first run rewrote four proofs, and each changed in one sentence only: the one that says how the proof is built. Every plate, CSV, caption and key list came out as #2176 merged it, byte for byte.
+
+**What the runs taught.**
+- **A move changes what source-reading suites read, and the compiler sees none of them.** Besides the proofs' own two suites, eight suites read the moved code as text, and one kept a copy of a rule that moved. Five came up while the code moved: the count-copy and word-cloud wiring suites, the keyness audit, the quoted-phrase sites and the copy scans' baseline. The other four came up only in a last sweep of the test tree, for the moved files' paths, the moved names and the 51 keys, before any Xcode run. `AnalyticsExportSourcesTests` keys each builder's sources by its file. `ArchivalCopyRulesTests`' guard lists the files its strings ship from. `AnalyticsDisplayedModeTests` pins the share rule's line and the view's eight gates. `AnalyticsOccurrenceMeasureTests` kept the copy. Each now reads the kit where the code went.
+- **A forwarder should pass what the view decided, not decide it again.** The first forwarder for Corpus Analytics' statement passed the screen's state for the kit to work out the share again. That gave the same answer, but it was a second reading of the screen, which the view's own comment warns can drift, and `AnalyticsDisplayedModeTests` counted it as a ninth gate. The statement is passed the view's `isNormalized`, the property its chart and table read.
+- **A rule in the kit can be tested where its copy could not.** The share rule was private to the view, so a suite restated it and tested the copy. It now calls `CorpusAnalyticsExport.isNormalized`, and a new test holds each of its terms: the chart on screen, the axis and the mode.
+
+**Checks**, on the heavy lock as development jobs:
+- the kit's build, incremental, with no warning;
+- `swift test`: 40 runs, 5,817 tests in 698 suites. The run that writes failed once by design, with 4 issues, one for each proof it rewrote. Run again on the proof suites alone, it passed 13 of 13;
+- Xcode on the iPhone 17 under iOS 27.0: build-for-testing, incremental, with the two known residues alone, and the 176 test types declared in the 42 files that read the four views, the moved names or keys, or the source tree: 1,159 tests in 159 suites, all passed, none skipped;
+- the Mac build, incremental, with the same two residues alone;
+- a port of `EditableContentKeyTests`' range gate: 1,803 ranged blocks, none failed;
+- `Scripts/check_repo_hygiene.py`: 6 of 6.
+
+**Records.**
+- The plan: decision 524 rewritten from the owner's answers, the row in §1's table, and its brief and record.
+- `Docs/EditableContent/`: the four proofs' sentences, the Proofs README's paragraph on how the app's text gets in, `05-Analytics.md` and `07-Search-and-Browse.md`'s blocks, and the Amendment Log's bullet.
+- The four kit files carry their own history (1.0); the views and the suites carry theirs.
