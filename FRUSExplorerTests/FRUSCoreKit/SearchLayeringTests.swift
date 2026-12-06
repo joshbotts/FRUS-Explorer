@@ -1004,6 +1004,8 @@ struct SearchLayerSwapRulesTests {
 ///
 /// Version history:
 ///   1.0 — 2026-10-21: #1761
+///   1.1 — 2026-12-05 (row Copy-1b): the time axes' headings are the kit's (`CorpusAnalyticsExport.headingTerms(_:)`),
+///          so they are driven, and the view is read for its call of them
 @Suite("A phrase is quoted once where a working corpus's query or a Corpus Analytics term is quoted (#1761)")
 struct QuotedPhraseSiteTests {
 
@@ -1028,8 +1030,10 @@ struct QuotedPhraseSiteTests {
         #expect(try #require(WorkingCorporaView.provenanceLine(word)).contains("from “telegram”"), "control")
     }
 
-    /// The headings and the empty state are the view's own strings, so the source is read: each quotes `quotedTerm`,
-    /// which is the rule applied to the committed term, and the time axes' headings quote each term by the rule.
+    /// The By Subseries and By Volume headings and the empty state are the view's own strings, so the source is read:
+    /// each quotes `quotedTerm`, which is the rule applied to the committed term. The time axes' headings, which the
+    /// export's figure title repeats, are the kit's since row Copy-1b (`CorpusAnalyticsExport.headingTerms(_:)`), so
+    /// they are driven, and the view is read for its call of them.
     @Test("Corpus Analytics quotes its terms by the rule in every chart heading and in its empty state")
     func analyticsQuotesItsTermsByTheRule() throws {
         let source = Scan.code(try String(contentsOf: Scan.repoRoot.appending(path: "FRUSExplorer/Analytics/AnalyticsView.swift"),
@@ -1038,11 +1042,18 @@ struct QuotedPhraseSiteTests {
                 "the By Subseries and By Volume headings and the empty state each quote quotedTerm")
         #expect(!source.contains("“\\(committedTerm)”"), "a sentence quotes the committed term as typed")
         for (declaration, call) in [("private var quotedTerm: String", "PinnedResultBase.quotable(committedTerm)"),
-                                    ("private var chartHeadingTerms: String", "PinnedResultBase.quotable($0)")] {
+                                    ("private var chartHeadingTerms: String",
+                                     "CorpusAnalyticsExport.headingTerms(committedTerms)")] {
             let start = try #require(source.range(of: declaration), "\(declaration) is no longer in AnalyticsView")
             let body = source[try #require(Scan.braceBody(in: source, after: start.upperBound))]
             #expect(body.contains(call), "\(declaration) no longer calls \(call)")
         }
+        // A phrase is quoted once and a word as typed, in the heading and in the figure title that repeats it.
+        #expect(CorpusAnalyticsExport.headingTerms(["“long telegram”", "Berlin"]) == "\"long telegram\", \"Berlin\"")
+        #expect(CorpusAnalyticsExport.figureTitle(terms: ["\"long telegram\""], axis: .byYear)
+                == "\"long telegram\" — \(AnalyticsChartAxis.byYear.pickerLabel)")
+        #expect(CorpusAnalyticsExport.headingTerms(["\"wheat\" \"embargo\""]) == "\"\"wheat\" \"embargo\"\"",
+                "control: a query of two phrases keeps their marks, which say what ran")
     }
 }
 #endif

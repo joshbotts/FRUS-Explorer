@@ -4,7 +4,7 @@
 
 What a reader gets from a Corpus Analytics chart: its figure and its CSV, which carry one statement.
 
-Corpus Analytics builds its statement in its view (`AnalyticsView.exportProvenance`); this proof copies that wiring, and Xcode's run of the suite holds the copy to the view's source.
+Corpus Analytics builds its statement in the kit (`CorpusAnalyticsExport.provenance`), and this proof calls that builder as the view does.
 
 Taken as given: the reader's terms and choices below, and the device's three indexed volumes. The year range is the one the screen opens with, 1861–1992.
 
