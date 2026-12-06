@@ -882,7 +882,7 @@ struct CrossVolumeProvenanceContent: View {
                         open(volumeId)
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(appState.manifestStore.entry(forVolumeId: volumeId)?.title ?? volumeId)
+                            Text(appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId)
                                 .font(.callout)
                             Text(volumeId)
                                 .font(.caption2)

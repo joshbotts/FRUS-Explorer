@@ -994,7 +994,7 @@ struct ResearchView: View {
 
             // Volume title + most-recent annotation date
             HStack(spacing: 6) {
-                let volumeTitle = appState.manifestStore.entry(forVolumeId: entry.volumeId)?.title
+                let volumeTitle = appState.manifestStore.entry(forVolumeId: entry.volumeId)?.displayTitle
                 Text(volumeTitle ?? entry.volumeId)
                     .font(.caption)
                     .foregroundStyle(.secondary)

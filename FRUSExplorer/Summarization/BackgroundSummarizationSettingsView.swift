@@ -159,7 +159,7 @@ struct BackgroundSummarizationSettingsView: View {
                 selection: $selectedVolumeId
             ) {
                 ForEach(volumes, id: \.volumeId) { v in
-                    Text(v.title).tag(v.volumeId)
+                    Text(v.displayTitle).tag(v.volumeId)
                 }
             }
             .onAppear {

@@ -720,7 +720,7 @@ struct RankingChartAxisTests {
             let entry = try #require(entries.first { $0.volumeId == volumeId }, "\(volumeId) is not bundled")
             return InDegreeRow(volumeId: volumeId, documentId: "d1", inDegree: 50 - index,
                                label: CrossReferenceTargetLabel.text(facts: nil, documentId: "d1",
-                                                                     volumeTitle: entry.title),
+                                                                     volumeTitle: entry.displayTitle),
                                isIndexed: false)
         }
     }

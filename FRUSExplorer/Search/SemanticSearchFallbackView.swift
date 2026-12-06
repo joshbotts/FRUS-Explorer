@@ -102,7 +102,7 @@ struct SemanticSearchFallbackView: View {
 
     /// Resolves hits for display: indexed documents get their own header from `document_cache`
     /// (the `candidateRecords` fence, used here as a LOOKUP rather than a fence); the rest get
-    /// their volume's manifest title and the not-downloaded treatment.
+    /// their volume's shown title (`displayTitle`) and the not-downloaded treatment.
     private func resolve(_ hits: [SemanticQuerySearcher.Hit]) async -> [SemanticFallbackSearch.ResolvedHit] {
         let indexed = appState.indexedVolumeIds
         let keys = hits.filter { indexed.contains($0.volumeID) }
@@ -120,7 +120,7 @@ struct SemanticSearchFallbackView: View {
                 dateline: record?.dateline,
                 documentNumber: record?.documentNumber,
                 isEditorialNote: record?.isEditorialNote ?? false,
-                volumeTitle: entry?.title ?? hit.volumeID,
+                volumeTitle: entry?.displayTitle ?? hit.volumeID,
                 isOpenable: record != nil,
                 isDownloadable: entry?.downloadUrl != nil)
         }
@@ -292,7 +292,7 @@ final class SemanticFallbackSearch {
         let dateline: String?
         let documentNumber: String?
         let isEditorialNote: Bool
-        /// The volume's manifest title — always available, the not-downloaded row's headline.
+        /// The volume's shown title — always available, the not-downloaded row's headline.
         let volumeTitle: String
         /// Whether the reader can open it here (indexed = downloaded and rendered).
         let isOpenable: Bool

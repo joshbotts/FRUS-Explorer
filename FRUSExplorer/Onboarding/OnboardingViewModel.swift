@@ -126,7 +126,7 @@ final class OnboardingViewModel {
         guard !query.isEmpty else { return [] }
         let lower = query.lowercased()
         return allVolumes.filter {
-            $0.title.lowercased().contains(lower) || $0.volumeId.lowercased().contains(lower)
+            $0.titleMatchText.lowercased().contains(lower) || $0.volumeId.lowercased().contains(lower)
         }
         .prefix(20)
         .map { $0 }

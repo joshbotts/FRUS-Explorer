@@ -186,7 +186,7 @@ struct ScopeEditorView: View {
             )
             if let entry = appState.manifestStore.entry(forVolumeId: volumeId) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.title)
+                    Text(entry.displayTitle)
                         .font(.callout)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {

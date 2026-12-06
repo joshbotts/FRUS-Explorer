@@ -534,7 +534,7 @@ struct MainTabView: View {
             }
         case .summary:
             if let meta = appState.completedIndexingMetadata {
-            let title = appState.manifestStore.entry(forVolumeId: meta.volumeId)?.title
+            let title = appState.manifestStore.entry(forVolumeId: meta.volumeId)?.displayTitle
             IndexingSummaryCard(
                 metadata: meta,
                 volumeTitle: title,

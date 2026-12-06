@@ -141,7 +141,7 @@ struct VolumeUpdateReviewSection: View {
     /// One volume: its title from the manifest when the app has one, else the id.
     private func volumeRow(_ volume: VolumeUpdateReview.VolumeSummary) -> some View {
         SettingsStatusRow(
-            label: appState.manifestStore.entry(forVolumeId: volume.volumeId)?.title ?? volume.volumeId,
+            label: appState.manifestStore.entry(forVolumeId: volume.volumeId)?.displayTitle ?? volume.volumeId,
             detail: Self.volumeDetail(volume),
             state: .warning
         ) {

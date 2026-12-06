@@ -524,16 +524,16 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
     Not rejected: "The model is a one-time 310 MB download" for "This needs a one-time 310 MB model download" (rule 4). **Appendix A, the row's reading:** rule 5, say what a model does (detect, match, rank), not that it reads or understands; rule 12, a dash that names a case stays; rule 8, a reason does not turn a case the reader can check into a claim of what the app finds.
 
-*Copy-2a's own choices on the app text the owner folded into the row: two Browse captions (answer 259) and the audit's ten device-count lines (answer 266). Drafted from 573.*
+*Copy-2a's own choices on the app text the owner folded into the row: two Browse captions (answer 259) and the audit's ten device-count lines (answer 266). Drafted from 573. The four were kept by the owner (answer 271, "Keep all 4", at about 19:27 UTC on 2026-12-06).*
 
-573. **Copy-2a: a scope's and a working corpus's captions say their counts through `CountCopy`** (the row's own choice, on answer 259).
+573. **Copy-2a: a scope's and a working corpus's captions say their counts through `CountCopy`** (the row's own choice, on answer 259, kept by the owner: answer 271).
     - **The keys:** the dated scope caption is `browser.scopes.row.caption.v2`, its count through `CountCopy.volumes`. The undated caption and a working corpus's count are `CountCopy`'s phrase alone, so `browser.scopes.row.caption.plain` and `browser.corpora.row.count` are retired. As in 549, a key that kept its name would keep a translation's old plural.
     - **Where a test reads them:** the scope's caption moved out of `ScopeIndexView`, where it was private, to `ScopeAxis.rowCaption(volumes:lastModified:)`, beside `CorporaAxis.rowCaption(_:)`.
     - **Read composed** (`CountCopySiteTests`): "1 volume · edited Dec 6, 2026", "1 volume", "12,067 volumes"; "1 document · Search results · Dec 6, 2026", "3 documents · captured from “Bay of Pigs”". A count past 999 was already grouped. Only the singular was wrong.
     - **The count scan's baseline** loses the three entries, 258 to 255.
     - **EditableContent:** the new dated caption has a block. The three old keys had none.
 
-574. **Copy-2a: the audit's device-count lines say what they count, in the word each screen already uses** (the row's own choice, on answer 266).
+574. **Copy-2a: the audit's device-count lines say what they count, in the word each screen already uses** (the row's own choice, on answer 266, kept by the owner: answer 271).
     - **Re-checked at the base,** `355e1e31`: each of rows 1 to 10 read as the audit quotes it. Rows 6 and 7 are a bar that five views draw (575).
     - **Search says "downloaded".** Its two prompts search "the volumes you’ve downloaded", the words of Search's own Query Inspector ("Search reads only the volumes downloaded to this device"). They show on iPhone and iPad only; the Mac window has no pre-search prompt.
     - **Analytics, Chronology and the Word Cloud say "indexed",** as their own captions and empty states do ("Only downloaded, indexed volumes are counted"; "No indexed documents fall within this date range").
@@ -548,13 +548,13 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **Contractions:** "you’ve" on screen, by D2 (decision 502).
     - **The test:** `deviceCountLinesSayWhatTheyCount` holds each retired key absent and each new key to its one text at its declarations, and the bar's five hosts each to its choice (575). It failed first, in `98ed86b7` (decision 183).
 
-575. **Copy-2a: the analytics scope bar names its whole scope by what its host counts** (the row's own choice, on answers 264 and 266). The audit read rows 6 and 7, "Whole corpus" and "…or chart the whole corpus.", on Corpus Analytics. The bar, `AnalyticsScopeBar`, is drawn by five views:
+575. **Copy-2a: the analytics scope bar names its whole scope by what its host counts** (the row's own choice, on answers 264 and 266, kept by the owner: answer 271). The audit read rows 6 and 7, "Whole corpus" and "…or chart the whole corpus.", on Corpus Analytics. The bar, `AnalyticsScopeBar`, is drawn by five views:
     - **Three count the device's index:** Corpus, Person and Cross-Reference Analytics. There the menu's first item, the bar's label and its clear button read "All indexed volumes" (`analytics.scope.indexed`), and so does the "Scope: %@" line on Person and Cross-Reference Analytics. The help reads "Restrict the analysis to a subseries or a single volume, or chart all the volumes you’ve indexed." (`analytics.scope.menu.help.indexed`).
     - **Two read data that ships with the app:** Archival Analytics, over the series as the catalog lists it, and the semantic map, over the bundled map's volumes. There the bar keeps "Whole corpus" and its help, which decision 566 lets stand.
     - **The host says which** (`AnalyticsScopeBar.WholeScope`, `.indexed` or `.series`). There is no default, so a new host must choose.
     - **Not changed:** the exports' Scope line, "Whole corpus" (`analytics.export.scope.wholeCorpus`), which is export text and Copy-5's (§3, *Found by Copy-2a*).
 
-576. **Copy-2a: the "nothing distinctive" lines say what is compared with what** (the row's own choice, on answer 266 and the go's "say what is compared with what rather than drop the series"). The audit's row 10 leaned ambiguous. The reference is the series, which ships with the app, and the text compared is the reader's own. Each line now opens with the comparison:
+576. **Copy-2a: the "nothing distinctive" lines say what is compared with what** (the row's own choice, on answer 266 and the go's "say what is compared with what rather than drop the series", kept by the owner: answer 271). The audit's row 10 leaned ambiguous. The reference is the series, which ships with the app, and the text compared is the reader's own. Each line now opens with the comparison:
     - `wordcloud.keyness.unavailable.nothingDistinctive.v2`: "Compared with the whole series, no word is used more often in this scope. Its vocabulary is typical of the series." It read "Nothing here is used more than it is across the corpus. This scope’s vocabulary is typical of the series."
     - `search.collocation.unavailable.nothingDistinctive.v2`: "Compared with the whole series, no word is used more often near your matches. That is a real result, not an error: this query sits in ordinary FRUS prose." It read "Nothing near your matches is used more here than across the corpus. …"
 
@@ -567,6 +567,52 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
       - where a rule does not serve a text, the row proposes an amendment to the owner, as the owner's rulings on the three items the pick kept amended six rules: rule 4 (570), rules 3 and 9 (571), and rules 5, 12 and 8 (572);
       - no row amends a rule on its own word.
     - **The copy strategy** says so in its header, at D2 and at the head of Appendix A.
+
+### L119's, 2026-12-06
+
+*L119's own choices, made building its row on the owner's answer 238 ("Row after L118", at 02:51:39 UTC on 2026-12-06), which left the route to the row: one display title the screens read, or the manifest's own titles. Drafted from 578.*
+
+578. **L119: every screen shows a volume by the title its full citation names, and the manifest's titles stay as they are** (the row's own choice, on answer 238).
+    - **What it does:** `VolumeManifestEntry.displayTitle` (FRUSCoreKit) is `citationTitle` (521 and 523), and every screen that showed `title` shows it (579). It is the manifest's title for 545 of the 553 volumes and says more for eight:
+      - `frus1877app`: "…, December 3, 1877, Appendix", where `frus1877`'s title is the same without "Appendix";
+      - `frus1894app2`: "Foreign Relations of the United States, 1894, Appendix II, Affairs in Hawaii", where the manifest's stops at "1894";
+      - `frus1961-63v07-09mSupp`: "…, Volumes VII, VIII, IX, Microfiche Supplement, Arms Control; National Security Policy; Foreign Economic Policy";
+      - the five 1872 Part II volumes: "…, Part II, Volume I, Papers Relating to the Treaty of Washington", to Volume V.
+    - **Why one display title, and not the manifest's own titles:**
+      - **One rule.** The screens and the citations read one function, so a later change to what a citation adds reaches the screens with it, and the two cannot disagree.
+      - **`title` is the TEI's complete title,** the field's contract and its generator's: `ManifestGenerator` reads `<titleStmt>`, and its offline overlay leaves titles as they are. Corrected titles would need a generator rule that does not exist (521's *Not chosen*: appending the TEI's volume number changes five titles and misses `frus1877app`), and an online run that reads every header from GitHub as it stands.
+      - **Stored history rows keep matching.** A visit stored under its volume's title holds the manifest's words (#1361), and the history compares them as they are (581).
+      - **Nothing on a device changes:** no index version, no stored property, no bundled file. `manifest.json` is as the generator wrote it.
+    - **Not chosen:** a display title with words of its own, which would be a third title to keep in step with the citation's and the manifest's.
+
+579. **L119: what reads the shown title, and what still reads the manifest's** (the row's own choice).
+    - **Found by the compiler:** `title` was marked deprecated for one build of the app with the kit, both test targets and the Mac app, which named 138 reads in 73 files. The mark was not committed.
+    - **95 reads in 56 files show a volume's title** and read `displayTitle` now:
+      - Browse's rows and pages, the breadcrumb bar, All Volumes, the subseries, compilation, cluster, subject and source lists, the scope editor, and the Mac's browser window;
+      - Search's volume filter and Meaning rows, Citation Lookup's row, Add Documents, and the collection editor, inspector and Mac manager;
+      - the analytics' labels and tooltips, Chronology, the word cloud's volume list, the cross-reference graphs and the semantic map;
+      - Volumes & Storage on both platforms, Keeping Current, the update review, scopes, Source Explorer, the series dashboards, background summaries, onboarding, Project Home, Related Documents, Research and the reader;
+      - the indexing Live Activity's title, and the header a link opens a document with;
+      - three of the kit's outputs: an exported document's fallback title (`CollectionContentAssembly`), Meaning search's row for a volume not on the device (`SemanticSearchBackend`), and an Archives Visit packet's volume (`TripPacketBuilder`).
+    - **All Volumes' Title order** files a volume by its shown title's distinctive segment. Measured by a port of `distinctiveTitleKey` over the manifest: the five 1872 Part II volumes, which filed under one key, and `frus1877` and `frus1877app`, which filed under another, now each have their own, and the series has 51 keys shared by more than one volume, where it had 53. `frus1894app2` moves from "1894", under #, to "Appendix II, Affairs in Hawaii", under A.
+    - **11 reads in 8 files match typed text** and read `titleMatchText` (580).
+    - **9 read the manifest's words on purpose,** unchanged:
+      - the rule and the decode (`CitationFormatter.swift`, `ManifestModels.swift`);
+      - the short citation (`FRUSShortCitation.init(_:)`);
+      - Citation Lookup's three reads of a title's printed fields, whether a volume is a microfiche supplement, its number and its years, which L104 left on the manifest's words (522);
+      - the reading history's three comparisons (581).
+    - **Not readers:** the search index stores no volume's title (`volume_structures` holds section titles); Spotlight's donation names the document and keys it by its ids; the widgets show the Live Activity's title; and no `@Model` stores a volume's title except as a visit's header (581).
+    - **The tests' 23 reads:** six compute what a screen shows and follow it to `displayTitle`: an inspector's placeholder, the activity's title, the UI fixture's ranking labels, and the bundled topics' and labels' checks in `ChronologyQueryTests` and `CorpusAnalyticsServiceTests`. The other 17 test the manifest's own words: the citation rule's inputs, side-loaded and seeded volumes, and the history rule's input.
+
+580. **L119: a list's filter matches the shown title and the manifest's** (the row's own choice).
+    - **What it does:** `titleMatchText` is the shown title, then the manifest's on a line of its own where the shown one does not contain it. The shown title contains the manifest's whole for 552 volumes; the supplement's puts "Microfiche Supplement" after its volume numbers. A filter field takes one line, so typed text never runs across the break.
+    - **So both find a volume:** the words a shown title adds ("Affairs in Hawaii", "Treaty of Washington", "December 3, 1877, Appendix", "IX, Microfiche Supplement"), and what a filter found before. Every manifest title still finds its volume, and "IX, Arms Control", the supplement's own wording, still finds it (`VolumeDisplayTitleTests`' control, which passed on the base).
+    - **The 11 reads:** All Volumes; a subseries' volume list, on iPhone and iPad (`CorpusView`) and in the Mac's browser window, with that window's list of a spec's volumes; Add Documents; onboarding's search for one volume; a scope's volume list; and both storage hubs' device list and catalogue.
+
+581. **L119: the reading history refuses a stored title equal to its volume's, in either form** (the row's own choice).
+    - **Why:** a link into a volume that is not on the device arrives with the volume's title as its header, and since L119 that is the shown title. The writer stores the header unless it is only the volume's title (#1361), and it compared the header with the manifest's title alone, so a link into one of the eight would have stored the fuller title as the document's own.
+    - **What it does:** `ReadingHistoryTitle.documentTitle` refuses the manifest's title and `VolumeManifestEntry.displayTitle(of:volumeId:)`. Its callers still pass the manifest's title, so rows stored before still match.
+    - **Shown first** by `VolumeDisplayTitleTests` on the base (8 issues, one for each of the eight). The writer's test, `DocumentViewTests.recordReadingHistoryRefusesTheShownVolumeTitle`, calls `displayTitle`, so it could not be built there. Its teeth were shown at the fix by mutation: with the rule's shown-title arm removed, it failed with 1 issue for `frus1894app2`, and the rule's own test with 8 (L119's record).
 
 ### Rules that still bind
 
@@ -629,6 +675,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | L110 | Accessibility: VoiceOver's labels and Browse's counts | #2085, #2086; L103's two findings | accessibility | no |
 | L116 | Settings says why iCloud can't sync | #2106 | wrong data | no |
 | L118 | The exports say what they counted | Copy-1's findings 1 and 3 (answer 237) and 2 (answer 261); a day for every whole-series claim (answers 260, 261 and 263); L116's count of `06-Archives.md`'s blocks (answer 258) | wrong data | yes |
+| L119 | The screens name each volume fully | §3's *Found by L104* (answer 238) | wrong data | yes |
 | **Copy-4** | The checks | — | copy (D3) | yes |
 | L111 | Two parsers for a launch's re-index | #2145 | speed | yes |
 | **Copy-5** | Rollout to the other exports | — | copy (D4, D5) | yes |
@@ -825,6 +872,7 @@ The order is decision 506's. Rows are developed side by side where their files d
       - answer 266 shown first: the new test failed with 41 issues, of 125 tests in 3 suites;
       - the fix: `swift test --filter ExportProofTests` rewrote the word cloud's proof (1 issue of 42 tests) and then passed, and 234 tests in 11 suites passed, with the build's two known warnings and no other;
       - the landing set, at `f2d9e941` (tree `4f453c55`) on `355e1e31`, 18:21:23 to 18:40:49 UTC, in one `Scripts/heavy.sh` call on the orchestrator's go, the tree unchanged: the kit's build, which had nothing to compile; `swift test`, 40 runs, 5,918 tests in 706 suites, none failed and no proof rewritten; build-for-testing on the iPhone 17 under iOS 27.0, which compiled nothing, since only Docs and Planning had changed after the development job's build of 18:07 UTC, whose warnings were the two known residues alone; the unit target, with the app removed first, 9,317 tests in 1,178 suites, 9,299 passed, none failed, 17 skipped and 1 an expected failure, nothing restarted, no retry of the colour-picker test needed, and the row's seven named tests and all 117 of `CountCopyTests.swift` and `WordCloudTests.swift` passed once each; the `FRUSExplorerMac` build, the two known residues alone; and hygiene, 6 of 6. After it, only these records changed.
+  - **Merged** as #2187, `bd843643`, a squash onto `355e1e31` (#2186, L118) at 19:17:03 UTC on 2026-12-06, from its head `b4504e98`, whose tree, `705a74b0`, it keeps; it closed no issue. A and B passed on the pull request (B in 29 minutes), and C is skipped on pull requests; the landing set ran at `f2d9e941` (tree `4f453c55`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L119, at its head.
 
 ### Wave 11 and the copy rows, interleaved (decision 506)
 
@@ -878,7 +926,7 @@ The order is decision 506's. Rows are developed side by side where their files d
       **The suite alone, rerun** under a second flag *landing L104* (raised at 22:31:15 UTC), as one `Scripts/heavy.sh` call from the same build (`test-without-building` at `eafcf6f6`), three times in one boot of the same simulator, 22:41:02 to 22:43:51 UTC: on the boot's first run the colour picker failed again (20 of 21 passed); the second and third runs passed 21 of 21. That is the pattern `env_fresh_simulator_fails_rich_text_cap_tests` records, so the failure is the simulator's, not this row's, which touches no file the suite reaches.
 
       At the head `v2` at `351bea22` (#2174's squash, whose tree is `af67654d`'s) was merged in as `90c14b4d`, which changes the plan and the session log alone, with L106's records at its head. A squash keeps no history, so Git merged over L107's and L106's squashes and conflicted in the plan, the session log and the Amendment Log; each is resolved with `v2`'s text for the records L106's head added after `df087133` (the owner's answers 225, 226 and 228, its landing set and #2173's Merged line) and L104's own blocks after them, so that against `v2` the merge adds lines to those three files and removes none. After the landing set only records changed: this bullet, #2174's Merged line, the owner's answer 229 on decisions 521 and 522, and the session log's.
-    - **Found, not taken:** the screens show the manifest's title, so on them the eight volumes read as their citations did before (§3, *Found by L104*). Read from the code.
+    - **Found, not taken:** the screens show the manifest's title, so on them the eight volumes read as their citations did before (§3, *Found by L104*). Read from the code. **Taken by L119** (answer 238, decisions 578 to 581).
     - **Owed after the merge:** the web edition's hand-over, as a comment on the pull request.
   - **Merged** as #2175, `12a07bcf`, a squash onto `351bea22` (#2174, L106) at 23:39:56 UTC on 2026-12-05, from its head `ecdec858`, whose tree, `07107ad6`, it keeps; it closed #2076. A and B passed on the pull request, and C is skipped on pull requests; the landing set ran at `eafcf6f6` (tree `32e7e7e1`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by Copy-1, at its head.
 
@@ -1410,6 +1458,72 @@ The order is decision 506's. Rows are developed side by side where their files d
     - **Owed after the merge:** the web edition's hand-over, as a comment on the PR, and the memory hub's record.
   - **Merged** as #2186, `355e1e31`, a squash onto `58ed26ed` (#2185, L110) at 17:35:24 UTC on 2026-12-06, from its head `cda1c985`, whose tree, `1aff57a5`, it keeps; it closed no issue. A and B passed on the pull request (B in 46 minutes), and C is skipped on pull requests; the landing set ran at `6cfe2993` (tree `cff3674c`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by Copy-2a, at its head.
 
+- **L119: the screens name each volume fully** (§3's *Found by L104*; the owner's answer 238, "Row after L118", at 02:51:39 UTC on 2026-12-06, which left the route to the row; decisions 578 to 581).
+  - **The defect:** since L104 (#2175), a full citation names eight volumes more fully than the manifest's `title` does, and every screen that shows a volume's title showed `title`. So on screen:
+    - `frus1877app` read as `frus1877`, word for word;
+    - `frus1894app2` read as *Foreign Relations of the United States, 1894*;
+    - `frus1961-63v07-09mSupp` never said it is the microfiche supplement;
+    - the five 1872 Part II volumes read by their part and number alone, without *Papers Relating to the Treaty of Washington*.
+  - **The fix:**
+    - **the kit:** `VolumeManifestEntry.displayTitle` is `citationTitle`, and `displayTitle(of:volumeId:)` gives the same from a title and an id (`ManifestModels.swift` 1.2). `titleMatchText` is the text a list's filter matches. `CitationFormatter`'s rule moved into `citationTitle(of:volumeId:)`, its output unchanged, and three of the kit's outputs read `displayTitle` (decisions 578 and 579);
+    - **the app:** 95 reads in 56 files that show a volume's title read `displayTitle` (579); 11 in 8 files that match typed text read `titleMatchText` (580); and the reading history refuses a stored title equal to its volume's in either form (581);
+    - **unchanged:** `manifest.json`, `title`, the index and every saved row. No index version, no stored property, nothing for CloudKit.
+  - **As a reader meets it,** seen in the simulator at `9766e7ba`, 20:04:30 to 20:13:50 UTC, the app installed over the one there:
+    - **the iPhone 17 under iOS 27.0:**
+      - in All Volumes, *Treaty of Washington* lists the five 1872 Part II volumes, each ending *Papers Relating to the Treaty of Washington* on six lines;
+      - *Affairs in Hawaii* finds `frus1894app2`, which Title order files under A as *Appendix II, Affairs in Hawaii*;
+      - its page's header names it in full, and its breadcrumb's last crumb is truncated at its cap (#237);
+      - Browse's search finds it under *Volumes (1)*;
+      - the 1961–1963 subseries lists the supplement in full, between Volumes VII and VIII;
+    - **the iPad Pro 13-inch (M5) under iOS 27.2,** in the two-pane Browse:
+      - the same two filters in All Volumes' detail column, each 1872 row on three lines;
+      - Title order files `frus1894app2` under A and the five 1872 volumes under T, each with its own key;
+      - the pages of `frus1894app2` and `frus1872p2v1` name each volume in full in its header;
+      - no breadcrumb shows at a regular width (#238);
+    - **on both,** the page's navigation title drew one line (§3, *Found by L119*).
+  - **The Mac:** checked by its build, not seen, and the check copy was not needed. Decision 579's census took in the Mac app's build, and its screens read `displayTitle` as iOS's do. The eight shown titles run 76 to 211 characters, and the manifest already holds titles of up to 498 (`frus1865p4`), which the same views draw.
+  - **Shown first** (decision 183) by `VolumeDisplayTitleTests` alone at `7b808b0c`, the tests on `bd843643`, 19:32:46 to 19:35:25 UTC: 4 of its 5 tests failed, with 26 issues:
+    - no two volumes share a shown title: 1 issue, `frus1877` and `frus1877app`;
+    - Browse shows each volume by its citation's title: 9;
+    - the citation's words find the volume, in All Volumes and in onboarding: 8, four queries finding nothing in either;
+    - a stored title naming the volume is refused in either form: 8, one for each of the eight;
+    - the control passed, as it must: every manifest title still finds its volume, and so does the supplement's own wording.
+  - **The writer's test,** `DocumentViewTests.recordReadingHistoryRefusesTheShownVolumeTitle`, calls `displayTitle`, so it could not be built on the base. Its teeth were shown at the fix by mutation, 20:14:08 to 20:16:41 UTC:
+    - with the rule's shown-title arm removed from `HistoryPaneSnapshot.swift`, it failed with 1 issue: a failed load from a link into `frus1894app2` stored the shown title as the visit's. The rule's own test failed with 8, and the 15 other tests of the two suites passed;
+    - the file was restored from its saved copy, and its hash and the tree's diff read back unchanged;
+    - on the fixed source, the two suites and `ExportProofAppStringsTests` passed, 22 tests in 3 suites.
+  - **The tests:**
+    - **new:** `VolumeDisplayTitleTests` (5 tests); `FullCitationNamesItsVolumeTests.displayTitleIsTheCitationTitle`, in the kit's `CitationFormatterTests.swift` (`displayTitle` and `displayTitle(of:volumeId:)` equal `citationTitle` for all 553 volumes, and only the supplement's `titleMatchText` has two lines); and `DocumentViewTests.recordReadingHistoryRefusesTheShownVolumeTitle`;
+    - **moved:** six test reads in five files that compute what a screen shows now read `displayTitle`;
+    - **re-taken:** `ExportProofAppStrings`' digest of the semantic map's `exportGraphCSV()` (1.6). Its table names a volume by `displayTitle`, and the proof prints the preamble alone.
+  - **The manuals:** both said a citation the app made resolves to its document "for all but two of the 553 volumes", untrue since L104 (`ownCitationsAreNeverBestGuesses` excuses no volume). Both now say *in any of the 553 volumes* (`Docs/iOS-User-Manual.md`, *Find by citation*; `Docs/macOS-User-Manual.md`, *Paste Citation*).
+  - **Captures:** none needs a retake. Those that show volume titles show none of the eight: `ipad/browse-all-volumes` and `macos/browse-all-volumes` (Published order, the 2020s), `ipad/browse-corpus-drill`, `ipad/browse-scopes-editor`, `ipad/onboarding-volumes`, `ipad/citation-batch`, `ipad/citation-paste` and `macos/browser`.
+  - **EditableContent:** no key, value or range changes. The row changes what the views pass to `Text`, not their strings, and `EditableContentKeyTests` passed at the fix.
+  - **Files:**
+    - the kit: `ManifestModels.swift`, `CitationFormatter.swift`, `CollectionContentAssembly.swift`, `SemanticSearchBackend.swift` and `TripPacketBuilder.swift`;
+    - 57 app files;
+    - the tests: `VolumeDisplayTitleTests.swift` (new), `CitationFormatterTests.swift`, `DocumentViewTests.swift`, the five files of the moved reads and `ExportProofAppStrings.swift`;
+    - both manuals.
+  - **Record (2026-12-06, `claude/l119-volume-titles`).** From `v2` at `bd843643` (#2187, Copy-2a), in the worktree `l100-series-iphone-20f3cc`. Commits: `7b808b0c` (the tests alone, shown first), `9766e7ba` (the fix), `8aa0b655` (the map's pin and the manuals), `00e75495` (the records) and the landing set's record after it.
+    - **Runs,** as development jobs on the heavy lock:
+      - shown first, as above;
+      - at `9766e7ba` (tree `50a32d0e`), 19:47:19 to 20:04:10 UTC, in one job:
+        - the kit's build, without a warning;
+        - `swift test`: 40 runs, 5,919 tests in 706 suites, none failed;
+        - the `FRUSExplorerMac` build, and build-for-testing on the iPhone 17 under iOS 27.0, each with the two known residues alone;
+        - 393 of the unit target's suites, those that read the row's files and the source scans: 3,090 tests, 3,082 passed, 7 skipped and nothing restarted. One failed, `ExportProofAppStringsTests`' pin of the map's `exportGraphCSV()`, re-taken after the run;
+      - the simulator check, 20:04:30 to 20:13:50 UTC, one job holding the lock while the screens were looked at: the iPhone with that build, then the iPad with the app built for it (85 s). Each simulator was shut down after;
+      - the mutation, as above, in one job;
+      - `Scripts/check_repo_hygiene.py`, 6 of 6;
+      - **the landing set,** at `00e75495` (tree `f0b463f9`) on `bd843643`, 20:23:27 to 20:43:08 UTC, in one `Scripts/heavy.sh` call under the flag *landing L119*:
+        - the kit's build, with nothing to compile since the development job's;
+        - `swift test`: 40 runs, 5,919 tests in 706 suites, none failed, and no proof rewritten;
+        - build-for-testing on the iPhone 17 under iOS 27.0, with nothing to compile since the mutation's;
+        - the unit target, with the app removed first: 9,324 tests in 1,179 suites, 9,306 passed, none failed, 17 skipped and 1 an expected failure. Nothing restarted, the colour-picker retry was not needed, and the row's 7 tests passed once each;
+        - the `FRUSExplorerMac` build, with the two known residues alone;
+        - hygiene, 6 of 6. After it, only these records changed.
+    - **Owed after the merge:** the web edition's hand-over, as a comment on the PR, and the memory hub's record.
+
 - **Copy-4: the checks.** The strategy's §3.4: three scans and the readability report.
   - **Waits on:** D3, put to the owner first.
   - **Done:** the scans and baselines are merged, and the report runs.
@@ -1568,7 +1682,9 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
 - **(c) The word cloud's disk cache knows the index by its document count alone.** Its key holds `documentCacheCount()`, and an entry is reused while its index version is the installed one (#1421). Remove a volume and index another with the same number of documents, or re-index a volume after a correction that keeps its number of documents, and the count is as it was. The series' cloud, read from disk after a relaunch, then gives the words of the index as it was.
 - **(d) A tap or a hover on a bar's right half picks the next bucket.** `ChronologyView.bucket(near:proxy:geo:)` picks the bucket whose first moment is nearest the point. A bar is drawn in the middle of its bucket's slot, so past the slot's middle the next bucket's first moment is nearer, wherever the next bucket has a bar. A tap there scrolls the list to the next section, and the Mac's magnifier shows the next bucket's breakdown.
 
-### Found by L104
+### Found by L104, taken into L119 by the owner (answer 238)
+
+The owner had a new row, L119, take it (answer 238, "Row after L118", at 02:51:39 UTC on 2026-12-06). **L119 took it** (decisions 578 to 581), each part shown first by a failing test: every screen shows a volume by the title its citation names (`displayTitle`), and the manifest's titles are as they were.
 
 - **The screens show the manifest's title, which says less than eight volumes' citations now do.** Since L104 a full citation names `frus1877app` as 1877's Appendix, `frus1894app2` as 1894's Appendix II, *Affairs in Hawaii*, `frus1961-63v07-09mSupp` as a microfiche supplement, and the five 1872 Part II volumes as *Papers Relating to the Treaty of Washington*. Every screen that shows a volume's title still shows the manifest's (`VolumeManifestEntry.title`). These include:
   - Browse's volume rows and pages, the breadcrumb bar and the Mac's browser window;
@@ -1623,6 +1739,15 @@ Read from the proofs and the code, not seen in the app. None states a wrong coun
 
 Read from the code, not seen in the app. Export text, so it is Copy-5's, under decision 559's rule.
 - **The analytics exports still say "Whole corpus".** With no scope chosen, the exports of Corpus, Person and Cross-Reference Analytics print *Scope: Whole corpus* (`analytics.export.scope.wholeCorpus`, `AnalyticsProvenance.scopeDescription`), where the bar on screen now reads *All indexed volumes* (decision 575). The Word Cloud's export takes the cloud's title, *All Indexed Volumes*. Each export's corpus line already says what its counts cover (L118), so no count is misstated; only the two names differ.
+
+### Found by L119
+
+Seen in the simulator, not on a device. Why the bar draws one line was not looked into.
+- **A volume's page draws its title on one line in the navigation bar, where its view asks for two.** `TwoLineNavTitleView` (`NavBarFullTitle.swift`, #237) gives a title with no parent line two lines, so that a volume's distinctive words show past *Foreign Relations of the United States, …*. In the simulator it drew one:
+  - on the iPhone 17 under iOS 27.0, *Foreign Relations of the United States, 19…*, for `frus1894app2` and for Afghanistan's volume of 1977–1980 (`frus1977-80v12`), at about 20:06 UTC on 2026-12-06;
+  - on the iPad Pro 13-inch (M5) under iOS 27.2, `frus1894app2`'s title whole, since it fits one line there, and `frus1872p2v1`'s only as far as *…the Annual Message of the President, Decemb…*, at about 20:13 UTC.
+
+  The page's header names each volume in full on both, and the view's VoiceOver label carries the whole title (read from the code), so the title is not lost. But the bar shows none of the words that tell the eight apart, and on the iPhone no volume's subject. It was so before L119: Afghanistan's title gains no words from the row. Not taken: the row changes what a title says, not how the bar draws it.
 
 ---
 

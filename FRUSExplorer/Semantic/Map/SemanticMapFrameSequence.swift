@@ -209,7 +209,7 @@ enum SemanticMapFrameSequence {
             records.append(FrameRecord(
                 index: index,
                 volumeID: entry.volumeId,
-                volumeTitle: entry.title,
+                volumeTitle: entry.displayTitle,
                 published: entry.publicationDate ?? "",
                 coverageStart: entry.dateRange.earliest ?? "",
                 cumulativeVolumes: model.scope?.volumeCount ?? cumulative.count,

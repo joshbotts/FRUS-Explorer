@@ -69,7 +69,7 @@ struct WordCloudScopeResolver {
     func resolve(_ scope: WordCloudScope) async throws -> Resolved {
         switch scope {
         case let .document(volumeId, documentId):
-            let title = manifestStore.entry(forVolumeId: volumeId)?.title ?? volumeId
+            let title = manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId
             return Resolved(
                 scope: scope, title: title,
                 keys: [WordCloudDocumentKey(volumeId: volumeId, documentId: documentId)],
@@ -77,7 +77,7 @@ struct WordCloudScopeResolver {
             )
 
         case let .volume(volumeId):
-            let title = manifestStore.entry(forVolumeId: volumeId)?.title ?? volumeId
+            let title = manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId
             return Resolved(scope: scope, title: title,
                             keys: try await keys(forVolume: volumeId), isCorpus: false)
 

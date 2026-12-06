@@ -653,7 +653,7 @@ struct ClusterDocumentsView: View {
             volumeDownloaded: appState.downloadManager?.isVolumeDownloaded(section.volumeId) ?? false
         )
         let isDownloading = appState.downloadQueue.contains(section.volumeId)
-        Section(entry?.title ?? section.volumeId) {
+        Section(entry?.displayTitle ?? section.volumeId) {
             ForEach(CorporaAxis.ordered(section.documents, dates: dates,
                                         volumeEarliest: entry?.dateRange.earliest)) { ref in
                 documentRow(ref, state: state, entry: entry, isDownloading: isDownloading)

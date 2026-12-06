@@ -444,7 +444,7 @@ struct OnboardingView: View {
                             }
                         } else {
                             ForEach(scopeResolver.volumes) { volume in
-                                sheetRow(title: volume.title, detail: volume.volumeId,
+                                sheetRow(title: volume.displayTitle, detail: volume.volumeId,
                                          isSelected: selectedVolumeId == volume.volumeId) {
                                     selectedVolumeId = volume.volumeId
                                 }

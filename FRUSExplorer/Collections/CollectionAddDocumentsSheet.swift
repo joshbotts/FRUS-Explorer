@@ -719,7 +719,7 @@ struct CollectionAddDocumentsSheet: View {
                 } label: {
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(volume.title)
+                            Text(volume.displayTitle)
                                 .font(.callout)
                                 .lineLimit(2)
                             Text([volume.volumeId, volumeStateLabel(volume.volumeId)]
@@ -745,7 +745,7 @@ struct CollectionAddDocumentsSheet: View {
         let filter = browseFilter.trimmingCharacters(in: .whitespaces).lowercased()
         guard !filter.isEmpty else { return manifestEntries }
         return manifestEntries.filter {
-            $0.title.lowercased().contains(filter) || $0.volumeId.lowercased().contains(filter)
+            $0.titleMatchText.lowercased().contains(filter) || $0.volumeId.lowercased().contains(filter)
         }
     }
 
@@ -788,7 +788,7 @@ struct CollectionAddDocumentsSheet: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
 
-            Text(volume.title)
+            Text(volume.displayTitle)
                 .font(.callout.bold())
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -907,7 +907,7 @@ struct CollectionAddDocumentsSheet: View {
             documentId: doc.documentId,
             volumeId: volume.volumeId,
             header: doc.header.isEmpty ? nil : doc.header,
-            volumeTitle: volume.title,
+            volumeTitle: volume.displayTitle,
             dateISO: nil)
     }
 
@@ -1231,7 +1231,7 @@ struct CollectionAddDocumentsSheet: View {
     /// The manifest display title for a volume id (`nil` when unknown, so rows fall
     /// back to the raw id).
     private func volumeTitle(for volumeId: String) -> String? {
-        manifestEntries.first(where: { $0.volumeId == volumeId })?.title
+        manifestEntries.first(where: { $0.volumeId == volumeId })?.displayTitle
     }
 
     /// A centered, secondary explanatory message filling the tab area.

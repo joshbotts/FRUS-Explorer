@@ -905,7 +905,7 @@ public struct TripPacketDataSource: TripPacketReferenceDataSource {
 
     /// The volume's display title from the manifest, for the same row's caption.
     public func volumeTitle(volumeId: String) -> String? {
-        manifestMap[volumeId]?.title
+        manifestMap[volumeId]?.displayTitle
     }
 
     // Unused by the packet — see the type's note.

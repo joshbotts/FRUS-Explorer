@@ -611,7 +611,7 @@ struct PersonAnalyticsView: View {
         AnalyticsScopeBar(
             indexedVolumeIds: appState.indexedVolumeIds,
             wholeScope: .indexed,
-            volumeTitle: { appState.manifestStore.entry(forVolumeId: $0)?.title ?? $0 },
+            volumeTitle: { appState.manifestStore.entry(forVolumeId: $0)?.displayTitle ?? $0 },
             scopeVolumeIds: $scopeVolumeIds,
             scopeLabel: $scopeLabel,
             onChange: reloadForScopeChange,

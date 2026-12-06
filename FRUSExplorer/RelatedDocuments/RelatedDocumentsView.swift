@@ -544,13 +544,13 @@ struct RelatedDocumentsContent: View {
                         volumeID: document.volumeID,
                         documentID: document.documentID,
                         score: document.score,
-                        volumeTitle: entry?.title ?? document.volumeID,
+                        volumeTitle: entry?.displayTitle ?? document.volumeID,
                         isDownloadable: entry?.downloadUrl != nil)
                 }
                 ForEach(offIndexLeads.volumes.prefix(Self.offIndexVolumeDisplayLimit)) { lead in
                     OffIndexVolumeRow(
                         lead: lead,
-                        title: appState.manifestStore.entry(forVolumeId: lead.volumeID)?.title,
+                        title: appState.manifestStore.entry(forVolumeId: lead.volumeID)?.displayTitle,
                         isDownloadable: appState.manifestStore
                             .entry(forVolumeId: lead.volumeID)?.downloadUrl != nil)
                 }
@@ -670,7 +670,7 @@ private struct OffIndexVolumeRow: View {
 
     /// The volume and its count.
     let lead: SemanticOffIndexLeads.VolumeLead
-    /// The manifest title, or `nil` for a volume the manifest does not carry.
+    /// The volume's shown title (`displayTitle`), or `nil` for a volume the manifest does not carry.
     let title: String?
     /// Whether the manifest carries a download URL (side-loaded volumes do not).
     let isDownloadable: Bool

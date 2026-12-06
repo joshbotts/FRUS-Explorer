@@ -697,7 +697,7 @@ struct CorpusBrowserWindowView: View {
     private func volumeList(for subseries: String) -> some View {
         let vols = volumes(for: subseries)
         let filtered: [VolumeManifestEntry] = searchText.isEmpty ? vols : vols.filter {
-            $0.title.localizedCaseInsensitiveContains(searchText) ||
+            $0.titleMatchText.localizedCaseInsensitiveContains(searchText) ||
             $0.volumeId.localizedCaseInsensitiveContains(searchText)
         }
         SubseriesVolumeListView(
@@ -1010,7 +1010,7 @@ struct SubseriesVolumeListView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "corpus.volume.row.a11y",
-                                       defaultValue: "Volume \(vol.volumeId), \(vol.title)"))
+                                       defaultValue: "Volume \(vol.volumeId), \(vol.displayTitle)"))
             // The explicit label above replaces the content-derived one, which would
             // otherwise have carried the status badges — restate them as the value so
             // VoiceOver still reports download/index state.
@@ -1122,7 +1122,7 @@ private struct MacAxisVolumeListView: View {
         // invented — then the local search narrows without re-sorting.
         let entries = spec.volumeIds.compactMap { appState.manifestStore.entry(forVolumeId: $0) }
         let filtered = searchText.isEmpty ? entries : entries.filter {
-            $0.title.localizedCaseInsensitiveContains(searchText) ||
+            $0.titleMatchText.localizedCaseInsensitiveContains(searchText) ||
             $0.volumeId.localizedCaseInsensitiveContains(searchText)
         }
         SubseriesVolumeListView(
@@ -1328,7 +1328,7 @@ private struct CorpusVolumeDetailView: View {
         // (structure list / download prompt) out of the non-scrolling column.
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                BoundedTitleHeader(title: volume.title)
+                BoundedTitleHeader(title: volume.displayTitle)
                 Divider()
                 // Top subjects (Session 9): the volume's most characteristic subjects from the
                 // bundled aggregate. Placed above the phase content so it shows regardless of
@@ -1373,7 +1373,7 @@ private struct CorpusVolumeDetailView: View {
             // The whole column, whatever the phase, so that its measured height is the column's.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnHeight = $0 }
-            .navigationTitle(volume.title)
+            .navigationTitle(volume.displayTitle)
             // Keyed to the volume id: `consumePendingVolume` REPLACES the detail path's
             // `.volume` element in place (same structural position), so SwiftUI reuses
             // this view's identity and a plain `.task` would never re-run — leaving the
@@ -1657,7 +1657,7 @@ private struct CorpusVolumeDetailView: View {
 
     @ViewBuilder
     private func summaryCardView(_ meta: VolumeMetadataDiscovered) -> some View {
-        let title = appState.manifestStore.entry(forVolumeId: meta.volumeId)?.title
+        let title = appState.manifestStore.entry(forVolumeId: meta.volumeId)?.displayTitle
         IndexingSummaryCard(
             metadata: meta,
             volumeTitle: title,

@@ -3744,7 +3744,7 @@ struct FRUSExplorerApp: App {
             // "Volume Not Downloaded" state naming the volume, which is a better landing than an
             // alert that ends the journey.
             navigateToDocument(volumeId: volumeID, documentId: documentID,
-                               title: entry.title, from: sceneID)
+                               title: entry.displayTitle, from: sceneID)
         }
     }
 

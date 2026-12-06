@@ -707,7 +707,7 @@ struct CorpusDocumentsView: View {
             }
         } header: {
             HStack {
-                Text(entry?.title ?? section.volumeId)
+                Text(entry?.displayTitle ?? section.volumeId)
                 if isSelecting {
                     Spacer()
                     volumeChoiceButton(section)

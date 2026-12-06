@@ -8538,3 +8538,21 @@ Row Copy-2a of the plan of record from 2026-12-05 (decisions 501 and 502; the ow
 - **The proof suite rewrites under `swift test` and only compares under Xcode,** so a change to a proof's text runs the package filter twice, the second pass to see it pass, before the Xcode job reads the rewritten file.
 
 **Records.** The plan: the heading *Copy-2a's, 2026-12-06* over decisions 567 to 577, decisions 573 to 576, the owner's answer 270 as decision 577, Copy-2a's record of 2026-12-06 with its landing set, §3's *Found by L110* taken, *Found by Copy-2a, taken into Copy-5*, Copy-5's brief, the *In brief* line and Copy-2's brief and **Done** on answer 270, and T3's captures. The copy strategy: D2 and Appendix A a work in progress (answer 270, decision 577). `Whole-series-lines-2026-12-06.md`: rows 1 to 10 taken. EditableContent: the Amendment Log's bullet.
+
+## Session 2026-12-06 — L119, the screens name each volume fully: every screen shows a volume by the title its citation names, so the eight volumes whose manifest titles say too little are shown in full
+
+Row L119 of the plan of record from 2026-12-05 (the owner's answer 238, "Row after L118", on §3's *Found by L104*), from `v2` at `bd843643` (#2187, Copy-2a), in the worktree `l100-series-iphone-20f3cc`. The record is under L119's entry in the plan's §2.
+
+**What it does.**
+- Every screen shows a volume by `VolumeManifestEntry.displayTitle`, the title its full citation names (`citationTitle`, L104). For 545 of the 553 volumes that is the manifest's title. For eight it says more: `frus1877app` is 1877's *Appendix*, `frus1894app2` 1894's *Appendix II, Affairs in Hawaii*, `frus1961-63v07-09mSupp` a *Microfiche Supplement*, and the five 1872 Part II volumes *Papers Relating to the Treaty of Washington* (decision 578).
+- 95 reads in 56 files moved to it (579). 11 filters match `titleMatchText`, the shown title and the manifest's, so a filter finds a volume by its old words and its new ones (580). The reading history refuses a stored title equal to its volume's in either form (581).
+- Nothing stored changes: `manifest.json`, the index and every saved row are as they were.
+- Both manuals no longer except two volumes when they say a citation the app made opens its document. That exception has not been true since L104.
+
+**What the runs taught.**
+- **The compiler makes the census.** Marking `title` deprecated for one build named 138 reads in 73 files, across the kit, the app, both test targets and the Mac app. Each was sorted: shown, matched, or kept on purpose. The mark was not committed.
+- **A fuller title moves where a volume files.** Title order drops a trailing *, Volume N* only when nothing follows it, so the five 1872 Part II volumes had shared one key. Their added words give each its own.
+- **A test that calls the fix can't fail on the base.** The writer's test needs `displayTitle`, so its teeth were shown by mutation at the fix. The file was restored from a saved copy, and its hash was read back.
+- **The simulator showed what the code doesn't say.** The volume page's two-line title draws one line on the iPhone and the iPad (§3, *Found by L119*).
+
+**Records.** The plan: decisions 578 to 581 under *L119's, 2026-12-06*; L119's entry in §2, with its record; §3's *Found by L104* taken, and *Found by L119*; L104's finding marked taken; #2187's Merged line under Copy-2a's record; and decisions 573 to 576 kept by the owner (answer 271). The manuals: *Find by citation* and *Paste Citation*.

@@ -483,7 +483,7 @@ struct StatusBarView: View {
         // row after every volume, so the status bar flickered between "Indexing…" and
         // "Indexed …" all the way through a subseries.
         if appState.indexingBatch == nil, let meta = appState.completedIndexingMetadata {
-            let title = appState.manifestStore.entry(forVolumeId: meta.volumeId)?.title
+            let title = appState.manifestStore.entry(forVolumeId: meta.volumeId)?.displayTitle
                 ?? meta.volumeId
             // Grouped, localized and singular at one through the shared phrase (#1478).
             let summary = StatusBarCopy.indexedSummary(

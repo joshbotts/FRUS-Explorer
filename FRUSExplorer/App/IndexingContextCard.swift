@@ -71,7 +71,7 @@ struct IndexingContextCard: View {
 
     private var eraSection: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(volume.title)
+            Text(volume.displayTitle)
                 .font(.callout.weight(.semibold))
                 .lineLimit(2)
             if let earliest = volume.dateRange.earliest,

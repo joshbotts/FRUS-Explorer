@@ -188,7 +188,7 @@ struct VolumeView: View {
         #else
         .listStyle(.inset)
         #endif
-        .navigationTitle(volume.title)
+        .navigationTitle(volume.displayTitle)
         #if os(iOS)
         // Inline (not large) title: the large title here only restates the breadcrumb's
         // volume crumb, wasting a ~52pt band above the content. (Corpus root keeps large.)
@@ -237,7 +237,7 @@ struct VolumeView: View {
             // the constant "Foreign Relations of the United States, …" boilerplate; two lines
             // show the distinctive tail. The full title still heads the content list. (#237)
             ToolbarItem(placement: .principal) {
-                TwoLineNavTitleView(title: volume.title)
+                TwoLineNavTitleView(title: volume.displayTitle)
             }
             #endif
             ToolbarItem(placement: .primaryAction) {
@@ -499,7 +499,7 @@ private struct VolumeMetadataView: View {
             // bar title (inline) truncates long titles — older volumes carry appended
             // clauses hundreds of characters long — so the complete value must be
             // readable in the content area.
-            Text(volume.title)
+            Text(volume.displayTitle)
                 .font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)

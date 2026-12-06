@@ -161,7 +161,7 @@ public struct SemanticSearchBackend {
         public let documentID: String
         /// Exact int8 cosine, the same scale the rows' chips show.
         public let score: Double
-        /// The volume's manifest title.
+        /// The volume's title as a screen shows it (`VolumeManifestEntry.displayTitle`).
         public let volumeTitle: String
         /// Whether the manifest carries a download URL (side-loaded volumes do not).
         public let isDownloadable: Bool
@@ -173,7 +173,7 @@ public struct SemanticSearchBackend {
         ///   - volumeID: The volume's id.
         ///   - documentID: The document's id.
         ///   - score: The calibrated cosine.
-        ///   - volumeTitle: The volume's manifest title, or its id where the manifest has none.
+        ///   - volumeTitle: The volume's shown title, or its id where the manifest has none.
         ///   - isDownloadable: Whether the manifest carries a download URL.
         public init(volumeID: String, documentID: String, score: Double, volumeTitle: String,
                     isDownloadable: Bool) {
@@ -391,7 +391,7 @@ public struct SemanticSearchBackend {
                 volumeID: hit.volumeID,
                 documentID: hit.documentID,
                 score: hit.score,
-                volumeTitle: entry?.title ?? hit.volumeID,
+                volumeTitle: entry?.displayTitle ?? hit.volumeID,
                 isDownloadable: entry?.downloadUrl != nil)
         }
 

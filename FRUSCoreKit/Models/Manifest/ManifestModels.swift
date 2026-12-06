@@ -27,6 +27,9 @@ import Foundation
 ///          its one reader, Citation Lookup's nearest-document strategy, never answered (owner
 ///          decision D6). A volume's document count is
 ///          `AdministrationProfilesStore.documentCount(forVolumeId:)`.
+///   1.2 — L119 (the owner's answer 238): ``displayTitle``, the title every screen shows, which is the title the
+///          volume's full citation names, and ``titleMatchText``, the text a list's filter matches. ``title`` and
+///          `manifest.json` are unchanged.
 public struct VolumeManifestEntry: Codable, Sendable, Identifiable, Equatable {
     /// Unique identifier derived from the volume filename without extension.
     /// e.g. `"frus1969-76v01"`. Acts as the stable primary key across all data layers.
@@ -42,6 +45,7 @@ public struct VolumeManifestEntry: Codable, Sendable, Identifiable, Equatable {
     /// Full volume title from the TEI `<titleStmt>`, with whitespace normalized.
     /// The raw TEI XML preserves indentation inside the title element, producing embedded
     /// newlines and runs of spaces. These are collapsed to single spaces on decode.
+    /// A screen shows ``displayTitle``, which says what eight of these titles leave out (L119).
     public let title: String
 
     /// Earliest and latest document dates within the volume.
@@ -143,6 +147,53 @@ extension VolumeManifestEntry {
         tags            = rawTags.reduce(into: [String]()) { seen, slug in
             if !seen.contains(slug) { seen.append(slug) }
         }
+    }
+}
+
+// MARK: - The Title a Screen Shows (L119)
+
+extension VolumeManifestEntry {
+
+    /// The volume's title as every screen shows it: the title its full citation names (``citationTitle``), so a
+    /// screen names each volume as its citation does (L119, the owner's answer 238).
+    ///
+    /// For 545 of the 553 catalogue volumes it is ``title``. For eight it says what ``title`` leaves out:
+    /// - `frus1877app`, whose ``title`` is `frus1877`'s word for word, is "…, December 3, 1877, Appendix";
+    /// - `frus1894app2` is "Foreign Relations of the United States, 1894, Appendix II, Affairs in Hawaii", where
+    ///   ``title`` stops at "1894";
+    /// - `frus1961-63v07-09mSupp` says that it is a microfiche supplement: "…, Volumes VII, VIII, IX, Microfiche
+    ///   Supplement, Arms Control; …";
+    /// - the five 1872 Part II volumes end "…, Part II, Volume I, Papers Relating to the Treaty of Washington" to
+    ///   "Volume V".
+    ///
+    /// It is the citation's rule, not a copy of it, so a change to one reaches the other. ``title`` is unchanged,
+    /// still the TEI's complete title, and what reads it now reads the manifest's own words on purpose: the rule
+    /// itself, the short citation, the citation matching engine, the reading history's test of a stored title
+    /// (``displayTitle(of:volumeId:)``) and the filters' second line (``titleMatchText``).
+    public var displayTitle: String { citationTitle }
+
+    /// ``displayTitle`` for a volume known by its manifest title and its id alone: for a reader that keeps those and
+    /// not the entry, as the reading history keeps a visit's.
+    ///
+    /// - Parameters:
+    ///   - title: The volume's title in the manifest.
+    ///   - volumeId: The volume's id.
+    /// - Returns: The title a screen shows the volume by.
+    public static func displayTitle(of title: String, volumeId: String) -> String {
+        citationTitle(of: title, volumeId: volumeId)
+    }
+
+    /// The text a list's filter matches what a reader types against: ``displayTitle``, then, on a line of its own,
+    /// ``title`` where the shown title does not contain it.
+    ///
+    /// So the words a screen adds find the volume ("Affairs in Hawaii", "Treaty of Washington"), and text that found
+    /// it before still does. `frus1961-63v07-09mSupp`'s shown title puts "Microfiche Supplement" after its volume
+    /// numbers, so "IX, Arms Control" is only in its manifest title; for the other 552 the shown title contains
+    /// ``title`` whole and is the text itself. A filter field takes one line, so typed text never runs across the
+    /// line break from one title into the other.
+    public var titleMatchText: String {
+        let shown = displayTitle
+        return shown.contains(title) ? shown : shown + "\n" + title
     }
 }
 

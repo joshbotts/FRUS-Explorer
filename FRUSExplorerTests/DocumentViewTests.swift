@@ -56,8 +56,9 @@ private func makeVolumeFixture(documentId: String, attributes: String = "", head
     return url
 }
 
-/// The Cuban Missile Crisis volume's manifest title — what the `frusexplorer://` handler hands a
-/// document open as its header (#1361), and so what every such visit used to be recorded under.
+/// The Cuban Missile Crisis volume's title — what the `frusexplorer://` handler hands a document
+/// open as its header (#1361), and so what every such visit used to be recorded under. Since L119
+/// the handler hands the title a screen shows, which for this volume is the manifest's word for word.
 private let cubaVolumeTitle =
     "Foreign Relations of the United States, 1961–1963, Volume XI, Cuban Missile Crisis and Aftermath"
 
@@ -293,6 +294,7 @@ struct DocumentViewTests {
     func recordReadingHistoryRefusesTheVolumeTitleAfterAFailedLoad() async throws {
         let volumeEntry = try #require(ManifestStore().entry(forVolumeId: "frus1961-63v11"))
         #expect(volumeEntry.title == cubaVolumeTitle, "the link's header is the manifest's own title")
+        #expect(volumeEntry.displayTitle == cubaVolumeTitle, "and the title a screen shows it by (L119)")
         let missing = FileManager.default.temporaryDirectory
             .appendingPathComponent("frus-docview-missing-\(UUID().uuidString).xml")
         let container = try ModelContainer.makeTestContainer()
@@ -318,6 +320,33 @@ struct DocumentViewTests {
         #expect(linkedVisit.displayTitle == nil, "the volume's title was stored as the visit's")
         let reopenedVisit = try #require(visits.first { $0.documentId == "d22" })
         #expect(reopenedVisit.displayTitle == heading)
+    }
+
+    /// **A failed load records no volume title in its shown form either (L119).** Since L119 the
+    /// `frusexplorer://` handler hands a document open the title a screen shows
+    /// (`VolumeManifestEntry.displayTitle`) as its header. For `frus1894app2` that title adds
+    /// "Appendix II, Affairs in Hawaii" to the manifest's "Foreign Relations of the United States,
+    /// 1894", and the writer compares the header with the manifest's title. Driven through the same
+    /// failed load as the Cuba visit above, so it is the writer, not the rule alone, that refuses it.
+    @Test("A failed load from a link does not record the volume's shown title as the visit's (L119)")
+    func recordReadingHistoryRefusesTheShownVolumeTitle() async throws {
+        let volumeEntry = try #require(ManifestStore().entry(forVolumeId: "frus1894app2"))
+        try #require(volumeEntry.displayTitle != volumeEntry.title,
+                     "the shown title must say more than the manifest's, or this test is vacuous")
+        let missing = FileManager.default.temporaryDirectory
+            .appendingPathComponent("frus-docview-missing-\(UUID().uuidString).xml")
+        let container = try ModelContainer.makeTestContainer()
+        let ctx = container.mainContext
+
+        let linked = DocumentViewModel(entry: deepLinkEntry(documentId: "d1", volumeId: "frus1894app2",
+                                                            header: volumeEntry.displayTitle),
+                                       volumeEntry: volumeEntry, parser: FRUSDocumentParser())
+        await linked.load(volumeURL: missing)
+        #expect(linked.loadError != nil, "the load failed, as it does for a volume not on this Mac")
+        linked.recordReadingHistory(projectId: nil, in: ctx)
+
+        let visit = try #require(try ctx.fetch(FetchDescriptor<ReadingHistoryEntry>()).first)
+        #expect(visit.displayTitle == nil, "the volume's shown title was stored as the visit's")
     }
 
     /// **The identifier pair is never stored as a title.** The History list reopens an untitled

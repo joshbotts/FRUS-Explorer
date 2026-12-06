@@ -1189,7 +1189,7 @@ struct AnalyticsView: View {
     /// Human-readable title for a volume ID, resolved from the manifest. Falls back
     /// to the raw volume ID when the manifest has no entry.
     private func volumeTitle(_ volumeId: String) -> String {
-        appState.manifestStore.entry(forVolumeId: volumeId)?.title ?? volumeId
+        appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId
     }
 
     // The scope selector is now the filter row's `scopeChip` (Wave B).
@@ -1774,7 +1774,7 @@ struct AnalyticsView: View {
             return String(localized: "analytics.chart.source.other", defaultValue: "Other volumes")
         }
         let subseries = CorpusAnalyticsService.subseries(fromVolumeId: key) ?? ""
-        let title = appState.manifestStore.entry(forVolumeId: key)?.title ?? ""
+        let title = appState.manifestStore.entry(forVolumeId: key)?.displayTitle ?? ""
         return ChronologyViewModel.distilledVolumeLabel(volumeId: key, subseries: subseries, title: title)
     }
 

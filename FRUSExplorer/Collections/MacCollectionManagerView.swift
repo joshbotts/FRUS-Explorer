@@ -2009,7 +2009,7 @@ private struct CollectionDetailPane: View {
     private func volumeTitle(for entry: CollectionEntry) -> String {
         let manifest = appState.manifestStore.diffResult?.known
             ?? appState.manifestStore.bundledEntries
-        return manifest.first(where: { $0.volumeId == entry.volumeId })?.title ?? entry.volumeId
+        return manifest.first(where: { $0.volumeId == entry.volumeId })?.displayTitle ?? entry.volumeId
     }
 
     /// Numbers the outline `0..<n` in its order, and after it any entry the model holds that the outline has not

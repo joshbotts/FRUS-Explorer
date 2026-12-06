@@ -1039,6 +1039,7 @@
 		848E182C2E4955DA7E5044C2 /* CorpusBrowseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65832B51938624A3F22C8C91 /* CorpusBrowseView.swift */; };
 		84CDA4923E72DCAAB7B2ACA4 /* ResearchTrailSessions+App.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A3CA63D0676C6B7CD60EF2 /* ResearchTrailSessions+App.swift */; };
 		84EAF2DF3004527033FDABE2 /* SummarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8BAA83CD70417BEC8E4736E /* SummarizationProvider.swift */; };
+		84FDE575CE0B35B6E958D5D7 /* VolumeDisplayTitleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38FA8567861A78506AA9A43C /* VolumeDisplayTitleTests.swift */; };
 		8550CC389C96BEE7286FFC46 /* IndexingCloudStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E2A375E1B8AF4727A9F9305 /* IndexingCloudStrip.swift */; };
 		857544EB045529562F5FD29B /* AXChartDescriptorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCDF49D99C59998027E706CD /* AXChartDescriptorTests.swift */; };
 		859B4D44E0E5B36DBDBEBFAC /* UITestMeaningSeeder.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFF0745C31449CBF39732A87 /* UITestMeaningSeeder.swift */; };
@@ -2400,6 +2401,7 @@
 		382F172DF742B2442BC3D57E /* PromptDuplicateCollapseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptDuplicateCollapseTests.swift; sourceTree = "<group>"; };
 		38B81CD4626F3CD18829856A /* DataRecoverySummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataRecoverySummary.swift; sourceTree = "<group>"; };
 		38CEA024200CE7DD6ED3D9D4 /* HighlightPaintTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightPaintTrackerTests.swift; sourceTree = "<group>"; };
+		38FA8567861A78506AA9A43C /* VolumeDisplayTitleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeDisplayTitleTests.swift; sourceTree = "<group>"; };
 		3968AD3FC98BF898B6E8507C /* NumericalFileCitation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumericalFileCitation.swift; sourceTree = "<group>"; };
 		39708172748AB6F129FCF17B /* SemanticMapMarkers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SemanticMapMarkers.swift; sourceTree = "<group>"; };
 		39BF8068D53FC3128464360F /* frus-print.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = "frus-print.css"; sourceTree = "<group>"; };
@@ -4529,6 +4531,7 @@
 				5228445699394CDB7EA9507C /* VectorGenerationMigrationTests.swift */,
 				B446119F06553EFF0FA93D16 /* VolumeAnnotationsPresentationTests.swift */,
 				EC9EC411260FE4C7A86D6CAE /* VolumeCatalogueGroupingTests.swift */,
+				38FA8567861A78506AA9A43C /* VolumeDisplayTitleTests.swift */,
 				F9AF63128DA4823B9017D263 /* VolumeSourcesMigrationTests.swift */,
 				DE376BB484CCD0F72B4BE84D /* VolumeSubjectProfilesTests.swift */,
 				215541A8A398EAEA44A39FD7 /* VolumeTagJoinTests.swift */,
@@ -7790,6 +7793,7 @@
 				295B8DDD2C7F73324C4B3260 /* VolumeAnnotationsPresentationTests.swift in Sources */,
 				BA86F7D60BB037D66A3231F0 /* VolumeAnnotationsTests.swift in Sources */,
 				1F30FDAAC7E505D8B44A7BE4 /* VolumeCatalogueGroupingTests.swift in Sources */,
+				84FDE575CE0B35B6E958D5D7 /* VolumeDisplayTitleTests.swift in Sources */,
 				25C704FD243DFE1A5C4D586E /* VolumeMetadataDiscoveredTests.swift in Sources */,
 				A66DE3E6702DE5FF3BF2A192 /* VolumeSourcesMigrationTests.swift in Sources */,
 				DAEB1497C60D24BF13153813 /* VolumeSubjectProfilesTests.swift in Sources */,

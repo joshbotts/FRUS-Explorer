@@ -194,7 +194,7 @@ final class VolumeConnectionGraphViewModel {
 
     var canNavigateBack: Bool { !history.isEmpty }
 
-    /// The title a host names the graph by (#1500): the manifest title of the volume at the centre
+    /// The title a host names the graph by (#1500): the shown title of the volume at the centre
     /// now, which Explore connections and Back move, or its volume id when `entries` holds no entry
     /// for it. The Mac Cross-Reference Graph window titles its Volume Connections stage with this;
     /// it used to name the volume the stage opened on, so after an Explore the title named one
@@ -202,7 +202,7 @@ final class VolumeConnectionGraphViewModel {
     /// - Parameter entries: The manifest entries to find the centre volume's title in.
     /// - Returns: The centre volume's title, or its id.
     func centreTitle(in entries: [VolumeManifestEntry]) -> String {
-        entries.first(where: { $0.volumeId == centralVolumeId })?.title ?? centralVolumeId
+        entries.first(where: { $0.volumeId == centralVolumeId })?.displayTitle ?? centralVolumeId
     }
 
     // MARK: - Labels (#1384)
@@ -865,7 +865,7 @@ struct VolumeConnectionGraphView: View {
     private func infoPanel(for partnerId: String) -> some View {
         let manifest = appState.manifestStore.diffResult?.known
             ?? appState.manifestStore.bundledEntries
-        let title    = manifest.first(where: { $0.volumeId == partnerId })?.title ?? partnerId
+        let title    = manifest.first(where: { $0.volumeId == partnerId })?.displayTitle ?? partnerId
         let inCount  = vm.inboundCount(for: partnerId)
         let outCount = vm.outboundCount(for: partnerId)
 

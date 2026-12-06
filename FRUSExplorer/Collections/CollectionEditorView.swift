@@ -2300,7 +2300,7 @@ struct CollectionEditorView: View {
     private func volumeTitle(for entry: CollectionEntry) -> String {
         let manifest = appState.manifestStore.diffResult?.known
             ?? appState.manifestStore.bundledEntries
-        return manifest.first(where: { $0.volumeId == entry.volumeId })?.title ?? entry.volumeId
+        return manifest.first(where: { $0.volumeId == entry.volumeId })?.displayTitle ?? entry.volumeId
     }
 
     // MARK: - Committing edits (#1415, #1413)

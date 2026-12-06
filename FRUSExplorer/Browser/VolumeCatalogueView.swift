@@ -73,7 +73,7 @@ enum VolumeCatalogueGrouping {
     /// China"; "Papers Relating to …, 1894" → "1894" (filed under "#"). Never empty: when
     /// stripping consumes everything, the full title is returned unchanged.
     ///
-    /// - Parameter title: The whitespace-normalized manifest title.
+    /// - Parameter title: The volume's shown title (`displayTitle`), whitespace-normalized.
     /// - Returns: The distinctive segment.
     static func distinctiveTitleKey(_ title: String) -> String {
         var s = Substring(title)
@@ -195,7 +195,7 @@ enum VolumeCatalogueGrouping {
     ) -> [CatalogueSection] {
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let filtered = trimmedQuery.isEmpty ? entries : entries.filter {
-            $0.title.localizedCaseInsensitiveContains(trimmedQuery)
+            $0.titleMatchText.localizedCaseInsensitiveContains(trimmedQuery)
                 || $0.volumeId.localizedCaseInsensitiveContains(trimmedQuery)
         }
         guard !filtered.isEmpty else { return [] }
@@ -203,7 +203,7 @@ enum VolumeCatalogueGrouping {
         switch mode {
         case .title:
             let keyed = filtered
-                .map { (key: distinctiveTitleKey($0.title), entry: $0) }
+                .map { (key: distinctiveTitleKey($0.displayTitle), entry: $0) }
                 .sorted {
                     let cmp = $0.key.localizedCaseInsensitiveCompare($1.key)
                     if cmp != .orderedSame { return cmp == .orderedAscending }
@@ -461,7 +461,7 @@ struct VolumeCatalogueView: View {
             // 553 rows starting "Foreign Relations of the United States" cannot be scanned.
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(VolumeCatalogueGrouping.distinctiveTitleKey(entry.title))
+                    Text(VolumeCatalogueGrouping.distinctiveTitleKey(entry.displayTitle))
                         .font(.body)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 4)
@@ -476,7 +476,7 @@ struct VolumeCatalogueView: View {
                     }
                 }
                 HStack(spacing: 6) {
-                    Text(entry.title)
+                    Text(entry.displayTitle)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     if let year = VolumeCatalogueGrouping.publicationYear(of: entry) {

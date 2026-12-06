@@ -786,7 +786,7 @@ struct ProjectHomeView: View {
                 ForEach(reach.volumes, id: \.volumeID) { lead in
                     ProjectReachVolumeRow(
                         lead: lead,
-                        title: appState.manifestStore.entry(forVolumeId: lead.volumeID)?.title,
+                        title: appState.manifestStore.entry(forVolumeId: lead.volumeID)?.displayTitle,
                         isDownloadable: appState.manifestStore
                             .entry(forVolumeId: lead.volumeID)?.downloadUrl != nil)
                 }
@@ -1619,7 +1619,7 @@ private struct ProjectReachVolumeRow: View {
 
     /// The volume, its document count, and how many seeds reached it.
     let lead: ProjectReach.VolumeLead
-    /// The manifest title, or `nil` for a volume the manifest does not carry.
+    /// The volume's shown title (`displayTitle`), or `nil` for a volume the manifest does not carry.
     let title: String?
     /// Whether the manifest carries a download URL (side-loaded volumes do not).
     let isDownloadable: Bool

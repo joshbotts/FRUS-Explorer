@@ -1037,6 +1037,28 @@ struct FullCitationNamesItsVolumeTests {
         let unnamed = Self.forms(of: entry).filter { !$0.text.contains(volumeTitle) }.map(\.name)
         #expect(unnamed.isEmpty, "\(volumeId): \(unnamed.count) forms leave out \"\(volumeTitle)\": \(unnamed)")
     }
+
+    /// Every screen shows a volume by `VolumeManifestEntry.displayTitle`, the title its full citation names (L119,
+    /// the owner's answer 238), and a list's filter matches typed text against `titleMatchText`: the shown title,
+    /// then the manifest's on a line of its own where the shown one does not contain it. Only the microfiche
+    /// supplement's does not, since its shown title puts "Microfiche Supplement" after its volume numbers.
+    @Test("A screen shows each volume by its citation's title, and a filter still finds it by the manifest's (L119)")
+    func displayTitleIsTheCitationTitle() throws {
+        let entries = try testManifestEntries()
+        #expect(entries.count == 553)
+        let shownOtherwise = entries.filter {
+            $0.displayTitle != $0.citationTitle
+                || VolumeManifestEntry.displayTitle(of: $0.title, volumeId: $0.volumeId) != $0.citationTitle
+        }
+        #expect(shownOtherwise.isEmpty, "shown otherwise than cited: \(shownOtherwise.map(\.volumeId))")
+        let lost = entries.filter {
+            !$0.titleMatchText.hasPrefix($0.displayTitle) || !$0.titleMatchText.contains($0.title)
+        }
+        #expect(lost.isEmpty, "a filter's text without the shown or the manifest's title: \(lost.map(\.volumeId))")
+        let twoLines = entries.filter { $0.titleMatchText.contains("\n") }
+        #expect(twoLines.map(\.volumeId) == ["frus1961-63v07-09mSupp"])
+        #expect(twoLines.first?.titleMatchText.contains("IX, Arms Control") == true)
+    }
 }
 
 #if !SWIFT_PACKAGE // reads the local TEI mirror and skips without it, and the web CI fails on a skip

@@ -2827,7 +2827,7 @@ final class AppState {
     /// Version history:
     ///   1.0 — Session 116: initial implementation
     var indexingQueueVolumeTitles: [String] {
-        downloadQueue.map { manifestStore.entry(forVolumeId: $0)?.title ?? $0 }
+        downloadQueue.map { manifestStore.entry(forVolumeId: $0)?.displayTitle ?? $0 }
     }
 
     /// Populates `indexedVolumeIds` from the database in a background task.
@@ -3180,7 +3180,7 @@ final class AppState {
             : indexingQueuePosition
         return LiveActivityLifecycle.indexingState(
             for: update,
-            catalogueTitle: manifestStore.entry(forVolumeId: update.volumeId)?.title,
+            catalogueTitle: manifestStore.entry(forVolumeId: update.volumeId)?.displayTitle,
             queue: queue
         )
     }

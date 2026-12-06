@@ -1201,7 +1201,7 @@ struct SearchFilterView: View {
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(volume.title)
+                            Text(volume.displayTitle)
                                 .foregroundStyle(.primary)
                                 .lineLimit(2)
                             Text(volume.subseries)
@@ -1217,7 +1217,7 @@ struct SearchFilterView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(volume.title)
+                .accessibilityLabel(volume.displayTitle)
                 .accessibilityAddTraits(
                     vm.selectedVolumeIds.contains(volume.volumeId) ? .isSelected : []
                 )
@@ -1254,7 +1254,7 @@ struct SearchFilterView: View {
                 ForEach(orderedVolumes) { volume in
                     Toggle(isOn: volumeBinding(volume.volumeId)) {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(volume.title)
+                            Text(volume.displayTitle)
                             Text(volume.subseries)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)

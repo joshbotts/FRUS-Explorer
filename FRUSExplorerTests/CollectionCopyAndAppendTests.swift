@@ -1084,7 +1084,7 @@ struct TitleOverridePlaceholderTests {
                      "the \(style.rawValue) citation marks no series name: \(citation)")
 
         let placeholder = CollectionEntryInspector.titlePlaceholder(
-            citation: citation, volumeTitle: entry.title, volumeId: Self.volumeId, documentId: "d41")
+            citation: citation, volumeTitle: entry.displayTitle, volumeId: Self.volumeId, documentId: "d41")
         #expect(!placeholder.contains("_") && !placeholder.contains("*"), "\(style.rawValue): \(placeholder)")
         #expect(placeholder.contains("Foreign Relations of the United States"), "\(style.rawValue): \(placeholder)")
         // Only the marks come off: the citation has no underscore of its own.
