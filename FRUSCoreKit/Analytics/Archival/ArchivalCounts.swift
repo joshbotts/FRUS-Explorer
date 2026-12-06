@@ -23,6 +23,9 @@ import Foundation
 ///         umbrella caveat on screen and the gloss's "and N others", moved here from the views
 ///   1.2 — 2026-10-12: #1643 — the Network dock's three count sentences, each with a form for one
 ///   1.3 — 2026-11-12 (FRUS Explorer Light, S24c): moved into FRUSCoreKit, public
+///   1.4 — 2026-12-05 (row Copy-1): `sourceNotes(_:locale:)`, `units(_:lens:locale:)` and
+///         `ArchivalWeight.countPhrase(_:locale:)` take the locale their count is grouped in, the reader's own by
+///         default, so an export's proof writes them under its fixed host
 public enum ArchivalCounts {
 
     /// "1 source note" / "59,973 source notes" — an era's denominator.
@@ -30,14 +33,17 @@ public enum ArchivalCounts {
     /// It went through a `%lld`, so every band printed ungrouped: #1374 measured 150,764 / 59,973 /
     /// 22,737 / 18,381 / 12,697 notes across the five.
     ///
-    /// - Parameter count: How many source notes.
+    /// - Parameters:
+    ///   - count: How many source notes.
+    ///   - locale: The locale the count is grouped in, the reader's own by default.
     /// - Returns: The phrase.
-    public static func sourceNotes(_ count: Int) -> String {
+    public static func sourceNotes(_ count: Int, locale: Locale = .autoupdatingCurrent) -> String {
         CountCopy.phrase(count,
                          one: String(localized: "archival.count.sourceNotes.one",
                                      defaultValue: "%@ source note"),
                          many: String(localized: "archival.count.sourceNotes.many",
-                                      defaultValue: "%@ source notes"))
+                                      defaultValue: "%@ source notes"),
+                         locale: locale)
     }
 
     /// "1 collection" / "5,893 classes" — how many units an era's ranking reaches, in the unit
@@ -46,21 +52,25 @@ public enum ArchivalCounts {
     /// - Parameters:
     ///   - count: How many units carry a non-zero value in the band, before the row cap and less a withheld umbrella.
     ///   - lens: Named collections or central-file classes.
+    ///   - locale: The locale the count is grouped in, the reader's own by default.
     /// - Returns: The phrase.
-    public static func units(_ count: Int, lens: ArchivalUnitLens) -> String {
+    public static func units(_ count: Int, lens: ArchivalUnitLens,
+                             locale: Locale = .autoupdatingCurrent) -> String {
         switch lens {
         case .namedCollections:
             return CountCopy.phrase(count,
                                     one: String(localized: "archival.ranking.caption.units.collections.one",
                                                 defaultValue: "%@ collection"),
                                     many: String(localized: "archival.ranking.caption.units.collections.many",
-                                                 defaultValue: "%@ collections"))
+                                                 defaultValue: "%@ collections"),
+                                    locale: locale)
         case .centralFileClasses:
             return CountCopy.phrase(count,
                                     one: String(localized: "archival.ranking.caption.units.classes.one",
                                                 defaultValue: "%@ class"),
                                     many: String(localized: "archival.ranking.caption.units.classes.many",
-                                                 defaultValue: "%@ classes"))
+                                                 defaultValue: "%@ classes"),
+                                    locale: locale)
         }
     }
 
@@ -256,20 +266,23 @@ extension ArchivalWeight {
     /// for 12067 documents in the 1948–1960 volumes"; and since the title is plural, a count of one
     /// could not be said at all.
     ///
-    /// - Parameter count: How many.
+    /// - Parameters:
+    ///   - count: How many.
+    ///   - locale: The locale the count is grouped in, the reader's own by default (row Copy-1).
     /// - Returns: The phrase, grouped and singular at one.
-    public func countPhrase(_ count: Int) -> String {
+    public func countPhrase(_ count: Int, locale: Locale = .autoupdatingCurrent) -> String {
         switch self {
         case .documents:
-            return CountCopy.documents(count)
+            return CountCopy.documents(count, locale: locale)
         case .volumes:
-            return CountCopy.volumes(count)
+            return CountCopy.volumes(count, locale: locale)
         case .unprintedPointers:
             return CountCopy.phrase(count,
                                     one: String(localized: "archival.weight.count.unprintedPointers.one",
                                                 defaultValue: "%@ unprinted pointer"),
                                     many: String(localized: "archival.weight.count.unprintedPointers.many",
-                                                 defaultValue: "%@ unprinted pointers"))
+                                                 defaultValue: "%@ unprinted pointers"),
+                                    locale: locale)
         }
     }
 }
