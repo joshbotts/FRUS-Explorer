@@ -175,11 +175,13 @@ public struct ZoteroKeyInfo: Decodable, Sendable {
 ///   1.0 — Zotero Web API integration (Phase 2)
 ///   1.1 — FRUS Explorer Light's S22c: in FRUSCoreKit, public, as a host's send reads it
 ///   1.2 — FRUS Explorer Light's follow-up for S22e: what `rateLimited`'s seconds can be
+///   1.3 — L108 of the plan of record from 2026-12-05 (#2044): `unavailable`, a 503 during Zotero's maintenance
 public enum ZoteroAPIError: Error, LocalizedError, Sendable {
     case missingCredentials
     case invalidKey
     case insufficientPermissions
     case network(String)
+    /// Any other answer that is not a 2xx: a 503 with no `Retry-After` among them.
     case http(Int)
     case decoding
     /// A 429 that reached the caller: `resolveAccount(key:)` never retries one, and a write's is
@@ -188,6 +190,10 @@ public enum ZoteroAPIError: Error, LocalizedError, Sendable {
     /// when it gave none the client could use. It is not capped: it can pass a minute by any
     /// amount, so a host that makes an integer or a `Duration` of it bounds it first.
     case rateLimited(retryAfter: TimeInterval)
+    /// A 503 with a `Retry-After`, which Zotero gives while its API is down for maintenance (#2044), that
+    /// reached the caller. It is retried as a 429 is, and `retryAfter` is read as `rateLimited`'s is. Unlike
+    /// a 429, it is not a refusal: Zotero may have taken a write that drew it (`ZoteroAPIClient.isRefusal(_:)`).
+    case unavailable(retryAfter: TimeInterval)
 
     public var errorDescription: String? {
         switch self {
@@ -213,6 +219,9 @@ public enum ZoteroAPIError: Error, LocalizedError, Sendable {
         case .rateLimited:
             return String(localized: "zotero.error.rateLimited.v2",
                           defaultValue: "Zotero is receiving too many requests right now. Try again in a moment.")
+        case .unavailable:
+            return String(localized: "zotero.error.unavailable",
+                          defaultValue: "Zotero is down for maintenance. Try again later.")
         }
     }
 }
