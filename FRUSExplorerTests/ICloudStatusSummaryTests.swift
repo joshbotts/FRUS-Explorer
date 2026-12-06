@@ -41,6 +41,7 @@ import CloudKit
 ///          `checkCloudKitHealth()` wirings a unit test cannot drive, pinned by source
 ///   1.2 — Session 2026-11-08 (FRUS Explorer Light, S21a): the status-row scan ends at the mark
 ///          after the row, `SideloadCatalogueNotice`'s, since `SideloadError` moved into FRUSCoreKit
+///   1.3 — L116 (#2106): `ICloudNoAccountLineTests`, at the end of this file
 @Suite("iCloud status summary")
 @MainActor
 struct ICloudStatusSummaryTests {
@@ -532,5 +533,106 @@ struct UnrecoveredExportTests {
                 Comment(rawValue: "\(path) has no Stopped arm"))
         #expect(code.contains("SyncStoppedCopy.fullDetail(run)"),
                 Comment(rawValue: "\(path) describes a stopped sync in words of its own"))
+    }
+}
+
+// MARK: - The no-account line names both causes (L116, #2106)
+
+/// What the app says when CloudKit reports no iCloud account.
+///
+/// ## The defect this pins
+/// CloudKit reports `.noAccount` in two cases the app cannot tell apart: a device with no iCloud
+/// account, and a device signed in to iCloud with iCloud turned off for FRUS Explorer in its
+/// settings. The second was measured on 2026-11-29, in a Debug build of `8fd6faf5` on a simulator
+/// signed in to iCloud (`Planning/iCloud-Sync-Switch-Assessment-2026-11-28.md`, §7): with the app's
+/// switch off, `accountStatus()` returned 3, `.noAccount`, the status a signed-out device gets.
+/// CloudKit's header describes the status as "The device doesn't have an iCloud account", and the
+/// app's line followed it: "Not signed in to iCloud — notes, highlights, and collections won’t
+/// sync. Sign in via Settings → Apple ID.", on the iOS Settings row and banner and in the help of
+/// the Mac's status chip, whose label read "Not Signed In". A reader who was signed in was told
+/// they weren't.
+///
+/// So the line names both causes, and no string in the app tells a reader they aren't signed in
+/// without naming the other. The words are the owner's to change (decision 9): a rewrite brings
+/// these checks to its text, with the reason written here.
+///
+/// Idiom-agnostic: a static function and source files, on any destination.
+@Suite("The no-account line (L116, #2106)")
+@MainActor
+struct ICloudNoAccountLineTests {
+
+    /// The one status stands for both causes, so its line names both: a device not signed in to
+    /// iCloud, and iCloud turned off for FRUS Explorer.
+    @Test("The no-account line names both causes CloudKit reports it for")
+    func noAccountLineNamesBothCauses() {
+        let line = AppState.accountStatusDescription(.noAccount)
+        #expect(line.localizedCaseInsensitiveContains("signed in to iCloud"),
+                Comment(rawValue: "the line no longer names a device not signed in to iCloud: \(line)"))
+        #expect(Self.namesTheAppSwitch(line), Comment(rawValue: """
+            the line names only a missing account, which CloudKit also reports for a reader signed in \
+            with iCloud turned off for FRUS Explorer: \(line)
+            """))
+    }
+
+    /// Every string in the app, the Mac's included, that tells the reader they aren't signed in
+    /// names the other cause too. The Mac's status chip is compiled only for macOS, which the unit
+    /// target never runs, so this reads the source: every `defaultValue:` under `FRUSExplorer/` and
+    /// `FRUSCoreKit/`, through the copy scans' lexer.
+    @Test("No string says a reader isn't signed in without naming iCloud turned off for the app")
+    func noStringNamesTheAccountAlone() throws {
+        let files = try CodingStandardsAuditTests.lexedAppSources()
+        #expect(files.count > 400, "read only \(files.count) files: the scan is broken, not the tree clean")
+        var alone: [String] = []
+        var claims = 0
+        for (path, lexed) in files {
+            for literal in lexed.literals where literal.isDefaultValue {
+                let text = literal.catalogText
+                guard Self.saysNotSignedIn(text) else { continue }
+                claims += 1
+                if !Self.namesTheAppSwitch(text) {
+                    alone.append("\(lexed.key(of: literal)) at \(path):\(literal.line): \"\(text)\"")
+                }
+            }
+        }
+        #expect(claims > 0, "no string names a device not signed in: the scan is broken, or the line went")
+        #expect(alone.isEmpty, Comment(rawValue: """
+            CloudKit reports no account both for a device not signed in to iCloud and for one signed in \
+            with iCloud turned off for FRUS Explorer, so the app can't say which. These say only the first:
+            \(alone.joined(separator: "\n"))
+            """))
+    }
+
+    /// The scan's two readings, against the shapes each must take and refuse.
+    @Test("The scan reads a claim of no sign-in, and a name of the app's switch")
+    func scanReadings() {
+        for claim in ["Not signed in to iCloud — notes won’t sync.", "Not Signed In",
+                      "This device isn’t signed in to iCloud.", "This device isn't signed in to iCloud.",
+                      "You aren’t signed in."] {
+            #expect(Self.saysNotSignedIn(claim), Comment(rawValue: claim))
+        }
+        for other in ["Check that you are signed in to iCloud in Settings.",
+                      "Sign in to iCloud and enable it for FRUS Explorer to turn this on.",
+                      "Signed in as you."] {
+            #expect(!Self.saysNotSignedIn(other), Comment(rawValue: other))
+        }
+        for name in ["…or iCloud is turned off for FRUS Explorer.", "…or iCloud is off for the app."] {
+            #expect(Self.namesTheAppSwitch(name), Comment(rawValue: name))
+        }
+        for other in ["Sign in via Settings → Apple ID.", "Turn off iCloud Drive.",
+                      "FRUS Explorer is off the network."] {
+            #expect(!Self.namesTheAppSwitch(other), Comment(rawValue: other))
+        }
+    }
+
+    /// Whether `text` tells the reader they, or their device, aren't signed in.
+    static func saysNotSignedIn(_ text: String) -> Bool {
+        text.range(of: #"\b(not|isn[’']t|aren[’']t)\s+signed\s+in\b"#,
+                   options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// Whether `text` names iCloud turned off for the app, by its name or as "the app".
+    static func namesTheAppSwitch(_ text: String) -> Bool {
+        text.range(of: #"\boff\s+for\s+(FRUS Explorer|the app)\b"#,
+                   options: [.regularExpression, .caseInsensitive]) != nil
     }
 }
