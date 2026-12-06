@@ -26,6 +26,9 @@ import Foundation
 // Version history:
 //   1.0 — 2026-11-11 (FRUS Explorer Light, S24a): initial implementation, when the methods statement
 //          moved into the kit
+//   1.1 — 2026-12-06 (row L118): `AnalyticsProvenance.IndexedVolumes.device(indexed:of:)`, in both builds
+//   1.2 — 2026-12-06 (row L118, the owner's answer 263): `device(indexed:of:checkedAt:published:)`, a device that
+//          has read the live listing at a moment, and how many volumes it named
 
 #if SWIFT_PACKAGE
 extension AnalyticsProvenance.Host {
@@ -55,3 +58,25 @@ extension ChartInspectorData {
     }
 }
 #endif
+
+// MARK: - A device's volumes, in both builds
+
+extension AnalyticsProvenance.IndexedVolumes {
+
+    /// A device that has indexed the first `indexed` volumes of a catalog of `cataloged`, named `v1`, `v2` and on
+    /// (row L118): it holds the whole catalog once `indexed` reaches `cataloged`.
+    ///
+    /// Without `checkedAt`, FRUS Explorer has not read the live listing of published volumes. With it, the listing was
+    /// read at that moment and named the first `published` volumes: the catalog's, unless more have been published since
+    /// this version (the owner's answer 263).
+    static func device(indexed: Int, of cataloged: Int, checkedAt: Date? = nil,
+                       published: Int? = nil) -> AnalyticsProvenance.IndexedVolumes {
+        let named = { (count: Int) in Set((0..<count).map { "v\($0 + 1)" }) }
+        let listing = checkedAt.map {
+            AnalyticsProvenance.SeriesCatalog.Listing(publishedVolumeIds: named(published ?? cataloged), readAt: $0)
+        }
+        return AnalyticsProvenance.IndexedVolumes(
+            indexedVolumeIds: named(indexed),
+            catalog: AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: named(cataloged), listing: listing))
+    }
+}

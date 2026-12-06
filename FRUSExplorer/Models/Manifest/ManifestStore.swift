@@ -62,7 +62,9 @@ public struct LiveListingError: Error, Sendable, Equatable {
 /// file listing to detect newly published volumes and confirm download URLs/SHAs.
 /// The diff result populates `diffResult`, whose `known` bucket is the catalogue every browse,
 /// download and analytics surface reads and whose `liveInfoByVolumeId` drives correction
-/// detection. `newlyAvailable` and `noLongerPublished` are computed and unconsumed (D-1).
+/// detection. `newlyAvailable` is read only through `listedVolumeIds`, the published volumes an
+/// analytics export checks its volumes against, with `listingReadAt` (row L118); nothing offers
+/// a newly available volume, and `noLongerPublished` is computed and unconsumed (D-1).
 ///
 /// Version history:
 ///   1.0 — Session 02: initial implementation
@@ -86,6 +88,9 @@ public struct LiveListingError: Error, Sendable, Equatable {
 ///          (`ManifestDiffResult.diff(bundled:live:)`), the diff's three result types and
 ///          `frusSubseries(from:)` moved into FRUSCoreKit (`Models/Manifest/ManifestLiveDiff.swift`),
 ///          unchanged but for access; the fetch calls them
+///   1.8 — 2026-12-06 (row L118, the owner's answer 263, "Date online check"): ``listingReadAt``, when the
+///          listing behind ``diffResult`` was read, in memory only, so an export that says its counts cover
+///          the whole series names the day FRUS Explorer checked it online
 @Observable
 @MainActor
 public final class ManifestStore {
@@ -97,6 +102,15 @@ public final class ManifestStore {
 
     /// The result of diffing bundled against live. `nil` until the live fetch completes.
     public private(set) var diffResult: ManifestDiffResult? = nil
+
+    /// When the live listing behind ``diffResult`` was read, or `nil` until a read succeeds (row L118, the owner's
+    /// answer 263).
+    ///
+    /// An export that says its counts cover the whole series names the reader's calendar day of this moment, with no
+    /// time (`AppState.seriesListing`). It is kept in memory only, like the listing itself: no `@Model` property, no
+    /// CloudKit field and no index version, so a relaunch offline has none, and the export then names the volumes this
+    /// version offers. A read that fails leaves it, with the listing it dates.
+    public private(set) var listingReadAt: Date? = nil
 
     /// `true` while the live manifest fetch is in progress.
     public private(set) var isFetchingLive: Bool = false
@@ -346,6 +360,7 @@ public final class ManifestStore {
         do {
             let liveEntries = try await fetchGitHubListing(session: session)
             setDiffResult(ManifestDiffResult.diff(bundled: bundledEntries, live: liveEntries))
+            listingReadAt = Date()
             #if DEBUG
             let d = diffResult!
             print("[FRUSExplorer] ManifestStore: diff complete — \(d.known.count) known, \(d.newlyAvailable.count) new, \(d.noLongerPublished.count) removed.")

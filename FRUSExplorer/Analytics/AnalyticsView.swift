@@ -732,7 +732,7 @@ struct AnalyticsView: View {
     private var exportProvenance: AnalyticsProvenance {
         CorpusAnalyticsExport.provenance(
             terms: committedTerms, axis: chartAxis, scopeLabel: scopeLabel,
-            indexedVolumeCount: appState.indexedVolumeIds.count, yearRange: yearRangeStart...yearRangeEnd,
+            indexedVolumes: appState.indexedVolumes, yearRange: yearRangeStart...yearRangeEnd,
             isNormalized: isNormalized, normalizationMode: effectiveNormalizationMode, unit: valueUnit)
     }
 

@@ -49,6 +49,8 @@ import Charts
 ///         other three; a narrowed-empty state keeps the controls reachable.
 ///   1.3 — Session 3 review: the scope bar's and year bar's resets clear scope +
 ///         year range together (#236 plan item 7).
+///   1.4 — 2026-12-06 (row L118, the owner's answer 261): the exports pass the artifact's own count and
+///         day (`AdministrationProfilesData.seriesCount`), which their corpus line names
 struct AdministrationProfilesDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead of
@@ -297,7 +299,7 @@ struct AdministrationProfilesDashboard: View {
                 axisLabel: String(localized: "series.export.axis.adminDocuments",
                                   defaultValue: "By administration, documents"),
                 scopeLabel: scope.label, yearRange: yearStart...yearEnd,
-                volumeCount: data.volumesCovered,
+                counted: data.seriesCount,
                 includesEditorialNotes: includeEditorialNotes),
             figureHeight: 320
         ) {
@@ -358,7 +360,7 @@ struct AdministrationProfilesDashboard: View {
                 axisLabel: String(localized: "series.export.axis.adminPerYear",
                                   defaultValue: "By administration, volumes per term-year"),
                 scopeLabel: scope.label, yearRange: yearStart...yearEnd,
-                volumeCount: data.volumesCovered,
+                counted: data.seriesCount,
                 includesEditorialNotes: includeEditorialNotes),
             figureHeight: 320
         ) {

@@ -354,6 +354,8 @@ public enum PoliticalParty: String, CaseIterable, Sendable, Hashable {
 ///          drop to `nil` under a scope (pre-aggregated scalars, not re-derivable)
 ///   1.2 — 2026-11-12 (FRUS Explorer Light, S24b): moved into FRUSCoreKit, public; the party palette is
 ///          the app's
+///   1.3 — 2026-12-06 (row L118, the owner's answer 261): ``seriesCount``, the artifact's own count and day, which an
+///          export's corpus line names
 public struct AdministrationProfilesData: Sendable {
 
     // MARK: Point types
@@ -425,6 +427,10 @@ public struct AdministrationProfilesData: Sendable {
     public let totalDocumentsRangeDated: Int
     /// The artifact's covered-volume count.
     public let volumesCovered: Int
+    /// The artifact's own count and day, which an export's corpus line names (row L118, the owner's answer 261): the
+    /// volumes it read documents from, of the series as published when it was counted, and its `generated` day. `nil`
+    /// with no artifact, or with one whose stamp is not a calendar day (`AnalyticsProvenance.SeriesCount`).
+    public let seriesCount: AnalyticsProvenance.SeriesCount?
     /// Whether editorial-note (range-dated) documents are included in the counts.
     public let includesEditorialNotes: Bool
 
@@ -461,12 +467,14 @@ public struct AdministrationProfilesData: Sendable {
             totalDocumentsPointDated = 0
             totalDocumentsRangeDated = 0
             volumesCovered = 0
+            seriesCount = nil
             return
         }
 
         totalDocumentsPointDated = index.totalDocumentsPointDated
         totalDocumentsRangeDated = index.totalDocumentsRangeDated
         volumesCovered = index.volumesCovered
+        seriesCount = AnalyticsProvenance.SeriesCount(generated: index.generated, volumes: index.volumesCovered)
 
         // One administration's contribution under the active scope. Whole-series scope
         // uses the pre-aggregated counts directly; a subseries scope re-sums the

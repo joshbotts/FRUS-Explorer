@@ -26,10 +26,21 @@ import Foundation
 ///          unattributed record must be the sole text record carrying the segment
 ///   1.3 — 2026-11-08 (FRUS Explorer Light, S22a): in a file of its own, since the index it
 ///          loads is FRUSCoreKit's (`CollectionAuthority.swift`) and the kit never reads the app's bundle
+///   1.4 — 2026-12-06 (row L118, the owner's answer 260): `seriesCount`
 enum CollectionAuthorityStore {
 
     /// The bundled collection authority, or `nil` if unavailable. Loaded once.
     static let shared: CollectionAuthorityIndex? = load()
+
+    /// How many volumes the bundled authority was counted from, and the day, or `nil`: what the exports drawn from
+    /// its volume lists name (the network, a collection's timeline, the named collections' Volumes weight).
+    ///
+    /// The usage index's count, when the two files were counted on the same day
+    /// (`CollectionAuthorityIndex.seriesCount(countedWith:)`). Reading it decodes both files, so a view reads it
+    /// where it builds an export, never in `body`.
+    static var seriesCount: AnalyticsProvenance.SeriesCount? {
+        shared?.seriesCount(countedWith: CollectionUsageIndexStore.shared?.seriesCount)
+    }
 
     private static func load() -> CollectionAuthorityIndex? {
         guard let url = Bundle.main.url(forResource: "collection-authority", withExtension: "json") else {

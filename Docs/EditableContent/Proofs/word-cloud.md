@@ -6,7 +6,7 @@ What a reader gets from the Word Cloud's export: the caption under the title of 
 
 The Word Cloud builds both in the kit (`WordCloudAnalyticsExport.provenance` and `figureCaption`), and this proof calls those builders as the view does.
 
-This proof's device has indexed every volume, 553 of them. The whole corpus's figures are the bundled keyness reference's (keyness-baseline.json, generated 2026-10-12), which counted every volume under these settings: 314,616 documents and 94,682,065 words. A working corpus's word total is the device's own count, which no bundled file holds, so this proof takes the corpus's mean per document, 300.9 words, times the scope's documents.
+This proof's device has indexed every volume, 553 of them, and FRUS Explorer read the live listing of published volumes on the day of the export, when it named the same volumes. The whole corpus's figures are the bundled keyness reference's (keyness-baseline.json, generated 2026-10-12), which counted every volume under these settings: 314,616 documents and 94,682,065 words. A working corpus's word total is the device's own count, which no bundled file holds, so this proof takes the corpus's mean per document, 300.9 words, times the scope's documents.
 
 Taken as given: the image places 140 words, the most it can; and a Distinctive ranking scores the scope's 1,000 most frequent words, of which 412 are used more here than in the corpus.
 
@@ -35,7 +35,7 @@ The Word Cloud of the Entire Corpus, ranked by frequency.
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: counts cover only the 553 volumes indexed on this device, not the entire FRUS series.
+# Corpus: counts cover the whole FRUS series as checked online on December 5, 2026. All 553 published volumes are indexed on this device.
 # Population: these counts cover the 314,616 documents in this scope. The share column divides by 94,682,065, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
 # Tuning: words shorter than 3 characters and words occurring fewer than 1 time are excluded; plural folding is on.
@@ -53,7 +53,7 @@ The Word Cloud of the Entire Corpus, ranked by frequency.
 | 5 | `analytics.export.field.scope` · `wordcloud.scope.corpus` |
 | 6 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 8 | `analytics.export.preamble.method` |
-| 9 | `analytics.export.caveat.corpus %@` |
+| 9 | `analytics.export.caveat.corpus.checked.many %@ %@` |
 | 10 | `wordcloud.export.caveat.population %@ %@ %@` |
 | 11 | `wordcloud.export.caveat.stopwords %@ %@` |
 | 12 | `wordcloud.export.caveat.tuning %@ %@ %@` |
@@ -83,6 +83,20 @@ Line 13 of its CSV · `wordcloud.export.caveat.hidden.many`
 
 Line 14 of its CSV · `wordcloud.export.caveat.stopLists.both %@ %@ %@` · `wordcloud.export.caveat.stopLists.lens.many %@ %@`
 
+### On a device that could not check online
+
+Every volume indexed, as above, on a device that has not read the live listing of published volumes since it launched: offline, or every read failed.
+
+Everything else is as above. What differs:
+
+```text
+# Corpus: counts cover all 553 volumes this version of FRUS Explorer offers, and every one is indexed on this device. FRUS Explorer could not check online for volumes published since this version.
+```
+
+Line 9 of its CSV · `analytics.export.caveat.corpus.offered.many %@`
+
+Its CSV does not print: `# Corpus: counts cover the whole FRUS series as checked online on December 5, 2026. All 553 published volumes are indexed on this device.`
+
 ## 2. A working corpus of three volumes
 
 The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963”, which holds every document of frus1961-63v05, frus1961-63v14, frus1961-63v15.
@@ -106,7 +120,7 @@ The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# Corpus: counts cover only the 553 volumes indexed on this device, not the entire FRUS series.
+# Corpus: counts cover the whole FRUS series as checked online on December 5, 2026. All 553 published volumes are indexed on this device.
 # Population: these counts cover the 963 documents in this scope. The share column divides by 289,810, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.
 # Coverage: 963 of 963 documents indexed on this device.
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
@@ -125,7 +139,7 @@ The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963
 | 5 | `analytics.export.field.scope` |
 | 6 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 8 | `analytics.export.preamble.method` |
-| 9 | `analytics.export.caveat.corpus %@` |
+| 9 | `analytics.export.caveat.corpus.checked.many %@ %@` |
 | 10 | `wordcloud.export.caveat.population %@ %@ %@` |
 | 11 | `wordcloud.export.caveat.coverage %@` · `wordcloud.export.caption.terms %@ %@` · `workingCorpus.coverage.many %@ %@` |
 | 12 | `wordcloud.export.caveat.stopwords %@ %@` |
@@ -196,7 +210,7 @@ Line 10 of its CSV · `wordcloud.export.caveat.population %@ %@ %@`
 
 Line 11 of its CSV · `wordcloud.export.caveat.coverage %@` · `wordcloud.export.caveat.coverage.partial %@` · `workingCorpus.coverage.many %@ %@`
 
-Its CSV does not print: `# Corpus: counts cover only the 553 volumes indexed on this device, not the entire FRUS series.`
+Its CSV does not print: `# Corpus: counts cover the whole FRUS series as checked online on December 5, 2026. All 553 published volumes are indexed on this device.`
 
 Its CSV does not print: `# Population: these counts cover the 963 documents in this scope. The share column divides by 289,810, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.`
 

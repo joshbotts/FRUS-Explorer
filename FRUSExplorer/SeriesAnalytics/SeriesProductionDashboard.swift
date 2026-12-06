@@ -45,6 +45,9 @@ import Charts
 ///   1.6 — Session 3 review: the scope bar's and year bar's resets clear scope +
 ///          year range together (#236 plan item 7) over the
 ///          range-filtered data
+///   1.7 — 2026-12-06 (row L118, the owner's answer 263): the exports pass the volumes the charts count and
+///          the live listing as FRUS Explorer last read it (`seriesCatalog`), so their corpus line claims the
+///          whole series only with the day FRUS Explorer checked it online
 struct SeriesProductionDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead
@@ -91,6 +94,13 @@ struct SeriesProductionDashboard: View {
     private var entries: [VolumeManifestEntry] {
         guard let store = appState?.manifestStore else { return [] }
         return store.diffResult?.known ?? store.bundledEntries
+    }
+
+    /// The volumes these charts count, and the live listing as FRUS Explorer last read it: what an export's
+    /// corpus line checks its claim of the series against (row L118, the owner's answer 263).
+    private var seriesCatalog: AnalyticsProvenance.SeriesCatalog {
+        AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: Set(entries.map(\.volumeId)),
+                                          listing: appState?.seriesListing)
     }
 
     /// The pure derivation driving every chart, over the in-scope entries (#236).
@@ -189,7 +199,7 @@ struct SeriesProductionDashboard: View {
                 axisLabel: String(localized: "series.export.axis.lag",
                                   defaultValue: "By print year, lag in years"),
                 scopeLabel: scope.label, yearRange: yearStart...yearEnd,
-                volumeCount: entries.count),
+                catalog: seriesCatalog),
             figureHeight: 260
         ) {
             Chart {
@@ -279,7 +289,7 @@ struct SeriesProductionDashboard: View {
                 axisLabel: String(localized: "series.export.axis.perYear",
                                   defaultValue: "By print year"),
                 scopeLabel: scope.label, yearRange: yearStart...yearEnd,
-                volumeCount: entries.count),
+                catalog: seriesCatalog),
             figureHeight: 240
         ) {
             Chart {
@@ -338,7 +348,7 @@ struct SeriesProductionDashboard: View {
                 axisLabel: String(localized: "series.export.axis.cumulative",
                                   defaultValue: "By print year, running total"),
                 scopeLabel: scope.label, yearRange: yearStart...yearEnd,
-                volumeCount: entries.count),
+                catalog: seriesCatalog),
             figureHeight: 240
         ) {
             Chart {

@@ -596,7 +596,7 @@ struct CrossReferenceAnalyticsView: View {
                                     extra: [String] = []) -> AnalyticsProvenance {
         CrossReferenceAnalyticsExport.provenance(
             figureTitle: figureTitle, axisLabel: axisLabel, excludedCount: excludedBrokenCount,
-            scopeLabel: scopeLabel, indexedVolumeCount: appState.indexedVolumeIds.count,
+            scopeLabel: scopeLabel, indexedVolumes: appState.indexedVolumes,
             yearRange: yearRangeStart...yearRangeEnd, extra: extra)
     }
 

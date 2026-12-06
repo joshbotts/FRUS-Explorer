@@ -28,6 +28,8 @@ import Foundation
 ///         classified with the volumes and this app's model, as the map's is: 16 builders in all
 ///   1.4 — 2026-12-05 (row Copy-1b): the four views' builders are read where they moved,
 ///         `../FRUSCoreKit/Analytics/Export/`, still 16 in all
+///   1.5 — 2026-12-06 (row L118, the owner's answers 261 and 263): the About-the-Series builders take the catalog
+///         they count, or their file's count and day, where they took a volume count; still 16 in all
 @Suite("Provenance statements in exports")
 struct ProvenanceStatementTests {
 
@@ -235,11 +237,15 @@ struct AnalyticsExportSourcesTests {
     /// The method sentence a source's presence prints.
     private func sentence(_ source: ProvenanceSource) -> String { source.methodSentence }
 
+    /// The catalog production and geography count: two volumes this version offers, the live listing unread.
+    private static let catalog = AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: ["frus1861", "frus1862"],
+                                                                   listing: nil)
+
     @Test("Regional emphasis states the subject taxonomy its regions come from")
     func geographyStatesTheSubjectTaxonomy() {
         let geography = SeriesAnalyticsExport.geography(
             figureTitle: "Overall regional emphasis", axisLabel: "A", scopeLabel: nil, yearRange: nil,
-            volumeCount: 552)
+            catalog: Self.catalog)
         #expect(geography.sources == [.frusText, .ohSubjects], "\(geography.sources)")
         let csv = geography.csvPreambleLines.joined(separator: "\n")
         #expect(csv.contains(sentence(.ohSubjects)), "the CSV does not name the subject taxonomy")
@@ -251,12 +257,16 @@ struct AnalyticsExportSourcesTests {
     func otherSeriesBuildersStateTheVolumes() {
         let statements = [
             SeriesAnalyticsExport.production(figureTitle: "P", axisLabel: "A", scopeLabel: nil,
-                                             yearRange: 1861...2026, volumeCount: 552),
+                                             yearRange: 1861...2026, catalog: Self.catalog),
             SeriesAnalyticsExport.provenance(figureTitle: "S", axisLabel: "A", scopeLabel: nil,
-                                             yearRange: 1900...1993, volumeCount: 522, noteCount: 268_757,
-                                             hiddenCategories: []),
+                                             yearRange: 1900...1993,
+                                             counted: AnalyticsProvenance.SeriesCount(generated: "2026-10-10",
+                                                                                      volumes: 522),
+                                             noteCount: 268_757, hiddenCategories: []),
             SeriesAnalyticsExport.administration(figureTitle: "D", axisLabel: "A", scopeLabel: nil,
-                                                 yearRange: 1861...2026, volumeCount: 552,
+                                                 yearRange: 1861...2026,
+                                                 counted: AnalyticsProvenance.SeriesCount(generated: "2026-12-05",
+                                                                                          volumes: 552),
                                                  includesEditorialNotes: false),
         ]
         for statement in statements {
@@ -271,7 +281,7 @@ struct AnalyticsExportSourcesTests {
     func pointerClassRankingStatesTheSchedule() {
         let ranking = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[1], lens: .centralFileClasses, weight: .unprintedPointers,
-            hiddenUmbrella: nil, unitsReached: 10, bandVolumeCount: 120, indexedVolumeCount: 5)
+            hiddenUmbrella: nil, unitsReached: 10, bandVolumeCount: 120)
         #expect(ranking.sources == [.frusText, .stateDeptSchedule], "\(ranking.sources)")
         #expect(ranking.csvPreambleLines.joined(separator: "\n").contains(sentence(.stateDeptSchedule)))
     }
@@ -285,7 +295,7 @@ struct AnalyticsExportSourcesTests {
     func frusOnlyRankingsStateTheVolumes(_ lens: ArchivalUnitLens, _ weight: ArchivalWeight) {
         let ranking = ArchivalAnalyticsExport.ranking(
             band: ArchivalEraBand.all[1], lens: lens, weight: weight,
-            hiddenUmbrella: nil, unitsReached: 10, bandVolumeCount: 120, indexedVolumeCount: 5)
+            hiddenUmbrella: nil, unitsReached: 10, bandVolumeCount: 120)
         #expect(ranking.sources == [.frusText], "\(lens) by \(weight): \(ranking.sources)")
     }
 
@@ -297,7 +307,7 @@ struct AnalyticsExportSourcesTests {
         func ranking(glossesWritten: Bool) -> AnalyticsProvenance {
             ArchivalAnalyticsExport.ranking(
                 band: ArchivalEraBand.all[1], lens: .centralFileClasses, weight: .documents,
-                hiddenUmbrella: nil, unitsReached: 10, bandVolumeCount: 120, indexedVolumeCount: 5,
+                hiddenUmbrella: nil, unitsReached: 10, bandVolumeCount: 120,
                 rowCapApplied: false, glossesWritten: glossesWritten)
         }
         #expect(ranking(glossesWritten: true).sources == [.frusText, .stateDeptSchedule])

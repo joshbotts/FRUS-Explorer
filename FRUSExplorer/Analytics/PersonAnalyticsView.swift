@@ -327,7 +327,7 @@ struct PersonAnalyticsView: View {
                                   extra: [String] = []) -> AnalyticsProvenance {
         PersonAnalyticsExport.provenance(
             figureTitle: figureTitle, periodGrain: periodGrain, valueMode: valueMode, scopeLabel: scopeLabel,
-            indexedVolumeCount: appState.indexedVolumeIds.count, yearRange: yearRangeStart...yearRangeEnd,
+            indexedVolumes: appState.indexedVolumes, yearRange: yearRangeStart...yearRangeEnd,
             extra: extra)
     }
 

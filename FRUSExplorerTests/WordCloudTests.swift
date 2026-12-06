@@ -1543,7 +1543,7 @@ struct WordCloudRuleWiringTests {
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
              declaration: "private var cloudProvenance: AnalyticsProvenance",
              needles: ["WordCloudAnalyticsExport.provenance(\n title: title, result: result, lens: lens,",
-                       "ranking: ranking, indexedVolumeCount: appState.indexedVolumeIds.count)"]),
+                       "ranking: ranking, indexedVolumes: appState.indexedVolumes)"]),
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
              declaration: "private func cloudFigureCaption(drawnTerms: Int) -> String",
              needles: ["WordCloudAnalyticsExport.figureCaption(\n statement: cloudProvenance, result: result, lens: lens,",

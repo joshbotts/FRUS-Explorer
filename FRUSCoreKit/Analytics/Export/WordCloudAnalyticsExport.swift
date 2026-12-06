@@ -35,6 +35,12 @@ import WordCloudKit
 ///          the sentences they decide, and the keyness axis label) into FRUSCoreKit, public, so the export proofs call
 ///          the builders the view calls (the owner's answer 232); the counts are grouped in a locale a host passes, the
 ///          reader's own by default
+///   1.1 — 2026-12-06 (row L118, the owner's answer 237): takes the device's volumes set against the catalog
+///          (`AnalyticsProvenance.IndexedVolumes`) where it took their count, so the corpus caveat says the counts
+///          cover the whole series on a device that has indexed every cataloged volume
+///   1.2 — 2026-12-06 (row L118, the owner's answer 263, "Date online check"): passes what the device's volumes
+///          cover of the series (`AnalyticsProvenance.IndexedVolumes.coverage`), so the corpus caveat claims the whole
+///          series only with the day the app checked it online, and otherwise names the volumes this version offers
 public enum WordCloudAnalyticsExport {
 
     // MARK: The statement
@@ -64,13 +70,15 @@ public enum WordCloudAnalyticsExport {
     ///   - globalStops: The words on the reader's global stop list.
     ///   - lensStops: The words on the reader's stop list for the lens.
     ///   - ranking: The Distinctive ranking, or `nil` when the cloud is ranked by frequency.
-    ///   - indexedVolumeCount: The volumes indexed on the device.
+    ///   - indexedVolumes: The volumes indexed on the device, set against the series as the host last checked it:
+    ///     the corpus caveat names their count, or says they cover the whole series as checked online, with the
+    ///     reader's day of the check, or every volume this version offers when the host has not checked (row L118).
     ///   - locale: The locale that groups the counts; the reader's own unless a host passes one.
     /// - Returns: The statement.
     public static func provenance(title: String, result: WordCloudResult, lens: WordCloudLens, lensLabel: String,
                                   coverage: WorkingCorpusResolution?, tuning: WordCloudTuning,
                                   excludeBoilerplate: Bool, hiddenByHand: Int, globalStops: Int, lensStops: Int,
-                                  ranking: KeynessCloud.Ranking?, indexedVolumeCount: Int,
+                                  ranking: KeynessCloud.Ranking?, indexedVolumes: AnalyticsProvenance.IndexedVolumes,
                                   locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         var caveats: [String] = [
             // The denominator is LENS-SCOPED: under every lens but "All terms" the tokenizer only
@@ -188,7 +196,8 @@ public enum WordCloudAnalyticsExport {
                 : String(localized: "wordcloud.export.axis",
                          defaultValue: "Ranked by frequency across the scope’s documents"),
             scopeLabel: title,
-            indexedVolumeCount: indexedVolumeCount,
+            indexedVolumeCount: indexedVolumes.count,
+            seriesCoverage: indexedVolumes.coverage,
             yearRange: nil,
             appliesDocumentDating: false,
             // Deliberately nil in BOTH measures. `AnalyticsProvenance.valueModeCaveat` appends a
@@ -214,7 +223,7 @@ public enum WordCloudAnalyticsExport {
     /// These are the facts the picture itself cannot carry.
     ///
     /// - Parameters:
-    ///   - statement: The cloud's statement (``provenance(title:result:lens:lensLabel:coverage:tuning:excludeBoilerplate:hiddenByHand:globalStops:lensStops:ranking:indexedVolumeCount:locale:)``),
+    ///   - statement: The cloud's statement (``provenance(title:result:lens:lensLabel:coverage:tuning:excludeBoilerplate:hiddenByHand:globalStops:lensStops:ranking:indexedVolumes:locale:)``),
     ///     whose export date the caption prints.
     ///   - result: The loaded result.
     ///   - lens: The lens in force.

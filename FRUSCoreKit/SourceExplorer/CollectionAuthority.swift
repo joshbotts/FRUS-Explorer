@@ -181,12 +181,29 @@ public struct AuthoritySubSeriesRecord: Decodable, Sendable, Equatable, Hashable
 ///          lotFileNorm:decimalClass:)` public, and `IndexingPipeline.CollectionAliasFallback`'s
 ///          `init(record:)`, for a host that draws a volume's Sources outline, its rows' Collection
 ///          buttons and their Archival Neighbors; nothing they answer changes
+///   1.4 — 2026-12-06 (row L118, the owner's answer 260): `seriesCount(countedWith:)`, the day it was counted and
+///          the usage index's count when the two were counted the same day
 public struct CollectionAuthorityIndex: Decodable, Sendable {
 
     /// Artifact schema version.
     let schemaVersion: Int
     /// Generation date stamp (`yyyy-MM-dd`).
     let generated: String
+
+    /// How many volumes the authority's volume lists were counted from, and the day: what an archival export drawn
+    /// from them names when it claims the whole series (row L118, the owner's answer 260).
+    ///
+    /// The authority records no count of its own. Its generator runs first, and the usage index's reads it
+    /// (`Planning/Generators-Runbook.md`, CollectionAuthorityGenerator), so on the day both were counted the usage
+    /// index's count is the authority's too. On any other day this is `nil`, and the export claims no whole series.
+    ///
+    /// - Parameter usage: The usage index's own count and day (`CollectionUsageIndex.seriesCount`).
+    public func seriesCount(countedWith usage: AnalyticsProvenance.SeriesCount?) -> AnalyticsProvenance.SeriesCount? {
+        guard let usage, let own = AnalyticsProvenance.SeriesCount(generated: generated, volumes: usage.volumes),
+              own == usage else { return nil }
+        return own
+    }
+
     /// All authority records, sorted by `id`.
     public let collections: [AuthorityCollectionRecord]
 
