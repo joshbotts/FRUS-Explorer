@@ -49,6 +49,9 @@ import CryptoKit
 //          Series' files' own counts and days
 //   1.5 — 2026-12-06 (row Copy-2a, the owner's answer 266): the Word Cloud's corpus scope is
 //          `wordcloud.scope.corpus.v2`, "All Indexed Volumes"
+//   1.6 — 2026-12-06 (row L119, the owner's answer 238): `exportGraphCSV()`'s digest re-taken. Its table names a
+//          volume by `displayTitle`, the title a screen shows; the proof prints the CSV's preamble and not its rows,
+//          so its copy and the proof are unchanged
 
 #if canImport(Darwin)
 
@@ -345,7 +348,7 @@ enum ExportProofAppStrings {
                            lines: 18, digest: "54f1ff04671d8f754c599752536a40c180581d9893e840a422377be5b6ed0008"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportGraphCSV() {",
-                           lines: 9, digest: "1d789ca9ff899f4e767a60e2ee89e034c69646ae909d028277c94caa9c3772ad"),
+                           lines: 9, digest: "0e1deaf7bbc403d7a26049774715dbe3eed48529a45ba7a29320d521c343e660"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportGraphFigure(_ format: AnalyticsFigureFormat) {",
                            lines: 26, digest: "5333226a9b11fe355b1fc89d8a5788510c6ebf110824454d8bd7202213ad7ddf"),
