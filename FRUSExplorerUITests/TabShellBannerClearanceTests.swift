@@ -64,11 +64,13 @@ import UIKit
 /// round trip each.
 ///
 /// `testAnnotationLayerPageRestsAboveTheBanner` (row L110) reads one of Browse's pages in the iPad's two-pane detail
-/// column, People tagged's, whose last row L103's runs saw under the banner's top edge, in both tab representations.
+/// column, People tagged's, whose last row L103's runs saw under the banner's top edge, in both tab representations:
+/// the lists' lowest text, as the scenarios above read it, and the row's own frame, its foot included.
 ///
 /// Version history:
 ///   1.0 — #1565: initial implementation
-///   1.1 — row L110: People tagged's page, in both representations on an iPad (`dragListsToTheirEnd(_:skipsWhenShort:)`)
+///   1.1 — row L110: People tagged's page, in both representations on an iPad, its last row's foot included
+///         (`dragListsToTheirEnd(_:skipsWhenShort:)`)
 @MainActor
 final class TabShellBannerClearanceTests: XCTestCase {
 
@@ -212,6 +214,8 @@ final class TabShellBannerClearanceTests: XCTestCase {
         let bannerFrame: CGRect
         /// Each list the banner reaches, as the last reading found it.
         let readings: [Reading]
+        /// Whether a list's lowest text or control ran below the banner's top edge before the drags.
+        let ranUnder: Bool
     }
 
     /// Drags every list the banner reaches to its end and returns where each rests.
@@ -268,7 +272,8 @@ final class TabShellBannerClearanceTests: XCTestCase {
             print("[#1565] \(screen): banner top \(bannerFrame.minY), list at y \(Self.span(reading.container)), "
                   + "lowest \(reading.lowestElement) after \(drags) drag(s)")
         }
-        return Rest(bannerFrame: bannerFrame, readings: readings)
+        return Rest(bannerFrame: bannerFrame, readings: readings,
+                    ranUnder: before.contains { $0.lowestEdge > bannerFrame.minY })
     }
 
     /// Keeps a screenshot in the result bundle: what the banner sits over is drawing no assertion here reads.
@@ -313,6 +318,11 @@ final class TabShellBannerClearanceTests: XCTestCase {
     /// banner (row L110, from L103's §5). On an iPad the page is the detail column of Browse's two-pane, and it is read
     /// in both tab representations before the test judges, so a failure names each; on an iPhone the page is pushed onto
     /// Browse's stack, which is the control.
+    ///
+    /// Besides each list's lowest text or control, it reads the row's own frame, before the drags and after them: L103
+    /// saw the row from 913.5 to 965.5 points down on an iPad Pro 13-inch, its foot under the banner's top edge at 958.5
+    /// where its text was above it. It skips only when neither ran under the banner before the drags, with the tabs
+    /// either way: then the page fits on the device whatever the reserve does.
     func testAnnotationLayerPageRestsAboveTheBanner() throws {
         app.launchArguments = UITestLaunch.arguments(startingOn: .browse) + ["-frus.filterDownloadedOnly", "NO"]
         app.launch()
@@ -328,6 +338,8 @@ final class TabShellBannerClearanceTests: XCTestCase {
         XCTAssertTrue(reach.waitForExistence(timeout: 30), "People tagged's page did not open")
 
         var under: [String] = []
+        var judged: [String] = []
+        let lastRow = app.descendants(matching: .any).matching(identifier: "annotations.drill.without").firstMatch
         let passes = UIDevice.current.userInterfaceIdiom == .pad ? 2 : 1
         for pass in 0..<passes {
             if pass == 1 {
@@ -345,17 +357,39 @@ final class TabShellBannerClearanceTests: XCTestCase {
                 Thread.sleep(forTimeInterval: 0.6)
             }
             let representation = navigator.sidebarIsExpanded ? "sidebar" : "tab-bar"
-            let rest = try dragListsToTheirEnd("browse-annotations-people-\(representation)", skipsWhenShort: pass == 0)
-            for reading in rest.readings where reading.lowestEdge > rest.bannerFrame.minY + 0.5 {
+            let screen = "browse-annotations-people-\(representation)"
+            // A lazy list draws no row below the screen, so a row not there yet is under the banner.
+            let rowBefore = lastRow.exists ? lastRow.frame : nil
+            let rest = try dragListsToTheirEnd(screen, skipsWhenShort: false)
+            let bannerTop = rest.bannerFrame.minY
+            let rowAfter = lastRow.exists ? lastRow.frame : nil
+            print("[#1565] \(screen): banner top \(bannerTop), last row at y \(rowBefore.map(Self.span) ?? "off screen") "
+                  + "before the drags and \(rowAfter.map(Self.span) ?? "off screen") after them")
+            if rest.ranUnder || (rowBefore?.maxY ?? .infinity) > bannerTop + 0.5 { judged.append(representation) }
+            for reading in rest.readings where reading.lowestEdge > bannerTop + 0.5 {
                 under.append("""
                     with the tabs as a \(representation), \(reading.lowestElement) in the list at \
-                    y \(Self.span(reading.container)), under the banner's top edge at y \(rest.bannerFrame.minY)
+                    y \(Self.span(reading.container)), under the banner's top edge at y \(bannerTop)
                     """)
+            }
+            if let rowAfter {
+                if rowAfter.maxY > bannerTop + 0.5 {
+                    under.append("""
+                        with the tabs as a \(representation), the row Volumes without it at y \(Self.span(rowAfter)), \
+                        its foot under the banner's top edge at y \(bannerTop)
+                        """)
+                }
+            } else {
+                under.append("with the tabs as a \(representation), the row Volumes without it is not on screen")
             }
         }
         XCTAssertTrue(under.isEmpty, """
             Scrolled to its end, People tagged's page rests with its last row under the banner, where it cannot be \
-            tapped: \(under.joined(separator: "; "))
+            tapped whole: \(under.joined(separator: "; "))
+            """)
+        try XCTSkipIf(judged.isEmpty, """
+            Neither the page's text nor its last row ran under the banner before the drags, with the tabs either way, \
+            so the page fits on this device whatever the reserve does.
             """)
     }
 
