@@ -109,6 +109,8 @@ import AppKit
 ///           SourceExplorerView 1.21.
 ///   1.20 — 2026-11-26 (#1976, L31): the pre-1906 box says when its rolls match the index's date, the dateline
 ///           printing none (`documentRollsAreIndexDated`). Mirrors SourceExplorerView 1.22.
+///   1.21 — 2026-12-05 (#2071, L105): the box says so as well where the dateline misprints its date
+///           (`documentRollsNote`). Mirrors SourceExplorerView 1.23.
 struct MacSourceExplorerView: View {
 
     // MARK: - Input
@@ -1720,9 +1722,10 @@ struct MacSourceExplorerView: View {
                             defaultValue: "This document predates the 1906 Numerical File. Based on its dateline and FRUS chapter, it was likely filed in the digitized series below — open a roll and review the images for the document’s date."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                if resolution?.documentRollsAreIndexDated == true {
-                    // #1976, the twin of the iOS line: the rolls match the index's date, the dateline printing none.
-                    Text(CountrySeriesRollDates.indexedNote)
+                if let rollsNote = resolution?.documentRollsNote {
+                    // #1976 and #2071, the twin of the iOS line: the rolls match the index's date, the dateline
+                    // printing none or misprinting it.
+                    Text(rollsNote)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

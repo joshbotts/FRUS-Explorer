@@ -8151,15 +8151,273 @@ Row L109 of the plan of record from 2026-12-05 (Wave 11: #2043, #2084 and L84's 
 - `Planning/UI-Test-Destinations-Runbook.md` and `.claude/rules/ui-tests.md`: the two suites.
 - No web hand-over: no shared code changed.
 
+## Session 2026-12-05 — L108, Zotero's maintenance and its pauses: a 503 with a `Retry-After` waited out as a 429 is, a write Zotero took though it answered one settled in the send, and a `Backoff` on a refusal holding the account's next request
+
+Row L108 of the plan of record from 2026-12-05 (#2044, #2045; the row's own choices, decisions 532 to 534), one session from `v2` at `6f075b0a`, in the worktree `hopeful-mahavira-f54813`, with `v2` merged in at `90ca5d11` (#2178, L109) at its head. The record is under L108's brief in the plan.
+
+**What it does.** Zotero answers HTTP 503 with a `Retry-After` while its API is down for maintenance, and can put a `Backoff` on any answer (its Web API v3 documentation, *Basics*, *Rate Limiting*, read 2026-12-05). The client read that 503 as an unexpected error and stopped the send at once, and read a `Backoff` only after a success. A 503 with a `Retry-After` is now `ZoteroAPIError.unavailable(retryAfter:)`, waited out as a 429 is, within the same three retries and the same minute: *Zotero is down for maintenance: trying again in 30 seconds…* before each wait, and *Zotero is down for maintenance. Try again later.* when it can't be waited out. An answer's `Backoff` now sets the account's deadline before its status is read, so a refusal's pause holds the next request as a success's does.
+
+**The write the 503 hid** (decision 533). A write's retry goes out under the write's own token, which is what makes it safe: Zotero keeps a token only for a request that succeeded (*Write Requests*). So when Zotero took the attempt it answered with the 503, the retry draws a 412. Read as the refusal a 412 otherwise is, that would clear the write in flight, and a finish would send it twice. The client throws a private marker instead, `EarlierAttemptTaken`, and `send` settles the write through L64's finish path, reading what it made, and goes on. A fourth in one send stops it, as `http(412)`, with the write in flight.
+
+**Shown first** (decision 183), at `f35b5b5e`: four tests in L41's suite, two for each issue. `swift test --filter ZoteroRetryWaitTests` there, from a detached worktree so that the queued job tested `v2`'s client: 30 tests in 1 suite, the four failed with 11 issues, and the other 26 passed. The other sixteen of the row's tests came with the fix.
+
+**What a reader sees** (read from the code and the tests; Zotero's maintenance can't be called up): during the maintenance a send says it is waiting and goes on, where it stopped at once with *Zotero returned an unexpected error (HTTP 503).*; a maintenance that outlasts a minute, or three waits, stops it with *Zotero is down for maintenance. Try again later.*, keeping how far it got; connecting an account says the same; and a pause Zotero asks for as it turns a request away holds the next one. The Share tile's paragraph in both manuals says so.
+
+**What the row taught.**
+- **A queued heavy job tests the tree it finds when it takes the lock,** so the control ran from a detached worktree at the tests' commit, whose kit is `v2`'s, while the fix went on here.
+- **A 412 on a retried write is not always a refusal.** L64 read one only in a finish, where it means the write landed. Within a send, after a waited 503, it means the same, and the go-around reuses the finish's settle path rather than a second reading of what Zotero made.
+
+**Checks,** each its own `Scripts/heavy.sh` call:
+- **The unit target's suites the row touches,** at `532e0bd4` on the iPhone 17 under iOS 27.0: 14 suites, 203 tests, none failed or skipped.
+- **The kit build and `swift test`** there: the build with no warning; 40 test targets, 5,803 tests in 694 suites, none failed, each of the row's 20 once.
+- **`v2`'s control,** above.
+- **Three parts of the fix taken out alone,** in a second worktree, each caught by the tests it should be: the go-around, and the 412's reading after a maintenance wait, by the four tests of a write Zotero took though it answered a 503; and `unavailable` as a refusal by the long maintenance's.
+- **The landing set,** on the flag *landing L108*, one `Scripts/heavy.sh` call at `f1018648` (tree `981abb83`), the base the orchestrator named (`v2` at `85cbd31b`, then L109's pushed head `5a7389ef`, this row's decisions renumbered 532 to 534), 02:49:46 to 03:14:26 UTC: the kit build with no warning; `swift test`, 5,836 tests in 698 suites, none failed; build-for-testing with the two known residues alone; the full unit target, 9,235 tests in 1,169 suites, 9,217 passed, 17 skipped, 1 expected failure, none failed; the Mac build; hygiene 6 of 6. The row's 20 tests passed once each in `swift test` and in the unit target, and #1360's colour-picker test needed no second run.
+
+**Records.**
+- The plan: decisions 532 to 534, L108's record, §3's *Found by L108* (`resolveAccount(key:)` reads no `Backoff`), and #2178's Merged line in L109's entry.
+- The iOS and macOS manuals: the Share tile's paragraph.
+- `Docs/EditableContent/08-Reading-Research-Collections.md`: three blocks added and seven re-pointed (633 blocks); the README's table; the amendment log's bullet.
+- The kit's files carry their own history (`ZoteroAPIClient` 1.5, `ZoteroAPIModels` 1.3, `ZoteroRetryWaitTests` 1.2, `ZoteroSendResumeTests` 1.2).
+- The web edition's hand-over, as a comment on the PR after its merge (kit code changed).
+
+## Session 2026-12-05 — L105, Source Explorer's country rolls dated by their whole titles and by their neighbours, and an Archives Visit's class listed once however its rows print it, and a misprinted dateline read by the Office's date at index version 78
+
+Row L105 of the plan of record from 2026-12-05 (Wave 11's wrong-data group, decision 506), one session from `d8fe7403` (L100's squash, #2170), with `v2` merged in at `42f7521c` (#2171, the plan), the base the orchestrator named, and again at `6f075b0a` (R10c, #2172) and `85cbd31b` (L115, #2177); then L109's pushed head `5a7389ef` (#2178), and L108's tested `f1018648`, the landing set's base. The record is under L105's brief in the plan.
+
+**What it does.**
+- **#2073.** An Archives Visit lists a central-file class once, however its rows print it. L72's one spelling (index version 77) had already joined the issue's own examples. What it left, over the kept v77 index: 28 classes the two channels print two or more ways, of which a whole-volume visit listed 15 twice, in 14 volumes (`frus1964-68v01`'s *POL 27 VIET S* and *POL 27 VIET-S*, `frus1946v11`'s *740.00112A-EW* and *740.00112-AEW*, *123.En3* and *123.EN3*). The packet now lists such a class under the spelling more of its rows print, and a row stored on another spelling answers for it; a dash between two digits stays significant (`POL 1-2 THAI` is not `POL 12 THAI`). No index change.
+- **#2070.** Source Explorer's pre-1906 section matches a document's day against rolls dated from their whole titles. The generator's grammar took the first match of each pattern, so `Volume 64: February 1 - March 31, 1883` lost its start to *Volume 64*: 406 rolls of 6,654 had one bound and 155 were inverted, and the kit's guards matched them on a whole side or everywhere. `HistoricalDateParser` 1.2 reads the whole title, and `CountrySeriesIndexBuilder` 1.1 dates what a title still cannot by the rolls beside it in its file unit. `central-files-index.json` is regenerated offline by a new mode, `REPARSE_COUNTRY_ROLLS=1`: no NARA call, no key. A note from the Mexican Legation dated 8 July 1865 (`frus1865p3` d501) listed nine *Notes from Foreign Missions* rolls and lists one, the volume that holds it.
+- **#2071** (the owner's answers 210 and 212). A dateline that misprints its year is read by the Office of the Historian's date where the Office marks the dateline's date as an apparent typo, or where the printed year is ten or more years outside the volume's years and the Office's is inside them: 42 documents' years move, each wrong as read (41 misprints, and a year taken from the dateline's footnote), in every route that opens Source Explorer and in the export. The pre-1906 section looks such a document's rolls up by the Office's days and says so above them. Index version 78 stores the Office's mark (`document_cache.dateline_apparent_typo`), and the same bump gives `frus1981-88v13` d322, stored 1982-06-04 to 1982-06-03, its one day. Every device re-indexes once at launch; the web edition's server refuses the build's exports until its pin moves. The bump's files are regenerated on the corpus at `e971439bc` (`cited-page-map.json` and `volume-annotations-index.json` move their index version alone, and `resolved-edge-index.json` comes out as shipped), with `administration-profiles-index.json`, which moves d322 alone, and the Source Explorer export, whose records move 30 years and give `frus1910` d91 its Numerical File roll back.
+
+**Shown first** (decision 183).
+- #2073, at `f6161007`, the tests and the fold with the builder unchanged: `TripPacketBuilderTests`, 40 tests, 6 failed with 12 issues. At `18c23171`, the fix: 40 of 40 passed.
+- #2070, at `f54a1060`, B's tests on A's code: the generator's 180 tests with 17 failing (45 issues) and the classifier's dated lookup, which reads the shipped file; at `0c6fe838`, the OCR's months, days and stops on the grammar before them: 182 tests with 3 failing (26 issues), and 182 of 182 at `72b28ae5`.
+- #2071, at `717ffd07` (the tests, with the rule's parts unwired) against `ba44cd2d` (wired, index version 78): 8 of the row's tests failed at `717ffd07` (the kit's 6, the export's 1 and the administration profiles' 1) and none at `ba44cd2d`, where the only failures left were the three tests that read a file the row regenerates. At `0c52bfd1`, the older papers the recount found, on the rule as first built: 1 failed (4 issues), passing at `92f6f592`.
+
+**What the runs taught.**
+- **The shipped index could not be the control byte for byte.** The five title-dated series were harvested on 2026-06-16 and 06-26, and the builder's plausibility filter came after (`fa07580a`, 2026-07-17). So the unchanged grammar, run again over the stored titles, moves exactly the eight rolls the file dates before 1780 — Peru's 189346553, `Nov. 1, 11186-May 31, 1887`, stored from 1318 — and gives the rest back as shipped (30 lines of `diff`, the stamp not among them).
+- **A span printed backwards is wrong at its end more often than its start.** Of the 27 two-date titles printed backwards whose neighbours show which, the end is the misprint in 20, so a title naming three dates or more leaves such an end out of its reading.
+- **A file unit's rolls in NAID order run in date order** for about 98% of adjacent pairs, which is what lets a roll's neighbours date it.
+- **A rule measured over a population needs that population's condition.** The analysis behind answer 210 counted documents whose Office's date falls inside the volume's years; the rule as first built left that condition out, and the recount with the kit's code over the v78 index moved 52 years where the analysis said 41. The ten more were papers older than their volumes (`frus1872p2v5`'s Treaty of Washington papers, `frus1902app2`'s ranges): nine no misprint, and one, `frus1872p2v1` d420's *July 15, 1809*, a misprint the condition now leaves as printed. A test over those rows came first (`0c52bfd1`), then the condition (`92f6f592`); the recount then gave 42, and the export did not move, since none of the ten carries a source note.
+
+**Choices** (decisions 535 to 537, the row's own, the owner's to keep or change): one target for a class however it prints (535); a roll's dates read from the whole of its title (536); a roll its title cannot date bounded by its neighbours (537). Decision 538 records the owner's answers 210 and 212, the rule, the bump and d322, and 239, which kept the row's reading of 210: the ten years only where the Office's year is inside the volume's, with `frus1872p2v1` d420 left as printed.
+
+**Found** (§3, *Found by L105*), each read from the code, the index or the TEI, not seen in the app:
+- the addressee rule still reads a misprinted dateline's year, so two Department letters of the rule's documents (`frus1867p1` d36, `frus1881` d458) are left undecided between instruction and note;
+- the series maps' tool counts d322's two days until its next run;
+- ten year-alone dates of `frus1872p2v4` and `frus1872p2v5` are stored from 31 December of the year before;
+- Argentina's 40 despatch rolls are keyed by their file unit's title (`despatches from united states ministers to argentina`), since `CountrySeriesParser.despatchesCountryKeys(fromParent:)` strips *U.S. Ministers to* and not *United States Ministers to*, so no dated lookup of Argentina's despatches finds a roll.
+
+**The landing set,** one `Scripts/heavy.sh` call at `f8a40232` (tree `4d3250e8`), 03:16:42 to 03:41:08 UTC on 2026-12-06, under the orchestrator's flag *landing L105*, the tree unchanged during it:
+- `swift build --target FRUSCoreKit`, no warnings, and `swift test`: 40 runs, 5,879 tests in 701 suites, none failed, the proofs left as committed;
+- build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known residues;
+- the unit target there, the app removed first and the TEI mirror set: 9,252 tests in 1,170 suites, 9,234 passed, 17 skipped and 1 expected failure (`SyncDiagnosticsEntryTests`' six known issues), none failed;
+- the Mac build, with the two known residues, and `Scripts/check_repo_hygiene.py`, 6 of 6.
+
+**Records.**
+- The plan: L105's record under its row in §1's Wave 11, decisions 535 to 538, §3's findings, and d322 out of §4; at the head, L108's Merged line (#2179).
+- `Planning/Generators-Runbook.md`: the `REPARSE_COUNTRY_ROLLS` entry under `CentralFilesIndexGenerator`; the v78 regenerations under `ResolvedEdgeIndexGenerator`, `VolumeAnnotationsIndexGenerator`, `AdministrationProfilesIndexGenerator` and `SourceExplorerExportGenerator`; and d322's one day beside the series maps' tool, whose files stand (also in `tools/series-maps/README.md`). `.claude/rules/generators.md`: the central files row's count of modes.
+- `Planning/source-explorer-export/README.md`: the export of 2026-12-05, what it read and what moved against its control.
+- `Docs/EditableContent/`: one block added (`centralFiles.rolls.correctedNote`) and 77 ranges re-pointed, logged in `Amendment-Log.md`; after `v2` was merged in at `85cbd31b`, every one of the 1,804 ranged blocks still holds its key, and after L109's and L108's heads, the 1,807, with ten ranges into `DocumentView.swift` re-pointed again over L109's lines. Copy-1's proof of About the Series, rewritten by `ExportProofTests`, names the administration profiles of 2026-12-05; nothing else in any proof moves.
+- No provenance row: `central-files-index.json`'s row names the generator, and the mode reads no new data input.
+
+## Session 2026-12-05 — Copy-1b, the four views' export builders in the kit: Corpus, Cross-Reference and Person Analytics and the Word Cloud build their statements and the cloud's caption in FRUSCoreKit, and the proofs call those builders where they copied the views' wiring
+
+Row Copy-1b of the plan of record from 2026-12-05 (decision 524, from the owner's answers 232 and 233), in Copy-1's session, from `v2` at `cbab5b34` (#2176, Copy-1) in the worktree `wonderful-albattani-6c53f7`, on the orchestrator's go of 01:37 UTC on 2026-12-06, with `v2` merged in at `65366768` (#2180, L105) at its head. The record is under the row's brief in the plan.
+
+**What it does.** It changes no app text.
+- **The builders.** `CorpusAnalyticsExport`, `CrossReferenceAnalyticsExport`, `PersonAnalyticsExport` and `WordCloudAnalyticsExport`, public, in `FRUSCoreKit/Analytics/Export/`, as `SeriesAnalyticsExport` is. They hold every sentence the four statements and the cloud's caption print, 53 strings under 51 keys, each with its key and value as they were, and the rules that decide which sentence prints: whether a share of documents applies to the axis and whether the chart is drawn as one, and whether a cloud was counted or compared as printed. Each view passes what its screen holds, and keeps its old names as forwarders.
+- **The proofs** call the builders as the views do. `ExportProofAppStrings.swift` keeps only what still lives in the views: the titles and axis labels a proof prints, the keys each call passes, the views' defaults, the digests of the functions that turn a screen's state into a builder's arguments, and, as facts, each view's call of its builder.
+- **EditableContent.** 35 blocks follow their keys into the kit files, and 58 more are re-pointed in the views, each to start on its key's line.
+
+**Shown first** (decision 183). The row moves code and changes no behaviour, so what it shows is that nothing a reader gets moved. The package's first run rewrote four proofs, and each changed in one sentence only: the one that says how the proof is built. Every plate, CSV, caption and key list came out as #2176 merged it, byte for byte.
+
+**What the runs taught.**
+- **A move changes what source-reading suites read, and the compiler sees none of them.** Besides the proofs' own two suites, eight suites read the moved code as text, and one kept a copy of a rule that moved. Five came up while the code moved: the count-copy and word-cloud wiring suites, the keyness audit, the quoted-phrase sites and the copy scans' baseline. The other four came up only in a last sweep of the test tree, for the moved files' paths, the moved names and the 51 keys, before any Xcode run. `AnalyticsExportSourcesTests` keys each builder's sources by its file. `ArchivalCopyRulesTests`' guard lists the files its strings ship from. `AnalyticsDisplayedModeTests` pins the share rule's line and the view's eight gates. `AnalyticsOccurrenceMeasureTests` kept the copy. Each now reads the kit where the code went.
+- **A forwarder should pass what the view decided, not decide it again.** The first forwarder for Corpus Analytics' statement passed the screen's state for the kit to work out the share again. That gave the same answer, but it was a second reading of the screen, which the view's own comment warns can drift, and `AnalyticsDisplayedModeTests` counted it as a ninth gate. The statement is passed the view's `isNormalized`, the property its chart and table read.
+- **A rule in the kit can be tested where its copy could not.** The share rule was private to the view, so a suite restated it and tested the copy. It now calls `CorpusAnalyticsExport.isNormalized`, and a new test holds each of its terms: the chart on screen, the axis and the mode.
+
+**Checks**, on the heavy lock: the development jobs, then the landing set:
+- the kit's build, incremental, with no warning;
+- `swift test`: 40 runs, 5,817 tests in 698 suites. The run that writes failed once by design, with 4 issues, one for each proof it rewrote. Run again on the proof suites alone, it passed 13 of 13;
+- Xcode on the iPhone 17 under iOS 27.0: build-for-testing, incremental, with the two known residues alone, and the 176 test types declared in the 42 files that read the four views, the moved names or keys, or the source tree: 1,159 tests in 159 suites, all passed, none skipped;
+- the Mac build, incremental, with the same two residues alone;
+- a port of `EditableContentKeyTests`' range gate: 1,803 ranged blocks, none failed;
+- `Scripts/check_repo_hygiene.py`: 6 of 6;
+- **the landing set,** on the flag *landing Copy-1b*, one `Scripts/heavy.sh` call at `bbba4e89` (tree `7752695d`), the base the orchestrator named (`v2` at `90ca5d11`, then #2179's pushed head `908c1562`, then L105's tested head `f8a40232`), 04:00:37 to 04:24:57 UTC: the kit build with no warning; `swift test`, 5,880 tests in 701 suites, none failed, and no proof rewritten; build-for-testing with the two known residues alone; the full unit target, 9,253 tests in 1,170 suites, 9,235 passed, 17 skipped, 1 expected failure, none failed; the Mac build; hygiene 6 of 6. The share rule's new test passed once in `swift test` and once in the unit target, and #1360's colour-picker test needed no second run.
+
+**Records.**
+- The plan: decision 524 rewritten from the owner's answers, the row in §1's table, and its brief and record; at the head, #2180's Merged line in L105's entry.
+- `Docs/EditableContent/`: the four proofs' sentences, the Proofs README's paragraph on how the app's text gets in, `05-Analytics.md` and `07-Search-and-Browse.md`'s blocks, and the Amendment Log's bullet.
+- The four kit files carry their own history (1.0); the views and the suites carry theirs.
+- The web edition's hand-over, as a comment on the PR after its merge (the kit gains four public builders).
+
+## Session 2026-12-05 — L114, the cross-reference graph's archival nodes: a small network draws them, the timeline's Undated band takes the width it needs and its dates end short of it, a brushed range hides the teal nodes of the documents it hides, and a store read that fails is an error
+
+Row L114 of the plan of record from 2026-12-05 (#2081, the owner's answer 217; #2083, folded in by answer 218). One session, from `v2` at `351bea22` (#2174, L106's squash), on `claude/l114-xref-archival`, with `v2` merged in at `12a07bcf` (#2175, L104). The record is under L114's brief in the plan.
+
+**What it does.** An archival unit or a central-file class has no date of its own. It hangs off the document whose source note names it, by one edge.
+- **A small network drew none of them.** `CrossReferenceGraphViewModel.rerunLayout` laid out a network of 21 nodes or fewer, with no node two hops out, in `standardLayout`'s three columns: the central document and the documents on either side of it. A unit or a class got no point, and the canvas draws no node without one. So d16 of `frus1952-54v02p1` at one hop, eleven documents and four units, drew none of the units. Such a network now takes the force-directed layout, as one with a node two hops out has since #1764.
+- **The timeline parked them over its dates.** Its Undated band filled columns leftward from the trailing edge while the plot kept a 96 pt margin, so every column past the first stood over the axis's last dates. `CrossReferenceGraphDisplay.undatedBand` (kit) now gives the plot a margin that grows with the band, so the dates end 52 pt short of it. Past half the plot's width the band closes to 32 pt, then shares that half. With one column every point and tick is as it was.
+- **A brushed range kept the teal nodes of the documents it hid.** `CrossReferenceGraphDisplay.undatedNodes` (kit) now parks an archival node only while a node it hangs off is drawn, as the graph's saves already did.
+- **A read that failed returned what it had read.** Each of `CrossReferenceStore`'s 20 reads looped while a step gave a row, so a failed step read as the end. `step(_:)` (kit) now throws `queryFailed` with SQLite's message for one, and every read steps through it.
+
+**Shown first** (decision 183).
+- **The kit:** the tests alone at `c382e882`, through `swift test` (2026-12-06 01:58 UTC): 6 tests in 3 suites, 14 issues.
+  - Both `TimelineArchivalNodeTests` failed: the band's columns stood over the dates, and 10 archival nodes were parked beside hidden documents.
+  - All three `CrossReferenceStoreFailedStepTests` failed: a page made unreadable partway through a scan, a write lock held past the store's five seconds, and a read of the store's source for a loop of its own.
+  - A throwaway measurement over the kept full index, never committed, recorded d16's figures. At three hops there were 81 archival nodes. On a canvas 1,055 pt wide they stood in six columns from x 781, over five of 19 dated points. On one 402 pt wide they stood in nine columns from x −10, past the canvas's leading edge.
+- **The app:** the same tests built for testing at `c382e882` (02:16 to 02:21 UTC): 29 tests in 3 suites, 15 issues. `CrossReferenceGraphTests.smallNetworkDrawsItsArchivalNodes` failed: in a network of six documents, the three columns gave its two units and central-file class no point. The kit's five failed again.
+
+**What the work taught.**
+- **A layout that places only some kinds of node drops the rest without a word.** The canvas skips a node with no point, so `standardLayout`'s three columns hid every unit and class in a small network, and nothing failed. The timeline, which parks whatever it cannot date, drew all four of d16's.
+- **Size the band first, then the margin.** The band's width depends on how many nodes it holds and how tall the canvas is, and the margin follows from it. With one column the margin is the old 96 pt, so the existing tick tests held unchanged; they are what shows that nothing moves there.
+- **The issue understated the narrow canvas.** At 402 pt the old band's nine columns started 10 pt past the canvas's leading edge, over every dated point. The issue saw only an iPad's six columns over the last years.
+- **Swift Testing's macros take a method call apart, and two forms do not survive it.** An optional chain anywhere in a `#require`'s receiver, even inside a closure, has the macro call `max()` on it as an optional. A key path passed to `contains(where:)` becomes a function that can throw. Both parse, so only a build finds them. Bound to a local first, both compile.
+- **`while sqlite3_step(stmt) == SQLITE_ROW` cannot tell the end from a failure.** Both end the loop. One call for every step, plus a test that reads the store's source for any other loop, keeps a new read from bringing it back.
+- **A worktree's first app build is a build from empty, and the floor counts it.** The kit's `.build` is not DerivedData. The gap run's `swift test` took the Mac from 40 GB free to 38, under the floor, so its app half waited for space until the orchestrator found room at 02:14 UTC.
+
+**Choices** (decisions 539 to 542, the row's own, kept by the owner: answer 254):
+- a network that holds an archival node is laid out by its springs;
+- the Undated band takes the width it needs, and the dates end short of it;
+- an archival node is parked only beside a drawn node;
+- a failed read is an error, through one call.
+
+**Found** (§3, *Found by L114, taken into Copy-6m*, answer 255): the graph's error state shows the store's type name and SQLite's message. Read from the code, not seen.
+
+**Checks.**
+- **Development** at `b5d7e1f6` (tree `4876dbac`), each run one `Scripts/heavy.sh` call:
+  - `swift build --target FRUSCoreKit`, no warning;
+  - build-for-testing on the iPhone 17 under iOS 27.0, with the AppIntents note alone;
+  - the 21 suites that reach the change, 189 tests, all passed (02:30:32 to 02:37:36 UTC);
+  - the whole of `swift test`, 5,813 tests in 699 suites, none failed (02:40:28 to 02:43:45 UTC);
+  - hygiene, 6 of 6.
+  - The first `swift test` at that head crashed in the throwaway measurement, which formatted a band that a range had emptied (`Int(.nan)`). Swift Testing runs a target's suites in one process, so the trap stopped the whole target.
+- **The iPad** (03:50:08 to 03:56:21 UTC): the iPad Pro 13-inch (M5) simulator under iOS 27.2, with the 27 volumes of d16's three-hop graph indexed.
+  - Network at one hop drew the four units on their lines.
+  - Timeline at three hops parked the 81 teal nodes in five columns from x 804 on the sheet's 1,032 pt, with the last date at x 752. They stood clear of the dates at 711 pt and at about 899 pt too.
+  - A range from March 1948 to early 1953 left 37 in two columns, and clearing it brought the five back.
+  - Not reached: a canvas narrow enough to close the band, under about 520 pt.
+  - The Mac's walk is R12's.
+- **The landing set,** on the flag *landing L114*, one `Scripts/heavy.sh` call at `e7c9c2fb` (tree `c9d15eb8`), the base the orchestrator named (`v2` at `502ee476`, then Copy-1b's tested commit `bbba4e89`, this row's decisions renumbered 539 to 542), 04:26:06 to 04:50:38 UTC: the kit build with no warning; `swift test`, 5,889 tests in 703 suites, none failed; build-for-testing with the two known residues alone; the full unit target, 9,263 tests in 1,172 suites, 9,245 passed, 17 skipped, 1 expected failure, none failed; the Mac build; hygiene 6 of 6. The row's tests passed once each, 9 in `swift test` and 10 in the unit target, and #1360's colour-picker test needed no second run. The same call then put the shared iPad Pro 13's FRUS Explorer window back to the full screen (04:50:38 to 04:54:32 UTC).
+
+**Records.**
+- The plan: L114's row, its brief and record, decisions 539 to 542, §3's *Found by L114, taken into Copy-6m*, and the finding in Copy-6m's entry; #2081 and #2083 out of §3's *Not in 1.1* row and §4; at the head, #2181's Merged line in Copy-1b's entry.
+- The iOS and macOS manuals' *Layouts* paragraph.
+- `Docs/EditableContent/`: 40 ranges re-pointed, and the Amendment Log's bullet.
+- The web edition: `timelineLayout` takes the edges and returns `axisEndX`, `dateClusteredDisplay` takes the canvas's height, and the store throws where it returned a short read. The hand-over is posted on the pull request after the merge.
+
+## Session 2026-12-05 — L116, Settings says why iCloud can't sync: the no-account line names both causes CloudKit reports it for, and the Mac's status chip takes the banner's title
+
+Row L116 of the plan of record from 2026-12-05 (#2106; the owner's answer 221, "Take it"), one session from `v2` at `502ee476` (L108, #2179), in the worktree `xenodochial-tu-687842`. The record is under L116's row in the plan.
+
+**What it does.** CloudKit reports no account for a device with iCloud turned off for FRUS Explorer, as it does for a device with no iCloud account. So the iCloud status told a reader who is signed in *Not signed in to iCloud — notes, highlights, and collections won’t sync. Sign in via Settings → Apple ID.* The line now names both causes and no settings path: *This device isn’t signed in to iCloud, or iCloud is turned off for FRUS Explorer.*, under a new key. It shows in three places:
+- the iPhone and iPad Settings row;
+- under the iPhone and iPad banner's title;
+- as the Mac status chip's help.
+
+The chip's own label, *Not Signed In* for every account status but available, is now the banner's title, *iCloud Account Issue*, from one string the two share (`ICloudAccountCopy.title`). Nothing is stored, and no index version, CloudKit field or kit code changes.
+
+**Can the app tell the two causes apart?** No, by nothing CloudKit or the system documents.
+- **The header:** `CKContainer.h` documents the status, 3, as a device with no iCloud account.
+- **The run:** the run of 2026-11-29 measured it for iCloud turned off for the app (`iCloud-Sync-Switch-Assessment-2026-11-28.md` §7).
+- **The launch:** at the next launch the mirroring said *Unable to initialize without an iCloud account*.
+
+Only at the moment the switch went off did the mirroring log CloudKit's *access was denied by user settings* (9/1002), a code `CKError.Code` doesn't document. So the line names both (decision 543).
+
+**Shown first** (decision 183), at `69d93efe`, with only the tests: build-for-testing on the iPhone 17 under iOS 27.0, then `ICloudNoAccountLineTests`: 3 tests in 1 suite, 2 failed. `noAccountLineNamesBothCauses` failed on the line, and `noStringNamesTheAccountAlone` on two strings, the line (`cloudkit.account.noAccount`, `AppState.swift:852`) and the Mac chip's label (`statusBar.sync.accountIssue`, *Not Signed In*, `SupportingViews.swift:644`); the scan's readings passed. At the fix the suite passed, 4 of 4, with `oneAccountTitle`.
+
+**What the work taught.**
+- **The banner's two lines decide the wording.** The banner sets its line in 12-pt caption, two lines at most, W − 130 pt wide: 245 pt on a 375-pt screen.
+  - The old line was cut off before its instruction on the iPhone SE and on the iPhone 17.
+  - Every wording that also named a settings path, 90 to 97 characters, took three lines at 375 pt.
+
+  Measured on a SwiftUI replica of the banner on the Mac with Core Text's line breaks, at the default text size, and not on a device.
+- **Scan for the claim, not the key.** The test that shows the defect reads every string the app declares for one that says a device isn't signed in without naming the app's switch. It found the Mac chip's *Not Signed In* beside the line, and a new string that says it alone fails too.
+- **The state can't be seen without cost here.** It shows only with no iCloud account, or with iCloud turned off for the app. Turning the switch off removes a device's research (decision 306), and the shared simulator stays out of iCloud. So the text was composed and measured, not seen, and a device check is the owner's to choose.
+
+**Choices** (decisions 543 and 544, drafted as 535 and 536):
+- the line names both causes and no path, and says it as a cause, not an instruction, under `cloudkit.account.noAccount.v2`;
+- the Mac chip's label is the banner's title, *iCloud Account Issue*.
+
+**Checks.**
+- **Development,** one job through `Scripts/heavy.sh`, 04:54:51 to 05:09:53 UTC on 2026-12-06, after L114's landing set:
+  - the control above, at `69d93efe`;
+  - at `f76be0b2`, build-for-testing with the two known residues alone;
+  - 17 suites the row touches or that read its files: 187 tests, none failed or skipped. These include `ICloudNoAccountLineTests` 4, `ICloudStatusSummaryTests` 13, `UnrecoveredExportTests` 13, `SyncStatusBannerTests` 14, `EditableContentKeyTests` 21 and `CodingStandardsAuditTests` 67, with the Mac chrome and toolbar scans that read `SupportingViews.swift`;
+  - the Mac build (`FRUSExplorerMac`, DirectDistribution, unsigned), with the two known residues;
+  - hygiene 6 of 6.
+- **EditableContent's ranges,** by a port of `EditableContentKeyTests`' rule run after the last Swift edit: 1,807 ranged blocks read, none failing, 11 re-pointed.
+- **The landing set,** on the flag *landing L116*, one `Scripts/heavy.sh` call at `ee4c8e85` (tree `00ef8bec`), the base the orchestrator named (`v2` at `65366768`, L105's #2180, then Copy-1b's head `2d6dc081` and L114's `c98570b1`; this row's decisions renumbered 543 and 544), 05:30:43 to 05:53:34 UTC:
+  - build-for-testing with the two known residues alone;
+  - the full unit target: 9,267 tests in 1,173 suites, 9,249 passed, 17 skipped, 1 expected failure, none failed;
+  - the Mac build;
+  - hygiene 6 of 6.
+
+**Records.**
+- **The plan:**
+  - L116's row, entry and record;
+  - decisions 543 and 544;
+  - §3's *Found by L116*: an undetermined account's line is cut off on an iPhone SE, and `06-Archives.md` holds one block more than its header and the README's table say;
+  - L114's Merged line, at the head;
+  - #2106 moved from *Not in 1.1* and from §4.
+- **The manuals:** `Docs/iOS-User-Manual.md` §1's sync paragraph, and `Docs/macOS-User-Manual.md` §4.4's iCloud sync bullet.
+- **`Docs/EditableContent/09-Settings-and-App.md`:**
+  - one block re-keyed and one added, 352 blocks;
+  - 11 ranges re-pointed in three files;
+  - the README's table, and the amendment log's bullet.
+- **No web hand-over:** no shared code changed.
+
+## Session 2026-12-05 — L117, a Chronology bar answers for its own bucket, and the word cloud's disk cache knows the index's files
+
+Row L117 of the plan of record from 2026-12-05, which the owner made of two findings L106 read from the code (§3, *Found by L106*): (d) on answer 225 ("Take it", 21:25:05 UTC) and (c) on answer 226 ("Into L117", 21:26:49 UTC). The owner then had it take its own two findings, on answer 242 ("fold both into L117", 03:20 UTC on 2026-12-06). One session, from `v2` at `85cbd31b` (#2177, L115's squash), in its own worktree, on `claude/l117-chronology-cloud`. The record is under L117's brief in the plan.
+
+**What it does.**
+- **(d) A point over a bar of Chronology's chart picks that bar.** The chart's tap or click scrolls the list to a bar's section, and on the Mac a hover shows the bar's breakdown in the magnifier. Both picked the bucket whose first moment was nearest the point, and Swift Charts draws a bar of a date and a unit over the whole of its slot, so past a bar's middle they picked the next bar. `ChronologyViewModel.chartBucket(at:among:unit:calendar:)` picks the bar whose slot, in the chart's calendar, holds the point, and between two bars the nearer, the earlier on a tie.
+- **(c) The word cloud's disk cache names the index by its files as well as its count.** Its key held `documentCacheCount()`, so a volume replaced by one of as many documents, or a volume indexed again from a correction that keeps its count, built the old index's key, and the series' cloud came back from disk with the old index's words. `WordCloudDiskCache.fingerprint(of:)` adds a SHA-256 over the index's records of its files (`indexedVolumeFiles()`, index version 75's). No index version or stored property changes.
+- **The Mac's magnifier card stands over its bar** (answer 242). It was centred on the bucket's first moment, the bar's left edge; `ChronologyViewModel.magnifierAnchor(for:)` gives the middle of the bar's slot, by the same slot the pick reads.
+- **A word cloud kept on disk is kept under the index it read** (answer 242). The count read the index's fingerprint for its key after its caller had read the documents, so a store pass that finished in between had the documents from before it kept under the index after it. The callers now read the fingerprint first and pass it (`persistentUnder:`), and the count is saved only while the fingerprint reads the same after it.
+
+**Shown first** (decision 183). Three commits before their fixes: `1bda13d5` for (d), with the screen's rule moved unchanged into the view model so a test could reach it, `5f749462` for (c), and `a0e7ed12` for the two of answer 242, with the card's date moved unchanged into the view model and `topTerms` taking its caller's fingerprint but still reading its own. The development job ran the tests at `5f749462` and `a0e7ed12` before the fixed head, and each failed as its defect has it (*Checks*).
+- `ChronologyChartPickTests.aPointOverABarPicksItsBucket` draws the chart as the screen does, in New York's zone and Kolkata's, and reads from the chart's own proxy the date at the middle of each column of the plot, as the screen reads a tap there. Every column inside a bar's slot must pick that bar.
+- `WordCloudDiskAfterIndexChangeTests` saves a cloud at the key the index gives and reads it back in a new launch, the control; then replaces a volume by one of as many documents, or indexes a volume again from a corrected file of the same size, requires the count and the index version unchanged, and asks a new launch for the series' cloud, which must be the new index's.
+- `ChronologyChartPickTests.theMagnifierCentresOnItsBar` draws the same charts and reads where the view model's date for each bar stands, which must be within a pixel and a half of the bar's middle. The Mac's card is drawn only on the Mac, where no test target runs; its placing at that date is read from its source.
+- `WordCloudDiskAfterIndexChangeTests.aStorePassDuringTheCount` reads the fingerprint and the documents, then replaces a volume by one of as many documents, then counts what it read, as a count that would be kept. Nothing may be kept under either index's key, and a new launch's series cloud must be the new index's. `theFingerprintIsReadBeforeTheDocuments` reads the callers' order from their source.
+
+**What the work taught.**
+- **A chart's proxy can be read while `ImageRenderer` draws it.** A `chartOverlay`'s `GeometryReader` gives the plot's frame and `value(atX:)` for every column, so a test reads the date a tap at each pixel would read, with no simulator UI, and checks it against the bars the same render drew.
+- **A day is not 24 hours long, nor always from midnight.** São Paulo's 4 November 2018 began at 1 a.m. and lasted 23 hours. `Calendar.dateInterval(of:for:)` in the chart's own calendar gives each slot as the chart draws it, at every unit.
+- **A cloud of All Terms is saved only when the lemmatiser works,** which a simulator need not have. So the disk test plants a cloud stamped as counted by a working tagger at the key the index's fingerprint gives; the new launch's read of it shows the key is the one the app reads, before the change asks the same of the new index.
+- **Index version 75 already holds what the key needed.** Each volume's `volume_structures` row names the file its last store pass parsed, by blob SHA-1 and size, and `indexedVolumeFiles()` reads them in one query.
+- **A key read again after the count does not close a race that began before it.** A store pass that finished between the documents' reading and the first read of the fingerprint gives the index after it both times. The fingerprint has to be read before the documents, and again after the count; the second read then catches a pass anywhere in between, and a fingerprint read across a pass that kept the count already names the index whose documents were read next.
+
+**Choices** (decisions 545 to 548, drafted from 532 and renumbered at the orchestrator's word, after L108's, L105's, L114's and L116's): the bar's slot in the chart's calendar, the rule in the app's view model beside `chartDomain`; the fingerprint as the count with a digest of the files' records, made in the app, a cloud that cannot be fingerprinted counted and not saved, and the kit's doc comments alone changed; the magnifier's card at the middle of the same slot; and the fingerprint read before the documents and checked after the count. Left as they were: a pass and its undoing inside one count, and the memory's own race (answer 242).
+
+**Found** (§3, *Found by L117*), both read from the code and not seen: the Mac's magnifier card centred on its bar's left edge, and a cloud counted from the keys read before a store pass finished saved under the fingerprint read after it, as the count alone could before. The owner had the row take both (answer 242).
+
+**Checks.**
+- **Development,** one job through `Scripts/heavy.sh` by the side-row loop, 05:53:57 to 06:06:35 UTC on 2026-12-06, on the iPhone 17 under iOS 27.0:
+  - at `5f749462`: 11 tests in 5 suites, 3 failed with 14 issues. `aPointOverABarPicksItsBucket` had 10: in each zone, five bars with a bar beside them on the right, whose right halves picked the next bar. The two disk tests had 2 each: the old index's planted word was read back, and the new index's word was missing.
+  - at `a0e7ed12`: 28 tests in 6 suites, 3 failed with 24 issues. `theMagnifierCentresOnItsBar` had 20, every bar in both zones, each card 20 to 26.5 points left of its bar's middle. `aStorePassDuringTheCount` had 2: the count was kept under the index after the pass, and a new launch's cloud lacked `vol3`'s word. `theFingerprintIsReadBeforeTheDocuments` had 2, one for each caller.
+  - at `327f5b87`: the kit's build with no warning, build-for-testing with the two known residues alone, and 89 suites, 662 tests, all passed, `EditableContentKeyTests` among them.
+  - Not run in development: the Mac build and `swift test`, which are the landing set's.
+- **The landing set,** on the flag *landing L117*, one `Scripts/heavy.sh` call at `4d3f3b26` (tree `5b081766`), 06:32:11 to 06:56:48 UTC. The orchestrator named the base: `v2` at `b1c42875`, L114's head `43f75f06` and L116's head `3394103b`, merged in that order, then this row's decisions renumbered 545 to 548. The kit's build had no warning line. `swift test` ran 5,889 tests in 703 suites, none failed. Build-for-testing showed the two known residues alone. The unit target, with the app removed first and the TEI mirror set, ran 9,279 tests in 1,175 suites: 9,261 passed, 17 skipped and 1 expected failure, none failed, the row's 12 among them. The Mac build showed the two known residues alone. Hygiene passed 6 of 6.
+
+**Records.**
+- The plan: decisions 545 to 548; L117's row, brief and record; §3's *Found by L106* and *Found by L117*, each marked as taken; at the head, L116's Merged line (#2183).
+- `Docs/EditableContent/`: five ranges re-pointed in `08-Reading-Research-Collections.md`, and the Amendment Log's bullet. The manuals are unchanged.
+- The web hand-over follows the merge, since the kit's doc comments changed.
+
 ## Session 2026-12-06 — L110, accessibility: VoiceOver reads a Collections row's Delete once, the semantic map's region list says what a slice's directions are, four counts VoiceOver reads in Browse go through CountCopy, and L103's banner finding is measured and is not a defect
 
 Row L110 of the plan of record from 2026-12-05 (#2085, #2086; the 2026-11-25 plan's §5, *Found by L103*), one session from `v2` at `90ca5d11` (L109, #2178), in the worktree `fervent-lewin-59241f`. The record is under L110's row in the plan.
 
 **What it does.**
-- **#2085:** VoiceOver reads a Collections row's Delete once, where it read it twice. VoiceOver offers the swipe as an action of the row of itself, and the swipe's button added its own element as a second Delete. The button is hidden from VoiceOver, and the iOS list is drawn anew when VoiceOver turns on or off, since a row drawn before it turned on could keep the button's action all the same (decision {{541}}).
-- **#2086:** the semantic map's region list says, on a slice, what left to right and up and down are, in the words of the caveat under the slice, where it said *Position shows similarity, not time* there too; and its counts go through `CountCopy` (decision {{540}}).
-- **L103's four counts:** a scope's row, a working corpus's row, a person's mentions and Archival Neighbors' label say *1 volume*, *1 document*, *1 mention* and *1 indexed document* at one, and group a count past 999 (decision {{539}}). Their five entries leave the count scan's baseline, whose ceiling falls from 268 to 263.
-- **L103's banner:** not a defect (decision {{542}}). People tagged's last row starts under the banner on the 13-inch iPad, as L103 saw, and rests 20 points above it once the page is scrolled, with the tabs either way. No layout changes, and the suite's new scenario stays as the guard.
+- **#2085:** VoiceOver reads a Collections row's Delete once, where it read it twice. VoiceOver offers the swipe as an action of the row of itself, and the swipe's button added its own element as a second Delete. The button is hidden from VoiceOver, and the iOS list is drawn anew when VoiceOver turns on or off, since a row drawn before it turned on could keep the button's action all the same (decision 551).
+- **#2086:** the semantic map's region list says, on a slice, what left to right and up and down are, in the words of the caveat under the slice, where it said *Position shows similarity, not time* there too; and its counts go through `CountCopy` (decision 550).
+- **L103's four counts:** a scope's row, a working corpus's row, a person's mentions and Archival Neighbors' label say *1 volume*, *1 document*, *1 mention* and *1 indexed document* at one, and group a count past 999 (decision 549). Their five entries leave the count scan's baseline, whose ceiling falls from 268 to 263.
+- **L103's banner:** not a defect (decision 552). People tagged's last row starts under the banner on the 13-inch iPad, as L103 saw, and rests 20 points above it once the page is scrolled, with the tabs either way. No layout changes, and the suite's new scenario stays as the guard.
 - Nothing is stored, and no index version, CloudKit field or kit code changes.
 
 **Shown first** (decision 183), as job 1, at a harness commit never pushed (`1025cd0c`), built from empty, 05:09:53 to 05:30:42 UTC:
@@ -8177,7 +8435,7 @@ The banner's scenario ran as job 2 on job 1's build. On the iPad Pro 13-inch (M5
 - **A count of blocks in a file's header drifts with its README's row.** This row's first commit wrote 385 in the README's row and left the file's own header at 378, the drift L116 found in `06-Archives.md`. No test checks either.
 - **#1620's abort is still there on the 11-inch iPad under iOS 27.0.** A run of the whole banner suite there read nothing: `backboardd` aborted in Metal twice, and the runner then timed out waiting for accessibility to load. The scenario runs alone, on an iPad booted for it.
 
-**Choices** (decisions {{539 to 542}}, drafted from 539):
+**Choices** (decisions 549 to 552, drafted from 539 and renumbered at the landing base):
 - the keys and wording of the four counts;
 - the slice's sentence in the caveat's words;
 - #2085's fix by the system's own action, with the list drawn anew as VoiceOver turns on or off;
@@ -8191,7 +8449,7 @@ The banner's scenario ran as job 2 on job 1's build. On the iPad Pro 13-inch (M5
 - **The landing set,** {{…}}
 
 **Records.**
-- **The plan:** L110's record under its row; decisions {{539 to 542}}; §3's *Found by L110*{{; the previous row's Merged line, at the head}}.
+- **The plan:** L110's record under its row; decisions 549 to 552; §3's *Found by L110*{{; the previous row's Merged line, at the head}}.
 - **`Docs/EditableContent/`:** in `05-Analytics.md` 7 blocks added and 1 retired, with its header's count of blocks; 32 ranges re-pointed; the README's table and its count of retired blocks; the Amendment Log's bullet. The manuals describe none of what changed, so they are unchanged.
 - **`Planning/UI-Test-Destinations-Runbook.md` and `.claude/rules/ui-tests.md`:** the two suites.
 - **No web hand-over:** no shared code changed.

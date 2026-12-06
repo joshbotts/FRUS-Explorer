@@ -23,9 +23,9 @@ import Testing
 /// Measured on an owner iPad, build 42 (`cpu_resource_fatal`): the corpus job ran NLTagger at 97%
 /// CPU for 50 seconds and iOS terminated the app. Turning it off (PR #954) stopped the harm, but a
 /// switch nobody should ever turn on is not a setting — it is a trap with a label. And it could not
-/// have paid for itself even had it completed: the disk key carries `fp=documentCacheCount` and the
-/// enqueue site was *the end of indexing a volume*, so any entry it wrote was invalidated by the
-/// next volume indexed.
+/// have paid for itself even had it completed: the disk key carries a fingerprint of the index
+/// (`fp=`, its count of documents and, since L117, its volumes' files) and the enqueue site was
+/// *the end of indexing a volume*, so any entry it wrote was invalidated by the next volume indexed.
 ///
 /// What replaces it is honesty about the cost. A corpus cloud reads every indexed document; the
 /// loading copy now says minutes and says the screen can be left, rather than "a moment".
@@ -34,6 +34,7 @@ import Testing
 ///   1.0 — removal of the precompute
 ///   1.1 — #1604: the scan reads every directory the app compiles, where it read `FRUSExplorer/`
 ///   1.2 — #1798: the corpus message's cost is the measured one, and it says closing stops the count
+///   1.3 — L117: docs only — the disk key's fingerprint as it now reads
 @Suite("The word-cloud precompute is removed")
 struct WordCloudPrecomputeRemovalTests {
 

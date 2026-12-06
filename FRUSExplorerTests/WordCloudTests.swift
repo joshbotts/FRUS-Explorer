@@ -213,7 +213,7 @@ struct WordCloudDiskCacheTests {
     func roundTrips() {
         let key = WordCloudDiskCache.key(
             signature: "test-\(UUID().uuidString)", limit: 100,
-            includeDiplomatic: true, fingerprint: 7
+            includeDiplomatic: true, fingerprint: "7"
         )
         defer { discardWordCloudDiskEntries([key]) }
         WordCloudDiskCache.save(sampleResult(), key: key)
@@ -227,20 +227,55 @@ struct WordCloudDiskCacheTests {
     @Test("WordCloudDiskCache: a changed fingerprint misses the cache")
     func fingerprintInvalidates() {
         let signature = "test-\(UUID().uuidString)"
-        let key1 = WordCloudDiskCache.key(signature: signature, limit: 100,
-                                          includeDiplomatic: true, fingerprint: 1)
+        let before = [IndexedVolumeFile(volumeId: "vol1", blobSHA1: Self.blob("a"), sizeBytes: 100)]
+        let key1 = WordCloudDiskCache.key(signature: signature, limit: 100, includeDiplomatic: true,
+                                          fingerprint: WordCloudDiskCache.fingerprint(documentCount: 3, files: before))
         defer { discardWordCloudDiskEntries([key1]) }
         WordCloudDiskCache.save(sampleResult(), key: key1)
-        // Same scope/params but a different index fingerprint → different key → miss.
-        let key2 = WordCloudDiskCache.key(signature: signature, limit: 100,
-                                          includeDiplomatic: true, fingerprint: 2)
+        // Same scope/params, and an index of as many documents from another volume → different key → miss (L117).
+        let after = [IndexedVolumeFile(volumeId: "vol2", blobSHA1: Self.blob("a"), sizeBytes: 100)]
+        let key2 = WordCloudDiskCache.key(signature: signature, limit: 100, includeDiplomatic: true,
+                                          fingerprint: WordCloudDiskCache.fingerprint(documentCount: 3, files: after))
         #expect(WordCloudDiskCache.load(key: key2) == nil)
+    }
+
+    /// A git blob SHA-1 of forty `digit`s.
+    private static func blob(_ digit: Character) -> String { String(repeating: digit, count: 40) }
+
+    @Test("WordCloudDiskCache: the fingerprint names the index's files as well as its count (L117)")
+    func fingerprintNamesTheFiles() {
+        let index = [IndexedVolumeFile(volumeId: "vol1", blobSHA1: Self.blob("a"), sizeBytes: 100),
+                     IndexedVolumeFile(volumeId: "vol2", blobSHA1: Self.blob("b"), sizeBytes: 200)]
+        let fingerprint = WordCloudDiskCache.fingerprint(documentCount: 6, files: index)
+        // Bound before the expectations: the macros take no closure or key path among their arguments.
+        let parts = fingerprint.split(separator: ":").map(String.init)
+        let digest = parts.last ?? ""
+        let isDigest = digest.count == 64 && digest.allSatisfy { $0.isHexDigit }
+        let reversed = WordCloudDiskCache.fingerprint(documentCount: 6, files: Array(index.reversed()))
+        #expect(parts.count == 2 && parts[0] == "6", "the count leads: \(fingerprint)")
+        #expect(isDigest, "then a SHA-256 digest: \(fingerprint)")
+        #expect(reversed == fingerprint, "the order the records are read in moved it")
+
+        // Each change the count cannot see, as the index holds it: another volume of as many documents, a corrected
+        // file of the same size, and the same text in a file of another size.
+        let changes: [(String, [IndexedVolumeFile])] = [
+            ("another volume", [index[0], IndexedVolumeFile(volumeId: "vol3", blobSHA1: Self.blob("b"), sizeBytes: 200)]),
+            ("another file", [index[0], IndexedVolumeFile(volumeId: "vol2", blobSHA1: Self.blob("c"), sizeBytes: 200)]),
+            ("another size", [index[0], IndexedVolumeFile(volumeId: "vol2", blobSHA1: Self.blob("b"), sizeBytes: 201)]),
+            ("a volume with no record", [index[0]]),
+        ]
+        for (change, files) in changes {
+            let changed = WordCloudDiskCache.fingerprint(documentCount: 6, files: files)
+            #expect(changed != fingerprint, "\(change) left the fingerprint as it was")
+        }
+        #expect(WordCloudDiskCache.fingerprint(documentCount: 7, files: index) != fingerprint,
+                "a document stored outside any record left the fingerprint as it was")
     }
 
     @Test("WordCloudDiskCache: remove takes an entry out, so a test can leave nothing behind (#1373)")
     func removeTakesTheEntryOut() {
         let key = WordCloudDiskCache.key(signature: "test-remove-\(UUID().uuidString)", limit: 100,
-                                         includeDiplomatic: true, fingerprint: 7)
+                                         includeDiplomatic: true, fingerprint: "7")
         WordCloudDiskCache.save(sampleResult(), key: key)
         #expect(WordCloudDiskCache.load(key: key) != nil, "control: the entry was not written")
         WordCloudDiskCache.remove(key: key)
@@ -1472,7 +1507,9 @@ struct NaturalLanguageReadinessWarmUpTests {
 // MARK: - #1373: every surface a cloud reaches asks the same rules
 
 /// Where each Word Cloud surface asks `WordCloudDisplayState`'s rules — the counted-as-printed
-/// wording, the header's count line, the main area's drawing (#1373).
+/// wording, the header's count line, the main area's drawing (#1373). The export's statement and
+/// caption ask them in the kit's builders (`WordCloudAnalyticsExport`, row Copy-1b), and the view
+/// is held to calling those.
 ///
 /// The rules are tested above as pure functions and the main area by rendering; these pin the CALLS,
 /// because a surface that stops asking compiles, passes every other test, and silently exports a
@@ -1491,16 +1528,26 @@ struct WordCloudRuleWiringTests {
     }
 
     static let sites: [Site] = [
+        // The export's statement and caption are the kit's builders since row Copy-1b, which ask the rules; the view
+        // passes them its result, its lens and its ranking.
+        Site(path: "FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift",
+             declaration: "public static func provenance(title: String, result: WordCloudResult, lens: WordCloudLens, lensLabel: String,",
+             needles: ["if let printed = countedAsPrintedCaveat(result, lens: lens) {\n caveats.append(printed)\n }",
+                       // #1608: what a ranking of printed forms was scored against, and the axis label.
+                       "if let compared = comparedAsPrintedCaveat(ranking) {\n caveats.append(compared)\n }",
+                       "axisLabel: ranking != nil\n ? keynessAxisLabel(for: ranking)"]),
+        Site(path: "FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift",
+             declaration: "public static func figureCaption(statement: AnalyticsProvenance, result: WordCloudResult, lens: WordCloudLens,",
+             needles: ["printedFormsCaptionSegment(result, lens: lens, ranking: ranking),",
+                       ".compactMap { $0 }.joined(separator: \" · \")"]),
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
              declaration: "private var cloudProvenance: AnalyticsProvenance",
-             needles: ["if let printed = WordCloudDisplayState.countedAsPrintedCaveat(result, lens: lens) {\n caveats.append(printed)\n }",
-                       // #1608: what a ranking of printed forms was scored against, and the axis label.
-                       "if let compared = WordCloudDisplayState.comparedAsPrintedCaveat(ranking) {\n caveats.append(compared)\n }",
-                       "axisLabel: ranking != nil\n ? WordCloudDisplayState.keynessAxisLabel(for: ranking)"]),
+             needles: ["WordCloudAnalyticsExport.provenance(\n title: title, result: result, lens: lens,",
+                       "ranking: ranking, indexedVolumeCount: appState.indexedVolumeIds.count)"]),
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
              declaration: "private func cloudFigureCaption(drawnTerms: Int) -> String",
-             needles: ["WordCloudDisplayState.printedFormsCaptionSegment(result, lens: lens, ranking: ranking),",
-                       ".compactMap { $0 }.joined(separator: \" · \")"]),
+             needles: ["WordCloudAnalyticsExport.figureCaption(\n statement: cloudProvenance, result: result, lens: lens,",
+                       "ranking: ranking, host: .app)"]),
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
              declaration: "private var scopeHeader: some View",
              needles: ["if let count = WordCloudDisplayState.headerCountLine(\n for: displayState,",
@@ -1581,13 +1628,16 @@ struct WordFrequencyServiceStampWiringTests {
     private func diskKey(_ signature: String, pipeline: IndexingPipeline) async throws -> String {
         WordCloudDiskCache.key(signature: signature, limit: Self.limit, includeDiplomatic: true,
                                extras: "", tuning: WordCloudTuning.standard.cacheToken,
-                               fingerprint: try await pipeline.documentCacheCount())
+                               fingerprint: try await WordCloudDiskCache.fingerprint(of: pipeline))
     }
 
-    /// A persistent All-terms count of `signature` over no documents.
+    /// A persistent All-terms count of `signature` over no documents, kept on disk under the index's fingerprint as the
+    /// service reads it (L117, answer 242).
     private func count(_ service: WordFrequencyService, _ signature: String) async throws -> WordCloudResult {
-        try await service.topTerms(signature: signature, keys: [], limit: Self.limit,
-                                   includeDiplomaticStopwords: true, persistent: true)
+        let read = await service.indexFingerprint()
+        let fingerprint = try #require(read, "the empty index's fingerprint did not read")
+        return try await service.topTerms(signature: signature, keys: [], limit: Self.limit,
+                                          includeDiplomaticStopwords: true, persistentUnder: fingerprint)
     }
 
     /// A stored All-terms cloud of one planted word, stamped with `analysis`, counted at the

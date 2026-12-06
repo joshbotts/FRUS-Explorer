@@ -33,6 +33,10 @@ import Testing
 ///   1.2 — L102: a Chronology request names two days, and a string that names no day is no hand-off
 ///   1.3 — L106: Chronology's chart across a change of the device's zone (`ChronologyChartZoneTests`), which draws a
 ///          chart, so the file imports Charts and SwiftUI
+///   1.4 — L117: a point over Chronology's chart picks the bar it is over (`ChronologyChartPickTests`), which reads the
+///          drawn bars as `ChronologyChartZoneTests` does, through its bar reader, now file-private, and reads the rule's
+///          cases over values
+///   1.5 — L117 (answer 242): the Mac's magnifier card, centred on its bar, in the same suite
 @Suite("Analytics window values")
 struct AnalyticsWindowValueTests {
 
@@ -819,8 +823,8 @@ struct ChronologyChartZoneTests {
         }
     }
 
-    /// A run of a bar's colour across one row of a drawing.
-    private struct BarRun: CustomStringConvertible {
+    /// A run of a bar's colour across one row of a drawing. File-private, for `ChronologyChartPickTests` too (L117).
+    fileprivate struct BarRun: CustomStringConvertible {
         let isBlack: Bool
         let minX: CGFloat
         let maxX: CGFloat
@@ -828,8 +832,8 @@ struct ChronologyChartZoneTests {
     }
 
     /// The runs of black and of red across row `y` of `image`, left to right. A pixel that blends a bar into the white
-    /// around it is neither.
-    private static func barRuns(in image: CGImage, atY y: Int) throws -> [BarRun] {
+    /// around it is neither. File-private, for `ChronologyChartPickTests` too (L117).
+    fileprivate static func barRuns(in image: CGImage, atY y: Int) throws -> [BarRun] {
         let pixels = try RenderedText.pixels(of: image)
         var runs: [BarRun] = []
         var current: (isBlack: Bool, start: Int)?
@@ -944,5 +948,422 @@ struct ChronologyChartZoneTests {
             #expect(vm.chartUnit == .month)
             #expect(vm.chartBuckets.map(\.bucketKey) == Self.ranges[1].keys)
         }
+    }
+}
+
+// MARK: - ChronologyChartPickTests (L117)
+
+/// L117 (L106's finding (d), the owner's answer 225): a point anywhere over a bar of Chronology's chart picks that bar's
+/// bucket, at every unit the chart draws by. A tap there scrolls the list to the bucket's section, and on the Mac a hover
+/// there shows the bucket's breakdown in the magnifier. Both read the bucket from the date the chart reads at the point
+/// (`ChronologyView.bucket(near:proxy:geo:)`), by the view model's rule (`ChronologyViewModel.chartBucket(at:)`).
+///
+/// ## The defect
+/// The rule took the bucket whose first moment is nearest the point's date. Swift Charts draws a bar of a date and a unit
+/// over the whole of the unit that holds the date (`ChronologyChartZoneTests.theBarsAreDrawnOverTheirBuckets`), so the
+/// bar stands in the middle of its bucket's slot, and past the slot's middle the next bucket's first moment is nearer.
+/// Where the next bucket has a bar of its own, a tap on the right half of a bar scrolled the list to the next section,
+/// and the magnifier showed the next bucket's breakdown. L106 read it from the code; nobody had seen it in the app.
+///
+/// ## How it is shown
+/// The chart is drawn as the screen draws it: each bar binned in the view model's chart calendar at the loaded unit, over
+/// the chart's domain. As it draws, the chart's own proxy gives the date at the middle of each column of the plot, read
+/// as the screen reads a tap there: the point's x less the plot's origin. Every column inside a bar's slot, a pixel clear
+/// of each edge, must pick that bar. Only a bar with another in the next slot can be mistaken, so the fixture's documents
+/// fall on neighbouring days, months and years.
+///
+/// ## The rule
+/// A date picks the bar whose slot holds it, from its bucket's first moment to the next bucket's, in the calendar the
+/// bars are binned in (`ChronologyViewModel.chartBucket(at:among:unit:calendar:)`); over the space between bars, the
+/// bar whose slot is nearest, the earlier on a tie. Its cases are read over values: the last instant of a slot, a day
+/// whose midnight was skipped, a tie across an empty month, and the bars in either order.
+///
+/// ## The magnifier's card (answer 242)
+/// On the Mac the card a hover shows is centred on a date the view model gives for the bar
+/// (`ChronologyViewModel.magnifierAnchor(for:)`). It was the bucket's first moment, the start of the bar's slot, so the
+/// card's middle stood over the bar's left edge. The same drawing reads where that date stands, which must be the
+/// middle of the bar; the Mac's placing of the card is read from its source.
+///
+/// Version history:
+///   1.0 — L117: initial implementation, the defect first (decision 183), with the screen's wiring read from its source
+///   1.1 — L117 (answer 225): the rule's cases over values, after the fix
+///   1.2 — L117 (answer 242): the magnifier's card, drawn and read from the source, the defect first
+@Suite("A point over Chronology's chart picks the bar it is over (L117)")
+@MainActor
+struct ChronologyChartPickTests {
+
+    private typealias ChartRange = ChronologyChartZoneTests.ChartRange
+
+    /// The fixture's volume.
+    private static let volumeId = "frus1961-63v11"
+
+    /// The fixture's documents, one a day each, on neighbouring days, months and years.
+    private static let days = ["1961-12-31", "1962-09-30", "1962-10-01", "1962-10-02", "1962-10-31", "1962-11-01",
+                               "1963-01-01"]
+
+    /// A month by day, two years by month and twenty-six years by year, each with bars side by side.
+    private static let ranges = [
+        ChartRange(start: "1962-10-01", end: "1962-10-31", unit: .day, keys: ["1962-10-01", "1962-10-02", "1962-10-31"]),
+        ChartRange(start: "1962-01-01", end: "1963-12-31", unit: .month,
+                   keys: ["1962-09", "1962-10", "1962-11", "1963-01"]),
+        ChartRange(start: "1950-01-01", end: "1975-12-31", unit: .year, keys: ["1961", "1962", "1963"]),
+    ]
+
+    /// The width the chart is drawn at, in points and, at a scale of 1, in pixels.
+    private static let chartWidth: CGFloat = 1240
+
+    /// `body` over an index of the fixture's volume, its documents dated by their datelines.
+    private func withIndex(_ body: @MainActor (IndexingPipeline) async throws -> Void) async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FRUSChronologyChartPick-\(UUID().uuidString)", isDirectory: true)
+        let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let documents = Self.days.enumerated().map { index, day in
+            "<div type=\"document\" xml:id=\"d\(index + 1)\"><dateline><date when=\"\(day)\">\(day)</date></dateline>"
+                + "<head>\(index + 1). Memorandum</head><p>Body.</p></div>"
+        }.joined(separator: "\n")
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <TEI xmlns="http://www.tei-c.org/ns/1.0">
+          <teiHeader><fileDesc><titleStmt><title>\(Self.volumeId)</title></titleStmt>
+          <publicationStmt><date>2003</date></publicationStmt>
+          <sourceDesc><p>Test fixture</p></sourceDesc></fileDesc></teiHeader>
+          <text><body><div type="compilation" xml:id="comp1">
+        \(documents)
+          </div></body></text>
+        </TEI>
+        """
+        try Data(xml.utf8).write(to: volumes.appendingPathComponent("\(Self.volumeId).xml"))
+        let databaseURL = dir.appendingPathComponent("chart.sqlite")
+        let store = try FTS5Store(databaseURL: databaseURL)
+        let pipeline = try IndexingPipeline(fts5Store: store, databaseURL: databaseURL, volumesDirectory: volumes,
+                                            concurrencyLimit: 1)
+        try await pipeline.indexVolume(Self.volumeId)
+        try await body(pipeline)
+    }
+
+    /// A view model that has loaded `range`, reading it in `zone`.
+    private func loaded(_ range: ChartRange, in zone: TimeZone,
+                        pipeline: IndexingPipeline) async throws -> ChronologyViewModel {
+        let vm = ChronologyViewModel(startDay: range.start, endDay: range.end)
+        vm.rangeTimeZone = zone
+        vm.pipeline = pipeline
+        await vm.reload()
+        #expect(vm.errorMessage == nil)
+        #expect(vm.chartBuckets.map(\.bucketKey) == range.keys, "\(range)")
+        #expect(vm.chartUnit == range.unit, "\(range)")
+        return vm
+    }
+
+    /// The slot of the bucket `key` names at `unit` in `zone`: from its first moment to the next bucket's, which a
+    /// calendar in the zone makes, not the code under test.
+    private static func slot(of key: String, unit: Calendar.Component,
+                             in zone: TimeZone) throws -> (start: Date, end: Date) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let fields = key.split(separator: "-").compactMap { Int($0) }
+        let start = try #require(calendar.date(from: DateComponents(
+            year: fields[0], month: fields.count > 1 ? fields[1] : 1, day: fields.count > 2 ? fields[2] : 1)))
+        return (start, try #require(calendar.date(byAdding: unit, value: 1, to: start)))
+    }
+
+    /// What a chart drew, read from its proxy as it drew: the plot's frame, each slot's span across the drawing, and the
+    /// date the chart reads at the middle of each whole column of the plot, as the screen reads a tap there.
+    @MainActor
+    private final class PickProbe {
+        /// Each bucket's slot, from its first moment to the next bucket's.
+        let slots: [(start: Date, end: Date)]
+        /// The plot's frame in the drawing.
+        var plot: CGRect?
+        /// Each slot's span across the drawing, in points.
+        var slotSpans: [ClosedRange<CGFloat>] = []
+        /// The date at the middle of each whole column of the plot, by the column's x in the drawing.
+        var dates: [Int: Date] = [:]
+        /// The dates the Mac's magnifier card is centred on, one a bar (answer 242).
+        let cardDates: [Date]
+        /// Where each of ``cardDates`` stands across the drawing, in points.
+        var cardXs: [CGFloat] = []
+
+        init(slots: [(start: Date, end: Date)], cardDates: [Date] = []) {
+            self.slots = slots
+            self.cardDates = cardDates
+        }
+
+        /// Reads the plot, the slots, the cards' places and the columns' dates from the chart's proxy. Returns nothing a
+        /// view draws.
+        func record(_ proxy: ChartProxy, _ geometry: GeometryProxy) -> Bool {
+            guard let anchor = proxy.plotFrame else { return false }
+            let frame = geometry[anchor]
+            plot = frame
+            slotSpans = slots.compactMap { slot in
+                guard let start = proxy.position(forX: slot.start), let end = proxy.position(forX: slot.end) else {
+                    return nil
+                }
+                return (frame.minX + start)...(frame.minX + end)
+            }
+            // As `ChronologyView.magnifierOffsetX(forBucketKey:proxy:geo:)` places the card: the date's x, plus the plot's.
+            cardXs = cardDates.compactMap { date in proxy.position(forX: date).map { frame.minX + $0 } }
+            dates = [:]
+            var column = Int(frame.minX.rounded(.up))
+            while CGFloat(column) + 1 <= frame.maxX {
+                // As `ChronologyView.bucket(near:proxy:geo:)` reads a tap: the point's x less the plot's origin.
+                if let date = proxy.value(atX: CGFloat(column) + 0.5 - frame.origin.x, as: Date.self) {
+                    dates[column] = date
+                }
+                column += 1
+            }
+            return true
+        }
+    }
+
+    /// The bars as `ChronologyView.distributionChart` draws them, a date of a unit each in the view model's chart
+    /// calendar, over its domain; black and red in turn, so that two bars side by side are told apart.
+    private struct DrawnChart: View {
+        let buckets: [ChronologyChartBucket]
+        let domain: ClosedRange<Date>
+        let unit: Calendar.Component
+        let calendar: Calendar
+        let probe: PickProbe
+
+        var body: some View {
+            Chart(Array(buckets.enumerated()), id: \.element.bucketKey) { index, bucket in
+                BarMark(x: .value("Date", bucket.date, unit: unit, calendar: calendar), y: .value("Documents", 1))
+                    .foregroundStyle(index.isMultiple(of: 2) ? Color.black : Color.red)
+            }
+            .chartXScale(domain: domain)
+            .chartYScale(domain: 0...1)
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            .chartLegend(.hidden)
+            .chartOverlay { proxy in
+                GeometryReader { geometry in
+                    let _ = probe.record(proxy, geometry)
+                    Color.clear
+                }
+            }
+            .frame(width: ChronologyChartPickTests.chartWidth, height: 60)
+        }
+    }
+
+    /// `columns` as runs of neighbouring columns: `431…448`.
+    private static func runs(of columns: [Int]) -> String {
+        var runs: [ClosedRange<Int>] = []
+        for column in columns.sorted() {
+            if let last = runs.last, last.upperBound + 1 == column {
+                runs[runs.count - 1] = last.lowerBound...column
+            } else {
+                runs.append(column...column)
+            }
+        }
+        return runs.map { "\($0.lowerBound)…\($0.upperBound)" }.joined(separator: ", ")
+    }
+
+    /// Each column over a bar's slot, a pixel clear of either edge, picks that bar: the left half and the right, at a
+    /// day, a month and a year, in a zone west of GMT and one east of it.
+    @Test("A point anywhere over a bar's slot picks that bar, by day, by month and by year",
+          arguments: ["America/New_York", "Asia/Kolkata"])
+    func aPointOverABarPicksItsBucket(_ zoneID: String) async throws {
+        let zone = try #require(TimeZone(identifier: zoneID))
+        try await withIndex { pipeline in
+            for range in Self.ranges {
+                let vm = try await loaded(range, in: zone, pipeline: pipeline)
+                let context = "\(range), in \(zoneID)"
+                let probe = PickProbe(slots: try range.keys.map { try Self.slot(of: $0, unit: range.unit, in: zone) })
+                let image = try RenderedText.image(
+                    of: DrawnChart(buckets: vm.chartBuckets, domain: vm.chartDomainStart...vm.chartDomainEnd,
+                                   unit: vm.chartUnit, calendar: vm.chartCalendar, probe: probe)
+                        .environment(\.calendar, vm.chartCalendar)
+                        .environment(\.timeZone, zone),
+                    width: Self.chartWidth, scale: 1)
+                let plot = try #require(probe.plot, "the chart drew no plot, \(context)")
+                try #require(probe.slotSpans.count == range.keys.count, "a slot has no place on the chart, \(context)")
+                let bars = try ChronologyChartZoneTests.barRuns(in: image, atY: Int(plot.midY))
+                try #require(bars.count == range.keys.count, "\(bars.count) bars drawn, \(bars), \(context)")
+                for (index, key) in range.keys.enumerated() {
+                    let slot = probe.slotSpans[index]
+                    let bar = bars[index]
+                    // The premise: the bar stands inside its slot (L106's `theBarsAreDrawnOverTheirBuckets`).
+                    #expect(bar.minX >= slot.lowerBound - 1.5 && bar.maxX <= slot.upperBound + 1.5,
+                            "the bar of \(key) is drawn at \(bar), its slot is \(slot), \(context)")
+                    var columns = 0
+                    var others: [String: [Int]] = [:]
+                    for (column, date) in probe.dates
+                    where CGFloat(column) + 0.5 > slot.lowerBound + 1 && CGFloat(column) + 0.5 < slot.upperBound - 1 {
+                        columns += 1
+                        let picked = vm.chartBucket(at: date)
+                        let pickedKey = picked?.bucketKey ?? "no bar"
+                        if pickedKey != key { others[pickedKey, default: []].append(column) }
+                    }
+                    #expect(columns > 20, "only \(columns) columns lie over the slot of \(key), \(slot), \(context)")
+                    // Bound before the expectation: the macros take no key path or closure among their arguments.
+                    let wrongCount = others.values.reduce(0) { $0 + $1.count }
+                    let wrong = others.keys.sorted()
+                        .map { "\($0) at x = \(Self.runs(of: others[$0] ?? []))" }
+                        .joined(separator: "; ")
+                    #expect(others.isEmpty,
+                            """
+                            of the \(columns) columns over the slot of \(key), \(slot), whose bar is drawn at \(bar), \
+                            \(wrongCount) picked another bar: \(wrong), \(context)
+                            """)
+                }
+            }
+        }
+    }
+
+    /// The chart is a view no unit test makes, so its wiring is read from the source, as `ChronologyChartZoneTests`
+    /// reads the bars' calendar: the tap and the Mac's hover each pick through `bucket(near:proxy:geo:)`, which reads the
+    /// date at the point and asks the view model's rule, with no rule of its own.
+    @Test("The screen's tap and hover pick a bar by the view model's rule")
+    func theScreenPicksByTheViewModelsRule() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = NaturalLanguageReadinessScanTests.code(try String(
+            contentsOf: root.appending(path: "FRUSExplorer/Chronology/ChronologyView.swift"), encoding: .utf8))
+        let chart = try #require(source.range(of: "private func distributionChart("), "the chart moved")
+        let chartBody = source[try #require(NaturalLanguageReadinessScanTests.braceBody(in: source,
+                                                                                        after: chart.upperBound))]
+        #expect(chartBody.components(separatedBy: "bucket(near: location, proxy: proxy, geo: geo)").count == 3,
+                "the tap and the hover no longer both pick through bucket(near:proxy:geo:)")
+        let pick = try #require(source.range(
+            of: "private func bucket(near location: CGPoint, proxy: ChartProxy, geo: GeometryProxy)"), "the pick moved")
+        let pickBody = source[try #require(NaturalLanguageReadinessScanTests.braceBody(in: source,
+                                                                                       after: pick.upperBound))]
+        #expect(pickBody.contains("let xInPlot = location.x - geo[plotAnchor].origin.x"),
+                "the point is no longer read in the plot's space: \(pickBody)")
+        #expect(pickBody.contains("return vm.chartBucket(at: target)"),
+                "the point's date is not handed to the view model's rule: \(pickBody)")
+        #expect(!pickBody.contains("chartBuckets"), "the screen picks a bar by a rule of its own: \(pickBody)")
+    }
+
+    // MARK: The magnifier's card (answer 242)
+
+    /// On the Mac a hover shows its bar's breakdown in a card centred on the date the view model gives
+    /// (`ChronologyViewModel.magnifierAnchor(for:)`). Drawn as the screen draws the chart, that date must stand at the
+    /// middle of its bar, within a pixel and a half, at a day, a month and a year, in a zone west of GMT and one east of
+    /// it. No test target runs on the Mac; the card is placed at this date alone (`theMagnifierIsPlacedByTheViewModelsDate`).
+    @Test("The magnifier's card is centred on the middle of its bar, by day, by month and by year",
+          arguments: ["America/New_York", "Asia/Kolkata"])
+    func theMagnifierCentresOnItsBar(_ zoneID: String) async throws {
+        let zone = try #require(TimeZone(identifier: zoneID))
+        try await withIndex { pipeline in
+            for range in Self.ranges {
+                let vm = try await loaded(range, in: zone, pipeline: pipeline)
+                let context = "\(range), in \(zoneID)"
+                let probe = PickProbe(slots: [], cardDates: vm.chartBuckets.map { vm.magnifierAnchor(for: $0) })
+                let image = try RenderedText.image(
+                    of: DrawnChart(buckets: vm.chartBuckets, domain: vm.chartDomainStart...vm.chartDomainEnd,
+                                   unit: vm.chartUnit, calendar: vm.chartCalendar, probe: probe)
+                        .environment(\.calendar, vm.chartCalendar)
+                        .environment(\.timeZone, zone),
+                    width: Self.chartWidth, scale: 1)
+                let plot = try #require(probe.plot, "the chart drew no plot, \(context)")
+                let bars = try ChronologyChartZoneTests.barRuns(in: image, atY: Int(plot.midY))
+                try #require(bars.count == range.keys.count, "\(bars.count) bars drawn, \(bars), \(context)")
+                try #require(probe.cardXs.count == bars.count, "a card's date has no place on the chart, \(context)")
+                for (index, key) in range.keys.enumerated() {
+                    let bar = bars[index]
+                    let middle = (bar.minX + bar.maxX) / 2
+                    let cardX = probe.cardXs[index]
+                    #expect(abs(cardX - middle) <= 1.5,
+                            """
+                            the card over \(key) is centred at x = \(cardX), and its bar is drawn at \(bar), whose \
+                            middle is \(middle), \(context)
+                            """)
+                }
+            }
+        }
+    }
+
+    /// The card's place is read from the source, as the pick's is: the Mac's `magnifierOffsetX(forBucketKey:proxy:geo:)`
+    /// centres the card on the view model's date for its bar, and takes no date of its own.
+    @Test("The Mac's magnifier card is placed at the view model's date for its bar")
+    func theMagnifierIsPlacedByTheViewModelsDate() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = NaturalLanguageReadinessScanTests.code(try String(
+            contentsOf: root.appending(path: "FRUSExplorer/Chronology/ChronologyView.swift"), encoding: .utf8))
+        let offset = try #require(source.range(of: "private func magnifierOffsetX(forBucketKey key: String"),
+                                  "the card's placing moved")
+        let body = source[try #require(NaturalLanguageReadinessScanTests.braceBody(in: source,
+                                                                                   after: offset.upperBound))]
+        #expect(body.contains("proxy.position(forX: vm.magnifierAnchor(for: bucket))"),
+                "the card is not placed at the view model's date: \(body)")
+        #expect(!body.contains("position(forX: bucket.date)"), "the card is placed at its bar's first moment: \(body)")
+    }
+
+    // MARK: The rule, over values
+
+    /// A Gregorian calendar in the zone `zoneID` names.
+    private static func calendar(_ zoneID: String) throws -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: zoneID))
+        return calendar
+    }
+
+    /// A bar of the bucket `key` names at `unit`, dated at the bucket's first moment in `calendar`, as the view model
+    /// dates its bars. The first moment is the calendar's (`dateInterval(of:for:)` of the bucket's noon), so a day whose
+    /// midnight was skipped begins when the calendar says it does.
+    private static func bar(_ key: String, _ unit: Calendar.Component,
+                            in calendar: Calendar) throws -> ChronologyChartBucket {
+        let fields = key.split(separator: "-").compactMap { Int($0) }
+        let noon = try #require(calendar.date(from: DateComponents(
+            year: fields[0], month: fields.count > 1 ? fields[1] : 1, day: fields.count > 2 ? fields[2] : 1, hour: 12)))
+        let start = try #require(calendar.dateInterval(of: unit, for: noon)).start
+        return ChronologyChartBucket(bucketKey: key, label: key, date: start, segments: [])
+    }
+
+    /// The key of the bar `date` picks among `bars`, in their order and reversed, which must agree.
+    private static func pick(_ date: Date, among bars: [ChronologyChartBucket], _ unit: Calendar.Component,
+                             in calendar: Calendar) -> String {
+        let forward = ChronologyViewModel.chartBucket(at: date, among: bars, unit: unit, calendar: calendar)
+        let backward = ChronologyViewModel.chartBucket(at: date, among: Array(bars.reversed()), unit: unit,
+                                                       calendar: calendar)
+        let keys = [forward?.bucketKey ?? "no bar", backward?.bucketKey ?? "no bar"]
+        return keys[0] == keys[1] ? keys[0] : "\(keys[0]) forward, \(keys[1]) reversed"
+    }
+
+    @Test("A date picks the bar whose slot holds it, to the last instant before the next bar's")
+    func aDatePicksTheSlotThatHoldsIt() throws {
+        let calendar = try Self.calendar("America/New_York")
+        let bars = try ["1962-10-01", "1962-10-02"].map { try Self.bar($0, .day, in: calendar) }
+        let first = bars[0].date
+        let second = bars[1].date
+        #expect(Self.pick(first, among: bars, .day, in: calendar) == "1962-10-01")
+        #expect(Self.pick(first.addingTimeInterval(18 * 3600), among: bars, .day, in: calendar) == "1962-10-01",
+                "six in the evening is past the bar's middle, and the bar is still its day's")
+        #expect(Self.pick(second.addingTimeInterval(-1), among: bars, .day, in: calendar) == "1962-10-01")
+        #expect(Self.pick(second, among: bars, .day, in: calendar) == "1962-10-02",
+                "the first instant of a slot is that slot's")
+        #expect(Self.pick(second.addingTimeInterval(23 * 3600), among: bars, .day, in: calendar) == "1962-10-02")
+    }
+
+    @Test("A day whose midnight was skipped is as long as the bar drawn over it")
+    func aDayWithoutItsMidnight() throws {
+        // São Paulo moved its clocks from midnight to one on 4 November 2018, so that day had 23 hours, from 1 a.m.
+        let calendar = try Self.calendar("America/Sao_Paulo")
+        let bars = try ["2018-11-03", "2018-11-04", "2018-11-05"].map { try Self.bar($0, .day, in: calendar) }
+        let short = try #require(calendar.dateInterval(of: .day, for: bars[1].date))
+        try #require(short.duration == 23 * 3600, "the fixture's day is to have lost its midnight: \(short)")
+        #expect(Self.pick(bars[1].date.addingTimeInterval(-1), among: bars, .day, in: calendar) == "2018-11-03")
+        #expect(Self.pick(bars[1].date, among: bars, .day, in: calendar) == "2018-11-04")
+        #expect(Self.pick(bars[1].date.addingTimeInterval(12 * 3600), among: bars, .day, in: calendar) == "2018-11-04",
+                "1 p.m. on the short day is nearer the next day's first moment, and is still its own day's")
+        #expect(Self.pick(bars[2].date.addingTimeInterval(-1), among: bars, .day, in: calendar) == "2018-11-04")
+    }
+
+    @Test("Between two bars a date picks the nearer slot's bar, and the earlier on a tie")
+    func betweenTwoBars() throws {
+        // February 1962 has no bar: its slot runs 28 days, from the end of January's to the start of March's.
+        let calendar = try Self.calendar("America/New_York")
+        let bars = try ["1962-01", "1962-03"].map { try Self.bar($0, .month, in: calendar) }
+        let february = try #require(calendar.dateInterval(of: .month, for: bars[0].date.addingTimeInterval(40 * 86_400)))
+        let middle = february.start.addingTimeInterval(february.duration / 2)
+        #expect(Self.pick(february.start, among: bars, .month, in: calendar) == "1962-01")
+        #expect(Self.pick(middle.addingTimeInterval(-1), among: bars, .month, in: calendar) == "1962-01")
+        #expect(Self.pick(middle, among: bars, .month, in: calendar) == "1962-01", "a tie goes to the earlier bar")
+        #expect(Self.pick(middle.addingTimeInterval(1), among: bars, .month, in: calendar) == "1962-03")
+        // Before the first bar and after the last, the bar at that end.
+        #expect(Self.pick(bars[0].date.addingTimeInterval(-86_400), among: bars, .month, in: calendar) == "1962-01")
+        #expect(Self.pick(bars[1].date.addingTimeInterval(40 * 86_400), among: bars, .month, in: calendar) == "1962-03")
+        #expect(Self.pick(middle, among: [], .month, in: calendar) == "no bar")
     }
 }

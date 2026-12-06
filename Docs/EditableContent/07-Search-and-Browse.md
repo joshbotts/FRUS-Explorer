@@ -1484,7 +1484,7 @@ Every search you ran, in a Markdown table and a CSV. Each row gives the scope th
 
 *Source: `FRUSCoreKit/Analytics/OccurrenceAvailability.swift, FRUSExplorer/Analytics/AnalyticsView.swift`*
 
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 3020–3021 | key: analytics.measure.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 2997–2998 | key: analytics.measure.help -->
 
 Count matching documents, or every occurrence of the word. A term mentioned fifty times in one document is one document and fifty occurrences — the two can move in opposite directions.
 
@@ -3600,7 +3600,7 @@ Died \(died, format: plain)
      in Saudi Arabia until June 5, 1953; … · until 1953") and stands alone as the person sheet's
      Active value, so it starts in lower case. A range prints as "1949–1953" and a year the list
      gives as a start as "1953", neither of them a string. -->
-<!-- SOURCE: FRUSCoreKit/TEI/FRUSASTNode.swift | PersonEntry.eraText | lines: 764–765 | key: people.era.until -->
+<!-- SOURCE: FRUSCoreKit/TEI/FRUSASTNode.swift | PersonEntry.eraText | lines: 770–771 | key: people.era.until -->
 
 until \(end, format: plain)
 

@@ -369,6 +369,8 @@ struct SummaryBlockView: View {
 ///          showed "Sync Error", "Zone Missing" and "Not Signed In" side by side
 ///   1.4 — #1531: **Sync Stopped**, a button like Sync Error, for an upload failure remembered
 ///          across launches
+///   1.5 — L116 (#2106): an unavailable account reads **iCloud Account Issue**, the iOS banner's
+///          title (`ICloudAccountCopy.title`), where it read "Not Signed In"
 struct StatusBarView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.openWindow) private var openWindow
@@ -595,7 +597,7 @@ struct StatusBarView: View {
 
     /// Renders ONE compact sync-state label for the right side of the status bar.
     ///
-    /// Shows "Local Only" when CloudKit init failed, "Not Signed In" for an unavailable account,
+    /// Shows "Local Only" when CloudKit init failed, "iCloud Account Issue" for an unavailable account,
     /// "Zone Missing" when the private zone is gone, "Sync Stopped" (a button opening its detail)
     /// when an upload failed in an earlier launch and none has succeeded since (#1531), the
     /// failure (also a button) when the most recent event failed or an upload has not recovered
@@ -639,9 +641,11 @@ struct StatusBarView: View {
 
         case .accountUnavailable(let status):
             // Account warning — the health check found a non-available status. It outranks the
-            // zone and the event state because both are its consequences on a signed-out Mac.
+            // zone and the event state because both are its consequences on a Mac without iCloud.
+            // The iOS banner's title (L116): this label read "Not Signed In" for every such status,
+            // and CloudKit gives `.noAccount` to a Mac with iCloud turned off for the app too.
             Label(
-                String(localized: "statusBar.sync.accountIssue", defaultValue: "Not Signed In"),
+                ICloudAccountCopy.title,
                 systemImage: "person.crop.circle.badge.exclamationmark"
             )
             .font(.subheadline)

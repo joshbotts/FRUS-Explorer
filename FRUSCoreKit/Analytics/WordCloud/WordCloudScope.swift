@@ -234,6 +234,7 @@ public enum WordCloudScope: Hashable, Sendable, Identifiable, Codable {
 ///          `body_text` these terms were counted from
 ///   1.4 — 2026-11-24 (FRUS Explorer Light, S29b): moved into FRUSCoreKit, public, with
 ///          ``WordCloudCount``, which makes it
+///   1.5 — L117: docs only — `indexVersion`'s note names the disk cache's fingerprint as it now reads
 public struct WordCloudResult: Sendable, Codable {
     /// The most frequent terms, sorted by descending count (ties broken
     /// alphabetically). Length is bounded by the requested limit.
@@ -269,10 +270,11 @@ public struct WordCloudResult: Sendable, Codable {
     /// The installed date-index version (`IndexingPipeline.installedDateIndexVersion`) whose
     /// `body_text` these terms were counted from (#1421 review), or `nil` when unknown.
     ///
-    /// The disk cache fingerprints the index by its document COUNT, and a re-index that rewrites
-    /// the text keeps the count: v59 re-joined 313,949 bodies and left `document_cache` the same
-    /// size, so a corpus or subseries cloud counted from the old text would have been served back
-    /// until a volume was added or removed. `WordFrequencyService` reuses a persisted result only
+    /// The disk cache fingerprints the index by its document count and the files its volumes were
+    /// indexed from (L117), and a re-index that rewrites the text from the same files keeps both:
+    /// v59 re-joined 313,949 bodies and left `document_cache` the same size, so a corpus or
+    /// subseries cloud counted from the old text would have been served back until a volume was
+    /// added or removed. `WordFrequencyService` reuses a persisted result only
     /// while this equals the installed version. `nil` on every entry written before the stamp, and
     /// on `.empty`.
     public var indexVersion: Int?

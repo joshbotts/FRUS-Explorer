@@ -53,7 +53,7 @@ import CloudKit
 enum ICloudStatusSummary: Equatable, Sendable {
     /// The container fell back to a local store; `diagnostic` is `AppState.cloudKitInitError`.
     case localOnly(diagnostic: String?)
-    /// The iCloud account is not `.available` — not signed in, restricted, and so on.
+    /// The iCloud account is not `.available`: no account or iCloud off for the app, restricted…
     case accountUnavailable(CKAccountStatus)
     /// The account is fine but the private sync zone was not found on the server.
     case zoneMissing
@@ -212,6 +212,27 @@ enum SyncStoppedCopy {
     static func fullDetail(_ run: UnrecoveredExport) -> String {
         guard let diagnostic = diagnostic(run) else { return detail(run) }
         return "\(detail(run))\n\n\(diagnostic)"
+    }
+}
+
+// MARK: - ICloudAccountCopy
+
+/// The title for an iCloud account the app can't use, shared by the iOS banner and the macOS
+/// status chip, so the two name the state alike (L116, #2106).
+///
+/// The chip read "Not Signed In" for every status but `.available`, while the banner read "iCloud
+/// Account Issue" for the same statuses. CloudKit also gives `.noAccount` to a reader who is signed
+/// in to iCloud with iCloud turned off for FRUS Explorer, so the chip told that reader the wrong
+/// cause. The explanation, beneath the banner's title and in the chip's help, is
+/// `AppState.accountStatusDescription(_:)`, the words the Settings row shows.
+///
+/// Version history:
+///   1.0 — L116 (#2106)
+enum ICloudAccountCopy {
+
+    /// The banner's first line and the Mac chip's label.
+    static var title: String {
+        String(localized: "sync.banner.account.title", defaultValue: "iCloud Account Issue")
     }
 }
 

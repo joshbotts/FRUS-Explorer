@@ -108,6 +108,9 @@ import SourceNoteKit
 ///          its text, and its target is answered by RG 256's General Records; a Numerical File case number
 ///          keys on its case, `nf|4478` (the owner's answer "Take L72's picks", D), answered by the Numerical
 ///          File's series; and the class read takes the volume's year (`volumeYear:`), as the index's does
+///   1.19 — 2026-12-05 (L105, #2073): a class the packet's rows print two ways is one target, keyed by the spelling
+///          more of them print over both channels (`ArchiveVisitTargetKeys.sharedClassKeys(_:)`) and labelled by it;
+///          the drawn-from rows are grouped once both channels' keys are read
 @MainActor
 public enum TripPacketBuilder {
 
@@ -190,6 +193,11 @@ public enum TripPacketBuilder {
                                records: [CollectionGeneratedBlocks.SourceRecord],
                                documents: [TripPacketModel.Group.DocumentRef])] = [:]
         var order: [String] = []
+        // Each placed document's row, grouped once every row's key is known: a class the rows print two ways is
+        // one target, under the spelling more of them print, whichever channel prints which (L105, #2073).
+        var placedRows: [(keyed: (key: String, label: String, lotAsPrinted: String?),
+                          record: CollectionGeneratedBlocks.SourceRecord,
+                          document: TripPacketModel.Group.DocumentRef)] = []
         var placed = 0
         // The substitute lookup's input, one entry per PLACED document. A document with no
         // indexed source note contributes nothing rather than a nil: it was never testable,
@@ -216,12 +224,7 @@ public enum TripPacketBuilder {
                 SourceProvenanceCategory.from(citationEra: $0, repository: record.repository)
             }
             let keyed = Self.targetKey(for: record, category: category, parsed: parsed)
-            if grouped[keyed.key] == nil {
-                grouped[keyed.key] = (record, keyed.label, keyed.lotAsPrinted, [], [])
-                order.append(keyed.key)
-            }
-            grouped[keyed.key]?.records.append(record)
-            grouped[keyed.key]?.documents.append(.init(
+            placedRows.append((keyed, record, .init(
                 volumeId: document.volumeId,
                 documentId: document.documentId,
                 citation: dataSource.citation(volumeId: document.volumeId,
@@ -236,7 +239,27 @@ public enum TripPacketBuilder {
                 documentDay: dates[documentKey].flatMap {
                     DecimalFileSegment.DocumentDay(iso: $0.dateISO, precision: $0.precision)
                 },
-                sourceNote: record.rawText))
+                sourceNote: record.rawText)))
+        }
+
+        // The pointed-at channel's rows (below), in the packet's channel, and the key each carries: with the
+        // drawn-from rows', what picks the one key a class printed two ways is listed under.
+        let referenceRows = referenceDocuments.map { document in
+            (document: document,
+             citations: (externalCitations["\(document.volumeId)/\(document.documentId)"] ?? [])
+                .filter(\.isInPacketChannel))
+        }
+        let sharedClassKeys = ArchiveVisitTargetKeys.sharedClassKeys(
+            placedRows.map(\.keyed.key) + referenceRows.flatMap { $0.citations.map { Self.referenceKey(for: $0).key } })
+        for row in placedRows {
+            let key = sharedClassKeys[row.keyed.key] ?? row.keyed.key
+            if grouped[key] == nil {
+                grouped[key] = (row.record, Self.label(of: key, keyed: row.keyed.key, label: row.keyed.label),
+                                row.keyed.lotAsPrinted, [], [])
+                order.append(key)
+            }
+            grouped[key]?.records.append(row.record)
+            grouped[key]?.documents.append(row.document)
         }
 
         var citedLots: [String: TripPacketModel.CitedLots] = [:]
@@ -308,19 +331,19 @@ public enum TripPacketBuilder {
                                   seedings: [TripPacketModel.RefSeeding])] = [:]
         var refOrder: [String] = []
         var documentsWithReferences = 0
-        for document in referenceDocuments {
+        for (document, relevant) in referenceRows {
             let documentKey = "\(document.volumeId)/\(document.documentId)"
-            let relevant = (externalCitations[documentKey] ?? []).filter(\.isInPacketChannel)
             guard !relevant.isEmpty else { continue }
             documentsWithReferences += 1
             for citation in relevant {
                 let keyed = Self.referenceKey(for: citation)
-                if refGrouped[keyed.key] == nil {
-                    refGrouped[keyed.key] = (keyed.form, keyed.label,
-                                             citation.repository, keyed.lotAsPrinted, [])
-                    refOrder.append(keyed.key)
+                let key = sharedClassKeys[keyed.key] ?? keyed.key
+                if refGrouped[key] == nil {
+                    refGrouped[key] = (keyed.form, Self.label(of: key, keyed: keyed.key, label: keyed.label),
+                                       citation.repository, keyed.lotAsPrinted, [])
+                    refOrder.append(key)
                 }
-                refGrouped[keyed.key]?.seedings.append(.init(
+                refGrouped[key]?.seedings.append(.init(
                     volumeId: document.volumeId,
                     documentId: document.documentId,
                     citation: dataSource.citation(volumeId: document.volumeId,
@@ -547,6 +570,14 @@ public enum TripPacketBuilder {
         }
     }
 
+    /// The label of a row's target: the row's own where the target is keyed as the row is, else the label of the
+    /// class the target is listed under (``ArchiveVisitTargetKeys/sharedClassKeys(_:)``), so a class printed two
+    /// ways is labelled by the spelling its key carries (L105, #2073).
+    static func label(of key: String, keyed: String, label: String) -> String {
+        guard key != keyed, key.hasPrefix(ArchiveVisitTargetKeys.classPrefix) else { return label }
+        return TripPacketModel.Target.classLabel(String(key.dropFirst(ArchiveVisitTargetKeys.classPrefix.count)))
+    }
+
     /// The series that answers an Archives Visit's target of a Numerical File case (L72, D): the Numerical File of
     /// 1906–1910, NAID 654171, reproduced on microfilm M862, as `NumericalFileIndex` names it, so the target's records
     /// line reads "RG 59 · Numerical File, 1906–1910 · NAID 654171". Each document's roll is the packet's substitute line.
@@ -564,8 +595,10 @@ public enum TripPacketBuilder {
     /// seed's own source note names and its footnotes cite is one target with both claims, and one
     /// only footnotes cite is a target of its own. Measured over a full index at version 76: of the
     /// 6,094 classes footnotes cite, 3,524 are classes a source note names somewhere in the corpus,
-    /// and 39 are another spelling of one, a case or a hyphen apart (`740.00119EW`, `740.00119-EW`),
-    /// which stay two targets, as the 247 classes the source notes themselves spell two ways do. The
+    /// and 39 are another spelling of one, a case or a hyphen apart (`740.00119EW`, `740.00119-EW`).
+    /// Index version 77 gave most classes one spelling (L72), and since L105 (#2073) a class the rows
+    /// print two ways is one target all the same (`ArchiveVisitTargetKeys.sharedClassKeys(_:)`), which
+    /// `build` keys it by over both channels' rows. The
     /// class is tested first, as the graph draws a class node for any row that names one
     /// (`CrossReferenceGraphDisplay.unitNodes(rowsByDocument:authority:)`), so every class the graph
     /// draws for a seed is a target of the visit.

@@ -376,6 +376,12 @@ public struct GraphPoint: Equatable, Sendable {
 ///          unchanged
 ///   1.3 — 2026-11-27 (#1990, L42): ``capture(nodes:edges:graph:dateValues:dateWindow:)``, what the
 ///          graph's two saves take (``CrossReferenceGraphCapture``)
+///   1.4 — L114 (#2081): the timeline's Undated band. `timelineLayout` takes the edges and returns
+///          `axisEndX`; it parks an archival node only while the node it hangs off is drawn
+///          (``undatedNodes(nodes:edges:dateValues:domain:)``), and ends the plot's dates short of
+///          every column the band takes (``undatedBand(count:canvasWidth:canvasHeight:)``), where
+///          the columns past the first stood over the axis's last dates. `dateClusteredDisplay`
+///          takes the canvas's height, to fold under the same margins
 public enum CrossReferenceGraphDisplay {
 
     // MARK: - Timeline eligibility
@@ -385,7 +391,7 @@ public enum CrossReferenceGraphDisplay {
     /// the timeline whenever this holds, until the reader picks a layout.
     ///
     /// Ask it of the graph's nodes as built, before the timeline folds any into date clusters
-    /// (``dateClusteredDisplay(nodes:edges:dateValues:canvasWidth:expandedKeys:domain:)``): a date
+    /// (``dateClusteredDisplay(nodes:edges:dateValues:canvasWidth:canvasHeight:expandedKeys:domain:)``): a date
     /// cluster has no value in ``buildDateValues(for:)``'s dates, so over a timeline's displayed nodes a
     /// graph whose dated nodes fold into one cluster counts too few (#1914). `nodes` is read only when
     /// the central document is dated, as the view model's `timelineEligible` read its nodes when the
@@ -636,25 +642,33 @@ public enum CrossReferenceGraphDisplay {
     /// timeline layout (Session 162).
     ///
     /// Dated, non-central document nodes are swept in date order; nodes whose x
-    /// positions (under the timeline's standard margins) fall within a 52 pt
+    /// positions (under the timeline's margins) fall within a 52 pt
     /// window form a group, and groups of four or more collapse into one cluster
     /// node labelled with the group's period ("Jun 1967"). Edges touching hidden
     /// members are rerouted to the cluster and re-aggregated so identifiers stay
     /// unique; edges between two members of the same cluster disappear.
     /// Clusters listed in `expandedKeys` stay expanded (their members render
     /// individually). Output is deterministic for a given input.
+    ///
+    /// The margins are the timeline's own, the Undated band's width included
+    /// (``undatedBand(count:canvasWidth:canvasHeight:)``), which the canvas's height sets with the
+    /// width, so a window of 52 pt here is one of 52 pt as the timeline draws it. Folding changes
+    /// no node the band holds: a folded document is dated within the range, and so is its cluster.
     public static func dateClusteredDisplay(
         nodes: [DisplayNode],
         edges: [DisplayEdge],
         dateValues: [String: TimeInterval],
         canvasWidth: Double,
+        canvasHeight: Double,
         expandedKeys: Set<String>,
         domain: ClosedRange<TimeInterval>? = nil
     ) -> (nodes: [DisplayNode], edges: [DisplayEdge], clusterDateValues: [String: TimeInterval]) {
         let clusterThreshold = 4
         let xWindow: Double = 52
         let padLeading: Double = 56
-        let padTrailing: Double = 96
+        let parked = undatedNodes(nodes: nodes, edges: edges, dateValues: dateValues, domain: domain)
+        let padTrailing = undatedBand(count: parked.count, canvasWidth: canvasWidth,
+                                      canvasHeight: canvasHeight).trailingMargin
         let plotWidth = max(canvasWidth - padLeading - padTrailing, 1)
 
         // When a brush domain is active, clustering works on the zoomed scale —
@@ -791,10 +805,13 @@ public enum CrossReferenceGraphDisplay {
     /// Chronological layout: x encodes the document date along a bottom axis;
     /// y is assigned greedily to nearby lanes so labels don't collide.
     ///
-    /// - Dated nodes are placed left-to-right between fixed margins, the central
+    /// - Dated nodes are placed left-to-right between the margins, the central
     ///   document on the middle lane at its own date.
-    /// - Undated nodes and volume clusters park in a column at the trailing edge
-    ///   (`hasParkedNodes` tells the canvas to caption that column).
+    /// - Undated nodes, volume clusters and archival nodes park in the Undated band at the
+    ///   trailing edge (``undatedNodes(nodes:edges:dateValues:domain:)``; `hasParkedNodes` tells
+    ///   the canvas to caption it). The dates end short of the band however many columns it takes
+    ///   (``undatedBand(count:canvasWidth:canvasHeight:)``), and `axisEndX` is where the canvas
+    ///   ends the axis's line, 32 pt past the last date.
     /// - Axis ticks adapt to the span: years for multi-year graphs, months for
     ///   multi-month, days for tighter spans.
     ///
@@ -808,18 +825,36 @@ public enum CrossReferenceGraphDisplay {
     /// narrowest window is 374 pt and compact, so the canvas takes all of it, and a window wide
     /// enough to be regular leaves it more than 331 pt beside the reference list; on the Mac the
     /// window is at least 640 pt.
+    ///
+    /// - Parameters:
+    ///   - nodes: The nodes to place, a timeline's date clusters among them
+    ///     (``dateClusteredDisplay(nodes:edges:dateValues:canvasWidth:canvasHeight:expandedKeys:domain:)``).
+    ///   - edges: The edges drawn with them, which tie each archival node to the node it hangs off.
+    ///   - dateValues: Each node's date value, a date cluster's included.
+    ///   - centralKey: The central document's node key.
+    ///   - canvasWidth: The canvas's width.
+    ///   - canvasHeight: The canvas's height.
+    ///   - domain: The brushed range, or `nil` for the whole span.
+    /// - Returns: Each placed node's point; the axis's ticks, its line's height and where its line
+    ///   ends; and whether the Undated band holds any node.
     public static func timelineLayout(
         nodes: [DisplayNode],
+        edges: [DisplayEdge],
         dateValues: [String: TimeInterval],
         centralKey: String,
         canvasWidth: Double,
         canvasHeight: Double,
         domain: ClosedRange<TimeInterval>? = nil
-    ) -> (positions: [String: GraphPoint], ticks: [TimelineTick], axisY: Double, hasParkedNodes: Bool) {
+    ) -> (positions: [String: GraphPoint], ticks: [TimelineTick], axisY: Double, axisEndX: Double,
+          hasParkedNodes: Bool) {
         var positions: [String: GraphPoint] = [:]
 
+        // The Undated band first, since the plot ends where it begins (#2081).
+        let parked = undatedNodes(nodes: nodes, edges: edges, dateValues: dateValues, domain: domain)
+        let band = undatedBand(count: parked.count, canvasWidth: canvasWidth, canvasHeight: canvasHeight)
         let padLeading: Double  = 56
-        let padTrailing: Double = 96
+        let padTrailing = band.trailingMargin
+        let axisEndX = canvasWidth - padTrailing + 32
         let axisY   = max(canvasHeight - 34, 80)
         let yTop    = Double(64)
         let yBottom = max(axisY - 60, yTop + 1)
@@ -828,7 +863,8 @@ public enum CrossReferenceGraphDisplay {
 
         // With a brush domain the axis zooms to the brushed window and dated
         // nodes outside it disappear entirely (they are *not* parked — the
-        // Undated column is only for genuinely undated nodes).
+        // Undated band is only for genuinely undated nodes, and the archival
+        // nodes of drawn ones).
         let dated = nodes.filter { node in
             guard let t = dateValues[node.id] else { return false }
             return domain.map { $0.contains(t) } ?? true
@@ -841,13 +877,13 @@ public enum CrossReferenceGraphDisplay {
         } else {
             let datedValues = dated.compactMap { dateValues[$0.id] }
             guard let lower = datedValues.min(), let upper = datedValues.max() else {
-                return ([:], [], axisY, false)
+                return ([:], [], axisY, axisEndX, false)
             }
             minT = lower
             maxT = upper
         }
         guard maxT > minT, domain != nil || dated.count >= 2 else {
-            return ([:], [], axisY, false)
+            return ([:], [], axisY, axisEndX, false)
         }
 
         func xPosition(_ t: TimeInterval) -> Double {
@@ -911,21 +947,11 @@ public enum CrossReferenceGraphDisplay {
             positions[node.id] = GraphPoint(x: x, y: assignLane(x: x, forceCentre: false))
         }
 
-        // --- Parking column for undated nodes and clusters ---
+        // --- The Undated band: undated nodes, volume clusters, and the archival nodes of drawn ones ---
         // Dated nodes without a position were excluded by the brush domain and
-        // must stay hidden, not parked.
-        let parked = nodes
-            .filter { positions[$0.id] == nil && dateValues[$0.id] == nil }
-            .sorted { $0.id < $1.id }
-        var parkX = canvasWidth - 44
-        var parkY = yTop + 8
-        for node in parked {
-            positions[node.id] = GraphPoint(x: parkX, y: parkY)
-            parkY += 52
-            if parkY > yBottom {
-                parkY = yTop + 8
-                parkX -= 46
-            }
+        // must stay hidden, not parked, and so must the archival nodes hung off them.
+        for (node, slot) in zip(parked, band.slots) {
+            positions[node.id] = slot
         }
 
         // --- Axis ticks ---
@@ -937,7 +963,104 @@ public enum CrossReferenceGraphDisplay {
             visibleRange: (padLeading - 8)...max(canvasWidth - padTrailing + 28, padLeading - 8)
         )
 
-        return (positions, ticks, axisY, !parked.isEmpty)
+        return (positions, ticks, axisY, axisEndX, !parked.isEmpty)
+    }
+
+    // MARK: - The Undated band
+
+    /// The nodes the timeline parks in its Undated band, in the order it fills the band, by key:
+    /// every node with no date value, volume clusters among them, except an archival node whose
+    /// document the timeline does not draw (#2081).
+    ///
+    /// An archival unit or central-file class has no date of its own and hangs off the document
+    /// that cites it by one edge (``attachingUnits(_:to:edges:)``), rerouted to the date cluster
+    /// that folds the document (``dateClusteredDisplay(nodes:edges:dateValues:canvasWidth:canvasHeight:expandedKeys:domain:)``).
+    /// It parks while a node at the other end of an edge of its is drawn: dated within the
+    /// brushed range, or parked itself for having no date. So a brushed range that hides a
+    /// document hides its archival nodes too, as the graph's saves leave them out
+    /// (``capture(nodes:edges:graph:dateValues:dateWindow:)``); until L114 they stayed in the band
+    /// with no line to anything drawn. An archival node with no edge parks, as before.
+    ///
+    /// - Parameters:
+    ///   - nodes: The nodes the timeline places.
+    ///   - edges: The edges drawn with them.
+    ///   - dateValues: Each node's date value, a date cluster's included.
+    ///   - domain: The brushed range, or `nil` for the whole span.
+    /// - Returns: The band's nodes, by key.
+    static func undatedNodes(nodes: [DisplayNode], edges: [DisplayEdge], dateValues: [String: TimeInterval],
+                             domain: ClosedRange<TimeInterval>?) -> [DisplayNode] {
+        var drawn = Set<String>()
+        for node in nodes {
+            if let t = dateValues[node.id] {
+                if domain.map({ $0.contains(t) }) ?? true { drawn.insert(node.id) }
+            } else if !node.terminatesWalk {
+                drawn.insert(node.id)
+            }
+        }
+        var attached: [String: [String]] = [:]
+        for edge in edges {
+            attached[edge.source, default: []].append(edge.target)
+            attached[edge.target, default: []].append(edge.source)
+        }
+        return nodes
+            .filter { node in
+                guard dateValues[node.id] == nil else { return false }
+                guard node.terminatesWalk, let ends = attached[node.id] else { return true }
+                return ends.contains(where: drawn.contains)
+            }
+            .sorted { $0.id < $1.id }
+    }
+
+    /// Where the Undated band puts its `count` nodes on a canvas, and the trailing margin that
+    /// ends the plot's dates short of it (#2081).
+    ///
+    /// The band fills columns from the top, 52 pt apart down to 60 pt above the axis, the first
+    /// column 44 pt in from the trailing edge and each next one 46 pt to the left of the last, as
+    /// the parked nodes stood before. The plot's trailing margin, 96 pt with one column, grows by
+    /// the band's width beyond its first column, so the dates always end 52 pt short of its
+    /// leftmost column. Until L114 the margin stayed 96 pt whatever the band held, and the columns
+    /// past the first stood over the axis's last dates.
+    ///
+    /// The columns past the first take at most half the width the plot has beside one column.
+    /// Where 46 pt columns would take more, the band's rows and columns close to 32 pt, which
+    /// clears an archival node's 30 pt disc as the app sizes it, and where those would still take
+    /// more, its columns share that half evenly and overlap one another: the band's nodes crowd
+    /// each other, never the dates.
+    ///
+    /// - Parameters:
+    ///   - count: How many nodes the band holds (``undatedNodes(nodes:edges:dateValues:domain:)``).
+    ///   - canvasWidth: The canvas's width.
+    ///   - canvasHeight: The canvas's height.
+    /// - Returns: The plot's trailing margin, and a point for each of the band's nodes, in order.
+    static func undatedBand(count: Int, canvasWidth: Double,
+                            canvasHeight: Double) -> (trailingMargin: Double, slots: [GraphPoint]) {
+        let axisY = max(canvasHeight - 34, 80)
+        let yTop: Double = 64
+        let yBottom = max(axisY - 60, yTop + 1)
+        let firstX = canvasWidth - 44
+        let firstY = yTop + 8
+        let oneColumnMargin: Double = 96
+        let widest = max(canvasWidth - 56 - oneColumnMargin, 1) / 2
+        func rows(stepping step: Double) -> Int {
+            yBottom < firstY ? 1 : Int(((yBottom - firstY) / step).rounded(.down)) + 1
+        }
+        func columns(of perColumn: Int) -> Int { max(1, (count + perColumn - 1) / perColumn) }
+        var rowStep: Double = 52
+        var columnStep: Double = 46
+        var perColumn = rows(stepping: rowStep)
+        if Double(columns(of: perColumn) - 1) * columnStep > widest {
+            rowStep = 32
+            columnStep = 32
+            perColumn = rows(stepping: rowStep)
+            let beyondFirst = Double(columns(of: perColumn) - 1)
+            if beyondFirst * columnStep > widest { columnStep = widest / beyondFirst }
+        }
+        let width = Double(columns(of: perColumn) - 1) * columnStep
+        let slots = (0..<count).map { index in
+            GraphPoint(x: firstX - Double(index / perColumn) * columnStep,
+                       y: firstY + Double(index % perColumn) * rowStep)
+        }
+        return (oneColumnMargin + width, slots)
     }
 
     /// Builds adaptive axis ticks for the timeline layout: yearly ticks for
@@ -1628,13 +1751,15 @@ public struct CrossReferenceGraphCapture: Equatable, Sendable {
 ///   1.0 — 2026-11-27 (#1990, L42): initial implementation
 ///   1.1 — 2026-11-28 (L63, decision 235): documentation only — a footnote's class is a target, so
 ///          `classesListed` counts every class the graph draws
+///   1.2 — 2026-12-05 (L105, #2073): `classesListed` counts a class the visit lists under another of its
+///          spellings (`ArchiveVisitTargetKeys.classFold(_:)`)
 public struct CrossReferenceGraphVisitPreview: Equatable, Sendable {
 
     /// How many targets the documents give: what a new visit of them lists.
     public let targetCount: Int
     /// How many of the graph's central-file classes are among those targets (`class|<key>`, the key both
-    /// channels give a class since L63): all of them, unless a volume was indexed again between the
-    /// graph's read and the preview's.
+    /// channels give a class since L63, under any of the class's spellings since L105): all of them, unless a
+    /// volume was indexed again between the graph's read and the preview's.
     public let classesListed: Int
     /// How many of the documents are in volumes indexed on this device, the only ones the packet reads.
     public let indexedSeedCount: Int
@@ -1653,9 +1778,14 @@ public struct CrossReferenceGraphVisitPreview: Equatable, Sendable {
     ///   - capture: What the graph saves.
     ///   - indexedVolumeIds: The volumes this device has indexed.
     public init(model: TripPacketModel, capture: CrossReferenceGraphCapture, indexedVolumeIds: Set<String>) {
-        let targetKeys = Set(model.targets.map(\.key))
+        // A class the graph draws under one spelling is listed when the visit lists it under another (L105, #2073).
+        let listedClasses = Set(model.targets.compactMap { target in
+            target.key.hasPrefix(ArchiveVisitTargetKeys.classPrefix)
+                ? ArchiveVisitTargetKeys.classFold(String(target.key.dropFirst(ArchiveVisitTargetKeys.classPrefix.count)))
+                : nil
+        })
         self.targetCount = model.targets.count
-        self.classesListed = capture.classKeys.count { targetKeys.contains("class|\($0)") }
+        self.classesListed = capture.classKeys.count { listedClasses.contains(ArchiveVisitTargetKeys.classFold($0)) }
         self.indexedSeedCount = WorkingCorpusResolver(indexedVolumeIds: indexedVolumeIds)
             .resolve(documentKeys: capture.documentKeys).indexedCount
     }

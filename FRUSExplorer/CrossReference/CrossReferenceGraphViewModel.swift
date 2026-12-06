@@ -28,7 +28,8 @@ struct NavigationHistoryEntry: Sendable {
 /// Loads the `CrossReferenceGraph` from `CrossReferenceStore`, computes display nodes
 /// and edges (with optional volume-based clustering for large graphs), and runs the
 /// appropriate layout algorithm:
-///   - **Standard layout** (≤20 cross-references): three-column static distribution.
+///   - **Standard layout** (21 nodes or fewer at one hop, none of them archival): three-column
+///     static distribution.
 ///   - **Force-directed layout** (21–100): iterative spring-repulsion simulation;
 ///     animated settling unless system Reduce Motion is active.
 ///
@@ -87,6 +88,10 @@ struct NavigationHistoryEntry: Sendable {
 ///   1.10 — 2026-11-27 (#1990, L42): `saveCapture()`, what the graph's two saves take, by the kit's rule,
 ///          over the graph as built and the range the timeline draws within (`drawnDateWindow`), and
 ///          `saveDocumentLabel`, the name both saves give the central document
+///   1.11 — L114 (#2081): a network that holds an archival node takes the force-directed layout
+///          whatever its size, since the three columns place none; the timeline passes its edges and
+///          the canvas's height to the kit's band, and publishes where the axis's line ends
+///          (`timelineAxisEndX`)
 @Observable
 @MainActor
 final class CrossReferenceGraphViewModel {
@@ -161,8 +166,13 @@ final class CrossReferenceGraphViewModel {
     /// Y position of the timeline layout's date axis in canvas coordinates.
     private(set) var timelineAxisY: CGFloat = 0
 
-    /// `true` when the timeline layout has parked undated/cluster nodes in the
-    /// trailing-edge column (the canvas draws an "Undated" caption above it).
+    /// Where the timeline's axis line ends in canvas coordinates: 32 pt past the plot's last date,
+    /// short of the Undated band however many columns it takes (#2081).
+    private(set) var timelineAxisEndX: CGFloat = 0
+
+    /// `true` when the timeline layout has parked nodes in its Undated band at the trailing edge:
+    /// undated documents, volume clusters, and the archival nodes of drawn ones (the canvas draws
+    /// an "Undated" caption above it).
     private(set) var timelineHasParkedNodes = false
 
     /// Whether the current graph can be laid out chronologically: the central
@@ -984,6 +994,7 @@ final class CrossReferenceGraphViewModel {
                 edges: sourceEdges,
                 dateValues: nodeDateValues,
                 canvasWidth: Double(canvasSize.width),
+                canvasHeight: Double(canvasSize.height),
                 expandedKeys: expandedDateClusterKeys,
                 domain: timelineBrushRange
             )
@@ -992,6 +1003,7 @@ final class CrossReferenceGraphViewModel {
             let layoutDates = nodeDateValues.merging(clustered.clusterDateValues) { base, _ in base }
             let result = CrossReferenceGraphDisplay.timelineLayout(
                 nodes: displayNodes,
+                edges: displayEdges,
                 dateValues: layoutDates,
                 centralKey: centralKey,
                 canvasWidth: Double(canvasSize.width),
@@ -1001,6 +1013,7 @@ final class CrossReferenceGraphViewModel {
             nodePositions          = result.positions.mapValues { CGPoint(x: $0.x, y: $0.y) }
             timelineTicks          = result.ticks
             timelineAxisY          = CGFloat(result.axisY)
+            timelineAxisEndX       = CGFloat(result.axisEndX)
             timelineHasParkedNodes = result.hasParkedNodes
             return
         }
@@ -1009,11 +1022,14 @@ final class CrossReferenceGraphViewModel {
         timelineTicks = []
         timelineHasParkedNodes = false
 
-        // Use force-directed layout when the graph is large OR when extended (degree 2+)
-        // nodes are present.  The three-column `standardLayout` does not place extended
-        // nodes, so they would be invisible without this override.
+        // Use force-directed layout when the graph is large, or when it holds a node the
+        // three-column `standardLayout` does not place: an extended (degree 2+) node, or an
+        // archival unit or class (#2081), each of which would be invisible without this
+        // override. Until L114 a network of 21 nodes or fewer at one hop drew no archival node:
+        // `frus1952-54v02p1` d16 drew none of its four units there, where the timeline drew all four.
         let hasExtended = displayNodes.contains { if case .extended = $0.kind { true } else { false } }
-        let useForce = displayNodes.count > 21 || hasExtended
+        let hasArchival = displayNodes.contains(where: \.terminatesWalk)
+        let useForce = displayNodes.count > 21 || hasExtended || hasArchival
         let nodes = displayNodes
         let edges = displayEdges
         let central = centralKey
@@ -1066,9 +1082,11 @@ final class CrossReferenceGraphViewModel {
 
     // MARK: - Layout algorithms (nonisolated static for testability)
 
-    /// Three-column static layout for graphs with ≤20 cross-references.
+    /// Three-column static layout for graphs of 21 nodes or fewer at one hop with no archival node.
     /// Inbound nodes fill the left column, outbound the right, central is centred.
     /// Minimum 60 pt vertical separation is enforced between nodes in each column.
+    /// It places no other kind of node, so `rerunLayout` takes the force-directed layout for a
+    /// graph that holds an extended node, a unit or a central-file class (#2081).
     static func standardLayout(
         nodes: [DisplayNode],
         centralKey: String,

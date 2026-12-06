@@ -27,10 +27,10 @@ import SwiftUI
 /// - **Local Only** — sync is disabled or the container failed to initialise. Notes, tags and
 ///   collections made now stay on this device. This is the one that matters, and it persists
 ///   until it is no longer true.
-/// - **iCloud Account Issue** — not signed in, restricted, or undetermined, with the account's own
-///   explanation. This used to arrive titled **iCloud Sync Failed**, because the health check wrote
-///   the account's description into the sync-event state and the banner read that state raw: a
-///   researcher who had simply never signed in was told a sync had failed.
+/// - **iCloud Account Issue** — no account (or iCloud off for the app), restricted, or undetermined,
+///   with the account's own explanation. This used to arrive titled **iCloud Sync Failed**, because
+///   the health check wrote the account's description into the sync-event state and the banner read
+///   that state raw: a researcher who had simply never signed in was told a sync had failed.
 /// - **iCloud Sync Zone Missing** — the private zone is gone, so nothing uploads or downloads.
 ///   Added with the summary: it is the silent failure the zone check exists for, and it lived only
 ///   in Settings, three taps away — the problem #665 solved for failures. It is safe to announce
@@ -67,6 +67,8 @@ import SwiftUI
 ///          raw error; `Content.accessibilityLabel` is what VoiceOver reads
 ///   1.4 — #1531, lane SYNC: **iCloud Sync Stopped**, for an upload failure remembered across
 ///          launches, in words of its own
+///   1.5 — L116 (#2106): the account title is `ICloudAccountCopy.title`, which the Mac's status chip
+///          shows too, and the no-account line beneath it names both causes CloudKit gives it for
 struct SyncStatusBanner: View {
 
     /// The one iCloud status to show — `AppState.iCloudStatusSummary`.
@@ -103,10 +105,9 @@ struct SyncStatusBanner: View {
         case .accountUnavailable(let status):
             // One title for every unavailable status — the explanation beneath names which, in
             // the same words the Settings row uses — so no restricted or undetermined account is
-            // told it is "not signed in".
+            // told it is "not signed in". The Mac's status chip shows the same title (L116).
             return Content(
-                title: String(localized: "sync.banner.account.title",
-                              defaultValue: "iCloud Account Issue"),
+                title: ICloudAccountCopy.title,
                 detail: AppState.accountStatusDescription(status),
                 systemImage: "person.crop.circle.badge.exclamationmark",
                 tint: .orange)

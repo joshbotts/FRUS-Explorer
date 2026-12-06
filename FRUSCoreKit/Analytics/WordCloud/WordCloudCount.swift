@@ -55,6 +55,8 @@ public typealias WordCloudProgress = @Sendable (Int, Int) -> Void
 /// Version history:
 ///   1.0 — 2026-11-24 (FRUS Explorer Light, S29b): out of `WordFrequencyService` (its count, its
 ///          `finalize`, and the reuse and persistence rules of its results), public, over a host's tagger
+///   1.1 — L117: docs only — `isReusable(_:for:indexVersion:)` names the disk key's fingerprint as it now
+///          reads, the index's count of documents and the files its volumes were indexed from
 public enum WordCloudCount {
 
     /// Documents fetched and tokenised per chunk when folding a large scope, kept
@@ -149,9 +151,10 @@ public enum WordCloudCount {
     /// over an index installed at `indexVersion`.
     ///
     /// Both of its stamps must say so: the tagger's (``isReusable(_:for:)``), and the index's
-    /// (#1421 review). The disk key fingerprints the index by its document count, which a re-index
-    /// that rewrites every body leaves as it was — v59 re-joined 313,949 of them — so only the
-    /// stamp can tell a count read from the old text from one read from the new. An entry written
+    /// (#1421 review). The disk key fingerprints the index by its document count and the files its
+    /// volumes were indexed from (L117), which a re-index that rewrites every body from the same files
+    /// leaves as they were — v59 re-joined 313,949 of them — so only the stamp can tell a count read
+    /// from the old text from one read from the new. An entry written
     /// before the stamp has none, and is counted again once.
     ///
     /// - Parameters:

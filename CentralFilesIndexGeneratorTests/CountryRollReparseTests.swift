@@ -1,0 +1,107 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+import Testing
+import Foundation
+@testable import CentralFilesIndexGeneratorCore
+
+/// The `REPARSE_COUNTRY_ROLLS` mode's read (L105, #2070): a country roll's dates read again from its stored title,
+/// and nothing else of the index moved. The rolls are real ones from the bundled index, with titles both the grammar
+/// of 2026-06 and L105's read alike.
+struct CountryRollReparseTests {
+
+    /// Japan's despatches, March–August 1905: an item, placed by its file unit (the golden check frus1905/d544).
+    static let japan = CountryRoll(
+        naId: "188401761", title: "Mar. 4, 1905-Aug. 31, 1905", geoKeys: ["japan"],
+        startISO: "1905-03-04", endISO: "1905-08-31", catalogURL: "https://catalog.archives.gov/id/188401761",
+        fileUnitNaId: "177380744", fileUnitTitle: "Despatches from U.S. Ministers to Japan, 1855-1906")
+
+    /// Instructions to Great Britain, 1861–1863: a file unit, placed by its own title (frus1863p1/d229).
+    static let britain = CountryRoll(
+        naId: "149311973", title: "Volume 18: Great Britain: Aug. 17, 1861 - Sept. 2, 1863", geoKeys: ["great britain"],
+        startISO: "1861-08-17", endISO: "1863-09-02", catalogURL: "https://catalog.archives.gov/id/149311973")
+
+    /// An index of the given rolls, one series each, with a Numerical File roll and a lot file the read must keep.
+    static func index(despatches: [CountryRoll] = [japan], instructions: [CountryRoll] = [britain],
+                      category: String = CountrySeriesCategory.despatches.rawValue) -> CentralFilesIndex {
+        CentralFilesIndex(
+            generated: "2026-09-10",
+            numericalFile: NumericalFileIndex(seriesNaId: "654171", microfilm: "M862", rolls: [
+                NumericalFileRoll(naId: "19779414", title: "Numerical File: 7101-7300", caseStart: 7101, caseEnd: 7300,
+                                  catalogURL: "https://catalog.archives.gov/id/19779414")]),
+            countrySeries: [
+                CountrySeriesIndex(category: category, seriesNaId: "603720",
+                                   displayName: "Diplomatic Despatches", rolls: despatches),
+                CountrySeriesIndex(category: CountrySeriesCategory.instructions.rawValue, seriesNaId: "593313",
+                                   displayName: "Diplomatic Instructions", rolls: instructions),
+            ],
+            lotFiles: [LotFileEntry(lotNumber: "64D199", recordGroup: "59", naId: "602231",
+                                    title: "The Secretary's Memorandums of Conversation",
+                                    catalogURL: "https://catalog.archives.gov/id/602231")])
+    }
+
+    @Test("A roll its title dates as stored stays as it is, and so does the rest of the index")
+    func rollsTheirTitlesDateStay() throws {
+        let index = Self.index()
+        let outcome = try CountryRollReparse.reparse(index)
+        #expect(outcome.changes.isEmpty)
+        #expect(outcome.geographyKept == 0)
+        #expect(outcome.index == index)
+    }
+
+    @Test("A stored date the title does not give is read again from the title")
+    func storedDatesFollowTheTitle() throws {
+        var stale = Self.japan
+        stale.startISO = nil
+        let outcome = try CountryRollReparse.reparse(Self.index(despatches: [stale]))
+        #expect(outcome.changes == [CountryRollReparse.Change(
+            category: "diplomaticDespatches", naId: "188401761", title: "Mar. 4, 1905-Aug. 31, 1905",
+            oldStart: nil, oldEnd: "1905-08-31", newStart: "1905-03-04", newEnd: "1905-08-31")])
+        #expect(outcome.index.countrySeries[0].rolls == [Self.japan], "the dates move and nothing else")
+        #expect(outcome.index.countrySeries[1].rolls == [Self.britain])
+    }
+
+    @Test("A roll keeps its stored places, its link and its file unit")
+    func storedPlacesAreKept() throws {
+        var renamed = Self.japan
+        renamed.geoKeys = ["nippon"]
+        let outcome = try CountryRollReparse.reparse(Self.index(despatches: [renamed]))
+        #expect(outcome.geographyKept == 1, "the build reads Japan from the file unit's title")
+        #expect(outcome.changes.isEmpty)
+        #expect(outcome.index.countrySeries[0].rolls == [renamed])
+    }
+
+    @Test("The Numerical File and the lot files are written as read")
+    func numericalFileAndLotsAreKept() throws {
+        var stale = Self.britain
+        stale.endISO = "1863-01-01"
+        let index = Self.index(instructions: [stale])
+        let outcome = try CountryRollReparse.reparse(index)
+        #expect(outcome.changes.map(\.naId) == ["149311973"])
+        #expect(outcome.index.numericalFile == index.numericalFile)
+        #expect(outcome.index.lotFiles == index.lotFiles)
+        #expect(outcome.index.generated == index.generated, "the runner stamps the file, not the read")
+    }
+
+    @Test("A dated roll the read would leave without a date refuses the write")
+    func datedRollThatLosesItsDatesRefuses() {
+        var undatable = Self.japan
+        undatable.title = "No Title"
+        #expect(throws: CountryRollReparse.Refusal.datedRollLosesDates(
+            category: "diplomaticDespatches", naId: "188401761", title: "No Title")) {
+            try CountryRollReparse.reparse(Self.index(despatches: [undatable]))
+        }
+    }
+
+    @Test("A series the generator does not build refuses the write")
+    func unknownSeriesRefuses() {
+        #expect(throws: CountryRollReparse.Refusal.unknownCategory("diplomaticTelegrams")) {
+            try CountryRollReparse.reparse(Self.index(category: "diplomaticTelegrams"))
+        }
+    }
+}

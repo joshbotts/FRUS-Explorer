@@ -265,6 +265,8 @@ enum DocumentSheet: Identifiable {
 ///   3.21 — L109 (#2043): *Open Documents In* is applied when a document opens and not when the reader comes back to
 ///          it, its tab chosen again or Back gone to it (``openedHere``, ``arrivedByBack``, ``ReaderStart``; the owner's
 ///          answer of 2026-12-05), so under Read a rail the reader opened stays open
+///   3.22 — L105 (#2071): Source Explorer and Related Documents open with the parsed document's year
+///          (`DocumentViewModel.sourceExplorerYear`), the Office's where the dateline misprints it
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -1106,7 +1108,7 @@ struct DocumentView: View {
             case .sourceExplorer(let note):
                 SourceExplorerView(
                     rawSourceNote: note,
-                    documentYear: Self.extractYear(from: entry.dateline),
+                    documentYear: vm.sourceExplorerYear ?? Self.extractYear(from: entry.dateline),
                     indexingPipeline: appState.indexingPipeline,
                     onRelatedDocumentTapped: { [self] vid, did in
                         handleCrossRefTap(target: did, targetVolumeId: vid, citing: nil)
@@ -1352,7 +1354,7 @@ struct DocumentView: View {
         if opensAuxWindows {
             appState.openAuxWindow(SourceExplorerRequest(
                 rawSourceNote: vm.sourceNote ?? "",
-                documentYear: Self.extractYear(from: entry.dateline),
+                documentYear: vm.sourceExplorerYear ?? Self.extractYear(from: entry.dateline),
                 documentHeader: entry.header,
                 documentDateline: entry.dateline,
                 documentVolumeId: entry.volumeId,
@@ -1385,7 +1387,7 @@ struct DocumentView: View {
     private func openRelatedDocuments() {
         let request = RelatedDocumentsRequest(
             anchor: DocumentKey(volumeId: entry.volumeId, documentId: entry.documentId),
-            anchorYear: Self.extractYear(from: entry.dateline),
+            anchorYear: vm?.sourceExplorerYear ?? Self.extractYear(from: entry.dateline),
             weights: relatedWeights,
             scope: .allIndexed)
         if opensAuxWindows {
@@ -1422,6 +1424,10 @@ struct DocumentView: View {
     /// `CentralFilesClassifier.documentYear(fromDateline:)`, the one rule Source Explorer and Related
     /// Documents read a document's year by (#1975). It kept a copy of its own, as did
     /// `MacDocumentView.extractYear(from:)` and the Research rail, until the rule moved there.
+    ///
+    /// The routes read it only until the document is parsed: from then on they read the model's
+    /// `sourceExplorerYear`, which is the Office of the Historian's year where the dateline misprints
+    /// its own (#2071), as Source Explorer's hydration and its export read it.
     static func extractYear(from dateline: String?) -> Int? {
         CentralFilesClassifier.documentYear(fromDateline: dateline)
     }

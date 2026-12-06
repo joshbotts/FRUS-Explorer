@@ -241,6 +241,8 @@ extension FRUSDocumentAST {
 ///   1.3 — Session 78: `.attachment` added for `<frus:attachment>` sub-document blocks
 ///   1.4 — #1516 fold-in: `.elementSpace`, the whitespace-only run between two inline elements
 ///          the parser used to discard. It carries no text, so nothing the index stores moves.
+///   1.5 — 2026-12-05 (#2071, plan of record row L105): `.date` carries `@ana`, where the Office of the
+///          Historian marks a dateline's date as an apparent typo; nothing renders it
 public indirect enum FRUSASTNode: Sendable {
 
     // MARK: Document Structure
@@ -263,6 +265,9 @@ public indirect enum FRUSASTNode: Sendable {
     /// - `when`:      Exact point-in-time value (`@when`), e.g. `"1969-01-15"`.
     /// - `from`/`to`: Inclusive range endpoints (`@from`, `@to`).
     /// - `notBefore`/`notAfter`: Approximate bounds (`@notBefore`, `@notAfter`).
+    /// - `ana`: The Office of the Historian's pointers (`@ana`), which say how the editors dated the
+    ///   document: `#date_undated-inferred-from-document-head`, or `#date_apparent-typo-based-on-sibling-dates`
+    ///   where they read the printed date as a typo (#2071). Rendering never reads it.
     /// - `children`:  Original display text nodes (used for rendering; unchanged).
     case date(
         when: String?,
@@ -270,6 +275,7 @@ public indirect enum FRUSASTNode: Sendable {
         to: String?,
         notBefore: String?,
         notAfter: String?,
+        ana: String?,
         children: [FRUSASTNode]
     )
 

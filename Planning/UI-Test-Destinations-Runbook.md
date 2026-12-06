@@ -1689,7 +1689,7 @@ the drags and from 649.7 to 701.7 after them, against the banner's 721.7. At the
 text alone, the iPad Pro 11-inch (M5) under 27.0 passed the scenario with the suite's other six (7 of 7, 1,054 s; the
 test 399 s), its last text resting at 704.2 to 724.8 with the tabs either way against the banner's 760.5. So the
 reserve reaches the detail column, and the row runs under the banner only before the page is scrolled, as any list
-longer than its room does: L103's finding is not a defect (decision 542). Give the scenario 600 s on an iPad, and run
+longer than its room does: L103's finding is not a defect (decision 552). Give the scenario 600 s on an iPad, and run
 it alone on an iPad booted for it: a run of the whole suite on the 11-inch under 27.0 read nothing at `32b08520`,
 `backboardd` aborting in Metal (#1620's frames) 22 seconds into the scenario and again in the next test, after which
 the runner timed out waiting for accessibility to load (205 s). Alone, on the same 11-inch booted for it, the scenario
