@@ -28,6 +28,9 @@ import Testing
 //          (`WordCloudMemoryAfterRemovalTests`), shown first
 //   1.3 — L106 (answer 213): Corpus Analytics' counts after the same removal (`CorpusAnalyticsMemoryAfterRemovalTests`),
 //          shown first; the two suites' index is `TwoVolumeRemovalFixture`'s, lifted from the first
+//   1.4 — L117 (answer 226): the series' cloud kept on disk, after a change that keeps the index's count
+//          (`WordCloudDiskAfterIndexChangeTests`), shown first; `TwoVolumeRemovalFixture.runOverFolder(_:)` hands a case
+//          the volumes' folder
 
 // MARK: - The gap, shown first
 
@@ -344,6 +347,14 @@ private enum TwoVolumeRemovalFixture {
     static func run(
         _ body: @MainActor (AppState, ModelContext, IndexingPipeline) async throws -> Void
     ) async throws {
+        try await runOverFolder { state, context, pipeline, _ in try await body(state, context, pipeline) }
+    }
+
+    /// ``run(_:)``, with the folder of the volumes' files too, which a case writes another volume into or corrects one
+    /// in (L117).
+    static func runOverFolder(
+        _ body: @MainActor (AppState, ModelContext, IndexingPipeline, URL) async throws -> Void
+    ) async throws {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("FRUSCloudRemoval2104-\(UUID().uuidString)", isDirectory: true)
         let volumes = dir.appendingPathComponent("volumes", isDirectory: true)
@@ -372,7 +383,7 @@ private enum TwoVolumeRemovalFixture {
         state.markVolumeIndexed("vol1")
         state.markVolumeIndexed("vol2")
         let container = try ModelContainer.makeTestContainer()
-        try await body(state, container.mainContext, pipeline)
+        try await body(state, container.mainContext, pipeline, volumes)
         withExtendedLifetime(container) {}
     }
 }
@@ -481,6 +492,129 @@ struct CorpusAnalyticsMemoryAfterRemovalTests {
             #expect(removed == [:], "the removed volume's counts were given from before the removal")
             // The control: a volume the removal did not touch counts as it did.
             #expect(kept == ["vol1": 2])
+        }
+    }
+}
+
+// MARK: - The series' cloud on disk, after a change that keeps the index's count (L117)
+
+/// L106's finding (c), which the owner had L117 take (answer 226). The series' cloud is kept on disk
+/// (`WordCloudDiskCache`) under a key that named the index by its count of documents alone (`documentCacheCount()`), and
+/// an entry is read back while its own stamps say its tagger counted as designed at the installed index version. So a
+/// change that left the count as it was left the key as it was: a volume removed and another of as many documents
+/// indexed, or a corrected volume indexed again with as many documents, and the series' cloud, read from disk, gave the
+/// words of the index as it had been.
+///
+/// Over ``TwoVolumeRemovalFixture``'s two volumes. The cloud stored before each change is planted, stamped as a count
+/// made as designed at the installed index version, so a case does not hang on this launch's tagger, which writes
+/// nothing to disk when it cannot lemmatise (#1373). A launch with an empty memory reads it back first: the control,
+/// which shows that the key built here is the one the count reads. Each launch after the change is a service with an
+/// empty memory too; in the app the removal (#2104) and the volume's indexing each empty the memory, so the same launch
+/// reads the disk as a new one does.
+@Suite("L117 — the series' cloud kept on disk is the index's as it is, after a change that keeps its count", .serialized)
+@MainActor
+struct WordCloudDiskAfterIndexChangeTests {
+
+    /// The cloud's term limit in these cases.
+    private static let limit = 50
+
+    /// The one word of the cloud planted for the index before the change, which no volume of the fixture prints.
+    private static let plantedWord = "plantedbeforethechange"
+
+    /// The disk key the series' cloud is kept under over the index as it is now, as the loader's count builds it.
+    private func seriesDiskKey(_ pipeline: IndexingPipeline) async throws -> String {
+        let extras = WordCloudSettings.extraStopwords(for: .allTerms)
+        return WordCloudDiskCache.key(signature: WordCloudScope.corpus.signature, limit: Self.limit,
+                                      includeDiplomatic: true,
+                                      extras: extras.isEmpty ? "" : extras.sorted().joined(separator: ","),
+                                      tuning: WordCloudSettings.tuning.cacheToken,
+                                      fingerprint: try await pipeline.documentCacheCount())
+    }
+
+    /// The series' cloud of the index before the change, as a count made as designed at `indexVersion` stores it.
+    private func planted(indexVersion: Int) -> WordCloudResult {
+        var stored = WordCloudResult(terms: [TermCount(term: Self.plantedWord, count: 12)], documentCount: 6,
+                                     totalTokenCount: 12)
+        stored.lens = .allTerms
+        stored.languageAnalysis = .fullyWorking
+        stored.indexVersion = indexVersion
+        return stored
+    }
+
+    /// The words of the series' cloud as the Word Cloud loads it in a launch that has counted nothing yet.
+    private func seriesCloudInANewLaunch(_ state: AppState, _ context: ModelContext,
+                                         _ pipeline: IndexingPipeline) async throws -> [String] {
+        state.wordFrequencyService = WordFrequencyService(pipeline: pipeline)
+        let loaded = try await WordCloudLoader.load(scope: .corpus, excludeBoilerplate: true, hiddenWords: [],
+                                                    limit: Self.limit, appState: state, modelContext: context)
+        return loaded.result.terms.map(\.term)
+    }
+
+    /// ``PrintedFormFixture/volumeXML`` with each of its six *treaty*s printed as `word`: three documents, as many as
+    /// the fixture's volumes hold.
+    private static func volumeXML(treatyPrintedAs word: String) -> Data {
+        Data(PrintedFormFixture.volumeXML.replacingOccurrences(of: "treaty", with: word).utf8)
+    }
+
+    @Test("A volume removed and another of as many documents indexed: the series' cloud read from disk is the new index's")
+    func aVolumeReplacedByOneOfAsManyDocuments() async throws {
+        try await TwoVolumeRemovalFixture.runOverFolder { state, context, pipeline, volumes in
+            let before = try await seriesDiskKey(pipeline)
+            var diskKeys = [before]
+            defer { discardWordCloudDiskEntries(diskKeys) }
+            let version = pipeline.installedDateIndexVersion
+            WordCloudDiskCache.save(planted(indexVersion: version), key: before)
+            let control = try await seriesCloudInANewLaunch(state, context, pipeline)
+            #expect(control.contains(Self.plantedWord),
+                    "the planted cloud was not read back, so the key built here is not the count's and nothing below shows anything: \(control)")
+
+            await DownloadedVolumesListModel().removeVolumes(["vol2"], in: state, context: context, remeasure: {})
+            try Self.volumeXML(treatyPrintedAs: "embargo").write(to: volumes.appendingPathComponent("vol3.xml"))
+            try await pipeline.indexVolume("vol3")
+            state.markVolumeIndexed("vol3")
+            let documents = try await pipeline.documentCacheCount()
+            try #require(documents == 6, "the change keeps the index's count of six documents, and left \(documents)")
+            try #require(pipeline.installedDateIndexVersion == version,
+                         "the installed index version moved, and its stamp alone would have the planted cloud counted again")
+            diskKeys.append(try await seriesDiskKey(pipeline))
+
+            let after = try await seriesCloudInANewLaunch(state, context, pipeline)
+            #expect(!after.contains(Self.plantedWord),
+                    "the series' cloud was read from disk as the index was before vol2 was removed and vol3 indexed: \(after)")
+            #expect(after.contains("embargo"), "vol3's words are not in the series' cloud: \(after)")
+        }
+    }
+
+    @Test("A corrected volume indexed again with as many documents: the series' cloud read from disk is the corrected text's")
+    func aCorrectedVolumeOfAsManyDocuments() async throws {
+        try await TwoVolumeRemovalFixture.runOverFolder { state, context, pipeline, volumes in
+            let before = try await seriesDiskKey(pipeline)
+            var diskKeys = [before]
+            defer { discardWordCloudDiskEntries(diskKeys) }
+            let version = pipeline.installedDateIndexVersion
+            WordCloudDiskCache.save(planted(indexVersion: version), key: before)
+            let control = try await seriesCloudInANewLaunch(state, context, pipeline)
+            #expect(control.contains(Self.plantedWord),
+                    "the planted cloud was not read back, so the key built here is not the count's and nothing below shows anything: \(control)")
+
+            // The correction prints *accord* where vol2 printed *treaty*, a word of as many letters, so the file keeps
+            // its size as well as its three documents.
+            let corrected = Self.volumeXML(treatyPrintedAs: "accord")
+            let file = volumes.appendingPathComponent("vol2.xml")
+            let size = try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int
+            try #require(size == corrected.count, "the corrected file is to keep the size of the one it replaces")
+            try corrected.write(to: file)
+            try await pipeline.indexVolume("vol2")
+            let documents = try await pipeline.documentCacheCount()
+            try #require(documents == 6, "the correction keeps the index's count of six documents, and left \(documents)")
+            try #require(pipeline.installedDateIndexVersion == version,
+                         "the installed index version moved, and its stamp alone would have the planted cloud counted again")
+            diskKeys.append(try await seriesDiskKey(pipeline))
+
+            let after = try await seriesCloudInANewLaunch(state, context, pipeline)
+            #expect(!after.contains(Self.plantedWord),
+                    "the series' cloud was read from disk as the index was before vol2 was corrected: \(after)")
+            #expect(after.contains("accord"), "the corrected text's words are not in the series' cloud: \(after)")
         }
     }
 }
