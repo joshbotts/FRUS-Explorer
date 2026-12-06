@@ -172,7 +172,7 @@ struct ComparativeCloudColumn: View {
         .accessibilityRepresentation {
             List(Array(result.terms.enumerated()), id: \.element.id) { index, term in
                 Text(verbatim: "\(index + 1). \(term.term) — \(term.count)")
-            }
+            }.measuresLastRows()
         }
     }
 

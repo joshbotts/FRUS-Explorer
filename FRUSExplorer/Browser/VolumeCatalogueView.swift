@@ -370,7 +370,7 @@ struct VolumeCatalogueView: View {
                     Section { rows(for: section) }
                 }
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else

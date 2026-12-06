@@ -124,7 +124,7 @@ struct ClustersIndexView: View {
                     row(cluster)
                 }
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else
@@ -558,7 +558,7 @@ struct ClusterDocumentsView: View {
             if shownCount < keys.count {
                 showMoreSection
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else

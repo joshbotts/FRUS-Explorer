@@ -181,7 +181,7 @@ struct AboutView: View {
             resourcesSection
             attributionSection
             legalSection
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else
@@ -529,7 +529,7 @@ struct FullNoticesView: View {
             openSourceSection
             naraDisclaimerSection
             dosDisclaimerSection
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         .navigationBarTitleDisplayMode(.inline)

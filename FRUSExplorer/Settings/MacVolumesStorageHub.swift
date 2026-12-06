@@ -1254,7 +1254,7 @@ private struct MacAllVolumesSheet: View {
             } else {
                 List(entries, id: \.volumeId) { entry in
                     row(entry)
-                }
+                }.measuresLastRows()
                 .listStyle(.inset)
             }
         }
@@ -1544,7 +1544,7 @@ private struct MacDownloadVolumesSheet: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(selectedSubseries.contains(sub) ? .isSelected : [])
-        }
+        }.measuresLastRows()
         .listStyle(.inset)
     }
 
@@ -1574,7 +1574,7 @@ private struct MacDownloadVolumesSheet: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(selectedVolumeIds.contains(vol.volumeId) ? .isSelected : [])
-        }
+        }.measuresLastRows()
         .listStyle(.inset)
     }
 
@@ -1792,7 +1792,7 @@ private struct MacManageStorageSheet: View {
                     ForEach(plan.candidates) { candidate in
                         candidateRow(candidate)
                     }
-                }
+                }.measuresLastRows()
                 .listStyle(.plain)
             }
 

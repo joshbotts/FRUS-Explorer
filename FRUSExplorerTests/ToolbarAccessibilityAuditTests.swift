@@ -3481,6 +3481,228 @@ extension MaskedSwift {
     }
 }
 
+// MARK: - MacListLastRowsSourceTests
+
+/// Source gate for #2088: **every `List` the Mac compiles has its last rows measured before a scroll reaches them.**
+///
+/// ## The defect it stops
+/// A macOS `List` is an `NSOutlineView` that counts a row it has not drawn yet as 24 pt (`defaultMinListRowHeight`)
+/// and measures the row only when it first draws it. Dragging the scroll bar's knob to its foot stops at the end that
+/// estimate gives; the rows that then come on screen are measured, the list grows, and its last rows stay out of
+/// sight until a second scroll. L38 saw it on the Berlin crisis subject sheet, 51 pt short with the area
+/// door under the Done bar (#1931). L115 measured it in a self-driving harness on macOS 27.2, with the sheet's shape:
+/// 38 pt short with six two-line volumes, 236 pt with twelve and 500 pt with sixty.
+///
+/// ## What it pins
+/// `View.measuresLastRows()` puts a view behind the list that has the list's table make and measure the rows a scroll
+/// to the end lands among, before the reader scrolls. It must be the list's FIRST modifier: the view behind the list
+/// finds the list's table by having the list's own frame, which a `.padding` or `.frame` before it would change.
+/// `everyMacListMeasuresItsLastRows` reads every Swift file under `FRUSExplorer/` as the Mac compiles it and fails on a
+/// `List` call whose modifier chain does not open with it; `theCensusReadsAList` pins the census's rules on fixtures,
+/// and `theModifierMeasuresOnTheMacAlone` that the modifier draws that view on the Mac and changes nothing on iOS.
+///
+/// ## Where it can fail
+/// Source scans, so the same answer on every destination, and no scan can see a list end short. Whether a list's
+/// first scroll stops at its end is the harness's measurement, which L115 took on each list shape it tried, and the
+/// owner's check on a Mac. A list the census cannot see as a `List` call, such as one handed over as a value, is not
+/// read.
+///
+/// Version history:
+///   1.0 — L115 (#2088): initial implementation
+struct MacListLastRowsSourceTests {
+
+    /// Where `measuresLastRows()` is declared.
+    static let declarationPath = "Theme/FRUSTheme.swift"
+
+    /// The app's source root.
+    private static let sourceRoot: URL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appendingPathComponent("FRUSExplorer")
+
+    /// How many `List` calls the Mac compiles: 109 when L115 applied the modifier to every one. A floor, so a census
+    /// that found nothing cannot pass.
+    static let macListFloor = 109
+
+    /// The words that declare a type, after which `List` is the name being declared and not a call.
+    static let declaringWords: Set<String> = ["struct", "class", "enum", "actor", "protocol", "extension", "typealias"]
+
+    /// One `List` call the Mac compiles.
+    struct MacList: CustomStringConvertible {
+        /// The file, under the source root.
+        let path: String
+        /// The 1-based line the call starts on.
+        let line: Int
+        /// The name of the first modifier chained onto the list, or `nil` when none is.
+        let firstModifier: String?
+        /// Whether the list measures its last rows, first.
+        var measuresLastRows: Bool { firstModifier == "measuresLastRows" }
+        /// Where the list is, and what its chain opens with.
+        var description: String { "\(path):\(line) (first modifier: \(firstModifier ?? "none"))" }
+    }
+
+    /// Every `List` call in `source` as the Mac compiles it, in file order. A `List` after a `.` is a member of
+    /// another type (`ListOrderPreferences.List`) unless it is `SwiftUI.List`; one after a declaring word is a type
+    /// being declared; and one with neither arguments nor a trailing closure is a type named, not a call.
+    static func lists(in source: String, path: String) -> [MacList] {
+        let code = MaskedSwift(source).compiled(for: .macOS).code
+        return code.wordOffsets("List").compactMap { offset in
+            if offset > 0, code.bytes[offset - 1] == ASCII.dot {
+                guard word(before: offset - 1, in: code) == "SwiftUI" else { return nil }
+            } else if let previous = word(before: offset, in: code), declaringWords.contains(previous) {
+                return nil
+            }
+            guard let call = code.call(named: "List", at: offset),
+                  call.arguments != nil || call.trailingClosure != nil else { return nil }
+            return MacList(path: path, line: code.line(at: offset),
+                           firstModifier: code.modifierChain(after: call.end).first?.name)
+        }
+    }
+
+    /// The identifier that ends just before `offset`, past any blanks, or `nil` when none does.
+    private static func word(before offset: Int, in code: MaskedSwift) -> String? {
+        var end = offset
+        while end > 0, MaskedSwift.isBlank(code.bytes[end - 1]) { end -= 1 }
+        var start = end
+        while start > 0, MaskedSwift.isIdentifier(code.bytes[start - 1]) { start -= 1 }
+        return start < end ? code.text(start..<end) : nil
+    }
+
+    /// Every `List` the Mac compiles opens its modifier chain with `measuresLastRows()`.
+    @Test("#2088: every List the Mac compiles applies measuresLastRows() first")
+    func everyMacListMeasuresItsLastRows() throws {
+        let paths = try FileManager.default.subpathsOfDirectory(atPath: Self.sourceRoot.path)
+            .filter { $0.hasSuffix(".swift") }
+            .sorted()
+        #expect(paths.count > 300, "scanned \(paths.count) Swift files under \(Self.sourceRoot.path)")
+        let lists = try paths.flatMap { path in
+            Self.lists(in: try String(contentsOf: Self.sourceRoot.appendingPathComponent(path), encoding: .utf8),
+                       path: path)
+        }
+        #expect(lists.count >= Self.macListFloor, """
+            the census found \(lists.count) List calls the Mac compiles, under the \(Self.macListFloor) measured: it is \
+            not finding them
+            """)
+        let unmeasured = lists.filter { !$0.measuresLastRows }
+        #expect(unmeasured.isEmpty, """
+            \(unmeasured.count) of the \(lists.count) Lists the Mac compiles do not apply measuresLastRows() first, so a \
+            first scroll to the end of one stops short of its last rows (#2088). Write `}.measuresLastRows()` on each \
+            List's closing line: \(unmeasured.map(\.description).joined(separator: ", "))
+            """)
+    }
+
+    /// One census fixture: a Swift file, and the first modifier the census should read on each `List` in it.
+    struct MacListFixture: Sendable, CustomTestStringConvertible {
+        /// What the fixture shows.
+        let label: String
+        /// The file.
+        let source: String
+        /// For each `List` call the census should find, in file order, the first modifier chained onto it.
+        let expected: [String?]
+        /// The fixture's label, as the test's argument.
+        var testDescription: String { label }
+
+        /// Every fixture, one rule each.
+        static let all: [MacListFixture] = [
+            MacListFixture(label: "the modifier first, on the List's closing line", source: """
+                struct V: View { var body: some View { List { Text("a") }.measuresLastRows().listStyle(.plain) } }
+                """, expected: ["measuresLastRows"]),
+            MacListFixture(label: "a List(selection:) with a trailing closure, the modifier on the next line", source: """
+                struct V: View {
+                    @State private var picked: Int?
+                    var body: some View {
+                        List(selection: $picked) {
+                            Text("a")
+                        }
+                        .measuresLastRows()
+                    }
+                }
+                """, expected: ["measuresLastRows"]),
+            MacListFixture(label: "the modifier after another: read as the other", source: """
+                struct V: View { var body: some View { List { Text("a") }.frame(minHeight: 200).measuresLastRows() } }
+                """, expected: ["frame"]),
+            MacListFixture(label: "a List with arguments and no modifier", source: """
+                struct V: View { let items: [Item]; var body: some View { List(items) { item in Text(item.name) } } }
+                """, expected: [nil]),
+            MacListFixture(label: "a modifier only iOS compiles is not the Mac's first", source: """
+                struct V: View {
+                    var body: some View {
+                        List { Text("a") }
+                        #if os(iOS)
+                        .listStyle(.insetGrouped)
+                        #endif
+                        .measuresLastRows()
+                    }
+                }
+                """, expected: ["measuresLastRows"]),
+            MacListFixture(label: "a List only iOS compiles is not the Mac's", source: """
+                struct V: View {
+                    var body: some View {
+                        #if os(iOS)
+                        List { Text("a") }
+                        #else
+                        Form { Text("a") }
+                        #endif
+                    }
+                }
+                """, expected: []),
+            MacListFixture(label: "a List in a sheet on another List's row: each is read on its own", source: """
+                struct V: View {
+                    @State private var shown = false
+                    var body: some View {
+                        List {
+                            Text("r").sheet(isPresented: $shown) { List { Text("a") } }
+                        }
+                        .measuresLastRows()
+                    }
+                }
+                """, expected: ["measuresLastRows", nil]),
+            MacListFixture(label: "a List in a comment or a string is not a call", source: """
+                // List { Text("a") }.frame(height: 9)
+                struct V: View { var body: some View { Text("List { }") } }
+                """, expected: []),
+            MacListFixture(label: "a type of the same name, declared or reached through its owner, is not SwiftUI's", source: """
+                enum Order {
+                    enum List { case notes }
+                    static func order(for list: List) -> Order.List { list }
+                }
+                """, expected: []),
+            MacListFixture(label: "SwiftUI.List is SwiftUI's List", source: """
+                struct V: View { var body: some View { SwiftUI.List { Text("a") } } }
+                """, expected: [nil]),
+        ]
+    }
+
+    /// The census on each fixture reads what the fixture expects, list by list.
+    @Test("#2088 census: a List the Mac compiles is read with the first modifier chained onto it",
+          arguments: MacListFixture.all)
+    func theCensusReadsAList(_ fixture: MacListFixture) {
+        let found = Self.lists(in: fixture.source, path: "F.swift")
+        #expect(found.map(\.firstModifier) == fixture.expected, "\(fixture.label): the census read \(found)")
+    }
+
+    /// On the Mac the modifier puts the measuring view behind the list; on iOS it returns the view unchanged.
+    @Test("#2088: on the Mac measuresLastRows() puts the measuring view behind the list; on iOS it changes nothing")
+    func theModifierMeasuresOnTheMacAlone() throws {
+        let raw = try ArchiveVisitMacToolbarFitTests.source(Self.declarationPath)
+        for platform in [ArchiveVisitMacToolbarFitTests.Platform.macOS, .iOS] {
+            let code = MaskedSwift(raw).compiled(for: platform).code
+            let bodies = code.typeDeclarations(file: 0)
+                .filter { $0.name == "View" && $0.isExtension }
+                .flatMap { code.members(in: $0.body) }
+                .filter { $0.name == "measuresLastRows" }
+            try #require(bodies.count == 1, "\(platform): \(bodies.count) measuresLastRows() in extensions of View")
+            let body = ArchiveVisitMacToolbarFitTests.collapse(code.text(bodies[0].body))
+            switch platform {
+            case .macOS:
+                #expect(body == "{ background(LastRowsMeasure()) }", "macOS: measuresLastRows() reads «\(body)»")
+            case .iOS:
+                #expect(body == "{ self }", "iOS: measuresLastRows() reads «\(body)»")
+            }
+        }
+    }
+}
+
 // MARK: - CollectionRowChipContrastSourceTests
 
 /// Source gate for #1477's contrast half: **the collection row's accent chips and the heading's prompt read the row's

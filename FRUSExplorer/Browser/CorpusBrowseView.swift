@@ -280,7 +280,7 @@ struct CorporaIndexView: View {
                                 defaultValue: "A corpus is captured from a result set — in Search results, a cross-reference graph, a date range in Chronology, or with the semantic map’s lasso — and syncs via iCloud. Select corpora to build a new one from your existing captures; each seed corpus stays as it was."))
                 }
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         // On the List, constant: a row's swipe must not turn choosing on (Collections' rule, #1823).
@@ -648,7 +648,7 @@ struct CorpusDocumentsView: View {
             ForEach(CorporaAxis.volumeSections(from: corpus.documentKeys)) { section in
                 volumeSection(section)
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         // On the List, constant: a row's swipe must not turn choosing on (Collections' rule, #1823).

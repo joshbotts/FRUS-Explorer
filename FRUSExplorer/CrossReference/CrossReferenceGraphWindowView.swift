@@ -307,7 +307,7 @@ struct CrossReferenceGraphWindowView: View {
                         }
                         .buttonStyle(.plain)
                     }
-                }
+                }.measuresLastRows()
                 .listStyle(.inset)
             }
         }
@@ -376,7 +376,7 @@ struct CrossReferenceGraphWindowView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-        }
+        }.measuresLastRows()
         .listStyle(.inset)
     }
 
@@ -430,7 +430,7 @@ struct CrossReferenceGraphWindowView: View {
                         }
                         .buttonStyle(.plain)
                     }
-                }
+                }.measuresLastRows()
                 .listStyle(.inset)
             }
         }
