@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 639 blocks · no ⚑ wording issues
+**In this file:** 650 blocks · no ⚑ wording issues
 
 ---
 
@@ -3122,7 +3122,7 @@ This document is no longer in the collection.
 
 #### The sentence every archival export carries
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 112–113 | key: archival.export.caveat.base -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 117–118 | key: archival.export.caveat.base -->
 
 Method: these figures come from the source note on each published FRUS document. That note is the citation naming where the editors found the archival original. They record where the editors drew documents from, not what the archives themselves hold. Collections are grouped across volumes by name. When two spellings of one name fail to merge, a single body of records appears twice under nearby names.
 
@@ -3136,7 +3136,7 @@ Method: these figures come from the source note on each published FRUS document.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.corpusStatement(counted:locale:) | lines: 104–105 | key: archival.export.caveat.corpus.counted %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.corpusStatement(counted:locale:) | lines: 109–110 | key: archival.export.caveat.corpus.counted %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: these figures cover the whole published FRUS series, %1$@, as counted on %2$@. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device. *(Interpolated with the volumes the data file counted, in the count's own noun — “553 volumes” — and the day it counted them, written as the reader writes a date, with no time — “October 20, 2026”, the same day in every time zone. “As counted on” because the day is when the file was counted, not a date of the series, which may have grown since.)*
 
@@ -3148,7 +3148,7 @@ Corpus: these figures cover the whole published FRUS series, %1$@, as counted on
 
 *Printed in place of the sentence above when the export's data file names no count of volumes or no day it was counted, so the export claims no whole series without a date (your answer 260). No file that ships reaches it.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.corpusStatement(counted:locale:) | lines: 100–101 | key: archival.export.caveat.corpus.undated | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.corpusStatement(counted:locale:) | lines: 105–106 | key: archival.export.caveat.corpus.undated | shared: iOS+macOS (single edit point) -->
 
 Corpus: these figures come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.
 
@@ -3163,7 +3163,7 @@ pointers (unprinted-references) export did not do — those figures are parsed f
 footnotes, not source notes. Two contradictory methods statements in one file would leave the
 reader trusting the first, so the pointers exports swap the base out entirely.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | pointerBaseCaveat | lines: 457–458 | key: archival.export.caveat.base.pointers -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | pointerBaseCaveat | lines: 473–474 | key: archival.export.caveat.base.pointers -->
 
 These figures are parsed from the editorial footnotes of published FRUS documents, not from the source notes that record where those documents came from, and not from an archive’s catalog. They count references pointing at material the editors did not print. A reference is an annotation practice, so the figures describe how FRUS annotated its volumes rather than a relation between archives.
 
@@ -3178,7 +3178,7 @@ for themselves, subject-numeric rows are folded to category+number. The sentence
 fold hides the designator a reader writes on a pull slip — it says the fold happened and points at
 the app's leaf listing. The POL 27 example is the explanation; keep a concrete pair.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | grainCaveat | lines: 124–125 | key: archival.export.caveat.grain.v2 -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | grainCaveat | lines: 129–130 | key: archival.export.caveat.grain.v2 -->
 
 Grain: central-file rows are one unit deep. A decimal file number (763.72) stands for itself; subject-numeric designators are grouped to their category and number (POL 27 VIET S and POL 27 ARAB-ISR both count under POL 27), or to their category alone when they have no number (POL US-USSR counts under POL). A grouped row’s own leaves, with their counts, are listed under the chart in the app. A volume citing two designators in one group counts once for the group.
 
@@ -3188,7 +3188,7 @@ Grain: central-file rows are one unit deep. A decimal file number (763.72) stand
 
 #### Why the three weights disagree
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 445–446 | key: archival.export.caveat.weight.v2 -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 461–462 | key: archival.export.caveat.weight.v2 -->
 
 The three weights count different things. A document counts only when its own source note names the collection. A volume counts when either its front matter or any document source note names the collection. So a collection named only in front matter has volumes but no documents. Unprinted pointers counts neither: it counts footnotes naming material FRUS did not print, and is never added to the other two. Switching the weight changes which collections appear in the ranking, not just their order.
 
@@ -3200,7 +3200,7 @@ The three weights count different things. A document counts only when its own so
 
 #### Why an era can look empty
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 463–464 | key: archival.export.caveat.coverage -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 479–480 | key: archival.export.caveat.coverage -->
 
 Coverage is uneven by era. Named collections are scarce before 1948, where central-file classes carry almost the whole record. Classes all but disappear after 1976, where the presidential libraries carry it. A thin ranking usually means you have the wrong unit selected, not a thin era.
 
@@ -3212,7 +3212,7 @@ Coverage is uneven by era. Named collections are scarce before 1948, where centr
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 167–168 | key: archival.export.caveat.scope.v2 %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 172–173 | key: archival.export.caveat.scope.v2 %@ %@ -->
 
 Scope: %1$@ in this era, and %2$@ ranked in all under the current weight. *(Interpolated with each count and its noun, grouped and singular at one (#1478, your close-out answer): %1$@ is the era’s volumes — “1 volume”, “120 volumes”; %2$@ is the units the ranking ranks, in the unit lens’s own noun, the forms the on-screen ranking caption uses — “1 collection”, “3,665 collections”, “1 class”, “5,893 classes”. “In all” because the count is not this table’s rows: the ranking card’s CSV lists at most 12, and the count leaves out a withheld Central Files umbrella, which the Withheld sentence states.)*
 
@@ -3224,7 +3224,7 @@ Scope: %1$@ in this era, and %2$@ ranked in all under the current weight. *(Inte
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 157–158 | key: archival.export.caveat.umbrella %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 162–163 | key: archival.export.caveat.umbrella %@ -->
 
 Withheld: this ranking leaves out the Central Files umbrella record. On its own it accounts for %@ in this era, and its bar would flatten the scale. The era-specific Central Files records are still included. *(Interpolated with the umbrella's count in the Count-by weight's own words — “12,067 documents”, “1 volume” — grouped and singular at one (#1374).)*
 
@@ -3252,7 +3252,7 @@ Scope: the whole published series, not this device’s library. Each bar counts 
 
 *Your answer 260: that the chart covers the whole series is the corpus sentence's to say, with the day the collection authority was counted, so this sentence opens on what a bar counts. Its other sentences are the retired block's.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 283–284 | key: archival.export.caveat.timeline.v3 -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 288–289 | key: archival.export.caveat.timeline.v3 -->
 
 What a bar counts: the volumes in one coverage era whose front matter or document source notes name this collection — volumes, not documents, so a volume citing it once counts the same as a volume built on it. The eras run contiguously from the first era that cites it to the last, so an interior gap is a real gap. From 1955 on, the buckets are FRUS’s own subseries rather than decades, because a decade axis splits a published subseries across two bars. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950 and 1951–1954.
 
@@ -3262,7 +3262,7 @@ What a bar counts: the volumes in one coverage era whose front matter or documen
 
 #### Network — what a link means
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 352–353 | key: archival.export.caveat.network.grain -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 368–369 | key: archival.export.caveat.network.grain -->
 
 What a link means: two collections are linked because the same volumes drew on both. Each document carries exactly one source note, so no document can cite two collections. The shared-documents measure takes, for each volume the two share, the smaller of their two document counts, and sums them. It does not count documents citing both. A blank Jointly supplied documents cell means the count is unknown, not zero: no document source note resolves to one of the two collections, or the document-usage index could not be loaded.
 
@@ -3274,7 +3274,7 @@ What a link means: two collections are linked because the same volumes drew on b
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 355–356 | key: archival.export.caveat.network.scope %lld %lld %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 371–372 | key: archival.export.caveat.network.scope %lld %lld %lld -->
 
 Scope: this table lists %1$lld of the %2$lld units above the current threshold. In all, %3$lld collections share two or more volumes with the focus. The graph draws at most six per custodian so each quadrant stays readable. This table lists exactly what the graph drew.
 
@@ -3286,7 +3286,7 @@ Scope: this table lists %1$lld of the %2$lld units above the current threshold. 
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 400–401 | key: archival.export.caveat.flows.footnotes %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 416–417 | key: archival.export.caveat.flows.footnotes %@ -->
 
 Read this first: %@ of these references are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves.
 
@@ -3314,7 +3314,7 @@ Coverage: only %1$lld of the %2$lld volumes in the series contribute any of thes
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 404–405 | key: archival.export.caveat.flows.coverage.v2 %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 420–421 | key: archival.export.caveat.flows.coverage.v2 %@ %@ -->
 
 Coverage: only %1$@ of the %2$@ counted contribute any of these references. The cross-reference style they come from postdates 1945. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period. *(Interpolated with the volumes that contribute a reference, grouped — “255” — and the volumes the flow index counted, in the count's own noun — “553 volumes”. “No document dates”, where the retired block said “no dates”, since the corpus sentence above it now gives the day the data was counted.)*
 
@@ -3342,7 +3342,7 @@ Excluded: central-file classes. Between them the whole series carries %1$lld ref
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 409–410 | key: archival.export.caveat.flows.classes.v2 %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 425–426 | key: archival.export.caveat.flows.classes.v2 %@ %@ %@ -->
 
 Excluded: central-file classes. Across the %1$@ counted, references from one class to another number %2$@ over %3$@ pairs — under two per pair — which is too thin to rank, and there are no labels to rank them with. *(Interpolated with the volumes the flow index counted, in the count's own noun — “553 volumes” — then the references and the pairs, grouped — “5,392”, “3,256”, which the retired block printed as 5392 and 3256.)*
 
@@ -3354,7 +3354,7 @@ Excluded: central-file classes. Across the %1$@ counted, references from one cla
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 418–419 | key: archival.export.caveat.flows.sameUnit %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 434–435 | key: archival.export.caveat.flows.sameUnit %lld -->
 
 Excluded: %lld references from this collection to itself. A hand-off to yourself is not a hand-off, but the figure is stated so the exclusion is visible.
 
@@ -3366,7 +3366,7 @@ Excluded: %lld references from this collection to itself. A hand-off to yourself
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 378–379 | key: archival.export.caveat.flows.unprinted.claim %lld %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 394–395 | key: archival.export.caveat.flows.unprinted.claim %lld %lld -->
 
 Read this first: every row is an editorial footnote naming archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. %1$lld citations were found; %2$lld matched a known collection.
 
@@ -3394,7 +3394,7 @@ Scope: State Department central-file numbers (decimal and, from February 1963, S
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 382–383 | key: archival.export.caveat.flows.unprinted.scope.v2 %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 398–399 | key: archival.export.caveat.flows.unprinted.scope.v2 %@ %@ -->
 
 Scope: State Department central-file numbers (decimal and, from February 1963, Subject-Numeric), lot files, and presidential-library collections. The latter two emerged after 1945. Most central-file citations name the citing document’s own file rather than another — about three in five — so they are counted but are not movement between archives. %1$@ of the %2$@ counted contribute a row. *(Interpolated with the volumes that contribute a row, grouped — “443” — and the volumes the external-citation index counted, in the count's own noun — “553 volumes”.)*
 
@@ -3406,7 +3406,7 @@ Scope: State Department central-file numbers (decimal and, from February 1963, S
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 387–388 | key: archival.export.caveat.flows.unprinted.ibid %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 403–404 | key: archival.export.caveat.flows.unprinted.ibid %@ -->
 
 Method: %@ of these citations come from an “Ibid.” — the archive is named once and referred back to. The app follows that back the way a reader would; it is a reading, not a quotation.
 
@@ -3418,7 +3418,7 @@ Method: %@ of these citations come from an “Ibid.” — the archive is named 
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 393–394 | key: archival.export.caveat.flows.unprinted.era %lld %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 409–410 | key: archival.export.caveat.flows.unprinted.era %lld %lld -->
 
 Coverage span: the contributing volumes cover %1$lld to %2$lld.
 
@@ -3432,7 +3432,11 @@ Coverage span: the contributing volumes cover %1$lld to %2$lld.
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 316–317 | key: archival.export.caveat.library %lld %lld %lld -->
+> ⚠️ **RETIRED — editing this block has no effect.** L118 (your answers 260 and 263) replaced it with the next two
+> blocks, which count the volumes “FRUS Explorer offers”: “volumes in the series” claimed the whole series with no
+> date. Kept so the wording is not lost; delete it when you next revise this section.
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | key: archival.export.caveat.library %lld %lld %lld -->
 
 Scope: counted from what you have indexed on this device. That is %1$lld source notes across the %2$lld indexed volumes that carry them, out of %3$lld volumes in the series. These figures change as you index more volumes. Do not compare them with the figures for the whole series.
 
@@ -3440,9 +3444,33 @@ Scope: counted from what you have indexed on this device. That is %1$lld source 
 
 ---
 
+#### Your Library — what these figures cover (L118: one volume)
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 329–330 | key: archival.export.caveat.library.offered.one %@ %@ %@ -->
+
+Scope: counted from what you have indexed on this device. That is %2$@ in the %1$@ indexed volume that carries any, out of the %3$@ FRUS Explorer offers. These figures change as you index more volumes. Do not compare them with the figures for the whole series. *(Interpolated with the indexed volumes whose documents carry a source note, “1”; the source notes, in their count's own noun, “40 source notes”; and the volumes this version of FRUS Explorer offers, in theirs, “553 volumes”. Each count is grouped for the reader's locale, where the retired block printed “1200”.)*
+
+<!-- END SOURCE: archival.export.caveat.library.offered.one %@ %@ %@ -->
+
+---
+
+#### Your Library — what these figures cover (L118: several volumes)
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 331–332 | key: archival.export.caveat.library.offered.many %@ %@ %@ -->
+
+Scope: counted from what you have indexed on this device. That is %2$@ across the %1$@ indexed volumes that carry them, out of the %3$@ FRUS Explorer offers. These figures change as you index more volumes. Do not compare them with the figures for the whole series. *(Interpolated as the block above: “3”, “1,200 source notes”, “553 volumes”.)*
+
+<!-- END SOURCE: archival.export.caveat.library.offered.many %@ %@ %@ -->
+
+---
+
 #### Your Library — what a source note is
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 320–321 | key: archival.export.caveat.notes -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 336–337 | key: archival.export.caveat.notes -->
 
 Unit: a source note is not a document. Only documents whose editors recorded where the original was found are counted, so this total is smaller than the indexed document count.
 
@@ -3458,7 +3486,12 @@ Unit: a source note is not a document. Only documents whose editors recorded whe
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 45–46 | key: series.export.caveat.corpus %lld -->
+> ⚠️ **RETIRED — editing this block has no effect.** L118 (your answers 261 and 263) replaced it with the next nine
+> blocks, which say what each dashboard counts, and when. This one named no day, and “all %lld cataloged volumes of the
+> series” miscounted the volumes Archival Provenance reads. Kept so the wording is not lost; delete it when you next
+> revise this section.
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | key: series.export.caveat.corpus %lld -->
 
 Corpus: these figures come from a data file that ships with the app and covers all %lld cataloged volumes of the series. They do not depend on which volumes you have indexed on this device. Every device shows the same numbers, and they are available before you download anything.
 
@@ -3466,11 +3499,129 @@ Corpus: these figures come from a data file that ships with the app and covers a
 
 ---
 
+#### What corpus these figures cover — Production and Regional Emphasis, checked online (L118: one volume)
+
+*Publication Production and Regional Emphasis count the volumes this version of FRUS Explorer offers. This sentence is printed when FRUS Explorer has read the online listing of published volumes since it was launched and this version offers every volume it names (your answer 263). The day is your own calendar day of the last read, with no time; a file in the listing under 20,000 bytes is a placeholder and is not counted. The listing names 553 published volumes, so the app prints the form for several; this one is the count rule's.*
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 87–88 | key: series.export.caveat.corpus.checked.one %@ %@ -->
+
+Corpus: these figures come from the whole FRUS series as checked online on %2$@, its %1$@ published volume. They do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the published volumes as a count, “1”, and the day of the check, “December 6, 2026”.)*
+
+<!-- END SOURCE: series.export.caveat.corpus.checked.one %@ %@ -->
+
+---
+
+#### What corpus these figures cover — Production and Regional Emphasis, checked online (L118: several volumes)
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 89–90 | key: series.export.caveat.corpus.checked.many %@ %@ -->
+
+Corpus: these figures come from the whole FRUS series as checked online on %2$@, all %1$@ published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the published volumes as a count, grouped, “553”, and the day of the check, “December 6, 2026”.)*
+
+<!-- END SOURCE: series.export.caveat.corpus.checked.many %@ %@ -->
+
+---
+
+#### What corpus these figures cover — Production and Regional Emphasis, a volume published since this version (L118)
+
+*Printed when the online listing names a published volume this version of FRUS Explorer does not offer, so the figures miss it.*
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 97–98 | key: series.export.caveat.corpus.partial %@ %@ -->
+
+Corpus: these figures come from only the %1$@ this version of FRUS Explorer offers, not the entire FRUS series as checked online on %2$@. They do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the volumes offered, in their count's own noun, “553 volumes”, and the day of the check, “December 6, 2026”.)*
+
+<!-- END SOURCE: series.export.caveat.corpus.partial %@ %@ -->
+
+---
+
+#### What corpus these figures cover — Production and Regional Emphasis, not checked online (L118: one volume)
+
+*Printed when FRUS Explorer has not read the online listing since it was launched: it claims no whole series, since volumes may have been published since this version. The bundled catalog offers 553 volumes, so the app prints the form for several; this one is the count rule's.*
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 104–105 | key: series.export.caveat.corpus.offered.one %@ -->
+
+Corpus: these figures come from the %@ volume this version of FRUS Explorer offers. FRUS Explorer could not check online for volumes published since this version. They do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the volumes offered as a count, “1”.)*
+
+<!-- END SOURCE: series.export.caveat.corpus.offered.one %@ -->
+
+---
+
+#### What corpus these figures cover — Production and Regional Emphasis, not checked online (L118: several volumes)
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 106–107 | key: series.export.caveat.corpus.offered.many %@ -->
+
+Corpus: these figures come from all %@ volumes this version of FRUS Explorer offers. FRUS Explorer could not check online for volumes published since this version. They do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the volumes offered as a count, grouped, “553”.)*
+
+<!-- END SOURCE: series.export.caveat.corpus.offered.many %@ -->
+
+---
+
+#### What corpus these figures cover — Documents per Administration (L118)
+
+*Administration Profiles reads one data file that ships with FRUS Explorer, `administration-profiles-index.json`. The sentence names how many volumes it counted and the day it counted them, the same day in every time zone (your answer 261).*
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 123–124 | key: series.export.caveat.corpus.documents %@ %@ -->
+
+Corpus: these figures come from the documents of the whole published FRUS series, %1$@, as counted on %2$@. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the volumes the file counted, in their count's own noun, “553 volumes”, and its day, “December 5, 2026”.)*
+
+<!-- END SOURCE: series.export.caveat.corpus.documents %@ %@ -->
+
+---
+
+#### What corpus these figures cover — Archival Provenance (L118: one volume)
+
+*Archival Provenance reads one data file that ships with FRUS Explorer, `source-provenance-index.json`. The sentence names the day it was counted and the volumes whose documents carry a source note, which is the file's own count: the earliest volumes are published correspondence and carry none. Every figure on the dashboard comes from that one file, so the day also tells two plates drawn from different versions of it apart, which the retired “Artifact” line said a second time (your answer 261). The file counts 523 volumes, so the app prints the form for several; this one is the count rule's.*
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 146–147 | key: series.export.caveat.corpus.sourceNotes.one %@ %@ -->
+
+Corpus: these figures come from the source notes of the whole published FRUS series, as counted on %2$@: %1$@ volume carries them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the volumes that carry a source note as a count, “1”, and the file's day, “October 10, 2026”.)*
+
+<!-- END SOURCE: series.export.caveat.corpus.sourceNotes.one %@ %@ -->
+
+---
+
+#### What corpus these figures cover — Archival Provenance (L118: several volumes)
+
+*Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 148–149 | key: series.export.caveat.corpus.sourceNotes.many %@ %@ -->
+
+Corpus: these figures come from the source notes of the whole published FRUS series, as counted on %2$@: %1$@ volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the volumes that carry a source note as a count, grouped, “523”, and the file's day, “October 10, 2026”.)*
+
+<!-- END SOURCE: series.export.caveat.corpus.sourceNotes.many %@ %@ -->
+
+---
+
+#### What corpus these figures cover — a data file that names no count or day (L118)
+
+*Printed by Documents per Administration or Archival Provenance in place of its sentence above when its data file names no count or no day: it claims no whole series (your answer 260). No file that ships reaches it.*
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 157–158 | key: series.export.caveat.corpus.undated -->
+
+Corpus: these figures come from a data file that ships with FRUS Explorer, so they do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+
+<!-- END SOURCE: series.export.caveat.corpus.undated -->
+
+---
+
 #### When a subseries scope is active
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 55–56 | key: series.export.caveat.scope %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 166–167 | key: series.export.caveat.scope %@ -->
 
 Scoped to %@ — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
 
@@ -3480,7 +3631,7 @@ Scoped to %@ — every figure below is recomputed from that subset’s volumes a
 
 #### Production & timeliness — dating rule
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 78–79 | key: series.export.dating.production -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 197–198 | key: series.export.dating.production -->
 
 Dating: no document date is read. A volume sits at its print year, taken from the publication-date in its TEI header. Its publication lag is that print year minus the last year of the coverage range in the same header. Neither figure is derived from the dates of the volume’s own documents.
 
@@ -3490,7 +3641,7 @@ Dating: no document date is read. A volume sits at its print year, taken from th
 
 #### Geographic emphasis — dating rule
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 99–100 | key: series.export.dating.geography -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 226–227 | key: series.export.dating.geography -->
 
 Dating: no document date is read. A volume is placed by the coverage range declared in its TEI header. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it.
 
@@ -3500,7 +3651,7 @@ Dating: no document date is read. A volume is placed by the coverage range decla
 
 #### Archival sourcing — dating rule
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 153–154 | key: series.export.dating.provenance -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 275–276 | key: series.export.dating.provenance -->
 
 Dating: no document date is read. Each source note sits in the coverage decade of the volume that printed it, taken from that volume’s declared date range. The trend starts around 1900. Earlier volumes are published correspondence and carry no archival source notes.
 
@@ -3512,7 +3663,7 @@ Dating: no document date is read. Each source note sits in the coverage decade o
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 140–141 | key: series.export.caveat.provenanceNotes %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 261–262 | key: series.export.caveat.provenanceNotes %lld -->
 
 Unit: %lld parsed source notes. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” means a citation the parser could not classify, not a missing note.
 
@@ -3524,7 +3675,7 @@ Unit: %lld parsed source notes. A source note is the citation naming where a doc
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 135–136 | key: series.export.caveat.hiddenCategories %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 256–257 | key: series.export.caveat.hiddenCategories %@ -->
 
 Re-based: %@ are hidden, and every share in this table is a share of the categories shown rather than of all source notes. A decade with nothing in any shown category is zero here, not absent.
 
@@ -3534,7 +3685,7 @@ Re-based: %@ are hidden, and every share in this table is a share of the categor
 
 #### Administration profiles — dating rule
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 212–213 | key: series.export.dating.administration.v2 -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 339–340 | key: series.export.dating.administration.v2 -->
 
 Dating: each document is placed by its own editorial date bounds, the frus:doc-dateTime-min and -max attributes on the document element. Those attributes are instants normalised to −05:00, so where the document’s own dateline names the same instant its day is taken from the dateline instead — otherwise the day at −05:00 stands. There is no fallback to the volume’s start year. An undated document is attributed to no administration and drops out.
 
@@ -3544,7 +3695,7 @@ Dating: each document is placed by its own editorial date bounds, the frus:doc-d
 
 #### Administration profiles — what the year range does
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 168–169 | key: series.export.caveat.adminYears -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 290–291 | key: series.export.caveat.adminYears -->
 
 Year range: this selects which administrations appear, by whether the president’s term overlaps the range. It does not re-count documents. An administration shown here carries its full count even when only part of its term falls inside the range.
 
@@ -3554,7 +3705,7 @@ Year range: this selects which administrations appear, by whether the president�
 
 #### Administration profiles — why the counts overlap
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 175–176 | key: series.export.caveat.adminOverlap -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 297–298 | key: series.export.caveat.adminOverlap -->
 
 Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A term ends on the day the next president takes office. A document dated on a succession day therefore belongs to the incoming president. These counts measure whose foreign policy the documents cover, not when the volumes were published.
 
@@ -3566,7 +3717,7 @@ Attribution: a document counts toward every administration its date range overla
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 195–196 | key: series.export.caveat.adminNotes.v2 %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 321–322 | key: series.export.caveat.adminNotes.v2 %@ -->
 
 Editorial notes: %@. Editorial-note documents carry a span of dates rather than a single date; excluding them also withholds a volume whose only tie to an administration is such a note.
 
@@ -4065,21 +4216,21 @@ Undoing a correction restores FRUS’s own classification and syncs across your 
 *Prose stamped into an exported file, where it has to stand alone because the app is not there to explain it. §10 carries the archival and series statements already mirrored; these are the rest — above all the semantic map's regions table and figure plate, whose caveats had never been here except the slice line in §13.*
 
 #### Scope: only the volumes in “%@” are counted. The derivation…
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.ranking | lines: 176–177 | key: archival.export.caveat.scope.volumes %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.ranking | lines: 181–182 | key: archival.export.caveat.scope.volumes %@ -->
 
 Scope: only the volumes in “%@” are counted. The derivation behind this table is corpus-wide and is not narrowed to what this device has downloaded, so the same scope gives the same figures on any device.
 
 <!-- END SOURCE: archival.export.caveat.scope.volumes %@ -->
 
 #### Denominator: the era’s volumes carry %1$@ in all, and the…
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.ranking | lines: 189–190 | key: archival.export.caveat.denominator %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.ranking | lines: 194–195 | key: archival.export.caveat.denominator %@ %@ -->
 
 Denominator: the era’s volumes carry %1$@ in all, and the rows in this table account for %2$@ of them. The rest name a unit of the other kind, a unit below the row cap, or nothing this app resolves. *(Interpolated with the era's source notes as a phrase — “59,973 source notes” — and the rows' grouped total (#1374).)*
 
 <!-- END SOURCE: archival.export.caveat.denominator %@ %@ -->
 
 #### Denominator: the era’s volumes carry %1$@ in all, and this…
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.ranking | lines: 194–195 | key: archival.export.caveat.denominator.uncapped %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | ArchivalAnalyticsExport.ranking | lines: 199–200 | key: archival.export.caveat.denominator.uncapped %@ %@ -->
 
 Denominator: the era’s volumes carry %1$@ in all, and this table — every unit the era reaches, uncapped — accounts for %2$@ of them. The rest name a unit of the other kind, or nothing this app resolves. *(Interpolated as the capped sentence above is.)*
 
@@ -4227,7 +4378,12 @@ Region names shown: %1$lld of %2$lld, chosen to fit this plate. The app’s wind
 <!-- END SOURCE: semanticMap.export.caveat.frame.labels %lld %lld -->
 
 #### Artifact: drawn from the bundled source-provenance…
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.provenance | lines: 129–130 | key: series.export.caveat.artifact %@ -->
+
+> ⚠️ **RETIRED — editing this block has no effect.** L118 (your answer 261) dropped this line: the corpus line now
+> names the file's day (§10.2, `series.export.caveat.corpus.sourceNotes.one` and `.many`), so it is said once.
+> Kept so the wording is not lost; delete it when you next revise this section.
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.provenance | key: series.export.caveat.artifact %@ -->
 
 Artifact: drawn from the bundled source-provenance aggregate generated %@. Every figure on this surface reads that one file; a plate from a different generation is a different figure.
 

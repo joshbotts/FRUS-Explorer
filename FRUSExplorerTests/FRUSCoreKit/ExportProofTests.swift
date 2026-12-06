@@ -116,11 +116,18 @@ struct ExportLocaleTests {
 ///          and the device's builders take `AnalyticsProvenance.IndexedVolumes` — and the rule's edges
 ///   1.2 — 2026-12-06 (row L118, the owner's answer 260): the whole-series archival exports pass the count and the
 ///          day of the file each was read from, which their sentence names (`ArchivalCountedDayTests`)
+///   1.3 — 2026-12-06 (row L118, the owner's answer 263): a device's export claims the whole series only with the day
+///          FRUS Explorer read the live listing, so the complete library is checked online, and the rule's edges are
+///          held online and offline; the host writes in UTC, so the day of the check is the same on every machine
 @Suite("An export says which volumes its counts cover")
 struct ExportCorpusStatementTests {
 
-    /// A host in English, so the sentences read as the proofs print them.
-    private static let host = AnalyticsProvenance.Host(appVersion: "1.1", locale: Locale(identifier: "en_US"))
+    /// A host in English, in UTC, so the sentences read as the proofs print them.
+    private static let host = AnalyticsProvenance.Host(appVersion: "1.1", locale: Locale(identifier: "en_US"),
+                                                       timeZone: TimeZone(identifier: "UTC") ?? .current)
+
+    /// When FRUS Explorer read the live listing, where a test has it read: noon UTC on December 6, 2026.
+    static let checked = Date(timeIntervalSince1970: 1_796_558_400)
 
     /// A reader's archival profile, for the Your Library export.
     private static let profile = ArchivalLibraryProfile(
@@ -202,72 +209,94 @@ struct ExportCorpusStatementTests {
         ]
     }
 
-    @Test("An export counted from the device says it covers the whole series once every cataloged volume is indexed")
+    @Test("An export counted from the device says it covers the whole series, with the day FRUS Explorer checked it online, once every published volume is indexed")
     func completeLibraryCoversTheSeries() {
-        // The device has indexed all 553 cataloged volumes.
-        for statement in Self.deviceStatements(.device(indexed: 553, of: 553)) {
+        // The device has indexed all 553 volumes this version offers, and FRUS Explorer read the live listing at noon
+        // UTC on December 6, 2026, when it named those 553.
+        for statement in Self.deviceStatements(.device(indexed: 553, of: 553, checkedAt: Self.checked)) {
             let corpus = statement.corpusCaveat(for: Self.host)
             #expect(corpus.contains("the whole FRUS series"), "\(statement.figureTitle): \(corpus)")
             #expect(!corpus.contains("not the entire FRUS series"), "\(statement.figureTitle): \(corpus)")
-            #expect(corpus == "Corpus: counts cover the whole FRUS series, because all 553 cataloged volumes are indexed on this device.")
+            #expect(corpus == "Corpus: counts cover the whole FRUS series as checked online on December 6, 2026. All 553 published volumes are indexed on this device.")
             // The plate keeps the corpus line whatever it trims (`plateCaveatLines(for:)`).
             #expect(statement.plateCaveatLines(for: Self.host).contains(corpus), "\(statement.figureTitle)")
         }
     }
 
-    @Test("A device that lacks one cataloged volume says how many it has indexed, as before")
+    @Test("A device that lacks one cataloged volume says how many it has indexed, as before, checked online or not")
     func oneVolumeShortSaysWhatItHolds() {
-        for statement in Self.deviceStatements(.device(indexed: 552, of: 553)) {
-            #expect(statement.corpusCaveat(for: Self.host) == Self.deviceSentence(552), "\(statement.figureTitle)")
+        for indexedVolumes in [AnalyticsProvenance.IndexedVolumes.device(indexed: 552, of: 553),
+                               .device(indexed: 552, of: 553, checkedAt: Self.checked)] {
+            for statement in Self.deviceStatements(indexedVolumes) {
+                #expect(statement.corpusCaveat(for: Self.host) == Self.deviceSentence(552), "\(statement.figureTitle)")
+            }
         }
     }
 
     @Test("Coverage compares the volumes, not their counts")
     func coverageComparesSets() {
         let catalog = Set((1...553).map { "v\($0)" })
+        let offline = AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: catalog, listing: nil)
+        let online = AnalyticsProvenance.SeriesCatalog(
+            offeredVolumeIds: catalog, listing: .init(publishedVolumeIds: catalog, readAt: Self.checked))
         // As many volumes as the catalog holds, one of them added from a file in place of a cataloged one.
-        let swapped = AnalyticsProvenance.IndexedVolumes(
-            indexedVolumeIds: catalog.subtracting(["v553"]).union(["side-loaded"]), catalogedVolumeIds: catalog)
-        #expect(swapped.count == 553 && swapped.catalogedCount == 553)
-        #expect(!swapped.coversCatalog)
-        #expect(swapped.wholeSeriesVolumeCount == nil)
-        for statement in Self.deviceStatements(swapped) {
-            #expect(statement.corpusCaveat(for: Self.host) == Self.deviceSentence(553), "\(statement.figureTitle)")
+        let swapped = catalog.subtracting(["v553"]).union(["side-loaded"])
+        for seriesCatalog in [offline, online] {
+            let device = AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: swapped, catalog: seriesCatalog)
+            #expect(device.count == 553 && device.catalogedCount == 553 && device.coverage == nil)
+            for statement in Self.deviceStatements(device) {
+                #expect(statement.corpusCaveat(for: Self.host) == Self.deviceSentence(553), "\(statement.figureTitle)")
+            }
         }
-        // Every cataloged volume and two added from files: the sentence names the catalog's count, not the device's.
-        let extra = AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: catalog.union(["a", "b"]),
-                                                      catalogedVolumeIds: catalog)
-        #expect(extra.count == 555 && extra.coversCatalog && extra.wholeSeriesVolumeCount == 553)
-        for statement in Self.deviceStatements(extra) {
+        // Every cataloged volume and two added from files: the sentence names the catalog's count or the listing's,
+        // never the device's.
+        let extra = catalog.union(["a", "b"])
+        let offered = AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: extra, catalog: offline)
+        #expect(offered.count == 555 && offered.coverage == .offeredByThisVersion(volumes: 553))
+        let checked = AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: extra, catalog: online)
+        #expect(checked.coverage == .wholeSeries(volumes: 553, checkedAt: Self.checked))
+        for statement in Self.deviceStatements(offered) + Self.deviceStatements(checked) {
             let corpus = statement.corpusCaveat(for: Self.host)
-            #expect(corpus.contains("all 553 cataloged volumes") && !corpus.contains("555"), "\(corpus)")
+            #expect((corpus.contains("all 553 volumes this version") || corpus.contains("All 553 published volumes"))
+                    && !corpus.contains("555"), "\(corpus)")
         }
     }
 
-    @Test("A catalog the host could not read covers nothing")
+    @Test("A catalog or a listing that names no volume covers nothing")
     func emptyCatalogCoversNothing() {
-        let none = AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: ["v1", "v2"], catalogedVolumeIds: [])
-        #expect(!none.coversCatalog && none.wholeSeriesVolumeCount == nil)
-        let empty = AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: [], catalogedVolumeIds: [])
-        #expect(!empty.coversCatalog && empty.count == 0)
+        let nothingOffered = AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: [], listing: nil)
+        let none = AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: ["v1", "v2"], catalog: nothingOffered)
+        #expect(none.coverage == nil && none.count == 2 && none.catalogedCount == 0)
+        let empty = AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: [], catalog: nothingOffered)
+        #expect(empty.coverage == nil && empty.count == 0)
+        // A listing read that named no published volume claims nothing, whatever the device holds.
+        let emptyListing = AnalyticsProvenance.SeriesCatalog(
+            offeredVolumeIds: ["v1"], listing: .init(publishedVolumeIds: [], readAt: Self.checked))
+        #expect(AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: ["v1"], catalog: emptyListing).coverage == nil)
     }
 
-    @Test("A catalog of one volume reads in the singular, and a count in the host's locale")
+    @Test("A series of one volume reads in the singular, and a count in the host's locale")
     func countForms() {
-        let one = AnalyticsProvenance(figureTitle: "F", axisLabel: "A", indexedVolumeCount: 1, wholeSeriesVolumeCount: 1)
-        #expect(one.corpusCaveat(for: Self.host)
-                == "Corpus: counts cover the whole FRUS series, because its 1 cataloged volume is indexed on this device.")
+        let oneChecked = AnalyticsProvenance(figureTitle: "F", axisLabel: "A", indexedVolumeCount: 1,
+                                             seriesCoverage: .wholeSeries(volumes: 1, checkedAt: Self.checked))
+        #expect(oneChecked.corpusCaveat(for: Self.host)
+                == "Corpus: counts cover the whole FRUS series as checked online on December 6, 2026. Its 1 published volume is indexed on this device.")
+        let oneOffered = AnalyticsProvenance(figureTitle: "F", axisLabel: "A", indexedVolumeCount: 1,
+                                             seriesCoverage: .offeredByThisVersion(volumes: 1))
+        #expect(oneOffered.corpusCaveat(for: Self.host)
+                == "Corpus: counts cover the 1 volume this version of FRUS Explorer offers, and it is indexed on this device. FRUS Explorer could not check online for volumes published since this version.")
         let german = Locale(identifier: "de_DE")
         let grouped = AnalyticsProvenance(figureTitle: "F", axisLabel: "A", indexedVolumeCount: 1_234,
-                                          wholeSeriesVolumeCount: 1_234)
+                                          seriesCoverage: .offeredByThisVersion(volumes: 1_234))
         #expect(grouped.corpusCaveat(for: AnalyticsProvenance.Host(appVersion: "1.1", locale: german))
-                    .contains("all \(1_234.formatted(.number.locale(german))) cataloged volumes"))
+                    .contains("all \(1_234.formatted(.number.locale(german))) volumes"))
     }
 
     @Test("A surface's own corpus statement still wins")
     func ownStatementWins() {
         let statement = AnalyticsProvenance(figureTitle: "F", axisLabel: "A", indexedVolumeCount: 553,
-                                            wholeSeriesVolumeCount: 553, corpusStatement: "Corpus: the bundled map.")
+                                            seriesCoverage: .offeredByThisVersion(volumes: 553),
+                                            corpusStatement: "Corpus: the bundled map.")
         #expect(statement.corpusCaveat(for: Self.host) == "Corpus: the bundled map.")
     }
 }
@@ -524,10 +553,17 @@ struct ArchivalCountedDayTests {
 ///   provenance names that day once, and calls no scope's volumes with source notes the whole catalog (Copy-1's
 ///   finding 2: "all 523", "all 27" and "all 327 cataloged volumes of the series").
 ///
-/// The tests were shown failing at `83eed64e`, written against its API (decision 183).
+/// The first five tests were shown failing at `83eed64e`, written against its API (decision 183): 5 tests in 1 suite
+/// failed with 48 issues. With the fix they call the new API and assert what they asserted. The cases that need the
+/// time FRUS Explorer read the live listing could not be shown failing first, since the base kept none: checked online
+/// and complete, checked online with a published volume this version does not offer, and the reader's day of the
+/// check. The rest hold every case answer 263 names, a placeholder under 20,000 bytes, and a file with no day.
 ///
 /// Version history:
 ///   1.0 — 2026-12-06 (row L118, answers 261 and 263): initial implementation, failing at `83eed64e`
+///   1.1 — 2026-12-06 (row L118, answers 261 and 263): the fix's API — production and geography take the catalog and
+///          the live listing, administration profiles and source provenance their file's count and day — and every
+///          case answer 263 names, checked online or not, complete or not
 @Suite("An export that claims the whole series names the day")
 struct WholeSeriesDayTests {
 
@@ -572,6 +608,23 @@ struct WholeSeriesDayTests {
         try #require(appBundledURL(forResource: name, withExtension: "json"), "\(name).json is not bundled")
     }
 
+    /// When FRUS Explorer read the live listing, where a test has it read: noon UTC on December 6, 2026.
+    private static let checked = ExportCorpusStatementTests.checked
+
+    /// The sentence a device's export prints when its volumes cover neither the series as checked nor every volume this
+    /// version offers, as it did before L118.
+    private static func deviceSentence(_ count: Int) -> String {
+        "Corpus: counts cover only the \(count.formatted(.number.locale(host.locale))) volumes indexed on this device, not the entire FRUS series."
+    }
+
+    /// How FRUS Explorer last read the live listing, for production's and geography's exports.
+    private enum ListingRead {
+        /// Not read: offline since launch, or every read failed.
+        case notRead
+        /// Read at ``checked``: it named every volume this version offers, and `since` published since this version.
+        case read(since: Set<String>)
+    }
+
     /// One of About the Series' exports: its dashboard, its scope and its statement.
     private struct SeriesExport {
         /// "production", "geography", "provenance" or "administration".
@@ -584,13 +637,18 @@ struct WholeSeriesDayTests {
 
     /// The first chart of each of About the Series' four dashboards, for the whole series and the proofs' two scopes,
     /// built from the bundled files as the dashboards and the proofs build them.
-    private static func seriesExports() throws -> [SeriesExport] {
+    private static func seriesExports(_ read: ListingRead = .notRead) throws -> [SeriesExport] {
         let entries = try testManifestEntries()
         let provenanceIndex = try SourceProvenanceIndex(contentsOf: try seriesFile("source-provenance-index"))
         let administrations = try AdministrationProfilesIndex(contentsOf: try seriesFile("administration-profiles-index"))
         let subjects = try JSONDecoder().decode(DocumentSubjectIndex.self,
                                                 from: Data(contentsOf: try seriesFile("document-subject-index")))
         let catalogued = Set(entries.map(\.volumeId))
+        let listing: AnalyticsProvenance.SeriesCatalog.Listing? = switch read {
+        case .notRead: nil
+        case let .read(since): .init(publishedVolumeIds: catalogued.union(since), readAt: checked)
+        }
+        let catalog = AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: catalogued, listing: listing)
         let kennedy = Set(entries.filter { $0.subseries == "1961-63" }.map(\.volumeId))
         let subject = ScopeFacets.volumeIds(forCategory: "Arms Control and Disarmament", subcategory: "Nuclear Weapons",
                                             resolvedByVolume: subjects.subjectsByVolume).intersection(catalogued)
@@ -601,25 +659,25 @@ struct WholeSeriesDayTests {
             exports.append(SeriesExport(dashboard: "production", scope: scope.label, statement:
                 SeriesAnalyticsExport.production(figureTitle: "Publication lag over time", axisLabel: "A",
                                                  scopeLabel: scope.label, yearRange: 1861...2026,
-                                                 volumeCount: entries.count)))
+                                                 catalog: catalog, locale: host.locale, timeZone: host.timeZone)))
             exports.append(SeriesExport(dashboard: "geography", scope: scope.label, statement:
                 SeriesAnalyticsExport.geography(figureTitle: "Regional emphasis over time", axisLabel: "A",
                                                 scopeLabel: scope.label, yearRange: 1861...1993,
-                                                volumeCount: entries.count)))
+                                                catalog: catalog, locale: host.locale, timeZone: host.timeZone)))
             let provenance = SourceProvenanceData(index: provenanceIndex, scopeVolumeIds: scope.ids)
             exports.append(SeriesExport(dashboard: "provenance", scope: scope.label, statement:
                 SeriesAnalyticsExport.provenance(figureTitle: "Archival provenance over time", axisLabel: "A",
                                                  scopeLabel: scope.label, yearRange: nil,
-                                                 volumeCount: provenance.volumesCovered,
+                                                 counted: provenance.seriesCount,
                                                  noteCount: provenance.totalSourceNotes, hiddenCategories: [],
-                                                 generated: provenance.generated, locale: host.locale)))
+                                                 locale: host.locale)))
             let administration = AdministrationProfilesData(index: administrations, includeEditorialNotes: false,
                                                             scopeVolumeIds: scope.ids)
             exports.append(SeriesExport(dashboard: "administration", scope: scope.label, statement:
                 SeriesAnalyticsExport.administration(figureTitle: "Documents per administration", axisLabel: "A",
                                                      scopeLabel: scope.label, yearRange: 1861...2026,
-                                                     volumeCount: administration.volumesCovered,
-                                                     includesEditorialNotes: false)))
+                                                     counted: administration.seriesCount,
+                                                     includesEditorialNotes: false, locale: host.locale)))
         }
         return exports
     }
@@ -693,6 +751,159 @@ struct WholeSeriesDayTests {
             }
         }
     }
+
+    // MARK: Every case of answer 263
+
+    @Test("Checked online and complete: the whole series, with the reader's day of the check")
+    func checkedOnlineAndComplete() {
+        let device = AnalyticsProvenance.IndexedVolumes.device(indexed: 553, of: 553, checkedAt: Self.checked)
+        for statement in ExportCorpusStatementTests.deviceStatements(device) {
+            let corpus = statement.corpusCaveat(for: Self.host)
+            #expect(Self.claimsTheSeries(corpus) && Self.namesItsDay(corpus), "\(statement.figureTitle): \(corpus)")
+            #expect(corpus == "Corpus: counts cover the whole FRUS series as checked online on December 6, 2026. All 553 published volumes are indexed on this device.",
+                    "\(statement.figureTitle)")
+        }
+        // Your library's Scope names the volumes FRUS Explorer offers whether it checked or not.
+        let checkedLibrary = ArchivalAnalyticsExport.library(title: "Where your documents come from", axisLabel: "A",
+                                                             profile: Self.profile, indexedVolumes: device,
+                                                             locale: Self.host.locale)
+        #expect(checkedLibrary.extraCaveats.contains("Scope: counted from what you have indexed on this device. That is 1,200 source notes across the 3 indexed volumes that carry them, out of the 553 volumes FRUS Explorer offers. These figures change as you index more volumes. Do not compare them with the figures for the whole series."),
+                "\(checkedLibrary.extraCaveats)")
+    }
+
+    @Test("Checked online and incomplete, a published volume this version does not offer included: only the device's volumes")
+    func checkedOnlineAndIncomplete() {
+        let cases: [(AnalyticsProvenance.IndexedVolumes, Int)] = [
+            // One volume this version offers is not indexed.
+            (.device(indexed: 552, of: 553, checkedAt: Self.checked), 552),
+            // Every volume this version offers is indexed, and the listing names one published since this version,
+            // which it cannot download.
+            (.device(indexed: 553, of: 553, checkedAt: Self.checked, published: 554), 553),
+        ]
+        for (device, held) in cases {
+            for statement in ExportCorpusStatementTests.deviceStatements(device) {
+                #expect(statement.corpusCaveat(for: Self.host) == Self.deviceSentence(held), "\(statement.figureTitle)")
+            }
+        }
+    }
+
+    @Test("Offline and complete: every volume this version offers, and that FRUS Explorer could not check online")
+    func offlineAndComplete() {
+        for statement in ExportCorpusStatementTests.deviceStatements(.device(indexed: 553, of: 553)) {
+            #expect(statement.corpusCaveat(for: Self.host)
+                    == "Corpus: counts cover all 553 volumes this version of FRUS Explorer offers, and every one is indexed on this device. FRUS Explorer could not check online for volumes published since this version.",
+                    "\(statement.figureTitle)")
+        }
+    }
+
+    @Test("Offline and incomplete: only the device's volumes")
+    func offlineAndIncomplete() {
+        for statement in ExportCorpusStatementTests.deviceStatements(.device(indexed: 552, of: 553)) {
+            #expect(statement.corpusCaveat(for: Self.host) == Self.deviceSentence(552), "\(statement.figureTitle)")
+        }
+    }
+
+    @Test("A listing file under 20,000 bytes is a placeholder, not a published volume")
+    func placeholderIsNotPublished() throws {
+        let entries = try testManifestEntries()
+        let offered = Set(entries.map(\.volumeId))
+        // The listing as GitHub's contents API answers it: every volume this version offers, a placeholder for a volume
+        // not yet published, and a file that is not a volume.
+        func listing(placeholderBytes: Int) throws -> [GitHubLiveEntry] {
+            var files: [[String: Any]] = entries.map {
+                ["name": $0.filename, "size": $0.sizeBytes, "download_url": "https://example.invalid/\($0.filename)",
+                 "sha": "0"]
+            }
+            files.append(["name": "frus2099-01.xml", "size": placeholderBytes,
+                          "download_url": "https://example.invalid/frus2099-01.xml", "sha": "0"])
+            files.append(["name": "README.md", "size": 50_000, "download_url": "https://example.invalid/README.md",
+                          "sha": "0"])
+            return try GitHubLiveEntry.volumes(inListing: try JSONSerialization.data(withJSONObject: files))
+        }
+        func coverage(placeholderBytes: Int) throws -> AnalyticsProvenance.SeriesCoverage? {
+            let listed = ManifestDiffResult.diff(bundled: entries, live: try listing(placeholderBytes: placeholderBytes))
+                .listedVolumeIds
+            return AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: offered,
+                                                     listing: .init(publishedVolumeIds: listed, readAt: Self.checked))
+                .coverage(of: offered)
+        }
+        // A placeholder under the floor is no published volume, so a device holding every volume offered is complete.
+        #expect(try coverage(placeholderBytes: 4_213) == .wholeSeries(volumes: offered.count, checkedAt: Self.checked))
+        #expect(try coverage(placeholderBytes: 19_999) == .wholeSeries(volumes: offered.count, checkedAt: Self.checked))
+        // The limit: a placeholder that grew to the floor reads as published, and the complete device as incomplete,
+        // never the reverse.
+        #expect(try coverage(placeholderBytes: 20_000) == nil)
+    }
+
+    @Test("The day of the check is the reader's calendar day of the moment, with no time")
+    func theCheckedDayIsTheReadersDay() throws {
+        // 03:00 UTC on December 6, 2026: the evening of December 5 in Honolulu.
+        let early = Date(timeIntervalSince1970: 1_796_526_000)
+        let statement = AnalyticsProvenance(figureTitle: "F", axisLabel: "A", indexedVolumeCount: 553,
+                                            seriesCoverage: .wholeSeries(volumes: 553, checkedAt: early))
+        for (identifier, day) in [("Pacific/Honolulu", "December 5, 2026"), ("UTC", "December 6, 2026"),
+                                  ("Asia/Tokyo", "December 6, 2026")] {
+            let zone = try #require(TimeZone(identifier: identifier))
+            let host = AnalyticsProvenance.Host(appVersion: "1.1", locale: Locale(identifier: "en_US"), timeZone: zone)
+            #expect(statement.corpusCaveat(for: host).contains("as checked online on \(day)."), "\(identifier)")
+            #expect(AnalyticsProvenance.dayText(of: early, locale: host.locale, timeZone: zone) == day, "\(identifier)")
+        }
+    }
+
+    @Test("Production and geography claim the whole series only with the day FRUS Explorer checked it online")
+    func productionAndGeographyFollowTheCheck() throws {
+        let tail = "They do not depend on which volumes you have indexed on this device, and they are available before you download anything."
+        let cases: [(ListingRead, String)] = [
+            (.notRead, "Corpus: these figures come from all 553 volumes this version of FRUS Explorer offers. FRUS Explorer could not check online for volumes published since this version. \(tail)"),
+            (.read(since: []), "Corpus: these figures come from the whole FRUS series as checked online on December 6, 2026, all 553 published volumes. \(tail)"),
+            (.read(since: ["frus2099-01"]), "Corpus: these figures come from only the 553 volumes this version of FRUS Explorer offers, not the entire FRUS series as checked online on December 6, 2026. \(tail)"),
+        ]
+        for (read, sentence) in cases {
+            for export in try Self.seriesExports(read) where ["production", "geography"].contains(export.dashboard) {
+                #expect(export.statement.corpusCaveat(for: Self.host) == sentence,
+                        "\(export.dashboard), \(export.scope ?? "the whole series")")
+            }
+        }
+    }
+
+    @Test("A series file with no count or no day claims no whole series")
+    func undatedSeriesFileClaimsNothing() {
+        let statements = [
+            SeriesAnalyticsExport.provenance(figureTitle: "F", axisLabel: "A", scopeLabel: nil, yearRange: nil,
+                                             counted: nil, noteCount: 0, hiddenCategories: [], locale: Self.host.locale),
+            SeriesAnalyticsExport.administration(figureTitle: "F", axisLabel: "A", scopeLabel: nil,
+                                                 yearRange: 1861...2026, counted: nil, includesEditorialNotes: false,
+                                                 locale: Self.host.locale),
+        ]
+        for statement in statements {
+            let corpus = statement.corpusCaveat(for: Self.host)
+            #expect(corpus == SeriesAnalyticsExport.undatedCorpusStatement)
+            #expect(!Self.claimsTheSeries(corpus), "\(corpus)")
+        }
+        // No file names nothing; a stamp that is not a calendar day names nothing, and nor does no count.
+        #expect(SourceProvenanceData(index: nil).seriesCount == nil)
+        #expect(AnalyticsProvenance.SeriesCount(generated: "2026-10-10T00:00:00Z", volumes: 523) == nil)
+        #expect(AnalyticsProvenance.SeriesCount(generated: "2026-10-10", volumes: 0) == nil)
+    }
+
+    @Test("About the Series' counted day is its file's calendar day in every zone")
+    func countedDayIsTheFilesInEveryZone() throws {
+        let provenance = try SourceProvenanceIndex(contentsOf: try Self.seriesFile("source-provenance-index"))
+        let administrations = try AdministrationProfilesIndex(
+            contentsOf: try Self.seriesFile("administration-profiles-index"))
+        let counts = [
+            (try #require(SourceProvenanceData(index: provenance).seriesCount), provenance.generated),
+            (try #require(AdministrationProfilesData(index: administrations, includeEditorialNotes: false).seriesCount),
+             administrations.generated),
+        ]
+        for (counted, generated) in counts {
+            let day = try Self.day(generated)
+            for identifier in ["Pacific/Honolulu", "UTC", "Pacific/Kiritimati"] {
+                let zone = try #require(TimeZone(identifier: identifier))
+                #expect(counted.dayText(locale: Self.host.locale, timeZone: zone) == day, "\(generated) in \(identifier)")
+            }
+        }
+    }
 }
 
 #if canImport(Darwin)
@@ -723,6 +934,10 @@ struct WholeSeriesDayTests {
 ///          whole-series exports pass no count of the device's
 ///   1.3 — 2026-12-06 (row L118, the owner's answer 260): the archival whole-series exports pass the count and the
 ///          day of the file each was read from, as the views do
+///   1.4 — 2026-12-06 (row L118, the owner's answers 261 and 263): the proofs' device read the live listing on the day
+///          of the export (`seriesCatalog`), and the Word Cloud and About the Series' production each show a device
+///          that could not check online beside it; administration profiles and source provenance pass their file's
+///          count and day
 @Suite("Export proofs: an export's finished text under a fixed host")
 struct ExportProofTests {
 
@@ -777,10 +992,24 @@ struct ExportProofTests {
     private static let catalogedVolumeIds: Set<String> =
         Set(((try? testManifestEntries()) ?? []).filter { $0.sizeBytes >= 20_000 }.map(\.volumeId))
 
-    /// The proofs' device, its three volumes set against the catalog, as a view passes `appState.indexedVolumes`.
+    /// The series as the proofs' device last checked it: the catalog, and the live listing read on the day of the
+    /// export, when it named every cataloged volume (`AppState.seriesCatalog`, the owner's answer 263).
+    private static var seriesCatalog: AnalyticsProvenance.SeriesCatalog {
+        AnalyticsProvenance.SeriesCatalog(
+            offeredVolumeIds: catalogedVolumeIds,
+            listing: .init(publishedVolumeIds: catalogedVolumeIds, readAt: ExportProof.exportDate))
+    }
+
+    /// The catalog on a device that has not read the live listing since it launched: offline, or every read failed.
+    private static var offlineCatalog: AnalyticsProvenance.SeriesCatalog {
+        AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: catalogedVolumeIds, listing: nil)
+    }
+
+    /// The proofs' device, its three volumes set against the series as it last checked it, as a view passes
+    /// `appState.indexedVolumes`.
     private static var indexedVolumes: AnalyticsProvenance.IndexedVolumes {
         AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: ExportProofSituations.indexedVolumeIDs,
-                                           catalogedVolumeIds: catalogedVolumeIds)
+                                           catalog: seriesCatalog)
     }
 
     /// The year range Corpus, Cross-Reference and Person Analytics open with: the series' first year to the last
@@ -948,6 +1177,7 @@ struct ExportProofTests {
             intro: [
                 "What a reader gets from the four dashboards of About the Series: each chart's figure and CSV. In each situation the first chart of a dashboard is written in full, and its other charts by what differs.",
                 "Read from the bundled files: manifest.json (\(entries.count) volumes), source-provenance-index.json (generated \(provenanceIndex.generated)), administration-profiles-index.json (generated \(administrations.generated)) and document-subject-index.json.",
+                "Taken as given: FRUS Explorer read the live listing of published volumes on the day of the export, when it named the \(entries.count) volumes this version offers.",
             ],
             strings: ExportProofStrings.kit(in: Self.seriesFiles)
                 + ExportProofAppStrings.strings(in: ExportProofAppStrings.seriesDashboards))
@@ -957,26 +1187,39 @@ struct ExportProofTests {
             let productionYears = situation.years ?? SeriesChartKind.floorYear...SeriesChartKind.productionCeilingYear
             let coverageYears = situation.years ?? SeriesChartKind.floorYear...SeriesChartKind.coverageCeilingYear
 
-            // Production & Timeliness: every chart counts the catalogue whole, as the dashboard passes it.
-            let production = { (title: String, axis: String) in
+            // Production & Timeliness: every chart counts the catalogue whole, as the dashboard passes it, against the
+            // live listing read on the day of the export (`seriesCatalog`).
+            let production = { (title: String, axis: String, catalog: AnalyticsProvenance.SeriesCatalog) in
                 SeriesAnalyticsExport.production(figureTitle: app(title), axisLabel: app(axis),
                                                  scopeLabel: situation.label, yearRange: productionYears,
-                                                 volumeCount: entries.count)
+                                                 catalog: catalog, locale: ExportProof.locale,
+                                                 timeZone: ExportProof.timeZone)
             }
-            let lag = production("series.chart.lag.title", "series.export.axis.lag")
+            let lag = production("series.chart.lag.title", "series.export.axis.lag", Self.seriesCatalog)
             document.export("Production and timeliness: \(app("series.chart.lag.title"))")
             let lagPlate = document.plate(lag)
             document.csv(lag, plate: lagPlate)
             document.variant("Production and timeliness: \(app("series.chart.peryear.title"))",
-                             production("series.chart.peryear.title", "series.export.axis.perYear"), of: lag)
+                             production("series.chart.peryear.title", "series.export.axis.perYear",
+                                        Self.seriesCatalog),
+                             of: lag)
             document.variant("Production and timeliness: \(app("series.chart.cumulative.title"))",
-                             production("series.chart.cumulative.title", "series.export.axis.cumulative"), of: lag)
+                             production("series.chart.cumulative.title", "series.export.axis.cumulative",
+                                        Self.seriesCatalog),
+                             of: lag)
+            if situation.volumeIDs == nil {
+                document.variant("Production and timeliness: \(app("series.chart.lag.title")), on a device that could not check online",
+                                 production("series.chart.lag.title", "series.export.axis.lag", Self.offlineCatalog),
+                                 of: lag,
+                                 note: "The same chart on a device that has not read the live listing of published volumes since it launched: offline, or every read failed. Geography's corpus line moves the same way.")
+            }
 
             // Geography.
             let geography = { (title: String, axis: String, years: ClosedRange<Int>?) in
                 SeriesAnalyticsExport.geography(figureTitle: app(title), axisLabel: app(axis),
                                                 scopeLabel: situation.label, yearRange: years,
-                                                volumeCount: entries.count)
+                                                catalog: Self.seriesCatalog, locale: ExportProof.locale,
+                                                timeZone: ExportProof.timeZone)
             }
             let trend = geography("series.geography.trend.title", "series.export.axis.regionTrend", coverageYears)
             document.export("Geography: \(app("series.geography.trend.title"))")
@@ -996,8 +1239,8 @@ struct ExportProofTests {
             let provenance = { (title: String, axis: String, years: ClosedRange<Int>?) in
                 SeriesAnalyticsExport.provenance(
                     figureTitle: app(title), axisLabel: app(axis), scopeLabel: situation.label, yearRange: years,
-                    volumeCount: provenanceData.volumesCovered, noteCount: provenanceData.totalSourceNotes,
-                    hiddenCategories: [], generated: provenanceData.generated, locale: ExportProof.locale)
+                    counted: provenanceData.seriesCount, noteCount: provenanceData.totalSourceNotes,
+                    hiddenCategories: [], locale: ExportProof.locale)
             }
             let mix = provenance("series.provenance.trend.title", "series.export.axis.provenanceMix", domain)
             document.export("Source provenance: \(app("series.provenance.trend.title"))")
@@ -1016,8 +1259,8 @@ struct ExportProofTests {
             let administration = { (title: String, axis: String) in
                 SeriesAnalyticsExport.administration(
                     figureTitle: app(title), axisLabel: app(axis), scopeLabel: situation.label,
-                    yearRange: productionYears, volumeCount: administrationData.volumesCovered,
-                    includesEditorialNotes: false)
+                    yearRange: productionYears, counted: administrationData.seriesCount,
+                    includesEditorialNotes: false, locale: ExportProof.locale)
             }
             let documents = administration("series.admin.docs.title", "series.export.axis.adminDocuments")
             document.export("Administrations: \(app("series.admin.docs.title"))")
@@ -1093,7 +1336,7 @@ struct ExportProofTests {
                                              unresolvedCollectionNoteCount: 0)
         let library = { (title: String, axis: String) in
             ArchivalAnalyticsExport.library(title: app(title), axisLabel: app(axis), profile: profile,
-                                            indexedVolumes: device)
+                                            indexedVolumes: device, locale: ExportProof.locale)
         }
         let composition = library("archival.library.composition.title", "archival.export.axis.composition")
         document.export(app("archival.library.composition.title"))
@@ -1357,9 +1600,10 @@ struct ExportProofTests {
         let baseline = try KeynessBaselineFile(contentsOf: url)
         let reference = try #require(baseline.lenses[WordCloudLens.allTerms.rawValue])
         let library = baseline.provenance.volumeCount
-        // The device has indexed every cataloged volume (row L118).
+        // The device has indexed every cataloged volume (row L118), and read the live listing on the day of the export,
+        // when it named them all (the owner's answer 263).
         let catalog = Self.catalogedVolumeIds
-        let everyVolume = AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: catalog, catalogedVolumeIds: catalog)
+        let everyVolume = AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: catalog, catalog: Self.seriesCatalog)
         let corpusDocuments = baseline.provenance.documentCount
         // A scope's word total is the device's own count, which no bundled file holds: the corpus's mean per
         // document, times the scope's documents.
@@ -1385,7 +1629,7 @@ struct ExportProofTests {
             intro: [
                 "What a reader gets from the Word Cloud's export: the caption under the title of its image (PNG or PDF) and the preamble of its CSV. The caption is one line; the CSV carries the method. Every export here is at the Word Cloud's default settings, under the “All terms” lens, counted in dictionary forms.",
                 "The Word Cloud builds both in the kit (`WordCloudAnalyticsExport.provenance` and `figureCaption`), and this proof calls those builders as the view does.",
-                "This proof's device has indexed every volume, \(number(library)) of them. The whole corpus's figures are the bundled keyness reference's (keyness-baseline.json, generated \(baseline.generated)), which counted every volume under these settings: \(number(corpusDocuments)) documents and \(number(reference.totalTokens)) words. A working corpus's word total is the device's own count, which no bundled file holds, so this proof takes the corpus's mean per document, \(String(format: "%.1f", perDocument)) words, times the scope's documents.",
+                "This proof's device has indexed every volume, \(number(library)) of them, and FRUS Explorer read the live listing of published volumes on the day of the export, when it named the same volumes. The whole corpus's figures are the bundled keyness reference's (keyness-baseline.json, generated \(baseline.generated)), which counted every volume under these settings: \(number(corpusDocuments)) documents and \(number(reference.totalTokens)) words. A working corpus's word total is the device's own count, which no bundled file holds, so this proof takes the corpus's mean per document, \(String(format: "%.1f", perDocument)) words, times the scope's documents.",
                 "Taken as given: the image places \(number(drawn)) words, the most it can; and a Distinctive ranking scores the scope's \(number(termLimit)) most frequent words, of which \(number(overRepresented)) are used more here than in the corpus.",
             ],
             strings: ExportProofStrings.kit(in: Self.wordCloudFiles)
@@ -1408,6 +1652,14 @@ struct ExportProofTests {
                          caption: Self.cloudCaption(curated, drawn: drawn),
                          baseCaption: Self.cloudCaption(whole, drawn: drawn),
                          note: "Two words hidden by hand, twelve on the reader's global stop list and three on the list for “All terms”. Its figures are taken to be those above.")
+        var offline = whole
+        offline.indexedVolumes = AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: catalog,
+                                                                    catalog: Self.offlineCatalog)
+        document.variant("On a device that could not check online", Self.cloudStatement(offline),
+                         of: Self.cloudStatement(whole), hasFigure: false,
+                         caption: Self.cloudCaption(offline, drawn: drawn),
+                         baseCaption: Self.cloudCaption(whole, drawn: drawn),
+                         note: "Every volume indexed, as above, on a device that has not read the live listing of published volumes since it launched: offline, or every read failed.")
 
         let complete = WorkingCorpusResolution(indexedKeys: corpusKeys, totalCount: corpusKeys.count,
                                                missingVolumeIds: [])
@@ -1438,7 +1690,7 @@ struct ExportProofTests {
         partial.documentCount = indexedKeys.count
         partial.totalTokens = words(indexedKeys.count)
         partial.indexedVolumes = AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: catalog.subtracting([unindexed]),
-                                                                    catalogedVolumeIds: catalog)
+                                                                    catalog: Self.seriesCatalog)
         document.variant("On a device that has not indexed one of its volumes", Self.cloudStatement(partial),
                          of: Self.cloudStatement(corpus), hasFigure: false,
                          caption: Self.cloudCaption(partial, drawn: drawn),

@@ -70,6 +70,11 @@ struct ArchivalExportRequest: Identifiable, Equatable {
 ///          `wholeSeriesCorpusStatement`), or claims no whole series; the ranking, the network and the timeline take
 ///          the file's `counted`, the flows read theirs from `ArchivalFlowsData.seriesCount`; and the timeline's Scope
 ///          line and the flows' Coverage, Excluded and unprinted Scope lines claim the series no more
+///   2.2 — 2026-12-06 (row L118, the owner's answer 263, "Date online check"): `library` passes what the device's
+///          volumes cover of the series (`AnalyticsProvenance.IndexedVolumes.coverage`), so its corpus caveat claims the
+///          whole series only with the day the app checked it online; its Scope sentence counts the volumes FRUS Explorer
+///          offers where it said "volumes in the series", takes the locale its counts are written in, and groups them
+///          (`archival.export.caveat.library.offered.one` and `.many`)
 public enum ArchivalAnalyticsExport {
 
     /// What a whole-series export covers, and when its data was counted: the ranking's, the network's, the flows' and
@@ -88,8 +93,8 @@ public enum ArchivalAnalyticsExport {
     /// nothing of a volume published on the 21st. An export whose file names no count or no day claims no whole
     /// series.
     ///
-    /// The count is the file's own, never About the Series' (`series.export.caveat.corpus %lld`), which wrote one
-    /// population's count into a sentence about another (Copy-1's finding 2, left for Copy-5).
+    /// The count is the file's own. About the Series' corpus line wrote one population's count into a sentence about
+    /// another until L118 took Copy-1's finding 2 (the owner's answer 261, `SeriesAnalyticsExport`).
     ///
     /// - Parameters:
     ///   - counted: The count and the day of the file the export's figures came from, or `nil` when it has none.
@@ -288,23 +293,30 @@ public enum ArchivalAnalyticsExport {
     /// A Your Library card's statement.
     ///
     /// The one archival export counted from this device's index, so the one that keeps the device's corpus
-    /// caveat, and says the series is covered once the device has indexed every cataloged volume (row L118).
+    /// caveat: it says the counts cover the whole series as checked online, with the reader's day of the check, once
+    /// the device has indexed every published volume the live listing named, and every volume this version offers
+    /// when the app has not checked (row L118, the owner's answers 237 and 263).
+    ///
+    /// The Scope sentence counts the volumes FRUS Explorer offers, never "the volumes in the series": a volume
+    /// published after this version is in the series and not in its catalog (answer 263).
     ///
     /// - Parameters:
     ///   - title: The card's own title.
     ///   - axisLabel: What the figure is ranked or divided by.
     ///   - profile: The library being described, for its two denominators.
-    ///   - indexedVolumes: The volumes indexed on this device, set against the catalog. The catalog's count is
-    ///     the volumes in the series the Scope sentence names.
+    ///   - indexedVolumes: The volumes indexed on this device, set against the series as the host last checked it.
+    ///     Its `catalogedCount` is the volumes FRUS Explorer offers, which the Scope sentence names.
+    ///   - locale: The locale the Scope sentence's counts are grouped in, the reader's own unless a host passes one.
     public static func library(title: String, axisLabel: String, profile: ArchivalLibraryProfile,
-                               indexedVolumes: AnalyticsProvenance.IndexedVolumes) -> AnalyticsProvenance {
+                               indexedVolumes: AnalyticsProvenance.IndexedVolumes,
+                               locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
             figureTitle: title,
             axisLabel: axisLabel,
             scopeLabel: String(localized: "archival.export.scope.library",
                                defaultValue: "Your indexed volumes"),
             indexedVolumeCount: indexedVolumes.count,
-            wholeSeriesVolumeCount: indexedVolumes.wholeSeriesVolumeCount,
+            seriesCoverage: indexedVolumes.coverage,
             yearRange: nil,
             appliesDocumentDating: false,
             valueMode: nil,
@@ -312,11 +324,15 @@ public enum ArchivalAnalyticsExport {
                                  defaultValue: "Source notes"),
             extraCaveats: [
                 baseCaveat,
-                String(format: String(
-                    localized: "archival.export.caveat.library %lld %lld %lld",
-                    defaultValue: "Scope: counted from what you have indexed on this device. That is %1$lld source notes across the %2$lld indexed volumes that carry them, out of %3$lld volumes in the series. These figures change as you index more volumes. Do not compare them with the figures for the whole series."),
-                    Int64(profile.noteCount), Int64(profile.volumeCount),
-                    Int64(indexedVolumes.catalogedCount)),
+                CountCopy.phrase(
+                    profile.volumeCount,
+                    one: String(localized: "archival.export.caveat.library.offered.one %@ %@ %@",
+                                defaultValue: "Scope: counted from what you have indexed on this device. That is %2$@ in the %1$@ indexed volume that carries any, out of the %3$@ FRUS Explorer offers. These figures change as you index more volumes. Do not compare them with the figures for the whole series."),
+                    many: String(localized: "archival.export.caveat.library.offered.many %@ %@ %@",
+                                 defaultValue: "Scope: counted from what you have indexed on this device. That is %2$@ across the %1$@ indexed volumes that carry them, out of the %3$@ FRUS Explorer offers. These figures change as you index more volumes. Do not compare them with the figures for the whole series."),
+                    then: [ArchivalCounts.sourceNotes(profile.noteCount, locale: locale),
+                           CountCopy.volumes(indexedVolumes.catalogedCount, locale: locale)],
+                    locale: locale),
                 String(localized: "archival.export.caveat.notes",
                        defaultValue: "Unit: a source note is not a document. Only documents whose editors recorded where the original was found are counted, so this total is smaller than the indexed document count."),
             ])

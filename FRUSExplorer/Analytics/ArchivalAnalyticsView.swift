@@ -69,6 +69,9 @@ import Charts
 ///   1.14 — 2026-12-06 (row L118, the owner's answers 237 and 260): the library's exports pass the device's volumes
 ///         set against the catalog (`indexedVolumes`), and the ranking's names the count and the day of the file it
 ///         was read from (`ArchivalRanking.seriesCount`)
+///   1.15 — 2026-12-06 (row L118, the owner's answer 263): the library's exports set the device's volumes against
+///         the series as FRUS Explorer last checked it online (`AppState.indexedVolumes`), so they claim the whole
+///         series only with the day of the check
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -1771,11 +1774,14 @@ struct ArchivalAnalyticsView: View {
         return Set(entries.map(\.volumeId))
     }
 
-    /// The volumes indexed on this device, set against the catalog, for the library's exports (row L118):
-    /// their corpus caveat names the device's count, or says the series is covered once every cataloged
-    /// volume is indexed, and their Scope sentence names the catalog's count as the volumes in the series.
+    /// The volumes indexed on this device, set against the series as FRUS Explorer last checked it, for the
+    /// library's exports (row L118, the owner's answers 237 and 263): their corpus caveat names the device's
+    /// count, or says the counts cover the whole series as checked online on the reader's day of the check,
+    /// or every volume this version offers when FRUS Explorer has not checked; their Scope sentence names the
+    /// volumes FRUS Explorer offers.
     private var indexedVolumes: AnalyticsProvenance.IndexedVolumes {
-        appState?.indexedVolumes ?? AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: [], catalogedVolumeIds: [])
+        appState?.indexedVolumes
+            ?? AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: [], catalog: .init(offeredVolumeIds: [], listing: nil))
     }
 
     /// Volumes in the series, for the library footer's "more exist" clause.

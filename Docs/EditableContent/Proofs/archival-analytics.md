@@ -284,7 +284,7 @@ The Library mode's three charts, over the device's three volumes.
 # Method and caveats
 # Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
 # Method: these figures come from the source note on each published FRUS document. That note is the citation naming where the editors found the archival original. They record where the editors drew documents from, not what the archives themselves hold. Collections are grouped across volumes by name. When two spellings of one name fail to merge, a single body of records appears twice under nearby names.
-# Scope: counted from what you have indexed on this device. That is 794 source notes across the 3 indexed volumes that carry them, out of 553 volumes in the series. These figures change as you index more volumes. Do not compare them with the figures for the whole series.
+# Scope: counted from what you have indexed on this device. That is 794 source notes across the 3 indexed volumes that carry them, out of the 553 volumes FRUS Explorer offers. These figures change as you index more volumes. Do not compare them with the figures for the whole series.
 # Unit: a source note is not a document. Only documents whose editors recorded where the original was found are counted, so this total is smaller than the indexed document count.
 # Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
 #
@@ -302,7 +302,7 @@ The Library mode's three charts, over the device's three volumes.
 | 9 | `analytics.export.preamble.method` |
 | 10 | `analytics.export.caveat.corpus %@` |
 | 11 | `archival.export.caveat.base` |
-| 12 | `archival.export.caveat.library %lld %lld %lld` |
+| 12 | `archival.export.caveat.library.offered.many %@ %@ %@` |
 | 13 | `archival.export.caveat.notes` |
 | 14 | `provenance.method.frusText` |
 | 16 | `analytics.export.attribution` |

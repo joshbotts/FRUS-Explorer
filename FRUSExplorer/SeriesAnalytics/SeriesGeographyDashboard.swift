@@ -48,6 +48,9 @@ import Charts
 ///   1.7 — R5 (1.0 (1823), decision 141): Most-covered countries' names are drawn beside their
 ///          bars (`CategoryAxisTitles`); under iOS 27.2 and macOS 27.2 Swift Charts drew them half
 ///          a row up
+///   1.8 — 2026-12-06 (row L118, the owner's answer 263): the exports pass the volumes the charts count and
+///          the live listing as FRUS Explorer last read it (`seriesCatalog`), so their corpus line claims the
+///          whole series only with the day FRUS Explorer checked it online
 struct SeriesGeographyDashboard: View {
 
     /// Optional so a missing environment yields a neutral empty state instead
@@ -96,6 +99,13 @@ struct SeriesGeographyDashboard: View {
     private var entries: [VolumeManifestEntry] {
         guard let store = appState?.manifestStore else { return [] }
         return store.diffResult?.known ?? store.bundledEntries
+    }
+
+    /// The volumes these charts count, and the live listing as FRUS Explorer last read it: what an export's
+    /// corpus line checks its claim of the series against (row L118, the owner's answer 263).
+    private var seriesCatalog: AnalyticsProvenance.SeriesCatalog {
+        AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: Set(entries.map(\.volumeId)),
+                                          listing: appState?.seriesListing)
     }
 
     /// The place-tag slug → region map, built from the bundled taxonomy via the
@@ -207,7 +217,7 @@ struct SeriesGeographyDashboard: View {
                 axisLabel: String(localized: "series.export.axis.regionTrend",
                                   defaultValue: "By coverage decade, share of volumes"),
                 scopeLabel: scope.label, yearRange: yearStart...yearEnd,
-                volumeCount: entries.count),
+                catalog: seriesCatalog),
             figureHeight: 280
         ) {
             Chart {
@@ -268,7 +278,7 @@ struct SeriesGeographyDashboard: View {
                                     defaultValue: "Overall regional emphasis"),
                 axisLabel: String(localized: "series.export.axis.regionTotals",
                                   defaultValue: "By region, across the whole span"),
-                scopeLabel: scope.label, yearRange: nil, volumeCount: entries.count),
+                scopeLabel: scope.label, yearRange: nil, catalog: seriesCatalog),
             figureHeight: 260
         ) {
             Chart {
@@ -323,7 +333,7 @@ struct SeriesGeographyDashboard: View {
                                     defaultValue: "Most-covered countries"),
                 axisLabel: String(localized: "series.export.axis.topCountries",
                                   defaultValue: "By country, volumes tagged"),
-                scopeLabel: scope.label, yearRange: nil, volumeCount: entries.count),
+                scopeLabel: scope.label, yearRange: nil, catalog: seriesCatalog),
             figureHeight: CGFloat(max(data.topCountries.count, 1)) * 24 + 40
         ) {
             Chart {

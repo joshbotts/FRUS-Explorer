@@ -31,6 +31,9 @@ import Foundation
 ///   1.1 — 2026-12-06 (row L118, the owner's answer 237): takes the device's volumes set against the catalog
 ///          (`AnalyticsProvenance.IndexedVolumes`) where it took their count, so the corpus caveat says the counts
 ///          cover the whole series on a device that has indexed every cataloged volume
+///   1.2 — 2026-12-06 (row L118, the owner's answer 263, "Date online check"): passes what the device's volumes
+///          cover of the series (`AnalyticsProvenance.IndexedVolumes.coverage`), so the corpus caveat claims the whole
+///          series only with the day the app checked it online, and otherwise names the volumes this version offers
 public enum CorpusAnalyticsExport {
 
     /// Whether the share-of-documents mode applies to `axis`: the date-based By Year and By Decade axes, which have a
@@ -97,8 +100,9 @@ public enum CorpusAnalyticsExport {
     ///   - terms: The committed terms.
     ///   - axis: The chart's axis.
     ///   - scopeLabel: The scope the counts are narrowed to, or `nil` for the whole index.
-    ///   - indexedVolumes: The volumes indexed on the device, set against the catalog: the corpus caveat names
-    ///     their count, or says the whole series is covered when they hold every cataloged volume (row L118).
+    ///   - indexedVolumes: The volumes indexed on the device, set against the series as the host last checked it:
+    ///     the corpus caveat names their count, or says they cover the whole series as checked online, with the
+    ///     reader's day of the check, or every volume this version offers when the host has not checked (row L118).
     ///   - yearRange: The year range set on screen. A categorical axis ignores it, and the statement says so.
     ///   - isNormalized: Whether the values are shares of documents: what `isNormalized(axis:showsChart:unit:mode:)`
     ///     answered for the screen, as the view's chart and table read it.
@@ -117,7 +121,7 @@ public enum CorpusAnalyticsExport {
             axisLabel: axis.pickerLabel,
             scopeLabel: scopeLabel,
             indexedVolumeCount: indexedVolumes.count,
-            wholeSeriesVolumeCount: indexedVolumes.wholeSeriesVolumeCount,
+            seriesCoverage: indexedVolumes.coverage,
             // The categorical breakdowns ignore the range entirely — say so rather than implying it applied.
             yearRange: axis.isCategorical ? nil : yearRange,
             // `isNormalized`, not `normalizationApplies && mode`: exporting from the table writes raw counts, and

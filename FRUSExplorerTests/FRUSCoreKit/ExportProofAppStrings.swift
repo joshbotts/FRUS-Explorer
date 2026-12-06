@@ -44,6 +44,9 @@ import CryptoKit
 //          whole-series builders take no count of the device's, so no fact pins one
 //   1.3 — 2026-12-06 (row L118, the owner's answer 260): the archival whole-series calls pass the count and the day
 //          of the file each was read from, and two facts pin where the app reads the authority's
+//   1.4 — 2026-12-06 (row L118, the owner's answers 261 and 263): the facts follow the calls that pass the series as
+//          FRUS Explorer last checked it online (the catalog, the live listing and when it was read) and About the
+//          Series' files' own counts and days
 
 #if canImport(Darwin)
 
@@ -445,15 +448,19 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/SeriesProductionDashboard.swift",
                               text: "return store.diffResult?.known ?? store.bundledEntries"),
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/SeriesProductionDashboard.swift",
-                              text: "scopeLabel: scope.label, yearRange: yearStart...yearEnd, volumeCount: entries.count)"),
+                              text: "scopeLabel: scope.label, yearRange: yearStart...yearEnd, catalog: seriesCatalog)"),
+        ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/SeriesProductionDashboard.swift",
+                              text: "AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: Set(entries.map(\\.volumeId)), listing: appState?.seriesListing)"),
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift",
                               text: "private static let defaultEnd = SeriesChartKind.coverageCeilingYear"),
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift",
                               text: "@State private var yearStart = SeriesChartKind.floorYear"),
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift",
-                              text: "scopeLabel: scope.label, yearRange: yearStart...yearEnd, volumeCount: entries.count)"),
+                              text: "scopeLabel: scope.label, yearRange: yearStart...yearEnd, catalog: seriesCatalog)"),
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift",
-                              text: "scopeLabel: scope.label, yearRange: nil, volumeCount: entries.count)"),
+                              text: "scopeLabel: scope.label, yearRange: nil, catalog: seriesCatalog)"),
+        ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/SeriesGeographyDashboard.swift",
+                              text: "AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: Set(entries.map(\\.volumeId)), listing: appState?.seriesListing)"),
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift",
                               text: "private static let defaultEnd = SeriesChartKind.coverageCeilingYear"),
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift",
@@ -464,6 +471,8 @@ enum ExportProofAppStrings {
                               text: "SourceProvenanceData(index: appState?.sourceProvenanceStore.index, scopeVolumeIds: scope.volumeIds)"),
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift",
                               text: "let domain = effectiveDomain(userStart: yearStart, userEnd: yearEnd, kind: .coverage)"),
+        ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/SourceProvenanceDashboard.swift",
+                              text: "counted: data.seriesCount, noteCount: data.totalSourceNotes, hiddenCategories: hiddenCategories.map(\\.displayName))"),
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift",
                               text: "private static let defaultEnd = SeriesChartKind.productionCeilingYear"),
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift",
@@ -471,7 +480,7 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift",
                               text: "@State private var includeEditorialNotes = false"),
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/AdministrationProfilesDashboard.swift",
-                              text: "scopeLabel: scope.label, yearRange: yearStart...yearEnd, volumeCount: data.volumesCovered, includesEditorialNotes: includeEditorialNotes)"),
+                              text: "scopeLabel: scope.label, yearRange: yearStart...yearEnd, counted: data.seriesCount, includesEditorialNotes: includeEditorialNotes)"),
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/SeriesScopeBar.swift",
                               text: "setScope(SeriesScope(volumeIds: bucket.volumeIds, label: bucket.subseries))"),
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/SeriesScopeBar.swift",
@@ -491,11 +500,17 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
                               text: "profile: profile, indexedVolumes: indexedVolumes)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
-                              text: "appState?.indexedVolumes ?? AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: [], catalogedVolumeIds: [])"),
+                              text: "appState?.indexedVolumes ?? AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: [], catalog: .init(offeredVolumeIds: [], listing: nil))"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/Export/AnalyticsProvenance+App.swift",
                               text: "let source = manifestStore.diffResult?.known ?? manifestStore.bundledEntries return Set(source.filter { $0.sizeBytes >= 20_000 }.map(\\.volumeId))"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/Export/AnalyticsProvenance+App.swift",
-                              text: "AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: indexedVolumeIds, catalogedVolumeIds: catalogedVolumeIds)"),
+                              text: "AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: indexedVolumeIds, catalog: seriesCatalog)"),
+        ExportProofSourceFact(file: "FRUSExplorer/Analytics/Export/AnalyticsProvenance+App.swift",
+                              text: "AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: catalogedVolumeIds, listing: seriesListing)"),
+        ExportProofSourceFact(file: "FRUSExplorer/Analytics/Export/AnalyticsProvenance+App.swift",
+                              text: "guard let diff = manifestStore.diffResult, let readAt = manifestStore.listingReadAt else { return nil } return AnalyticsProvenance.SeriesCatalog.Listing(publishedVolumeIds: diff.listedVolumeIds, readAt: readAt)"),
+        ExportProofSourceFact(file: "FRUSExplorer/Models/Manifest/ManifestStore.swift",
+                              text: "setDiffResult(ManifestDiffResult.diff(bundled: bundledEntries, live: liveEntries)) listingReadAt = Date()"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
                               text: "collections: collections, usage: CollectionUsageIndexStore.shared,"),
         ExportProofSourceFact(file: "FRUSExplorer/SourceExplorer/CollectionAuthorityStore.swift",

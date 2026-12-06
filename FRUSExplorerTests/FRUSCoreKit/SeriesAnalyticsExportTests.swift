@@ -97,31 +97,44 @@ struct AnalyticsProvenanceOverrideTests {
 /// Version history:
 ///   1.0 — Session 2026-08-09: #790
 ///   1.1 — 2026-11-26 (#1973): the hidden categories are listed in the locale passed
+///   1.2 — 2026-12-06 (row L118, the owner's answers 261 and 263): the builders take the catalog and the live listing,
+///          or their file's count and day, and the plate names the generation's day once, in its corpus line
 @Suite("Series analytics — export provenance")
 struct SeriesAnalyticsExportTests {
 
+    /// The catalog production and geography count, on a device that has not read the live listing.
+    private static let catalog = AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: Set((1...552).map { "v\($0)" }),
+                                                                   listing: nil)
+    /// Source provenance's file: its volumes with source notes, and its day.
+    private static let provenanceCount = AnalyticsProvenance.SeriesCount(generated: "2026-08-19", volumes: 522)
+    /// Administration profiles' file: its volumes, and its day.
+    private static let administrationCount = AnalyticsProvenance.SeriesCount(generated: "2026-12-05", volumes: 552)
+
     // MARK: - Plate A's four conditions (visual-marketing §4.2)
 
-    private func plateA(hidden: [String] = [], generated: String = "2026-08-19")
-        -> AnalyticsProvenance {
+    private func plateA(hidden: [String] = [],
+                        counted: AnalyticsProvenance.SeriesCount? = Self.provenanceCount) -> AnalyticsProvenance {
         SeriesAnalyticsExport.provenance(
             figureTitle: "Where the editors found the documents",
             axisLabel: "Coverage decade", scopeLabel: nil, yearRange: nil,
-            volumeCount: 522, noteCount: 268_757,
-            hiddenCategories: hidden, generated: generated)
+            counted: counted, noteCount: 268_757,
+            hiddenCategories: hidden)
     }
 
     /// **Condition 4.** Every number on this dashboard comes from one bundled aggregate, so two
     /// plates drawn from different generations are different figures. Without the stamp they carry
-    /// identical captions and nothing distinguishes them.
-    @Test("The plate names the artifact generation it was drawn from")
-    func plateNamesItsArtifact() {
-        let text = plateA().plateLines.map(\.text).joined(separator: " ")
-        #expect(text.contains("2026-08-19"))
-        #expect(text.contains("Artifact:"))
-        // Empty is tolerated and omits the line: an absent stamp beats a fabricated one.
-        #expect(!plateA(generated: "").plateLines.map(\.text)
-            .joined(separator: " ").contains("Artifact:"))
+    /// identical captions and nothing distinguishes them. Since row L118 the corpus line names the
+    /// generation's day, and nothing names it twice: the *Artifact* line that did is gone (the owner's
+    /// answer 261).
+    @Test("The plate names the day of the artifact generation it was drawn from, once")
+    func plateNamesItsArtifact() throws {
+        let counted = try #require(Self.provenanceCount)
+        let day = counted.dayText(locale: .autoupdatingCurrent)   // the builder's default locale and zone
+        let lines = plateA().plateLines.map(\.text)
+        #expect(lines.filter { $0.contains(day) }.count == 1, "\(lines)")
+        #expect(!lines.contains { $0.contains("Artifact:") || $0.contains("2026-08-19") }, "\(lines)")
+        // No stamp names no day, and claims no whole series: an absent stamp beats a fabricated one.
+        #expect(plateA(counted: nil).plateLines.map(\.text).contains(SeriesAnalyticsExport.undatedCorpusStatement))
     }
 
     /// **Condition 2.** Hiding a category re-bases every share, and the natural aesthetic choice —
@@ -151,17 +164,17 @@ struct SeriesAnalyticsExportTests {
         [
             SeriesAnalyticsExport.production(
                 figureTitle: "Publication lag over time", axisLabel: "A", scopeLabel: nil,
-                yearRange: 1861...2026, volumeCount: 552),
+                yearRange: 1861...2026, catalog: Self.catalog),
             SeriesAnalyticsExport.geography(
                 figureTitle: "Overall regional emphasis", axisLabel: "A", scopeLabel: nil,
-                yearRange: nil, volumeCount: 552),
+                yearRange: nil, catalog: Self.catalog),
             SeriesAnalyticsExport.provenance(
                 figureTitle: "Archival provenance over time", axisLabel: "A", scopeLabel: nil,
-                yearRange: 1900...1993, volumeCount: 522, noteCount: 268_757,
+                yearRange: 1900...1993, counted: Self.provenanceCount, noteCount: 268_757,
                 hiddenCategories: []),
             SeriesAnalyticsExport.administration(
                 figureTitle: "Documents per administration", axisLabel: "A", scopeLabel: nil,
-                yearRange: 1861...2026, volumeCount: 552, includesEditorialNotes: false),
+                yearRange: 1861...2026, counted: Self.administrationCount, includesEditorialNotes: false),
         ]
     }
 
@@ -196,16 +209,19 @@ struct SeriesAnalyticsExportTests {
 
     @Test("Not one of the four claims to be limited to what this device indexed")
     func noneClaimsTheDeviceCorpus() {
-        for statement in all {
+        // Each dashboard's own corpus line (row L118): production's and geography's from the catalog, and the files'.
+        let own = [SeriesAnalyticsExport.corpusStatement(catalog: Self.catalog),
+                   SeriesAnalyticsExport.corpusStatement(catalog: Self.catalog),
+                   SeriesAnalyticsExport.corpusStatement(sourceNotesCounted: Self.provenanceCount),
+                   SeriesAnalyticsExport.corpusStatement(documentsCounted: Self.administrationCount)]
+        for (statement, corpus) in zip(all, own) {
             let text = statement.csvPreambleLines.joined(separator: "\n")
             #expect(!text.contains(withoutOverrides(statement).corpusCaveat), """
                 \(statement.figureTitle) understates its own coverage with the default corpus \
                 caveat. These dashboards read bundled aggregates and render before anything is \
                 downloaded, and their own statement has to say so instead.
                 """)
-            #expect(text.contains(
-                SeriesAnalyticsExport.corpusStatement(volumeCount: statement.indexedVolumeCount)),
-                    "\(statement.figureTitle) does not carry the Series corpus statement")
+            #expect(text.contains(corpus), "\(statement.figureTitle) does not carry the Series corpus statement")
         }
     }
 
@@ -223,14 +239,14 @@ struct SeriesAnalyticsExportTests {
     func scopeIsDisclosed() {
         let scoped = SeriesAnalyticsExport.production(
             figureTitle: "T", axisLabel: "A", scopeLabel: "1969–1976",
-            yearRange: 1861...2026, volumeCount: 66)
+            yearRange: 1861...2026, catalog: Self.catalog)
         #expect(scoped.extraCaveats.contains { $0.contains("not comparable") }, """
             A subseries-scoped export did not say so. Its numbers are recomputed from that \
             subset alone and read as whole-series figures otherwise.
             """)
         let whole = SeriesAnalyticsExport.production(
             figureTitle: "T", axisLabel: "A", scopeLabel: nil,
-            yearRange: 1861...2026, volumeCount: 552)
+            yearRange: 1861...2026, catalog: Self.catalog)
         #expect(!whole.extraCaveats.contains { $0.contains("Scoped to") })
     }
 
@@ -238,7 +254,7 @@ struct SeriesAnalyticsExportTests {
     func hiddenCategoriesAreDisclosed() {
         let filtered = SeriesAnalyticsExport.provenance(
             figureTitle: "T", axisLabel: "A", scopeLabel: nil, yearRange: nil,
-            volumeCount: 522, noteCount: 268_757,
+            counted: Self.provenanceCount, noteCount: 268_757,
             hiddenCategories: ["Other / Unclassified", "Foreign Archives"])
         let text = filtered.extraCaveats.joined(separator: " ")
         #expect(text.contains("Re-based"), """
@@ -250,7 +266,7 @@ struct SeriesAnalyticsExportTests {
 
         let unfiltered = SeriesAnalyticsExport.provenance(
             figureTitle: "T", axisLabel: "A", scopeLabel: nil, yearRange: nil,
-            volumeCount: 522, noteCount: 268_757, hiddenCategories: [])
+            counted: Self.provenanceCount, noteCount: 268_757, hiddenCategories: [])
         #expect(!unfiltered.extraCaveats.contains { $0.contains("Re-based") })
     }
 
@@ -263,10 +279,11 @@ struct SeriesAnalyticsExportTests {
         func reBased(_ locale: Locale?, hiding categories: [String] = hidden) -> [String] {
             let statement = locale.map {
                 SeriesAnalyticsExport.provenance(figureTitle: "T", axisLabel: "A", scopeLabel: nil, yearRange: nil,
-                                                 volumeCount: 522, noteCount: 268_757, hiddenCategories: categories,
-                                                 locale: $0)
+                                                 counted: Self.provenanceCount, noteCount: 268_757,
+                                                 hiddenCategories: categories, locale: $0)
             } ?? SeriesAnalyticsExport.provenance(figureTitle: "T", axisLabel: "A", scopeLabel: nil, yearRange: nil,
-                                                  volumeCount: 522, noteCount: 268_757, hiddenCategories: categories)
+                                                  counted: Self.provenanceCount, noteCount: 268_757,
+                                                  hiddenCategories: categories)
             return statement.extraCaveats.filter { $0.hasPrefix("Re-based") }
         }
         #expect(reBased(Locale(identifier: "en_US")).first?
@@ -288,7 +305,7 @@ struct SeriesAnalyticsExportTests {
     func administrationCorrectsItsControls() {
         let statement = SeriesAnalyticsExport.administration(
             figureTitle: "T", axisLabel: "A", scopeLabel: nil, yearRange: 1945...1976,
-            volumeCount: 552, includesEditorialNotes: false)
+            counted: Self.administrationCount, includesEditorialNotes: false)
         // The year control filters which presidents appear; it never re-counts documents. A
         // preamble printing "1945–1976" without this reads as "documents in those years".
         #expect(statement.extraCaveats.contains(SeriesAnalyticsExport.adminYearsCaveat))
@@ -304,14 +321,14 @@ struct SeriesAnalyticsExportTests {
         // consequence for the volume count, which is the part that had been silently wrong.
         let excluded = SeriesAnalyticsExport.administration(
             figureTitle: "T", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026,
-            volumeCount: 552, includesEditorialNotes: false)
+            counted: Self.administrationCount, includesEditorialNotes: false)
         #expect(excluded.extraCaveats.contains { $0.contains("Editorial notes: excluded") })
         #expect(excluded.extraCaveats.contains { $0.contains("only tie to an administration") },
                 "the export must say that excluding notes also withholds volumes")
 
         let included = SeriesAnalyticsExport.administration(
             figureTitle: "T", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026,
-            volumeCount: 552, includesEditorialNotes: true)
+            counted: Self.administrationCount, includesEditorialNotes: true)
         #expect(included.extraCaveats.contains { $0.contains("Editorial notes: included") })
         #expect(!included.extraCaveats.contains { $0.contains("unaffected by the editorial-notes") },
                 "that sentence described a defect #791 fixed and must not survive it")
@@ -325,7 +342,7 @@ struct SeriesAnalyticsExportTests {
             rowCells: [["1950", "Central Decimal File", "62%"]])
         let statement = SeriesAnalyticsExport.provenance(
             figureTitle: "Archival provenance over time", axisLabel: "By coverage decade",
-            scopeLabel: nil, yearRange: 1900...1993, volumeCount: 522, noteCount: 268_757,
+            scopeLabel: nil, yearRange: 1900...1993, counted: Self.provenanceCount, noteCount: 268_757,
             hiddenCategories: [])
         let csv = table.provenancedCSV(statement)
         #expect(csv.hasPrefix("#"))

@@ -24,6 +24,9 @@ import Foundation
 ///   1.1 — 2026-12-06 (row L118, the owner's answer 237): `AppState.catalogedVolumeIds` and
 ///          `AppState.indexedVolumes`, the device's volumes set against the catalog, which the analytics
 ///          builders take so an export says when its counts cover the whole series
+///   1.2 — 2026-12-06 (row L118, the owner's answer 263, "Date online check"): `AppState.seriesListing` and
+///          `AppState.seriesCatalog`, the live listing's published volumes and when FRUS Explorer read them, so
+///          an export claims the whole series only with the day it checked online
 extension AnalyticsProvenance.Host {
 
     /// The app's host: its bundle's short version string and the reader's locale, calendar and time
@@ -71,17 +74,33 @@ extension AppState {
     /// The live listing's known volumes, or the bundled manifest's until the listing is read, each of
     /// 20,000 bytes or more: the rule Volumes & Storage's hero counts its denominator by
     /// (`VolumesStorageHubView.catalogCount`, `MacVolumesStorageHub.catalogCount`), so an export that says
-    /// "all 553 cataloged volumes" names the number the hero shows. Measured against the bundled manifest,
-    /// the floor excludes none of its 553 volumes.
+    /// "all 553 volumes this version of FRUS Explorer offers" names the number the hero shows. Measured
+    /// against the bundled manifest, the floor excludes none of its 553 volumes.
     var catalogedVolumeIds: Set<String> {
         let source = manifestStore.diffResult?.known ?? manifestStore.bundledEntries
         return Set(source.filter { $0.sizeBytes >= 20_000 }.map(\.volumeId))
     }
 
-    /// The volumes indexed on this device, set against the catalog: what an analytics export's corpus
-    /// caveat reads to say whether its counts cover the whole series (row L118).
+    /// The live listing of published volumes as FRUS Explorer last read it, or `nil` until a read
+    /// succeeds (row L118, the owner's answer 263): its files of 20,000 bytes or more
+    /// (`ManifestDiffResult.listedVolumeIds`), and when it was read (`ManifestStore.listingReadAt`), in
+    /// memory only.
+    var seriesListing: AnalyticsProvenance.SeriesCatalog.Listing? {
+        guard let diff = manifestStore.diffResult, let readAt = manifestStore.listingReadAt else { return nil }
+        return AnalyticsProvenance.SeriesCatalog.Listing(publishedVolumeIds: diff.listedVolumeIds, readAt: readAt)
+    }
+
+    /// The volumes the app catalogs, and the live listing as it last read it: what an analytics export's
+    /// claim of the series is checked against (row L118, the owner's answer 263).
+    var seriesCatalog: AnalyticsProvenance.SeriesCatalog {
+        AnalyticsProvenance.SeriesCatalog(offeredVolumeIds: catalogedVolumeIds, listing: seriesListing)
+    }
+
+    /// The volumes indexed on this device, set against the series as FRUS Explorer last checked it: what
+    /// an analytics export's corpus caveat reads to say whether its counts cover the whole series, and
+    /// from which day (row L118, the owner's answers 237 and 263).
     var indexedVolumes: AnalyticsProvenance.IndexedVolumes {
-        AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: indexedVolumeIds, catalogedVolumeIds: catalogedVolumeIds)
+        AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: indexedVolumeIds, catalog: seriesCatalog)
     }
 }
 

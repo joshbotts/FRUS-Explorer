@@ -310,6 +310,8 @@ public enum SourceProvenanceCategory: String, CaseIterable, Sendable, Hashable {
 ///          `listed(_:)` gives the rows a table and an export list, which are the rows as
 ///          they were
 ///   1.5 — 2026-11-12 (FRUS Explorer Light, S24b): moved into FRUSCoreKit, public
+///   1.6 — 2026-12-06 (row L118, the owner's answer 261): ``seriesCount``, the artifact's own count and day, unscoped,
+///          which an export's corpus line names
 public struct SourceProvenanceData: Sendable {
 
     /// The decade at which the over-time trend begins; earlier decades are the
@@ -390,8 +392,15 @@ public struct SourceProvenanceData: Sendable {
 
     /// The artifact's headline total (all decades, including the pre-1900 floor).
     public let totalSourceNotes: Int
-    /// The artifact's covered-volume count.
+    /// The artifact's covered-volume count, or the scope's: the volumes in it whose documents carry source notes.
     public let volumesCovered: Int
+    /// The artifact's own count and day, which an export's corpus line names (row L118, the owner's answer 261): the
+    /// volumes it found source notes in, of the series as published when it was counted, and its `generated` day.
+    ///
+    /// Unscoped, unlike ``volumesCovered``: the export called a scope's volumes with source notes "all 27 cataloged
+    /// volumes of the series", and the artifact's own 523 "all 523" (Copy-1's finding 2). `nil` with no artifact, or
+    /// with one whose stamp is not a calendar day (`AnalyticsProvenance.SeriesCount`).
+    public let seriesCount: AnalyticsProvenance.SeriesCount?
     /// The bundled artifact's generation date (`yyyy-MM-dd`), empty when no artifact loaded.
     ///
     /// Carried so an exported figure can name the artifact it was drawn from. Every number on this
@@ -437,6 +446,7 @@ public struct SourceProvenanceData: Sendable {
             notesByDecade = []
             totalSourceNotes = 0
             volumesCovered = 0
+            seriesCount = nil
             generated = ""
             decadeRangeShown = nil
             prewarExcludedNoteCount = 0
@@ -461,6 +471,7 @@ public struct SourceProvenanceData: Sendable {
         totalSourceNotes = scopedVolumes.map { $0.reduce(0) { $0 + $1.totalNotes } }
             ?? index.totalSourceNotes
         volumesCovered = scopedVolumes.map { $0.count } ?? index.volumesCovered
+        seriesCount = AnalyticsProvenance.SeriesCount(generated: index.generated, volumes: index.volumesCovered)
         generated = index.generated
 
         // Partition decades at the trend-start floor.
