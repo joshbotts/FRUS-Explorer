@@ -913,3 +913,86 @@ private final class ObservationFlag: @unchecked Sendable {
     /// Records the firing.
     func fire() { fired = true }
 }
+
+// MARK: - BrowsePathWentBackTests (L109, #2043)
+
+/// Whether Browse's path last went back (`BrowserViewModel.pathWentBack`), which the two-pane layout hands the reader it
+/// draws the path's last document in (`DocumentView.arrivedByBack`): Back there gives that reader the document beneath
+/// in place, as a link gives it a new one, and the owner's answer of 2026-12-05 keeps the rail through Back. Each test
+/// drives the path through the call its Browse site makes: the detail pane's Back (`removeLast()`), a jump's
+/// `DocumentJump.apply(to:appending:)`, the breadcrumb's truncation and the stack binding's write.
+///
+/// Version history:
+///   1.0 — L109 (#2043): initial implementation
+@Suite("Browse's path says when it went back (L109, #2043)")
+@MainActor
+struct BrowsePathWentBackTests {
+
+    /// A level a document is opened from. A collection stands in for a compilation: the rule reads only the path.
+    private static let parent = BrowserViewModel.BrowserLevel.archivalCollection(id: "clifford", name: "Clark Clifford Papers")
+
+    /// The fixture volume's document `id`, as a document level.
+    private static func document(_ id: String) -> BrowserViewModel.BrowserLevel {
+        .document(DocumentBrowserEntry(documentId: id, volumeId: "frus1961-63v06", header: id))
+    }
+
+    private func makeViewModel() -> BrowserViewModel {
+        BrowserViewModel(manifestStore: ManifestStore(bundledEntries: []), tagStore: VolumeLevelTagStore(),
+                         downloadManager: nil, indexingPipeline: nil)
+    }
+
+    @Test("Back from a document to the one beneath went back, and an open after it did not")
+    func backWentBackAndAnOpenDidNot() {
+        let vm = makeViewModel()
+        vm.navigationPath = [Self.parent]
+        DocumentJump.push.apply(to: &vm.navigationPath, appending: Self.document("d1"))
+        #expect(!vm.pathWentBack, "a document opened from the level above it")
+        DocumentJump.push.apply(to: &vm.navigationPath, appending: Self.document("d2"))
+        #expect(!vm.pathWentBack, "a link followed from d1")
+        vm.navigationPath.removeLast()
+        #expect(vm.pathWentBack, "Back from d2 to d1")
+        #expect(vm.navigationPath.last == Self.document("d1"))
+        DocumentJump.push.apply(to: &vm.navigationPath, appending: Self.document("d3"))
+        #expect(!vm.pathWentBack, "a link followed from d1 after Back")
+    }
+
+    @Test("A page turn did not go back: it replaces the document in place")
+    func aPageTurnDidNotGoBack() {
+        let vm = makeViewModel()
+        vm.navigationPath = [Self.parent, Self.document("d1"), Self.document("d2")]
+        vm.navigationPath.removeLast()
+        #expect(vm.pathWentBack, "precondition: Back to d1")
+        DocumentJump.replace.apply(to: &vm.navigationPath, appending: Self.document("d2"))
+        #expect(!vm.pathWentBack, "a page turn from d1 to d2")
+        #expect(vm.navigationPath == [Self.parent, Self.document("d2")])
+    }
+
+    @Test("The breadcrumb's truncation went back, as several Backs do")
+    func aTruncationWentBack() {
+        let vm = makeViewModel()
+        vm.navigationPath = [Self.parent, Self.document("d1"), Self.document("d2"), Self.document("d3")]
+        #expect(!vm.pathWentBack)
+        vm.navigationPath = Array(vm.navigationPath.prefix(2))
+        #expect(vm.pathWentBack)
+    }
+
+    @Test("A write of the path it already holds leaves the flag as it was")
+    func aWriteOfTheSamePathChangesNothing() {
+        let vm = makeViewModel()
+        vm.navigationPath = [Self.parent, Self.document("d1"), Self.document("d2")]
+        vm.navigationPath.removeLast()
+        vm.navigationPath = vm.navigationPath
+        #expect(vm.pathWentBack, "a stack binding's write of the same path after Back")
+        vm.navigationPath.append(Self.document("d4"))
+        vm.navigationPath = vm.navigationPath
+        #expect(!vm.pathWentBack, "a stack binding's write of the same path after an open")
+    }
+
+    @Test("A path made another, shorter but not a cut of it, did not go back")
+    func anotherShorterPathDidNotGoBack() {
+        let vm = makeViewModel()
+        vm.navigationPath = [Self.parent, Self.document("d1"), Self.document("d2")]
+        vm.navigationPath = [Self.document("d5")]
+        #expect(!vm.pathWentBack)
+    }
+}
