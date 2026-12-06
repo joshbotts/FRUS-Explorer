@@ -18,8 +18,9 @@ import FoundationNetworking
 /// Authentication is a user-supplied API key (passed per call from
 /// `ZoteroAccountStore`); no OAuth flow. Writes are chunked to Zotero's 50-item
 /// limit, carry a `Zotero-Write-Token` for idempotency on retry, and honour the
-/// `Retry-After` (429) and advisory `Backoff` headers, each wait at most `longestWait`.
-/// A `Backoff` holds the account's next write, whichever client in the process makes it
+/// `Retry-After` (on a 429, and on a 503 during maintenance) and advisory `Backoff`
+/// headers, each wait at most `longestWait`. A `Backoff`, on any answer, holds the
+/// account's next request, whichever client in the process makes it
 /// (`ZoteroBackoffDeadlines`), and a send reports each wait through its `status` first.
 ///
 /// Version history:
@@ -41,6 +42,11 @@ import FoundationNetworking
 ///          `send(…, resuming:)` finishes such a send, sending again under its own token a write
 ///          whose answer was lost, and reading what Zotero made when Zotero refuses that token as
 ///          used (412)
+///   1.5 — L108 of the plan of record from 2026-12-05: a 503 with a `Retry-After`, which Zotero gives
+///          while its API is down for maintenance, is waited and tried again as a 429 is, and reaches
+///          the caller as `ZoteroAPIError.unavailable` (#2044); a write Zotero took though it answered
+///          that 503 is read as taken, as a finish reads one; and a `Backoff` on any answer, a refusal
+///          included, sets the account's deadline, as one on a 2xx does (#2045)
 public actor ZoteroAPIClient {
 
     private let session: URLSession
@@ -57,19 +63,23 @@ public actor ZoteroAPIClient {
     /// Where each account's `Backoff` deadline is kept: the process's, unless a test passes its own.
     private let deadlines: ZoteroBackoffDeadlines
 
-    /// The longest the client waits at once on Zotero's word, in seconds: a 429's `Retry-After`,
-    /// or a `Backoff`. It is above the 30 s a 429 waits when it gives no seconds the client can
-    /// use, so that default, and any well-formed value up to a minute, waits as it always has.
-    /// Zotero's documentation names two forms of rate limiting, and the client treats them apart:
+    /// The longest the client waits at once on Zotero's word, in seconds: a 429's or a 503's
+    /// `Retry-After`, or a `Backoff`. It is above the 30 s a 429 or a 503 waits when its
+    /// `Retry-After` gives no seconds the client can use, so that default, and any well-formed
+    /// value up to a minute, waits as it always has. Zotero's documentation names two forms of
+    /// rate limiting and a third wait, a 503's during maintenance, and the client treats each apart:
     /// - A 429 is the hard limit: the request was refused, and Zotero asks for none before its
     ///   `Retry-After`. Past this wait the 429 reaches the caller at once, as
     ///   `ZoteroAPIError.rateLimited`, rather than a retry before Zotero's time, which breaks its
     ///   rule and invites stricter throttling.
-    /// - A `Backoff` is a request to slow down, on a write that succeeded. The account's next
-    ///   write waits it out, for this long at most, and the send goes on, its remaining writes
-    ///   inside a longer backoff: a bounded departure from the advice to make no request until it
-    ///   ends, so that a send is not stopped part-way, with what it already wrote kept in the
-    ///   library and nothing to say so.
+    /// - A 503 with a `Retry-After` is Zotero's API down for maintenance (#2044). It is waited and
+    ///   tried again as a 429 is, and past this wait reaches the caller at once, as
+    ///   `ZoteroAPIError.unavailable`. A 503 with none is a server error, `ZoteroAPIError.http(503)`.
+    /// - A `Backoff` is a request to slow down, on any answer, a refusal as well as a success
+    ///   (#2045). The account's next request waits it out, for this long at most, and the send
+    ///   goes on, its remaining writes inside a longer backoff: a bounded departure from the advice
+    ///   to make no request until it ends, so that a send is not stopped part-way, with what it
+    ///   already wrote kept in the library and nothing to say so.
     static let longestWait: TimeInterval = 60
 
     /// Creates a client. Its waits are real, and it holds to the `Backoff` deadlines that every
@@ -120,13 +130,18 @@ public actor ZoteroAPIClient {
     ///
     /// A send makes one write for the collection, one for each 50 items and one for each 50
     /// notes, and each write waits on Zotero's word when it asks: up to a minute before each of
-    /// three retries of a 429, and, before it begins, up to a minute while the account's last
-    /// `Backoff` runs, from this send's write before it or from an earlier send, so one write can
-    /// take four minutes, or longer while another send for the account is answered with a `Backoff`. The `Backoff` on a send's last write is left to the account's next
-    /// write, so a send returns as soon as its last write succeeds. Each wait is reported through
-    /// `status` before it, and the step's own message again after it. A 429 that asks for longer
-    /// than a minute stops the send there, as `ZoteroAPIError.rateLimited`, with the writes before
-    /// it kept in the library.
+    /// three retries of a 429, or of a 503 during Zotero's maintenance, and, before each attempt,
+    /// while the account's last `Backoff` runs, from an answer this send was given or an earlier
+    /// send was. A `Backoff` on a refused attempt runs alongside its `Retry-After`, so each attempt
+    /// waits a minute at most, and one write can take four minutes, or longer while another send
+    /// for the account is answered with a `Backoff`. The `Backoff` on a send's last write is left to
+    /// the account's next request, so a send returns as soon as its last write succeeds. Each wait
+    /// is reported through `status` before it, and the step's own message again after it. A 429 or
+    /// a 503 that asks for longer than a minute stops the send there, as
+    /// `ZoteroAPIError.rateLimited` or `.unavailable`, with the writes before it kept in the library.
+    /// A write Zotero took though it answered a 503 that the send waited out is answered 412 when
+    /// it is tried again under its token: the send reads what the write made, as a finish does, and
+    /// goes on (#2044).
     ///
     /// **How far it got.** The send keeps a `ZoteroSendProgress` as it goes, and hands it to `progress`
     /// before each write leaves, after each answer is read, and when it stops, so a host that keeps the last
@@ -180,15 +195,27 @@ public actor ZoteroAPIClient {
 
         var run = SendRun(progress: resumed ?? ZoteroSendProgress(userID: userID, at: wallClock()), apiKey: apiKey)
         do {
-            try await settleWriteInFlight(items, identities: identities, collectionName: collectionName, &run,
-                                          status: status, report: report)
-            try await sendCollection(named: collectionName, &run, status: status, report: report)
-            try await sendItems(items, identities: identities, &run, status: status, report: report)
-            try await sendNotes(items, identities: identities, &run, status: status, report: report)
+            var takenSettled = 0
+            while true {
+                do {
+                    try await settleWriteInFlight(items, identities: identities, collectionName: collectionName, &run,
+                                                  status: status, report: report)
+                    try await sendCollection(named: collectionName, &run, status: status, report: report)
+                    try await sendItems(items, identities: identities, &run, status: status, report: report)
+                    try await sendNotes(items, identities: identities, &run, status: status, report: report)
+                    break
+                } catch is EarlierAttemptTaken where takenSettled < maxRetries {
+                    // Zotero took the write in flight, though it answered a 503 (#2044): it is settled as a finish
+                    // settles one, reading what it made, and each step then goes on from the progress. A fourth
+                    // in one send stops it there, with the write in flight for a finish.
+                    takenSettled += 1
+                }
+            }
         } catch {
             report(run.progress)
-            if run.progress.isEmpty { throw error }
-            throw ZoteroSendStopped(cause: error, progress: run.progress)
+            let cause = error is EarlierAttemptTaken ? ZoteroAPIError.http(412) : error
+            if run.progress.isEmpty { throw cause }
+            throw ZoteroSendStopped(cause: cause, progress: run.progress)
         }
         return ZoteroSendResult(
             addedItems: run.addedItems,
@@ -476,10 +503,10 @@ public actor ZoteroAPIClient {
     /// first leaves (#1923). Zotero's answer is returned for the caller to record, which clears the write in
     /// flight. A write Zotero refused (`isRefusal(_:)`) wrote nothing: when it was not in flight before, it is
     /// cleared, so a stop there leaves no write in flight. Any other error leaves it in flight, since Zotero
-    /// may have taken it.
+    /// may have taken it, and so does `EarlierAttemptTaken`, which says that Zotero did (#2044).
     ///
-    /// - Returns: Zotero's answer; or nil when `resending` and Zotero refuses the token as used (412), which
-    ///   means it took the write before.
+    /// - Returns: Zotero's answer; or nil when `resending` and Zotero refuses the token as used (a 412, or
+    ///   `EarlierAttemptTaken`), which means it took the write before.
     private func write(_ body: Data, path: String, kind: ZoteroSendProgress.WriteKind,
                        items: [ZoteroSendProgress.ItemIdentity] = [], notes: [ZoteroSendProgress.NoteRef] = [],
                        resending: Bool, _ run: inout SendRun, step: String,
@@ -498,6 +525,8 @@ public actor ZoteroAPIClient {
                 report(run.progress)
             }
         } catch ZoteroAPIError.http(412) where resending {
+            return nil
+        } catch is EarlierAttemptTaken where resending {
             return nil
         } catch {
             if !resending, Self.isRefusal(error) {
@@ -534,37 +563,67 @@ public actor ZoteroAPIClient {
     /// Sends the request `make` builds until Zotero answers it, and returns a 2xx's body and response.
     ///
     /// Each attempt first waits what is left of the account's `Backoff` (`holdToBackoff`), then runs
-    /// `willSend`, then sends. A 2xx's own `Backoff` sets that deadline and is not waited here, so a send's
-    /// last request returns at once and its next one, or the account's next send, waits it (#1924). A 429 is
-    /// retried up to three times, each after its `Retry-After`, reported through `status` first and `step`
-    /// again after (#1925); one that asks for longer than `longestWait` reaches the caller at once.
+    /// `willSend`, then sends. An answer's own `Backoff` sets that deadline whatever its status (#2045): the
+    /// attempt after a refused one waits it, and a 2xx's is not waited here, so a send's last request returns
+    /// at once and its next one, or the account's next send, waits it (#1924). A 429, or a 503 during Zotero's
+    /// maintenance (#2044), is tried again up to three times in all, each time after its `Retry-After`, reported
+    /// through `status` first and `step` again after (#1925); one that asks for longer than `longestWait`
+    /// reaches the caller at once. A 412 once a 503 has been waited out throws `EarlierAttemptTaken`.
     private func exchange(
         userID: Int, step: String, status: @Sendable (String) -> Void, willSend: () -> Void = {},
         _ make: () -> URLRequest
     ) async throws -> (data: Data, response: HTTPURLResponse) {
         var attempt = 0
+        var waitedOutMaintenance = false
         while true {
             try await holdToBackoff(userID: userID, step: step, status: status)
             willSend()
             do {
                 let (data, response) = try await perform(make())
-                try Self.checkStatus(response, invalidKeyOn: [403], localNow: wallClock())
                 if let backoff = Self.backoffSeconds(response), backoff > 0 {
-                    // This request succeeded: the account's next waits, for `longestWait` at most.
+                    // Zotero may ask for a pause on any answer, a refusal included (#2045): the account's next
+                    // request waits it, for `longestWait` at most.
                     await deadlines.hold(userID, until: now().advanced(by: .seconds(min(backoff, Self.longestWait))))
                 }
+                try Self.checkStatus(response, invalidKeyOn: [403], localNow: wallClock())
                 guard let http = response as? HTTPURLResponse else { throw ZoteroAPIError.network("No HTTP response") }
                 return (data, http)
             } catch let ZoteroAPIError.rateLimited(retryAfter) where attempt < maxRetries {
                 // Zotero asks for no request before `retryAfter`: past `longestWait` the caller hears it now.
                 guard retryAfter <= Self.longestWait else { throw ZoteroAPIError.rateLimited(retryAfter: retryAfter) }
                 attempt += 1
-                if retryAfter > 0 { status(Self.retryStatus(seconds: retryAfter)) }
-                try await pause(retryAfter)
-                if retryAfter > 0 { status(step) }
-                continue
+                try await waitToRetry(retryAfter, saying: Self.retryStatus(seconds: retryAfter), step: step,
+                                      status: status)
+            } catch let ZoteroAPIError.unavailable(retryAfter) where attempt < maxRetries {
+                // Zotero's API is down for maintenance until `retryAfter` (#2044): waited as a 429's is.
+                guard retryAfter <= Self.longestWait else { throw ZoteroAPIError.unavailable(retryAfter: retryAfter) }
+                attempt += 1
+                waitedOutMaintenance = true
+                try await waitToRetry(retryAfter, saying: Self.maintenanceStatus(seconds: retryAfter), step: step,
+                                      status: status)
+            } catch ZoteroAPIError.http(412) where waitedOutMaintenance {
+                // Zotero refuses the write token as used, and keeps a token only when its request succeeded: it
+                // took an attempt it answered with a 503 (#2044).
+                throw EarlierAttemptTaken()
             }
         }
+    }
+
+    /// What `exchange` throws when Zotero refuses a request's write token as used (412) once the client has
+    /// waited out a 503 it gave an earlier attempt during maintenance (#2044). Zotero keeps the token of a
+    /// request that succeeded alone (*Write Requests*, `Zotero-Write-Token`), so it took that attempt, though
+    /// what reached the client was the 503. `write` keeps the write in flight and throws this on, or returns
+    /// nil, as for a 412, when it was sending the write again; `send` settles the write as a finish settles
+    /// one, reading what it made, and goes on.
+    private struct EarlierAttemptTaken: Error {}
+
+    /// Waits `seconds` before an attempt is tried again, saying `message` through `status` first and `step`
+    /// again after (#1925). A wait of 0 s says nothing.
+    private func waitToRetry(_ seconds: TimeInterval, saying message: String, step: String,
+                             status: @Sendable (String) -> Void) async throws {
+        if seconds > 0 { status(message) }
+        try await pause(seconds)
+        if seconds > 0 { status(step) }
     }
 
     /// Waits what is left of the account's `Backoff` deadline, saying so through `status` first and
@@ -595,8 +654,10 @@ public actor ZoteroAPIClient {
 
     // MARK: - Helpers
 
-    /// Throws an appropriate `ZoteroAPIError` for non-2xx responses. A 429's `Retry-After` date is
-    /// counted from the response's own `Date`, or from `localNow` when it has none the client can read.
+    /// Throws an appropriate `ZoteroAPIError` for non-2xx responses: `rateLimited` for a 429, and
+    /// `unavailable` for a 503 with a `Retry-After`, which Zotero gives while its API is down for
+    /// maintenance (#2044). A `Retry-After` date is counted from the response's own `Date`, or from
+    /// `localNow` when it has none the client can read.
     private static func checkStatus(_ response: URLResponse, invalidKeyOn: Set<Int>, localNow: Date) throws {
         guard let http = response as? HTTPURLResponse else {
             throw ZoteroAPIError.network("No HTTP response")
@@ -605,17 +666,21 @@ public actor ZoteroAPIClient {
         case 200...299:
             return
         case 429:
-            // Zotero's seconds, or those until its date, or 30 when it gives none the client can use
-            // (`retryAfterSeconds`).
-            let retry = retryAfterSeconds(http.value(forHTTPHeaderField: "Retry-After"),
-                                          responseDate: http.value(forHTTPHeaderField: "Date"),
-                                          localNow: localNow) ?? 30
-            throw ZoteroAPIError.rateLimited(retryAfter: retry)
+            throw ZoteroAPIError.rateLimited(retryAfter: retryAfter(of: http, localNow: localNow))
+        case 503 where http.value(forHTTPHeaderField: "Retry-After") != nil:
+            throw ZoteroAPIError.unavailable(retryAfter: retryAfter(of: http, localNow: localNow))
         case let code where invalidKeyOn.contains(code):
             throw ZoteroAPIError.invalidKey
         default:
             throw ZoteroAPIError.http(http.statusCode)
         }
+    }
+
+    /// The seconds a 429's or a 503's `Retry-After` asks for: Zotero's seconds, or those until its date, or
+    /// 30 when it gives none the client can use (`retryAfterSeconds(_:responseDate:localNow:)`).
+    private static func retryAfter(of http: HTTPURLResponse, localNow: Date) -> TimeInterval {
+        retryAfterSeconds(http.value(forHTTPHeaderField: "Retry-After"),
+                          responseDate: http.value(forHTTPHeaderField: "Date"), localNow: localNow) ?? 30
     }
 
     /// The advisory `Backoff` header value in seconds, if present and usable (`headerSeconds(_:)`).
@@ -632,8 +697,8 @@ public actor ZoteroAPIClient {
         return seconds == 0 ? 0 : seconds
     }
 
-    /// The seconds a 429's `Retry-After` gives (#1926): its seconds, as `headerSeconds(_:)` reads them,
-    /// or the seconds until the HTTP date it names (RFC 9110 §10.2.3), counted from the response's own
+    /// The seconds a 429's or a 503's `Retry-After` gives (#1926, #2044): its seconds, as `headerSeconds(_:)`
+    /// reads them, or the seconds until the HTTP date it names (RFC 9110 §10.2.3), counted from the response's own
     /// `Date` so that the device clock's error does not count, or from `localNow` when the response has
     /// no `Date` the client can read. Nil when it gives none the client can use: absent, neither form,
     /// or a date before the moment it is counted from. Zotero documents seconds alone; a date would come
@@ -679,6 +744,18 @@ public actor ZoteroAPIClient {
                          locale: locale)
     }
 
+    /// What a send says before it waits out a 503's `Retry-After`, which Zotero gives while its API is down
+    /// for maintenance (#2044): "Zotero is down for maintenance: trying again in 30 seconds…", the seconds
+    /// rounded up (`wholeSeconds(_:)`).
+    static func maintenanceStatus(seconds: TimeInterval, locale: Locale = .autoupdatingCurrent) -> String {
+        CountCopy.phrase(wholeSeconds(seconds),
+                         one: String(localized: "zotero.status.maintenance.one",
+                                     defaultValue: "Zotero is down for maintenance: trying again in %@ second…"),
+                         many: String(localized: "zotero.status.maintenance.many",
+                                      defaultValue: "Zotero is down for maintenance: trying again in %@ seconds…"),
+                         locale: locale)
+    }
+
     /// A wait as a status names it: whole seconds rounded up, so a wait of 0.2 s reads as 1 second and
     /// never as 0, and at most `longestWait`, the longest the client waits at once.
     static func wholeSeconds(_ seconds: TimeInterval) -> Int {
@@ -716,8 +793,9 @@ public actor ZoteroAPIClient {
     }
 
     /// Whether `error` is Zotero's refusal of a request, which then wrote nothing: an answer from 400 to 499,
-    /// `invalidKey` (a 403) and `rateLimited` (a 429) among them. A 5xx, a lost connection, an answer the
-    /// client could not read and a cancelled request may each come after Zotero took a write (#1923).
+    /// `invalidKey` (a 403) and `rateLimited` (a 429) among them. A 5xx, `unavailable` (a 503 during
+    /// maintenance, #2044) among them, a lost connection, an answer the client could not read and a cancelled
+    /// request may each come after Zotero took a write (#1923).
     static func isRefusal(_ error: any Error) -> Bool {
         switch error as? ZoteroAPIError {
         case .invalidKey?, .rateLimited?:
