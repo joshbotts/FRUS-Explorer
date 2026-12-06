@@ -496,12 +496,14 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **Answer 266,** "Fold into Copy-2a" (about 15:23 UTC), over "As copy rows reach them" and "Tell me more", to "Where should the audit's 10 clear lines get fixed?": the audit's rows 1 to 10, its 5 CLAIMS and 5 IMPLIES, go to Copy-2a, which shows each first, re-checks it at its base, fixes it and records it as taken. The 11 AMBIGUOUS rows stay for the copy rows as they reach each screen (answer 262).
     - **L118 commits the lines and the rule:** `Planning/app-copy-strategy/Whole-series-lines-2026-12-06.md` (the 30 lines that name the series, sorted by what they count, and the audit) and the copy strategy's line beside D2. It changes none of these strings: rows 1 to 10 are Copy-2a's, and a note above the audit's findings says so (answer 266).
 
+### Copy-2a's, 2026-12-06
+
 *Copy-2a's: the owner's rulings on the voice trial (answers 241 and 243 to 248, 03:19 to 03:35 UTC on 2026-12-06), each with the amendment it makes to Appendix A of the copy strategy. Where an answer names a change and not a reason, the amendment is the row's reading of it. Drafted from 567.*
 
 567. **The owner: the voice trial's blind pick took the voice in 24 of its 27 items** (answer 241, at 03:19 UTC on 2026-12-06). Each of the 27 pairs set an item's text as the app has it beside the same text in D2's voice, read with real values, with the sides drawn from seed 20261205 and recorded only in the key. Scored against the key (`Planning/app-copy-strategy/voice-trial/Picks-Scored.md`): the voice 24, the app's text 3, neither 0.
     - **The three kept:** items 2.2 (Browse: a section that would not load), 3.3 (the reader: a document a correction removed) and 3.6 (Search: Meaning search offered after a keyword search finds nothing). A pick takes a whole item, so the owner then named the change rejected in each (570 to 572).
     - **Pair 27,** the semantic map's plate over a working corpus of three volumes (item 1.1), went to the voice "but it is still too long". A plate's length is D1's (decision 509), not the voice's.
-    - **Decision 501's condition,** *the rules work*, is the owner's word on the trial's evidence. The pick and the rulings below are that evidence. Copy-2a put the question with its report rather than read the words into the answers.
+    - **Decision 501's condition,** *the rules work*, is the owner's word on the trial's evidence. The pick and the rulings below are that evidence. Copy-2a put the question with its report rather than read the words into the answers. The owner answered it after the report, in 577 (answer 270).
 
 568. **The owner: "the app" on screen where the app acts, the name where it is a name, and "FRUS Explorer" in what leaves the app, the owner's own edits included** (answer 243, "Trial's reading", at 03:25 UTC, over "Use the name" and "Tell me more"; and pair 17's pick, recorded under answer 244). This is D2's sixth choice (decision 502) as the trial applied it:
     - on screen, "the app" where the app acts in a sentence, and "FRUS Explorer" where the name is a name (the welcome, a title, About);
@@ -555,6 +557,16 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 576. **Copy-2a: the "nothing distinctive" lines say what is compared with what** (the row's own choice, on answer 266 and the go's "say what is compared with what rather than drop the series"). The audit's row 10 leaned ambiguous. The reference is the series, which ships with the app, and the text compared is the reader's own. Each line now opens with the comparison:
     - `wordcloud.keyness.unavailable.nothingDistinctive.v2`: "Compared with the whole series, no word is used more often in this scope. Its vocabulary is typical of the series." It read "Nothing here is used more than it is across the corpus. This scope’s vocabulary is typical of the series."
     - `search.collocation.unavailable.nothingDistinctive.v2`: "Compared with the whole series, no word is used more often near your matches. That is a real result, not an error: this query sits in ordinary FRUS prose." It read "Nothing near your matches is used more here than across the corpus. …"
+
+*The owner's answer to the question Copy-2a put with its report, decision 501's condition (567).*
+
+577. **The owner: the voice rules work, as improvements, and stay a work in progress** (answer 270, at about 18:25 UTC on 2026-12-06, in the owner's own words, over "They don't" and "Tell me more"). The question put decision 501's condition in its own words: "On the trial's evidence, do the voice rules work effectively?" The owner answered: "They work as improvements and should be folded into 1.1 work. I think there's still room for some additional improvements, so please still consider the voice rules a work in progress."
+    - **Decision 501's condition is met,** so Copy-2 onward stay in 1.1, as decision 503 placed them: Copy-2 to Copy-5 whole, and Copy-6 on the main paths.
+    - **D2 and Appendix A stay a work in progress:**
+      - each copy row applies them as they stand;
+      - where a rule does not serve a text, the row proposes an amendment to the owner, as the owner's rulings on the three items the pick kept amended six rules: rule 4 (570), rules 3 and 9 (571), and rules 5, 12 and 8 (572);
+      - no row amends a rule on its own word.
+    - **The copy strategy** says so in its header, at D2 and at the head of Appendix A.
 
 ### Rules that still bind
 
@@ -791,11 +803,13 @@ The order is decision 506's. Rows are developed side by side where their files d
     - `02c1f995`: part 1, the owner's rulings as decisions 567 to 572, Appendix A amended by them, and `voice-trial/Picks-Scored.md`;
     - `f3e91da7` (shown first, decision 183) and `eb5234ad`: answer 259;
     - `98ed86b7` (shown first) and `a41846a3`: answer 266, with the word cloud's proof and EditableContent;
-    - these records.
+    - `fa096c1b`: the records of part 2;
+    - `f2d9e941`: at the head, #2186's Merged line, L118's eight choices kept (answer 267) and the new-volume question after 1.1 (answers 268 and 269), Planning only. The landing set ran at it;
+    - after the landing set, these records, Planning only: the heading over decisions 567 to 577, decision 577 (answer 270) with 567's pointer to it, the copy strategy's D2 and Appendix A, the session log's entry, and the landing set's line.
 
-    Decisions 573 to 576 are the row's own choices on answers 259 and 266. No `@Model`, CloudKit field or index version changes. No kit code changes. Two files in the kit's test folder do: the proofs' copy of the app's strings and the proof test's word cloud title. So the landing set owes `swift build --target FRUSCoreKit` and `swift test`. Nothing was harvested or packed.
+    Decisions 573 to 576 are the row's own choices on answers 259 and 266, and 577 is the owner's answer 270. No `@Model`, CloudKit field or index version changes. No kit code changes. Two files in the kit's test folder do: the proofs' copy of the app's strings and the proof test's word cloud title. So the landing set owes `swift build --target FRUSCoreKit` and `swift test`. Nothing was harvested or packed.
     - **The row now changes app text** (answers 259 and 266). The brief's "changes no app text and needs no heavy job" held for the trial alone. The app text the owner folded in owes tests first, EditableContent blocks and a landing set, and has them.
-    - **Part 1 first,** so part 2 is written in the amended voice. **Decision 501's condition is open:** the owner has not said *the rules work* in those words, and the row did not read it into the answers (567).
+    - **Part 1 first,** so part 2 is written in the amended voice. **Decision 501's condition** was left open: the owner had not said *the rules work* in those words, and the row did not read it into the answers (567). The owner answered it after the row's report: the rules work, as improvements, and stay a work in progress (answer 270, decision 577).
     - **Part 2:** a scope's row says "1 volume" and a working corpus's "1 document" (573), and §3's *Found by L110* is taken. The audit's ten device-count lines say what they count (574 to 576), and rows 1 to 10 are marked taken in `Whole-series-lines-2026-12-06.md`. The 11 ambiguous rows and the 5 low ones are not this row's.
     - **Which lines changed, and why:** each line that said "the FRUS corpus", "corpus", "Entire Corpus" or "Whole corpus" over the reader's own downloads now names what it counts (574 and 575). The two lines that compare the reader's text with the series name the series as the comparison (576).
     - **Captures for the owner to retake.** Vision OCR read all 243 captures and frames, in `Docs/screenshots/`, both tours' images, `Planning/marketing-drafts/` and `~/Desktop/store/`. These show the scope bar's "Whole corpus" on a screen that now says "All indexed volumes":
@@ -808,7 +822,8 @@ The order is decision 506's. Rows are developed side by side where their files d
     - **Runs** (iPhone 17 under iOS 27.0, each one `Scripts/heavy.sh` call):
       - answer 259 shown first: the two caption tests failed with 3 issues, of 124 tests in 3 suites;
       - answer 266 shown first: the new test failed with 41 issues, of 125 tests in 3 suites;
-      - the fix: `swift test --filter ExportProofTests` rewrote the word cloud's proof (1 issue of 42 tests) and then passed, and 234 tests in 11 suites passed, with the build's two known warnings and no other.
+      - the fix: `swift test --filter ExportProofTests` rewrote the word cloud's proof (1 issue of 42 tests) and then passed, and 234 tests in 11 suites passed, with the build's two known warnings and no other;
+      - the landing set, at `f2d9e941` (tree `4f453c55`) on `355e1e31`, 18:21:23 to 18:40:49 UTC, in one `Scripts/heavy.sh` call on the orchestrator's go, the tree unchanged: the kit's build, which had nothing to compile; `swift test`, 40 runs, 5,918 tests in 706 suites, none failed and no proof rewritten; build-for-testing on the iPhone 17 under iOS 27.0, which compiled nothing, since only Docs and Planning had changed after the development job's build of 18:07 UTC, whose warnings were the two known residues alone; the unit target, with the app removed first, 9,317 tests in 1,178 suites, 9,299 passed, none failed, 17 skipped and 1 an expected failure, nothing restarted, no retry of the colour-picker test needed, and the row's seven named tests and all 117 of `CountCopyTests.swift` and `WordCloudTests.swift` passed once each; the `FRUSExplorerMac` build, the two known residues alone; and hygiene, 6 of 6. After it, only these records changed.
 
 ### Wave 11 and the copy rows, interleaved (decision 506)
 
