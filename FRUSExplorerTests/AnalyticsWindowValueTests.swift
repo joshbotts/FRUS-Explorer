@@ -36,6 +36,7 @@ import Testing
 ///   1.4 — L117: a point over Chronology's chart picks the bar it is over (`ChronologyChartPickTests`), which reads the
 ///          drawn bars as `ChronologyChartZoneTests` does, through its bar reader, now file-private, and reads the rule's
 ///          cases over values
+///   1.5 — L117 (answer 242): the Mac's magnifier card, centred on its bar, in the same suite
 @Suite("Analytics window values")
 struct AnalyticsWindowValueTests {
 
@@ -977,9 +978,16 @@ struct ChronologyChartZoneTests {
 /// bar whose slot is nearest, the earlier on a tie. Its cases are read over values: the last instant of a slot, a day
 /// whose midnight was skipped, a tie across an empty month, and the bars in either order.
 ///
+/// ## The magnifier's card (answer 242)
+/// On the Mac the card a hover shows is centred on a date the view model gives for the bar
+/// (`ChronologyViewModel.magnifierAnchor(for:)`). It was the bucket's first moment, the start of the bar's slot, so the
+/// card's middle stood over the bar's left edge. The same drawing reads where that date stands, which must be the
+/// middle of the bar; the Mac's placing of the card is read from its source.
+///
 /// Version history:
 ///   1.0 — L117: initial implementation, the defect first (decision 183), with the screen's wiring read from its source
 ///   1.1 — L117 (answer 225): the rule's cases over values, after the fix
+///   1.2 — L117 (answer 242): the magnifier's card, drawn and read from the source, the defect first
 @Suite("A point over Chronology's chart picks the bar it is over (L117)")
 @MainActor
 struct ChronologyChartPickTests {
@@ -1072,10 +1080,18 @@ struct ChronologyChartPickTests {
         var slotSpans: [ClosedRange<CGFloat>] = []
         /// The date at the middle of each whole column of the plot, by the column's x in the drawing.
         var dates: [Int: Date] = [:]
+        /// The dates the Mac's magnifier card is centred on, one a bar (answer 242).
+        let cardDates: [Date]
+        /// Where each of ``cardDates`` stands across the drawing, in points.
+        var cardXs: [CGFloat] = []
 
-        init(slots: [(start: Date, end: Date)]) { self.slots = slots }
+        init(slots: [(start: Date, end: Date)], cardDates: [Date] = []) {
+            self.slots = slots
+            self.cardDates = cardDates
+        }
 
-        /// Reads the plot, the slots and the columns' dates from the chart's proxy. Returns nothing a view draws.
+        /// Reads the plot, the slots, the cards' places and the columns' dates from the chart's proxy. Returns nothing a
+        /// view draws.
         func record(_ proxy: ChartProxy, _ geometry: GeometryProxy) -> Bool {
             guard let anchor = proxy.plotFrame else { return false }
             let frame = geometry[anchor]
@@ -1086,6 +1102,8 @@ struct ChronologyChartPickTests {
                 }
                 return (frame.minX + start)...(frame.minX + end)
             }
+            // As `ChronologyView.magnifierOffsetX(forBucketKey:proxy:geo:)` places the card: the date's x, plus the plot's.
+            cardXs = cardDates.compactMap { date in proxy.position(forX: date).map { frame.minX + $0 } }
             dates = [:]
             var column = Int(frame.minX.rounded(.up))
             while CGFloat(column) + 1 <= frame.maxX {
@@ -1215,6 +1233,61 @@ struct ChronologyChartPickTests {
         #expect(pickBody.contains("return vm.chartBucket(at: target)"),
                 "the point's date is not handed to the view model's rule: \(pickBody)")
         #expect(!pickBody.contains("chartBuckets"), "the screen picks a bar by a rule of its own: \(pickBody)")
+    }
+
+    // MARK: The magnifier's card (answer 242)
+
+    /// On the Mac a hover shows its bar's breakdown in a card centred on the date the view model gives
+    /// (`ChronologyViewModel.magnifierAnchor(for:)`). Drawn as the screen draws the chart, that date must stand at the
+    /// middle of its bar, within a pixel and a half, at a day, a month and a year, in a zone west of GMT and one east of
+    /// it. No test target runs on the Mac; the card is placed at this date alone (`theMagnifierIsPlacedByTheViewModelsDate`).
+    @Test("The magnifier's card is centred on the middle of its bar, by day, by month and by year",
+          arguments: ["America/New_York", "Asia/Kolkata"])
+    func theMagnifierCentresOnItsBar(_ zoneID: String) async throws {
+        let zone = try #require(TimeZone(identifier: zoneID))
+        try await withIndex { pipeline in
+            for range in Self.ranges {
+                let vm = try await loaded(range, in: zone, pipeline: pipeline)
+                let context = "\(range), in \(zoneID)"
+                let probe = PickProbe(slots: [], cardDates: vm.chartBuckets.map { vm.magnifierAnchor(for: $0) })
+                let image = try RenderedText.image(
+                    of: DrawnChart(buckets: vm.chartBuckets, domain: vm.chartDomainStart...vm.chartDomainEnd,
+                                   unit: vm.chartUnit, calendar: vm.chartCalendar, probe: probe)
+                        .environment(\.calendar, vm.chartCalendar)
+                        .environment(\.timeZone, zone),
+                    width: Self.chartWidth, scale: 1)
+                let plot = try #require(probe.plot, "the chart drew no plot, \(context)")
+                let bars = try ChronologyChartZoneTests.barRuns(in: image, atY: Int(plot.midY))
+                try #require(bars.count == range.keys.count, "\(bars.count) bars drawn, \(bars), \(context)")
+                try #require(probe.cardXs.count == bars.count, "a card's date has no place on the chart, \(context)")
+                for (index, key) in range.keys.enumerated() {
+                    let bar = bars[index]
+                    let middle = (bar.minX + bar.maxX) / 2
+                    let cardX = probe.cardXs[index]
+                    #expect(abs(cardX - middle) <= 1.5,
+                            """
+                            the card over \(key) is centred at x = \(cardX), and its bar is drawn at \(bar), whose \
+                            middle is \(middle), \(context)
+                            """)
+                }
+            }
+        }
+    }
+
+    /// The card's place is read from the source, as the pick's is: the Mac's `magnifierOffsetX(forBucketKey:proxy:geo:)`
+    /// centres the card on the view model's date for its bar, and takes no date of its own.
+    @Test("The Mac's magnifier card is placed at the view model's date for its bar")
+    func theMagnifierIsPlacedByTheViewModelsDate() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = NaturalLanguageReadinessScanTests.code(try String(
+            contentsOf: root.appending(path: "FRUSExplorer/Chronology/ChronologyView.swift"), encoding: .utf8))
+        let offset = try #require(source.range(of: "private func magnifierOffsetX(forBucketKey key: String"),
+                                  "the card's placing moved")
+        let body = source[try #require(NaturalLanguageReadinessScanTests.braceBody(in: source,
+                                                                                   after: offset.upperBound))]
+        #expect(body.contains("proxy.position(forX: vm.magnifierAnchor(for: bucket))"),
+                "the card is not placed at the view model's date: \(body)")
+        #expect(!body.contains("position(forX: bucket.date)"), "the card is placed at its bar's first moment: \(body)")
     }
 
     // MARK: The rule, over values

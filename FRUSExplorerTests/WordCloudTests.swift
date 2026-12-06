@@ -1619,10 +1619,13 @@ struct WordFrequencyServiceStampWiringTests {
                                fingerprint: try await WordCloudDiskCache.fingerprint(of: pipeline))
     }
 
-    /// A persistent All-terms count of `signature` over no documents.
+    /// A persistent All-terms count of `signature` over no documents, kept on disk under the index's fingerprint as the
+    /// service reads it (L117, answer 242).
     private func count(_ service: WordFrequencyService, _ signature: String) async throws -> WordCloudResult {
-        try await service.topTerms(signature: signature, keys: [], limit: Self.limit,
-                                   includeDiplomaticStopwords: true, persistent: true)
+        let read = await service.indexFingerprint()
+        let fingerprint = try #require(read, "the empty index's fingerprint did not read")
+        return try await service.topTerms(signature: signature, keys: [], limit: Self.limit,
+                                          includeDiplomaticStopwords: true, persistentUnder: fingerprint)
     }
 
     /// A stored All-terms cloud of one planted word, stamped with `analysis`, counted at the

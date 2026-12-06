@@ -64,8 +64,8 @@ import Combine
 ///          the range holds, which a change of zone no longer moves
 ///   1.12 — L106: each bar is binned in the view model's chart calendar (`chartCalendar`), its date's zone, which a
 ///          change of the device's zone makes again, and drawn at the unit of the last load (`chartUnit`, answer 214)
-///   1.13 — L117: a point over the chart picks its bar by the view model's rule (`ChronologyViewModel.chartBucket(at:)`),
-///          where a test reaches it; the rule moved there unchanged
+///   1.13 — L117: a point over the chart picks its bar, and the magnifier card is placed, by the view model's rules
+///          (`ChronologyViewModel.chartBucket(at:)`, `magnifierAnchor(for:)`, answer 242), each moved there unchanged
 struct ChronologyView: View {
 
     @Environment(AppState.self) private var appState
@@ -938,12 +938,12 @@ struct ChronologyView: View {
         return seriesColor(key, index: idx)
     }
 
-    /// Horizontal offset that centres the magnifier card over the hovered bar, clamped to the
-    /// chart width.
+    /// Horizontal offset that centres the magnifier card on the date the view model gives for the hovered bar
+    /// (`ChronologyViewModel.magnifierAnchor(for:)`), clamped to the chart width.
     private func magnifierOffsetX(forBucketKey key: String, proxy: ChartProxy, geo: GeometryProxy) -> CGFloat {
         guard let bucket = vm.chartBuckets.first(where: { $0.bucketKey == key }),
               let plotAnchor = proxy.plotFrame,
-              let x = proxy.position(forX: bucket.date) else { return 0 }
+              let x = proxy.position(forX: vm.magnifierAnchor(for: bucket)) else { return 0 }
         let cardWidth = Self.magnifierCardWidth
         let raw = geo[plotAnchor].origin.x + x - cardWidth / 2
         return min(max(0, raw), max(0, geo.size.width - cardWidth))

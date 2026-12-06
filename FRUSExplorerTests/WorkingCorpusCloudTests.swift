@@ -33,6 +33,8 @@ import Testing
 //          the volumes' folder
 //   1.5 — L117 (answer 226): after the fix, the disk keys the two cloud suites read and take out are built by the
 //          fingerprint as it now reads (`WordCloudDiskCache.fingerprint(of:)`)
+//   1.6 — L117 (answer 242): a store pass between a count's reading of the documents and its end
+//          (`aStorePassDuringTheCount`), and the order the callers read in, from their source, shown first
 
 // MARK: - The gap, shown first
 
@@ -515,6 +517,12 @@ struct CorpusAnalyticsMemoryAfterRemovalTests {
 /// which shows that the key built here is the one the count reads. Each launch after the change is a service with an
 /// empty memory too; in the app the removal (#2104) and the volume's indexing each empty the memory, so the same launch
 /// reads the disk as a new one does.
+///
+/// L117's own finding, which the owner had it take (answer 242): a count kept on disk read the index's fingerprint for
+/// its key after its caller had read the documents to count. A store pass that finished between the two, keeping the
+/// count, had the documents from before it counted and kept under the index after it, and a new launch's cloud was read
+/// from that. The race is staged in that order, through the service's own count under a verdict that keeps it on disk
+/// (`topTerms(…persistentUnder:countedUnder:…)`); the callers' order is read from their source.
 @Suite("L117 — the series' cloud kept on disk is the index's as it is, after a change that keeps its count", .serialized)
 @MainActor
 struct WordCloudDiskAfterIndexChangeTests {
@@ -552,6 +560,26 @@ struct WordCloudDiskAfterIndexChangeTests {
         let loaded = try await WordCloudLoader.load(scope: .corpus, excludeBoilerplate: true, hiddenWords: [],
                                                     limit: Self.limit, appState: state, modelContext: context)
         return loaded.result.terms.map(\.term)
+    }
+
+    /// The series' count as the loader's makes it, over `keys`, kept on disk under `fingerprint`, and counted as designed
+    /// whatever this launch's tagger can do, so that it is kept (#1373).
+    private func seriesCount(_ service: WordFrequencyService, keys: [WordCloudDocumentKey],
+                             under fingerprint: String?) async throws -> WordCloudResult {
+        try await service.topTerms(signature: WordCloudScope.corpus.signature, keys: keys, limit: Self.limit,
+                                   includeDiplomaticStopwords: true,
+                                   extraStopwords: WordCloudSettings.extraStopwords(for: .allTerms),
+                                   lens: .allTerms, tuning: WordCloudSettings.tuning,
+                                   persistentUnder: fingerprint, countedUnder: .fullyWorking)
+    }
+
+    /// The body of the declaration `start` begins in the source file at `url`, its comments removed.
+    private static func body(of start: String, in url: URL) throws -> Substring {
+        let source = NaturalLanguageReadinessScanTests.code(try String(contentsOf: url, encoding: .utf8))
+        let found = source.range(of: start)
+        let declaration = try #require(found, "\(start) is not in \(url.lastPathComponent)")
+        let body = NaturalLanguageReadinessScanTests.braceBody(in: source, after: declaration.upperBound)
+        return source[try #require(body, "\(start) has no body in \(url.lastPathComponent)")]
     }
 
     /// ``PrintedFormFixture/volumeXML`` with each of its six *treaty*s printed as `word`: three documents, as many as
@@ -620,6 +648,86 @@ struct WordCloudDiskAfterIndexChangeTests {
                     "the series' cloud was read from disk as the index was before vol2 was corrected: \(after)")
             #expect(after.contains("accord"), "the corrected text's words are not in the series' cloud: \(after)")
         }
+    }
+
+    // MARK: A store pass during a count (answer 242)
+
+    @Test("A store pass between a count's reading of the documents and its end: the count is kept under neither index")
+    func aStorePassDuringTheCount() async throws {
+        try await TwoVolumeRemovalFixture.runOverFolder { state, context, pipeline, volumes in
+            let before = try await seriesDiskKey(pipeline)
+            var diskKeys = [before]
+            defer { discardWordCloudDiskEntries(diskKeys) }
+            discardWordCloudDiskEntries([before])
+            let service = WordFrequencyService(pipeline: pipeline)
+            let version = pipeline.installedDateIndexVersion
+
+            // The control: with nothing changed between the reads and the count, the count is kept under the key built
+            // here.
+            let controlFingerprint = await service.indexFingerprint()
+            let controlKeys = try await pipeline.allDocumentKeys()
+            _ = try await seriesCount(service, keys: controlKeys, under: controlFingerprint)
+            let kept = WordCloudDiskCache.load(key: before)
+            #expect(kept != nil,
+                    "the control's count was not kept under the key built here, so nothing below shows anything")
+            discardWordCloudDiskEntries([before])
+
+            // The race, in the order the app can meet it: the fingerprint and the documents read, then a store pass
+            // that keeps the index's count, then the count. The pass empties the count's memory, as a volume's
+            // indexing does in the app.
+            let fingerprint = await service.indexFingerprint()
+            let keys = try await pipeline.allDocumentKeys()
+            await DownloadedVolumesListModel().removeVolumes(["vol2"], in: state, context: context, remeasure: {})
+            try Self.volumeXML(treatyPrintedAs: "embargo").write(to: volumes.appendingPathComponent("vol3.xml"))
+            try await pipeline.indexVolume("vol3")
+            state.markVolumeIndexed("vol3")
+            await service.invalidateCache()
+            let documents = try await pipeline.documentCacheCount()
+            try #require(documents == 6, "the change keeps the index's count of six documents, and left \(documents)")
+            try #require(pipeline.installedDateIndexVersion == version,
+                         "the installed index version moved, and its stamp alone would have the count made again")
+            let after = try await seriesDiskKey(pipeline)
+            diskKeys.append(after)
+            discardWordCloudDiskEntries([after])
+
+            _ = try await seriesCount(service, keys: keys, under: fingerprint)
+            let keptAfter = WordCloudDiskCache.load(key: after)?.terms.map(\.term)
+            let keptBefore = WordCloudDiskCache.load(key: before)?.terms.map(\.term)
+            let wordsAfter = keptAfter ?? []
+            let wordsBefore = keptBefore ?? []
+            #expect(keptAfter == nil,
+                    "the count of the documents read before the store pass was kept under the index after it: \(wordsAfter)")
+            #expect(keptBefore == nil,
+                    "a count read across the store pass was kept under the index before it: \(wordsBefore)")
+
+            let cloud = try await seriesCloudInANewLaunch(state, context, pipeline)
+            #expect(cloud.contains("embargo"),
+                    "a new launch's series' cloud is not the index's as it is, vol3's words missing: \(cloud)")
+        }
+    }
+
+    /// The callers' half, read from their source: the series' count (`WordFrequencyService.corpusTopTerms`) and a
+    /// subseries' or a subject category's (`WordCloudLoader.load`) read the index's fingerprint before the documents
+    /// they count, the order the race above is staged in.
+    @Test("The counts kept on disk read the index's fingerprint before the documents they count")
+    func theFingerprintIsReadBeforeTheDocuments() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "FRUSExplorer/Analytics/WordCloud")
+        let series = try Self.body(of: "func corpusTopTerms(",
+                                   in: folder.appending(path: "WordFrequencyService.swift"))
+        let scope = try Self.body(of: "static func load(", in: folder.appending(path: "WordCloudLoader.swift"))
+        let seriesFingerprintFound = series.range(of: "indexFingerprint()")
+        let seriesDocumentsFound = series.range(of: "allDocumentKeys()")
+        let scopeFingerprintFound = scope.range(of: "indexFingerprint()")
+        let scopeDocumentsFound = scope.range(of: "resolver.resolve(")
+        let seriesFingerprint = try #require(seriesFingerprintFound, "the series' count reads no fingerprint: \(series)")
+        let seriesDocuments = try #require(seriesDocumentsFound, "the series' count reads no documents: \(series)")
+        let scopeFingerprint = try #require(scopeFingerprintFound, "the loader reads no fingerprint: \(scope)")
+        let scopeDocuments = try #require(scopeDocumentsFound, "the loader resolves no documents: \(scope)")
+        #expect(seriesFingerprint.lowerBound < seriesDocuments.lowerBound,
+                "the series' count reads the index's fingerprint after its documents: \(series)")
+        #expect(scopeFingerprint.lowerBound < scopeDocuments.lowerBound,
+                "a subseries' or a subject category's count reads the index's fingerprint after its documents: \(scope)")
     }
 }
 

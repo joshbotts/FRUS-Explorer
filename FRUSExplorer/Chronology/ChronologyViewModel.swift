@@ -72,6 +72,8 @@ import Observation
 ///          `ChronologyView.bucket(near:proxy:geo:)`, so that a test reaches the rule the tap and the Mac's magnifier use
 ///   1.19 — L117 (answer 225): a point picks the bar whose slot holds it (`chartBucket(at:among:unit:calendar:)`), where
 ///          it picked the bucket whose first moment is nearest, which past a bar's middle is the next bar's
+///   1.20 — L117 (answer 242): `magnifierAnchor(for:)`, the date the Mac's magnifier card is centred on, moved here
+///          unchanged from `ChronologyView.magnifierOffsetX(forBucketKey:proxy:geo:)`, so that a test reaches it
 @Observable
 @MainActor
 final class ChronologyViewModel {
@@ -179,6 +181,29 @@ final class ChronologyViewModel {
             nearest = (bucket, distance)
         }
         return nearest?.bucket
+    }
+
+    /// The date the Mac's magnifier card is centred on, over the bar of `bucket`: ``magnifierAnchor(for:unit:calendar:)``
+    /// at the unit and in the calendar the bars are drawn by. `ChronologyView.magnifierOffsetX(forBucketKey:proxy:geo:)`
+    /// places the card at it (L117, answer 242).
+    ///
+    /// - Parameter bucket: The bar the pointer is over.
+    /// - Returns: The date at the card's middle.
+    func magnifierAnchor(for bucket: ChronologyChartBucket) -> Date {
+        Self.magnifierAnchor(for: bucket.date, unit: chartUnit, calendar: chartCalendar)
+    }
+
+    /// The date a magnifier card over a bar is centred on (L117, answer 242): the bar's own date, its bucket's first
+    /// moment, as `ChronologyView.magnifierOffsetX(forBucketKey:proxy:geo:)` took it, moved here unchanged so that a test
+    /// reaches it.
+    ///
+    /// - Parameters:
+    ///   - date: The bar's date, its bucket's first moment.
+    ///   - unit: The unit the bars are drawn at (``chartUnit``).
+    ///   - calendar: The calendar the bars are binned in (``chartCalendar``).
+    /// - Returns: The date at the card's middle.
+    static func magnifierAnchor(for date: Date, unit: Calendar.Component, calendar: Calendar) -> Date {
+        date
     }
 
     /// Sort oldest-first when `true`.

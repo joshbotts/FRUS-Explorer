@@ -23,6 +23,8 @@ import SwiftData
 ///          names its documents (`cacheSignature(for:keys:)`), the owner's answer of 2026-11-29
 ///   1.2 — L117: docs only — `cacheSignature(for:keys:)` names the disk cache's fingerprint as it now reads, the index's
 ///          count of documents and the file each volume was indexed from
+///   1.3 — L117 (answer 242): a subseries' or a subject category's count kept on disk is given the index's fingerprint
+///          (`persistentUnder:`, where it took `persistent:`)
 @MainActor
 enum WordCloudLoader {
 
@@ -96,6 +98,9 @@ enum WordCloudLoader {
             if case .subjectCategory = scope { return true }
             return false
         }()
+        // The index's fingerprint, for the count kept on disk (`persistentUnder:`, L117, answer 242). The series' cloud
+        // reads its own, in `WordFrequencyService.corpusTopTerms`.
+        let fingerprint = isPersistentScope ? await service.indexFingerprint() : nil
         // A working corpus is held in memory and not on disk, as a collection is, and reports its progress as a
         // subseries does (L65): a corpus at the record's budget of 7,500 documents (1945's first 7,500 by date, on a
         // full index at version 76) counted in 19 s on the Mac and in 136 s in the iPhone 17 simulator, long enough to
@@ -117,7 +122,7 @@ enum WordCloudLoader {
                 signature: cacheSignature, keys: resolved.keys,
                 limit: limit, includeDiplomaticStopwords: excludeBoilerplate,
                 extraStopwords: extras, lens: lens, tuning: tuning,
-                persistent: isPersistentScope, progress: reportsProgress ? progress : nil
+                persistentUnder: fingerprint, progress: reportsProgress ? progress : nil
             )
         }
         return (result, resolved.title, resolved.coverage)
