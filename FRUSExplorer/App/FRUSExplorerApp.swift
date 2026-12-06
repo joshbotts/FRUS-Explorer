@@ -3957,7 +3957,7 @@ struct FRUSExplorerApp: App {
     ///   was deleted (user reset iCloud data). The container should recreate it; if it does
     ///   not, sign out of iCloud and back in.
     /// - **serverRecordChanged (14)**: Merge conflict — auto-resolved by the container.
-    /// - **notAuthenticated (9)**: No iCloud account. User must sign in via Settings.
+    /// - **notAuthenticated (9)**: No iCloud account, or iCloud turned off for the app (9/1002, L116).
     /// - **serverRejectedRequest (15)** / **incompatibleVersion (18)**: Schema or data
     ///   mismatch between the app and the deployed CloudKit schema. May require a
     ///   CloudKit Dashboard schema reset or an app update. If `schemaIdentifiers` is non-empty,
