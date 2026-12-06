@@ -111,6 +111,7 @@ enum SeriesMapsReaderEntry {
 ///   1.0 — 2026-12-01 (row L79): initial implementation
 ///   1.1 — 2026-12-04 (row L100): at a compact width its list is as tall as its rows, up to about four
 ///          (``SeriesCardListHeight``)
+///   1.2 — 2026-12-06 (row L120): its list is laid out whole, so on the Mac a scroll to its end lands there
 struct SeriesDayCard: View {
 
     /// The views' model, which holds the selected day.
@@ -152,7 +153,11 @@ struct SeriesDayCard: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 4) {
+                    // Laid out whole (row L120): on the Mac a lazy stack counts the rows it has not drawn by the ones
+                    // it has, and a cycle of jumps and drags to the foot of the scroll bar stopped up to 8 points short
+                    // of a day's last row. A day holds 81 documents at most, which cost about 40 ms more to lay out as
+                    // the card opens.
+                    VStack(alignment: .leading, spacing: 4) {
                         ForEach(documents.inScope, id: \.self) { row in documentRow(row) }
                         if !documents.others.isEmpty {
                             Text(String(localized: "seriesMaps.card.day.outside", defaultValue: "Outside the scope"))
@@ -162,6 +167,8 @@ struct SeriesDayCard: View {
                             ForEach(documents.others, id: \.self) { row in documentRow(row) }
                         }
                     }
+                    // As wide as the card, as the lazy stack was: a stack is only as wide as its widest row.
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowsHeight = $0 }
                 }
                 .modifier(SeriesCardListHeight(regular: SeriesCardListHeight.day, rowsHeight: rowsHeight))
@@ -223,6 +230,7 @@ struct SeriesDayCard: View {
 ///   1.1 — 2026-12-03 (row L93): its lists name a document with the volume's topic cut once and the tag kept whole
 ///   1.2 — 2026-12-04 (row L100): at a compact width its lists are as tall as their rows, up to about four
 ///          (``SeriesCardListHeight``)
+///   1.3 — 2026-12-06 (row L120): its lists are laid out whole, so on the Mac a scroll to their end lands there
 struct SeriesDocumentCard: View {
 
     /// The views' model, which holds the selected document.
@@ -278,7 +286,10 @@ struct SeriesDocumentCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 4) {
+                    // Laid out whole, as the day's card's list is (row L120): lazily, a cycle of jumps and drags to its
+                    // end stopped 5 points short of the last of 3 cited and 161 citing documents, the most one
+                    // direction holds.
+                    VStack(alignment: .leading, spacing: 4) {
                         hopSection(title: String(format: String(localized: "seriesMaps.card.graph.cites %@",
                                                                 defaultValue: "Cites %@"),
                                                  CountCopy.documents(hop.cites.count)),
@@ -288,6 +299,8 @@ struct SeriesDocumentCard: View {
                                                  CountCopy.documents(hop.citedBy.count)),
                                    neighbours: hop.citedBy)
                     }
+                    // As wide as the card, as the lazy stack was: a stack is only as wide as its widest row.
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowsHeight = $0 }
                 }
                 .modifier(SeriesCardListHeight(regular: SeriesCardListHeight.firstHop, rowsHeight: rowsHeight))

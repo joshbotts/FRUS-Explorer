@@ -168,6 +168,8 @@ import SwiftUI
 ///          Volumes & Storage, where the zero-result state blamed a term (HCD-4); every finished search is announced,
 ///          and a failed one says its error, where only a layer's finish was (A11Y-2); a snippet's matched words are
 ///          drawn as the reader draws a highlight, where they were yellow text (A11Y-1)
+///   1.34 — 2026-12-06: row L120 — the Tips panel's items are laid out whole in the grid's own columns (`TipColumns`),
+///          so a jump to the panel's end lands there, where the lazy grid's stopped up to 103 points short
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -2690,8 +2692,9 @@ struct MacSearchWindowView: View {
                 TipNoteItem(note: .meaningMode)
             } else {
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 16, alignment: .topLeading)],
-                              alignment: .leading, spacing: 8) {
+                    // Laid out whole (row L120): as a lazy grid, a jump to the panel's end stopped up to 103 points
+                    // short of it. `TipColumns` places each item where the grid's adaptive columns did.
+                    TipColumns(minimumWidth: 280, columnSpacing: 16, rowSpacing: 8) {
                         ForEach(SearchTip.syntaxRows) { tip in
                             TipItem(tip: tip)
                         }
@@ -3163,6 +3166,68 @@ private struct FilterChip: View {
                     .foregroundStyle(.quaternary)
                     .italic()
             }
+        }
+    }
+}
+
+// MARK: - Tip Columns
+
+/// The Tips panel's columns (row L120): what `LazyVGrid` drew with `GridItem(.adaptive(minimum:), spacing:)` and items
+/// at the top leading corner of their cells, laid out whole.
+///
+/// As many columns as fit at `minimumWidth` with `columnSpacing` between them, sharing the width equally; the items fill
+/// them in order, row by row, and a row is as tall as its tallest item. L120's harness drew the fifteen tips both ways
+/// at 640, 900 and 1200 points wide, and each item had the same frame in both. Unlike the lazy grid, this measures every
+/// item before the panel scrolls, so a jump to its end lands at its end: the lazy grid's stopped 102 to 103 points short
+/// at 640.
+///
+/// Version history:
+///   1.0 — row L120: initial implementation
+private struct TipColumns: Layout {
+
+    /// The narrowest a column may be.
+    let minimumWidth: CGFloat
+    /// The space between two columns.
+    let columnSpacing: CGFloat
+    /// The space between two rows.
+    let rowSpacing: CGFloat
+
+    /// How many columns fit in `width`, and how wide each is.
+    private func columns(in width: CGFloat) -> (count: Int, width: CGFloat) {
+        let count = max(1, Int(((width + columnSpacing) / (minimumWidth + columnSpacing)).rounded(.down)))
+        return (count, (width - CGFloat(count - 1) * columnSpacing) / CGFloat(count))
+    }
+
+    /// Each row's height: its tallest item's at the column's width.
+    private func rowHeights(of subviews: Subviews, columns count: Int, width: CGFloat) -> [CGFloat] {
+        stride(from: 0, to: subviews.count, by: count).map { start in
+            subviews[start..<min(start + count, subviews.count)]
+                .map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
+                .max() ?? 0
+        }
+    }
+
+    /// The width offered, and every row's height with the spacing between them.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? minimumWidth
+        let (count, columnWidth) = columns(in: width)
+        let heights = rowHeights(of: subviews, columns: count, width: columnWidth)
+        return CGSize(width: width,
+                      height: heights.reduce(0, +) + rowSpacing * CGFloat(max(0, heights.count - 1)))
+    }
+
+    /// Places each item at the top leading corner of its cell, at the column's width.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (count, columnWidth) = columns(in: bounds.width)
+        var y = bounds.minY
+        for (row, height) in rowHeights(of: subviews, columns: count, width: columnWidth).enumerated() {
+            for column in 0..<count where row * count + column < subviews.count {
+                subviews[row * count + column].place(
+                    at: CGPoint(x: bounds.minX + CGFloat(column) * (columnWidth + columnSpacing), y: y),
+                    anchor: .topLeading,
+                    proposal: ProposedViewSize(width: columnWidth, height: nil))
+            }
+            y += height + rowSpacing
         }
     }
 }

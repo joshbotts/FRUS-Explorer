@@ -48,6 +48,8 @@ import Foundation
 ///         the whole-file absence checks are counted as five, where 1.1 said three.
 ///   1.3 — #1918 (IPH-5): `moreMenuOpensTips` reads the item from `moreMenuItems`, where More's items moved so that its
 ///         hit twin draws them too, and the help's keys from `moreMenu`.
+///   1.4 — row L120: `macPanelChrome` reads the panel's columns as `TipColumns(minimumWidth:)`, a layout laid out
+///         whole, where they were a lazy grid's `.adaptive(minimum:)`, whose first jump to its end stopped short
 @Suite("Search Tips are wired where the owner put them")
 struct SearchTipsWiringTests {
 
@@ -229,7 +231,10 @@ struct SearchTipsWiringTests {
         #expect(panel.contains(".accessibilityAddTraits(.isHeader)"))
         #expect(!panel.contains("Text(\"Search tips\")"))
         #expect(panel.contains("ScrollView"))
-        #expect(panel.contains(".adaptive(minimum:"))
+        #expect(panel.contains("TipColumns(minimumWidth:"), """
+            the tips are not placed in TipColumns, the layout that puts each where the lazy grid's adaptive columns did \
+            and is laid out whole (row L120)
+            """)
         #expect(panel.contains("maxHeight:"), "the grid is uncapped and takes the results' height at 640×500")
 
         let input = try Self.declaration("private var searchInputRow: some View {", in: sheet)

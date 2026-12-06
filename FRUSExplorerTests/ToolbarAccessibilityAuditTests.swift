@@ -3714,7 +3714,8 @@ struct MacListLastRowsSourceTests {
 /// short the last rows stay out of sight until a second scroll. It is #2088's defect, which L115's `measuresLastRows()`
 /// fixed for a `List` and cannot reach here (the plan's §3 *Found by L115*). L120 measured every lazy stack and grid
 /// the Mac compiles, in a self-driving harness with rows like the app's and as many of them: the search window's tips
-/// stopped up to 103 points short, the series cards' lists up to 8 and 302, and the Concordance's table 143.
+/// stopped up to 103 points short, the series cards' lists up to 8 and 5, and the Concordance's table up to 148. In the
+/// check copy (the owner's walk, answer 274) the tips stopped about 20 points short.
 ///
 /// ## What it pins
 /// - `everyMacLazyContainerWasMeasured` counts the `LazyVStack`, `LazyHStack`, `LazyVGrid` and `LazyHGrid` calls in
@@ -3723,7 +3724,7 @@ struct MacListLastRowsSourceTests {
 ///   whole (a `VStack`, a `Grid` or a `Layout`), and the census updated.
 /// - `theConcordanceGivesEachLineOneChild` and `theConcordanceDrawsNoLineTextEmpty`: the Concordance's table, kept lazy
 ///   for a page of thousands of lines, gives the lazy stack one child per line and draws none of a line's texts empty
-///   (`ConcordanceView.holdingItsHeight(_:)`, which `theGuardPutsASpaceForNothing` drives), so every child is one
+///   (`ConcordanceView.holdingItsHeight(_:)`, which `ConcordanceMetricsTests` drives), so every child is one
 ///   height and the count is exact.
 /// - `theCensusReadsALazyContainer` pins the census's rules on fixtures.
 ///

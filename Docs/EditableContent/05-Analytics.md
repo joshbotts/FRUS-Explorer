@@ -3081,49 +3081,49 @@ Files: generated %1$@ from corpus %2$@, in the row order of the semantic map %3$
 **The chronology's day card.** *A tap on a strip picks a day, not a document (the owner's answer of 2026-12-01): the nearest day within a fingertip's reach that carries a document. Its card lists the day's documents, the scope's first.*
 
 #### The chronology's day card: stepping to the previous day, which VoiceOver reads
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDayCard.body | lines: 139–140 | key: seriesMaps.card.day.previous | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDayCard.body | lines: 140–141 | key: seriesMaps.card.day.previous | shared: iOS+macOS (single edit point) -->
 
 Previous day with documents
 
 <!-- END SOURCE: seriesMaps.card.day.previous -->
 
 #### The chronology's day card: stepping to the next day
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDayCard.body | lines: 143–144 | key: seriesMaps.card.day.next | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDayCard.body | lines: 144–145 | key: seriesMaps.card.day.next | shared: iOS+macOS (single edit point) -->
 
 Next day with documents
 
 <!-- END SOURCE: seriesMaps.card.day.next -->
 
 #### The chronology's day card: how many documents the day holds
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDayCard.countLine(_:) | lines: 191–192 | key: seriesMaps.card.day.count %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDayCard.countLine(_:) | lines: 198–199 | key: seriesMaps.card.day.count %@ | shared: iOS+macOS (single edit point) -->
 
 %@ dated to this day
 
 <!-- END SOURCE: seriesMaps.card.day.count %@ -->
 
 #### The chronology's day card: how many of them the scope holds
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDayCard.countLine(_:) | lines: 195–196 | key: seriesMaps.card.day.inScope %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDayCard.countLine(_:) | lines: 202–203 | key: seriesMaps.card.day.inScope %@ | shared: iOS+macOS (single edit point) -->
 
 %@ in scope
 
 <!-- END SOURCE: seriesMaps.card.day.inScope %@ -->
 
 #### The chronology's day card: the heading over the documents outside the scope
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDayCard.body | lines: 158–158 | key: seriesMaps.card.day.outside | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDayCard.body | lines: 163–163 | key: seriesMaps.card.day.outside | shared: iOS+macOS (single edit point) -->
 
 Outside the scope
 
 <!-- END SOURCE: seriesMaps.card.day.outside -->
 
 #### The chronology's day card: the door to Analytics' Chronology
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDayCard.body | lines: 168–168 | key: seriesMaps.card.day.openChronology | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDayCard.body | lines: 175–175 | key: seriesMaps.card.day.openChronology | shared: iOS+macOS (single edit point) -->
 
 Open in Chronology
 
 <!-- END SOURCE: seriesMaps.card.day.openChronology -->
 
 #### The chronology's day card: what Chronology shows
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDayCard.body | lines: 174–175 | key: seriesMaps.card.day.chronologyNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDayCard.body | lines: 181–182 | key: seriesMaps.card.day.chronologyNote | shared: iOS+macOS (single edit point) -->
 
 Chronology lists the documents in the volumes on this device, by day, around this one.
 
@@ -3139,42 +3139,42 @@ Show the busiest day
 **The graph's document card.** *Its lists are the series', from the bundled links, which name every document; the cross-reference graph it opens reads the device's index, so for a volume not on the device it shows fewer links, and the card says so.*
 
 #### The graph's document card: the door to the document's cross-reference graph
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDocumentCard.body | lines: 266–266 | key: seriesMaps.card.graph.open | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDocumentCard.body | lines: 274–274 | key: seriesMaps.card.graph.open | shared: iOS+macOS (single edit point) -->
 
 Cross-Reference Graph
 
 <!-- END SOURCE: seriesMaps.card.graph.open -->
 
 #### The graph's document card: when the volume is not on this device
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDocumentCard.body | lines: 274–275 | key: seriesMaps.card.graph.notOnDevice | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDocumentCard.body | lines: 282–283 | key: seriesMaps.card.graph.notOnDevice | shared: iOS+macOS (single edit point) -->
 
 This volume is not on this device, so its cross-reference graph shows only the documents in other volumes that cite it.
 
 <!-- END SOURCE: seriesMaps.card.graph.notOnDevice -->
 
 #### The graph's document card: the documents it cites
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDocumentCard.body | lines: 282–283 | key: seriesMaps.card.graph.cites %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDocumentCard.body | lines: 293–294 | key: seriesMaps.card.graph.cites %@ | shared: iOS+macOS (single edit point) -->
 
 Cites %@
 
 <!-- END SOURCE: seriesMaps.card.graph.cites %@ -->
 
 #### The graph's document card: the documents that cite it
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDocumentCard.body | lines: 286–287 | key: seriesMaps.card.graph.citedBy %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesDocumentCard.body | lines: 297–298 | key: seriesMaps.card.graph.citedBy %@ | shared: iOS+macOS (single edit point) -->
 
 Cited by %@
 
 <!-- END SOURCE: seriesMaps.card.graph.citedBy %@ -->
 
 #### A document in a card's list: its Open
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesCardDocumentRow.body | lines: 420–420 | key: seriesMaps.card.row.open | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesCardDocumentRow.body | lines: 433–433 | key: seriesMaps.card.row.open | shared: iOS+macOS (single edit point) -->
 
 Open
 
 <!-- END SOURCE: seriesMaps.card.row.open -->
 
 #### A document in a card's list: when its volume is not on this device
-<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesCardDocumentRow.body | lines: 424–424 | key: seriesMaps.card.row.notOnDevice | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Series/SeriesSelectionCards.swift | SeriesCardDocumentRow.body | lines: 437–437 | key: seriesMaps.card.row.notOnDevice | shared: iOS+macOS (single edit point) -->
 
 Not on this device
 

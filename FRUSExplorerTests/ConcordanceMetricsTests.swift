@@ -26,6 +26,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — P-3
+///   1.1 — row L120: the line-height guard, `holdingItsHeight(_:)`
 @Suite("Concordance metrics")
 struct ConcordanceMetricsTests {
 
@@ -78,5 +79,18 @@ struct ConcordanceMetricsTests {
         // path before any width is known, and the view would flip arrangement on the next frame.
         #expect(!ConcordanceMetrics.needsHorizontalScroll(radius: shippedRadius, available: 0))
         #expect(!ConcordanceMetrics.needsHorizontalScroll(radius: shippedRadius, available: -50))
+    }
+
+    /// The table stays lazy (row L120), and a lazy stack counts the lines it has not drawn by the ones it has, so the
+    /// count is exact only if every line is one height. An empty `Text` stands a point taller than one that holds
+    /// anything, so the row draws each text that can be empty through this guard: a space where there is nothing,
+    /// which draws nothing, and any other text as it is. A view's statics are the main actor's, so the test runs there.
+    @Test("Row L120: holdingItsHeight(_:) puts a space for an empty text and leaves any other alone")
+    @MainActor
+    func theGuardPutsASpaceForNothing() {
+        #expect(ConcordanceView.holdingItsHeight("") == " ")
+        for text in [" ", "Berlin", "Dean Acheson", "Переписка", "a\nb"] {
+            #expect(ConcordanceView.holdingItsHeight(text) == text)
+        }
     }
 }
