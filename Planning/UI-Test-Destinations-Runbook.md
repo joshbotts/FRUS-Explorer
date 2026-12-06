@@ -398,6 +398,22 @@ met; the rule's window is one second. **XCUI's screenshots in landscape are port
 the rail column at the window's right edge falls outside the attachments: read the assertions, which ask for the
 rail's Cite tile, not the pictures.
 
+**`testUnderReadReturningToTheReadersTabKeepsTheRail` returns to the reader's tab under Read (L109, #2043).** The
+reader's per-open task runs again each time the reader comes back to the screen, and before L109 it applied *Open
+Documents In* again at each such run unless L37's ledger read a rebuild, which a return seconds later is not. Now only a
+newly opened document takes the setting: the reader tells an open from a return by the document it last ran for
+(`DocumentView.readerStart`), and Browse's two-pane layout, which shows each document in one reused reader, tells it that
+the path went **Back** (`BrowserViewModel.pathWentBack`; the owner's answer 230: Back keeps the rail too). The test
+launches under Read with `-frus.filterDownloadedOnly YES`, turns to landscape and widens the window as the resize test
+does, and skips under the 1,100 pt that is sure of the rail's column (a compact width draws the rail as a sheet, which
+covers the tab bar). It opens the fixture's first document in Browse by the same walk, requires it opened without its
+rail, opens the rail, chooses Search, waits 3 s, longer than the ledger's second, chooses Browse again, gives the task
+3 s to run and requires the rail still open; before its verdict it turns a closed rail on again, so the stored setting is
+left on. **Back is not driven here**: no fixture document links to another, and Back from the walk's document leaves the
+reader for the compilation. Back's half is the unit target's (`RailThroughRebuildTests`, `BrowsePathWentBackTests`).
+**On the code before L109** (`v2` at `5a9e2081`, iPad Pro 13-inch (M5), iOS 27.2, Windowed Apps) it fails at its verdict, in 245 s: the document opened without its rail and the toggle opened it, and after Search and Browse again the rail was closed.
+**Measured on L109's code** (the same iPad, `8ea053b5`): passed in 207 s, in one run with L37's Read test (253 s) and L19's toggle test (202 s), none skipped. The narrowing test was not run: it launches under Remember Last, which the reader's rule leaves alone at every start.
+
 ```bash
 xcodebuild test \
   -project FRUSExplorer.xcodeproj \
@@ -1088,6 +1104,12 @@ first control, which does not exist.
 **Since L44 it reads the controls where L44 put them:** *Opening* and *See also* in the Documents step, *Citation style* in
 Collection settings, *Wording*'s ten fields on a screen of their own, and the section's *Headnotes*, whose first choice now
 says what it follows, *Follow the collection: Off*. **Measured on L44's code:** on the iPhone 17, on `cb1b9beb`, 2 passed (373 and 106 s); on the iPad Pro 13-inch (M5), 2 passed (381 and 119 s).
+**The third, since L109 (#2084):** the seeded document's *Title override* reads *Title override* as its label, and its
+placeholder, waited for until it names the series (the volume's title stands in until the citation resolves), carries no
+`_` or `*`. The placeholder is the citation the export's heading prints when the field is blank, which `exportCitation`
+hands back with the exporters' italic marks, `_Foreign Relations of the United States, …_`; it now shows the citation
+through `CitationPlainText`, as Copy Citation does, and the field has an `accessibilityLabel`, as the *Date line* has.
+**On the code before L109** (`v2` at `5a9e2081`, iOS 27.0) it fails on the iPhone 17 (66 s) and the iPad Pro 13-inch (M5) (133 s) at its placeholder check, after its wait for the citation had passed: the placeholder read `_Foreign Relations of the United States_, 1961–1963, Volume VI, Kennedy-Khrushchev Exchanges, ed. Charles S. Sampson (Washington, D.C.: Government Printing Office, 1996), Document 1.` The label's check, after it, was not reached. **Measured on L109's code** (`8ea053b5`): on the iPhone 17, 3 passed (470, 108 and 50 s); on the iPad Pro 13-inch (M5), 3 passed (517, 119 and 46 s).
 
 ```bash
 xcodebuild test \
