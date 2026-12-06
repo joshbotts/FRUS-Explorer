@@ -239,7 +239,7 @@ struct CrossReferenceGraphWindowView: View {
             return String(localized: "xref.picker.selectVolume.title",
                           defaultValue: "Select a Volume")
         case .modeChoice(let vid), .documentList(let vid, _):
-            return allEntries.first(where: { $0.volumeId == vid })?.title ?? vid
+            return allEntries.first(where: { $0.volumeId == vid })?.displayTitle ?? vid
         case .volumeGraph(let graph):
             // The volume at the graph's centre now, which Explore connections and Back move —
             // never the volume the stage opened on (#1500).
@@ -292,7 +292,7 @@ struct CrossReferenceGraphWindowView: View {
                             withAnimation { stage = .modeChoice(volumeId: vol.volumeId) }
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(vol.title)
+                                Text(vol.displayTitle)
                                     .font(.body)
                                     .foregroundStyle(.primary)
                                     .lineLimit(2)

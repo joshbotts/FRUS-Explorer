@@ -418,7 +418,7 @@ struct MacVolumesStorageHub: View {
                 } else {
                     ForEach(report.perVolume.prefix(Self.inlineVolumeLimit), id: \.volumeId) { entry in
                         SettingsNavRow(
-                            label: appState.manifestStore.entry(forVolumeId: entry.volumeId)?.title
+                            label: appState.manifestStore.entry(forVolumeId: entry.volumeId)?.displayTitle
                                 ?? entry.volumeId,
                             detail: entry.volumeId,
                             value: ByteCountFormatter.string(
@@ -459,7 +459,7 @@ struct MacVolumesStorageHub: View {
         Section {
             ForEach(interrupted, id: \.self) { volumeId in
                 SettingsStatusRow(
-                    label: appState.manifestStore.entry(forVolumeId: volumeId)?.title ?? volumeId,
+                    label: appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId,
                     detail: String(localized: "settings.hub.interrupted.row",
                                    defaultValue: "Indexing was interrupted — re-index to restore search."),
                     state: .warning
@@ -698,7 +698,7 @@ struct MacVolumesStorageHub: View {
             // retained update keeps a volume name and a progress bar in the card during
             // the moment between two volumes, instead of blanking its body.
             if let update = appState.indexingBatch?.latest {
-                Text(appState.manifestStore.entry(forVolumeId: update.volumeId)?.title
+                Text(appState.manifestStore.entry(forVolumeId: update.volumeId)?.displayTitle
                      ?? update.volumeId)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -1207,7 +1207,7 @@ private struct MacAllVolumesSheet: View {
     @State private var pendingRemoval: String? = nil
 
     private var entries: [VolumeStorageEntry] {
-        model.entries(matching: filter) { appState.manifestStore.entry(forVolumeId: $0)?.title }
+        model.entries(matching: filter) { appState.manifestStore.entry(forVolumeId: $0)?.titleMatchText }
     }
 
     /// The ids the app can fetch again. A volume absent from this set was side-loaded and its
@@ -1296,7 +1296,7 @@ private struct MacAllVolumesSheet: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
-                    Text(appState.manifestStore.entry(forVolumeId: entry.volumeId)?.title
+                    Text(appState.manifestStore.entry(forVolumeId: entry.volumeId)?.displayTitle
                          ?? entry.volumeId)
                         .lineLimit(1)
                     if model.protectedVolumeIds.contains(entry.volumeId) {
@@ -1561,7 +1561,7 @@ private struct MacDownloadVolumesSheet: View {
                     Image(systemName: selectedVolumeIds.contains(vol.volumeId) ? "checkmark.square.fill" : "square")
                         .foregroundStyle(selectedVolumeIds.contains(vol.volumeId) ? Color.accentColor : Color.secondary)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(vol.title)
+                        Text(vol.displayTitle)
                             .foregroundStyle(.primary)
                             .lineLimit(2)
                         Text("\(vol.subseries) · \(vol.volumeId)")
@@ -1608,7 +1608,7 @@ private struct MacDownloadVolumesSheet: View {
     private var filteredVolumes: [VolumeManifestEntry] {
         guard !needle.isEmpty else { return allVolumes }
         return allVolumes.filter { vol in
-            "\(vol.title)\n\(vol.volumeId)\n\(vol.subseries)".range(
+            "\(vol.titleMatchText)\n\(vol.volumeId)\n\(vol.subseries)".range(
                 of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
         }
     }
@@ -1874,7 +1874,7 @@ private struct MacManageStorageSheet: View {
     private func candidateRow(_ candidate: StorageRemovalPlan.Candidate) -> some View {
         let volumeId = candidate.volumeId
         let isSelected = selected.contains(volumeId)
-        let title = appState.manifestStore.entry(forVolumeId: volumeId)?.title
+        let title = appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle
 
         Button {
             if isSelected { selected.remove(volumeId) } else { selected.insert(volumeId) }

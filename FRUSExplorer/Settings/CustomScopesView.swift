@@ -269,7 +269,7 @@ struct CustomScopeEditorView: View {
         let filtered = filterText.isEmpty
             ? all
             : all.filter {
-                $0.title.localizedCaseInsensitiveContains(filterText)
+                $0.titleMatchText.localizedCaseInsensitiveContains(filterText)
                     || $0.volumeId.localizedCaseInsensitiveContains(filterText)
             }
         return Dictionary(grouping: filtered, by: \.subseries)
@@ -551,7 +551,7 @@ struct CustomScopeEditorView: View {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.title).font(.callout).lineLimit(2)
+                    Text(entry.displayTitle).font(.callout).lineLimit(2)
                     HStack(spacing: 6) {
                         Text(entry.volumeId)
                         if appState.indexedVolumeIds.contains(entry.volumeId) {

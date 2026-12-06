@@ -927,7 +927,7 @@ struct ChronologyView: View {
         return ChronologyViewModel.distilledVolumeLabelParts(
             volumeId: volumeId,
             subseries: entry?.subseries ?? "",
-            title: entry?.title ?? volumeId
+            title: entry?.displayTitle ?? volumeId
         )
     }
 
@@ -1286,7 +1286,7 @@ struct ChronologyView: View {
     }
 
     private func volumeTitle(_ volumeId: String) -> String {
-        appState.manifestStore.entry(forVolumeId: volumeId)?.title ?? volumeId
+        appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId
     }
 
     /// Distilled, distinct, descriptive volume label for the chart legend and the filter banner
@@ -1297,7 +1297,7 @@ struct ChronologyView: View {
         return ChronologyViewModel.distilledVolumeLabel(
             volumeId: volumeId,
             subseries: entry?.subseries ?? "",
-            title: entry?.title ?? volumeId
+            title: entry?.displayTitle ?? volumeId
         )
     }
 

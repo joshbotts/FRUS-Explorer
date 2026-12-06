@@ -450,8 +450,19 @@ extension VolumeManifestEntry {
     /// normalized as before (`FullCitationNamesItsVolumeTests`). Every full citation reads it, through
     /// ``FRUSVolumeMetadata/init(_:)``, in every style and record, and Citation Lookup matches a citation's title
     /// against it, so a lookup finds the volume its citation names (`CitationMatchingEngine`). `manifest.json` is
-    /// unchanged, and the screens that show a volume's title show the manifest's.
+    /// unchanged. Since L119 every screen that shows a volume's title shows this one too, as ``displayTitle``.
     public var citationTitle: String {
+        Self.citationTitle(of: title, volumeId: volumeId)
+    }
+
+    /// ``citationTitle`` for a volume known by its manifest title and its id alone, the two things the rule reads
+    /// (L119): for a reader that keeps those and not the entry, as the reading history keeps a visit's.
+    ///
+    /// - Parameters:
+    ///   - title: The volume's title in the manifest.
+    ///   - volumeId: The volume's id.
+    /// - Returns: The title a full citation names the volume by.
+    static func citationTitle(of title: String, volumeId: String) -> String {
         var text = title
             .components(separatedBy: .whitespacesAndNewlines)
             .filter { !$0.isEmpty }
@@ -460,7 +471,7 @@ extension VolumeManifestEntry {
            text.range(of: #"(?<![A-Za-z])Appendix(?![A-Za-z])"#, options: .regularExpression) == nil {
             text += ", " + appendix
         }
-        if let volumeTitle = Self.volumeTitlesLeftOut[volumeId], !text.contains(volumeTitle) {
+        if let volumeTitle = volumeTitlesLeftOut[volumeId], !text.contains(volumeTitle) {
             text += ", " + volumeTitle
         }
         if FRUSShortCitation.namesMicroficheSupplement(volumeId: volumeId), !text.contains("Microfiche Supplement"),

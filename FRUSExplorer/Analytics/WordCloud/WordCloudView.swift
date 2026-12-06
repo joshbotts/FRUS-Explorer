@@ -2345,7 +2345,7 @@ private struct WordCloudScopeBar: View {
                     ForEach(subseriesList, id: \.self) { sub in
                         Menu(sub) {
                             ForEach(volumes(in: sub)) { vol in
-                                Button(vol.title.isEmpty ? vol.volumeId : vol.title) {
+                                Button(vol.displayTitle.isEmpty ? vol.volumeId : vol.displayTitle) {
                                     scope = .volume(volumeId: vol.volumeId)
                                 }
                             }
@@ -2500,7 +2500,7 @@ private struct WordCloudScopeBar: View {
         case let .subseries(subseriesId):
             return subseriesId
         case let .volume(volumeId):
-            return entries.first { $0.volumeId == volumeId }?.title ?? volumeId
+            return entries.first { $0.volumeId == volumeId }?.displayTitle ?? volumeId
         case let .document(_, documentId):
             return String(format: String(localized: "wordcloud.scope.document %@",
                                           defaultValue: "Document %@"), documentId)

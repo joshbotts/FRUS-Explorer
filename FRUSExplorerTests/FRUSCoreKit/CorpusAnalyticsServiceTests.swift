@@ -198,7 +198,7 @@ struct CorpusAnalyticsServiceTests {
         var fullLabels = Set<String>()
         for entry in entries {
             let label = ChronologyViewModel.distilledVolumeLabel(
-                volumeId: entry.volumeId, subseries: entry.subseries, title: entry.title)
+                volumeId: entry.volumeId, subseries: entry.subseries, title: entry.displayTitle)
             fullLabels.insert(label)
             let tag = label.components(separatedBy: " · ").last ?? label
             #expect(!tag.isEmpty, "\(entry.volumeId): empty tag in '\(label)'")

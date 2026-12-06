@@ -187,7 +187,7 @@ enum HeatMatrixColumnAxis {
     /// - Returns: The column's id, subseries, title and topic.
     static func column(volumeId: String, entry: VolumeManifestEntry?) -> Column {
         let subseries = entry?.subseries ?? ""
-        let title = entry?.title ?? volumeId
+        let title = entry?.displayTitle ?? volumeId
         let distilled = ChronologyViewModel.distilledVolumeLabel(volumeId: volumeId, subseries: subseries, title: title)
         let topic = distilled.contains(" · ") ? String(distilled.components(separatedBy: " · ").first ?? "") : ""
         return (id: volumeId, subseries: subseries, title: title, topic: topic)
@@ -289,7 +289,7 @@ enum HeatMatrixRowAxis {
     static func label(volumeId: String, entry: VolumeManifestEntry?) -> VolumeLabelParts {
         // No entry, no title: an empty title yields an empty topic, and the tag reads the id alone.
         ChronologyViewModel.distilledVolumeLabelParts(volumeId: volumeId, subseries: entry?.subseries ?? "",
-                                                      title: entry?.title ?? "")
+                                                      title: entry?.displayTitle ?? "")
     }
 
     /// Whether a row label's tag sits beside its topic — on the baseline of the topic's last line —

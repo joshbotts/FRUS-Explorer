@@ -1006,7 +1006,7 @@ struct DocumentView: View {
                 crossRefDownloadVolumeId = nil
             }
         } message: { volumeId in
-            let title = appState.manifestStore.entry(forVolumeId: volumeId)?.title ?? volumeId
+            let title = appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId
             Text(String(format: String(localized: "document.crossref.download.message %@",
                                         defaultValue: "The linked document is in “%@”, which isn’t downloaded yet. Download it to open the document, or view how it connects to this one."),
                         title))

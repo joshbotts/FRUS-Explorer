@@ -2028,7 +2028,7 @@ struct SearchView: View {
     private var volumeScopeLabel: String {
         let ids = vm.effectiveVolumeIds
         if ids.count == 1 {
-            let title = appState.manifestStore.entry(forVolumeId: ids[0])?.title ?? ids[0]
+            let title = appState.manifestStore.entry(forVolumeId: ids[0])?.displayTitle ?? ids[0]
             return String(format: String(localized: "search.volumeScope.single %@",
                                           defaultValue: "Scoped to %@"), title)
         } else {

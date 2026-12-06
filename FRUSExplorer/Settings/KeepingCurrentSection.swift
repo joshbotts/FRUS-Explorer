@@ -223,7 +223,7 @@ private struct KeepingCurrentRow: View {
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.entry.title)
+                Text(row.entry.displayTitle)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(row.entry.volumeId)
                     .font(.caption)

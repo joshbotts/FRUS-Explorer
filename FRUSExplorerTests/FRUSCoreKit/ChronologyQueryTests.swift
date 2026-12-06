@@ -1254,7 +1254,7 @@ struct ChronologyVolumeLabelTests {
         for entry in entries {
             if entry.title.range(of: "Volume\\s+E[–-][0-9]", options: .regularExpression) != nil { eVolumes += 1 }
             let topic = ChronologyViewModel.distilledVolumeLabelParts(
-                volumeId: entry.volumeId, subseries: entry.subseries, title: entry.title).topic
+                volumeId: entry.volumeId, subseries: entry.subseries, title: entry.displayTitle).topic
             if topic.range(of: "^Volumes?\\b", options: .regularExpression) != nil {
                 offenders.append("\(entry.volumeId): '\(topic)'")
             }
@@ -1289,7 +1289,7 @@ struct ChronologyVolumeLabelTests {
         var offenders: [String] = []
         for entry in entries {
             let topic = ChronologyViewModel.distilledVolumeLabelParts(
-                volumeId: entry.volumeId, subseries: entry.subseries, title: entry.title).topic
+                volumeId: entry.volumeId, subseries: entry.subseries, title: entry.displayTitle).topic
             guard let first = topic.first else { continue }
             topics += 1
             if !(first.isLetter || first.isNumber) { offenders.append("\(entry.volumeId): '\(topic)'") }

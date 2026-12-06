@@ -478,7 +478,7 @@ enum SeriesGraphLabels {
     /// - Returns: Its topic, with its runs of white space made single spaces, and its tag.
     nonisolated static func volumeLabelParts(for entry: VolumeManifestEntry) -> VolumeLabelParts {
         let parts = VolumeLabels.distilledVolumeLabelParts(volumeId: entry.volumeId, subseries: entry.subseries,
-                                                           title: entry.title)
+                                                           title: entry.displayTitle)
         return VolumeLabelParts(topic: collapsed(parts.topic), tag: parts.tag)
     }
 

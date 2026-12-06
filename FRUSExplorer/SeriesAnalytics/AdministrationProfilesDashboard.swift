@@ -641,13 +641,13 @@ struct AdministrationProfilesDashboard: View {
 
     // MARK: - Helpers
 
-    /// The volume's manifest title, falling back to the raw `volumeId` when the
+    /// The volume's shown title (`displayTitle`), falling back to the raw `volumeId` when the
     /// manifest has no entry.
     ///
     /// - Parameter volumeId: The volume identifier.
-    /// - Returns: The manifest title or, failing that, the id itself.
+    /// - Returns: The shown title or, failing that, the id itself.
     private func volumeTitle(for volumeId: String) -> String {
-        appState?.manifestStore.entry(forVolumeId: volumeId)?.title ?? volumeId
+        appState?.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId
     }
 
     /// The picker menu label for one administration — the president's name, with

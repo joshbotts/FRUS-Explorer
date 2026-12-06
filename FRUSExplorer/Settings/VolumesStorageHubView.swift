@@ -318,7 +318,7 @@ struct VolumesStorageHubView: View {
             ForEach(appState.downloadQueue, id: \.self) { volumeId in
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(appState.manifestStore.entry(forVolumeId: volumeId)?.title ?? volumeId)
+                        Text(appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId)
                             .lineLimit(1)
                         Text(volumeId)
                             .font(.caption)
@@ -431,7 +431,7 @@ struct VolumesStorageHubView: View {
                 } else {
                     ForEach(report.perVolume.prefix(Self.inlineVolumeLimit), id: \.volumeId) { entry in
                         SettingsNavRow(
-                            label: appState.manifestStore.entry(forVolumeId: entry.volumeId)?.title
+                            label: appState.manifestStore.entry(forVolumeId: entry.volumeId)?.displayTitle
                                 ?? entry.volumeId,
                             detail: entry.volumeId,
                             value: ByteCountFormatter.string(
@@ -472,7 +472,7 @@ struct VolumesStorageHubView: View {
         Section {
             ForEach(interrupted, id: \.self) { volumeId in
                 SettingsStatusRow(
-                    label: appState.manifestStore.entry(forVolumeId: volumeId)?.title ?? volumeId,
+                    label: appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId,
                     detail: String(localized: "settings.hub.interrupted.row",
                                    defaultValue: "Indexing was interrupted — re-index to restore search."),
                     state: .warning
@@ -736,7 +736,7 @@ struct VolumesStorageHubView: View {
             // retained update keeps a volume name and a progress bar in the card during
             // the moment between two volumes, instead of blanking its body.
             if let update = appState.indexingBatch?.latest {
-                Text(appState.manifestStore.entry(forVolumeId: update.volumeId)?.title
+                Text(appState.manifestStore.entry(forVolumeId: update.volumeId)?.displayTitle
                      ?? update.volumeId)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -1249,7 +1249,7 @@ private struct DownloadedVolumesListView: View {
     @State private var pendingRemoval: String? = nil
 
     private var filtered: [VolumeStorageEntry] {
-        model.entries(matching: filter) { appState.manifestStore.entry(forVolumeId: $0)?.title }
+        model.entries(matching: filter) { appState.manifestStore.entry(forVolumeId: $0)?.titleMatchText }
     }
 
     /// The ids the app can fetch again. A volume absent from this set was side-loaded and its
@@ -1292,7 +1292,7 @@ private struct DownloadedVolumesListView: View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
-                    Text(appState.manifestStore.entry(forVolumeId: entry.volumeId)?.title
+                    Text(appState.manifestStore.entry(forVolumeId: entry.volumeId)?.displayTitle
                          ?? entry.volumeId)
                         .lineLimit(2)
                     if model.protectedVolumeIds.contains(entry.volumeId) {
@@ -1466,7 +1466,7 @@ struct DownloadVolumesBrowseView: View {
                         } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(vol.title).foregroundStyle(.primary).lineLimit(2)
+                                    Text(vol.displayTitle).foregroundStyle(.primary).lineLimit(2)
                                     Text("\(vol.subseries) · \(vol.volumeId)")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
@@ -1560,7 +1560,7 @@ struct DownloadVolumesBrowseView: View {
     private var filteredVolumes: [VolumeManifestEntry] {
         guard !needle.isEmpty else { return allVolumes }
         return allVolumes.filter { vol in
-            "\(vol.title)\n\(vol.volumeId)\n\(vol.subseries)".range(
+            "\(vol.titleMatchText)\n\(vol.volumeId)\n\(vol.subseries)".range(
                 of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
         }
     }
@@ -1802,7 +1802,7 @@ private struct FreeUpSpaceSheet: View {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(appState.manifestStore.entry(forVolumeId: candidate.volumeId)?.title
+                    Text(appState.manifestStore.entry(forVolumeId: candidate.volumeId)?.displayTitle
                          ?? candidate.volumeId)
                         .foregroundStyle(.primary)
                         .lineLimit(2)

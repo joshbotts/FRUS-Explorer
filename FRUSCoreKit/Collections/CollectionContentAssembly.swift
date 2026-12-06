@@ -1414,7 +1414,7 @@ public struct CollectionContentAssembly {
         let shortForm = shortCitation(volumeId: ref.volumeId, documentId: ref.documentId,
                                       printedNumber: batch.documentNumbers[key], batch: batch)
         let urlString = "https://history.state.gov/historicaldocuments/\(ref.volumeId)/\(ref.documentId)"
-        let volumeTitle = manifestEntry?.title ?? ref.volumeId
+        let volumeTitle = manifestEntry?.displayTitle ?? ref.volumeId
         let bodyText = batch.bodyTexts[key] ?? ""
 
         // Resolve note texts per the entry's note-resolution mode.

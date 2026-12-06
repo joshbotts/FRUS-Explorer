@@ -92,7 +92,7 @@ enum MacDocumentTitle {
     static func windowTitle(for entry: DocumentBrowserEntry, volume: VolumeManifestEntry?) -> String {
         let tag = volume.map {
             ChronologyViewModel.distilledVolumeLabelParts(volumeId: $0.volumeId, subseries: $0.subseries,
-                                                          title: $0.title).tag
+                                                          title: $0.displayTitle).tag
         }
         return windowTitle(volumeTag: tag,
                            documentNumber: principalNumber(stored: entry.documentNumber, documentId: entry.documentId),

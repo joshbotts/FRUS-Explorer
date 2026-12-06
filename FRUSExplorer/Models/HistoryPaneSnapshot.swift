@@ -162,12 +162,15 @@ struct HistoryRowID: Hashable, Sendable {
 /// a link — was the only candidate.
 ///
 /// ## Why equality and not a looser match
-/// The stored strings equal the manifest entry's `title` exactly: the manifest collapses its
-/// whitespace on decode and the handler passed that value through unchanged. A prefix or fuzzy
-/// test could suppress a document whose own heading merely begins like its volume's.
+/// The stored strings equal the volume's title exactly. A row recorded before the writer applied
+/// this rule holds the manifest entry's `title`: the manifest collapses its whitespace on decode
+/// and the handler passed that value through unchanged. Since L119 the handler's header is the
+/// title a screen shows, `VolumeManifestEntry.displayTitle`, which says more than `title` for
+/// eight volumes, so the rule refuses both forms. A prefix or fuzzy test could suppress a document
+/// whose own heading merely begins like its volume's.
 ///
 /// ## Where it applies
-/// Of the surfaces that read `displayTitle`: the History list on both platforms
+/// Of the surfaces that read `ReadingHistoryEntry.displayTitle`: the History list on both platforms
 /// (``HistoryPaneSnapshot/DocumentRow``), the macOS History menu, and Project Home's Recently
 /// Read — each to what it draws AND to the header it reopens a visit with, so the three reopen one
 /// row alike. Each call site is pinned by `HistoryPaneSnapshotTests`. Not Browse's Continue
@@ -193,16 +196,23 @@ enum ReadingHistoryTitle {
     /// - Parameters:
     ///   - stored: `ReadingHistoryEntry.displayTitle` as stored, or the header the writer is
     ///     about to store.
-    ///   - volumeTitle: The visit's volume title in the manifest, or `nil` when it lists none —
-    ///     in which case there is nothing to compare against and the stored title stands.
+    ///   - volumeTitle: The visit's volume title in the manifest (`VolumeManifestEntry.title`), or
+    ///     `nil` when it lists none — in which case there is nothing to compare against and the
+    ///     stored title stands.
     ///   - volumeId: The visit's volume identifier.
     ///   - documentId: The visit's document identifier.
     /// - Returns: The stored title, or `nil` when none was stored, it is empty, it is exactly the
-    ///   volume's title, or it is exactly the visit's own identifier pair.
+    ///   volume's title in either form — the manifest's, or the one a screen shows
+    ///   (`VolumeManifestEntry.displayTitle(of:volumeId:)`, L119) — or it is exactly the visit's
+    ///   own identifier pair.
     static func documentTitle(stored: String?, volumeTitle: String?,
                               volumeId: String, documentId: String) -> String? {
         guard let stored, !stored.isEmpty else { return nil }
-        if let volumeTitle, stored == volumeTitle { return nil }
+        if let volumeTitle,
+           stored == volumeTitle
+            || stored == VolumeManifestEntry.displayTitle(of: volumeTitle, volumeId: volumeId) {
+            return nil
+        }
         if stored == identifier(volumeId: volumeId, documentId: documentId) { return nil }
         return stored
     }

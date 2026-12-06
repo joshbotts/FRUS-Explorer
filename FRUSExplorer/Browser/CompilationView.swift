@@ -185,7 +185,7 @@ struct CompilationView: View {
               let volume else { return nil }
         return ChronologyViewModel.distilledVolumeLabel(volumeId: volume.volumeId,
                                                         subseries: volume.subseries,
-                                                        title: volume.title)
+                                                        title: volume.displayTitle)
     }
     #endif
 

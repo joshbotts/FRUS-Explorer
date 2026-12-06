@@ -769,7 +769,7 @@ private struct CitationResultRow: View {
 
                 if let entry = match.volumeManifestEntry {
                     // Manifest-only result
-                    Text(entry.title)
+                    Text(entry.displayTitle)
                         .font(.headline)
                         .lineLimit(2)
                     Text(entry.volumeId)

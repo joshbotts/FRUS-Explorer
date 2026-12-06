@@ -1010,7 +1010,7 @@ struct CollectionDetailView: View {
                 } label: {
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(appState.manifestStore.entry(forVolumeId: entry.volumeId)?.title
+                            Text(appState.manifestStore.entry(forVolumeId: entry.volumeId)?.displayTitle
                                  ?? entry.volumeId)
                                 .font(.callout)
                             Text(entry.volumeId)
@@ -1066,7 +1066,7 @@ struct CollectionDetailView: View {
                     openVolume(volumeId)
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(appState.manifestStore.entry(forVolumeId: volumeId)?.title ?? volumeId)
+                        Text(appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId)
                             .font(.callout)
                         Text(volumeId)
                             .font(.caption2)

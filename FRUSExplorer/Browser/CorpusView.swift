@@ -201,7 +201,7 @@ struct CorpusView: View {
         let query = searchTrimmed
         guard !query.isEmpty else { return [] }
         return vm.allVolumes.filter {
-            $0.title.localizedCaseInsensitiveContains(query)
+            $0.titleMatchText.localizedCaseInsensitiveContains(query)
                 || $0.volumeId.localizedCaseInsensitiveContains(query)
         }
     }

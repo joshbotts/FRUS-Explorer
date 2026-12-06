@@ -1685,7 +1685,7 @@ struct CollectionEntryInspector: View {
         let did = entry.documentId
 
         let manifestEntry = appState.manifestStore.entry(forVolumeId: vid)
-        volumeTitle = manifestEntry?.title ?? ""
+        volumeTitle = manifestEntry?.displayTitle ?? ""
 
         // Resolve the citation exactly as `CollectionContentResolver` does, in the collection's
         // style (L43), so the override placeholder shows the true export-heading fallback. Empty

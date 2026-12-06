@@ -510,7 +510,7 @@ final class DownloadedVolumesListModel {
     ///
     /// - Parameters:
     ///   - filter: The text typed into the list's filter field.
-    ///   - title: The display title for a volume id, or `nil` when it has none.
+    ///   - title: The text a volume's title is matched by (`titleMatchText`), or `nil` for none.
     /// - Returns: The matching entries, in the report's order.
     func entries(matching filter: String, title: (String) -> String?) -> [VolumeStorageEntry] {
         let needle = filter.trimmingCharacters(in: .whitespacesAndNewlines)

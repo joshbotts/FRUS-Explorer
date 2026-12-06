@@ -91,7 +91,7 @@ struct BrowserBreadcrumbBar: View {
     }
 
     /// The widest a single crumb may render before its label tail-truncates. A volume
-    /// crumb carries the full volume title (`entry.title`), which for older volumes can run
+    /// crumb carries the full volume title (`entry.displayTitle`), which for older volumes can run
     /// hundreds of characters — uncapped, one crumb becomes an enormous block that blows up
     /// the wrapping flow layout. The full string stays available to VoiceOver via
     /// `accessibilityLabel`. (#237)
@@ -260,7 +260,7 @@ extension BrowserViewModel.BrowserLevel {
         case .subseries(let group):
             return group.subseries
         case .volume(let entry):
-            return entry.title
+            return entry.displayTitle
         case .compilation(_, let section):
             return section.title
         case .document(let entry):

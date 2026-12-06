@@ -1904,7 +1904,7 @@ struct SemanticMapSpikeView: View {
     /// orders the map's, named by its volume's short label (a list's) and full title (a headline's).
     private func seriesCardDocument(row: Int) -> SeriesCardDocument? {
         guard let key = BundledSemanticVectors.index?.document(at: row) else { return nil }
-        let title = appState.manifestStore.entry(forVolumeId: key.volumeID)?.title
+        let title = appState.manifestStore.entry(forVolumeId: key.volumeID)?.displayTitle
         let parts = volumeLabel(key.volumeID)
         return SeriesCardDocument(
             row: row, volumeID: key.volumeID, documentID: key.documentID,
@@ -2609,7 +2609,7 @@ struct SemanticMapSpikeView: View {
     /// learned the same lesson (X-4/MR-14).
     private func volumeTitle(forKey key: String) -> String {
         let volumeID = String(key.split(separator: "/", maxSplits: 1).first ?? "")
-        let title = appState.manifestStore.entry(forVolumeId: volumeID)?.title
+        let title = appState.manifestStore.entry(forVolumeId: volumeID)?.displayTitle
         return (title?.isEmpty == false ? title : nil) ?? volumeID
     }
 
@@ -3107,11 +3107,11 @@ struct SemanticMapSpikeView: View {
         }
     }
 
-    /// The card's headline: the volume's manifest title with the document id, ids as fallback.
+    /// The card's headline: the volume's shown title (`displayTitle`) with the document id, ids as fallback.
     /// - Parameter selection: The selected document.
     /// - Returns: E.g. "Vietnam, January–August 1968 · Doc d45".
     private func selectionHeadline(for selection: SemanticMapPicking.Selection) -> String {
-        let title = appState.manifestStore.entry(forVolumeId: selection.volumeID)?.title
+        let title = appState.manifestStore.entry(forVolumeId: selection.volumeID)?.displayTitle
         guard let title, !title.isEmpty else {
             return "\(selection.volumeID) · \(selection.documentID)"
         }
@@ -3600,7 +3600,7 @@ struct SemanticMapSpikeView: View {
         AnalyticsScopeBar(
             indexedVolumeIds: scopable,
             wholeScope: .series,
-            volumeTitle: { appState.manifestStore.entry(forVolumeId: $0)?.title ?? $0 },
+            volumeTitle: { appState.manifestStore.entry(forVolumeId: $0)?.displayTitle ?? $0 },
             // Both halves go through `applyScope`, so a selection cannot change the label without
             // re-masking the map — the shape Archival Analytics arrived at after a scope change left
             // its chart untouched.
@@ -3805,7 +3805,7 @@ struct SemanticMapSpikeView: View {
         let table = SeriesMapsExport.mostCitedTable(
             rows: rows, citedBy: seriesModel.citedBy,
             document: { row in index.document(at: row).map { (volumeID: $0.volumeID, documentID: $0.documentID) } },
-            volumeTitle: { appState.manifestStore.entry(forVolumeId: $0)?.title })
+            volumeTitle: { appState.manifestStore.entry(forVolumeId: $0)?.displayTitle })
         exportBox.deliver(table, graphProvenance(maps))
     }
 

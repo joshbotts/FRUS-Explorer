@@ -35,7 +35,7 @@ enum CrossReferenceTargetLabel {
     /// - Parameters:
     ///   - facts: What the index holds for this document, or `nil` when it is not indexed.
     ///   - documentId: The document's id (`d245`), whose number the manifest form prints.
-    ///   - volumeTitle: The volume's title from the manifest, for the manifest form.
+    ///   - volumeTitle: The volume's title as a screen shows it, for the manifest form.
     /// - Returns: A non-empty label.
     static func text(facts: CrossReferenceStore.DocumentTitleFacts?,
                      documentId: String, volumeTitle: String) -> String {
@@ -59,7 +59,7 @@ enum CrossReferenceTargetLabel {
     ///   - documentId: The target's document.
     ///   - facts: `CrossReferenceStore.documentTitleFacts(for:)`'s result, keyed `volume/document`;
     ///     a key is present exactly when the document is indexed.
-    ///   - volumeTitle: The volume's manifest title, for the not-downloaded form.
+    ///   - volumeTitle: The volume's title as a screen shows it, for the not-downloaded form.
     /// - Returns: The label, and whether the document is indexed locally.
     static func resolve(volumeId: String, documentId: String,
                         in facts: [String: CrossReferenceStore.DocumentTitleFacts],
@@ -1020,7 +1020,7 @@ struct CrossReferenceAnalyticsView: View {
         var codes: [String: String] = [:]
         /// Volume id → descriptive row label, as its topic and its tag (#1379).
         var rows: [String: VolumeLabelParts] = [:]
-        /// Volume id → full manifest title (tooltips / VoiceOver).
+        /// Volume id → full title as a screen shows it (tooltips / VoiceOver).
         var titles: [String: String] = [:]
     }
 
@@ -1368,7 +1368,7 @@ struct CrossReferenceAnalyticsView: View {
 
     /// The volume's full title (for tooltips), falling back to the id.
     private func volumeTitle(_ volumeId: String) -> String {
-        appState.manifestStore.entry(forVolumeId: volumeId)?.title ?? volumeId
+        appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId
     }
 
     // MARK: - Navigation

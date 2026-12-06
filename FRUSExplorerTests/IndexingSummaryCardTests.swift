@@ -1136,7 +1136,7 @@ struct LiveActivityQueueTests {
 
     /// `volumeId`'s title as the activity shows it.
     private static func title(_ volumeId: String, in appState: AppState) -> String {
-        appState.manifestStore.entry(forVolumeId: volumeId)?.title ?? volumeId
+        appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId
     }
 
     @Test("One activity follows a three-volume queue: asked for once, each volume shown on it in turn, ended with the queue (decision 63)")

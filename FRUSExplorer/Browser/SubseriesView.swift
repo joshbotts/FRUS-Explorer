@@ -381,7 +381,7 @@ struct VolumeRowLabel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(volume.title)
+                Text(volume.displayTitle)
                     .font(.body)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()

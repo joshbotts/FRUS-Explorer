@@ -654,7 +654,7 @@ struct ArchivalAnalyticsView: View {
         AnalyticsScopeBar(
             indexedVolumeIds: scopableVolumeIds,
             wholeScope: .series,
-            volumeTitle: { appState?.manifestStore.entry(forVolumeId: $0)?.title ?? $0 },
+            volumeTitle: { appState?.manifestStore.entry(forVolumeId: $0)?.displayTitle ?? $0 },
             // The bar writes both halves through `setScope`, so its selections invalidate the
             // derivation exactly as the administration menu's do. Assigning the state directly
             // here is what let a scope change leave the chart untouched.
