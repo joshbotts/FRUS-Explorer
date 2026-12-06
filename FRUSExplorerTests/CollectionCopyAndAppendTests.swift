@@ -1053,3 +1053,52 @@ struct HeadnoteWriteYourOwnTests {
                                   authorLine: collection.authorLine, headnoteWord: "Headnote")
     }
 }
+
+// MARK: - TitleOverridePlaceholderTests (#2084, L109)
+
+/// *Title override*'s placeholder is what the export's heading prints when the field is left blank: the document's
+/// citation in the collection's style, else the volume and the document. The citation comes from `exportCitation`, which
+/// marks its italics `_…_` for the exporters (``CitationItalics``), and a placeholder draws its text as written, so
+/// before L109 the field showed `_Foreign Relations of the United States_` with its underscores, and VoiceOver, handed
+/// the field by its placeholder, read them too (#2084). The placeholder is now the citation as Copy Citation hands it out
+/// (``CitationPlainText``): the italics' words without their marks.
+///
+/// Version history:
+///   1.0 — L109 (#2084): initial implementation
+@Suite("Title override's placeholder is the citation without the exporters' italic marks (#2084, L109)")
+@MainActor
+struct TitleOverridePlaceholderTests {
+
+    /// A volume of the bundled manifest, as `CitationFormatterTests` cites it.
+    static let volumeId = "frus1952-54v01p1"
+
+    @Test("Each style's citation comes without its italic marks, and loses nothing else",
+          arguments: CitationStyle.allCases)
+    func placeholderDropsTheItalicMarks(style: CitationStyle) async throws {
+        let entry = try #require(ManifestStore().bundledEntries.first { $0.volumeId == Self.volumeId },
+                                 "the bundled manifest must carry \(Self.volumeId)")
+        let citation = await CollectionEntryInspector.exportCitation(
+            documentId: "d41", volumeId: Self.volumeId, manifestEntry: entry, pipeline: nil, style: style)
+        // What the field drew before L109: the export's citation, its italics marked for the exporters.
+        try #require(citation.contains("_Foreign Relations of the United States"),
+                     "the \(style.rawValue) citation marks no series name: \(citation)")
+
+        let placeholder = CollectionEntryInspector.titlePlaceholder(
+            citation: citation, volumeTitle: entry.title, volumeId: Self.volumeId, documentId: "d41")
+        #expect(!placeholder.contains("_") && !placeholder.contains("*"), "\(style.rawValue): \(placeholder)")
+        #expect(placeholder.contains("Foreign Relations of the United States"), "\(style.rawValue): \(placeholder)")
+        // Only the marks come off: the citation has no underscore of its own.
+        #expect(placeholder == citation.replacingOccurrences(of: "_", with: ""), "\(style.rawValue): \(placeholder)")
+        #expect(placeholder == CitationPlainText.plain(citation), "the text Copy Citation hands out")
+    }
+
+    @Test("Without a citation the placeholder names the volume, by its title where it has one, and the document")
+    func placeholderWithoutACitation() {
+        #expect(CollectionEntryInspector.titlePlaceholder(
+            citation: "", volumeTitle: "Western Europe", volumeId: "frus1961-63v13", documentId: "d12")
+                == "Western Europe — d12")
+        #expect(CollectionEntryInspector.titlePlaceholder(
+            citation: "", volumeTitle: "", volumeId: "frus1865p1", documentId: "eta_d1")
+                == "frus1865p1 — eta_d1")
+    }
+}

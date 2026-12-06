@@ -2899,7 +2899,7 @@ struct AnalyticsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.plain)
         #else

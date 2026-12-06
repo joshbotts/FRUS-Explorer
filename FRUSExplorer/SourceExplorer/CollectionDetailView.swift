@@ -373,7 +373,7 @@ struct CollectionDetailView: View {
             if !record.children.isEmpty {
                 subSeriesSection
             }
-        }
+        }.measuresLastRows()
         .navigationTitle(String(localized: "collection.detail.title",
                                 defaultValue: "Collection"))
         // Phase 4: the unit-grain picker — both platforms; this view is the shared

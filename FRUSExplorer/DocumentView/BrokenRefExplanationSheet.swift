@@ -74,7 +74,7 @@ struct BrokenRefExplanationSheet: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-            }
+            }.measuresLastRows()
             .navigationTitle(String(localized: "Unresolved Reference"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

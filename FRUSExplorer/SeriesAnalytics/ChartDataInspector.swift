@@ -121,7 +121,7 @@ struct ChartDataInspectorView: View {
                 .padding(.vertical, 2)
                 .accessibilityElement(children: .combine)
             }
-        }
+        }.measuresLastRows()
     }
 
     // MARK: - Copy

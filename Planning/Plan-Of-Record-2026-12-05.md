@@ -187,6 +187,43 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **The proofs** call the builders as the views do. Every plate, CSV and caption came out as #2176 merged it, byte for byte; only the four proofs' heads changed, to say they call the kit where they said they copied the view. `ExportProofAppStrings.swift` shrank and stayed: it keeps the app's titles and axis labels a proof prints, the keys each call site passes, the views' defaults, and the digests of the functions that turn a screen's state into a builder's arguments, and it holds each view's call of its builder as a fact where it held the view's wiring by digest. The orchestrator agreed both at the go. The semantic-map film's `provenance.txt` is not proofed: nothing in the app calls it, so no reader gets it.
     - **Not taken:** (c), the four left for Copy-5.
 
+### L115's, 2026-12-05
+
+*L115's own choices, made building its row. Drafted as 524 to 526, after L104's 523, and renumbered at L115's landing base, after Copy-1's 524.*
+
+525. **L115: a Mac `List` has its last rows measured before a scroll, by a view behind the list** (the row's own choice). `View.measuresLastRows()` (`FRUSTheme.swift`) puts behind the list a view that finds the list's table, has it make the rows a scroll to the end lands among, and tells it their heights have changed (`noteHeightOfRows(withIndexesChanged:)`), with no animation. In L115's self-driving harness on macOS 27.2, the shipped code, read from `FRUSTheme.swift`, had a first drag of the scroll bar stop at the end with 6, 12, 60 and 200 two-line volumes and with 6 one-line ones. The list alone stopped 38, 236 and 500 pt short with the first three, and 8 pt with the one-line rows.
+    - Not taken: a grouped `Form` for each list. It ended where it should, but it draws every list as grouped boxes, and a `List`'s selection and row actions would be rebuilt in each.
+    - Not taken: a taller estimate. Setting the table's `rowHeight` after it opened changed nothing; a 60 pt `defaultMinListRowHeight` ended right, but stretched every shorter row to 60 pt; and a 40 pt minimum row left 57 pt.
+    - Not taken: every row measured. The last 39 rows of 213 took 37 ms, so a long list's every row would cost several times that at each open.
+
+526. **L115: every `List` the Mac compiles applies it as its first modifier, and a scan holds each to that** (the row's own choice).
+    - **All of them:** a list ends short wherever its rows are taller than 24 pt, and which those are changes with their text, the text size and the window's width. A short list's rows are measured in about 10 ms.
+    - **First:** the view behind the list finds the list's table by having the list's own frame, which a `.padding` or `.frame` before it would change.
+    - **On the list's closing line,** `}.measuresLastRows()`, so no line of the 72 files moves, and no EditableContent range is re-pointed. On a line of its own, it would have moved 243.
+    - `MacListLastRowsSourceTests` fails on a `List` the Mac compiles that does not open its modifiers with it.
+
+527. **L115: the rows measured are the last two screens' worth, measured again 0.25 s after a change** (the row's own choice).
+    - **Two screens,** by the table's present heights: a sheet's short list is measured whole, and a long list from two screens above its end.
+    - **Measured again** when rows are added or removed, when the list's width or height changes, and when the table forgets the heights it was given, which SwiftUI's first load of a list does once (seen in the harness: a list measured at 688 pt fell back to 650).
+    - **The wait** keeps a reader typing in a list's filter from measuring at each key.
+    - **A row's `onAppear` and `task` run when the row is measured,** as when it is drawn. So a list that loads more rows as its last row appears could not take it; L115's survey of the 109 found none.
+
+### L109's, 2026-12-05
+
+*L109's: the owner's answer 230 and the row's own choices. Drafted from 524 and renumbered at L109's landing base:*
+
+528. **L109: under *Open Documents In*, only a newly opened document takes the setting; a return to its reader's tab and Back to it leave the rail as the reader left it** (the owner's answer 230, "Back keeps it", put by the orchestrator, at about 22:32 UTC, and the same answer to the row's own question, "Back keeps the rail", at 22:41:35 UTC). #2043 left Back to the owner.
+    - **The rail is one switch** (`frus.document.researchPanel.visible`), so "as the reader left it" is the rail as the last document left it, not a document's own: under Read, a link's document opens without the rail, and Back shows the document beneath without it too, though the reader had opened it there.
+    - **How a reader tells** (`DocumentView.readerStart(builtAgain:openedHere:document:arrivedByBack:)`): a run of its per-open task for the document it last ran for (`openedHere`, which `@State` keeps through a tab's return and through Back uncovering it in a stack) is a return, and so is a run its host marks as Back's. Only Browse's two-pane layout marks one: it draws the path's last level in one reused reader (#1301), which Back hands the document beneath, so it passes `BrowserViewModel.pathWentBack`, true when the path's last change shortened it to a prefix of itself (Back, a stack's pop, the breadcrumb's truncation). A page turn (`.replace`), a link's push, a document opened again from a list (a new reader) and a hand-off are opens. L37's rebuild is unchanged.
+    - **The Mac needed no change.** `MacDocumentView` applies the setting in a plain `.task`, and a scratch SwiftUI app on macOS 27.2.1 (Swift 6.4.2), in the shapes of the main window's and a document window's `NavigationStack(path:)`, showed a covered view neither disappearing nor running its task again on Back, nor at the choice of a window's tab (`L109-mac-back-harness.swift.txt` in the orchestrator's notes). So the Mac applied the setting once per pushed document already.
+    - **Not taken:** Back applying the setting again, as 1.0 and 1.1 do, with only a tab's return keeping the rail. It needed a record of each window's tab, so a reader could tell a tab's return from a stack's uncovering.
+
+529. **L109: on the Mac, the inspector column's Done closes the column through the close the iPad's settings column already takes** (the row's own choice). `CollectionEntryInspector.onCloseColumn` was the iPad's (L59); the Mac's manager now passes `{ inspectedEntryId = nil }`, which its `.inspector(isPresented:)` reads, and the list's Done calls it where it is given, and `dismiss()` elsewhere, as for a sheet. The iPad's column draws its own header and Done, not the list's, so nothing changes there. **Not taken:** a parameter or an environment action of the Mac's own, which would have been a second way to say the same thing.
+
+530. **L109: *Title override*'s placeholder is the citation as plain text, and the field is named by its own title's key** (the row's own choice). A placeholder draws its text as written and cannot set a run in italics, so it shows the citation through `CitationPlainText.plain`, as Copy Citation does, with the series' name in roman; the export still prints it in italics. The field's VoiceOver name is `collection.inspector.titleOverride`, *Title override*, the string its title already shows, so no string is added; the *Date line* field is named the same way (L43).
+
+531. **L109: Back is not walked in a UI test** (the row's own choice). No fixture document links to another, so a test could go Back only from a document to its compilation, which opens the next document anew. Back's rule is held by unit tests: the reader's (`RailThroughRebuildTests`, a run for its own document, a document Back went to, a rebuild) and Browse's signal (`BrowsePathWentBackTests`: Back, a page turn, a truncation, a write of the same path, another shorter path). The tab's return, which runs the same rule in the reader, is walked (`RailAtCompactWidthTests.testUnderReadReturningToTheReadersTabKeepsTheRail`). A fixture document with a link was judged more than the row needed; R12 walks Back by hand.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -241,6 +278,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | **Copy-2** | The voice guide, `.claude/rules/copy.md` | — | copy | no |
 | L108 | Zotero's 503 and `Backoff` | #2044, #2045 | broken | yes |
 | L109 | The reader's rail under Read, and the Collections inspector | #2043, #2084; L84's *Done* finding | broken and accessibility | no |
+| L115 | A Mac list's first scroll reaches its end | #2088 | broken | no |
 | **Copy-3** | Pilot: the three series-map plates | — | copy (D1) | yes |
 | L110 | Accessibility: VoiceOver's labels and Browse's counts | #2085, #2086; L103's two findings | accessibility | no |
 | **Copy-4** | The checks | — | copy (D3) | yes |
@@ -289,6 +327,7 @@ The order is decision 506's. Rows are developed side by side where their files d
       - **the re-check,** on the orchestrator's word in place of a second whole set, since `44e66bb2` changes only `06-Archives.md`, `08-Reading-Research-Collections.md` and the Amendment Log, which `EditableContentKeyTests` alone reads at run time: one `Scripts/heavy.sh` call at `44e66bb2` (tree `1d04519e`), 23:38:18 to 23:39:28 UTC, under the flag raised again at 23:22:17 UTC. `EditableContentKeyTests`, with test-without-building on the set's build, ran 21 tests in 1 suite, all passed: the 21 the set's unit run had run, 20 passed and 1 failed there. Hygiene passed 6 of 6.
 
       At the head `v2` at `12a07bcf` (#2175's squash, whose tree is `ecdec858`'s) was merged in as `743a9445`, which changes the plan and the session log alone. A squash keeps no history, so Git merged over #2174's and #2175's squashes and conflicted in the plan, the session log and the Amendment Log; each was taken from `v2` with this row's own lines put back, and outside Planning the tree is `44e66bb2`'s. After it only records changed: this bullet, L104's Merged line and the session log's.
+  - **Merged** as #2176, `cbab5b34`, a squash onto `12a07bcf` (#2175, L104) at 00:29:22 UTC on 2026-12-06, from its head `a24adb92`, whose tree, `0f040f92`, it keeps; it closed no issue. A and B passed on the pull request, and C is skipped on pull requests; the landing set ran at `b50fa6e6` (tree `dae35948`), and its one failure, `EditableContentKeyTests`' range gate (#1424) on 45 blocks, was fixed at `44e66bb2` (tree `1d04519e`) and re-checked 21 of 21, that suite alone on the set's build, after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L115, at its head.
 
 - **Copy-1b: the four views' export builders in the kit** (decision 524; the owner's answers 232 and 233). Corpus, Cross-Reference and Person Analytics, and the Word Cloud, built their export statements in their views, and the Word Cloud its image's caption too. The package's run of Copy-1's proofs can call no view, so #2176 copied each view's wiring into the tests. The owner asked for the builders in the kit instead (answer 232), as a row in Copy-1's session after #2176 (answer 233).
   - **Done:** four builders in `FRUSCoreKit/Analytics/Export/`, public, as `SeriesAnalyticsExport` is: `CorpusAnalyticsExport`, `CrossReferenceAnalyticsExport`, `PersonAnalyticsExport` and `WordCloudAnalyticsExport`. Each view passes what its screen holds and keeps its old names as forwarders. The proofs call the builders as the views do.
@@ -582,6 +621,68 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **L84's finding:** on the Mac, the inspector column's *Done* closes the whole Collections window (`CollectionEntryInspector.inspectorList`'s `dismiss()`).
   - **Files:** `FRUSExplorer/DocumentView/DocumentView.swift`, `FRUSExplorer/Collections/CollectionEntryInspector.swift`.
   - **Owed:** the Mac's *Done* walked in the check copy; VoiceOver on the field, at R12.
+  - **Record (2026-12-05, `claude/l109-rail-inspector`).** From `v2` at `5a9e2081` (L107, #2173), in the worktree `magical-dijkstra-86bc0c`, beside L108. Commits: `80f954ba` (the gaps' tests alone, decision 183), `8ea053b5` (the fixes, their tests, the manuals and EditableContent), and the records after them. Decisions 528 to 531 are the owner's answer 230 and the row's own choices, drafted from 524 and renumbered at the landing base, after Copy-1's 524 and L115's 525 to 527.
+    - **The Mac's *Done* is not walked here: it is owed to R12** (the owner's answer 231, "Land without it", at about 22:42 UTC). Computer use could not be granted the check copy over Remote Control, where the copy's name is the installed app's. No test sees the Mac's window stay open: no test target runs on macOS, and `MacInspectorColumnDoneScanTests` reads the source.
+    - **Shown first** (decision 183), as job 1: `v2` at `5a9e2081` built from empty in a detached worktree, with the branch's two UI test files and `MacChromeHonestyTests.swift` copied in, from 18:20 to 18:38 EST:
+      - **L84's finding:** `MacInspectorColumnDoneScanTests` failed both its tests (Swift Testing's count; XCTest's line reads 0): the manager's call gives the column no close that clears its entry (`MacChromeHonestyTests.swift:1247`), and the list's *Done* has no branch but `dismiss()` (`:1259`).
+      - **#2084:** the facts suite's new test failed on the iPhone 17 (66 s) and the iPad Pro 13-inch (M5) (133 s), both under iOS 27.0, at its placeholder check (`CollectionEditorTitleTests.swift:2906`), after its wait for the citation had passed: the placeholder read `_Foreign Relations of the United States_, 1961–1963, Volume VI, Kennedy-Khrushchev Exchanges, ed. Charles S. Sampson (Washington, D.C.: Government Printing Office, 1996), Document 1.` The suite stops a test at its first failure, so the label's check, after it, was not reached on the base.
+      - **#2043:** the rail suite's new test failed on the iPad Pro 13-inch (M5) under iOS 27.2, in Windowed Apps (245 s), at its verdict (`ResearchReadingStaysInTabTests.swift:1956`): the window was wide enough not to skip, the document opened under Read without its rail, its toggle opened the rail, and after Search and Browse again the rail was closed.
+      - **Back on the Mac,** read in a scratch SwiftUI app (decision 528): no gap. A covered view's task does not run again on Back, nor at the choice of a window's tab, so `MacDocumentView` applied the setting once per pushed document already.
+    - **The fixes:**
+      - **#2043** (`DocumentView` 3.21, its ledger's doc 1.1; `BrowserViewModel` 1.17; `BrowserView` 2.25): the reader's per-open task applies *Open Documents In* at an open alone (`ReaderStart`, `readerStart(builtAgain:openedHere:document:arrivedByBack:)` and `railSetting(for:isPhone:start:)`). A run for the document the reader last ran for (`openedHere`) is a return, and so is one that Browse's two-pane layout marks as Back's (`arrivedByBack`, from `pathWentBack`). L37's rebuild is unchanged, and an iPhone still closes the rail at every start (#404).
+      - **#2084** (`CollectionEntryInspector` 1.22): the placeholder is `titlePlaceholder(citation:volumeTitle:volumeId:documentId:)`, the citation through `CitationPlainText.plain`, and the field is named *Title override* (decision 530). `CitationPlainText` is the kit's, called from the app, so no kit code changed.
+      - **L84's finding** (`CollectionEntryInspector` 1.22, `MacCollectionManagerView` 1.37): the Mac's column is given `onCloseColumn`, `{ inspectedEntryId = nil }`, and the list's Done calls it before `dismiss()` (decision 529).
+    - **The tests:**
+      - `RailThroughRebuildTests` (1.1, 14 tests): the rail's rule takes the start; a first run and another document are opens; a run for the reader's own document is a return, and so is a document Back went to; a rebuild is a rebuild whatever else is true.
+      - `BrowsePathWentBackTests` (5 tests): Back went back and an open did not; a page turn did not; a breadcrumb's truncation did; a write of the same path changes nothing; another shorter path did not.
+      - `TitleOverridePlaceholderTests` (2 tests): each style's citation, from the manifest's `frus1952-54v01p1` d41, comes without its marks and loses nothing else; without a citation the placeholder names the volume and the document.
+      - `MacInspectorColumnDoneScanTests` (2 tests): the Mac's column is given a close that clears its entry, and the list's Done calls the column's close before it dismisses anything.
+      - `CollectionFactsAccessibilityTests.testTheDocumentsTitleOverrideSpeaksItsNameAndAPlainPlaceholder` (1.2) and `RailAtCompactWidthTests.testUnderReadReturningToTheReadersTabKeepsTheRail` (1.4).
+    - **The manuals:** the iOS manual's §4.4 says the setting applies only as a document opens, and Back or a return to its tab leaves the rail as you left it; the macOS manual's inspector paragraph says **Done** closes it.
+    - **EditableContent:** 44 ranges re-pointed, 40 in `08-Reading-Research-Collections.md` and 4 in `09-Settings-and-App.md`, and the Amendment Log's bullet. No block's text changes.
+    - **The runbook and the rules:** the two suites' entries in `Planning/UI-Test-Destinations-Runbook.md` and their rows in `.claude/rules/ui-tests.md`.
+    - **Development checks** (jobs 2 and 3, at `8ea053b5`, in this worktree's own build folder):
+      - build-for-testing on the iPhone 17 under 27.0, with no warning but the known `GeneratedSummary` one;
+      - the twelve unit suites the change touches, by `-only-testing`: 183 tests in 12 suites passed (103 s), `CodingStandardsAuditTests` and `EditableContentKeyTests` among them;
+      - `CollectionFactsAccessibilityTests`: 3 passed on the iPhone 17 (470, 108 and 50 s) and on the iPad Pro 13-inch (M5) (517, 119 and 46 s), both under 27.0;
+      - job 2 was stopped there at the orchestrator's word, for L115's walk at the Mac, and job 3 ran the rest from the same build: `RailAtCompactWidthTests`' new test (207 s), L37's Read test (253 s) and L19's toggle test (202 s) passed on the iPad Pro 13-inch (M5) under 27.2, none skipped;
+      - the Mac build (`FRUSExplorerMac`, DirectDistribution, unsigned): succeeded, with no warning but the known `GeneratedSummary` one;
+      - `Scripts/check_repo_hygiene.py`: 6 of 6.
+    - **By hand at R12:**
+      - **The Mac** (answer 231), on the first build with L109: in the Collections window, a document row's **Configure**, then the inspector's **Done**: the column closes, and the window stays open with the collection in it. Before L109 the window closed.
+      - **VoiceOver** on an iPhone and an iPad: a document's *Title override* reads *Title override*, then its placeholder, the citation with no underscores.
+      - **Back under Read,** on an iPad and on the Mac: a document whose text links to another, the link followed, the second document's rail opened, then Back: the rail stays open on the first.
+    - **The landing set,** on the orchestrator's flag *landing L109* (raised at 01:14 UTC), as one `Scripts/heavy.sh` call at `767a1f32` (tree `06eaa632`). That commit is the base the orchestrator named: `v2` at `cbab5b34` (#2176, Copy-1) merged in as `b5af6cb3`, then L115's tested head `3dfbb6e6` (tree `8fd1e724`) merged after it, where L109's decisions are renumbered 528 to 531; every EditableContent range still held its key on the merged tree (1,803 ranged blocks). It ran from 01:35:15 to 01:58:21 UTC, after L115's set, with the tree unchanged:
+      - build-for-testing on the iPhone 17 under iOS 27.0 (by its UDID), 200 s, with the two known residues alone: `GeneratedSummary`'s conformance (4 lines) and the AppIntents note (2);
+      - the full unit target there (`-only-testing:FRUSExplorerTests`), the app removed first and the TEI mirror set, 939 s: 9,215 tests in 1,169 suites (L115's 9,202 and this row's thirteen, in three new suites), 9,197 passed, 17 skipped, 1 expected failure (`SyncDiagnosticsEntryTests`' six known issues, #1606), none failed. The simulator was shut down after;
+      - the Mac build (DirectDistribution, unsigned, on job 3's build folder), 233 s, with the residues alone (4 lines and 1);
+      - `Scripts/check_repo_hygiene.py`, 6 of 6.
+
+      No package input changed, so no `swift test` was owed.
+
+      At the head `v2` at `85cbd31b` (#2177's squash, whose tree is L115's head `535e70a4`'s) was merged in as `8d78c74b`. That head had gained records after the tested commit this branch holds, so each of the two conflicted records, the plan and the session log, was merged over `3dfbb6e6`: against the tested commit it adds what L115's head added after its test, and against `v2` it adds L109's lines alone. After the landing set only records changed: this bullet, #2177's Merged line and the session log's.
+    - **Owed after the merge:** the memory hub's record. No web hand-over: no shared code changed.
+
+- **L115: a Mac list's first scroll reaches its end** (#2088; the owner took it on 2026-12-05, "Take it": answer 219).
+  - **The defect:** a Mac `List` counts a row it has not drawn as 24 pt, and measures the row only when it draws it. A first drag of the scroll bar to its foot stops where that estimate ends, and the last rows stay out of sight until a second scroll. L38 saw it on the Berlin crisis subject sheet: 51 pt short, with the area door under the Done bar. L115's harness, with the sheet's shape, measured 38 pt short with six two-line volumes, 236 pt with twelve and 500 pt with sixty. A grouped `Form` ended where it should.
+  - **The fix:** `measuresLastRows()`, the first modifier of each of the 109 `List`s the Mac compiles, in 72 files. A view behind the list has the list's table measure the rows a scroll to the end lands among, before the reader scrolls (decisions 525 to 527).
+  - **Shown first** by `MacListLastRowsSourceTests`, failing on all 109 before the modifier went on them.
+  - **Files:** `FRUSExplorer/Theme/FRUSTheme.swift`; each Mac `List`'s closing line; `FRUSExplorerTests/ToolbarAccessibilityAuditTests.swift`.
+  - **Walked** in the check copy at `2296d381` with the owner at the Mac, 2026-12-05. One drag of the scroll bar to its foot reached the end of three lists, and a second scroll moved nothing:
+    - the Berlin crisis sheet: its six volumes, *Show all 76 volumes* and the footer all sat above the Done bar;
+    - the Subject Index's 491 subjects;
+    - the same list filtered to *war*.
+  - **Record (2026-12-05, `claude/l115-mac-list-scroll`).** From `v2` at `12a07bcf` (#2175, L104), in the worktree `cranky-wright-7b65e3`. Commits: `7a933b41` (the modifier and the scan), `2296d381` (the 109 lists), `0fa1aa02` (the comments say what was measured) and `4dfb5210` (the records). `v2` was merged in at `cbab5b34` (#2176, Copy-1) as `3dfbb6e6`, which conflicted in the plan and the session log alone: each was taken from `v2`, with this row's lines put back after Copy-1's and its decisions renumbered 525 to 527.
+    - **Runs**, as development jobs on the heavy lock: the scan twice in one call (109 of 109 lists failed it before the change, and it passed after); the Mac build (DirectDistribution), with the two known residues; hygiene, 6 of 6. The harness built and ran outside the lock, about 5 s a build.
+    - **The landing set,** one `Scripts/heavy.sh` call at `3dfbb6e6` (tree `8fd1e724`), 01:13:19 to 01:34:00 UTC, under the orchestrator's flag *landing L115* (raised at 00:58:02 UTC), the tree unchanged during it:
+      - build-for-testing on the iPhone 17 under iOS 27.0, with no warning but the two known residues;
+      - the unit target there, the app removed first and the TEI mirror set: 9,202 tests in 1,166 suites, 9,184 passed, 17 skipped and 1 expected failure (`SyncDiagnosticsEntryTests`' six known issues), none failed, and #1360's colour-picker test needed no second run. Copy-1's set ran 9,199 tests in 1,165 suites at `b50fa6e6`; this row adds one suite of three, `MacListLastRowsSourceTests`, which passed with its census's 10 cases;
+      - the Mac build (`FRUSExplorerMac`, DirectDistribution, unsigned, as the dev job built it), with the two known residues;
+      - `Scripts/check_repo_hygiene.py`, 6 of 6.
+
+      After the landing set only records changed: this bullet, #2176's Merged line and the session log's checks.
+    - **Owed after the merge:** the memory hub's record. No web hand-over: no shared code changed.
+  - **Merged** as #2177, `85cbd31b`, a squash onto `cbab5b34` (#2176, Copy-1) at 02:28:10 UTC on 2026-12-06, from its head `535e70a4`, whose tree, `85609cb3`, it keeps; it closed #2088. A and B passed on the pull request, and C is skipped on pull requests; the landing set ran at `3dfbb6e6` (tree `8fd1e724`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L109, at its head.
 
 - **Copy-3: the pilot, the three series-map plates.** The strategy's §4, *Copy-3 in detail*.
   - **Waits on:** D1, put to the owner first (decision 509), and Copy-1 and Copy-2.
@@ -734,11 +835,12 @@ The order is decision 506's. Rows are developed side by side where their files d
 | #2105, #2015, #2077, #2078 | L107 |
 | #2044, #2045 | L108 |
 | #2043, #2084 | L109 |
+| #2088 | L115 (answer 219) |
 | #2085, #2086 | L110 |
 | #2145 | L111 |
 | #2108, #2109 | L112 |
 | #2090, #2107 | L113 |
-| #2081 (the cross-reference network's archival nodes), #2083 (`CrossReferenceStore`'s batch reads stop silently), #2088 (a Mac list's first scroll), #2091 (keyness tests' shared reference), #2106 (the iCloud status with iCloud off for the app) | Not in 1.1: not in the groups put to the owner, or in none of them by its kind. Each can be offered to the owner as a row before the freeze, one at a time. |
+| #2081 (the cross-reference network's archival nodes), #2083 (`CrossReferenceStore`'s batch reads stop silently), #2091 (keyness tests' shared reference), #2106 (the iCloud status with iCloud off for the app) | Not in 1.1: not in the groups put to the owner, or in none of them by its kind. Each can be offered to the owner as a row before the freeze, one at a time. |
 | #1723 (A7, App Intents and Siri) | After 1.1 (§4) |
 | #1696 | Waits for the Office's subject export (decision 71) |
 | #234 | Deferred indefinitely (decision 92) |
@@ -770,6 +872,10 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
 
   So on those screens the 1877 Appendix reads as the 1877 volume, 1894's Appendix II as *Foreign Relations of the United States, 1894*, and the 1872 parts by their part and number alone. Where a screen shows the id beside the title, the id is the only difference. Read from the code, not seen. Not taken: the brief asked for the citations. A fix would show `citationTitle`, or a display title of its own, on those screens.
 
+### Found by L115
+
+- **On the Mac, a `LazyVStack` in a `ScrollView` can stop a first scroll short too, by SwiftUI's own estimate of the rows it has not drawn.** In L115's harness, 60 two-line rows in one stopped a first drag of the scroll bar 285 pt short, and a second 75 pt short; the third reached the end. Six rows, all on screen when it opened, ended where they should. `measuresLastRows()` does not reach such a stack, which has no table to measure. The Mac compiles the app's four lazy stacks, in `ConcordanceView.swift` (line 74), `SeriesSelectionCards.swift` (lines 155 and 281) and `OnboardingView.swift` (line 438), and its lazy grids may do the same. Not measured in the app.
+
 ---
 
 ## 4. After 1.1
@@ -784,7 +890,7 @@ Read from the code, not seen in the app. L106 put two findings to the owner duri
   - the carried A14, A15, A18b and A19.
 - **The accessibility sweep** (the 2026-11-25 plan's §5, P2).
 - **The Office's next volume,** by `New-Volume-Release-Plan.md`, in the update after 1.1 (decision 507).
-- **#2081, #2083, #2088, #2091, #2106,** and L76's d322 range, whose clean fix is an index bump.
+- **#2081, #2083, #2091, #2106,** and L76's d322 range, whose clean fix is an index bump.
 
 ---
 

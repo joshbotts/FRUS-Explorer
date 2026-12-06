@@ -895,7 +895,7 @@ struct CrossVolumeProvenanceContent: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-        }
+        }.measuresLastRows()
     }
 
     /// Navigates to the tapped volume (Browse tab on iOS; the Corpus Browser window on

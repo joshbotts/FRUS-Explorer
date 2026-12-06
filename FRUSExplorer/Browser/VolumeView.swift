@@ -182,7 +182,7 @@ struct VolumeView: View {
             if !followedHere {
                 volumeStructureSection
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else

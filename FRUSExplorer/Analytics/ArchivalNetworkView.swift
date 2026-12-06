@@ -986,7 +986,7 @@ struct ArchivalNetworkView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-            }
+            }.measuresLastRows()
             .searchable(text: $searchText,
                         prompt: Text(String(localized: "archival.network.picker.prompt",
                                             defaultValue: "Set focus collection…")))

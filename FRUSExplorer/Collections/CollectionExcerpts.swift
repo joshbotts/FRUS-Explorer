@@ -321,7 +321,7 @@ struct CollectionAddHighlightsSheet: View {
                 #if os(macOS)
                 .toggleStyle(.checkbox)
                 #endif
-            }
+            }.measuresLastRows()
         }
     }
 

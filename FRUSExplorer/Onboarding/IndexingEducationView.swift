@@ -269,7 +269,7 @@ struct IndexingEducationView: View {
                     }
                 }
             }
-        }
+        }.measuresLastRows()
         .listStyle(.sidebar)
     }
 

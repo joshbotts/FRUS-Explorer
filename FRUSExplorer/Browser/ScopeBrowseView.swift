@@ -342,7 +342,7 @@ struct ScopeIndexView: View {
                     }
                 }
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else

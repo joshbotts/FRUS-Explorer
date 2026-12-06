@@ -2771,7 +2771,7 @@ struct LinkSavedSearchPicker: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                }
+                }.measuresLastRows()
                 .listStyle(.inset)
             }
 
@@ -2809,7 +2809,7 @@ struct LinkSavedSearchPicker: View {
                     .padding(.vertical, 2)
                 }
                 .foregroundStyle(.primary)
-            }
+            }.measuresLastRows()
             .navigationTitle(String(localized: "collection.editor.smart.picker.title",
                                     defaultValue: "Link to Saved Search"))
             #if os(iOS)

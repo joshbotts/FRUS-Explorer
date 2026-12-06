@@ -112,7 +112,7 @@ struct SubseriesView: View {
                     }
                 }
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else
@@ -315,7 +315,7 @@ private struct TagPickerSheet: View {
                         }
                     }
                 }
-            }
+            }.measuresLastRows()
             .searchable(text: $searchText,
                         prompt: String(localized: "browser.filter.search",
                                        defaultValue: "Search tags"))

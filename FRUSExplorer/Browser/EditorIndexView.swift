@@ -394,7 +394,7 @@ struct EditorIndexView: View {
                     }
                 }
             }
-        }
+        }.measuresLastRows()
         #if os(iOS)
         .listStyle(.insetGrouped)
         #else
