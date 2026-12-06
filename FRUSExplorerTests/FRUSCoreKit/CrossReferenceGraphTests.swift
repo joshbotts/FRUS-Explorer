@@ -2734,8 +2734,11 @@ struct TimelineArchivalNodeTests {
         let layout = CrossReferenceGraphDisplay.timelineLayout(
             nodes: nodes, edges: edges, dateValues: values, centralKey: central,
             canvasWidth: canvasWidth, canvasHeight: canvasHeight)
-        let lastDate = try #require(nodes.filter { values[$0.id] != nil }.compactMap { layout.positions[$0.id]?.x }.max())
-        let firstDisc = try #require(nodes.filter(\.terminatesWalk).compactMap { layout.positions[$0.id]?.x }.min()) - 15
+        // Bound first: an optional chain anywhere in a `#require`'s receiver has the macro call `max()` on it as an optional.
+        let datedXs = nodes.filter { values[$0.id] != nil }.compactMap { layout.positions[$0.id]?.x }
+        let discXs = nodes.filter(\.terminatesWalk).compactMap { layout.positions[$0.id]?.x }
+        let lastDate = try #require(datedXs.max())
+        let firstDisc = try #require(discXs.min()) - 15
         #expect(layout.axisEndX > lastDate && layout.axisEndX < firstDisc,
                 "the line ends at \(layout.axisEndX), the last date stands at \(lastDate) and the band's first disc at \(firstDisc)")
         #expect(layout.ticks.allSatisfy { $0.x <= layout.axisEndX }, "\(layout.ticks.map(\.x)) against \(layout.axisEndX)")
@@ -2813,7 +2816,8 @@ struct TimelineArchivalNodeTests {
         let clustered = CrossReferenceGraphDisplay.dateClusteredDisplay(
             nodes: nodes, edges: edges, dateValues: values, canvasWidth: canvasWidth, canvasHeight: canvasHeight,
             expandedKeys: [])
-        #expect(clustered.nodes.contains(where: \.isDateCluster), "precondition: the four fold")
+        let folds = clustered.nodes.contains(where: \.isDateCluster)
+        #expect(folds, "precondition: the four fold")
         let merged = values.merging(clustered.clusterDateValues) { base, _ in base }
         let before = CrossReferenceGraphDisplay.undatedNodes(nodes: nodes, edges: edges, dateValues: values, domain: nil)
         let after = CrossReferenceGraphDisplay.undatedNodes(nodes: clustered.nodes, edges: clustered.edges,
