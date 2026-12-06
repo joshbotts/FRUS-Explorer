@@ -8253,6 +8253,61 @@ Row Copy-1b of the plan of record from 2026-12-05 (decision 524, from the owner'
 - The four kit files carry their own history (1.0); the views and the suites carry theirs.
 - The web edition's hand-over, as a comment on the PR after its merge (the kit gains four public builders).
 
+## Session 2026-12-05 — L114, the cross-reference graph's archival nodes: a small network draws them, the timeline's Undated band takes the width it needs and its dates end short of it, a brushed range hides the teal nodes of the documents it hides, and a store read that fails is an error
+
+Row L114 of the plan of record from 2026-12-05 (#2081, the owner's answer 217; #2083, folded in by answer 218). One session, from `v2` at `351bea22` (#2174, L106's squash), on `claude/l114-xref-archival`, with `v2` merged in at `12a07bcf` (#2175, L104). The record is under L114's brief in the plan.
+
+**What it does.** An archival unit or a central-file class has no date of its own. It hangs off the document whose source note names it, by one edge.
+- **A small network drew none of them.** `CrossReferenceGraphViewModel.rerunLayout` laid out a network of 21 nodes or fewer, with no node two hops out, in `standardLayout`'s three columns: the central document and the documents on either side of it. A unit or a class got no point, and the canvas draws no node without one. So d16 of `frus1952-54v02p1` at one hop, eleven documents and four units, drew none of the units. Such a network now takes the force-directed layout, as one with a node two hops out has since #1764.
+- **The timeline parked them over its dates.** Its Undated band filled columns leftward from the trailing edge while the plot kept a 96 pt margin, so every column past the first stood over the axis's last dates. `CrossReferenceGraphDisplay.undatedBand` (kit) now gives the plot a margin that grows with the band, so the dates end 52 pt short of it. Past half the plot's width the band closes to 32 pt, then shares that half. With one column every point and tick is as it was.
+- **A brushed range kept the teal nodes of the documents it hid.** `CrossReferenceGraphDisplay.undatedNodes` (kit) now parks an archival node only while a node it hangs off is drawn, as the graph's saves already did.
+- **A read that failed returned what it had read.** Each of `CrossReferenceStore`'s 20 reads looped while a step gave a row, so a failed step read as the end. `step(_:)` (kit) now throws `queryFailed` with SQLite's message for one, and every read steps through it.
+
+**Shown first** (decision 183).
+- **The kit:** the tests alone at `c382e882`, through `swift test` (2026-12-06 01:58 UTC): 6 tests in 3 suites, 14 issues.
+  - Both `TimelineArchivalNodeTests` failed: the band's columns stood over the dates, and 10 archival nodes were parked beside hidden documents.
+  - All three `CrossReferenceStoreFailedStepTests` failed: a page made unreadable partway through a scan, a write lock held past the store's five seconds, and a read of the store's source for a loop of its own.
+  - A throwaway measurement over the kept full index, never committed, recorded d16's figures. At three hops there were 81 archival nodes. On a canvas 1,055 pt wide they stood in six columns from x 781, over five of 19 dated points. On one 402 pt wide they stood in nine columns from x −10, past the canvas's leading edge.
+- **The app:** the same tests built for testing at `c382e882` (02:16 to 02:21 UTC): 29 tests in 3 suites, 15 issues. `CrossReferenceGraphTests.smallNetworkDrawsItsArchivalNodes` failed: in a network of six documents, the three columns gave its two units and central-file class no point. The kit's five failed again.
+
+**What the work taught.**
+- **A layout that places only some kinds of node drops the rest without a word.** The canvas skips a node with no point, so `standardLayout`'s three columns hid every unit and class in a small network, and nothing failed. The timeline, which parks whatever it cannot date, drew all four of d16's.
+- **Size the band first, then the margin.** The band's width depends on how many nodes it holds and how tall the canvas is, and the margin follows from it. With one column the margin is the old 96 pt, so the existing tick tests held unchanged; they are what shows that nothing moves there.
+- **The issue understated the narrow canvas.** At 402 pt the old band's nine columns started 10 pt past the canvas's leading edge, over every dated point. The issue saw only an iPad's six columns over the last years.
+- **Swift Testing's macros take a method call apart, and two forms do not survive it.** An optional chain anywhere in a `#require`'s receiver, even inside a closure, has the macro call `max()` on it as an optional. A key path passed to `contains(where:)` becomes a function that can throw. Both parse, so only a build finds them. Bound to a local first, both compile.
+- **`while sqlite3_step(stmt) == SQLITE_ROW` cannot tell the end from a failure.** Both end the loop. One call for every step, plus a test that reads the store's source for any other loop, keeps a new read from bringing it back.
+- **A worktree's first app build is a build from empty, and the floor counts it.** The kit's `.build` is not DerivedData. The gap run's `swift test` took the Mac from 40 GB free to 38, under the floor, so its app half waited for space until the orchestrator found room at 02:14 UTC.
+
+**Choices** (decisions 539 to 542, the row's own, kept by the owner: answer 254):
+- a network that holds an archival node is laid out by its springs;
+- the Undated band takes the width it needs, and the dates end short of it;
+- an archival node is parked only beside a drawn node;
+- a failed read is an error, through one call.
+
+**Found** (§3, *Found by L114, taken into Copy-6m*, answer 255): the graph's error state shows the store's type name and SQLite's message. Read from the code, not seen.
+
+**Checks.**
+- **Development** at `b5d7e1f6` (tree `4876dbac`), each run one `Scripts/heavy.sh` call:
+  - `swift build --target FRUSCoreKit`, no warning;
+  - build-for-testing on the iPhone 17 under iOS 27.0, with the AppIntents note alone;
+  - the 21 suites that reach the change, 189 tests, all passed (02:30:32 to 02:37:36 UTC);
+  - the whole of `swift test`, 5,813 tests in 699 suites, none failed (02:40:28 to 02:43:45 UTC);
+  - hygiene, 6 of 6.
+  - The first `swift test` at that head crashed in the throwaway measurement, which formatted a band that a range had emptied (`Int(.nan)`). Swift Testing runs a target's suites in one process, so the trap stopped the whole target.
+- **The iPad** (03:50:08 to 03:56:21 UTC): the iPad Pro 13-inch (M5) simulator under iOS 27.2, with the 27 volumes of d16's three-hop graph indexed.
+  - Network at one hop drew the four units on their lines.
+  - Timeline at three hops parked the 81 teal nodes in five columns from x 804 on the sheet's 1,032 pt, with the last date at x 752. They stood clear of the dates at 711 pt and at about 899 pt too.
+  - A range from March 1948 to early 1953 left 37 in two columns, and clearing it brought the five back.
+  - Not reached: a canvas narrow enough to close the band, under about 520 pt.
+  - The Mac's walk is R12's.
+- **The landing set,** on the flag *landing L114*, one `Scripts/heavy.sh` call at `e7c9c2fb` (tree `c9d15eb8`), the base the orchestrator named (`v2` at `502ee476`, then Copy-1b's tested commit `bbba4e89`, this row's decisions renumbered 539 to 542), 04:26:06 to 04:50:38 UTC: the kit build with no warning; `swift test`, 5,889 tests in 703 suites, none failed; build-for-testing with the two known residues alone; the full unit target, 9,263 tests in 1,172 suites, 9,245 passed, 17 skipped, 1 expected failure, none failed; the Mac build; hygiene 6 of 6. The row's tests passed once each, 9 in `swift test` and 10 in the unit target, and #1360's colour-picker test needed no second run. The same call then put the shared iPad Pro 13's FRUS Explorer window back to the full screen (04:50:38 to 04:54:32 UTC).
+
+**Records.**
+- The plan: L114's row, its brief and record, decisions 539 to 542, §3's *Found by L114, taken into Copy-6m*, and the finding in Copy-6m's entry; #2081 and #2083 out of §3's *Not in 1.1* row and §4; at the head, #2181's Merged line in Copy-1b's entry.
+- The iOS and macOS manuals' *Layouts* paragraph.
+- `Docs/EditableContent/`: 40 ranges re-pointed, and the Amendment Log's bullet.
+- The web edition: `timelineLayout` takes the edges and returns `axisEndX`, `dateClusteredDisplay` takes the canvas's height, and the store throws where it returned a short read. The hand-over is posted on the pull request after the merge.
+
 ## Session 2026-12-05 — L117, a Chronology bar answers for its own bucket, and the word cloud's disk cache knows the index's files
 
 Row L117 of the plan of record from 2026-12-05, which the owner made of two findings L106 read from the code (§3, *Found by L106*): (d) on answer 225 ("Take it", 21:25:05 UTC) and (c) on answer 226 ("Into L117", 21:26:49 UTC). The owner then had it take its own two findings, on answer 242 ("fold both into L117", 03:20 UTC on 2026-12-06). One session, from `v2` at `85cbd31b` (#2177, L115's squash), in its own worktree, on `claude/l117-chronology-cloud`. The record is under L117's brief in the plan.

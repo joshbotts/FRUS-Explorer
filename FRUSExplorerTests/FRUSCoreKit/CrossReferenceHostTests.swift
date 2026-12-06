@@ -302,9 +302,10 @@ struct CrossReferenceHostTests {
             #expect(!CrossReferenceGraphDisplay.isTimelineEligible(centralKey: "frus1946v06/dUndated", dateValues: values,
                                                                    nodes: nodes))
             let clustered = CrossReferenceGraphDisplay.dateClusteredDisplay(
-                nodes: nodes, edges: edges, dateValues: values, canvasWidth: 1055, expandedKeys: [])
+                nodes: nodes, edges: edges, dateValues: values, canvasWidth: 1055, canvasHeight: 861, expandedKeys: [])
             let layout = CrossReferenceGraphDisplay.timelineLayout(
-                nodes: clustered.nodes, dateValues: values.merging(clustered.clusterDateValues) { base, _ in base },
+                nodes: clustered.nodes, edges: clustered.edges,
+                dateValues: values.merging(clustered.clusterDateValues) { base, _ in base },
                 centralKey: central, canvasWidth: 1055, canvasHeight: 861)
             #expect(layout.positions.count == clustered.nodes.count && layout.hasParkedNodes && !layout.ticks.isEmpty)
             func x(_ key: String) -> Double { layout.positions[key]?.x ?? .nan }
