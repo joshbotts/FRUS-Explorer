@@ -38,6 +38,7 @@ import Foundation
 ///   1.2 — 2026-11-08 (FRUS Explorer Light, S22a): moved into FRUSCoreKit, public with its decoder, and
 ///          loaded from a URL the host gives (`init(contentsOf:)`); `CollectionUsageIndexStore`, which
 ///          reads the app's bundle, stays in the app (`CollectionUsageIndexStore.swift`)
+///   1.3 — 2026-12-06 (row L118, the owner's answer 260): `seriesCount`, its count and the day it was counted
 public struct CollectionUsageIndex: Decodable, Sendable {
 
     /// One key's per-volume document counts. Wire names are one letter — the artifact carries
@@ -113,6 +114,12 @@ public struct CollectionUsageIndex: Decodable, Sendable {
     let volumeCategories: [UsageRow]
     /// What the scan saw.
     let coverage: Coverage
+
+    /// How many volumes this file counted, and the day it counted them: what an archival export that claims the whole
+    /// series from it names (row L118, the owner's answer 260). `nil` when `generated` is not a day.
+    public var seriesCount: AnalyticsProvenance.SeriesCount? {
+        AnalyticsProvenance.SeriesCount(generated: generated, volumes: coverage.volumesScanned)
+    }
 
     // MARK: - Lookups
 

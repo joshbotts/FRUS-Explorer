@@ -17,6 +17,8 @@ import Foundation
 ///   1.0 — 2026-11-12 (FRUS Explorer Light, S24c): the two store defaults of the kit's `make` and its
 ///          read of `SubjectNumericLabelStore`, when `ArchivalCollectionsData.swift` moved into
 ///          FRUSCoreKit; every call in the app reads as before
+///   1.1 — 2026-12-06 (row L118, the owner's answer 260): passes the bundled authority's count and day
+///          (`CollectionAuthorityStore.seriesCount`), which a ranking of the named collections' Volumes weight names
 extension ArchivalCollectionsData {
 
     /// Builds the whole derivation in one pass over the two artifacts, against the app's bundled
@@ -34,13 +36,16 @@ extension ArchivalCollectionsData {
     ///   - coverage: Coverage spans by volume id.
     ///   - external: The external-citation index; the app's bundled one unless given.
     ///   - labels: The decimal-class label table; the app's bundled one unless given.
+    ///   - authorityCount: The authority's count and day; the bundled authority's unless given.
     static func make(authority: [AuthorityCollectionRecord],
                      usage: CollectionUsageIndex?,
                      coverage: [String: ArchivalVolumeCoverage],
                      external: ExternalCitationIndex? = ExternalCitationIndexStore.shared,
-                     labels: DecimalClassLabelTable? = DecimalClassLabelStore.shared)
+                     labels: DecimalClassLabelTable? = DecimalClassLabelStore.shared,
+                     authorityCount: AnalyticsProvenance.SeriesCount? = CollectionAuthorityStore.seriesCount)
         -> ArchivalCollectionsData {
         make(authority: authority, usage: usage, coverage: coverage, external: external,
-             labels: labels, readingSubjectNumericLabels: { SubjectNumericLabelStore.shared })
+             labels: labels, readingSubjectNumericLabels: { SubjectNumericLabelStore.shared },
+             authorityCount: authorityCount)
     }
 }

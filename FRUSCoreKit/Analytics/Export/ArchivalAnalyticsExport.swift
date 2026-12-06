@@ -62,13 +62,18 @@ struct ArchivalExportRequest: Identifiable, Equatable {
 ///   1.9 — 2026-12-05 (row Copy-1): `ranking` and `flows` take the locale their counts and shares are written in,
 ///          the reader's own by default, so an export's proof writes them under its fixed host
 ///   2.0 — 2026-12-06 (row L118, the owner's answer 237): the ranking, the network, the flows and the timeline
-///          state the whole published series (``wholeSeriesCorpusStatement``) and take no count of the device's,
+///          state the whole published series (`wholeSeriesCorpusStatement`) and take no count of the device's,
 ///          where each said its counts covered "only the N volumes indexed on this device"; `library` takes the
 ///          device's volumes set against the catalog (`AnalyticsProvenance.IndexedVolumes`)
+///   2.1 — 2026-12-06 (row L118, the owner's answer 260): a whole-series export names how many volumes its data
+///          file counted and the day (``corpusStatement(counted:locale:)``, which replaces
+///          `wholeSeriesCorpusStatement`), or claims no whole series; the ranking, the network and the timeline take
+///          the file's `counted`, the flows read theirs from `ArchivalFlowsData.seriesCount`; and the timeline's Scope
+///          line and the flows' Coverage, Excluded and unprinted Scope lines claim the series no more
 public enum ArchivalAnalyticsExport {
 
-    /// What the whole-series exports cover: the ranking's, the network's, the flows' and a collection's timeline's
-    /// (row L118, the owner's answer 237).
+    /// What a whole-series export covers, and when its data was counted: the ranking's, the network's, the flows' and
+    /// a collection's timeline's (row L118, the owner's answers 237 and 260).
     ///
     /// Each reads bundled files made from the whole published series (the collection authority, the usage and
     /// pointer indexes, the flow index), and none reads this device's index. Until L118 none passed a statement, so
@@ -76,11 +81,29 @@ public enum ArchivalAnalyticsExport {
     /// device, not the entire FRUS series" (Copy-1's finding 1). `library`, which counts what the device has indexed,
     /// keeps the device's caveat.
     ///
-    /// It states no count of volumes: About the Series' sentence that did (`series.export.caveat.corpus %lld`)
-    /// wrote one population's count into a sentence about another (Copy-1's finding 2, left for Copy-5).
-    public static var wholeSeriesCorpusStatement: String {
-        String(localized: "archival.export.caveat.corpus",
-               defaultValue: "Corpus: these figures cover the whole published FRUS series. They are counted from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.")
+    /// **The claim names its count and its day** (the owner's answer 260: "Because the scope of the series evolves as
+    /// new volumes are published, claims to represent "the whole series" are only valid when accompanied with a
+    /// date."). The count is the volumes the export's own data file counted and the day is the day it counted them
+    /// (`AnalyticsProvenance.SeriesCount`), which is not a date of the series: a file counted on October 20 says
+    /// nothing of a volume published on the 21st. An export whose file names no count or no day claims no whole
+    /// series.
+    ///
+    /// The count is the file's own, never About the Series' (`series.export.caveat.corpus %lld`), which wrote one
+    /// population's count into a sentence about another (Copy-1's finding 2, left for Copy-5).
+    ///
+    /// - Parameters:
+    ///   - counted: The count and the day of the file the export's figures came from, or `nil` when it has none.
+    ///   - locale: The locale the count and the day are written in, the reader's own by default.
+    public static func corpusStatement(counted: AnalyticsProvenance.SeriesCount?,
+                                       locale: Locale = .autoupdatingCurrent) -> String {
+        guard let counted else {
+            return String(localized: "archival.export.caveat.corpus.undated",
+                          defaultValue: "Corpus: these figures come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device.")
+        }
+        return String(format: String(
+            localized: "archival.export.caveat.corpus.counted %@ %@",
+            defaultValue: "Corpus: these figures cover the whole published FRUS series, %1$@, as counted on %2$@. They come from data files that ship with FRUS Explorer, not from the volumes you have indexed on this device."),
+            CountCopy.volumes(counted.volumes, locale: locale), counted.dayText(locale: locale))
     }
 
     /// The caveat every archival export carries: what the figures are parsed from, and what they
@@ -116,12 +139,15 @@ public enum ArchivalAnalyticsExport {
     ///   - bandVolumeCount: Volumes covering the era, within the scope when there is one.
     ///   - glossesWritten: Whether the table writes a class's gloss beside it — the every-unit sheet's
     ///     CSV does, the ranking card's does not (see `rankingSources`).
+    ///   - counted: The count and the day of the file the ranking read under its lens and weight
+    ///     (`ArchivalRanking.seriesCount`), which the corpus line names (row L118, answer 260).
     ///   - locale: The locale the counts are grouped in, the reader's own by default (row Copy-1).
     public static func ranking(band: ArchivalEraBand, lens: ArchivalUnitLens, weight: ArchivalWeight,
                                hiddenUmbrella: Int?, unitsReached: Int, bandVolumeCount: Int,
                                noteCount: Int = 0,
                                shownValue: Int = 0, rowCapApplied: Bool = true,
                                scopeLabel: String? = nil, glossesWritten: Bool = false,
+                               counted: AnalyticsProvenance.SeriesCount? = nil,
                                locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         var caveats = [weight.measuresPrintedMaterial ? baseCaveat : pointerBaseCaveat,
                        weightCaveat, coverageCaveat]
@@ -191,7 +217,7 @@ public enum ArchivalAnalyticsExport {
             appliesDocumentDating: false,
             valueMode: nil,
             countingUnit: weight.title,
-            corpusStatement: wholeSeriesCorpusStatement,
+            corpusStatement: corpusStatement(counted: counted, locale: locale),
             extraCaveats: caveats,
             sources: rankingSources(lens: lens, weight: weight, glossesWritten: glossesWritten))
     }
@@ -227,8 +253,16 @@ public enum ArchivalAnalyticsExport {
     /// The sentence states no number of eras (#1478): the table beside it has one row per era, and
     /// a chart is drawn only across two or more (`CollectionRelations.citedOverTime`).
     ///
-    /// - Parameter collectionName: The collection whose record this chart sits on.
-    public static func collectionTimeline(collectionName: String) -> AnalyticsProvenance {
+    /// Its bars count the authority's volume lists, so the corpus line names the authority's count and day (row L118,
+    /// answer 260). The Scope line that said "the whole published series, not this device's library" no longer says
+    /// it, with no day, a line after the corpus line said it with one.
+    ///
+    /// - Parameters:
+    ///   - collectionName: The collection whose record this chart sits on.
+    ///   - counted: The authority's count and day (`CollectionAuthorityIndex.seriesCount(countedWith:)`).
+    ///   - locale: The locale the count and the day are written in, the reader's own by default.
+    public static func collectionTimeline(collectionName: String, counted: AnalyticsProvenance.SeriesCount? = nil,
+                                          locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
             figureTitle: String(format: String(
                 localized: "archival.export.title.timeline %@",
@@ -242,12 +276,12 @@ public enum ArchivalAnalyticsExport {
             appliesDocumentDating: false,
             valueMode: nil,
             countingUnit: String(localized: "archival.weight.volumes", defaultValue: "Volumes"),
-            corpusStatement: wholeSeriesCorpusStatement,
+            corpusStatement: corpusStatement(counted: counted, locale: locale),
             extraCaveats: [
                 baseCaveat,
                 String(
-                    localized: "archival.export.caveat.timeline.v2",
-                    defaultValue: "Scope: the whole published series, not this device’s library. Each bar counts the volumes in one coverage era whose front matter or document source notes name this collection — volumes, not documents, so a volume citing it once counts the same as a volume built on it. The eras run contiguously from the first era that cites it to the last, so an interior gap is a real gap. From 1955 on, the buckets are FRUS’s own subseries rather than decades, because a decade axis splits a published subseries across two bars. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950 and 1951–1954."),
+                    localized: "archival.export.caveat.timeline.v3",
+                    defaultValue: "What a bar counts: the volumes in one coverage era whose front matter or document source notes name this collection — volumes, not documents, so a volume citing it once counts the same as a volume built on it. The eras run contiguously from the first era that cites it to the last, so an interior gap is a real gap. From 1955 on, the buckets are FRUS’s own subseries rather than decades, because a decade axis splits a published subseries across two bars. Earlier years are grouped: by decade before 1941, then 1941–1947, 1948–1950 and 1951–1954."),
             ])
     }
 
@@ -289,8 +323,17 @@ public enum ArchivalAnalyticsExport {
     }
 
     /// The Network mode's statement.
+    ///
+    /// - Parameters:
+    ///   - counted: The authority's count and day (`CollectionAuthorityIndex.seriesCount(countedWith:)`), row L118,
+    ///     answer 260. The table writes both measures, the volumes two collections share in the authority's lists and
+    ///     the documents they jointly supplied from the usage index's, and the authority has a count only when it was
+    ///     counted on the usage index's day, so the one count covers both columns.
+    ///   - locale: The locale the count and the day are written in, the reader's own by default.
     public static func network(focusName: String, measure: ArchivalEdgeMeasure, drawn: Int,
-                               aboveThreshold: Int, partnersTotal: Int) -> AnalyticsProvenance {
+                               aboveThreshold: Int, partnersTotal: Int,
+                               counted: AnalyticsProvenance.SeriesCount? = nil,
+                               locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
             figureTitle: String(format: String(localized: "archival.export.title.network %@",
                                                defaultValue: "Co-cited with %@"),
@@ -303,7 +346,7 @@ public enum ArchivalAnalyticsExport {
             appliesDocumentDating: false,
             valueMode: nil,
             countingUnit: measure.title,
-            corpusStatement: wholeSeriesCorpusStatement,
+            corpusStatement: corpusStatement(counted: counted, locale: locale),
             extraCaveats: [
                 baseCaveat,
                 String(localized: "archival.export.caveat.network.grain",
@@ -317,7 +360,11 @@ public enum ArchivalAnalyticsExport {
 
     /// The Flows mode's statement — the one that owes the footnote sentence.
     ///
-    /// - Parameter locale: The locale the shares are written in, the reader's own by default (row Copy-1).
+    /// The corpus line names the count and the day of the layer's own file (`ArchivalFlowsData.seriesCount`), and the
+    /// lines below it count "the volumes counted", where three said "the series" with no day (row L118, answer 260).
+    ///
+    /// - Parameter locale: The locale the counts, the shares and the day are written in, the reader's own by default
+    ///   (row Copy-1).
     public static func flows(title: String, axisLabel: String, data: ArchivalFlowsData,
                              locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         // #784: the two layers are different bodies of evidence and owe different disclosures.
@@ -332,9 +379,10 @@ public enum ArchivalAnalyticsExport {
                     defaultValue: "Read this first: every row is an editorial footnote naming archival material FRUS did not print. A row says the editors, working on material from one collection, told the reader that something unprinted is in another. It is not a relationship between the archives and not a count of documents held anywhere. %1$lld citations were found; %2$lld matched a known collection."),
                     Int64(facts.referencesFound), Int64(facts.referencesJoined)),
                 String(format: String(
-                    localized: "archival.export.caveat.flows.unprinted.scope %lld %lld",
-                    defaultValue: "Scope: State Department central-file numbers (decimal and, from February 1963, Subject-Numeric), lot files, and presidential-library collections. The latter two emerged after 1945. Most central-file citations name the citing document’s own file rather than another — about three in five — so they are counted but are not movement between archives. %1$lld of the %2$lld volumes in the series contribute a row."),
-                    Int64(data.volumesWithEdges), Int64(data.volumesScanned)),
+                    localized: "archival.export.caveat.flows.unprinted.scope.v2 %@ %@",
+                    defaultValue: "Scope: State Department central-file numbers (decimal and, from February 1963, Subject-Numeric), lot files, and presidential-library collections. The latter two emerged after 1945. Most central-file citations name the citing document’s own file rather than another — about three in five — so they are counted but are not movement between archives. %1$@ of the %2$@ counted contribute a row."),
+                    data.volumesWithEdges.formatted(.number.locale(locale)),
+                    CountCopy.volumes(data.volumesScanned, locale: locale)),
                 String(format: String(
                     localized: "archival.export.caveat.flows.unprinted.ibid %@",
                     defaultValue: "Method: %@ of these citations come from an “Ibid.” — the archive is named once and referred back to. The app follows that back the way a reader would; it is a reading, not a quotation."),
@@ -353,13 +401,16 @@ public enum ArchivalAnalyticsExport {
                     defaultValue: "Read this first: %@ of these references are footnotes. A row describes how the editors annotated. While annotating material from one collection, they pointed the reader to material from another. It is not a relationship between the archives themselves."),
                     data.footnoteShare.formatted(.percent.precision(.fractionLength(1)).locale(locale))),
                 String(format: String(
-                    localized: "archival.export.caveat.flows.coverage %lld %lld",
-                    defaultValue: "Coverage: only %1$lld of the %2$lld volumes in the series contribute any of these references. The cross-reference style they come from postdates 1945. The figures carry no dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period."),
-                    Int64(data.volumesWithEdges), Int64(data.volumesScanned)),
+                    localized: "archival.export.caveat.flows.coverage.v2 %@ %@",
+                    defaultValue: "Coverage: only %1$@ of the %2$@ counted contribute any of these references. The cross-reference style they come from postdates 1945. The figures carry no document dates: the stored data is a pair of archival units and a count. You cannot narrow this view to a period."),
+                    data.volumesWithEdges.formatted(.number.locale(locale)),
+                    CountCopy.volumes(data.volumesScanned, locale: locale)),
                 String(format: String(
-                    localized: "archival.export.caveat.flows.classes %lld %lld",
-                    defaultValue: "Excluded: central-file classes. Between them the whole series carries %1$lld references over %2$lld pairs — under two per pair — which is too thin to rank, and there are no labels to rank it with."),
-                    Int64(data.classBetweenReferences), Int64(data.classBetweenPairs)),
+                    localized: "archival.export.caveat.flows.classes.v2 %@ %@ %@",
+                    defaultValue: "Excluded: central-file classes. Across the %1$@ counted, references from one class to another number %2$@ over %3$@ pairs — under two per pair — which is too thin to rank, and there are no labels to rank them with."),
+                    CountCopy.volumes(data.volumesScanned, locale: locale),
+                    data.classBetweenReferences.formatted(.number.locale(locale)),
+                    data.classBetweenPairs.formatted(.number.locale(locale))),
             ]
         }
         if data.sameUnitReferences > 0 {
@@ -379,7 +430,7 @@ public enum ArchivalAnalyticsExport {
             valueMode: nil,
             countingUnit: String(localized: "archival.export.unit.references",
                                  defaultValue: "References"),
-            corpusStatement: wholeSeriesCorpusStatement,
+            corpusStatement: corpusStatement(counted: data.seriesCount, locale: locale),
             extraCaveats: caveats)
     }
 

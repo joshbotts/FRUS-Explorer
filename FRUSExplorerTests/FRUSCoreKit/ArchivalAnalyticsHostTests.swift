@@ -36,6 +36,8 @@ import CoreGraphics
 /// Version history:
 ///   1.0 — 2026-11-12 (FRUS Explorer Light, S24c): initial implementation, when the archival derivations
 ///          moved into the kit
+///   1.1 — 2026-12-06 (row L118, the owner's answer 260): the host passes the authority's count and day it read, so
+///          its rankings name the files the app's do
 @Suite("FRUSCoreKit — the archival derivations as a host drives them")
 struct ArchivalAnalyticsHostTests {
 
@@ -76,9 +78,16 @@ struct ArchivalAnalyticsHostTests {
         let coverage = ArchivalVolumeCoverage.map(from: tables.entries)
         let host = ArchivalCollectionsData.make(
             authority: tables.authority.collections, usage: tables.usage, coverage: coverage,
-            external: tables.external, labels: tables.labels, subjectNumericLabels: tables.subjectNumeric)
+            external: tables.external, labels: tables.labels, subjectNumericLabels: tables.subjectNumeric,
+            authorityCount: tables.authority.seriesCount(countedWith: tables.usage.seriesCount))
         let app = ArchivalCollectionsData.make(authority: CollectionAuthorityStore.shared?.collections ?? [],
                                                usage: CollectionUsageIndexStore.shared, coverage: coverage)
+        // Each names a file: the rankings compared below would agree on `nil` too.
+        for lens in ArchivalUnitLens.allCases {
+            for weight in ArchivalWeight.allCases {
+                #expect(host.seriesCount(lens: lens, weight: weight) != nil, "\(lens), \(weight)")
+            }
+        }
         var glossed = 0
         var leavesGlossed = 0
         for band in ArchivalEraBand.all {

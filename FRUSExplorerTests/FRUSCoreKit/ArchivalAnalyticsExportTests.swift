@@ -30,6 +30,8 @@ import Testing
 ///   1.0 — Session 2026-08-09: #787
 ///   1.1 — 2026-09-30: #1478 — the timeline caveat states no era count, and its bucket sentence is
 ///         read against `CollectionRelations.coverageEras`
+///   1.2 — 2026-12-06 (row L118, the owner's answers 237 and 260): the builders' new signatures, and the timeline's
+///         corpus-wide claim read from its corpus line, which names the count and the day the authority was counted
 @Suite("Archival analytics — export provenance")
 struct ArchivalAnalyticsExportTests {
 
@@ -79,9 +81,10 @@ struct ArchivalAnalyticsExportTests {
     // MARK: - The collection timeline's statement (#832b)
 
     @Test("A collection timeline export says it is series-wide, counts volumes, and names its buckets")
-    func collectionTimelineStatesItsScope() {
+    func collectionTimelineStatesItsScope() throws {
+        let counted = try #require(AnalyticsProvenance.SeriesCount(generated: "2026-10-20", volumes: 553))
         let provenance = ArchivalAnalyticsExport.collectionTimeline(
-            collectionName: "NSC Files")
+            collectionName: "NSC Files", counted: counted, locale: Locale(identifier: "en_US"))
         #expect(provenance.figureTitle.contains("NSC Files"))
         #expect(provenance.scopeLabel == "NSC Files")
         #expect(provenance.countingUnit == "Volumes", """
@@ -92,10 +95,15 @@ struct ArchivalAnalyticsExportTests {
         #expect(caveats.contains(ArchivalAnalyticsExport.baseCaveat), """
             Every archival export carries the parsed-from-source-notes statement.
             """)
-        // The three claims a reader of this CSV alone cannot check for themselves.
-        #expect(caveats.contains("not this device’s library"), """
+        // The three claims a reader of this CSV alone cannot check for themselves. That the chart is
+        // corpus-wide is the corpus line's since row L118, which says it with the count and the day the
+        // authority was counted (the owner's answer 260); the Scope line said it again with neither.
+        let corpus = provenance.corpusCaveat(for: AnalyticsProvenance.Host(appVersion: "1.1",
+                                                                           locale: Locale(identifier: "en_US")))
+        #expect(corpus.contains("the whole published FRUS series, 553 volumes, as counted on October 20, 2026")
+                && corpus.contains("not from the volumes you have indexed on this device"), """
             The chart is corpus-wide; a reader who assumes it reflects their own library would \
-            read a partial download as a gap in the record.
+            read a partial download as a gap in the record: \(corpus)
             """)
         // #1478: the count went ("The 4 eras run…"). The table beside the caveat has one row per
         // era, and the chart needs two or more, so the number told the reader nothing.

@@ -53,6 +53,8 @@ import SwiftUI
 ///   1.7 — 2026-10-12: #1643 — the dock's partner, held-back and class-square sentences are
 ///          `ArchivalCounts`', each with a form for one ("The 1 squares are central-file classes")
 ///   1.8 — 2026-12-06 (row L118: no count of the device's, since the whole-series export it builds states the whole published series)
+///   1.9 — 2026-12-06 (row L118, the owner's answer 260): the export names the authority's count and the day it was
+///          counted (`CollectionAuthorityStore.seriesCount`)
 struct ArchivalNetworkView: View {
 
     /// Every authority record, for the neighbourhood scan and the focus search.
@@ -1083,7 +1085,8 @@ struct ArchivalNetworkView: View {
             table: table,
             provenance: ArchivalAnalyticsExport.network(
                 focusName: graph.focusLabel, measure: measure, drawn: graph.nodes.count,
-                aboveThreshold: graph.nodesAboveThreshold, partnersTotal: graph.partnersTotal)))
+                aboveThreshold: graph.nodesAboveThreshold, partnersTotal: graph.partnersTotal,
+                counted: CollectionAuthorityStore.seriesCount)))
     }
 
     private func rebuild() async {

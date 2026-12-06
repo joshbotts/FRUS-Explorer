@@ -42,6 +42,8 @@ import CryptoKit
 //   1.2 — 2026-12-06 (row L118): the facts follow the calls that pass the device's volumes set against the catalog,
 //          and the catalog's rule (`AppState.catalogedVolumeIds`), which the proofs' device mirrors; the archival
 //          whole-series builders take no count of the device's, so no fact pins one
+//   1.3 — 2026-12-06 (row L118, the owner's answer 260): the archival whole-series calls pass the count and the day
+//          of the file each was read from, and two facts pin where the app reads the authority's
 
 #if canImport(Darwin)
 
@@ -485,7 +487,7 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
                               text: "let ranking = data.ranking(band: band, lens: unitLens, weight: weight, hidingUmbrella: hidesUmbrella)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
-                              text: "hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached, bandVolumeCount: ranking.bandVolumeCount, noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue, scopeLabel: scopeLabel)"),
+                              text: "hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached, bandVolumeCount: ranking.bandVolumeCount, noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue, scopeLabel: scopeLabel, counted: ranking.seriesCount)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
                               text: "profile: profile, indexedVolumes: indexedVolumes)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
@@ -496,6 +498,10 @@ enum ExportProofAppStrings {
                               text: "AnalyticsProvenance.IndexedVolumes(indexedVolumeIds: indexedVolumeIds, catalogedVolumeIds: catalogedVolumeIds)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
                               text: "collections: collections, usage: CollectionUsageIndexStore.shared,"),
+        ExportProofSourceFact(file: "FRUSExplorer/SourceExplorer/CollectionAuthorityStore.swift",
+                              text: "shared?.seriesCount(countedWith: CollectionUsageIndexStore.shared?.seriesCount)"),
+        ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalCollectionsData+App.swift",
+                              text: "authorityCount: AnalyticsProvenance.SeriesCount? = CollectionAuthorityStore.seriesCount)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
                               text: "@State private var minimumStrength: Double = 0.25"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
@@ -503,11 +509,11 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
                               text: "@State private var expansionRaw: String = ArchivalUmbrellaExpansion.collapsed.rawValue"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
-                              text: "focusName: graph.focusLabel, measure: measure, drawn: graph.nodes.count, aboveThreshold: graph.nodesAboveThreshold, partnersTotal: graph.partnersTotal)"),
+                              text: "focusName: graph.focusLabel, measure: measure, drawn: graph.nodes.count, aboveThreshold: graph.nodesAboveThreshold, partnersTotal: graph.partnersTotal, counted: CollectionAuthorityStore.seriesCount)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/ArchivalFlowsView.swift",
                               text: "title: title, axisLabel: axis, data: data)"),
         ExportProofSourceFact(file: "FRUSExplorer/SourceExplorer/CollectionDetailView.swift",
-                              text: "ArchivalAnalyticsExport.collectionTimeline(collectionName: record.name))"),
+                              text: "ArchivalAnalyticsExport.collectionTimeline( collectionName: record.name, counted: CollectionAuthorityStore.seriesCount))"),
         ExportProofSourceFact(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                               text: "renderer.frameAll(extent: Float(map.gridExtent))"),
         ExportProofSourceFact(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",

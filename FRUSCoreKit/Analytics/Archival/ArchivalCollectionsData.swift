@@ -168,6 +168,12 @@ public struct ArchivalRanking: Sendable, Equatable {
     public var bandNoteCount: Int = 0
     /// What the **drawn** rows account for, in the weight's own unit.
     public var shownValue: Int = 0
+    /// How many volumes the file this ranking was read from counted, and the day it counted them, or `nil` when that
+    /// file names neither (row L118, the owner's answer 260).
+    ///
+    /// The file follows the lens and the weight (``ArchivalCollectionsData/seriesCount(lens:weight:)``), and an
+    /// export's corpus line names it (`ArchivalAnalyticsExport.corpusStatement(counted:locale:)`).
+    public var seriesCount: AnalyticsProvenance.SeriesCount? = nil
 
     /// The drawn rows' share of the band's source notes, or `nil` when it cannot be stated.
     ///
@@ -203,7 +209,7 @@ public struct ArchivalRanking: Sendable, Equatable {
 /// comes from a parsed document note — so both weights there are computed from the usage index.
 ///
 /// ## Cost
-/// ``make(authority:usage:coverage:external:labels:subjectNumericLabels:)`` walks every record's
+/// ``make(authority:usage:coverage:external:labels:subjectNumericLabels:authorityCount:)`` walks every record's
 /// volume list and every usage row once: roughly 12,000 memberships and 12,000 usage rows on the
 /// shipped artifacts. It is built once per visit off the main actor and every ranking after that
 /// is a dictionary read and a sort.
@@ -232,6 +238,9 @@ public struct ArchivalRanking: Sendable, Equatable {
 ///          (`ArchivalCollectionsData+App.swift`)
 ///   1.8 — 2026-11-26 (L26, decision 191): the class lens's pointer weight folds a subject-numeric key to
 ///          its category and number, as the documents and volumes weights do
+///   1.9 — 2026-12-06 (row L118, the owner's answer 260): `make` takes the authority's count and day, the usage and
+///          external indexes give theirs, and a ranking carries the one its lens and weight were read from
+///          (`seriesCount(lens:weight:)`)
 public struct ArchivalCollectionsData: Sendable {
 
     /// The authority id of the `Central Files` umbrella — the record the design hides by
@@ -327,6 +336,30 @@ public struct ArchivalCollectionsData: Sendable {
     /// the same records the rows are built from, so it cannot drift from them again.
     public let authorityVolumeReach: Int
 
+    /// The usage index's count and day (`CollectionUsageIndex.seriesCount`), or `nil` when it is missing or names
+    /// neither.
+    private let usageCount: AnalyticsProvenance.SeriesCount?
+    /// The authority's count and day, as the host read it (`CollectionAuthorityIndex.seriesCount(countedWith:)`).
+    private let authorityCount: AnalyticsProvenance.SeriesCount?
+    /// The external-citation index's count and day (`ExternalCitationIndex.seriesCount`).
+    private let externalCount: AnalyticsProvenance.SeriesCount?
+
+    /// How many volumes the file a ranking under `lens` and `weight` is read from counted, and the day, or `nil`
+    /// (row L118, the owner's answer 260).
+    ///
+    /// The file follows the table ``ranking(bands:lens:weight:hidingUmbrella:limit:)`` reads: the named collections'
+    /// Volumes weight counts the authority's volume lists, and the class lens's Volumes weight the usage index's
+    /// notes (the type's note), so the two Volumes weights name different files. The pointer weights read the
+    /// external-citation index, whose count and day are its own.
+    public func seriesCount(lens: ArchivalUnitLens, weight: ArchivalWeight) -> AnalyticsProvenance.SeriesCount? {
+        switch (lens, weight) {
+        case (.namedCollections, .volumes): authorityCount
+        case (_, .unprintedPointers): externalCount
+        case (.namedCollections, .documents), (.centralFileClasses, .documents),
+             (.centralFileClasses, .volumes): usageCount
+        }
+    }
+
     // MARK: - Building
 
     /// Builds the whole derivation in one pass over the two artifacts.
@@ -342,6 +375,9 @@ public struct ArchivalCollectionsData: Sendable {
     ///   - subjectNumericLabels: The subject-numeric label table, or `nil`, which leaves those keys
     ///     bare.
     ///
+    ///   - authorityCount: The authority's count and day (`CollectionAuthorityIndex.seriesCount(countedWith:)`),
+    ///     which an export of the named collections' Volumes weight names; `nil` names none (row L118).
+    ///
     /// A host passes the tables it loaded by URL. The app's `make(authority:usage:coverage:external:labels:)`
     /// passes its stores (`ArchivalCollectionsData+App.swift`), through the form below.
     public static func make(authority: [AuthorityCollectionRecord],
@@ -349,10 +385,12 @@ public struct ArchivalCollectionsData: Sendable {
                             coverage: [String: ArchivalVolumeCoverage],
                             external: ExternalCitationIndex?,
                             labels: DecimalClassLabelTable?,
-                            subjectNumericLabels: SubjectNumericLabelTable?)
+                            subjectNumericLabels: SubjectNumericLabelTable?,
+                            authorityCount: AnalyticsProvenance.SeriesCount? = nil)
         -> ArchivalCollectionsData {
         make(authority: authority, usage: usage, coverage: coverage, external: external,
-             labels: labels, readingSubjectNumericLabels: { subjectNumericLabels })
+             labels: labels, readingSubjectNumericLabels: { subjectNumericLabels },
+             authorityCount: authorityCount)
     }
 
     /// The same derivation, with the subject-numeric table asked of `subjectNumericLabels` at each
@@ -365,7 +403,8 @@ public struct ArchivalCollectionsData: Sendable {
                      external: ExternalCitationIndex?,
                      labels: DecimalClassLabelTable?,
                      readingSubjectNumericLabels subjectNumericLabels: @escaping @Sendable ()
-                         -> SubjectNumericLabelTable?)
+                         -> SubjectNumericLabelTable?,
+                     authorityCount: AnalyticsProvenance.SeriesCount? = nil)
         -> ArchivalCollectionsData {
         let bandCount = ArchivalEraBand.all.count
         var bandByVolume: [String: Int] = [:]
@@ -455,7 +494,10 @@ public struct ArchivalCollectionsData: Sendable {
             supportsPointerWeight: external != nil,
             volumesPlaced: bandByVolume.count,
             volumesScanned: usage?.coverage.volumesScanned,
-            authorityVolumeReach: Set(authority.flatMap(\.volumeIds)).count)
+            authorityVolumeReach: Set(authority.flatMap(\.volumeIds)).count,
+            usageCount: usage?.seriesCount,
+            authorityCount: authorityCount,
+            externalCount: external?.seriesCount)
     }
 
     /// The class vocabulary's per-band totals, **folded to one grain**, with the leaves kept.
@@ -678,7 +720,8 @@ public struct ArchivalCollectionsData: Sendable {
                                unitsReached: ranked.count,
                                bandVolumeCount: indices.reduce(0) { $0 + bandVolumeCounts[$1] },
                                bandNoteCount: indices.reduce(0) { $0 + bandNoteCounts[$1] },
-                               shownValue: labelled.reduce(0) { $0 + $1.value })
+                               shownValue: labelled.reduce(0) { $0 + $1.value },
+                               seriesCount: seriesCount(lens: lens, weight: weight))
     }
 
     /// One class key's reading in plain words, from the coverage of the volumes citing IT (#828).

@@ -72,6 +72,8 @@ import Foundation
 ///          against the catalog, and ``wholeSeriesVolumeCount`` carries what it found, so the corpus
 ///          caveat says the counts cover the whole series on a device that has indexed every cataloged
 ///          volume, where it said "only the N volumes indexed on this device, not the entire FRUS series"
+///   1.7 — 2026-12-06 (row L118, the owner's answer 260): ``SeriesCount``, how many volumes a bundled data file
+///          counted and the calendar day it counted them, which a whole-series archival export names
 public struct AnalyticsProvenance: Sendable, Equatable {
 
     /// The figure's own title, e.g. `"sovereignty", "independence" — by Year`.
@@ -248,6 +250,74 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         /// How many volumes the catalog holds when this device has indexed all of them, else `nil`: what a
         /// builder passes as ``AnalyticsProvenance/wholeSeriesVolumeCount``.
         public var wholeSeriesVolumeCount: Int? { coversCatalog ? catalogedCount : nil }
+    }
+
+    // MARK: - The series as a data file counted it
+
+    /// How many volumes a bundled data file counted, and the calendar day it counted them (row L118, the owner's
+    /// answer 260).
+    ///
+    /// The owner's rule: "Because the scope of the series evolves as new volumes are published, claims to represent
+    /// "the whole series" are only valid when accompanied with a date." A file made from the whole published series
+    /// says when it was counted (`generated`, `yyyy-MM-dd`) and how many volumes it read, and an export that claims the
+    /// whole series from it names both (`ArchivalAnalyticsExport.corpusStatement(counted:locale:)`). Without both, it
+    /// claims no whole series.
+    ///
+    /// **The day is the day the data was counted, not a date of the series.** `generated` is the day the file's
+    /// generator ran, in UTC (`generatorDateStamp()`), unless `GENERATED_DATE` kept an earlier one for a run that
+    /// rewrote the same bytes.
+    ///
+    /// **It is a calendar day, never a moment.** Read as midnight UTC and written for a reader west of UTC,
+    /// 2026-10-20 is October 19: the trap #1326 fell into with `frus:doc-dateTime-min`. So
+    /// ``dayText(locale:timeZone:)`` places the day in the zone it writes it in, and it is the same day in every zone.
+    public struct SeriesCount: Sendable, Equatable {
+        /// How many volumes the file counted.
+        public let volumes: Int
+        /// The year the file was counted.
+        public let year: Int
+        /// The month it was counted, 1 to 12.
+        public let month: Int
+        /// The day of the month it was counted.
+        public let day: Int
+
+        /// Reads a file's count and its `generated` day.
+        ///
+        /// - Parameters:
+        ///   - generated: The file's `generated` stamp, `yyyy-MM-dd`.
+        ///   - volumes: How many volumes the file counted.
+        /// - Returns: `nil` when the stamp is not a day that exists, written `yyyy-MM-dd`, or the file counted no
+        ///   volume.
+        public init?(generated: String, volumes: Int) {
+            let parts = generated.split(separator: "-", omittingEmptySubsequences: false)
+            guard volumes > 0, parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
+                  parts.allSatisfy({ $0.unicodeScalars.allSatisfy { ("0"..."9").contains($0) } }),
+                  let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]) else { return nil }
+            // A day that exists: built and read back, February 30 comes back as March 2.
+            let calendar = Calendar(identifier: .gregorian)
+            guard let date = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
+            else { return nil }
+            let back = calendar.dateComponents([.year, .month, .day], from: date)
+            guard back.year == year, back.month == month, back.day == day else { return nil }
+            self.volumes = volumes
+            self.year = year
+            self.month = month
+            self.day = day
+        }
+
+        /// The day written for a reader, with no time: "October 20, 2026" in American English.
+        ///
+        /// - Parameters:
+        ///   - locale: The locale the day is written in.
+        ///   - timeZone: The reader's time zone. The day is placed at noon in it and written in it, so it is the same
+        ///     calendar day in every zone: a test passes several to show it.
+        public func dayText(locale: Locale, timeZone: TimeZone = .autoupdatingCurrent) -> String {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
+                ?? Date(timeIntervalSince1970: 0)
+            return Date.FormatStyle(date: .long, time: .omitted, locale: locale, calendar: calendar,
+                                    timeZone: timeZone).format(noon)
+        }
     }
 
     // MARK: - Fixed text

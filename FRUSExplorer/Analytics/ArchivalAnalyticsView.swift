@@ -66,6 +66,9 @@ import Charts
 ///         points under a legend of any height (`libraryCompositionChart(_:)`)
 ///   1.13 — R5 (1.0 (1823), decision 141): the ranking's names are drawn beside their bars
 ///         (`CategoryAxisTitles`); under iOS 27.2 and macOS 27.2 Swift Charts drew them half a row up
+///   1.14 — 2026-12-06 (row L118, the owner's answers 237 and 260): the library's exports pass the device's volumes
+///         set against the catalog (`indexedVolumes`), and the ranking's names the count and the day of the file it
+///         was read from (`ArchivalRanking.seriesCount`)
 private struct ArchivalAllUnitsPresentation: Identifiable {
     /// Fresh per presentation, which is all `.sheet(item:)` needs.
     let id = UUID()
@@ -1097,7 +1100,7 @@ struct ArchivalAnalyticsView: View {
             hiddenUmbrella: ranking.hiddenUmbrellaValue, unitsReached: ranking.unitsReached,
             bandVolumeCount: ranking.bandVolumeCount,
             noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue,
-            scopeLabel: scopeLabel)
+            scopeLabel: scopeLabel, counted: ranking.seriesCount)
         SeriesChartCard(
             title: title,
             caption: rankingCaption(ranking),

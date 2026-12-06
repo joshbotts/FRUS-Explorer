@@ -874,7 +874,7 @@ extension CodingStandardsAuditTests {
 
     /// Entries in `countCopyBaseline`. Equal to its size, so a PR that adds an entry must also
     /// raise this, in plain sight. Lower it with every entry deleted.
-    static let countCopyBaselineCeiling = 263
+    static let countCopyBaselineCeiling = 260
 
     /// Entries in `countScanFalsePositives`, pinned like the baseline's ceiling.
     static let countScanFalsePositivesCeiling = 2
@@ -932,16 +932,16 @@ extension CodingStandardsAuditTests {
     /// count through `CountCopy`, re-keyed `.v2`. L110 took it from 268 to 263: four more VoiceOver labels L103
     /// found by reading, a scope's row ("1 volumes"), a working corpus's ("1 documents"), a person's mentions
     /// ("1 mentions") and Archival Neighbors ("1 indexed documents"), and the semantic map's region list ("1
-    /// regions covering 1 documents"), say their counts through `CountCopy`, each under a new key.
+    /// regions covering 1 documents"), say their counts through `CountCopy`, each under a new key. L118 took it
+    /// from 263 to 260: the Flows export's Coverage, Excluded and unprinted Scope lines, which counted "the volumes
+    /// in the series" with no day (the owner's answer 260), count "the volumes counted" under new keys, the volumes
+    /// through `CountCopy` and the other counts grouped.
     static let countCopyBaseline: [String] = [
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.documents %lld"#,
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.volumes %lld"#,
         #"../FRUSCoreKit/Analytics/Archival/ArchivalFlowsData.swift | archival.flows.remainder %lld"#,
-        #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.classes %lld %lld"#,
-        #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.coverage %lld %lld"#,
         #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.sameUnit %lld"#,
         #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.unprinted.claim %lld %lld"#,
-        #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.unprinted.scope %lld %lld"#,
         #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.library %lld %lld %lld"#,
         #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.network.scope %lld %lld %lld"#,
         #"../FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | crossRefAnalytics.export.caveat.matrixLimit %lld"#,

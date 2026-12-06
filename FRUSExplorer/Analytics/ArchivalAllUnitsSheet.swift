@@ -39,6 +39,8 @@ import SwiftUI
 ///         uncapped CSV was unreachable there. iOS keeps the `NavigationStack` and its toolbar
 ///   1.3 — 2026-12-06 (row L118): no count of the device's, since the ranking's export states the whole
 ///         published series
+///   1.4 — 2026-12-06 (row L118, the owner's answer 260): the export names the count and the day of the file the
+///         ranking was read from (`ArchivalRanking.seriesCount`)
 struct ArchivalAllUnitsSheet: View {
 
     /// The era the rows describe.
@@ -258,6 +260,7 @@ struct ArchivalAllUnitsSheet: View {
             noteCount: ranking.bandNoteCount, shownValue: ranking.shownValue,
             rowCapApplied: false, scopeLabel: scopeLabel,
             // PV-1: the table above writes each class's gloss, read from the State Department's schedule.
-            glossesWritten: ranking.rows.contains { $0.gloss != nil })
+            glossesWritten: ranking.rows.contains { $0.gloss != nil },
+            counted: ranking.seriesCount)
     }
 }
