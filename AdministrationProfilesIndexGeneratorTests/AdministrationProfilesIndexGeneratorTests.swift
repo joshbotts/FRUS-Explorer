@@ -218,6 +218,42 @@ struct AdministrationProfilesIndexGeneratorTests {
             """)
     }
 
+    /// One moment is one day (#2071, the owner's answer 212), as `IndexingPipeline.extractDateRange` reads it.
+    ///
+    /// `frus1981-88v13` d322's two values are one moment, which its Paris dateline names at +01:00: 4 June 1982.
+    /// An attachment's dateline names another moment by `notAfter`, so the end fell back to the value's −05:00
+    /// day, the 3rd, and the document was a range across both days, counted among Reagan's ranges where it is one
+    /// document of one day. Two values that are two moments stay a range.
+    @Test func oneMomentIsOneDay() {
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <TEI xmlns="http://www.tei-c.org/ns/1.0"
+             xmlns:frus="http://history.state.gov/frus/ns/1.0">
+          <text><body>
+            <div frus:doc-dateTime-max="1982-06-03T18:00:00-05:00"
+                 frus:doc-dateTime-min="1982-06-03T18:00:00-05:00"
+                 type="document" xml:id="d322">
+              <opener><dateline><placeName>Paris</placeName>, <date
+                  ana="#date_undated-inferred-from-document-content-and-sibling-dates"
+                  calendar="gregorian" when="1982-06-04T00:00:00+01:00">undated</date></dateline></opener>
+              <p>x</p>
+              <div type="attachment">
+                <opener><dateline><date ana="#date_undated-inferred-from-document-content"
+                    calendar="gregorian" notAfter="1982-06-02T23:59:59-04:00"
+                    notBefore="1982-06-01T00:00:00-04:00">Undated</date></dateline></opener>
+                <p>y</p>
+              </div>
+            </div>
+            <div frus:doc-dateTime-max="1982-06-02T23:59:59-04:00"
+                 frus:doc-dateTime-min="1982-06-01T00:00:00-04:00"
+                 type="document" xml:id="d323"><p>two days</p></div>
+          </body></text>
+        </TEI>
+        """
+        let dates = DocumentDateExtractor.extract(fromXML: Data(xml.utf8))
+        #expect(dates == [.point("1982-06-04"), .range(start: "1982-06-01", end: "1982-06-02")], "got \(dates)")
+    }
+
     // MARK: - Aggregation
 
     /// Two synthetic volumes exercising point/range/undated, per-(admin,volume) tallies,

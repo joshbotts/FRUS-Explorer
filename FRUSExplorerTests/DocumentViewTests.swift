@@ -103,6 +103,49 @@ struct DocumentViewTests {
         #expect(!vm.isLoading)
     }
 
+    // MARK: - Source Explorer's year (#2071)
+
+    /// The reader opens Source Explorer and Related Documents with the parse's year, by the rule the index's
+    /// hydration and the export read it by (#2071, the owner's answer 210). `frus1949v09` d28's dateline prints
+    /// *Lisbon, May 19, 1919*, thirty years before the telegram the Office dates 19 May 1949, so its year is 1949,
+    /// where the dateline the route holds says 1919; printed right, it is the year printed.
+    @Test("The reader's routes read the parse's year, the Office's where the dateline misprints its own (#2071)")
+    func sourceExplorerYearIsTheParsesYear() async throws {
+        func year(printing printed: String) async throws -> (parse: Int?, route: Int?) {
+            let xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:frus="http://history.state.gov/frus/ns/1.0">
+              <teiHeader><fileDesc><titleStmt><title>Test Volume</title></titleStmt></fileDesc></teiHeader>
+              <text><body>
+                <div type="document" xml:id="d28" n="28" frus:doc-dateTime-min="1949-05-19T12:00:00-05:00"
+                     frus:doc-dateTime-max="1949-05-19T12:00:00-05:00">
+                  <head>The Ambassador in Portugal (MacVeagh) to the Secretary of State</head>
+                  <opener><dateline><placeName>Lisbon</placeName>, <date calendar="gregorian"
+                    when="1949-05-19T18:00:00+01:00">May 19, \(printed)—6 p. m.</date></dateline></opener>
+                  <p>187. In conversation with Foreign Minister yesterday.</p>
+                </div>
+              </body></text>
+            </TEI>
+            """
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("frus-docview-year-\(UUID().uuidString).xml")
+            try xml.write(to: url, atomically: true, encoding: .utf8)
+            defer { try? FileManager.default.removeItem(at: url) }
+            let dateline = "Lisbon, May 19, \(printed)—6 p. m."
+            let entry = DocumentBrowserEntry(documentId: "d28", volumeId: "frus1949v09", documentNumber: "28",
+                                             header: "The Ambassador in Portugal (MacVeagh) to the Secretary of State",
+                                             dateline: dateline, sourceNote: nil)
+            let vm = DocumentViewModel(entry: entry, volumeEntry: nil, parser: FRUSDocumentParser())
+            await vm.load(volumeURL: url)
+            #expect(vm.renderModel != nil && vm.loadError == nil)
+            return (vm.sourceExplorerYear, CentralFilesClassifier.documentYear(fromDateline: dateline))
+        }
+        let misprinted = try await year(printing: "1919")
+        #expect(misprinted.parse == 1949 && misprinted.route == 1919, "\(misprinted)")
+        let printed = try await year(printing: "1949")
+        #expect(printed.parse == 1949 && printed.route == 1949, "\(printed)")
+    }
+
     // MARK: - Reading History
 
     @Test("recordReadingHistory inserts a ReadingHistoryEntry with the correct projectId")

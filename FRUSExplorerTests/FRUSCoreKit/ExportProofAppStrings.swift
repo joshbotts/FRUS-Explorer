@@ -26,14 +26,19 @@ import CryptoKit
 // MARK: - The app's strings and wiring, as the export proofs copy them (row Copy-1)
 //
 // The package's run reads no app source (CLAUDE.md, FRUSCoreKit's entry), so the strings of the app's own that a proof
-// prints, the chart titles and axis labels a dashboard passes to the kit's builders and the strings of the three
-// statements a view builds itself, are copied here with their keys. Xcode's run holds the copy to the app
+// prints, the chart titles and axis labels a view or a dashboard passes to the kit's builders, are copied here with
+// their keys. Every statement a proof prints is built by the kit, the four views' since row Copy-1b, so what is copied
+// beyond the strings is what a view decides before it calls a builder: its defaults, the arguments of its calls, and
+// the few functions that turn the screen's state into those arguments. Xcode's run holds the copy to the app
 // (`ExportProofAppStringsTests`, below): each value to the app's literal for its key, each call a proof copies to the
-// keys it passes, each fact a proof relies on to the source, and each function whose wiring a proof copies to the
-// SHA-256 of its source. A failure prints what to paste.
+// keys it passes, each fact a proof relies on to the source, and each of those functions to the SHA-256 of its source.
+// A failure prints what to paste.
 //
 // Version history:
 //   1.0 — 2026-12-05 (row Copy-1): initial implementation
+//   1.1 — 2026-12-05 (row Copy-1b): the strings and the functions of the statements Corpus, Cross-Reference and Person
+//          Analytics and the Word Cloud built in their views are gone with the move of those statements into the kit
+//          (the owner's answer 232); the facts pin each view's call of its kit builder instead
 
 #if canImport(Darwin)
 
@@ -93,9 +98,8 @@ enum ExportProofAppStrings {
     static let crossReferenceView = "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift"
     /// Person Analytics' view.
     static let personView = "FRUSExplorer/Analytics/PersonAnalyticsView.swift"
-    /// The Word Cloud's view, its lenses' names and its scopes' titles.
-    static let wordCloudViews = ["FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                                 "FRUSExplorer/Analytics/WordCloud/WordCloudLens+UI.swift",
+    /// The Word Cloud's lenses' names and its scopes' titles.
+    static let wordCloudViews = ["FRUSExplorer/Analytics/WordCloud/WordCloudLens+UI.swift",
                                  "FRUSExplorer/Analytics/WordCloud/WordCloudScopeResolver.swift"]
 
     /// Each string, with its key and its file.
@@ -208,15 +212,6 @@ enum ExportProofAppStrings {
         ExportProofString(key: "archival.export.axis.flows.top",
                           value: "Ranked by references between the pair",
                           file: "FRUSExplorer/Analytics/ArchivalFlowsView.swift"),
-        ExportProofString(key: "crossRefAnalytics.export.caveat.excluded.one",
-                          value: "Unresolvable references: %@ cross-reference is excluded from this analysis — a reference in the printed volumes that points to a document, page, or volume not present in this corpus.",
-                          file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift"),
-        ExportProofString(key: "crossRefAnalytics.export.caveat.excluded.many",
-                          value: "Unresolvable references: %@ cross-references are excluded from this analysis — references in the printed volumes that point to a document, page, or volume not present in this corpus.",
-                          file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift"),
-        ExportProofString(key: "crossRefAnalytics.export.caveat.sameVolume",
-                          value: "Attribution: the document-level figures count same-volume references, including resolved page references, toward the document’s own volume. The volume heat matrix counts only citations between different volumes, so it leaves same-volume references out.",
-                          file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift"),
         ExportProofString(key: "crossRefAnalytics.ranking.heading",
                           value: "Most-Referenced Documents",
                           file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift"),
@@ -235,33 +230,12 @@ enum ExportProofAppStrings {
         ExportProofString(key: "crossRefAnalytics.export.axis.matrix",
                           value: "Cross-volume citation counts",
                           file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift"),
-        ExportProofString(key: "crossRefAnalytics.export.caveat.matrixLimit %lld",
-                          value: "Selection: the matrix covers the %lld volumes with the most references in and out. The CSV lists only pairs with at least one reference between them. The figure draws the whole grid and leaves the rest of the cells blank.",
-                          file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift"),
-        ExportProofString(key: "crossRefAnalytics.export.caveat.matrixAxes",
-                          value: "Axes: rows cite columns. In the figure the column headings are abbreviated volume codes and the row labels are shortened descriptive labels; both volumes’ full titles appear in this CSV.",
-                          file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift"),
         ExportProofString(key: "crossRefAnalytics.landmarks.heading",
                           value: "Landmark Documents (Influence)",
                           file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift"),
         ExportProofString(key: "crossRefAnalytics.export.axis.pageRank",
                           value: "Ranked by PageRank influence score",
                           file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift"),
-        ExportProofString(key: "crossRefAnalytics.export.caveat.pageRank",
-                          value: "Score: an offline PageRank over the resolved citation graph — a structural measure of how often a document is cited by other well-cited documents. It is a measure of editorial handling, not a claim of historical importance.",
-                          file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift"),
-        ExportProofString(key: "personAnalytics.export.axis.ranking",
-                          value: "Ranked by mentions",
-                          file: "FRUSExplorer/Analytics/PersonAnalyticsView.swift"),
-        ExportProofString(key: "personAnalytics.export.caveat.dated",
-                          value: "Population: person mentions are counted in dated documents only. The Corpus Analytics charts fall back to the volume’s start year for undated documents; these charts do not. Counts from the two views are therefore not directly comparable.",
-                          file: "FRUSExplorer/Analytics/PersonAnalyticsView.swift"),
-        ExportProofString(key: "personAnalytics.export.caveat.identity",
-                          value: "Identity: mentions are grouped by the app’s person authority, so spelling variants and name forms for one individual merge into a single identity. The person id column is that grouped identity.",
-                          file: "FRUSExplorer/Analytics/PersonAnalyticsView.swift"),
-        ExportProofString(key: "personAnalytics.export.caveat.decadeShare",
-                          value: "Decade shares: the share plotted for a decade is the average of the yearly shares for the years this person was tagged. Years with no tags are dropped from that average rather than counted as zero. The “Dated documents in period” column, by contrast, sums every year of the decade. So dividing this file’s columns gives the decade’s own share, which can be far lower than the plotted value. Someone tagged in one year of a decade plots that single year’s share for the whole decade. Use the columns for the decade’s share and the plotted value for the average across the tagged years. They answer different questions.",
-                          file: "FRUSExplorer/Analytics/PersonAnalyticsView.swift"),
         ExportProofString(key: "analytics.axis.decade",
                           value: "Decade",
                           file: "FRUSExplorer/Analytics/PersonAnalyticsView.swift"),
@@ -277,111 +251,6 @@ enum ExportProofAppStrings {
         ExportProofString(key: "personAnalytics.relationship.heading",
                           value: "Relationship Dynamics",
                           file: "FRUSExplorer/Analytics/PersonAnalyticsView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.population %@ %@ %@",
-                          value: "Population: these counts cover the %1$@ in this scope. The share column divides by %2$@, which is every word counted under the “%3$@” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.coverage %@",
-                          value: "Coverage: %@.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.coverage.partial %@",
-                          value: "Coverage: %@. These counts cover those documents alone. The working corpus’s other documents are in volumes this device has not indexed.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.stopwords %@ %@",
-                          value: "Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is %@; classification markings, months, and weekdays (secret, confidential, january…) are %@.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.stopwords.excluded",
-                          value: "also removed",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.stopwords.kept",
-                          value: "kept",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.tuning %@ %@ %@",
-                          value: "Tuning: words shorter than %1$@ and words occurring fewer than %2$@ are excluded; plural folding is %3$@.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.tuning.characters.one",
-                          value: "%@ character",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.tuning.characters.many",
-                          value: "%@ characters",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.tuning.times.one",
-                          value: "%@ time",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.tuning.times.many",
-                          value: "%@ times",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "common.on",
-                          value: "on",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "common.off",
-                          value: "off",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.hidden.one",
-                          value: "Hidden words: %@ word was hidden by hand in this cloud and is absent from this export. It was counted before being hidden, so it remains in the denominator above.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.hidden.many",
-                          value: "Hidden words: %@ words were hidden by hand in this cloud and are absent from this export. They were counted before being hidden, so they remain in the denominator above.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.stopLists.global.one",
-                          value: "Your stop lists: %@ word from your global hidden-word list was removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.stopLists.global.many",
-                          value: "Your stop lists: %@ words from your global hidden-word list were removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.stopLists.lens.one %@ %@",
-                          value: "Your stop lists: %1$@ word from your list for the “%2$@” lens was removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.stopLists.lens.many %@ %@",
-                          value: "Your stop lists: %1$@ words from your list for the “%2$@” lens were removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.stopLists.words.one",
-                          value: "%@ word",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.stopLists.words.many",
-                          value: "%@ words",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.stopLists.both %@ %@ %@",
-                          value: "Your stop lists: %1$@ from your global hidden-word list and %2$@ from your list for the “%3$@” lens were removed before counting. Stop-listed words are in neither this table nor its denominator. You can edit both lists in Settings → Word Cloud.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.keyness %lld %lld %@",
-                          value: "Keyness: each word is scored against a built-in reference for the whole FRUS corpus. That reference covers %lld of the corpus’s %lld distinct words for this lens, and was generated %@. Only words used more here than in the corpus are listed. A word this scope conspicuously avoids is a real finding, and this table does not carry it.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "common.unknown",
-                          value: "unknown",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.keyness.truncated %lld",
-                          value: "Keyness candidates: only this scope’s %lld most frequent words were scored, so a word that is rare here but unique to it is outside this ranking.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.keyness.complete %lld",
-                          value: "Keyness candidates: every word occurring at least %lld times in this scope was scored.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caveat.keyness.cutoff %lld",
-                          value: "Reference coverage: the reference counts only words occurring at least %lld times across the corpus. A rarer word is marked unpriced rather than absent. It is scored as though the corpus never used it. Treat a high score on a rare word with care.",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.figureTitle %@",
-                          value: "Word Cloud — %@",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.axis.keyness",
-                          value: "Ranked by keyness (log-likelihood) against the bundled FRUS corpus reference",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.axis",
-                          value: "Ranked by frequency across the scope’s documents",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caption.keyness",
-                          value: "sized by keyness vs. the FRUS corpus",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caption.frequency",
-                          value: "sized by frequency",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caption.terms %@ %@",
-                          value: "%1$@ of %2$@",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caption.terms.one",
-                          value: "%@ term drawn",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
-        ExportProofString(key: "wordcloud.export.caption.terms.many",
-                          value: "%@ terms drawn",
-                          file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift"),
         ExportProofString(key: "wordcloud.lens.all",
                           value: "All terms",
                           file: "FRUSExplorer/Analytics/WordCloud/WordCloudLens+UI.swift"),
@@ -408,23 +277,8 @@ enum ExportProofAppStrings {
         return entry.value
     }
 
-    /// The functions whose wiring a proof copies.
+    /// The functions that turn a screen's state into the arguments a proof passes a builder.
     static let builders: [ExportProofBuilder] = [
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/AnalyticsView.swift",
-                           opening: "    private var exportProvenance: AnalyticsProvenance {",
-                           lines: 22, digest: "cb18298a436174fb68fd07d02064d55bd01a6a1683a83a0be1082483ed6cb6fa"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/AnalyticsView.swift",
-                           opening: "    private var exportFigureTitle: String {",
-                           lines: 3, digest: "5f9225ac5977b315c8d1d36c89e779899bab227eec45eac0c554b8df81c7a574"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/AnalyticsView.swift",
-                           opening: "    private var chartHeadingTerms: String {",
-                           lines: 3, digest: "b26b013d0f67501b3d7656843406f3c7c0bea2277160a409603f528a752d94e8"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/AnalyticsView.swift",
-                           opening: "    private var normalizationApplies: Bool {",
-                           lines: 3, digest: "9ea67b7ccb21de0c56a961eadfda66299737500dd111b48d7c65bd30ab052b28"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/AnalyticsView.swift",
-                           opening: "    private var isNormalized: Bool {",
-                           lines: 10, digest: "c129fae3d2f31f94deb3923d9119cbc219ab81697aadbbce8b8d5b9627da1799"),
         ExportProofBuilder(file: "FRUSExplorer/Analytics/AnalyticsView.swift",
                            opening: "    private var effectiveNormalizationMode: AnalyticsNormalizationMode {",
                            lines: 3, digest: "369581e23a15787be482cdb0e8a59e0952c58c7aeb07edc10ffdd80b61fb206f"),
@@ -435,20 +289,8 @@ enum ExportProofAppStrings {
                            opening: "    private func seedDefaultYearRange() {",
                            lines: 5, digest: "0c25cbd2268b98e46238da4c2c711a4074533e2b5a55e0a5f85f754a45af49e5"),
         ExportProofBuilder(file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift",
-                           opening: "    private func crossRefProvenance(figureTitle: String,",
-                           lines: 28, digest: "35a89d77f85a3d3f0060ff766d3178c8db569c4040501e74994eab05f8c12168"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift",
-                           opening: "    private var matrixCaveats: [String] {",
-                           lines: 9, digest: "a6f1b3f231b51876bebaaa203b07539600113691aab73d952926322013f8fc63"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift",
                            opening: "    private func seedDefaultYearRange() {",
                            lines: 5, digest: "0c25cbd2268b98e46238da4c2c711a4074533e2b5a55e0a5f85f754a45af49e5"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/PersonAnalyticsView.swift",
-                           opening: "    private func personProvenance(figureTitle: String,",
-                           lines: 29, digest: "2e9ec122437b49a9b0c8bf164dd2e854d218ad72aebf4de6ddc762b2c49da6e8"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/PersonAnalyticsView.swift",
-                           opening: "    private var decadeShareCaveat: [String] {",
-                           lines: 5, digest: "408f5429f1b204e234c12633aea9dc37ea0c2920c27ff1acb26c73da1cfb8896"),
         ExportProofBuilder(file: "FRUSExplorer/Analytics/PersonAnalyticsView.swift",
                            opening: "    private var periodGrainLabel: String {",
                            lines: 5, digest: "60d63b3b8524d63389a347e490b8063a4dccd416e438c506e7b490f6623c852b"),
@@ -504,36 +346,6 @@ enum ExportProofAppStrings {
                            opening: "    private func applyToGraph() {",
                            lines: 14, digest: "206e5fcd20488c28506324664608b638729b26c68e47e3e5c7203cb61faa78be"),
         ExportProofBuilder(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                           opening: "    private var cloudProvenance: AnalyticsProvenance {",
-                           lines: 130, digest: "7da1e353b2180dc74d13868d9469d15551b56d196c12c7258526320d31435914"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                           opening: "    private func cloudFigureCaption(drawnTerms: Int) -> String {",
-                           lines: 23, digest: "bb61130a2f697b2408a2a0f16957897af395c5c2a1acf2191ec7acbe38a8b54f"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                           opening: "    static func populationCaveat(documentCount: Int, totalTokens: Int, lensLabel: String) -> String {",
-                           lines: 5, digest: "af466eb2666041ca202dd88dadd213a92958580a28f4e6485062564821b5a61c"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                           opening: "    static func coverageCaveat(_ coverage: WorkingCorpusResolution?) -> String? {",
-                           lines: 10, digest: "9e6715871ed3ab85313f7c30e391800156fad50c2dc95129f52fc8a19f6a8b25"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                           opening: "    static func stopListsCaveat(globalStops: Int, lensStops: Int, lensLabel: String,",
-                           lines: 37, digest: "b580588a01d5e2c09491c141d060d13f1a739f60707cbc23e88a770a0d18027b"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                           opening: "    static func figureCaptionTerms(drawn: Int, of total: Int) -> String {",
-                           lines: 10, digest: "d69c8377f0586c2a393e45709bf44088fab070de41a8424befc6dff28c188f98"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                           opening: "    static func countedAsPrintedCaveat(_ result: WordCloudResult, lens: WordCloudLens) -> String? {",
-                           lines: 5, digest: "42a88ac18f3623328c1d7e2da5c633aacb5aecae0cd88d4d9502218b80383f21"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                           opening: "    static func comparedAsPrintedCaveat(_ ranking: KeynessCloud.Ranking?) -> String? {",
-                           lines: 5, digest: "bc284eeb3a1670b94b7cff217a73bfb670a0fb195394abc5c5ea1c816d4653e9"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                           opening: "    static func keynessAxisLabel(for ranking: KeynessCloud.Ranking?) -> String {",
-                           lines: 7, digest: "bb9d9ec6acc326a13b461641d0a6fa9163224e09643a378eb87859839f858bc7"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-                           opening: "    static func printedFormsCaptionSegment(_ result: WordCloudResult, lens: WordCloudLens,",
-                           lines: 8, digest: "d4dcdd27e8b2cd50324e1f8c82f5ccc12e471e369f8e9b71aba88aaecf692162"),
-        ExportProofBuilder(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
                            opening: "    private var layoutInputTerms: [TermCount] {",
                            lines: 4, digest: "90d846608ad350938fc7a95e0aa96551ba228987705042eda346a6119fa3cc66"),
         ExportProofBuilder(file: "FRUSExplorer/Browser/CorpusBrowseView.swift",
@@ -572,7 +384,7 @@ enum ExportProofAppStrings {
                             keys: [[]]),
         ExportProofCallSite(file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift",
                             callee: "crossRefProvenance(",
-                            keys: [["crossRefAnalytics.export.axis.inDegree"], ["crossRefAnalytics.export.axis.inDegree"], ["crossRefAnalytics.export.axis.degree"], ["crossRefAnalytics.export.axis.degree"], ["crossRefAnalytics.export.axis.matrix"], ["crossRefAnalytics.export.axis.matrix"], ["crossRefAnalytics.export.axis.pageRank", "crossRefAnalytics.export.caveat.pageRank"]])
+                            keys: [["crossRefAnalytics.export.axis.inDegree"], ["crossRefAnalytics.export.axis.inDegree"], ["crossRefAnalytics.export.axis.degree"], ["crossRefAnalytics.export.axis.degree"], ["crossRefAnalytics.export.axis.matrix"], ["crossRefAnalytics.export.axis.matrix"], ["crossRefAnalytics.export.axis.pageRank"]])
     ]
 
     /// The lines and calls a proof relies on: the screens' defaults, and the arguments of the calls it copies.
@@ -585,10 +397,20 @@ enum ExportProofAppStrings {
                               text: "private var normalizationMode: AnalyticsNormalizationMode = .raw"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/AnalyticsView.swift",
                               text: "@State private var yearRangeStart: Int = 1861"),
+        ExportProofSourceFact(file: "FRUSExplorer/Analytics/AnalyticsView.swift",
+                              text: "terms: committedTerms, axis: chartAxis, scopeLabel: scopeLabel, indexedVolumeCount: appState.indexedVolumeIds.count, yearRange: yearRangeStart...yearRangeEnd, isNormalized: isNormalized, normalizationMode: effectiveNormalizationMode, unit: valueUnit)"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift",
                               text: "private static let matrixVolumeLimit = 15"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift",
                               text: "@State private var yearRangeStart: Int = 1861"),
+        ExportProofSourceFact(file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift",
+                              text: "figureTitle: figureTitle, axisLabel: axisLabel, excludedCount: excludedBrokenCount, scopeLabel: scopeLabel, indexedVolumeCount: appState.indexedVolumeIds.count, yearRange: yearRangeStart...yearRangeEnd, extra: extra)"),
+        ExportProofSourceFact(file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift",
+                              text: "CrossReferenceAnalyticsExport.matrixCaveats(volumeLimit: Self.matrixVolumeLimit)"),
+        ExportProofSourceFact(file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift",
+                              text: "extra: matrixCaveats)"),
+        ExportProofSourceFact(file: "FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift",
+                              text: "extra: [CrossReferenceAnalyticsExport.pageRankCaveat]))"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/PersonAnalyticsView.swift",
                               text: "@State private var yearRangeStart: Int = 1861"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/PersonAnalyticsView.swift",
@@ -605,6 +427,10 @@ enum ExportProofAppStrings {
                               text: "provenance: personProvenance(figureTitle: title, periodGrain: periodGrainLabel, valueMode: normalization.pickerLabel),"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/PersonAnalyticsView.swift",
                               text: "deliver(table, personProvenance(figureTitle: title, periodGrain: periodGrainLabel, valueMode: nil))"),
+        ExportProofSourceFact(file: "FRUSExplorer/Analytics/PersonAnalyticsView.swift",
+                              text: "figureTitle: figureTitle, periodGrain: periodGrain, valueMode: valueMode, scopeLabel: scopeLabel, indexedVolumeCount: appState.indexedVolumeIds.count, yearRange: yearRangeStart...yearRangeEnd, extra: extra)"),
+        ExportProofSourceFact(file: "FRUSExplorer/Analytics/PersonAnalyticsView.swift",
+                              text: "PersonAnalyticsExport.decadeShareCaveat(byDecade: byDecade, isNormalized: isNormalized)"),
         ExportProofSourceFact(file: "FRUSExplorer/Models/Manifest/ManifestStore.swift",
                               text: "let maxYear = source.compactMap { Self.subseriesEndYear($0.subseries) }.max() ?? 1992"),
         ExportProofSourceFact(file: "FRUSExplorer/SeriesAnalytics/SeriesProductionDashboard.swift",
@@ -688,6 +514,10 @@ enum ExportProofAppStrings {
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
                               text: "@State private var lens: WordCloudLens = .allTerms"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
+                              text: "title: title, result: result, lens: lens, lensLabel: lens.label, coverage: coverage, tuning: WordCloudSettings.tuning, excludeBoilerplate: excludeBoilerplate, hiddenByHand: hiddenWords.union(sessionHiddenWords).count, globalStops: WordCloudSettings.globalStopwords.count, lensStops: WordCloudSettings.lensStopwords(lens).count, ranking: ranking, indexedVolumeCount: appState.indexedVolumeIds.count)"),
+        ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
+                              text: "statement: cloudProvenance, result: result, lens: lens, coverage: coverage, drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
+        ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
                               text: "private static let termLimit = WordCloudLoader.standardTermLimit"),
         ExportProofSourceFact(file: "FRUSExplorer/Analytics/WordCloud/WordCloudLoader.swift",
                               text: "static let standardTermLimit = 1_000"),
@@ -715,13 +545,15 @@ enum ExportProofAppStrings {
 
 /// That the proofs' copy of the app is still the app (row Copy-1).
 ///
-/// The proofs print the app's strings from `ExportProofAppStrings` and copy the wiring of the statements the views
-/// build. These read the app's source, so they run in Xcode's target alone, and each failure says what to paste.
+/// The proofs print the app's strings from `ExportProofAppStrings` and pass the kit's builders what the views pass
+/// them. These read the app's source, so they run in Xcode's target alone, and each failure says what to paste.
 /// They are **wiring pins, not behaviour tests**: a change they catch is to be read, and the proof's copy brought to
 /// it; the proofs then move, and `swift test --filter ExportProofTests` rewrites them.
 ///
 /// Version history:
 ///   1.0 — 2026-12-05 (row Copy-1): initial implementation
+///   1.1 — 2026-12-05 (row Copy-1b): the four views' statements are the kit's, so nothing here holds their wiring
+///          by digest; the facts hold each view's call of its builder
 @Suite("The export proofs' copy of the app's strings and wiring is the app's")
 struct ExportProofAppStringsTests {
 

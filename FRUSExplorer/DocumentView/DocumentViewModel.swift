@@ -71,6 +71,8 @@ import SwiftData
 ///          `TEIPublicationYear`, the scan this type and the Mac's `DocumentExportSupport` each kept a
 ///          copy of
 ///   1.12 — #1791: the cross-project notes are one copy of each, however many are stored
+///   1.13 — 2026-12-05 (#2071, L105): `sourceExplorerYear`, the year the reader's routes open Source Explorer and
+///          Related Documents with, read from the parse by the kit's rule
 @Observable
 @MainActor
 public final class DocumentViewModel {
@@ -183,6 +185,12 @@ public final class DocumentViewModel {
 
     /// Raw plain-text source note extracted during `load()`. `nil` if the document has no source note.
     public var sourceNote: String? = nil
+
+    /// The year Source Explorer and Related Documents open with for this document, read from the parse by the one
+    /// rule the index's hydration and the export read it by (`SourceExplorerDocumentContext.year(of:volumeId:)`):
+    /// the dateline's year, else the Office's date, and the Office's date where the dateline misprints its year
+    /// (#2071). Set by `load()`; `nil` until then, and for a document neither dates.
+    public private(set) var sourceExplorerYear: Int?
 
     // MARK: - Citation
 
@@ -462,6 +470,8 @@ public final class DocumentViewModel {
                 isLoading = false
                 return
             }
+            // #2071: the year read from the parse as the index stores it, before an override reshapes the AST.
+            sourceExplorerYear = SourceExplorerDocumentContext.year(of: ast, volumeId: entry.volumeId)
 
             // #279 / W-4 (owner decision: the override restyles the body, not only the
             // metadata). The parse's own shape is recorded first — it is the restore value

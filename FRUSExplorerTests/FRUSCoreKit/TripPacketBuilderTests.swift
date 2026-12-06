@@ -62,6 +62,9 @@ import SourceNoteKit
 ///          so the package runs it too
 ///   2.9 — 2026-11-28 (L63): every central-file class a seed's footnotes cite is a target, over the
 ///          eight documents behind `frus1952-54v02p1` d16's class nodes at three hops
+///   2.10 — 2026-12-05 (L105, #2073): a class its documents print two ways is one target, over the rows of
+///          three volumes whose visit listed a class twice at index version 77, and a stored row on either
+///          spelling answers for it
 @Suite("Trip packet builder (#830 T-2)")
 struct TripPacketBuilderTests {
 
@@ -1269,6 +1272,136 @@ struct TripPacketBuilderTests {
         #expect(K.sameTarget(stored: "class|740.0011EW", derived: "class|740.0011-EW"))
         #expect(K.sameTarget(stored: "class|740.00.119", derived: "class|740.00119"))
         #expect(!K.sameTarget(stored: "class|760d.61", derived: "class|760D.62"))
-        #expect(!K.sameTarget(stored: "class|710.Consultation", derived: "class|710.CONSULTATION"))
+        // L72 left a word's letters as printed, and this line held the stored row apart too. L105 (#2073) joins a
+        // class's spellings whatever their case: `710.Tec` and `710.TEC` were two targets of `frus1945v09`'s visit.
+        #expect(K.sameTarget(stored: "class|710.Consultation", derived: "class|710.CONSULTATION"))
+    }
+
+    // MARK: - A class spelled two ways (L105, #2073)
+
+    /// A note of one of `volume`'s documents, worded through the Department, as a full index at version 77 stores
+    /// it (`document_sources`, read 2026-12-05).
+    private func departmentNote(_ volume: String, _ document: String, era: String, series: String,
+                                _ rawText: String) -> CollectionGeneratedBlocks.SourceRecord {
+        .init(volumeId: volume, documentId: document, repository: "Department of State", recordGroup: "59",
+              lotFile: nil, seriesName: series, rawText: rawText, citationEra: era)
+    }
+
+    /// A footnote's central-file class, as a full index at version 77 stores it (`external_citations`, read
+    /// 2026-12-05).
+    private func citesClass(_ decimalClass: String, _ rawText: String, label: String) -> ExternalCitation {
+        ExternalCitation(anchor: "centralFileClass", repository: "Department of State", collection: nil,
+                         lotFile: nil, lotFileNorm: nil, fileId: nil, inherited: false, rawText: rawText,
+                         noteOrdinal: 0, decimalClass: decimalClass, noteLabel: label)
+    }
+
+    /// `frus1964-68v01`'s Subject-Numeric file on South Vietnam's politics: d5's note prints `POL 27 VIET S`, as 105
+    /// other notes and 89 footnote citations of the volume do, d93's prints `POL 27 VIET–S`, which the index stores
+    /// as `POL 27 VIET-S`, and d10's footnote cites it as d5 does. A visit of the volume listed the file twice.
+    @MainActor
+    @Test("A Subject-Numeric file printed with a dash and with a space is one target (#2073)")
+    func subjectNumericFileSpelledTwoWaysIsOneTarget() async throws {
+        let stub = Stub(sources: [
+            departmentNote("frus1964-68v01", "d5", era: "subject_numeric", series: "POL 27 VIET S",
+                           "Source: Department of State, Central Files, POL 27 VIET S. Secret. A copy was sent to "
+                               + "McGeorge Bundy. Rusk’s initials appear on the source text."),
+            departmentNote("frus1964-68v01", "d93", era: "subject_numeric", series: "POL 27 VIET–S",
+                           "Source: Department of State, Central Files, POL 27 VIET–S. Top Secret; Exdis. Transmitted "
+                               + "as telegram 1803 from Saigon, which is the source text. Passed to the White House on "
+                               + "receipt in the Department of State."),
+        ], citations: [
+            "frus1964-68v01/d10": [citesClass("POL 27 VIET S", "Department of State, Central Files, POL 27 VIET S",
+                                              label: "2")],
+        ])
+        let model = await TripPacketBuilder.build(
+            documents: [("frus1964-68v01", "d5"), ("frus1964-68v01", "d93"), ("frus1964-68v01", "d10")],
+            researchQuestion: nil, dataSource: stub)
+        #expect(model.targets.map(\.key) == ["class|POL 27 VIET S"], "\(model.targets.map(\.key))")
+        let target = try #require(model.targets.first)
+        #expect(target.label == TripPacketModel.Target.classLabel("POL 27 VIET S"))
+        #expect(target.drawnFrom.map(\.documentId) == ["d5", "d93"])
+        #expect(target.pointedAt.map(\.documentId) == ["d10"])
+    }
+
+    /// `frus1946v11`'s file on the European War's economic warfare, `740.00112A EW`: nine notes print it so, which
+    /// the index stores as `740.00112A-EW`; d249's note prints `740.00112AEW` and d738's footnote 67
+    /// `740.00112A.EW`, which it stores as `740.00112-AEW`. One target, under the spelling more of its rows print,
+    /// with the footnote's claim inside it.
+    @MainActor
+    @Test("A decimal class whose dash falls in two places is one target, as most of its rows print it (#2073)")
+    func decimalClassSpelledTwoWaysIsOneTarget() async throws {
+        let stub = Stub(sources: [
+            departmentNote("frus1946v11", "d53", era: "decimal", series: "740.00112A EW/2–1146",
+                           "740.00112A EW/2–1146: Circular telegram"),
+            departmentNote("frus1946v11", "d59", era: "decimal", series: "740.00112A EW/6–2246",
+                           "740.00112A EW/6–2246"),
+            departmentNote("frus1946v11", "d249", era: "decimal", series: "740.00112AEW/8–1646",
+                           "740.00112AEW/8–1646: Airgram"),
+            departmentNote("frus1946v11", "d257", era: "decimal", series: "740.00112A EW/8–1646",
+                           "740.00112A EW/8–1646: Airgram"),
+        ], citations: [
+            "frus1946v11/d738": [citesClass("740.00112-AEW", "740.00112A.EW/5–1546", label: "67")],
+        ])
+        let documents = ["d53", "d59", "d249", "d257", "d738"].map { ("frus1946v11", $0) }
+        let model = await TripPacketBuilder.build(documents: documents, researchQuestion: nil, dataSource: stub)
+        #expect(model.targets.map(\.key) == ["class|740.00112A-EW"], "\(model.targets.map(\.key))")
+        let target = try #require(model.targets.first)
+        #expect(target.label == "Central Decimal File 740.00112A-EW")
+        #expect(target.drawnFrom.map(\.documentId) == ["d53", "d59", "d249", "d257"])
+        #expect(target.pointedAt.map { "\($0.documentId) fn \($0.footnoteLabel ?? "-")" } == ["d738 fn 67"])
+    }
+
+    /// `frus1937v02`'s personnel file `123.En3`, which two notes print so and d532's as `123EN3`: one class whatever
+    /// its letters' case. The index keeps two letters together as printed (L72's one spelling), so it stores both.
+    @MainActor
+    @Test("A decimal class printed in two cases is one target (#2073)")
+    func decimalClassInTwoCasesIsOneTarget() async throws {
+        let stub = Stub(sources: [
+            departmentNote("frus1937v02", "d465", era: "decimal", series: "123En3/560", "123En3/560: Telegram"),
+            departmentNote("frus1937v02", "d532", era: "decimal", series: "123EN3/523", "123EN3/523: Telegram"),
+            departmentNote("frus1937v02", "d570", era: "decimal", series: "123En3/568", "123En3/568: Telegram"),
+        ])
+        let model = await TripPacketBuilder.build(
+            documents: ["d465", "d532", "d570"].map { ("frus1937v02", $0) }, researchQuestion: nil, dataSource: stub)
+        #expect(model.targets.map(\.key) == ["class|123.En3"], "\(model.targets.map(\.key))")
+        #expect(model.targets.first?.drawnFrom.map(\.documentId) == ["d465", "d532", "d570"])
+    }
+
+    /// The fold reads a class's case, and a dash or a space anywhere but between two digits, as printing: a stored
+    /// row on either spelling answers for the one target, and a subdivision's number stays its own file.
+    @Test("A stored row on another spelling of a class answers for its target, and a subdivision does not (#2073)")
+    func storedRowOnAnotherSpellingAnswers() {
+        typealias K = ArchiveVisitTargetKeys
+        #expect(K.sameTarget(stored: "class|123.EN3", derived: "class|123.En3"))
+        #expect(K.sameTarget(stored: "class|740.00112-AEW", derived: "class|740.00112A-EW"))
+        #expect(K.sameTarget(stored: "class|POL 27 VIET-S", derived: "class|POL 27 VIET S"))
+        #expect(K.sameTarget(stored: "class|POL CAMB-SVIET", derived: "class|POL CAMB-S VIET"))
+        #expect(K.sameTarget(stored: "class|FT 13 2 US", derived: "class|FT 13-2 US"))
+        #expect(!K.sameTarget(stored: "class|POL 1-2 THAI", derived: "class|POL 12 THAI"))
+        #expect(!K.sameTarget(stored: "class|POL 2-3 INDON", derived: "class|POL 23 INDON"))
+        #expect(!K.sameTarget(stored: "class|POL 1 US.USSR", derived: "class|POL 1 US-USSR"))
+        #expect(!K.sameTarget(stored: "r|123.EN3", derived: "r|123.En3"), "a key on a note's text is the text")
+        #expect(K.resolve(storedKeys: ["class|123.EN3", "class|740.00112-AEW"],
+                          derivedKeys: ["class|123.En3", "class|740.00112A-EW", "class|123.En4"])
+                == ["class|123.EN3": "class|123.En3", "class|740.00112-AEW": "class|740.00112A-EW"])
+        #expect(K.classFold("POL 27 VIET–S") == K.classFold("POL 27 VIET S"), "an en dash is a dash")
+    }
+
+    /// The cross-reference graph's picker counts a class it draws under one spelling among a visit's targets when the
+    /// visit lists it under the other.
+    @MainActor
+    @Test("The graph's picker counts a class a visit lists under its other spelling (#2073)")
+    func graphPreviewCountsAClassUnderItsOtherSpelling() async {
+        let stub = Stub(sources: [
+            departmentNote("frus1937v02", "d465", era: "decimal", series: "123En3/560", "123En3/560: Telegram"),
+            departmentNote("frus1937v02", "d570", era: "decimal", series: "123En3/568", "123En3/568: Telegram"),
+        ])
+        let documents = ["d465", "d570"].map { ("frus1937v02", $0) }
+        let model = await TripPacketBuilder.build(documents: documents, researchQuestion: nil, dataSource: stub)
+        let capture = CrossReferenceGraphCapture(
+            documentKeys: documents.map { "\($0.0)/\($0.1)" }, pageCount: 0, documentsWithArchivalNodes: [],
+            unitIds: [], classKeys: ["123.EN3"], depth: 1, dateWindow: nil)
+        let preview = CrossReferenceGraphVisitPreview(model: model, capture: capture, indexedVolumeIds: ["frus1937v02"])
+        #expect(preview.classesListed == 1)
     }
 }

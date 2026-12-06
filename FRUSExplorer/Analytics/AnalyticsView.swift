@@ -186,6 +186,9 @@ struct SavedAnalyticsQuery: Codable, Identifiable, Equatable {
 ///   1.16 — L21 (UI review IPS-3, #1921): the comparison's lines take a pattern per term as well as
 ///          a colour (`compareLineStyleScale`, `ChartSeriesPalette.linePattern(at:)`), so they are
 ///          not told apart by colour alone
+///   1.17 — 2026-12-05 (row Copy-1b): the export's statement and figure title, the heading's quoted
+///          terms and the two normalisation rules are the kit's (`CorpusAnalyticsExport`), over what
+///          this screen holds
 struct AnalyticsView: View {
 
     @Environment(AppState.self) private var appState
@@ -458,38 +461,25 @@ struct AnalyticsView: View {
     }
 
     /// `true` when the normalization toggle applies to the active axis — the date-based
-    /// By-Year / By-Decade axes, which have a per-period corpus denominator. The
-    /// categorical and sub-year axes (month / day / subseries / volume) have no
-    /// meaningful per-period corpus total, so the toggle is hidden and ignored for them
-    /// (CA-4 is scoped to Year + Decade).
+    /// By-Year / By-Decade axes, which have a per-period corpus denominator. The kit's rule
+    /// (`CorpusAnalyticsExport.normalizationApplies(to:)`, row Copy-1b), which the export reads too.
     private var normalizationApplies: Bool {
-        chartAxis == .byYear || chartAxis == .byDecade
+        CorpusAnalyticsExport.normalizationApplies(to: chartAxis)
     }
 
-    /// `true` when normalized (`% of documents`) plotting is active for the current axis — the
-    /// effective preference is on AND the axis supports it. While comparing, the effective mode is
-    /// `compareNormalizationMode` (default %) rather than the persisted single-term preference.
     /// `true` when normalized (`% of documents`) plotting is active — the preference is on, the axis
-    /// supports it, **and** a chart is what is on screen.
+    /// supports it, the numbers count documents, **and** a chart is what is on screen. While
+    /// comparing, the effective mode is `compareNormalizationMode` (default %) rather than the
+    /// persisted single-term preference.
     ///
-    /// The `viewMode` term is load-bearing and was missing. Table mode renders raw counts
-    /// unconditionally (`tableRow` prints the integer), while the toolbar picker was merely
-    /// `.disabled` — so a greyed-out "% of documents" sat above a column of raw counts, and
-    /// `exportProvenance` stamped the exported CSV "% of documents" while `exportTable` wrote those
-    /// same raw counts. Coupling it here fixes the screen, the provenance and the export together,
-    /// because all three read this one property.
-    ///
-    /// `viewMode` is the mode on screen, not the control's stored value (#1583): a comparison
-    /// begun from the table is a chart, and is drawn in its default, % of documents.
+    /// The kit's rule (`CorpusAnalyticsExport.isNormalized(axis:showsChart:unit:mode:)`, row
+    /// Copy-1b), whose comment says why each term is load-bearing. The screen, the export's
+    /// statement and `exportTable` read this one property, so they cannot disagree about what the
+    /// numbers are. `viewMode` is the mode on screen, not the control's stored value (#1583): a
+    /// comparison begun from the table is a chart, and is drawn in its default, % of documents.
     private var isNormalized: Bool {
-        // `valueUnit == .documents` is load-bearing, not defensive. `normalizedValue` divides by the
-        // period's DOCUMENT total and every consumer calls the result a percentage; occurrences
-        // divided by documents is a rate that runs freely past 100% and is not a share of anything.
-        // So the combination is made unreachable here rather than clamped or relabelled later — and
-        // the Measure picker is what the researcher reaches for, so occurrences win and the share
-        // mode yields.
-        normalizationApplies && viewMode == .chart && valueUnit == .documents
-            && effectiveNormalizationMode == .percentOfDocuments
+        CorpusAnalyticsExport.isNormalized(axis: chartAxis, showsChart: viewMode == .chart, unit: valueUnit,
+                                           mode: effectiveNormalizationMode)
     }
 
     /// The `=` words the analytics service refuses to chart, for the term(s) currently committed.
@@ -565,9 +555,9 @@ struct AnalyticsView: View {
     }
 
     /// The chart heading's quoted term(s): `"term"` for one, `"a", "b"` for a comparison. A term that is one phrase
-    /// is quoted once, without its own marks (`PinnedResultBase.quotable(_:)`, #1761).
+    /// is quoted once, without its own marks (`CorpusAnalyticsExport.headingTerms(_:)`, #1761, row Copy-1b).
     private var chartHeadingTerms: String {
-        committedTerms.map { "\"\(PinnedResultBase.quotable($0))\"" }.joined(separator: ", ")
+        CorpusAnalyticsExport.headingTerms(committedTerms)
     }
 
     /// The single committed term as a sentence quotes it: a phrase without its own marks, so the By Subseries and By
@@ -735,34 +725,21 @@ struct AnalyticsView: View {
     // MARK: - Research-grade export (D3)
 
     /// The methods statement stamped onto this chart's export — what was counted, over which corpus,
-    /// with which value mode, plus the caveats the view shows on screen only conditionally.
+    /// with which value mode, plus the caveats the view shows on screen only conditionally: the kit's
+    /// (`CorpusAnalyticsExport.provenance`, row Copy-1b), over what this screen holds. The unit is the
+    /// EFFECTIVE one, not the preference: a figure exported from an axis that cannot serve
+    /// occurrences contains document counts, whatever the picker still says.
     private var exportProvenance: AnalyticsProvenance {
-        AnalyticsProvenance(
-            figureTitle: exportFigureTitle,
-            terms: committedTerms,
-            axisLabel: chartAxis.pickerLabel,
-            scopeLabel: scopeLabel,
-            indexedVolumeCount: appState.indexedVolumeIds.count,
-            // The categorical breakdowns ignore the range entirely — say so rather than implying it applied.
-            yearRange: chartAxis.isCategorical ? nil : yearRangeStart...yearRangeEnd,
-            // `isNormalized`, not `normalizationApplies && mode`: exporting from TABLE mode writes
-            // raw counts, and this line is the methods block that claims what they are. The two must
-            // read the same property or the CSV documents a normalisation it does not contain.
-            valueMode: normalizationApplies
-                ? (isNormalized ? effectiveNormalizationMode.pickerLabel
-                                : AnalyticsNormalizationMode.raw.pickerLabel)
-                : nil,
-            // The EFFECTIVE unit, not the preference: this describes the numbers in the file. A
-            // figure exported from an axis that cannot serve occurrences contains document counts,
-            // whatever the picker still says.
-            countingUnit: valueUnit.axisLabel
-        )
+        CorpusAnalyticsExport.provenance(
+            terms: committedTerms, axis: chartAxis, scopeLabel: scopeLabel,
+            indexedVolumeCount: appState.indexedVolumeIds.count, yearRange: yearRangeStart...yearRangeEnd,
+            isNormalized: isNormalized, normalizationMode: effectiveNormalizationMode, unit: valueUnit)
     }
 
     /// The export's figure title — the quoted term(s) and the active grouping, matching the heading
-    /// shown above the chart.
+    /// shown above the chart (`CorpusAnalyticsExport.figureTitle(terms:axis:)`).
     private var exportFigureTitle: String {
-        "\(chartHeadingTerms) — \(chartAxis.pickerLabel)"
+        CorpusAnalyticsExport.figureTitle(terms: committedTerms, axis: chartAxis)
     }
 
     /// The data table behind the active chart (D3), or `nil` when nothing is committed.

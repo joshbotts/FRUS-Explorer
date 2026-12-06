@@ -528,6 +528,8 @@ struct CountCopySiteTests {
 ///   1.2 — 2026-10-12: #1643 — six sites: the Archival Network dock's three sentences, the
 ///          Browse ▸ Archives class row, and the accessory of both drill lists
 ///   1.3 — 2026-12-05: row L103 — Browse ▸ Subseries' row and its VoiceOver label
+///   1.4 — 2026-12-05: row Copy-1b — the Word Cloud export's three sites are in the kit's builders
+///          (`WordCloudAnalyticsExport`), where they moved, and two more hold the view to calling them
 struct CountCopyWiringTests {
 
     private typealias Scan = NaturalLanguageReadinessScanTests
@@ -559,16 +561,24 @@ struct CountCopyWiringTests {
         Site(path: "FRUSExplorer/Analytics/ArchivalAnalyticsView.swift",
              declaration: "private func accessibilityValue(for row: ArchivalRankingRow) -> String",
              needle: "ArchivalCounts.rankingAccessibilityValue(row.value, weight: weight,"),
+        // The Word Cloud's export, whose statement and caption are the kit's builders since row Copy-1b: each builder
+        // says its counts through the phrases, and the view passes each builder the counts it holds.
+        Site(path: "FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift",
+             declaration: "public static func figureCaption(statement: AnalyticsProvenance, result: WordCloudResult, lens: WordCloudLens,",
+             needle: "figureCaptionTerms(drawn: drawnTerms, of: offeredTerms, locale: host.locale),"),
+        Site(path: "FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift",
+             declaration: "public static func provenance(title: String, result: WordCloudResult, lens: WordCloudLens, lensLabel: String,",
+             needle: "populationCaveat(documentCount: result.documentCount, totalTokens: result.totalTokenCount,"),
+        // #1478's sites, each driven by its own test above.
+        Site(path: "FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift",
+             declaration: "public static func provenance(title: String, result: WordCloudResult, lens: WordCloudLens, lensLabel: String,",
+             needle: "if let stopLists = stopListsCaveat(globalStops: globalStops,\n lensStops: lensStops,\n lensLabel: lensLabel,\n locale: locale) {\n caveats.append(stopLists)"),
+        Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
+             declaration: "private var cloudProvenance: AnalyticsProvenance",
+             needle: "WordCloudAnalyticsExport.provenance(\n title: title, result: result, lens: lens, lensLabel: lens.label, coverage: coverage,\n tuning: WordCloudSettings.tuning, excludeBoilerplate: excludeBoilerplate,\n hiddenByHand: hiddenWords.union(sessionHiddenWords).count,\n globalStops: WordCloudSettings.globalStopwords.count,\n lensStops: WordCloudSettings.lensStopwords(lens).count,\n ranking: ranking, indexedVolumeCount: appState.indexedVolumeIds.count)"),
         Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
              declaration: "private func cloudFigureCaption(drawnTerms: Int) -> String",
-             needle: "WordCloudDisplayState.figureCaptionTerms(drawn: drawnTerms, of: layoutInputTerms.count),"),
-        Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-             declaration: "private var cloudProvenance: AnalyticsProvenance",
-             needle: "WordCloudDisplayState.populationCaveat(documentCount: result.documentCount,"),
-        // #1478's sites, each driven by its own test above.
-        Site(path: "FRUSExplorer/Analytics/WordCloud/WordCloudView.swift",
-             declaration: "private var cloudProvenance: AnalyticsProvenance",
-             needle: "if let stopLists = WordCloudDisplayState.stopListsCaveat(globalStops: globalStops,\n lensStops: lensStops,\n lensLabel: lens.label) {\n caveats.append(stopLists)"),
+             needle: "WordCloudAnalyticsExport.figureCaption(\n statement: cloudProvenance, result: result, lens: lens, coverage: coverage,\n drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
         Site(path: "FRUSExplorer/Analytics/ArchivalNetworkView.swift",
              declaration: "private func dockSummary(_ graph: ArchivalNetworkGraph) -> String",
              needle: "Self.dockSummarySentence(drawn: graph.nodes.count,"),

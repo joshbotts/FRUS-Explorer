@@ -1314,24 +1314,40 @@ public struct CountrySeriesRoute: Sendable, Equatable {
 ///
 /// Version history:
 ///   1.0 — 2026-11-26 (#1976, plan of record row L31): initial implementation
+///   1.1 — 2026-12-05 (#2071, plan of record row L105, the owner's answer 210): `corrected(from:through:)`, the
+///         index's days for a dateline that misprints its date (`DatelineMisprint`), and `correctedNote`
 public enum CountrySeriesRollDates: Sendable, Equatable {
     /// The dateline's own date, `yyyy-MM-dd`.
     case dateline(String)
     /// The first and last day the index stores for the document (`document_dates`), where the dateline
     /// prints no date: one day for most, several where the editors date it across a range or approximately.
     case indexed(from: String, through: String)
+    /// The first and last day the index stores for the document, where the dateline misprints its date
+    /// (``DatelineMisprint``, #2071): `frus1864p3` d186, Dayton's despatch from Paris printed *August 9, 1846*,
+    /// is looked up by 9 August 1864, the date the Office gives it.
+    case corrected(from: String, through: String)
     /// No day: no dateline, no index date, or a dateline that prints a year the index's days do not fall
     /// in, which is matched against every roll of its series, as before.
     case undated
 
-    /// The days for a document's dateline and its index row: the dateline's date where it prints one;
-    /// else the index's, unless the dateline prints a year they do not fall in; else none.
-    static func reading(dateline: String?, indexed: IndexingPipeline.SourceExplorerFacts?) -> CountrySeriesRollDates {
+    /// The days for a document's dateline and its index row: the index's where the dateline misprints its date
+    /// (``DatelineMisprint``); else the dateline's date where it prints one; else the index's, unless the dateline
+    /// prints a year they do not fall in; else none.
+    ///
+    /// - Parameter volumeId: The document's volume, whose years tell a misprinted year, or `nil`.
+    static func reading(dateline: String?, indexed: IndexingPipeline.SourceExplorerFacts?,
+                        volumeId: String? = nil) -> CountrySeriesRollDates {
         guard let dateline else { return .undated }
+        let printed = CentralFilesClassifier.documentYear(fromDateline: dateline)
+        if let from = indexed?.dateISO, let office = Int(from.prefix(4)),
+           DatelineMisprint.officeDateWins(printedYear: printed, officeYear: office, volumeId: volumeId,
+                                           apparentTypo: indexed?.datelineApparentTypo ?? false) {
+            return .corrected(from: from, through: max(indexed?.dateISOMax ?? from, from))
+        }
         if let day = CentralFilesClassifier.datelineDateISO(from: dateline) { return .dateline(day) }
         guard let from = indexed?.dateISO, let first = Int(from.prefix(4)) else { return .undated }
         let through = max(indexed?.dateISOMax ?? from, from)
-        if let printed = CentralFilesClassifier.documentYear(fromDateline: dateline) {
+        if let printed {
             guard let last = Int(through.prefix(4)), (first...last).contains(printed) else { return .undated }
         }
         return .indexed(from: from, through: through)
@@ -1341,7 +1357,7 @@ public enum CountrySeriesRollDates: Sendable, Equatable {
     var span: (from: String, through: String)? {
         switch self {
         case .dateline(let day): return (day, day)
-        case .indexed(let from, let through): return (from, through)
+        case .indexed(let from, let through), .corrected(let from, let through): return (from, through)
         case .undated: return nil
         }
     }
@@ -1350,6 +1366,23 @@ public enum CountrySeriesRollDates: Sendable, Equatable {
     public static var indexedNote: String {
         String(localized: "centralFiles.rolls.indexedNote",
                defaultValue: "This document’s dateline prints no date, so its rolls below are those that cover the date the Office of the Historian’s editors gave it.")
+    }
+
+    /// What the pre-1906 section says when it lists rolls for the index's date because the dateline misprints its
+    /// own (#2071).
+    public static var correctedNote: String {
+        String(localized: "centralFiles.rolls.correctedNote",
+               defaultValue: "This document’s dateline misprints its date, so its rolls below are those that cover the date the Office of the Historian’s editors gave it.")
+    }
+
+    /// What the pre-1906 section says above the document's own rolls about the day they were matched to, or `nil`
+    /// where that is the dateline's own date: ``indexedNote`` or ``correctedNote``.
+    public var note: String? {
+        switch self {
+        case .indexed: return Self.indexedNote
+        case .corrected: return Self.correctedNote
+        case .dateline, .undated: return nil
+        }
     }
 }
 
@@ -1596,7 +1629,7 @@ extension CentralFilesClassifier {
             // busy indexing, would show "Checking…" for a check that cannot run.
             let context = SourceExplorerDocumentContext.hydrate(
                 routeHeader: route.header, routeDateline: route.dateline, routeYear: year,
-                documentId: route.documentId, indexed: nil)
+                volumeId: route.volumeId, documentId: route.documentId, indexed: nil)
             return (context, .notApplicable)
         }
         var lookup = SourceExplorerFactsLookup.notAttempted
@@ -1613,7 +1646,7 @@ extension CentralFilesClassifier {
         }
         let context = SourceExplorerDocumentContext.hydrate(
             routeHeader: route.header, routeDateline: route.dateline, routeYear: route.year,
-            documentId: route.documentId, indexed: lookup.facts)
+            volumeId: route.volumeId, documentId: route.documentId, indexed: lookup.facts)
         var input = CountrySeriesGateInput(
             routeYear: route.year, volumeId: route.volumeId, documentId: route.documentId,
             pipelineAvailable: pipeline != nil, facts: lookup, context: context,

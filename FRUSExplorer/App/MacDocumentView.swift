@@ -89,6 +89,8 @@ import WebKit
 ///          (`.romanPage`, the Preface's) opens what `PageLink` finds on it, as the iOS twin's do
 ///   2.9 — L72 (#2074): a page link on a line of the volume's own Contents opens what begins on its page, a
 ///          division before a document the page is printed in (`PageLink`'s `fromContents:`)
+///   2.10 — L105 (#2071): Source Explorer opens with the parsed document's year
+///          (`DocumentViewModel.sourceExplorerYear`), the Office's where the dateline misprints it
 @MainActor
 struct MacDocumentView: View {
 
@@ -707,7 +709,7 @@ struct MacDocumentView: View {
         // (the bug that made an already-open lookup land on "Source Note"). Keeping the two signals
         // disjoint — pendingNARALookup here, sourceNoteFocusID only in `openSources` — is what makes
         // the segment switch deterministic.
-        appState.currentSourceNoteYear       = Self.extractYear(from: entry.dateline)
+        appState.currentSourceNoteYear       = vm.sourceExplorerYear ?? Self.extractYear(from: entry.dateline)
         appState.currentSourceNoteHeader     = entry.header
         appState.currentSourceNoteDateline   = entry.dateline
         appState.currentSourceNoteVolumeId   = entry.volumeId
@@ -724,6 +726,10 @@ struct MacDocumentView: View {
     /// The year a dateline gives, or `nil` when it gives none: `CentralFilesClassifier.documentYear(fromDateline:)`,
     /// the one rule the app reads a document's year by (#1975), as `DocumentView.extractYear(from:)`
     /// (which is `#if os(iOS)`) forwards. Each kept a copy of its own until the rule moved there.
+    ///
+    /// A route reads it only until the document is parsed: from then on it reads the model's
+    /// `sourceExplorerYear`, which is the Office of the Historian's year where the dateline misprints its
+    /// own (#2071).
     static func extractYear(from dateline: String?) -> Int? {
         CentralFilesClassifier.documentYear(fromDateline: dateline)
     }
@@ -1109,7 +1115,8 @@ struct MacDocumentView: View {
         // Sources tile always works, even when the DocumentBrowserEntry
         // was created via a cross-reference tap (which sets sourceNote: nil).
         // This ensures the macOS source explorer uses the same data source as iOS.
-        let year = Self.extractYear(from: entry.dateline)
+        // #2071: the parse's year, the Office of the Historian's where the dateline misprints its own.
+        let year = vm.sourceExplorerYear ?? Self.extractYear(from: entry.dateline)
         appState.currentSourceNoteYear = year
         appState.currentSourceNoteHeader = entry.header
         appState.currentSourceNoteDateline = entry.dateline

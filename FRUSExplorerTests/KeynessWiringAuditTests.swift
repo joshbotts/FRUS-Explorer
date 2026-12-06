@@ -36,6 +36,8 @@ import Testing
 ///   1.0 — S-1: initial implementation
 ///   1.1 — 2026-11-11 (FRUS Explorer Light, S24a): reads `AnalyticsChartTables.swift` in FRUSCoreKit, where
 ///         it moved
+///   1.2 — 2026-12-05 (row Copy-1b): reads the Word Cloud's export builders in FRUSCoreKit
+///         (`WordCloudAnalyticsExport.swift`), where they moved, and holds the view to passing them its ranking
 @Suite("Keyness wiring audit")
 struct KeynessWiringAuditTests {
 
@@ -160,16 +162,24 @@ struct KeynessWiringAuditTests {
     @Test("Export cannot assert frequency ranking over a keyness list")
     func exportNamesTheMeasure() throws {
         let view = try source("FRUSExplorer/Analytics/WordCloud/WordCloudView.swift")
+        // The export's statement and caption are the kit's builders since row Copy-1b.
+        let export = try source("FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift")
         // A CSV or a plate outlives the screen that explains it, so the measure has to travel in the
         // file itself — the axis label, the value mode, and the figure caption.
-        #expect(view.contains("wordcloud.export.axis.keyness"))
-        #expect(view.contains("wordcloud.export.caption.keyness"))
+        #expect(export.contains("wordcloud.export.axis.keyness"))
+        #expect(export.contains("wordcloud.export.caption.keyness"))
         // The method statement must follow the DATA, not the picker. Gated on `measure` instead,
         // an export taken while keyness is selected but unavailable emits frequency rows under a
         // preamble asserting log-likelihood keyness.
-        #expect(view.contains("axisLabel: ranking != nil"),
+        #expect(export.contains("axisLabel: ranking != nil"),
                 "the export's axis label must be driven by whether a ranking EXISTS")
+        #expect(!export.contains("axisLabel: measure == .keyness"))
         #expect(!view.contains("axisLabel: measure == .keyness"))
+        // So the view passes both builders the ranking itself, never one made from the picker.
+        #expect(view.contains("ranking: ranking, indexedVolumeCount: appState.indexedVolumeIds.count)"),
+                "the view must pass the export's statement the ranking that exists")
+        #expect(view.contains("drawnTerms: drawnTerms, offeredTerms: layoutInputTerms.count, ranking: ranking, host: .app)"),
+                "the view must pass the image's caption the ranking that exists")
         #expect(view.contains("measure == .keyness && ranking == nil"),
                 "export must be disabled when Distinctive is selected but no ranking exists")
         let tables = try source("FRUSCoreKit/Analytics/Export/AnalyticsChartTables.swift")
