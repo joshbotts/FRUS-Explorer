@@ -17,7 +17,7 @@ The plan before it is `Completed/Plan-Of-Record-2026-11-25.md`, marked supersede
   - broken features;
   - accessibility;
   - small polish and features;
-  - plus #2145, a faster re-index, which lands only after a device run (decision 505).
+  - plus #2145, a faster re-index, which was to land only after a device run (decision 505), and went after 1.1 (answer 275, decision 587).
 - **One row bumps the index version: L105, to 78** (answers 210 and 212). #2071's rule stores the Office's typo mark, and the same bump mends `frus1981-88v13` d322's backwards range. No other row bumps it or adds a stored property to a `@Model`, and a row that finds it needs either still stops and asks the owner.
 - **One corpus row, R10c,** takes in `frus1917-72PubDip`'s correction (decision 507). A later correction before the freeze is taken the same way. A new volume waits for the update after 1.1.
 - **Then the release:** R11 (the freeze, the checklist, the release candidate, T3), R12 (its device pass) and R13 (submission).
@@ -80,7 +80,7 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 505. **#2145, two parsers for a launch's re-index on devices with about 6 GB of memory or more, with a device run** (answer 191): "Yes, with device run (Recommended)", over "After 1.1". The row is L111.
     - It builds a memory gate and compares the full index table by table with one parser's.
     - It lands only after a whole-library run on an iPhone and an iPad shows that peak memory holds.
-    - If that run fails, the row waits for after 1.1.
+    - If that run fails, the row waits for after 1.1 (moved after 1.1 by the owner: answer 275, decision 587).
 
 506. **Copy alongside the fixes** (answer 192, the owner's order; not the recommendation). The order:
     1. Copy-1 and the trial come first.
@@ -570,9 +570,9 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 ### L119's, 2026-12-06
 
-*L119's own choices, made building its row on the owner's answer 238 ("Row after L118", at 02:51:39 UTC on 2026-12-06), which left the route to the row: one display title the screens read, or the manifest's own titles. Drafted from 578.*
+*L119's own choices, made building its row on the owner's answer 238 ("Row after L118", at 02:51:39 UTC on 2026-12-06), which left the route to the row: one display title the screens read, or the manifest's own titles. Drafted from 578. The four were kept by the owner (answer 272, "Keep all 4", at about 21:42 UTC on 2026-12-06).*
 
-578. **L119: every screen shows a volume by the title its full citation names, and the manifest's titles stay as they are** (the row's own choice, on answer 238).
+578. **L119: every screen shows a volume by the title its full citation names, and the manifest's titles stay as they are** (the row's own choice, on answer 238, kept by the owner: answer 272).
     - **What it does:** `VolumeManifestEntry.displayTitle` (FRUSCoreKit) is `citationTitle` (521 and 523), and every screen that showed `title` shows it (579). It is the manifest's title for 545 of the 553 volumes and says more for eight:
       - `frus1877app`: "…, December 3, 1877, Appendix", where `frus1877`'s title is the same without "Appendix";
       - `frus1894app2`: "Foreign Relations of the United States, 1894, Appendix II, Affairs in Hawaii", where the manifest's stops at "1894";
@@ -585,7 +585,7 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
       - **Nothing on a device changes:** no index version, no stored property, no bundled file. `manifest.json` is as the generator wrote it.
     - **Not chosen:** a display title with words of its own, which would be a third title to keep in step with the citation's and the manifest's.
 
-579. **L119: what reads the shown title, and what still reads the manifest's** (the row's own choice).
+579. **L119: what reads the shown title, and what still reads the manifest's** (the row's own choice, kept by the owner: answer 272).
     - **Found by the compiler:** `title` was marked deprecated for one build of the app with the kit, both test targets and the Mac app, which named 138 reads in 73 files. The mark was not committed.
     - **95 reads in 56 files show a volume's title** and read `displayTitle` now:
       - Browse's rows and pages, the breadcrumb bar, All Volumes, the subseries, compilation, cluster, subject and source lists, the scope editor, and the Mac's browser window;
@@ -604,15 +604,64 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **Not readers:** the search index stores no volume's title (`volume_structures` holds section titles); Spotlight's donation names the document and keys it by its ids; the widgets show the Live Activity's title; and no `@Model` stores a volume's title except as a visit's header (581).
     - **The tests' 23 reads:** six compute what a screen shows and follow it to `displayTitle`: an inspector's placeholder, the activity's title, the UI fixture's ranking labels, and the bundled topics' and labels' checks in `ChronologyQueryTests` and `CorpusAnalyticsServiceTests`. The other 17 test the manifest's own words: the citation rule's inputs, side-loaded and seeded volumes, and the history rule's input.
 
-580. **L119: a list's filter matches the shown title and the manifest's** (the row's own choice).
+580. **L119: a list's filter matches the shown title and the manifest's** (the row's own choice, kept by the owner: answer 272).
     - **What it does:** `titleMatchText` is the shown title, then the manifest's on a line of its own where the shown one does not contain it. The shown title contains the manifest's whole for 552 volumes; the supplement's puts "Microfiche Supplement" after its volume numbers. A filter field takes one line, so typed text never runs across the break.
     - **So both find a volume:** the words a shown title adds ("Affairs in Hawaii", "Treaty of Washington", "December 3, 1877, Appendix", "IX, Microfiche Supplement"), and what a filter found before. Every manifest title still finds its volume, and "IX, Arms Control", the supplement's own wording, still finds it (`VolumeDisplayTitleTests`' control, which passed on the base).
     - **The 11 reads:** All Volumes; a subseries' volume list, on iPhone and iPad (`CorpusView`) and in the Mac's browser window, with that window's list of a spec's volumes; Add Documents; onboarding's search for one volume; a scope's volume list; and both storage hubs' device list and catalogue.
 
-581. **L119: the reading history refuses a stored title equal to its volume's, in either form** (the row's own choice).
+581. **L119: the reading history refuses a stored title equal to its volume's, in either form** (the row's own choice, kept by the owner: answer 272).
     - **Why:** a link into a volume that is not on the device arrives with the volume's title as its header, and since L119 that is the shown title. The writer stores the header unless it is only the volume's title (#1361), and it compared the header with the manifest's title alone, so a link into one of the eight would have stored the fuller title as the document's own.
     - **What it does:** `ReadingHistoryTitle.documentTitle` refuses the manifest's title and `VolumeManifestEntry.displayTitle(of:volumeId:)`. Its callers still pass the manifest's title, so rows stored before still match.
     - **Shown first** by `VolumeDisplayTitleTests` on the base (8 issues, one for each of the eight). The writer's test, `DocumentViewTests.recordReadingHistoryRefusesTheShownVolumeTitle`, calls `displayTitle`, so it could not be built there. Its teeth were shown at the fix by mutation: with the rule's shown-title arm removed, it failed with 1 issue for `frus1894app2`, and the rule's own test with 8 (L119's record).
+
+### L120's, 2026-12-06
+
+*L120's own choices, made building its row on the owner's answer 240 ("Row after L119", at 02:56:45 UTC on 2026-12-06), which asked the row to measure the Mac's lazy stacks and grids, fix each that stops short, and say how it was checked. Drafted from 582. The four changes, 582 to 585, were kept by the owner (answer 278, "Keep all four", at about 23:50 UTC on 2026-12-06), after the walk (answer 274).*
+
+582. **L120: the Mac search window's tips are laid out whole, in the lazy grid's own columns** (the row's own choice, on answer 240, kept by the owner: answer 278).
+    - **What it does:** `TipColumns` (`SearchSheet.swift`), a `Layout`, places the fifteen items of the Tips panel where `LazyVGrid`'s adaptive columns did: as many columns as fit at 280 points with 16 between them, sharing the width, the items in order, a row as tall as its tallest item. In L120's harness, which ran the app's own `TipColumns` source, every item had the same frame both ways at 640, 900 and 1200 points wide.
+    - **Why:** the lazy grid's first jump to its end stopped 102 to 103 points short at 640, the narrowest the window's content can be, 54 to 55 at 900 and 7 to 8 at 1200; a jump from halfway, 16, 5 and 7. Laid out whole: 0 in every run. Fifteen items cost nothing: the main thread's longest wait was 22 ms against the grid's 30.
+    - **As the Mac draws it** (the owner's walk, answer 274): in the check copy, with the Search window at 640 points and scroll bars always shown, a first jump to the foot of the panel's bar stopped at 0.9409 of it, about 20 points short, the last note cut after its first line; five notches more brought it to the end. With `TipColumns` the same jump landed at the foot with the note whole, and the panel opened with every item where the grid had put it. (The harness's 102 points was the panel with overlay scroll bars, which take none of its width.)
+    - **Not chosen:** a `Grid` of rows counted from a width read back, which lays out one frame late; and the lazy grid kept, since its items all fit in a few rows and nothing is gained by drawing them late.
+
+583. **L120: the series cards' lists are laid out whole** (the row's own choice, kept by the owner: answer 278).
+    - **What it does:** the day card's list and the document card's first hop are `VStack`s, where they were `LazyVStack`s, each as wide as the card, as the lazy stack was (`SeriesSelectionCards.swift`).
+    - **Why:** lazily, the day's list stopped up to 8 points short (a first jump, 0 to 6 by which of its rows are on the device; a cycle of jumps and drags, up to 8; from halfway or nine tenths, up to 7), and the first hop up to 5 (3 documents cited and 161 citing, after the cycle; 40 and 40, 2). With spacing between rows a lazy stack is not exact even over rows of one height: 81 identical rows stopped 4 points short. Laid out whole: 0 in every run. A day holds 81 documents at most; the most one document cites is 69 and the most that cite one 161 (`series-links.bin`). The main thread's longest wait as a card opens went from 52 to 91 ms for the day and 51 to 89 for the first hop.
+    - **A figure taken back:** the harness's 302.5 points short, from nine tenths of the way down, was a document citing 161, which no document does. For the shapes the series holds, the harness's first jumps and jumps from nine tenths reached the end.
+    - **As the Mac draws it** (answer 274): in the check copy the base's first jumps reached their ends: 21 July 1945's 81 documents, the most cited document (frus1941v01 d372, cited by 161) and the most citing (frus1933v04 d56, citing 69), d56 also from nine tenths. So the change rests on the harness's cycles, and makes the count exact for any. The walk also caught what the harness did not: laid out whole, d56's list was 232.5 points wide where the lazy stack's was 316, since a stack is only as wide as its widest row and the first hop's rows are short; each stack now fills the card's width (`.frame(maxWidth: .infinity, alignment: .leading)`), and in a second fixed copy d56's list stood 316 points wide, as on the base, and a first jump reached its end.
+    - **On iOS,** where the files are shared: nothing changes on screen. At a compact width the list is still at most about four rows tall (`SeriesCardListHeight`), and the rows' height it measures (`rowsHeight`) is now exact for any count, where a lazy stack's was an estimate past the rows on screen.
+
+584. **L120: the Concordance's table stays lazy, with one child per line and no text of a line empty** (the row's own choice, kept by the owner: answer 278).
+    - **Why lazy:** a page can hold thousands of lines (100 documents at most, each up to 200). Laid out whole, 2,000 lines held the main thread 853 to 859 ms, against 61 to 73 lazily.
+    - **One child per line:** as two children, a line and a 1-point divider, the count drifted: a cycle's last jump over 300 lines stopped 143 to 148 points short, and a first jump over 2,000 lines 21. As one, `VStack(spacing: 0) { line; divider }`, every child is one height, so the count is exact however far the stack has drawn.
+    - **No text empty:** an empty `Text` stands a point taller than one that holds anything, so a line with nothing on one side of its match, or no label, was 33 points where the others were 32. In a full index 174,519 of the 321,749 documents' texts end on a word, the signer's name most often (*Dean Acheson* ends 4,963), so a search for a signer gives many lines with nothing to the right. With such lines in those numbers, one child per line alone stopped up to 23 points short over 2,000 lines; with `holdingItsHeight(_:)`, a space where a text is empty, 0 in all 21 runs at 60, 300 and 2,000 lines.
+    - **As the Mac draws it** (answer 274): in the check copy at 640 points the base's table reached its end on a first jump over 616 lines (*Rusk*, a page of 100 documents, in left-context order), after the cycle, and over 4,864 (*Soviet*, in right-context order), and the fixed table did the same. The drift needs the shapes the harness measured; the change keeps the count exact for any.
+    - **Every script keeps a line's height:** the corpus's only text outside Latin (L120 read the bodies of the 744 files in the TEI mirror: 278 Cyrillic characters in 36, 172 Greek in 24, two check marks in one) and Chinese, Japanese, Korean, Arabic, Hebrew, Devanagari, Thai and emoji, which it does not hold, each left a line at 32 points, and so did line breaks inside a context.
+    - **On iOS,** the lazy table is the iPhone's (P-3): the change draws nothing new there either.
+    - **Not chosen:** a `VStack` (the 850 ms above), or a `List`, which the table's columns, scrolled sideways as one, cannot be.
+
+585. **L120: onboarding's picker stays lazy, measured, and says so at its stack** (the row's own choice, kept by the owner: answer 278).
+    - **The subseries:** 107 rows of one line each, one height, so the count is exact.
+    - **The volumes:** 553 rows of one or two lines (219 of 47 points, 12 of 60 and 322 of 61). In the manifest's order, which the picker shows (`ManifestLiveDiff.known` keeps the bundled order), a scroll to the end landed there in every run: a jump, a drag, the cycle, a jump from a quarter, a half or nine tenths of the way, and a drag from halfway; and so it did with 24 two-line volumes added, at the end or one at every fifteenth row from the 200th, as new volumes join the manifest by id. In each of five other orders of the same rows it stopped short, by up to 1,869 points.
+    - **Why not changed:** laid out whole, the 553 rows held the main thread about 220 ms as the sheet opened, against 25 to 38 lazily, and on an iPhone, which shares the code, longer; a Mac `List` (with `measuresLastRows()`) was exact and held it about 100 ms, but draws its rows 17 points narrower, which wraps more titles, and changes the sheet's look. The order is the manifest's, which a future generator run keeps (volumes are added by id).
+    - **As the Mac draws it** (answer 274): in the check copy a first jump down the volumes landed at frus1989-92v31, the last.
+    - **What holds it:** the comment at the stack, and `MacLazyStackSourceTests`' census (586): a change to the order is to be measured again.
+
+586. **L120: a census of the lazy stacks and grids the Mac compiles** (the row's own choice).
+    - **What it does:** `MacLazyStackSourceTests` counts them file by file as the Mac compiles them and fails on a file whose count is not the census's, which names what L120's harness found for each. Two tests hold the Concordance's table to one child per line and none of its texts drawn empty. The guard itself, `holdingItsHeight(_:)`, is driven beside the table's width rule, in `ConcordanceMetricsTests`, since the census reads source and does not import the app.
+    - **Why a census, not a ban:** a lazy stack is right for a long list that counts exactly (the Concordance) and harmless where every row is on screen when it opens. A new one is a choice to measure.
+    - **The other nine,** none short:
+      - measured: the map's legend (12 entries under a 48-point cap), Project Home's focus chips (16, nested below the fold), Project Home's summary tiles (4, and one per corpus searched: 0 short with 0, 4, 12 and 30 corpora, 28 runs), Analytics' source legend (6 to 12 entries) and the reading rail's tiles (7);
+      - not in a scroll view of their own: Browse's six tiles in a row of a `List`, Chronology's legend, the export sheet's formats on the Mac, and the exported figure's legend, drawn into an image.
+
+### The owner's answer of 2026-12-06, recorded by L120
+
+*An answer the owner gave the orchestrator, unasked, recorded by the next row that wrote this plan (the orchestrator's records owed after L119):*
+
+587. **L111, two parsers for a launch's re-index, goes after 1.1** (answer 275, at about 22:41 UTC on 2026-12-06, unasked, in the owner's own words: "Defer L111 until after 1.1"). It came after the orchestrator listed the rows after L120, where L111 waited for the owner's whole-library run on an iPhone and an iPad.
+    - **What it changes:** decision 505 (answer 191) placed L111 in 1.1 with a device run. The row now goes after 1.1, with its device run, and leaves §1's landing order. Its brief stays in §1, and 505's design and L82's measurement (843.9 s → 495.5 s on the Mac, peak memory 443 MB → 588 MB) stand for whoever takes it up.
+    - **R12** still times the first launch from 1.0, as the release's own measure, and no longer as L111's test.
+    - **#2145 stays open,** and nothing is posted to GitHub: no label or milestone changes without the owner's word.
 
 ### Rules that still bind
 
@@ -676,8 +725,8 @@ The order is decision 506's. Rows are developed side by side where their files d
 | L116 | Settings says why iCloud can't sync | #2106 | wrong data | no |
 | L118 | The exports say what they counted | Copy-1's findings 1 and 3 (answer 237) and 2 (answer 261); a day for every whole-series claim (answers 260, 261 and 263); L116's count of `06-Archives.md`'s blocks (answer 258) | wrong data | yes |
 | L119 | The screens name each volume fully | §3's *Found by L104* (answer 238) | wrong data | yes |
+| L120 | A Mac lazy list's first scroll reaches its end | §3's *Found by L115* (answer 240) | broken | no |
 | **Copy-4** | The checks | — | copy (D3) | yes |
-| L111 | Two parsers for a launch's re-index | #2145 | speed | yes |
 | **Copy-5** | Rollout to the other exports | — | copy (D4, D5) | yes |
 | **Copy-6m** | Screens: the main paths | — | copy | maybe |
 | L112 | A collection's exports: polish | #2109, #2108; L55's page order | polish | yes |
@@ -1523,13 +1572,67 @@ The order is decision 506's. Rows are developed side by side where their files d
         - the `FRUSExplorerMac` build, with the two known residues alone;
         - hygiene, 6 of 6. After it, only these records changed.
     - **Owed after the merge:** the web edition's hand-over, as a comment on the PR, and the memory hub's record.
+  - **Merged** as #2188, `8fcf1afe`, a squash onto `bd843643` (#2187, Copy-2a) at 21:32:31 UTC on 2026-12-06, from its head `80d82ca6`, whose tree, `d073da90`, it keeps; it closed no issue. A and B passed on the pull request (B in 43 minutes), and C is skipped on pull requests; the landing set ran at `00e75495` (tree `f0b463f9`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L120, at its head.
+
+- **L120: a Mac lazy list's first scroll reaches its end** (§3's *Found by L115*; the owner's answer 240, "Row after L119", at 02:56:45 UTC on 2026-12-06; decisions 582 to 586).
+  - **The defect:** on the Mac, a lazy stack or grid in a scroll view counts the rows it has not drawn by the ones it has, and a jump or a drag of the scroll bar to its foot stops where that count ends. An over-count is cut back at the end, so only an under-count stops short. L115 (#2177) fixed the Mac's lists and tables; it named four lazy stacks it did not reach. L120 measured each one the Mac compiles, 15 in 11 files at its base, in a harness that runs the app's own rows at the app's counts and scrolls itself (swiftc into a Mac app, built from L115's). On the base:
+    - **the Search window's Tips panel** (a `LazyVGrid` under a 180-point cap): a first jump to its end stopped 102 to 103 points short at 640 points wide, the window's narrowest, 54 to 55 at 900 and 7 to 8 at 1,200, and a jump from halfway 16, 5 and 7;
+    - **Series Maps' day card:** up to 8 points short, by which of the day's rows are on the device (81 at most);
+    - **the document card's first hop:** up to 5 points short after a cycle of jumps and drags, with 3 documents cited and 161 citing (the most that cite one document; the most one cites is 69), and 2 with 40 and 40. A first figure, 302.5 points from nine tenths of the way down, was for a document citing 161, which none does, and is taken back (583);
+    - **the Concordance's table,** the Mac's when the window is narrower than its columns (and the iPhone's): a cycle of jumps and drags over 300 lines ended 143 to 148 points short; with lines empty on one side, as a search for a signer gives, a first jump over 2,000 lines stopped 21 to 23 short.
+  - **The fix:**
+    - the Tips panel: `TipColumns` (`SearchSheet.swift`), a `Layout` that places each item where the grid's adaptive columns did, laid out whole. In the harness, which ran its source, all 15 items had the same frames both ways at 640, 900 and 1,200 points (582);
+    - the cards' two lists are `VStack`s, each as wide as the card, as the lazy stack was (583);
+    - the Concordance stays lazy, with one child per line, the line and its divider, and no text of a line empty (`ConcordanceView.holdingItsHeight(_:)`, a space where it is empty), so every child is one height and the count is exact (584);
+    - onboarding's picker stays lazy, measured, with a comment at its stack (585);
+    - `MacLazyStackSourceTests`, a census of the lazy stacks and grids the Mac compiles (586).
+  - **After the fix,** 0 short in every run: the part-way matrix (a jump from a quarter, a half and nine tenths, and a drag from halfway, over every list and its variants), 115 runs; the Concordance with empty sides, 21 runs at 60, 300 and 2,000 lines; and the 161-cited case from nine tenths, 5 of 5.
+  - **Measured and not short:** the map's legend (12 entries), Project Home's focus chips (16) and summary tiles (4 and one per corpus searched: 0, 4, 12 and 30 corpora, 28 runs), Analytics' source legend (6 to 12) and the rail's tiles (7). **Not in a scroll view of their own:** Browse's six tiles in a `List` row, Chronology's legend, the export sheet's formats on the Mac, and the exported figure's legend, drawn into an image.
+  - **Onboarding's picker** (585): its 107 subseries are one line each. Its 553 volumes are one or two lines, and in the manifest's order, which it shows, every scroll reached the end, as it did with 24 two-line volumes added at the end or through the list in id order. Five other orders of the same rows stopped short by up to 1,869 points. Laid out whole, the rows held the main thread about 220 ms as the sheet opened, against 25 to 38 lazily.
+  - **The cost** (the main thread's longest wait as a list opens, on the M5 Air): the day card 52 → 91 ms, the first hop 51 → 89, the Tips panel 30 → 22; the Concordance, kept lazy, 61 to 73 ms for 2,000 lines, where laid out whole it took 853 to 859.
+  - **On the iPhone and iPad,** which share three of the four files:
+    - the Tips panel is the Mac's alone (`SearchSheet.swift` compiles only for macOS);
+    - the cards draw the same rows, each list as wide as the card as before: on an iPhone a card's list stands at most 96 points tall (`SeriesCardListHeight`), and the rows' height it reads (`rowsHeight`) is now exact for any count. `SeriesMapsViewsTests`, which reads each card's list against its rows (`seriesMaps.debug.cardRows`), passed on the iPhone 17 and the iPhone SE (3rd generation) under iOS 27.0, and on the iPad Pro 13-inch (M5) under iOS 27.2, its views case and its narrowed window's case each alone on a fresh boot. At every compact width each list stood 316 points wide, the card's width inside its padding, and exactly as tall as its rows: the day's 14.3 and the document's 75.3 points on the iPhone 17, 14.5 and 57.5 on the SE, and 51.5 and 57.5 in the narrowed iPad window;
+    - the Concordance's lazy table is the iPhone's (P-3): a line draws as before, and a space stands where a side was empty, which draws nothing;
+    - onboarding: a comment only.
+  - **As the Mac draws it,** walked in the check copy (the owner's answer 274, "Walk"), scroll bars always shown, the first move a jump to the foot of the bar (an Option-click), read through accessibility (1.0 is the foot) and then five notches more:
+    - **the Tips panel** at 640 points: on the base 0.9409, about 20 points short, the last note cut after its first line; fixed, at the foot with the note whole, every item where the grid had put it as the panel opened;
+    - **the Concordance** at 640: on the base and fixed, at the end, over 616 lines (*Rusk*, a page of 100 documents), after the harness's cycle, and over 4,864 (*Soviet*);
+    - **the day card** (21 July 1945, 81 documents): at the end on the base and fixed;
+    - **the document card:** on the base at the end for the most cited document (frus1941v01 d372) and the most citing (frus1933v04 d56), d56 also from nine tenths. Laid out whole, d56's list stood 232.5 points wide where the lazy stack's was 316, a stack being only as wide as its widest row; with each stack filling the card's width, a second fixed copy drew it 316 points wide and a first jump reached its end;
+    - **onboarding's picker** (unchanged): a first jump down the volumes landed on the last.
+    - So the Mac's own screens confirm the Tips panel; the cards and the Concordance stopped short in the harness's cycles and shapes, and their change makes the count exact for any. The owner kept all four changes after the walk (answer 278, "Keep all four", at about 23:50 UTC).
+  - **Shown first** (decision 183) by `MacLazyStackSourceTests` alone at `97b25f1d`, the tests on `8fcf1afe`, 23:18:48 to 23:23:04 UTC: build-for-testing on the iPhone 17 under iOS 27.0, with the two known residues alone, then the suite: 4 tests, 3 failed with 8 issues. The census differed on `App/SearchSheet.swift` and `Semantic/Series/SeriesSelectionCards.swift`; the Concordance's line was two children, the first a `Button`; and the row drew `line.left`, `line.right` and `sourceLabel(line)` as they are (6 issues). The census reader's 5 cases passed. The guard's test calls `holdingItsHeight(_:)`, which the base lacks, so it cannot fail there; the source test that holds the row to the guard is the one shown failing.
+  - **The tests:** `MacLazyStackSourceTests` (4 tests, one of them 5 cases), in `ToolbarAccessibilityAuditTests.swift` beside L115's `MacListLastRowsSourceTests`; and `ConcordanceMetricsTests.theGuardPutsASpaceForNothing`, which drives the guard where the app is imported, since the census reads source alone.
+  - **The manuals and EditableContent:** neither manual says how these lists scroll, so neither changes. No EditableContent key or value changes. 21 ranges moved with their lines, 13 in `05-Analytics.md` (`SeriesSelectionCards.swift`) and 8 in `07-Search-and-Browse.md` (`SearchSheet.swift`), re-pointed by a port of `EditableContentKeyTests`' rule: every ranged block holds its key, and each of the four files' starts on it.
+  - **Captures:** none needs a retake. `macos/search-tips` shows the Tips panel's items at its top, where `TipColumns` places them as the grid did; the walk opened the panel at 640 points on the base and fixed, with every item in the same place.
+  - **Files:** `SearchSheet.swift`, `SeriesSelectionCards.swift`, `ConcordanceView.swift` and `OnboardingView.swift`; `ToolbarAccessibilityAuditTests.swift` and `ConcordanceMetricsTests.swift`; `Docs/EditableContent/05-Analytics.md`, `07-Search-and-Browse.md` and `Amendment-Log.md`.
+  - **Record (2026-12-06, `claude/l120-lazy-scroll`).** From `v2` at `8fcf1afe` (#2188, L119), in the worktree `l106-cloud-chronology-5b9899`. Commits: `97b25f1d` (the tests alone, shown first), `bd5ebaaa` (the fix, its tests and EditableContent's ranges), then the records and the landing set's record.
+    - **Runs,** as jobs on the heavy lock:
+      - shown first, as above;
+      - the walk (answer 274), on check copies built through `Scripts/heavy.sh`: the base at `8fcf1afe` and the fix at walk commit `7e3a417b`, 22:46 to 22:54 UTC, then the fix at walk commit `340e0ccf`, 23:23 to 23:27 UTC, both walk commits on no branch. The fix, `bd5ebaaa`, carries `340e0ccf`'s `FRUSExplorer/` tree (`d93ccde0`), as each fix commit before it did. The copy was quit after, its preferences restored (187 keys, none differing) and full control released;
+      - a first development set, at `39d89055`, stopped at build-for-testing (23:36:10 UTC): the guard's test sat in the census's suite, which does not import the app. It moved to `ConcordanceMetricsTests`, and the fix was amended to `8d59b674`;
+      - the development set at `8d59b674` (tree `c0012dcf`), 23:37:16 UTC on 2026-12-06 to 00:09:31 UTC on 2026-12-07, in one job:
+        - the `FRUSExplorerMac` build, with nothing to compile since the first set's at `39d89055`, whose app tree it shares, and which had the two known residues alone;
+        - build-for-testing on the iPhone 17 under iOS 27.0: one new warning, the guard's test calling a view's static, which is the main actor's, from a nonisolated test (4 lines). The test runs on the main actor since;
+        - the unit target, with the app removed first: 9,329 tests in 1,180 suites, 9,310 passed, 17 skipped and 1 an expected failure, and nothing restarted. One failed: `SearchTipsWiringTests.macPanelChrome`, which read the lazy grid's `.adaptive(minimum:)` and now reads `TipColumns(minimumWidth:)`. The row's five tests passed;
+        - `SeriesMapsViewsTests` on the iPhone 17: 3 tests, 2 passed and the narrowed window's skipped, as on an iPhone (512 s);
+        - its views case on the iPad Pro 13-inch (M5) under iOS 27.2, alone on a fresh boot in Windowed Apps: 1 of 1 (413 s);
+        - `Scripts/check_repo_hygiene.py`, 6 of 6;
+      - the two test fixes amended into the fix, `bd5ebaaa`, whose app tree is the same;
+      - at `bd5ebaaa` (tree `a5993c22`), 00:11:03 to 00:28:27 UTC on 2026-12-07, in one job:
+        - build-for-testing on the iPhone 17 under iOS 27.0, its one warning line the known AppIntents note;
+        - the row's three suites there, the app removed first: `MacLazyStackSourceTests`, `ConcordanceMetricsTests` and `SearchTipsWiringTests`, 29 tests, all passed;
+        - `SeriesMapsViewsTests` on the iPhone SE (3rd generation) under iOS 27.0, by its id: 3 tests, 2 passed and the narrowed window's skipped (593 s);
+        - its narrowed window's case on the iPad Pro 13-inch (M5) under iOS 27.2, alone on a fresh boot in Windowed Apps: 1 of 1 (332 s).
+    - **Owed after the merge:** the memory hub's record. No shared code changed, so the web edition is owed nothing.
 
 - **Copy-4: the checks.** The strategy's §3.4: three scans and the readability report.
   - **Waits on:** D3, put to the owner first.
   - **Done:** the scans and baselines are merged, and the report runs.
   - **Owed:** `swift test` where the scans read kit code.
 
-- **L111: two parsers for a launch's re-index** (#2145, decision 505).
+- **L111: two parsers for a launch's re-index** (#2145, decision 505). **After 1.1** (answer 275).
   - On iOS devices with about 6 GB of physical memory or more, `indexAllVolumes` runs two parsers. Below that it runs one, as now (Session 54's cap).
   - Measured by L82 on the Mac: 843.9 s → 495.5 s, 41% less; peak memory 443 MB → 588 MB.
   - **Done:**
@@ -1604,7 +1707,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 - **R12: the release candidate's device pass,** on an iPhone, an iPad and the Mac; the owner's.
   - Its guide is written in the form of `R9c-device-pass-guide.md`.
   - It holds every walk by hand that the 2026-11-25 plan's R12 and §4 name, and this plan's rows' walks by hand.
-  - It includes the first launch from 1.0, timed, which is L111's real test.
+  - It includes the first launch from 1.0, timed.
   - It includes the correction's volume updated in place on a device that held it.
 
 - **R13: the submission.** The owner submits, a manual release as for 1.0, and tags the commit `1.1-release` (decision 113). On approval:
@@ -1618,7 +1721,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 
 - **Decisions as the rows reach them:** the trial's rulings; D1 before Copy-3; D3 before Copy-4; D4 and D5 before Copy-5; #2071's rule (L105); and each row's own choices, kept or changed by row.
 - **Reviews:** the trial's review file, the blind pick, Copy-3's blind comparison, and each copy row's proofs.
-- **Device runs:** L111's whole-library run on an iPhone and an iPad (or a session's, on the owner's word); R12.
+- **Device runs:** R12. L111's whole-library run went after 1.1 with its row (answer 275).
 - **The freeze's word** (decision 510).
 - **For the release:**
   - the release candidate's build number, above 1864;
@@ -1656,7 +1759,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | #2088 | L115 (answer 219) |
 | #2085, #2086 | L110 |
 | #2106 | L116 (answer 221) |
-| #2145 | L111 |
+| #2145 | L111, after 1.1 (answer 275) |
 | #2108, #2109 | L112 |
 | #2090, #2107 | L113 |
 | #2081, #2083 | L114: offered one at a time before the freeze, and taken (answers 217 and 218) |
@@ -1694,7 +1797,9 @@ The owner had a new row, L119, take it (answer 238, "Row after L118", at 02:51:3
 
   So on those screens the 1877 Appendix reads as the 1877 volume, 1894's Appendix II as *Foreign Relations of the United States, 1894*, and the 1872 parts by their part and number alone. Where a screen shows the id beside the title, the id is the only difference. Read from the code, not seen. Not taken: the brief asked for the citations. A fix would show `citationTitle`, or a display title of its own, on those screens.
 
-### Found by L115
+### Found by L115, taken into L120 by the owner (answer 240)
+
+The owner had a new row, L120, take it (answer 240, "Row after L119", at 02:56:45 UTC on 2026-12-06). **L120 took it** (decisions 582 to 586), shown first by failing tests. It measured each lazy stack and grid the Mac compiles, 15 in 11 files, in a harness that runs the app's own rows, and changed the four lists that stopped short there: the Search window's Tips panel, Series Maps' two card lists and the Concordance's table. In the check copy (answer 274) the Tips panel stopped about 20 points short on the base, and the other three reached their ends.
 
 - **On the Mac, a `LazyVStack` in a `ScrollView` can stop a first scroll short too, by SwiftUI's own estimate of the rows it has not drawn.** In L115's harness, 60 two-line rows in one stopped a first drag of the scroll bar 285 pt short, and a second 75 pt short; the third reached the end. Six rows, all on screen when it opened, ended where they should. `measuresLastRows()` does not reach such a stack, which has no table to measure. The Mac compiles the app's four lazy stacks, in `ConcordanceView.swift` (line 74), `SeriesSelectionCards.swift` (lines 155 and 281) and `OnboardingView.swift` (line 438), and its lazy grids may do the same. Not measured in the app.
 
@@ -1740,7 +1845,7 @@ Read from the proofs and the code, not seen in the app. None states a wrong coun
 Read from the code, not seen in the app. Export text, so it is Copy-5's, under decision 559's rule.
 - **The analytics exports still say "Whole corpus".** With no scope chosen, the exports of Corpus, Person and Cross-Reference Analytics print *Scope: Whole corpus* (`analytics.export.scope.wholeCorpus`, `AnalyticsProvenance.scopeDescription`), where the bar on screen now reads *All indexed volumes* (decision 575). The Word Cloud's export takes the cloud's title, *All Indexed Volumes*. Each export's corpus line already says what its counts cover (L118), so no count is misstated; only the two names differ.
 
-### Found by L119
+### Found by L119, after 1.1 (answer 273)
 
 Seen in the simulator, not on a device. Why the bar draws one line was not looked into.
 - **A volume's page draws its title on one line in the navigation bar, where its view asks for two.** `TwoLineNavTitleView` (`NavBarFullTitle.swift`, #237) gives a title with no parent line two lines, so that a volume's distinctive words show past *Foreign Relations of the United States, …*. In the simulator it drew one:
@@ -1766,6 +1871,8 @@ Seen in the simulator, not on a device. Why the bar draws one line was not looke
 - **#2091,** the keyness tests' shared reference (answer 220, decision 553). #2081 and #2083 are L114's, and #2106 is L116's (§3).
 - **Connecting a Zotero account reads no `Backoff`** (§3, *Found by L108*; the owner's answer 250, "After 1.1"). `ZoteroAPIClient.resolveAccount(key:)` reads none, on a success or a refusal. Read from the code beside Zotero's documentation, not seen. It matters only when a send follows a connection within the pause, a minute at most. No issue is filed without the owner's word.
 - **A complete library when the Office publishes a volume this version does not offer** (the owner's answer 268, at about 17:44 UTC on 2026-12-06, and answer 269, "After 1.1", at about 17:52 UTC). The question, in the owner's words: "A future row should answer how the app would handle a situation where a user has downloaded all the volumes available and then another volume is released that the app has not been updated to include." It starts from `New-Volume-Release-Plan.md` §1, the owner's D-1 ("Leave the gap silent"), decisions 148 and 152, and L118's 564. It is not a 1.1 row and takes no row number. For 1.1 nothing changes: D-1's silence stands, as decision 148 left it.
+- **A volume's page draws its title on one line in the navigation bar** (§3, *Found by L119*; the owner's answer 273, "After 1.1"). `TwoLineNavTitleView` (`NavBarFullTitle.swift`, #237) asks for two. In the simulator, on the iPhone 17 under iOS 27.0, the bar reads *Foreign Relations of the United States, 19…* for every volume looked at, and on the 13-inch iPad Pro under iOS 27.2 a long title stops mid-word. The page's header names each volume in full, and VoiceOver reads the whole title. Why the bar draws one line was not looked into. No issue is filed without the owner's word.
+- **L111, two parsers for a launch's re-index** (#2145; decision 505; the owner's answer 275, "Defer L111 until after 1.1"). On devices with about 6 GB of memory or more, `indexAllVolumes` runs two parsers; L82 measured 843.9 s → 495.5 s on the Mac, with peak memory 443 MB → 588 MB. It lands only once a whole-library run on an iPhone and an iPad holds. Its brief stays in §1.
 
 ---
 
