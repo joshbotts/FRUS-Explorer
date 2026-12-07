@@ -616,7 +616,7 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 ### L120's, 2026-12-06
 
-*L120's own choices, made building its row on the owner's answer 240 ("Row after L119", at 02:56:45 UTC on 2026-12-06), which asked the row to measure the Mac's lazy stacks and grids, fix each that stops short, and say how it was checked. Drafted from 582. The four changes, 582 to 585, were kept by the owner (answer 278, "Keep all four", at about 23:50 UTC on 2026-12-06), after the walk (answer 274).*
+*L120's own choices, made building its row on the owner's answer 240 ("Row after L119", at 02:56:45 UTC on 2026-12-06), which asked the row to measure the Mac's lazy stacks and grids, fix each that stops short, and say how it was checked. Drafted from 582. The four changes, 582 to 585, were kept by the owner (answer 278, "Keep all four", at about 23:50 UTC on 2026-12-06), after the walk (answer 274). 586, the census, was kept by the owner too (answer 281, "Keep it", at 01:56:55 UTC on 2026-12-07).*
 
 582. **L120: the Mac search window's tips are laid out whole, in the lazy grid's own columns** (the row's own choice, on answer 240, kept by the owner: answer 278).
     - **What it does:** `TipColumns` (`SearchSheet.swift`), a `Layout`, places the fifteen items of the Tips panel where `LazyVGrid`'s adaptive columns did: as many columns as fit at 280 points with 16 between them, sharing the width, the items in order, a row as tall as its tallest item. In L120's harness, which ran the app's own `TipColumns` source, every item had the same frame both ways at 640, 900 and 1200 points wide.
@@ -647,7 +647,7 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **As the Mac draws it** (answer 274): in the check copy a first jump down the volumes landed at frus1989-92v31, the last.
     - **What holds it:** the comment at the stack, and `MacLazyStackSourceTests`' census (586): a change to the order is to be measured again.
 
-586. **L120: a census of the lazy stacks and grids the Mac compiles** (the row's own choice).
+586. **L120: a census of the lazy stacks and grids the Mac compiles** (the row's own choice, kept by the owner: answer 281).
     - **What it does:** `MacLazyStackSourceTests` counts them file by file as the Mac compiles them and fails on a file whose count is not the census's, which names what L120's harness found for each. Two tests hold the Concordance's table to one child per line and none of its texts drawn empty. The guard itself, `holdingItsHeight(_:)`, is driven beside the table's width rule, in `ConcordanceMetricsTests`, since the census reads source and does not import the app.
     - **Why a census, not a ban:** a lazy stack is right for a long list that counts exactly (the Concordance) and harmless where every row is on screen when it opens. A new one is a choice to measure.
     - **The other nine,** none short:
@@ -1684,6 +1684,7 @@ The order is decision 506's. Rows are developed side by side where their files d
         - the `FRUSExplorerMac` build, with nothing to compile since the development jobs';
         - hygiene, 6 of 6. After it, only these records changed.
     - **Owed after the merge:** the memory hub's record. No shared code changed, so the web edition is owed nothing.
+  - **Merged** as #2189, `d75f698e`, a squash onto `8fcf1afe` (#2188, L119) at 01:42:21 UTC on 2026-12-07, from its head `fb0035f8`, whose tree, `915b6d12`, it keeps; it closed no issue. A and B passed on the pull request (B in 49 minutes), and C is skipped on pull requests; the landing set ran at `d891efab` (tree `4f1d09c9`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by Copy-2, at its head.
 
 - **Copy-4: the checks.** The strategy's §3.4: three scans and the readability report.
   - **Waits on:** D3, put to the owner first.
