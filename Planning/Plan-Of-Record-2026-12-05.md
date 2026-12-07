@@ -1505,6 +1505,11 @@ The order is decision 506's. Rows are developed side by side where their files d
       - the row's 21 suites there: 329 tests, 328 passed and the same one failed; each of the 21 ran 2 or more;
       - the `FRUSExplorerMac` build: 766 compile steps, exit 0, the residues alone (4 lines and 1);
       - hygiene, 6 of 6.
+    - **After the fix,** one `Scripts/heavy.sh` call at `2f16e410` (tree `b797dd66`), with these records, 05:37:47 to 05:45:08 UTC on 2026-12-07:
+      - `swift test --filter SemanticMapExportTests`: 11 tests in 1 suite, passed;
+      - build-for-testing: 6 compile steps, exit 0, the residues alone;
+      - `SemanticMapExportTests`, `CodingStandardsAuditTests`, `ResearchGuideCoverageTests` and `EditableContentKeyTests` there, counted back by type: 11, 68, 4 and 21, 104 tests, all passed, the plan of record's test among them;
+      - hygiene, 6 of 6.
     - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
 
 - **L110: accessibility, VoiceOver's labels and Browse's counts** (#2085, #2086; the 2026-11-25 plan's §5, *Found by L103*).
