@@ -1219,6 +1219,8 @@ struct SegmentedPickerAccessibilityAuditTests {
 ///          and the list's contract names its second state, checked and kept
 ///   1.4 — lane HYG (2026-10-01): `ArchivalNeighborsSheet` leaves `pendingMacChecks` —
 ///          `SearchView`'s presenter of it is `#if os(iOS)` now, so no Mac sheet reaches it
+///   1.5 — L113 (#2107): `InAppBrowserView`'s presenters gain Browse's notice of a followed page, which
+///          presents it by the form of About's link sheets and is named in the entry's reason as not checked on a Mac
 struct MacSheetToolbarPlacementAuditTests {
 
     /// The platforms the scanner reads for; only the Mac's reading is judged.
@@ -1293,13 +1295,18 @@ struct MacSheetToolbarPlacementAuditTests {
         PendingMacCheck(
             type: "InAppBrowserView", placements: ["automatic"],
             presenters: [
-                "Onboarding/IndexingEducationView.swift", "Settings/AboutView.swift", "Settings/AboutView.swift",
-                "Settings/AboutView.swift",
+                "Browser/VolumeView.swift", "Onboarding/IndexingEducationView.swift", "Settings/AboutView.swift",
+                "Settings/AboutView.swift", "Settings/AboutView.swift",
             ],
             reason: "found by this scan: on the Mac, Back, Forward, Open in Browser and Close share one "
-                + "ToolbarItemGroup with no placement, and About, Full Notices and the Research Guide "
-                + "present the browser in a sheet — if the sheet draws none of them it has no Close. "
-                + "Checked on a Mac 2026-09-25 (#1461), in About's browser sheet: all four were drawn"),
+                + "ToolbarItemGroup with no placement, and About, Full Notices, the Research Guide and "
+                + "Browse's notice of a followed page present the browser in a sheet — if the sheet draws "
+                + "none of them it has no Close. "
+                + "Checked on a Mac 2026-09-25 (#1461), in About's browser sheet: all four were drawn. "
+                + "Browse's notice (L113, `FollowedPrintedPageButton` in VolumeView.swift, which the Mac's "
+                + "Corpus Browser shows) presents the same view by the same form as About's link sheets and the "
+                + "Research Guide's, `.sheet(item:)` over an optional URL whose content is `InAppBrowserView(url:)`; "
+                + "it is not itself checked on a Mac"),
     ]
 
     // MARK: - Tree tests

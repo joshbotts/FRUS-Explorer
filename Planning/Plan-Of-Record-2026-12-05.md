@@ -916,34 +916,34 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 ### L113's, 2026-12-07
 
-*L113's own choices, on #2090 and #2107, provisional until the owner keeps them: the brief left the offer's design to the row. From 639.*
+*L113's own choices, on #2090 and #2107, where the brief left the offer's design to the row. The owner kept all seven on 2026-12-07, put one at a time (answer 319, "Go through them", at 22:31:13 UTC; answers 320 to 326, each "Keep it"). From 639.*
 
-639. **L113: a document's resolution names the passages it leaves out, as values** (#2090; the row's own choice, on the brief's "carry each passage's status as a value").
+639. **L113: a document's resolution names the passages it leaves out, as values** (#2090; the row's own choice, on the brief's "carry each passage's status as a value"; kept by the owner: answer 320, "Keep it", at 22:33:22 UTC).
     - **What it does:** `CollectionSelectedPassages.Resolution` (1.1) carries `leftOut`, the offered passages the export leaves out, in the document's order, and `leavesOut(_:)`. `notFound` is their count. Nothing new is stored, and no `@Model` changes.
     - **What it shows:** at *Selected passages*, the document's settings mark each passage left out *Left out* (`collection.passages.mark.leftOut`), under its words, in its highlight's row or among a collection file's passages. The sentence under the list keeps the count and the reason, so the mark says only which (rule 18).
     - **Its look:** a caption with a warning sign, in orange, as the Review Changes sheet marks a highlight that is no longer where it was.
 
-640. **L113: one rule for a printed page's address on history.state.gov** (#2107; on the brief's "keep one URL rule in the kit").
+640. **L113: one rule for a printed page's address on history.state.gov** (#2107; on the brief's "keep one URL rule in the kit"; kept by the owner: answer 321, "Keep it", at 22:34:20 UTC).
     - **What it does:** `FRUSCanonicalURL.pageURL(volumeId:page:)` (1.4) writes `https://history.state.gov/historicaldocuments/{volume}/pg_{page}`, and refuses a volume or a page that isn't a safe path component. L68's *Documents Cited, Not Included* (`CollectionCrossReferences`, 1.4) reads it, with the same addresses as before, and so does the reader's offer.
 
-641. **L113: a page link into a catalogue volume not on the device offers the printed page** (#2107; the row's own choice).
+641. **L113: a page link into a catalogue volume not on the device offers the printed page** (#2107; the row's own choice, kept by the owner: answer 322, "Keep it", at 22:35:27 UTC).
     - **What it shows:** Browse's notice that the volume isn't downloaded, which names the page followed, has a button under it, *Open Page 315 on history.state.gov* (`browser.volume.followedPage.printed %@`).
     - **Who meets it:** a link reaches the notice wherever the shipped map of cited pages has no entry for its page. That is 134,350 of the corpus's 173,924 links from one catalogue volume to a numbered page of another: 117,692 in a volume's index, 110,333 of them leading to another part of a volume printed in parts, such as 1952–54 vol. XIII, and 16,658 in documents.
     - **Why without a check:** the device holds no copy to read, and the corpus shows the page is printed. Of the 173,924 links from one catalogue volume to a numbered page of another, 173,906 name a page that volume prints (the corpus at `e971439bc`).
     - **The site,** by HEAD request at 21:56:06 UTC on 2026-12-07, answered 200 for `frus1961-63v06/pg_315`, `frus1955-57v17/pg_313` and `frus1861/pg_5`, and 404 for `frus1961-63v06/pg_9999`; and at 22:22:47 UTC, 200 for `frus1952-54v13p1/pg_76` and `frus1961-63v03/pg_264`.
 
-642. **L113: a page the device can't open is offered on the site only where its copy prints the page** (the row's own choice).
+642. **L113: a page the device can't open is offered on the site only where its copy prints the page** (the row's own choice, kept by the owner: answer 323, "Keep it", at 22:37:37 UTC).
     - **What it does:** for a volume on the device where nothing opens the page, the button shows only when the volume's file holds the page's break (`PageLink.volume(atFile:printsPage:)`), read off the main actor.
     - **Why:** L72 counted 33 of its 177 such links naming a page the volume doesn't print, which the site answers 404. A blank page between a volume's parts is printed, and the site shows it.
 
-643. **L113: no offer for a volume outside the catalogue, or a side-loaded one** (the row's own choice).
+643. **L113: no offer for a volume outside the catalogue, or a side-loaded one** (the row's own choice, kept by the owner: answer 324, "Keep it", at 22:38:32 UTC).
     - **Outside the catalogue,** a page link opens the volume's own page on history.state.gov, as before. The corpus holds 9 page links into such volumes, and the site has none of their pages: 6 into `frus1900-18Index`, at pages 202 and 420, which it doesn't print, 2 into `frus1873p2v2` and 1 into `frus1888`, which the site doesn't hold (404 for each, and 200 for `frus1900-18Index` itself).
     - **A side-loaded volume's** pages need not be the site's, so it gets no button.
 
-644. **L113: no offer for a page in Roman numerals into a volume not on the device** (the row's own choice).
+644. **L113: no offer for a page in Roman numerals into a volume not on the device** (the row's own choice, kept by the owner: answer 325, "Keep it", at 22:39:37 UTC, over "Keep, note for later", so nothing goes to §4).
     - **Why:** the link carries no Roman page there, as Browse's notice names none. The corpus holds 64 such links, each to a page the volume prints, so an offer for them is a later change, not a fix.
 
-645. **L113: the page opens in the app's built-in browser** (on decision 136's host rule, read as the brief asks).
+645. **L113: the page opens in the app's built-in browser** (on decision 136's host rule, read as the brief asks; kept by the owner: answer 326, "Keep it", at 22:40:46 UTC).
     - **Where:** a sheet with the in-app browser (`InAppBrowserView`), as About's links and the Research tab's Quick Start open, on iPhone, iPad and Mac.
     - **Why:** decision 136 keeps the sheet on the site of the page it opened, so the page's own links, *Show Documents on this Page* among them, stay on history.state.gov, and a link to any other site goes to the system's browser. The reader stays where it was behind the sheet.
 
@@ -2052,13 +2052,21 @@ The order is decision 506's. Rows are developed side by side where their files d
     - **Measured:** the corpus at `e971439bc`, by script, and history.state.gov by HEAD request alone (641 to 644).
     - **EditableContent:** in `08-Reading-Research-Collections.md`, 2 blocks added; 60 ranges re-pointed, 2 in `07-Search-and-Browse.md`, 54 in `08` and 4 in `09-Settings-and-App.md`; the README's row and a bullet in the Amendment Log.
     - **The manuals:** both describe the mark, the button and where it opens, and name a volume's index first among the links that reach Browse's notice.
-    - **Checks by reading:** the decisions run from 499 to 645 with none repeated, and the plan's 53 headings have no duplicate; no new line of this plan holds either string the plan of record's test reads.
+    - **Checks by reading:** the decisions run from 499 to 645 with none repeated, and the plan's 54 headings have no duplicate; no new line of this plan holds either string the plan of record's test reads.
     - **The development jobs,** each one `Scripts/heavy.sh` call by the side-row loop, on the change before its commit; the Swift is unchanged since the first:
       - 22:06:24 to 22:06:57 UTC: `swift build --target FRUSCoreKit`, exit 0; `swift test --filter` on the row's package suites, 37 tests in 8 suites, passed;
       - 22:07:33 to 22:15:38 UTC: build-for-testing on the iPhone 17 under iOS 27.0, exit 0, the two known residues alone (4 lines of `GeneratedSummary`'s redundant conformance, 3 of the AppIntents note); the row's 11 suites there, named by type, 142 tests: 141 passed and 1 failed, the range gate, before the re-point. The row's four tests passed by name;
       - 22:17:50 to 22:24:15 UTC: the kit build, exit 0, no warning; `swift test`, 40 runs, 5,926 tests in 707 suites, all passed, and no proof rewritten; the `FRUSExplorerMac` build from empty, 766 compile steps, exit 0, the residues alone (4 lines and 1); the three gates, 93 tests, 1 failed, the range gate, naming three blocks without a symbol field that the re-point's script had not read;
       - 22:25:12 to 22:27:38 UTC, at the change's tree, `3e40db9e`: `EditableContentKeyTests`, `CodingStandardsAuditTests` and `ResearchGuideCoverageTests`, 93 tests in 3 suites, all passed;
       - hygiene, 6 of 6.
+    - **The first landing set,** at `7feb367f` (tree `d97ecee6`) on `030d40d8`, 22:29:39 to 22:48:53 UTC on 2026-12-07, in one `Scripts/heavy.sh` call under the flag *landing L113*:
+      - `swift build --target FRUSCoreKit`: exit 0;
+      - `swift test`: 40 runs, 5,926 tests in 707 suites, all passed, and no proof rewritten;
+      - build-for-testing: nothing to compile since the development job's;
+      - the unit target, with the app removed first: 9,339 tests in 1,181 suites, 9,320 passed, 1 failed, 17 skipped and 1 an expected failure, and nothing restarted. The row's four tests passed by name. The failure was `MacSheetToolbarPlacementAuditTests`: Browse's notice presents `InAppBrowserView` in a sheet on the Mac, and the audit's entry for that view did not list it. The development jobs had not run that suite;
+      - the `FRUSExplorerMac` build: nothing to compile, exit 0;
+      - hygiene, 6 of 6.
+    - **The fix,** on the orchestrator's word: the entry lists `Browser/VolumeView.swift` among the view's presenters, and its reason names Browse's notice, presented by the form of About's link sheets, as not itself checked on a Mac. With it, the owner's answers on 639 to 645 (320 to 326) and §3's finding.
     - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
 
 - **1.1's copy pass** (decision 637).
@@ -2241,6 +2249,10 @@ Seen in the simulator, not on a device. Why the bar draws one line was not looke
   The page's header names each volume in full on both, and the view's VoiceOver label carries the whole title (read from the code), so the title is not lost. But the bar shows none of the words that tell the eight apart, and on the iPhone no volume's subject. It was so before L119: Afghanistan's title gains no words from the row. Not taken: the row changes what a title says, not how the bar draws it.
 
 ---
+
+### Found while L113's choices were put
+
+- **The app's warning orange reads below the reader's contrast.** The *Left out* mark (639) takes the app's usual warning colour, `.foregroundStyle(.orange)`, written in 49 places across 29 files on `030d40d8`, the Review Changes sheet's among them. In light mode the system's orange, `#FF9500`, reads at 2.20:1 against white, below the 4.5:1 the reader's page is held to. It is app-wide, so 639 keeps it (answer 320). Unfiled, and offered for after 1.1 (decision 183).
 
 ## 4. After 1.1
 
