@@ -8556,3 +8556,28 @@ Row L119 of the plan of record from 2026-12-05 (the owner's answer 238, "Row aft
 - **The simulator showed what the code doesn't say.** The volume page's two-line title draws one line on the iPhone and the iPad (§3, *Found by L119*).
 
 **Records.** The plan: decisions 578 to 581 under *L119's, 2026-12-06*; L119's entry in §2, with its record; §3's *Found by L104* taken, and *Found by L119*; L104's finding marked taken; #2187's Merged line under Copy-2a's record; and decisions 573 to 576 kept by the owner (answer 271). The manuals: *Find by citation* and *Paste Citation*.
+
+## Session 2026-12-06 — L120, a Mac lazy list's first scroll reaches its end: the Search window's Tips laid out in the grid's own columns, the series cards' lists laid out whole, and the Concordance's lines kept lazy at one height
+
+Row L120 of the plan of record from 2026-12-05 (the owner's answer 240, "Row after L119", on §3's *Found by L115*), from `v2` at `8fcf1afe` (#2188, L119), in the worktree `l106-cloud-chronology-5b9899`, walked in the check copy on the owner's answer 274 ("Walk"). The record is under L120's entry in the plan's §1.
+
+**What it does.**
+- On the Mac a lazy stack or grid counts the rows it has not drawn by the ones it has, and a scroll to its end stops where that count ends. L120 measured all 15 the Mac compiles in a harness that runs the app's own rows at the app's counts: four stopped short, and each is changed.
+- The Search window's Tips panel is laid out whole by `TipColumns`, a `Layout` that puts each item where the lazy grid's columns did (582). In the harness it had stopped 102 to 103 points short at the window's narrowest; in the check copy, about 20, the last note cut after its first line. Fixed, it reaches the end in both.
+- Series Maps' day card and the document card's first hop are `VStack`s, each as wide as the card (583). In the harness they had stopped up to 8 and 5 points short, after cycles of jumps and drags.
+- The Concordance stays lazy, since a page can hold thousands of lines: each line is one child with its divider, and no text in it is empty, so every child is one height (584). In the harness it had stopped up to 148 points short.
+- Onboarding's picker stays lazy: in the manifest's order it reached its end every time, and laid out whole it held the sheet's opening about 220 ms (585).
+- `MacLazyStackSourceTests` counts the Mac's lazy stacks and grids file by file and holds the Concordance's two rules; `ConcordanceMetricsTests` drives the guard (586).
+
+**What the runs taught.**
+- **One height is not enough.** Rows of one height still drift with spacing between them (81 identical rows, 4 points short), and as two children, a line and a 1-point divider (300 lines, 143 short). The count is exact only when every child is the same height and nothing sits between them.
+- **An empty `Text` is a point taller.** A Concordance line with nothing on one side of its match stood 33 points to the others' 32, and in a full index 174,519 of the 321,749 documents' texts end on a word, most often a signer's name. A space draws nothing and keeps the height.
+- **A harness item's identity can fake a difference.** Two `ForEach`s keyed by offset gave a tip and a note the same ids in one lazy container, and the frames differed until each had its own.
+- **Order decides a lazy list's estimate.** Onboarding's 553 volumes reached their end in the manifest's order and stopped up to 1,869 points short in five other orders of the same rows.
+- **The app agreed only on the Tips panel.** In the check copy (answer 274), with scroll bars always shown and a jump to the foot as the first move, the Tips panel stopped about 20 points short, and the cards and the Concordance reached their ends on the base as well. The harness's cycles and shapes are what made those lists stop short; their change makes the count exact for any.
+- **Read the data before modelling the extreme.** The harness's 302.5-point first hop modelled a document citing 161. The series' links hold none: 69 is the most one document cites (frus1933v04 d56), and 161 the most that cite one (frus1941v01 d372). The figure is taken back.
+- **A stack is only as wide as its widest row.** Laid out whole, d56's short rows drew its list 232.5 points wide where the lazy stack's had been 316, and only the walk showed it. Each card's stack now fills the card.
+- **A source-reading suite cannot call the app.** The guard's test first sat beside the census, in a file that imports only `Testing` and `Foundation`, and build-for-testing refused it. It moved to `ConcordanceMetricsTests`, which tests the same table's width, and runs on the main actor, since a view's statics are the main actor's and a call from a nonisolated test warns.
+- **A source pin can hold the old layout.** `SearchTipsWiringTests` read the Tips panel for the lazy grid's `.adaptive(minimum:)`, and only the whole unit target found it. A search of the tests for each text a change removes would have found it before the first build.
+
+**Records.** The plan: decisions 582 to 586 under *L120's, 2026-12-06*, the four changes' (582 to 585) kept by the owner after the walk (answer 278, "Keep all four"); L120's entry in §1, with its record; §3's *Found by L115* taken. At the head: #2188's Merged line under L119's record; decisions 578 to 581 kept by the owner (answer 272); §3's *Found by L119* after 1.1 (answer 273); L111 after 1.1 (answer 275, decision 587), out of §1's landing order, with R12, §2's device runs, §3's table and §4 brought to it. EditableContent: 21 ranges re-pointed, with an Amendment-Log bullet.

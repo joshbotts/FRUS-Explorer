@@ -28,6 +28,8 @@ import SwiftUI
 ///
 /// Version history:
 ///   1.0 — R-3b: initial implementation
+///   1.1 — row L120: each line is one child of the lazy table, and no text in a line is empty, so on the Mac a
+///          scroll to the table's end lands there
 struct ConcordanceView: View {
 
     /// Which set the search is showing, so the occurrence count can name its own denominator.
@@ -70,13 +72,22 @@ struct ConcordanceView: View {
                 // ONE scroll view over the whole table, both axes. Per-row horizontal scrolling
                 // would let rows drift out of step, which destroys the alignment that is the
                 // entire feature.
+                //
+                // **Each line is ONE child of the lazy stack, the line and its divider together (row L120).**
+                // A lazy stack counts the children it has not drawn by the ones it has, and on the Mac a drag of
+                // the scroll bar to its foot stops where that count ends. As two children, a line and a 1-point
+                // divider, the count drifted: a jump to the end of 300 lines stopped 143 points short. As one,
+                // every child is the same height (`row(_:)` keeps every line to one), so the count is exact
+                // however far it has drawn, and the table stays lazy for a page of thousands of lines.
                 ScrollView([.horizontal, .vertical]) {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(sort.apply(to: result.lines)) { line in
-                            Button { onOpen(line) } label: { row(line) }
-                                .buttonStyle(.plain)
-                                .contentShape(Rectangle())
-                            Divider()
+                            VStack(spacing: 0) {
+                                Button { onOpen(line) } label: { row(line) }
+                                    .buttonStyle(.plain)
+                                    .contentShape(Rectangle())
+                                Divider()
+                            }
                         }
                     }
                     .frame(width: ConcordanceMetrics.tableWidth(radius: contextRadius,
@@ -133,10 +144,12 @@ struct ConcordanceView: View {
         .padding(.vertical, 8)
     }
 
+    /// One line of the table. Every line is the same height, which the lazy table's count of the lines it has not
+    /// drawn relies on (row L120): each text is one line, and none is empty (`holdingItsHeight(_:)`).
     private func row(_ line: KWICLine) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(line.left)
+                Text(Self.holdingItsHeight(line.left))
                     .lineLimit(1)
                     .truncationMode(.head)          // keep the words NEAREST the match
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -145,13 +158,13 @@ struct ConcordanceView: View {
                     .foregroundStyle(Color.accentColor)
                     .lineLimit(1)
                     .layoutPriority(1)               // the term never truncates; it is the anchor
-                Text(line.right)
+                Text(Self.holdingItsHeight(line.right))
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .font(lineFont)
-            Text(sourceLabel(line))
+            Text(Self.holdingItsHeight(sourceLabel(line)))
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
                 .lineLimit(1)
@@ -167,6 +180,16 @@ struct ConcordanceView: View {
     private func sourceLabel(_ line: KWICLine) -> String {
         let date = line.dateISO.map { String($0.prefix(10)) }
         return [line.header, date].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// `text`, or a single space when it is empty (row L120). An empty `Text` stands a point taller than one that
+    /// holds anything, so a line with nothing on one side of its match, or no label, was a point taller than the
+    /// others. That is common: in a full index 174,519 of the 321,749 documents' texts end on a word, most often
+    /// the signer's name, so a search for a signer gives lines with nothing to the right. A space draws nothing.
+    /// - Parameter text: A context or a label, as the line holds it.
+    /// - Returns: The text to draw.
+    static func holdingItsHeight(_ text: String) -> String {
+        text.isEmpty ? " " : text
     }
 
     private var emptyState: some View {

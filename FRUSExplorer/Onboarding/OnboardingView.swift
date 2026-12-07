@@ -435,6 +435,12 @@ struct OnboardingView: View {
         if step == .addVolumes, scopeChoice != .corpus {
             VStack(spacing: 0) {
                 ScrollView {
+                    // Lazy, and measured on the Mac (row L120). A lazy stack counts the rows it has not drawn by the
+                    // ones it has. The subseries' rows are one line each, so that count is exact. The volumes' rows
+                    // are one or two lines, so it is exact only in their order: a jump or a drag to the end lands at
+                    // the end in the manifest's order, and stopped short, by up to 1,869 points, in each of five
+                    // other orders of the same rows. Measure again before reordering them. Laid out whole, the 553
+                    // rows held the main thread about 220 ms as the sheet opened, against 25 to 38 lazily (M5 Air).
                     LazyVStack(alignment: .leading, spacing: 0) {
                         if scopeChoice == .subseries {
                             ForEach(allSubseries, id: \.self) { sub in

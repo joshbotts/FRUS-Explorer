@@ -3703,6 +3703,283 @@ struct MacListLastRowsSourceTests {
     }
 }
 
+// MARK: - MacLazyStackSourceTests
+
+/// Source gate for row L120: **every lazy stack or grid the Mac compiles is one L120 measured, and the one kept lazy
+/// over rows that can run to thousands counts the rows it has not drawn exactly.**
+///
+/// ## The defect it stops
+/// A `LazyVStack` or `LazyVGrid` in a `ScrollView` counts the children it has not drawn by the ones it has. On the Mac
+/// a drag of the scroll bar's knob to its foot, or a jump there, stops where that count ends, and when the count is
+/// short the last rows stay out of sight until a second scroll. It is #2088's defect, which L115's `measuresLastRows()`
+/// fixed for a `List` and cannot reach here (the plan's §3 *Found by L115*). L120 measured every lazy stack and grid
+/// the Mac compiles, in a self-driving harness with rows like the app's and as many of them: the search window's tips
+/// stopped up to 103 points short, the series cards' lists up to 8 and 5, and the Concordance's table up to 148. In the
+/// check copy (the owner's walk, answer 274) the tips stopped about 20 points short.
+///
+/// ## What it pins
+/// - `everyMacLazyContainerWasMeasured` counts the `LazyVStack`, `LazyHStack`, `LazyVGrid` and `LazyHGrid` calls in
+///   every Swift file under `FRUSExplorer/` as the Mac compiles it, and fails on a file whose count is not
+///   `measured`'s, the census L120 left, with what its harness found for each. A new one is to be measured, or laid out
+///   whole (a `VStack`, a `Grid` or a `Layout`), and the census updated.
+/// - `theConcordanceGivesEachLineOneChild` and `theConcordanceDrawsNoLineTextEmpty`: the Concordance's table, kept lazy
+///   for a page of thousands of lines, gives the lazy stack one child per line and draws none of a line's texts empty
+///   (`ConcordanceView.holdingItsHeight(_:)`, which `ConcordanceMetricsTests` drives), so every child is one
+///   height and the count is exact.
+/// - `theCensusReadsALazyContainer` pins the census's rules on fixtures.
+///
+/// ## Where it can fail
+/// Source scans, so the same answer on every destination, and no scan can see a list end short: the harness measured
+/// that, and its figures are L120's record. A lazy container the census cannot see as a call, such as one inside a
+/// type of the app's own, is not read.
+///
+/// Version history:
+///   1.0 — row L120: initial implementation
+struct MacLazyStackSourceTests {
+
+    /// The app's source root.
+    private static let sourceRoot: URL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appendingPathComponent("FRUSExplorer")
+
+    /// The Concordance's view, under the source root.
+    static let concordancePath = "Search/ConcordanceView.swift"
+
+    /// SwiftUI's lazy stacks and grids.
+    static let lazyNames = ["LazyVStack", "LazyHStack", "LazyVGrid", "LazyHGrid"]
+
+    /// One file's lazy containers, as L120 measured them.
+    struct Measured: Sendable {
+        /// How many the Mac compiles in the file.
+        let count: Int
+        /// What L120's harness found, or why it did not need to measure.
+        let finding: String
+    }
+
+    /// Every file whose lazy containers the Mac compiles, as L120 left them, with what its harness found. The search
+    /// window's tips (`App/SearchSheet.swift`) and the series cards' lists (`Semantic/Series/SeriesSelectionCards.swift`)
+    /// stopped short and are laid out whole, so neither file is here.
+    static let measured: [String: Measured] = [
+        "Search/ConcordanceView.swift": Measured(count: 1, finding: """
+            the table, kept lazy for a page of thousands of lines: one child per line, each one height \
+            (theConcordanceGivesEachLineOneChild and theConcordanceDrawsNoLineTextEmpty), and a scroll to its end \
+            landed there at 60, 300 and 2,000 lines
+            """),
+        "Onboarding/OnboardingView.swift": Measured(count: 1, finding: """
+            the volume and subseries picker: a scroll to its end landed there with the manifest's 553 volumes in the \
+            manifest's order and with the 107 one-line subseries; other orders of the volumes stopped short, which the \
+            comment at the stack says
+            """),
+        "Semantic/Map/SemanticMapSpikeView.swift": Measured(count: 1, finding: """
+            the map's legend, twelve entries under a 48-point cap: none short
+            """),
+        "ProjectContext/ProjectHomeView.swift": Measured(count: 3, finding: """
+            the summary tiles, at the page's top, and the focus subjects' and tags' chips, nested in the page's stack \
+            below the fold: none short
+            """),
+        "DocumentView/ResearchRailView.swift": Measured(count: 1, finding: """
+            the rail's seven tiles, at its top: none short
+            """),
+        "Analytics/AnalyticsView.swift": Measured(count: 2, finding: """
+            a chart's source legend, six to twelve entries under the section's heading: none short; and the exported \
+            figure's legend, drawn into an image and never scrolled
+            """),
+        "Browser/CorpusView.swift": Measured(count: 1, finding: """
+            six tiles in one row of a List, which draws the row whole: no scroll view of its own
+            """),
+        "Chronology/ChronologyView.swift": Measured(count: 1, finding: """
+            the legend above the list: no scroll view
+            """),
+        "Collections/CollectionExportSheet.swift": Measured(count: 1, finding: """
+            the format grid: no scroll view on the Mac, where the sheet is a stack
+            """),
+    ]
+
+    /// One lazy container the Mac compiles.
+    struct LazyContainer: CustomStringConvertible {
+        /// Which of `lazyNames`.
+        let name: String
+        /// The 1-based line its call starts on.
+        let line: Int
+        /// The container and its line.
+        var description: String { "\(name) at line \(line)" }
+    }
+
+    /// Every lazy container in `source` as the Mac compiles it, in file order: a call of one of `lazyNames`, with
+    /// arguments or a trailing closure. After a `.` it is a member of another type unless that type is `SwiftUI`, and
+    /// after a declaring word it is a type being declared.
+    static func lazyContainers(in source: String) -> [LazyContainer] {
+        let code = MaskedSwift(source).compiled(for: .macOS).code
+        return lazyNames.flatMap { name in
+            code.wordOffsets(name).compactMap { offset -> LazyContainer? in
+                if offset > 0, code.bytes[offset - 1] == ASCII.dot {
+                    guard word(endingAt: offset - 1, in: code) == "SwiftUI" else { return nil }
+                } else if let previous = word(endingAt: offset, in: code),
+                          MacListLastRowsSourceTests.declaringWords.contains(previous) {
+                    return nil
+                }
+                guard let call = code.call(named: name, at: offset),
+                      call.arguments != nil || call.trailingClosure != nil else { return nil }
+                return LazyContainer(name: name, line: code.line(at: offset))
+            }
+        }
+        .sorted { $0.line < $1.line }
+    }
+
+    /// The identifier that ends just before `offset`, past any blanks, or `nil` when none does.
+    private static func word(endingAt offset: Int, in code: MaskedSwift) -> String? {
+        var end = offset
+        while end > 0, MaskedSwift.isBlank(code.bytes[end - 1]) { end -= 1 }
+        var start = end
+        while start > 0, MaskedSwift.isIdentifier(code.bytes[start - 1]) { start -= 1 }
+        return start < end ? code.text(start..<end) : nil
+    }
+
+    /// Each file under the source root counts the lazy containers `measured` holds for it.
+    @Test("Row L120: every lazy stack or grid the Mac compiles is one L120 measured")
+    func everyMacLazyContainerWasMeasured() throws {
+        let paths = try FileManager.default.subpathsOfDirectory(atPath: Self.sourceRoot.path)
+            .filter { $0.hasSuffix(".swift") }
+            .sorted()
+        #expect(paths.count > 300, "scanned \(paths.count) Swift files under \(Self.sourceRoot.path)")
+        var found: [String: [LazyContainer]] = [:]
+        for path in paths {
+            let containers = Self.lazyContainers(
+                in: try String(contentsOf: Self.sourceRoot.appendingPathComponent(path), encoding: .utf8))
+            if !containers.isEmpty { found[path] = containers }
+        }
+        let total = found.values.map(\.count).reduce(0, +)
+        let measuredTotal = Self.measured.values.map(\.count).reduce(0, +)
+        #expect(total >= measuredTotal - 2, """
+            the census found \(total) lazy containers the Mac compiles, where L120 left \(measuredTotal): it is not \
+            finding them
+            """)
+        let differing = Set(found.keys).union(Self.measured.keys).sorted().filter {
+            (found[$0]?.count ?? 0) != (Self.measured[$0]?.count ?? 0)
+        }
+        #expect(differing.isEmpty, """
+            \(differing.count) file(s) hold a different number of lazy stacks and grids the Mac compiles than L120 \
+            measured. On the Mac a lazy stack or grid in a scroll view counts the rows it has not drawn by the ones it \
+            has, and a first scroll to its end can stop short of its last rows (row L120). Measure each new one with \
+            rows like the real ones, or lay it out whole (a VStack, a Grid or a Layout), then update `measured`: \
+            \(differing.map { path in
+                "\(path) holds \(found[path]?.map(\.description).joined(separator: ", ") ?? "none"), measured \(Self.measured[path]?.count ?? 0)"
+            }.joined(separator: "; "))
+            """)
+    }
+
+    /// The Concordance's lazy stack gives each line one child: a `VStack` holding the line and its divider, with
+    /// nothing after it but its modifiers.
+    @Test("Row L120: the Concordance's lazy table gives each line one child")
+    func theConcordanceGivesEachLineOneChild() throws {
+        let code = MaskedSwift(try ArchiveVisitMacToolbarFitTests.source(Self.concordancePath))
+            .compiled(for: .macOS).code
+        let stacks = code.wordOffsets("LazyVStack").compactMap { code.call(named: "LazyVStack", at: $0) }
+        try #require(stacks.count == 1, "\(Self.concordancePath) holds \(stacks.count) LazyVStack calls, not one")
+        let stack = try #require(stacks[0].trailingClosure, "the LazyVStack has no closure")
+        let lists = code.wordOffsets("ForEach", in: stack).compactMap { code.call(named: "ForEach", at: $0) }
+        try #require(lists.count == 1, "the LazyVStack holds \(lists.count) ForEach calls, not one")
+        let closure = try #require(lists[0].trailingClosure, "the ForEach has no closure")
+
+        // The closure's one statement, after its `line in`: a VStack, and nothing after it but its modifiers.
+        var index = code.skipBlanks(from: closure.lowerBound + 1)
+        for parameter in ["line", "in"] {
+            #expect(code.text(index..<min(index + parameter.utf8.count, closure.upperBound)) == parameter,
+                    "the ForEach's closure does not open with «line in»")
+            index = code.skipBlanks(from: index + parameter.utf8.count)
+        }
+        var nameEnd = index
+        while nameEnd < closure.upperBound, MaskedSwift.isIdentifier(code.bytes[nameEnd]) { nameEnd += 1 }
+        let first = code.text(index..<nameEnd)
+        try #require(first == "VStack", """
+            each line's first child is \(first), not one VStack holding the line and its divider: as two children, \
+            a line and a 1-point divider, the lazy stack's count of the lines it has not drawn drifted, and a jump to \
+            the end of 300 lines stopped 143 points short (row L120)
+            """)
+        let line = try #require(code.call(named: "VStack", at: index), "the VStack could not be read")
+        let end = code.modifierChain(after: line.end).last?.end ?? line.end
+        #expect(code.skipBlanks(from: end) == closure.upperBound - 1, """
+            each line has a child after its VStack: «\(ArchiveVisitMacToolbarFitTests.collapse(code.text(end..<closure.upperBound - 1)))»
+            """)
+    }
+
+    /// The Concordance's row draws each of a line's texts that can be empty through `holdingItsHeight(_:)`: both
+    /// sides of the match, and the label. The match is a word, never empty.
+    @Test("Row L120: the Concordance's row draws no text of a line empty")
+    func theConcordanceDrawsNoLineTextEmpty() throws {
+        let code = MaskedSwift(try ArchiveVisitMacToolbarFitTests.source(Self.concordancePath))
+            .compiled(for: .macOS).code
+        let declarations = code.typeDeclarations(file: 0).filter { $0.name == "ConcordanceView" && !$0.isExtension }
+        try #require(declarations.count == 1, "\(declarations.count) declarations of ConcordanceView")
+        let rows = code.members(in: declarations[0].body).filter { $0.name == "row" }
+        try #require(rows.count == 1, "\(rows.count) members named row in ConcordanceView")
+        let row = ArchiveVisitMacToolbarFitTests.collapse(code.text(rows[0].body))
+        for text in ["line.left", "line.right", "sourceLabel(line)"] {
+            #expect(row.contains("Text(Self.holdingItsHeight(\(text)))"), """
+                the row does not draw \(text) through holdingItsHeight(_:): an empty Text stands a point taller than \
+                one that holds anything, so a line with \(text) empty would be taller than the rest (row L120)
+                """)
+            #expect(!row.contains("Text(\(text))"), "the row draws \(text) as it is, which may be empty")
+        }
+    }
+
+    /// One census fixture: a Swift file, and the lazy containers the census should find in it.
+    struct LazyFixture: Sendable, CustomTestStringConvertible {
+        /// What the fixture shows.
+        let label: String
+        /// The file.
+        let source: String
+        /// The containers the census should find, by name, in file order.
+        let expected: [String]
+        /// The fixture's label, as the test's argument.
+        var testDescription: String { label }
+
+        /// Every fixture, one rule each.
+        static let all: [LazyFixture] = [
+            LazyFixture(label: "each lazy stack and grid, with arguments or a trailing closure", source: """
+                struct V: View {
+                    var body: some View {
+                        ScrollView { LazyVStack(spacing: 0) { Text("a") } }
+                        ScrollView(.horizontal) { LazyHStack { Text("a") } }
+                        LazyVGrid(columns: []) { Text("a") }
+                        LazyHGrid(rows: [], content: { Text("a") })
+                    }
+                }
+                """, expected: ["LazyVStack", "LazyHStack", "LazyVGrid", "LazyHGrid"]),
+            LazyFixture(label: "one only iOS compiles is not the Mac's", source: """
+                struct V: View {
+                    var body: some View {
+                        #if os(iOS)
+                        LazyVStack { Text("a") }
+                        #else
+                        VStack { Text("a") }
+                        #endif
+                    }
+                }
+                """, expected: []),
+            LazyFixture(label: "one in a comment or a string is not a call", source: """
+                // LazyVStack { Text("a") }
+                struct V: View { var body: some View { Text("LazyVGrid(columns: [])") } }
+                """, expected: []),
+            LazyFixture(label: "a type of the same name, declared or reached through its owner, is not SwiftUI's", source: """
+                enum Layouts { struct LazyVStack { } }
+                let made = Layouts.LazyVStack()
+                """, expected: []),
+            LazyFixture(label: "SwiftUI.LazyVStack is SwiftUI's", source: """
+                struct V: View { var body: some View { ScrollView { SwiftUI.LazyVStack { Text("a") } } } }
+                """, expected: ["LazyVStack"]),
+        ]
+    }
+
+    /// The census on each fixture finds what the fixture expects.
+    @Test("Row L120 census: a lazy stack or grid the Mac compiles is read as one", arguments: LazyFixture.all)
+    func theCensusReadsALazyContainer(_ fixture: LazyFixture) {
+        let found = Self.lazyContainers(in: fixture.source)
+        #expect(found.map(\.name) == fixture.expected, "\(fixture.label): the census read \(found)")
+    }
+}
+
 // MARK: - CollectionRowChipContrastSourceTests
 
 /// Source gate for #1477's contrast half: **the collection row's accent chips and the heading's prompt read the row's
