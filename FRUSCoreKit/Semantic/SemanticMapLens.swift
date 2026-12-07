@@ -33,6 +33,8 @@ import SemanticVectorsKit
 ///   1.0 — V-4: initial implementation
 ///   1.1 — 2026-11-24: FRUS Explorer Light's S28a — moved into FRUSCoreKit with the colouring, public,
 ///          without `simd`, whose `SIMD4` is the standard library's
+///   1.2 — 2026-12-07: row Copy-3 (D1, the owner's answer 284) — `plateColoring`, the lens in a figure's facts line;
+///         and, on the owner's answer 287, `plateColorSentence`, what the chronology's colors show
 public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
     /// The regions the layout found. The map's own structure, and the only lens whose data lives in
     /// the map artifact itself.
@@ -111,6 +113,43 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
         case .provenance:
             return String(localized: "semanticMap.lens.provenance.caption.v3",
                           defaultValue: "Each volume takes the category its source notes name most often — a plurality, not a majority, for 86 of the 499 volumes it colors. Volumes with fewer than ten notes are left uncolored.")
+        }
+    }
+
+    /// What the colour means, as a fragment for the facts line of an exported figure's plate (row Copy-3; D1, the
+    /// owner's answer 284): the figure's lens stated once, in the line that already names the scope and the range,
+    /// where the method block named it in a sentence of its own. The series maps take the semantic map's lens, so
+    /// their plates use the same fragment.
+    public var plateColoring: String {
+        switch self {
+        case .cluster:
+            return String(localized: "semanticMap.lens.cluster.plate", defaultValue: "Colored by semantic-map region")
+        case .era:
+            return String(localized: "semanticMap.lens.era.plate", defaultValue: "Colored by era")
+        case .availability:
+            return String(localized: "semanticMap.lens.availability.plate",
+                          defaultValue: "Colored by whether downloaded on this device")
+        case .provenance:
+            return String(localized: "semanticMap.lens.provenance.plate", defaultValue: "Colored by archival category")
+        }
+    }
+
+    /// What a figure's colors show, in a sentence for the chronology's short plate (row Copy-3, the owner's answer
+    /// 287, whose sentence the regions' lens has): where its columns' colors come from.
+    public var plateColorSentence: String {
+        switch self {
+        case .cluster:
+            return String(localized: "semanticMap.lens.cluster.plateSentence",
+                          defaultValue: "The colors come from similarity clusters measured by an AI model.")
+        case .era:
+            return String(localized: "semanticMap.lens.era.plateSentence",
+                          defaultValue: "The colors show each document’s era.")
+        case .availability:
+            return String(localized: "semanticMap.lens.availability.plateSentence",
+                          defaultValue: "The colors show whether each document’s volume is downloaded on this device.")
+        case .provenance:
+            return String(localized: "semanticMap.lens.provenance.plateSentence",
+                          defaultValue: "The colors show each document’s archival category.")
         }
     }
 

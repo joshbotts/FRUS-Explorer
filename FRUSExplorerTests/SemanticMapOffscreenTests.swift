@@ -16,6 +16,7 @@ import Foundation
 import Metal
 import Testing
 import CoreGraphics
+import ImageIO
 import SwiftUI
 @testable import FRUSExplorer
 
@@ -33,6 +34,8 @@ private let offscreenHasMetal = MTLCreateSystemDefaultDevice() != nil
 /// Version history:
 ///   1.0 — W-3 (#1007): initial implementation
 ///   1.1 — 2026-12-01 (row L81): a small scope's marker, read at its ring, its gap and its core
+///   1.2 — 2026-12-07 (row Copy-3; D1, the owner's answer 284): the figure's PNG and PDF carry its title, its whole
+///          method and the app that wrote it in their own metadata, read back byte for byte
 @Suite("Semantic map offscreen export", .serialized)
 struct SemanticMapOffscreenTests {
 
@@ -337,5 +340,45 @@ struct SemanticMapOffscreenTests {
         }
         let png = AnalyticsFigureExporter.render(canvas, format: .png)
         #expect(png != nil && (png?.count ?? 0) > 1000)
+    }
+
+    /// The short plate points to the original file's metadata for the method (row Copy-3; D1), so each file must hold
+    /// it whole: the map's method has curly quotes and dashes, which a PNG's Latin-1 text chunk cannot hold and an
+    /// international one can. No GPU is needed: the canvas draws a plain shape.
+    @Test("A figure's PNG and PDF carry its title, its whole method and the app in their own metadata")
+    @MainActor
+    func figureFilesCarryTheMethod() async throws {
+        await BundledSemanticMap.prepare()
+        let index = try #require(BundledSemanticMap.index)
+        let provenance = SemanticMapExport.provenance(
+            index: index, scopeLabel: "Berlin and the Soviet Union, 1961–1963", scopedDocumentCount: 963,
+            lens: .cluster, indexedVolumeCount: 3, figureTitle: "Semantic map")
+        let metadata = AnalyticsFigureMetadata(provenance: provenance)
+        #expect(metadata.method == provenance.csvPreambleLines.map { $0 == "#" ? "" : String($0.dropFirst(2)) }
+            .joined(separator: "\n"))
+        #expect(metadata.method.contains("’") && metadata.method.contains("—"))
+        let canvas = AnalyticsFigureCanvas(provenance: provenance, chartHeight: 60) {
+            Rectangle().fill(Color.gray)
+        }
+
+        let png = try #require(AnalyticsFigureExporter.render(canvas, format: .png))
+        let source = try #require(CGImageSourceCreateWithData(png as CFData, nil))
+        let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any])
+        let text = try #require(properties[kCGImagePropertyPNGDictionary as String] as? [String: Any])
+        #expect(text[kCGImagePropertyPNGTitle as String] as? String == "Semantic map")
+        #expect(text[kCGImagePropertyPNGDescription as String] as? String == metadata.method)
+        #expect(text[kCGImagePropertyPNGSoftware as String] as? String == metadata.software)
+
+        let pdf = try #require(AnalyticsFigureExporter.render(canvas, format: .pdf))
+        let document = try #require(CGDataProvider(data: pdf as CFData).flatMap(CGPDFDocument.init))
+        let info = try #require(document.info)
+        func string(_ key: String) -> String? {
+            var value: CGPDFStringRef?
+            guard CGPDFDictionaryGetString(info, key, &value), let value else { return nil }
+            return CGPDFStringCopyTextString(value) as String?
+        }
+        #expect(string("Title") == "Semantic map")
+        #expect(string("Subject") == metadata.method)
+        #expect(string("Creator") == metadata.software)
     }
 }

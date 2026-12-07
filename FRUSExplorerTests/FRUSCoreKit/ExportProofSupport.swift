@@ -39,6 +39,7 @@ import SemanticVectorsKit
 //
 // Version history:
 //   1.0 — 2026-12-05 (row Copy-1): initial implementation
+//   1.1 — 2026-12-07 (row Copy-3): a short plate's proof says where the file's metadata holds the method
 
 #if canImport(Darwin)
 
@@ -495,6 +496,11 @@ struct ExportProofDocument {
             let segments = line.role == .facts ? text.components(separatedBy: " · ") : [text]
             lines += ["> " + text, "", "¶\(index + 1) · \(Self.roleName(line.role))\(keyList(text, segments: segments))", ""]
         }
+        // Row Copy-3 (D1): a short plate's method is in the file's own metadata, which a proof shows by saying where.
+        if provenance.plate != nil {
+            lines += ["The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, "
+                      + "without their # marks) and “\(AnalyticsProvenance.appCredit(for: ExportProof.host))”.", ""]
+        }
         return printed
     }
 
@@ -653,6 +659,8 @@ struct ExportProofSituations {
         let mask: SemanticMapColouring.ScopeMask?
         /// The sentence a set's or a term's scope comes to, or `nil`.
         let scopeDescription: String?
+        /// What a figure's short plate calls the scope (row Copy-3, the owner's answer 287), or `nil`.
+        let plateScope: SemanticMapPlateScope?
         /// Whether the map moves its camera to the scope's documents: a set of the reader's own does (row L80), a
         /// president's term does not, being as wide as a scope of volumes.
         let framesTheMap: Bool
@@ -701,19 +709,22 @@ struct ExportProofSituations {
         situations = [
             Situation(title: "1. The whole series",
                       description: "No scope: the map as it opens, colored by region.",
-                      scopeLabel: nil, mask: nil, scopeDescription: nil, framesTheMap: false),
+                      scopeLabel: nil, mask: nil, scopeDescription: nil, plateScope: nil, framesTheMap: false),
             Situation(title: "2. A working corpus of three volumes",
                       description: "The map scoped to a working corpus named “\(Self.workingCorpusName)”, which holds every document of \(Self.workingCorpusVolumes.joined(separator: ", ")). The device has indexed those three volumes.",
                       scopeLabel: Self.workingCorpusName, mask: corpusMask,
                       scopeDescription: SemanticMapColouring.scopeSummary(
                           reading: reading, mask: corpusMask, indexedVolumeIDs: Self.indexedVolumeIDs,
                           locale: ExportProof.locale),
+                      plateScope: .set(.workingCorpus, name: Self.workingCorpusName),
                       framesTheMap: true),
             Situation(title: "3. A president's term",
                       description: "The map scoped to \(kennedy.president)'s term, from the bundled administration profiles.",
                       scopeLabel: kennedy.president, mask: termMask,
                       scopeDescription: SemanticMapColouring.scopeSummary(term: term, mask: termMask,
                                                                           locale: ExportProof.locale),
+                      plateScope: .term(term, successor: SemanticMapPlateScope.successor(
+                          of: kennedy.id, in: profiles.administrations)),
                       framesTheMap: false),
         ]
     }

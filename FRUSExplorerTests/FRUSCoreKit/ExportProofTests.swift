@@ -43,6 +43,8 @@ import WordCloudKit
 /// Version history:
 ///   1.0 — 2026-12-05 (row Copy-1): initial implementation
 ///   1.1 — 2026-12-06 (row L118, the owner's answer 260): the archival corpus line's count and day
+///   1.2 — 2026-12-07 (row Copy-3; D1, the owner's answer 284): the three maps' figures print the short plate, the
+///          series maps' with the lens in their facts line, and a figure that draws markers says so on it, as the app's do
 @Suite("An export's counts are written in its host's locale")
 struct ExportLocaleTests {
 
@@ -959,7 +961,7 @@ struct ExportProofTests {
         + ["FRUSCoreKit/Semantic/SemanticMapExport.swift"]
     /// The kit's files the series' two maps' strings come from.
     private static let seriesMapFiles = statementFiles + semanticMapOwnFiles
-        + ["FRUSCoreKit/Semantic/SeriesMapsExport.swift"]
+        + ["FRUSCoreKit/Semantic/SeriesMapsExport.swift", "FRUSCoreKit/Semantic/SemanticMapExport.swift"]
     /// The kit's files About the Series' strings come from.
     private static let seriesFiles = statementFiles
         + ["FRUSCoreKit/Analytics/Export/ChartInspectorAdapters.swift",
@@ -1062,9 +1064,11 @@ struct ExportProofTests {
                 figureTitle: ExportProofAppStrings.value("semanticMap.export.figureTitle"),
                 frame: SemanticMapExport.FigureFrame(camera: camera, size: Self.figureSize,
                                                      labelledRegionCount: labels.count),
-                scopeDescription: situation.scopeDescription, locale: ExportProof.locale)
+                scopeDescription: situation.scopeDescription, plateScope: situation.plateScope,
+                locale: ExportProof.locale)
             if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked, locale: ExportProof.locale) {
                 figure.extraCaveats.append(markers)
+                figure.plate?.scope.append(markers)
             }
             document.export("The figure and the regions CSV")
             let plate = document.plate(figure)
@@ -1092,7 +1096,9 @@ struct ExportProofTests {
                 SeriesMapsExport.chronologyProvenance(
                     index: shared.maps.index, chronology: chronology, scopeLabel: situation.scopeLabel,
                     scopedDocumentCount: situation.mask?.documentCount, lens: SemanticMapLens.cluster.displayName,
-                    scopeDescription: situation.scopeDescription, figureTitle: title, locale: ExportProof.locale)
+                    scopeDescription: situation.scopeDescription, figureTitle: title,
+                    coloringLens: .cluster, plateScope: situation.plateScope,
+                    locale: ExportProof.locale)
             }
             document.export("The figure and the table")
             let plate = document.plate(statement(ExportProofAppStrings.value("seriesMaps.chronology.export.title")))
@@ -1125,12 +1131,15 @@ struct ExportProofTests {
                     index: shared.maps.index, mask: mask, linkedDocuments: groups.linkedDocuments, links: links,
                     scopeLabel: situation.scopeLabel, scopedDocumentCount: situation.mask?.documentCount,
                     lens: SemanticMapLens.cluster.displayName, scopeDescription: situation.scopeDescription,
-                    figureTitle: title, labelledRanks: labelledRanks, locale: ExportProof.locale)
+                    figureTitle: title, labelledRanks: labelledRanks, coloringLens: .cluster,
+                    plateScope: situation.plateScope,
+                    locale: ExportProof.locale)
             }
             var figure = statement(ExportProofAppStrings.value("seriesMaps.graph.export.title"), labelled)
             let marked = SemanticMapMarkers.rows(scopeFlags: flags ?? []).count
             if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked, locale: ExportProof.locale) {
                 figure.extraCaveats.append(markers)
+                figure.plate?.scope.append(markers)
             }
             document.export("The figure and the most-cited table")
             let plate = document.plate(figure)

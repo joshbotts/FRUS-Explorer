@@ -79,6 +79,11 @@ import Foundation
 ///          may claim of the series. ``IndexedVolumes`` takes the catalog, and ``seriesCoverage`` replaces
 ///          `wholeSeriesVolumeCount`, so a device export claims the whole series only with the day the host checked it
 ///          online, and names the volumes this version offers when it has not
+///   1.9 — 2026-12-07 (row Copy-3; D1, the owner's answer 284): ``plate``, a short plate's own text, which
+///          ``plateLines(for:)`` prints in place of the method block, with one source line (the owner's answer 288)
+///          and ``plateMethodPointer``; ``methodText(for:)``, the method block for an image file's metadata; and
+///          ``dayText(ofStamp:locale:timeZone:)``. On the owner's answer 287, the plate's body is paragraphs, and a
+///          scope's sentences are a paragraph of their own after them (``Plate/scope``)
 public struct AnalyticsProvenance: Sendable, Equatable {
 
     /// The figure's own title, e.g. `"sovereignty", "independence" — by Year`.
@@ -162,6 +167,15 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// cannot assert a qualification the accompanying method block never made, and cannot drop the
     /// one caveat every figure here needs.
     public var plateCaveats: [String]? = nil
+    /// The short plate an exported figure prints in place of its method block (row Copy-3; D1, the owner's answer
+    /// 284), or `nil` for the whole method block, which every figure printed until then.
+    ///
+    /// **A short plate does not select from the CSV**, as ``plateCaveats`` does. Its paragraphs open with what the
+    /// figure covers and say how to read it, and a scope adds a paragraph of its own (``Plate``); the full method goes
+    /// to the CSV, as before, and into the image file's own metadata (``methodText(for:)``). Its sources stay on it, in
+    /// one line (``ProvenanceStatement/plateSourceLine(for:)``). So every fact it states is one the CSV states at
+    /// length, and the CSV states nothing twice to carry the short form as well.
+    public var plate: Plate? = nil
     /// When the export was produced.
     public var exportDate: Date = Date()
 
@@ -171,7 +185,7 @@ public struct AnalyticsProvenance: Sendable, Equatable {
                 indexedVolumeCount: Int, seriesCoverage: SeriesCoverage? = nil, yearRange: ClosedRange<Int>? = nil,
                 appliesDocumentDating: Bool = true, valueMode: String? = nil, countingUnit: String? = nil,
                 datingRule: String? = nil, corpusStatement: String? = nil, extraCaveats: [String] = [],
-                sources: Set<ProvenanceSource> = [.frusText], plateCaveats: [String]? = nil,
+                sources: Set<ProvenanceSource> = [.frusText], plateCaveats: [String]? = nil, plate: Plate? = nil,
                 exportDate: Date = Date()) {
         self.figureTitle = figureTitle
         self.terms = terms
@@ -188,7 +202,37 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         self.extraCaveats = extraCaveats
         self.sources = sources
         self.plateCaveats = plateCaveats
+        self.plate = plate
         self.exportDate = exportDate
+    }
+
+    // MARK: - The short plate
+
+    /// A short plate's own text (row Copy-3; D1, the owner's answer 284): what ``plateLines(for:)`` prints between
+    /// the facts line and the source line. On the owner's answer 287 its body is one or two paragraphs of connected
+    /// sentences, the first opening with what the figure covers, and a scope adds a paragraph of its own after them.
+    public struct Plate: Sendable, Equatable {
+        /// The body's paragraphs, each printed as one: what the figure covers and how to read it, then, where the
+        /// figure needs it, how its colors or its layout were made and by whom. A claim to the whole series names the
+        /// day it was counted (decision 566).
+        public var paragraphs: [String]
+        /// Under a scope, its sentences, printed together as one paragraph after the body: what the figure colors,
+        /// labels or draws of the scope, by its name or its dates, with its count. Empty for the whole series.
+        public var scope: [String]
+        /// What the figure's colors show, a fragment set in the facts line after the scope and the years
+        /// ("Colored by era"), or `nil` for a figure whose colors need no line.
+        public var coloring: String?
+
+        /// Creates a short plate's text.
+        /// - Parameters:
+        ///   - paragraphs: The body's paragraphs.
+        ///   - scope: The scope's sentences, or none for the whole series.
+        ///   - coloring: What its colors show, for the facts line, or `nil`.
+        public init(paragraphs: [String], scope: [String] = [], coloring: String? = nil) {
+            self.paragraphs = paragraphs
+            self.scope = scope
+            self.coloring = coloring
+        }
     }
 
     // MARK: - The host
@@ -448,6 +492,31 @@ public struct AnalyticsProvenance: Sendable, Equatable {
                defaultValue: "The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.")
     }
 
+    /// Where a short plate's method is (row Copy-3; D1, the owner's answer 284): the CSV, and the metadata of the
+    /// image file FRUS Explorer wrote (``methodText(for:)``).
+    ///
+    /// "The exported image" is the owner's wording (answer 287), where the first draft said "the original file": the
+    /// file FRUS Explorer wrote, which a plate printed or re-saved by a site that drops an image's metadata is not.
+    public static var plateMethodPointer: String {
+        String(localized: "analytics.export.figure.seeMethod",
+               defaultValue: "The full method is in the CSV export and the exported image’s metadata.")
+    }
+
+    /// The reader's calendar day of a file's `generated` stamp, `yyyy-MM-dd`: "October 15, 2026" in American English
+    /// (row Copy-3), or `nil` when the stamp is not a day that exists. Read as ``SeriesCount`` reads its stamp, so the
+    /// day is the file's own in every zone.
+    ///
+    /// - Parameters:
+    ///   - stamp: The file's `generated` stamp.
+    ///   - locale: The locale the day is written in.
+    ///   - timeZone: The reader's time zone.
+    /// - Returns: The day, or `nil`.
+    public static func dayText(ofStamp stamp: String, locale: Locale,
+                               timeZone: TimeZone = .autoupdatingCurrent) -> String? {
+        // `SeriesCount` reads and checks the stamp; the volume count it also holds plays no part in the day.
+        SeriesCount(generated: stamp, volumes: 1)?.dayText(locale: locale, timeZone: timeZone)
+    }
+
     /// The corpus attribution, matching the app's own About/Settings wording.
     public static var corpusAttribution: String {
         String(localized: "analytics.export.attribution",
@@ -546,12 +615,19 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// Deliberately short — a journal retypesets captions, and a six-line block would consume the
     /// canvas. The complete method block lives in the accompanying CSV.
     public func captionLines(for host: Host) -> [String] {
+        [figureTitle, factsLine(for: host, coloring: nil)]
+    }
+
+    /// The facts line: the scope, the years, the value mode, what the colors show (a short plate's only), the app
+    /// and the date, joined by " · ".
+    private func factsLine(for host: Host, coloring: String?) -> String {
         var facts: [String] = [scopeDescription]
         if yearRange != nil { facts.append(yearRangeDescription) }
         if let valueMode { facts.append(valueMode) }
+        if let coloring { facts.append(coloring) }
         facts.append(Self.appCredit(for: host))
         facts.append(formattedDate(for: host))
-        return [figureTitle, facts.joined(separator: " · ")]
+        return facts.joined(separator: " · ")
     }
 
     /// Every caveat the CSV method block states, in the order it states them.
@@ -605,7 +681,28 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     ///
     /// The canvas is a `ForEach` over this array and nothing else, so a test that drives this
     /// property is testing what the image actually says rather than a parallel copy of the rule.
+    ///
+    /// With a short ``plate`` (row Copy-3; D1, the owner's answer 284) it prints the title; the facts, with what the
+    /// colors show; the plate's paragraphs, then a scope's sentences as one paragraph; one source line (the owner's
+    /// answer 288); and where the full method is. A set of sources with no one-line form yet prints its sentences and
+    /// the credit as a whole plate does, so a short plate never drops its sources.
     public func plateLines(for host: Host) -> [AnalyticsPlateLine] {
+        if let plate {
+            var lines = [AnalyticsPlateLine(role: .title, text: figureTitle),
+                         AnalyticsPlateLine(role: .facts, text: factsLine(for: host, coloring: plate.coloring))]
+            lines += plate.paragraphs.map { AnalyticsPlateLine(role: .caveat, text: $0) }
+            if !plate.scope.isEmpty {
+                lines.append(AnalyticsPlateLine(role: .caveat, text: plate.scope.joined(separator: " ")))
+            }
+            if let source = ProvenanceStatement.plateSourceLine(for: sources) {
+                lines.append(AnalyticsPlateLine(role: .attribution, text: source))
+            } else {
+                lines += ProvenanceStatement.lines(for: sources).map { AnalyticsPlateLine(role: .caveat, text: $0) }
+                lines.append(AnalyticsPlateLine(role: .attribution, text: Self.plateAttribution))
+            }
+            lines.append(AnalyticsPlateLine(role: .dataPointer, text: Self.plateMethodPointer))
+            return lines
+        }
         var lines = captionLines(for: host).enumerated().map { index, text in
             AnalyticsPlateLine(role: index == 0 ? .title : .facts, text: text)
         }
@@ -618,6 +715,17 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// The complete method block as `#`-prefixed CSV comment lines (header included), ready to be
     /// prepended to a table's CSV.
     public func csvPreambleLines(for host: Host) -> [String] {
+        methodLines(for: host).map { $0.isEmpty ? "#" : "# \($0)" }
+    }
+
+    /// The complete method block as plain text, the CSV preamble's lines without their `#`, for an exported image
+    /// file's own metadata (row Copy-3; D1, the owner's answer 284), so the method travels with the picture.
+    public func methodText(for host: Host) -> String {
+        methodLines(for: host).joined(separator: "\n")
+    }
+
+    /// The method block's lines, header included, a blank line between its parts.
+    private func methodLines(for host: Host) -> [String] {
         var lines: [String] = []
         lines.append(String(localized: "analytics.export.preamble.header",
                             defaultValue: "FRUS Explorer — analytics export"))
@@ -648,7 +756,7 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         lines.append(contentsOf: allCaveats(for: host))
         lines.append("")
         lines.append(Self.corpusAttribution)
-        return lines.map { $0.isEmpty ? "#" : "# \($0)" }
+        return lines
     }
 }
 

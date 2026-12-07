@@ -122,6 +122,58 @@ struct AnalyticsFigureCanvas<Content: View>: View {
     }
 }
 
+// MARK: - AnalyticsFigureMetadata
+
+/// What an exported figure's own file says of it (row Copy-3; D1, the owner's answer 284): the figure's title, its whole
+/// method, and the app that wrote it.
+///
+/// **The short plate points here.** Under D1 a plate carries a few sentences and the credit, and the method block it
+/// printed until then goes to the CSV, as before, and to the file's own metadata, so the method travels with the image
+/// as far as the image is passed on whole. The method is ``AnalyticsProvenance/methodText(for:)``, the CSV's preamble
+/// without its `# ` marks, so the two say the same thing. Every figure drawn on ``AnalyticsFigureCanvas`` carries it,
+/// a short plate's or not; the word cloud's figure has a writer of its own and a caption, not a plate, and does not.
+///
+/// A PNG keeps them in its text chunks (Title, Description and Software), and a PDF in its document information (Title,
+/// Subject and Creator). `SemanticMapOffscreenTests.figureFilesCarryTheMethod` writes a figure's PNG and PDF and reads
+/// the three fields back from each, curly quotes and dashes included.
+///
+/// Version history:
+///   1.0 — 2026-12-07 (row Copy-3): initial implementation
+struct AnalyticsFigureMetadata: Equatable {
+    /// The figure's title, as its plate prints it.
+    var title: String
+    /// The figure's whole method, a line to a sentence of the CSV's preamble.
+    var method: String
+    /// The app and the version that wrote the file: "FRUS Explorer 1.1".
+    var software: String
+
+    /// Reads a figure's metadata from its methods statement.
+    /// - Parameters:
+    ///   - provenance: The statement the figure was exported with.
+    ///   - host: The host whose version names the app, the app's own unless a test passes one.
+    init(provenance: AnalyticsProvenance, host: AnalyticsProvenance.Host = .app) {
+        title = provenance.figureTitle
+        method = provenance.methodText(for: host)
+        software = AnalyticsProvenance.appCredit(for: host)
+    }
+
+    /// The PNG's text chunks, as ImageIO takes them for an image it adds.
+    var pngProperties: CFDictionary {
+        [kCGImagePropertyPNGDictionary as String: [
+            kCGImagePropertyPNGTitle as String: title,
+            kCGImagePropertyPNGDescription as String: method,
+            kCGImagePropertyPNGSoftware as String: software,
+        ]] as CFDictionary
+    }
+
+    /// The PDF's document information, as Core Graphics takes it for a context it opens.
+    var pdfInfo: CFDictionary {
+        [kCGPDFContextTitle as String: title,
+         kCGPDFContextSubject as String: method,
+         kCGPDFContextCreator as String: software] as CFDictionary
+    }
+}
+
 // MARK: - AnalyticsFigureExporter
 
 /// Renders an `AnalyticsFigureCanvas` to PNG or PDF bytes (D3).
@@ -132,6 +184,8 @@ struct AnalyticsFigureCanvas<Content: View>: View {
 ///
 /// Version history:
 ///   1.0 — D3 Phase 1: initial implementation
+///   1.1 — 2026-12-07 (row Copy-3; D1, the owner's answer 284): each file carries its figure's title, whole method and
+///          the app that wrote it in its own metadata (``AnalyticsFigureMetadata``), which the short plate points to
 @MainActor
 enum AnalyticsFigureExporter {
 
@@ -154,20 +208,21 @@ enum AnalyticsFigureExporter {
         // Belt-and-braces alongside the canvas's own `.frame`: propose the exact width so a chart
         // that would otherwise size to its container cannot collapse.
         renderer.proposedSize = ProposedViewSize(width: canvas.width, height: nil)
+        let metadata = AnalyticsFigureMetadata(provenance: canvas.provenance)
         switch format {
-        case .png:  return pngData(renderer)
-        case .pdf:  return pdfData(renderer)
+        case .png:  return pngData(renderer, metadata: metadata)
+        case .pdf:  return pdfData(renderer, metadata: metadata)
         }
     }
 
-    /// Encodes the renderer's `cgImage` as PNG.
-    private static func pngData(_ renderer: ImageRenderer<some View>) -> Data? {
+    /// Encodes the renderer's `cgImage` as PNG, with the figure's metadata in its text chunks.
+    private static func pngData(_ renderer: ImageRenderer<some View>, metadata: AnalyticsFigureMetadata) -> Data? {
         guard let cgImage = renderer.cgImage else { return nil }
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(
             data as CFMutableData, UTType.png.identifier as CFString, 1, nil
         ) else { return nil }
-        CGImageDestinationAddImage(destination, cgImage, nil)
+        CGImageDestinationAddImage(destination, cgImage, metadata.pngProperties)
         guard CGImageDestinationFinalize(destination) else { return nil }
         return data as Data
     }
@@ -177,13 +232,13 @@ enum AnalyticsFigureExporter {
     /// Whether Swift Charts' marks and axis labels survive as vectors here (rather than being
     /// rasterized into the page) is what the Phase-1 fidelity check exists to establish — the path
     /// is only proven against plain `Text` by the word-cloud exporter.
-    private static func pdfData(_ renderer: ImageRenderer<some View>) -> Data? {
+    private static func pdfData(_ renderer: ImageRenderer<some View>, metadata: AnalyticsFigureMetadata) -> Data? {
         let data = NSMutableData()
         var wrote = false
         renderer.render { size, draw in
             var box = CGRect(origin: .zero, size: size)
             guard let consumer = CGDataConsumer(data: data as CFMutableData),
-                  let pdf = CGContext(consumer: consumer, mediaBox: &box, nil) else { return }
+                  let pdf = CGContext(consumer: consumer, mediaBox: &box, metadata.pdfInfo) else { return }
             pdf.beginPDFPage(nil)
             draw(pdf)
             pdf.endPDFPage()

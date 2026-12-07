@@ -22,69 +22,27 @@ No scope: the map as it opens, colored by region.
 
 ¶1 · title · `semanticMap.export.figureTitle`
 
-> Whole corpus · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Whole corpus · Colored by semantic-map region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.scope.wholeCorpus` · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Corpus: the map is a bundled artifact covering all 314616 documents in the published series, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it.
+> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026. The map has no axis, scale, or origin. Documents near each other are alike in meaning, but distance between far-apart regions means nothing.
 
-¶3 · caveat · `semanticMap.export.caveat.corpus.whole %lld` · `semanticMap.export.caveat.corpus.reach %@`
+¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `semanticMap.plate.axis` · `semanticMap.plate.position`
 
-> How to read position: the projection preserves local similarity, so documents near each other are alike. Distances between far-apart regions are not meaningful, and neither is direction — there is no axis, no scale and no origin.
+> An AI model and a clustering algorithm measured the entire FRUS corpus and placed 226,557 documents in similarity clusters, represented on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer assigned each cluster’s name from the most distinctive words in a sample of its documents.
 
-¶4 · caveat · `semanticMap.export.caveat.layout`
+¶4 · caveat · `semanticMap.plate.regions %@` · `semanticMap.plate.measurement` · `semanticMap.plate.names`
 
-> This surface is experimental. The regions are detected by an AI model and a clustering algorithm, not by an editor, and their names are the most distinctive words in a sample of each region’s documents — not subject headings.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶5 · caveat · `semanticMap.export.caveat.experimental`
+¶5 · credit · `provenance.plate.source`
 
-> Coverage: 140 regions cover 226557 documents. The other 88059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶6 · caveat · `semanticMap.export.caveat.unclustered %lld %lld %lld`
+¶6 · data pointer · `analytics.export.figure.seeMethod`
 
-> Method: PCA-50 -> UMAP-2 (cosine) from 256 dimensions (neighbors 15), clustered with HDBSCAN(min_cluster_size=250) over the 2-D embedding. Labels: c-TF-IDF over up to 300 stride-sampled documents per cluster (41670 read of 226557 clustered).
-
-¶7 · caveat · `semanticMap.export.caveat.method %@ %lld %lld %@ %@`
-
-> Artifact: generated 2026-10-15, provenance 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101. The layout is pinned to a fixed seed, so the same artifact always draws the same map.
-
-¶8 · caveat · `semanticMap.export.caveat.artifact %@ %@`
-
-> Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
-
-¶9 · caveat · `semanticMap.export.caveat.lens %@`
-
-> The map artifact stores positions and region membership only — no document titles and no dates — so an export from it can name regions and counts, and cannot name a document.
-
-¶10 · caveat · `semanticMap.export.caveat.identity`
-
-> Color separates neighboring regions rather than naming them; the names are on the map.
-
-¶11 · caveat · `semanticMap.lens.cluster.caption`
-
-> Frame: rendered at 1144 × 900 points, centered on grid (0, 0) — 76266 × 60000 grid units in view. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin.
-
-¶12 · caveat · `semanticMap.export.caveat.frame %lld %lld %lld %lld %@` · `semanticMap.export.caveat.frame.span %lld %lld`
-
-> Region names shown: 22 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
-
-¶13 · caveat · `semanticMap.export.caveat.frame.labels %lld %lld`
-
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-
-¶14 · caveat · `provenance.method.frusText`
-
-> Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
-
-¶15 · caveat · `provenance.method.computed`
-
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶16 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶17 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -98,12 +56,20 @@ No scope: the map as it opens, colored by region.
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶11 and ¶14–¶15, word for word]
+# Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it.
+# How to read position: the projection preserves local similarity, so documents near each other are alike. Distances between far-apart regions are not meaningful, and neither is direction — there is no axis, no scale and no origin.
+# This surface is experimental. The regions are detected by an AI model and a clustering algorithm, not by an editor, and their names are the most distinctive words in a sample of each region’s documents — not subject headings.
+# Coverage: 140 regions cover 226,557 documents. The other 88,059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
+# Method: PCA-50 -> UMAP-2 (cosine) from 256 dimensions (neighbors 15), clustered with HDBSCAN(min_cluster_size=250) over the 2-D embedding. Labels: c-TF-IDF over up to 300 stride-sampled documents per cluster (41670 read of 226557 clustered).
+# Artifact: generated 2026-10-15, provenance 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101. The layout is pinned to a fixed seed, so the same artifact always draws the same map.
+# Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
+# The map artifact stores positions and region membership only — no document titles and no dates — so an export from it can name regions and counts, and cannot name a document.
+# Color separates neighboring regions rather than naming them; the names are on the map.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+# Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
-
-Not in the CSV: the figure's ¶12–¶13.
 
 | Line | Keys |
 | --- | --- |
@@ -114,7 +80,18 @@ Not in the CSV: the figure's ¶12–¶13.
 | 6 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
-| 12 | `analytics.export.attribution` |
+| 10 | `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` |
+| 11 | `semanticMap.export.caveat.layout` |
+| 12 | `semanticMap.export.caveat.experimental` |
+| 13 | `semanticMap.export.caveat.unclustered.v2 %@ %@ %@` |
+| 14 | `semanticMap.export.caveat.method %@ %lld %lld %@ %@` |
+| 15 | `semanticMap.export.caveat.artifact %@ %@` |
+| 16 | `semanticMap.export.caveat.lens %@` |
+| 17 | `semanticMap.export.caveat.identity` |
+| 18 | `semanticMap.lens.cluster.caption` |
+| 19 | `provenance.method.frusText` |
+| 20 | `provenance.method.computed` |
+| 22 | `analytics.export.attribution` |
 
 ## 2. A working corpus of three volumes
 
@@ -128,69 +105,31 @@ The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–
 
 ¶1 · title · `semanticMap.export.figureTitle`
 
-> Berlin and the Soviet Union, 1961–1963 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Berlin and the Soviet Union, 1961–1963 · Colored by semantic-map region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.credit %@`
+¶2 · facts · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Corpus: the map is a bundled artifact covering all 314616 documents in the published series, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. The current scope covers 963 of those documents; every count in this export is taken inside that scope. In scope: the working corpus’s 963 documents on the map, in 3 volumes.
+> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026. The map has no axis, scale, or origin. Documents near each other are alike in meaning, but distance between far-apart regions means nothing.
 
-¶3 · caveat · `semanticMap.export.caveat.corpus.whole %lld` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.export.caveat.scoped %lld` · `semanticMap.scope.set.workingCorpus %@ %@`
+¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `semanticMap.plate.axis` · `semanticMap.plate.position`
 
-> How to read position: the projection preserves local similarity, so documents near each other are alike. Distances between far-apart regions are not meaningful, and neither is direction — there is no axis, no scale and no origin.
+> An AI model and a clustering algorithm measured the entire FRUS corpus and placed 226,557 documents in similarity clusters, represented on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer assigned each cluster’s name from the most distinctive words in a sample of its documents.
 
-¶4 · caveat · `semanticMap.export.caveat.layout`
+¶4 · caveat · `semanticMap.plate.regions %@` · `semanticMap.plate.measurement` · `semanticMap.plate.names`
 
-> This surface is experimental. The regions are detected by an AI model and a clustering algorithm, not by an editor, and their names are the most distinctive words in a sample of each region’s documents — not subject headings.
+> This figure only colors the 963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963.” It names only the regions they fall in.
 
-¶5 · caveat · `semanticMap.export.caveat.experimental`
+¶5 · caveat · `semanticMap.plate.scope %@` · `semanticMap.plate.scope.workingCorpus %@` · `semanticMap.plate.scope.regions`
 
-> Coverage: 140 regions cover 226557 documents. The other 88059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶6 · caveat · `semanticMap.export.caveat.unclustered %lld %lld %lld`
+¶6 · credit · `provenance.plate.source`
 
-> Method: PCA-50 -> UMAP-2 (cosine) from 256 dimensions (neighbors 15), clustered with HDBSCAN(min_cluster_size=250) over the 2-D embedding. Labels: c-TF-IDF over up to 300 stride-sampled documents per cluster (41670 read of 226557 clustered).
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · caveat · `semanticMap.export.caveat.method %@ %lld %lld %@ %@`
+¶7 · data pointer · `analytics.export.figure.seeMethod`
 
-> Artifact: generated 2026-10-15, provenance 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101. The layout is pinned to a fixed seed, so the same artifact always draws the same map.
-
-¶8 · caveat · `semanticMap.export.caveat.artifact %@ %@`
-
-> Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
-
-¶9 · caveat · `semanticMap.export.caveat.lens %@`
-
-> The map artifact stores positions and region membership only — no document titles and no dates — so an export from it can name regions and counts, and cannot name a document.
-
-¶10 · caveat · `semanticMap.export.caveat.identity`
-
-> Color separates neighboring regions rather than naming them; the names are on the map.
-
-¶11 · caveat · `semanticMap.lens.cluster.caption`
-
-> Frame: rendered at 1144 × 900 points, centered on grid (-16131, -5132) — 46230 × 36370 grid units in view. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin.
-
-¶12 · caveat · `semanticMap.export.caveat.frame %lld %lld %lld %lld %@` · `semanticMap.export.caveat.frame.span %lld %lld`
-
-> Region names shown: 4 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
-
-¶13 · caveat · `semanticMap.export.caveat.frame.labels %lld %lld`
-
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-
-¶14 · caveat · `provenance.method.frusText`
-
-> Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
-
-¶15 · caveat · `provenance.method.computed`
-
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶16 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶17 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -204,12 +143,20 @@ The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶11 and ¶14–¶15, word for word]
+# Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. Every count in this export is taken inside the current scope. In scope: the working corpus’s 963 documents on the map, in 3 volumes.
+# How to read position: the projection preserves local similarity, so documents near each other are alike. Distances between far-apart regions are not meaningful, and neither is direction — there is no axis, no scale and no origin.
+# This surface is experimental. The regions are detected by an AI model and a clustering algorithm, not by an editor, and their names are the most distinctive words in a sample of each region’s documents — not subject headings.
+# Coverage: 140 regions cover 226,557 documents. The other 88,059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
+# Method: PCA-50 -> UMAP-2 (cosine) from 256 dimensions (neighbors 15), clustered with HDBSCAN(min_cluster_size=250) over the 2-D embedding. Labels: c-TF-IDF over up to 300 stride-sampled documents per cluster (41670 read of 226557 clustered).
+# Artifact: generated 2026-10-15, provenance 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101. The layout is pinned to a fixed seed, so the same artifact always draws the same map.
+# Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
+# The map artifact stores positions and region membership only — no document titles and no dates — so an export from it can name regions and counts, and cannot name a document.
+# Color separates neighboring regions rather than naming them; the names are on the map.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+# Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
-
-Not in the CSV: the figure's ¶12–¶13.
 
 | Line | Keys |
 | --- | --- |
@@ -220,7 +167,18 @@ Not in the CSV: the figure's ¶12–¶13.
 | 6 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
-| 12 | `analytics.export.attribution` |
+| 10 | `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.set.workingCorpus %@ %@` |
+| 11 | `semanticMap.export.caveat.layout` |
+| 12 | `semanticMap.export.caveat.experimental` |
+| 13 | `semanticMap.export.caveat.unclustered.v2 %@ %@ %@` |
+| 14 | `semanticMap.export.caveat.method %@ %lld %lld %@ %@` |
+| 15 | `semanticMap.export.caveat.artifact %@ %@` |
+| 16 | `semanticMap.export.caveat.lens %@` |
+| 17 | `semanticMap.export.caveat.identity` |
+| 18 | `semanticMap.lens.cluster.caption` |
+| 19 | `provenance.method.frusText` |
+| 20 | `provenance.method.computed` |
+| 22 | `analytics.export.attribution` |
 
 ## 3. A president's term
 
@@ -234,69 +192,31 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 
 ¶1 · title · `semanticMap.export.figureTitle`
 
-> John F. Kennedy · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> John F. Kennedy · Colored by semantic-map region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.credit %@`
+¶2 · facts · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Corpus: the map is a bundled artifact covering all 314616 documents in the published series, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. The current scope covers 10374 of those documents; every count in this export is taken inside that scope. In scope: the 10,374 documents on the map dated in the term, January 20, 1961 to November 21, 1963, in 31 volumes. 946 of them are dated to a span rather than a day, and are in scope because the span meets the term.
+> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026. The map has no axis, scale, or origin. Documents near each other are alike in meaning, but distance between far-apart regions means nothing.
 
-¶3 · caveat · `semanticMap.export.caveat.corpus.whole %lld` · `semanticMap.scope.term.spans.many %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.export.caveat.scoped %lld` · `semanticMap.scope.term %@ %@ %@ %@`
+¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `semanticMap.plate.axis` · `semanticMap.plate.position`
 
-> How to read position: the projection preserves local similarity, so documents near each other are alike. Distances between far-apart regions are not meaningful, and neither is direction — there is no axis, no scale and no origin.
+> An AI model and a clustering algorithm measured the entire FRUS corpus and placed 226,557 documents in similarity clusters, represented on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer assigned each cluster’s name from the most distinctive words in a sample of its documents.
 
-¶4 · caveat · `semanticMap.export.caveat.layout`
+¶4 · caveat · `semanticMap.plate.regions %@` · `semanticMap.plate.measurement` · `semanticMap.plate.names`
 
-> This surface is experimental. The regions are detected by an AI model and a clustering algorithm, not by an editor, and their names are the most distinctive words in a sample of each region’s documents — not subject headings.
+> This figure only colors the 10,374 documents dated in the Kennedy administration, from January 20, 1961, to November 21, 1963, the day before Johnson took office. It names only the regions they fall in.
 
-¶5 · caveat · `semanticMap.export.caveat.experimental`
+¶5 · caveat · `semanticMap.plate.scope %@` · `semanticMap.plate.scope.term %@ %@ %@ %@` · `semanticMap.plate.scope.term.days %@ %@ %@` · `semanticMap.plate.scope.term.sitting %@ %@` · `semanticMap.plate.scope.regions`
 
-> Coverage: 140 regions cover 226557 documents. The other 88059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶6 · caveat · `semanticMap.export.caveat.unclustered %lld %lld %lld`
+¶6 · credit · `provenance.plate.source`
 
-> Method: PCA-50 -> UMAP-2 (cosine) from 256 dimensions (neighbors 15), clustered with HDBSCAN(min_cluster_size=250) over the 2-D embedding. Labels: c-TF-IDF over up to 300 stride-sampled documents per cluster (41670 read of 226557 clustered).
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · caveat · `semanticMap.export.caveat.method %@ %lld %lld %@ %@`
+¶7 · data pointer · `analytics.export.figure.seeMethod`
 
-> Artifact: generated 2026-10-15, provenance 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101. The layout is pinned to a fixed seed, so the same artifact always draws the same map.
-
-¶8 · caveat · `semanticMap.export.caveat.artifact %@ %@`
-
-> Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
-
-¶9 · caveat · `semanticMap.export.caveat.lens %@`
-
-> The map artifact stores positions and region membership only — no document titles and no dates — so an export from it can name regions and counts, and cannot name a document.
-
-¶10 · caveat · `semanticMap.export.caveat.identity`
-
-> Color separates neighboring regions rather than naming them; the names are on the map.
-
-¶11 · caveat · `semanticMap.lens.cluster.caption`
-
-> Frame: rendered at 1144 × 900 points, centered on grid (0, 0) — 76266 × 60000 grid units in view. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin.
-
-¶12 · caveat · `semanticMap.export.caveat.frame %lld %lld %lld %lld %@` · `semanticMap.export.caveat.frame.span %lld %lld`
-
-> Region names shown: 12 of 140, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
-
-¶13 · caveat · `semanticMap.export.caveat.frame.labels %lld %lld`
-
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-
-¶14 · caveat · `provenance.method.frusText`
-
-> Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
-
-¶15 · caveat · `provenance.method.computed`
-
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶16 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶17 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -310,12 +230,20 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶11 and ¶14–¶15, word for word]
+# Corpus: the map covers all 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, and draws them whether or not a volume has been downloaded. Only the 3 volumes indexed on this device can be opened from it. Every count in this export is taken inside the current scope. In scope: the 10,374 documents on the map dated in the term, January 20, 1961 to November 21, 1963, in 31 volumes. 946 of them are dated to a span rather than a day, and are in scope because the span meets the term.
+# How to read position: the projection preserves local similarity, so documents near each other are alike. Distances between far-apart regions are not meaningful, and neither is direction — there is no axis, no scale and no origin.
+# This surface is experimental. The regions are detected by an AI model and a clustering algorithm, not by an editor, and their names are the most distinctive words in a sample of each region’s documents — not subject headings.
+# Coverage: 140 regions cover 226,557 documents. The other 88,059 sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
+# Method: PCA-50 -> UMAP-2 (cosine) from 256 dimensions (neighbors 15), clustered with HDBSCAN(min_cluster_size=250) over the 2-D embedding. Labels: c-TF-IDF over up to 300 stride-sampled documents per cluster (41670 read of 226557 clustered).
+# Artifact: generated 2026-10-15, provenance 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101. The layout is pinned to a fixed seed, so the same artifact always draws the same map.
+# Color lens in effect when this export was taken: Regions. The lens changes only what the points are colored by, never where they sit.
+# The map artifact stores positions and region membership only — no document titles and no dates — so an export from it can name regions and counts, and cannot name a document.
+# Color separates neighboring regions rather than naming them; the names are on the map.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+# Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
-
-Not in the CSV: the figure's ¶12–¶13.
 
 | Line | Keys |
 | --- | --- |
@@ -326,4 +254,15 @@ Not in the CSV: the figure's ¶12–¶13.
 | 6 | `analytics.export.field.counting` · `semanticMap.export.axis = semanticMap.export.column.documents = semanticMap.export.unit` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
-| 12 | `analytics.export.attribution` |
+| 10 | `semanticMap.export.caveat.corpus.counted %@ %@` · `semanticMap.scope.term.spans.many %@` · `semanticMap.export.caveat.corpus.reach %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.term %@ %@ %@ %@` |
+| 11 | `semanticMap.export.caveat.layout` |
+| 12 | `semanticMap.export.caveat.experimental` |
+| 13 | `semanticMap.export.caveat.unclustered.v2 %@ %@ %@` |
+| 14 | `semanticMap.export.caveat.method %@ %lld %lld %@ %@` |
+| 15 | `semanticMap.export.caveat.artifact %@ %@` |
+| 16 | `semanticMap.export.caveat.lens %@` |
+| 17 | `semanticMap.export.caveat.identity` |
+| 18 | `semanticMap.lens.cluster.caption` |
+| 19 | `provenance.method.frusText` |
+| 20 | `provenance.method.computed` |
+| 22 | `analytics.export.attribution` |

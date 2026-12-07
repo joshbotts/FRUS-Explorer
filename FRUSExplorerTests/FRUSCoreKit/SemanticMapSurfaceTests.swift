@@ -104,6 +104,8 @@ private final class NotificationlessMTKView: MTKView {
 ///         by a move first, and left alone by a scope of volumes (`aSetIsFramedWhenItIsChosen` and the three after it)
 ///   2.1 — 2026-12-01: row L81 of the plan of record from 2026-11-25 (decision 383) — a small scope's documents
 ///         marked on the map and the graph, through a slice, and a large scope's not (`aSmallScopesDocumentsAreMarked`)
+///   2.2 — 2026-12-07: row Copy-3 (decision 602) — the corpus sentence's count is grouped, so
+///         `corpusStatementDescribesTheBundledArtifact` reads "1,000" (re-taken under decision 9)
 @Suite("Semantic map surface", .serialized)
 struct SemanticMapSurfaceTests {
 
@@ -1919,7 +1921,9 @@ struct SemanticMapExportTests {
             index: index(), scopeLabel: nil, scopedDocumentCount: nil,
             lens: .cluster, indexedVolumeCount: 3)
         let caveat = provenance.corpusCaveat
-        #expect(caveat.contains("1000"), "the whole-series document count must be stated")
+        // Row Copy-3 (decision 602, rule 19): the count is grouped, "1,000", where it printed "1000"; re-taken under
+        // decision 9.
+        #expect(caveat.contains("1,000"), "the whole-series document count must be stated, grouped")
         #expect(!caveat.hasPrefix("Corpus: counts cover only"),
                 "the default device-limited caveat is false for a bundled artifact")
         #expect(caveat.contains("3"), "the openable-volume count is still owed to the reader")

@@ -69,6 +69,10 @@ import SemanticVectorsKit
 ///   1.6 — 2026-12-04: row L97 (#2157) — `scopeDescription` carries a president's term's sentence as well
 ///   1.7 — 2026-12-05: row Copy-1 — `locale`, the locale the device's volumes are counted in, the reader's own by
 ///         default, so an export's proof writes them under its fixed host
+///   1.8 — 2026-12-07: row Copy-3 (D1, the owner's answer 284) — a figure's short plate (`AnalyticsProvenance.Plate`);
+///         the corpus statement names the day the map counted its documents (decision 566) and says the scope's count
+///         once, and the regions' and the frame's counts are grouped. On the owner's answer 287 the plate is the
+///         owner's text, and a scope adds its sentences (``SemanticMapPlateScope``)
 public enum SemanticMapExport {
 
     // MARK: - The figure's frame
@@ -144,6 +148,9 @@ public enum SemanticMapExport {
     ///     over; and for a president's term (L97), ``SemanticMapColouring/scopeSummary(term:mask:locale:)``, which
     ///     names the documents dated in it. The corpus statement carries it after the scope's count, so a file says
     ///     what the screen said.
+    ///   - plateScope: Under a scope, what the figure's short plate calls it (row Copy-3, the owner's answer 287): a
+    ///     set by its kind and name, a term with its successor, or a scope of volumes; `nil` states a scope by its
+    ///     label as a scope of volumes. A table has no plate and needs none.
     ///   - locale: The locale the device's volumes are counted in, the reader's own by default (row Copy-1).
     public static func provenance(index: SemanticMapArtifacts.MapIndex,
                                   scopeLabel: String?,
@@ -154,6 +161,7 @@ public enum SemanticMapExport {
                                   sliceDescription: String? = nil,
                                   frame: FigureFrame? = nil,
                                   scopeDescription: String? = nil,
+                                  plateScope: SemanticMapPlateScope? = nil,
                                   locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
             figureTitle: figureTitle ?? String(localized: "semanticMap.export.title",
@@ -175,10 +183,80 @@ public enum SemanticMapExport {
                                              scopeDescription: scopeDescription,
                                              locale: locale),
             extraCaveats: (sliceDescription.map { [$0] } ?? [])
-                + caveats(index: index, lens: lens)
-                + frameCaveats(index: index, frame: frame),
+                + caveats(index: index, lens: lens, locale: locale)
+                + frameCaveats(index: index, frame: frame, locale: locale),
             // PV-1: the volumes' documents, placed and grouped by this app's model (`semantic-map-index.json`).
-            sources: [.frusText, .appModel])
+            sources: [.frusText, .appModel],
+            // Row Copy-3 (D1): the short plate a figure prints in place of the method above. A slice figure keeps the
+            // method block, because the plate's sentence on position, a map with no axis, is false of a slice, whose
+            // axes are the slice's projection and time.
+            plate: sliceDescription == nil
+                ? plate(index: index, scope: SemanticMapPlateScope.counted(plateScope, scopeLabel: scopeLabel,
+                                                                           documents: scopedDocumentCount),
+                        lens: lens, locale: locale)
+                : nil)
+    }
+
+    /// The short plate under a figure of the map (row Copy-3; D1 and the owner's answer 287, whose text it is): what the
+    /// figure covers and how to read position; then who placed the documents in regions and who named them; and under
+    /// a scope, what the figure colors of it and which regions it names. The lens is in the facts line, and under any
+    /// lens but the regions' the map's regions are named, not colored.
+    ///
+    /// The method block's sentence that the map is experimental is not here (decision 597, kept by the owner's answer
+    /// 287), and the CSV keeps it.
+    private static func plate(index: SemanticMapArtifacts.MapIndex, scope: (SemanticMapPlateScope, Int)?,
+                              lens: SemanticMapLens, locale: Locale) -> AnalyticsProvenance.Plate {
+        let counted = AnalyticsProvenance.dayText(ofStamp: index.generated, locale: locale) ?? index.generated
+        let clustered = CountCopy.documents(index.documentCount - index.layout.unclusteredCount, locale: locale)
+        let covers = String(format: String(
+            localized: "semanticMap.plate.coverage.whole %@ %@",
+            defaultValue: "The figure covers all %1$@ FRUS Explorer counted in the series on %2$@."),
+            CountCopy.documents(index.documentCount, locale: locale), counted)
+        let regions = lens == .cluster
+            ? String(format: String(
+                localized: "semanticMap.plate.regions %@",
+                defaultValue: "An AI model and a clustering algorithm measured the entire FRUS corpus and placed %@ in similarity clusters, represented on the map as colored regions."),
+                clustered)
+            : String(format: String(
+                localized: "semanticMap.plate.regions.named %@",
+                defaultValue: "An AI model and a clustering algorithm measured the entire FRUS corpus and placed %@ in similarity clusters, represented on the map as named regions."),
+                clustered)
+        var scopeSentences: [String] = []
+        if case let (scope, count)? = scope {
+            if count == 0 {
+                scopeSentences = [SemanticMapPlateScope.insideQuotes(String(format: String(
+                    localized: "semanticMap.plate.scope.none %@",
+                    defaultValue: "None of the documents is %@, so this figure colors none."),
+                    scope.phrase(locale: locale)))]
+            } else {
+                scopeSentences = [SemanticMapPlateScope.insideQuotes(String(format: String(
+                    localized: "semanticMap.plate.scope %@",
+                    defaultValue: "This figure only colors the %@."),
+                    scope.documents(count, locale: locale)))]
+                // A region is named under a scope only where it holds five of the scope's documents (the labels'
+                // rule), so a smaller scope's figure names none and the sentence would mislead.
+                if count >= SemanticMapLabelLayout.minimumLabelledInScope {
+                    scopeSentences.append(String(localized: "semanticMap.plate.scope.regions",
+                                                 defaultValue: "It names only the regions they fall in."))
+                }
+            }
+        }
+        return AnalyticsProvenance.Plate(
+            paragraphs: [
+                [covers,
+                 String(localized: "semanticMap.plate.axis", defaultValue: "The map has no axis, scale, or origin."),
+                 String(localized: "semanticMap.plate.position",
+                        defaultValue: "Documents near each other are alike in meaning, but distance between far-apart regions means nothing."),
+                ].joined(separator: " "),
+                [regions,
+                 String(localized: "semanticMap.plate.measurement",
+                        defaultValue: "These clusters reflect a computational measurement, not any editor’s judgment."),
+                 String(localized: "semanticMap.plate.names",
+                        defaultValue: "FRUS Explorer assigned each cluster’s name from the most distinctive words in a sample of its documents."),
+                ].joined(separator: " "),
+            ],
+            scope: scopeSentences,
+            coloring: lens.plateColoring)
     }
 
     /// The corpus sentence, which has to say two different numbers that are easy to conflate: what
@@ -189,10 +267,13 @@ public enum SemanticMapExport {
                                         indexedVolumeCount: Int?,
                                         scopeDescription: String?,
                                         locale: Locale) -> String {
+        // Row Copy-3: the day the map counted its documents (decision 566), and the count grouped, where the sentence
+        // said "a bundled artifact covering all 314616 documents in the published series".
         let whole = String(format: String(
-            localized: "semanticMap.export.caveat.corpus.whole %lld",
-            defaultValue: "Corpus: the map is a bundled artifact covering all %1$lld documents in the published series, and draws them whether or not a volume has been downloaded."),
-            Int64(index.documentCount))
+            localized: "semanticMap.export.caveat.corpus.counted %@ %@",
+            defaultValue: "Corpus: the map covers all %1$@ FRUS Explorer counted in the published series on %2$@, and draws them whether or not a volume has been downloaded."),
+            CountCopy.documents(index.documentCount, locale: locale),
+            AnalyticsProvenance.dayText(ofStamp: index.generated, locale: locale) ?? index.generated)
         // The device-reach clause only where the reader can act on it.
         let base = indexedVolumeCount.map { count in
             // #1374 review, round 1: "(s)" read "1 volume(s)" and the count went ungrouped.
@@ -202,18 +283,26 @@ public enum SemanticMapExport {
                 CountCopy.volumes(count, locale: locale))
         } ?? whole
         guard let scopedDocumentCount else { return base }
-        let scoped = base + " " + String(format: String(
-            localized: "semanticMap.export.caveat.scoped %lld",
-            defaultValue: "The current scope covers %1$lld of those documents; every count in this export is taken inside that scope."),
-            Int64(scopedDocumentCount))
         // A scope of the reader's own documents says what the screen said of it (L77): the set's documents and not
-        // whole volumes, those with no point, and a search's reach; and so does a president's term (L97).
-        return scopeDescription.map { scoped + " " + $0 } ?? scoped
+        // whole volumes, those with no point, and a search's reach; and so does a president's term (L97). Each of those
+        // sentences counts the scope's documents, so the statement before it no longer does (row Copy-3).
+        if let scopeDescription { return base + " " + scopedDescribedSentence + " " + scopeDescription }
+        return base + " " + String(format: String(
+            localized: "semanticMap.export.caveat.scoped.v2 %@",
+            defaultValue: "The current scope covers %@ of those documents; every count in this export is taken inside that scope."),
+            scopedDocumentCount.formatted(.number.locale(locale)))
+    }
+
+    /// What the corpus statement says of a scope whose own sentence follows it and counts its documents (row Copy-3), so
+    /// that the count is said once; the series maps' statement says it too.
+    static var scopedDescribedSentence: String {
+        String(localized: "semanticMap.export.caveat.scoped.described",
+               defaultValue: "Every count in this export is taken inside the current scope.")
     }
 
     /// The caveats, every one of which is a fact the reader can otherwise only get off the screen.
     private static func caveats(index: SemanticMapArtifacts.MapIndex,
-                                lens: SemanticMapLens) -> [String] {
+                                lens: SemanticMapLens, locale: Locale) -> [String] {
         let layout = index.layout
         var lines: [String] = [
             // The sentence the map already prints under itself. An export that dropped it would
@@ -222,12 +311,13 @@ public enum SemanticMapExport {
                    defaultValue: "How to read position: the projection preserves local similarity, so documents near each other are alike. Distances between far-apart regions are not meaningful, and neither is direction — there is no axis, no scale and no origin."),
             String(localized: "semanticMap.export.caveat.experimental",
                    defaultValue: "This surface is experimental. The regions are detected by an AI model and a clustering algorithm, not by an editor, and their names are the most distinctive words in a sample of each region’s documents — not subject headings."),
+            // Row Copy-3: the counts grouped, where they read "140 regions cover 226557 documents".
             String(format: String(
-                localized: "semanticMap.export.caveat.unclustered %lld %lld %lld",
-                defaultValue: "Coverage: %1$lld regions cover %2$lld documents. The other %3$lld sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name."),
-                Int64(index.clusters.count),
-                Int64(index.documentCount - layout.unclusteredCount),
-                Int64(layout.unclusteredCount)),
+                localized: "semanticMap.export.caveat.unclustered.v2 %@ %@ %@",
+                defaultValue: "Coverage: %1$@ regions cover %2$@. The other %3$@ sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name."),
+                index.clusters.count.formatted(.number.locale(locale)),
+                CountCopy.documents(index.documentCount - layout.unclusteredCount, locale: locale),
+                layout.unclusteredCount.formatted(.number.locale(locale))),
             String(format: String(
                 localized: "semanticMap.export.caveat.method %@ %lld %lld %@ %@",
                 defaultValue: "Method: %1$@ from %2$lld dimensions (neighbors %3$lld), clustered with %4$@. Labels: %5$@."),
@@ -265,7 +355,7 @@ public enum SemanticMapExport {
     /// statement is for. Suppressing them because they could be misread would leave a figure whose
     /// framing is unreproducible.
     private static func frameCaveats(index: SemanticMapArtifacts.MapIndex,
-                                     frame: FigureFrame?) -> [String] {
+                                     frame: FigureFrame?, locale: Locale) -> [String] {
         guard let frame else { return [] }
         let aspect = frame.size.height > 0 ? Float(frame.size.width / frame.size.height) : 1
         let visible = frame.camera.scale(aspect: aspect)
@@ -274,9 +364,11 @@ public enum SemanticMapExport {
         let span = containsWholeMap
             ? String(localized: "semanticMap.export.caveat.frame.whole",
                      defaultValue: "the entire map is in frame")
-            : String(format: String(localized: "semanticMap.export.caveat.frame.span %lld %lld",
-                                    defaultValue: "%1$lld × %2$lld grid units in view"),
-                     Int64(visible.x * 2), Int64(visible.y * 2))
+            // Row Copy-3: grouped, where a narrow frame read "12000 × 9000 grid units in view".
+            : String(format: String(localized: "semanticMap.export.caveat.frame.span.v2 %@ %@",
+                                    defaultValue: "%1$@ × %2$@ grid units in view"),
+                     Int(visible.x * 2).formatted(.number.locale(locale)),
+                     Int(visible.y * 2).formatted(.number.locale(locale)))
         var lines = [String(format: String(
             localized: "semanticMap.export.caveat.frame %lld %lld %lld %lld %@",
             defaultValue: "Frame: rendered at %1$lld × %2$lld points, centered on grid (%3$lld, %4$lld) — %5$@. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin."),
@@ -341,6 +433,151 @@ public enum SemanticMapExport {
                           defaultValue: "Semantic map regions"),
             columns: columns,
             rowCells: rows)
+    }
+}
+
+// MARK: - SemanticMapPlateScope
+
+/// What a figure's short plate says of its scope (row Copy-3, the owner's answer 287): which documents the scope
+/// holds, named as the reader chose them, so that one sentence can say what the map's figure or a series map's colors,
+/// labels or draws of them.
+///
+/// **A term names its successor**, since the day it ends on is the day before the successor took office (row L97,
+/// ``SemanticMapColouring/scopeSummary(term:mask:locale:)``): "dated in the Kennedy administration, from January 20,
+/// 1961, to November 21, 1963, the day before Johnson took office". A plate names a president by surname, as the
+/// owner's lines do, and the days that follow tell the two Johnsons, Roosevelts and Bushes apart.
+///
+/// Version history:
+///   1.0 — 2026-12-07: row Copy-3 (the owner's answer 287) — initial implementation
+public enum SemanticMapPlateScope: Sendable, Equatable {
+    /// One of the reader's own sets, by its kind and its name.
+    case set(SemanticMapScopeRecord.Kind, name: String)
+    /// A president's term, with the name of the president who succeeded as the profiles give it, or `nil` for the
+    /// sitting administration.
+    case term(SemanticMapTerm, successor: String?)
+    /// A scope of volumes (a subseries, a topic's volumes, a saved scope, or an administration's volumes where the
+    /// series' dates cannot be read), by the name the scope bar gives it and its count of volumes, either `nil`
+    /// where the host has none.
+    case volumes(name: String?, volumeCount: Int?)
+
+    /// The scope a plate states with the count of its documents, or `nil` for the whole series: a host that gives a
+    /// count and no scope of its own is stated as a scope of volumes, by the scope's label.
+    ///
+    /// - Parameters:
+    ///   - scope: The host's scope, or `nil`.
+    ///   - scopeLabel: The scope's label, the facts line's.
+    ///   - documents: The scope's documents on the map, or `nil` for the whole series.
+    /// - Returns: The scope and its count, or `nil`.
+    static func counted(_ scope: SemanticMapPlateScope?, scopeLabel: String?,
+                        documents: Int?) -> (SemanticMapPlateScope, Int)? {
+        guard let documents else { return nil }
+        return (scope ?? .volumes(name: scopeLabel, volumeCount: nil), documents)
+    }
+
+    /// The successor of an administration: the president whose term begins on the day the administration's ends.
+    ///
+    /// - Parameters:
+    ///   - administrationID: The administration's id in the profiles index.
+    ///   - profiles: The profiles index's administrations.
+    /// - Returns: The successor's name as the profiles give it, or `nil` for the sitting administration or an id the
+    ///   profiles lack.
+    public static func successor(of administrationID: String, in profiles: [AdministrationProfile]) -> String? {
+        guard let profile = profiles.first(where: { $0.id == administrationID }), let end = profile.end else {
+            return nil
+        }
+        return profiles.first { $0.start == end }?.president
+    }
+
+    /// A president's surname, as a plate names a president: the last word of the name the profiles give, after a
+    /// generational suffix ("Joseph R. Biden Jr." is Biden).
+    ///
+    /// - Parameter president: The name, as the profiles give it.
+    /// - Returns: The surname.
+    public static func surname(_ president: String) -> String {
+        var words = president.split(separator: " ").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ",")) }
+        if words.count > 1, let last = words.last, ["Jr.", "Sr.", "II", "III", "IV"].contains(last) {
+            words.removeLast()
+        }
+        return words.last ?? president
+    }
+
+    /// Where the scope's documents are, as the words that follow their count: "in the working corpus “…”", "tagged
+    /// “…”", "dated in the Kennedy administration, from …, the day before Johnson took office", "in the 26 volumes of
+    /// “…”".
+    ///
+    /// - Parameter locale: The locale that writes the days and groups a count of volumes.
+    /// - Returns: The phrase.
+    func phrase(locale: Locale) -> String {
+        switch self {
+        case let .set(kind, name):
+            switch kind {
+            case .workingCorpus:
+                return String(format: String(localized: "semanticMap.plate.scope.workingCorpus %@",
+                                             defaultValue: "in the working corpus “%@”"), name)
+            case .collection:
+                return String(format: String(localized: "semanticMap.plate.scope.collection %@",
+                                             defaultValue: "in the collection “%@”"), name)
+            case .tag:
+                return String(format: String(localized: "semanticMap.plate.scope.tag %@",
+                                             defaultValue: "tagged “%@”"), name)
+            case .savedSearch:
+                return String(format: String(localized: "semanticMap.plate.scope.savedSearch %@",
+                                             defaultValue: "found by the saved search “%@”"), name)
+            }
+        case let .term(term, successor):
+            let president = Self.surname(term.president)
+            let first = SeriesMapsExport.dayName(term.firstDay, locale: locale)
+            guard let endDay = term.endDay else {
+                return String(format: String(localized: "semanticMap.plate.scope.term.sitting %@ %@",
+                                             defaultValue: "dated in the %1$@ administration, from %2$@"),
+                              president, first)
+            }
+            let last = SeriesMapsExport.dayName(endDay - 1, locale: locale)
+            guard let successor else {
+                return String(format: String(localized: "semanticMap.plate.scope.term.days %@ %@ %@",
+                                             defaultValue: "dated in the %1$@ administration, from %2$@, to %3$@"),
+                              president, first, last)
+            }
+            return String(format: String(
+                localized: "semanticMap.plate.scope.term %@ %@ %@ %@",
+                defaultValue: "dated in the %1$@ administration, from %2$@, to %3$@, the day before %4$@ took office"),
+                president, first, last, Self.surname(successor))
+        case let .volumes(name, volumeCount):
+            switch (name, volumeCount) {
+            case let (name?, count?) where count > 1:
+                return String(format: String(localized: "semanticMap.plate.scope.volumes %@ %@",
+                                             defaultValue: "in the %1$@ of “%2$@”"),
+                              CountCopy.volumes(count, locale: locale), name)
+            case let (name?, _):
+                return String(format: String(localized: "semanticMap.plate.scope.volumes.named %@",
+                                             defaultValue: "in “%@”"), name)
+            case let (nil, count?):
+                return String(format: String(localized: "semanticMap.plate.scope.volumes.unnamed %@",
+                                             defaultValue: "in %@"), CountCopy.volumes(count, locale: locale))
+            case (nil, nil):
+                return String(localized: "semanticMap.plate.scope.volumes.unknown", defaultValue: "in its volumes")
+            }
+        }
+    }
+
+    /// The scope's documents, counted, as the plate's sentences say them after "the": "963 documents in the working
+    /// corpus “…”".
+    ///
+    /// - Parameters:
+    ///   - count: The scope's documents.
+    ///   - locale: The locale that groups the counts and writes the days.
+    /// - Returns: The phrase.
+    func documents(_ count: Int, locale: Locale) -> String {
+        CountCopy.documents(count, locale: locale) + " " + phrase(locale: locale)
+    }
+
+    /// A sentence with a period or a comma that follows a closing quotation mark set inside it, as American usage
+    /// sets them: a scope's name is quoted, and its sentence may end or go on after it.
+    ///
+    /// - Parameter sentence: The sentence.
+    /// - Returns: The sentence, punctuated.
+    static func insideQuotes(_ sentence: String) -> String {
+        sentence.replacingOccurrences(of: "”.", with: ".”").replacingOccurrences(of: "”,", with: ",”")
     }
 }
 
