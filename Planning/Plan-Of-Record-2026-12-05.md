@@ -2070,7 +2070,13 @@ The order is decision 506's. Rows are developed side by side where their files d
     - **The second landing set,** at `b35febf4` (tree `916ed276`) on `030d40d8`, 22:51:57 to 22:54:57 UTC on 2026-12-07, in one `Scripts/heavy.sh` call under the flag *landing L113*:
       - `swift build --target FRUSCoreKit`: exit 0;
       - `swift test`: 40 runs, 5,926 tests in 707 suites, 1 run failed with 3 issues, all in Chronology's locale suite, and no proof rewritten. It is a race between suites, already on `v2` (§3, *Found in L113's landing*). The set stops at a failure, so nothing after it ran.
-    - **On the orchestrator's word,** the race is recorded and not fixed here, and the set runs again.
+    - **The third landing set,** at `bdc5c22d` (tree `ecc83819`) on `030d40d8`, 22:59:27 to 23:19:12 UTC on 2026-12-07, in one `Scripts/heavy.sh` call under the flag *landing L113*, the tree unchanged. On the orchestrator's word, the race was recorded first, in Planning alone, and not fixed here:
+      - `swift build --target FRUSCoreKit`: exit 0;
+      - `swift test`: 40 runs, 5,926 tests in 707 suites, all passed, and no proof rewritten;
+      - build-for-testing on the iPhone 17 under iOS 27.0: 3 compile steps, exit 0, the AppIntents note alone;
+      - the unit target, with the app removed first: 9,339 tests in 1,181 suites, 9,321 passed, 17 skipped and 1 an expected failure; none failed, so #1360's retry was not needed, and nothing restarted. The row's four tests passed by name, and so did `MacSheetToolbarPlacementAuditTests`;
+      - the `FRUSExplorerMac` build: nothing to compile, exit 0;
+      - hygiene, 6 of 6. After it, only these records changed.
     - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
 
 - **1.1's copy pass** (decision 637).
@@ -2261,9 +2267,9 @@ Seen in the simulator, not on a device. Why the bar draws one line was not looke
 ### Found in L113's landing
 
 - **A kit suite changes the time zone of the whole `swift test` process, and Chronology's locale tests can run while it does.** `LegacyDatelineZoneTests` (*Indexing's legacy dateline read, in a zone whose clocks skip the day's midnight*, `SkippedMidnightDayTests.swift:291`, L72, #2046) sets `TZ` to the zone a test names, such as `America/Sao_Paulo`, with `setenv` and `NSTimeZone.resetSystemTimeZone()` (lines 296 to 301), and restores it after. `.serialized` orders that suite's own tests only, and the package runs its suites in parallel. *FRUSCoreKit — Chronology's labels, in the locale a caller passes* (`ChronologyQueryTests.swift:1425`) reads the zone in force, so a test of it that runs during the change can meet two zones.
-  - **The run:** L113's second landing set (`landing-20261207T225157Z`), `swift test` at `b35febf4`, 22:51:59 to 22:54:57 UTC on 2026-12-07. *The locale changes the labels alone* failed at lines 1476 and 1477: each British and German section's midnight was at UTC−3, and each American one at New York's. *With no locale passed, as the app calls them, the labels are the reader's own, as they were* failed at line 1528, reading "March 1969" back as "February 1969". The zone suite ran from line 4,995 of the run's log to line 16,162, and the three issues are at lines 7,415 to 7,435. The same tests passed in the first landing set, at `7feb367f`, 25 minutes earlier.
+  - **The run:** L113's second landing set (`landing-20261207T225157Z`), `swift test` at `b35febf4`, 22:51:59 to 22:54:57 UTC on 2026-12-07. *The locale changes the labels alone* failed at lines 1476 and 1477: each British and German section's midnight was at UTC−3, São Paulo's, and each American one at New York's. *With no locale passed, as the app calls them, the labels are the reader's own, as they were* failed at line 1528, reading "March 1969" back as "February 1969". The zone suite ran from line 4,995 of the run's log to line 16,162, and the three issues are at lines 7,415 to 7,435. The same tests passed in the first landing set, at `7feb367f`, 25 minutes earlier, and in the third, at `bdc5c22d`, which changed Planning alone.
   - **The other suite that sets the zone,** *Corpus analytics — By Day is zone-consistent* (`ByDayTimeZoneTests`, `CorpusAnalyticsServiceTests.swift:703`, with `setenv` at line 709), has been inside `#if !SWIFT_PACKAGE` since S24a (2026-11-11), for this reason, so it runs in Xcode's unit target alone. The same guard on L72's suite is one way to end the race.
-  - A race between suites, already on `v2`, and not this row's to fix. Unfiled, and offered (decision 183).
+  - A race between suites, already on `v2`, and not this row's to fix. Unfiled, and offered (decision 183); whether to file it is put to the owner.
 
 ## 4. After 1.1
 
