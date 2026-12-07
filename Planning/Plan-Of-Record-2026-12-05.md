@@ -1625,7 +1625,13 @@ The order is decision 506's. Rows are developed side by side where their files d
         - the row's 21 suites there, named by type and counted back by name: 329 tests, all passed, each of the 21 running 2 or more;
         - the `FRUSExplorerMac` build: 68 compile steps, exit 0, the residues alone;
         - hygiene, 6 of 6.
-      - **The landing set** runs again at the head that follows.
+      - **The landing set,** at `70a87404` (tree `3bbefc0c`) on `3477e9f2`, 19:43:14 to 20:02:13 UTC on 2026-12-07, in one `Scripts/heavy.sh` call under the flag *landing Copy-3*:
+        - `swift build --target FRUSCoreKit`: exit 0;
+        - `swift test`: 40 test runs, 5,923 tests in 706 suites, all passed, and no proof rewritten;
+        - build-for-testing on the iPhone 17 under iOS 27.0: nothing to compile since the development job's;
+        - the unit target, with the app removed first: 9,335 tests in 1,180 suites, 9,317 passed, 17 skipped and 1 an expected failure; none failed, so #1360's retry was not needed, and nothing restarted. The row's eight tests passed once each;
+        - the `FRUSExplorerMac` build: nothing to compile, exit 0;
+        - hygiene, 6 of 6. After it, only these records changed.
     - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
 
 - **L110: accessibility, VoiceOver's labels and Browse's counts** (#2085, #2086; the 2026-11-25 plan's §5, *Found by L103*).
