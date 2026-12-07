@@ -1510,6 +1510,13 @@ The order is decision 506's. Rows are developed side by side where their files d
       - build-for-testing: 6 compile steps, exit 0, the residues alone;
       - `SemanticMapExportTests`, `CodingStandardsAuditTests`, `ResearchGuideCoverageTests` and `EditableContentKeyTests` there, counted back by type: 11, 68, 4 and 21, 104 tests, all passed, the plan of record's test among them;
       - hygiene, 6 of 6.
+    - **The landing set,** at `75fc74a6` (tree `62c184a9`) on `3477e9f2`, 05:47:56 to 06:18:58 UTC on 2026-12-07, in one `Scripts/heavy.sh` call under the flag *landing Copy-3*:
+      - `swift build --target FRUSCoreKit`: exit 0;
+      - `swift test`: 40 test runs, 5,923 tests in 706 suites, all passed, and no proof rewritten;
+      - build-for-testing on the iPhone 17 under iOS 27.0: nothing to compile since the follow-up's;
+      - the unit target, with the app removed first: 9,335 tests in 1,180 suites, 9,316 passed, 1 failed, 17 skipped and 1 an expected failure. The failure was #1360's colour-picker test, which passed alone twice more in the same boot (21 tests each), as the retry allows; nothing restarted. The row's eight tests passed once each;
+      - the `FRUSExplorerMac` build: 3 compile steps, exit 0, the residues alone (2 lines of `GeneratedSummary`'s redundant conformance, 1 of the AppIntents note);
+      - hygiene, 6 of 6. After it, only these records changed.
     - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
 
 - **L110: accessibility, VoiceOver's labels and Browse's counts** (#2085, #2086; the 2026-11-25 plan's §5, *Found by L103*).
