@@ -154,6 +154,8 @@ import Foundation
 ///         are `CountCopy`'s phrase alone, so the ceiling goes 258 → 255
 ///   1.28 — 2026-12-06: row Copy-2a — `deviceCountLinesSayWhatTheyCount`: the audit's ten device-count lines that
 ///         claimed the whole series (the owner's answers 265 and 266), and the analytics scope bar's hosts
+///   1.29 — 2026-12-07: row Copy-3 — three baseline entries gone: the semantic map's export says its corpus, its
+///         regions' coverage and a frame's span with grouped counts under new keys, so the ceiling goes 255 → 252
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -883,7 +885,7 @@ extension CodingStandardsAuditTests {
 
     /// Entries in `countCopyBaseline`. Equal to its size, so a PR that adds an entry must also
     /// raise this, in plain sight. Lower it with every entry deleted.
-    static let countCopyBaselineCeiling = 255
+    static let countCopyBaselineCeiling = 252
 
     /// Entries in `countScanFalsePositives`, pinned like the baseline's ceiling.
     static let countScanFalsePositivesCeiling = 2
@@ -947,7 +949,9 @@ extension CodingStandardsAuditTests {
     /// through `CountCopy` and the other counts grouped; and from 260 to 258: Your Library's Scope line, which
     /// counted "volumes in the series", counts the volumes FRUS Explorer offers, and About the Series' corpus line,
     /// which counted "all N cataloged volumes of the series", says what each dashboard counts and when (answers 261
-    /// and 263), each under new keys with its counts through `CountCopy`.
+    /// and 263), each under new keys with its counts through `CountCopy`. Copy-3 took it from 255 to 252: the semantic
+    /// map's export said "covering all 314616 documents", "140 regions cover 226557 documents" and "12000 × 9000 grid
+    /// units in view" with no commas, and says them grouped under new keys, the documents through `CountCopy`.
     static let countCopyBaseline: [String] = [
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.documents %lld"#,
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.volumes %lld"#,
@@ -982,9 +986,6 @@ extension CodingStandardsAuditTests {
         #"../FRUSCoreKit/Search/SearchScopeSignature.swift | appendix.scope.volumes %lld"#,
         #"../FRUSCoreKit/Search/SemanticSearchCopy.swift | search.meaning.strip.filtered %lld"#,
         #"../FRUSCoreKit/Semantic/ClustersAxis.swift | browser.clusters.caption"#,
-        #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.corpus.whole %lld"#,
-        #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame.span %lld %lld"#,
-        #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.unclustered %lld %lld %lld"#,
         #"../FRUSCoreKit/SourceExplorer/SourceExplorerResolution.swift | source.explorer.unprinted.row.repeat %lld %lld"#,
         #"Analytics/AnalyticsView.swift | analytics.chart.source.legend.a11y %@ %lld"#,
         #"Analytics/AnalyticsView.swift | analytics.compare.cap %lld"#,

@@ -32,6 +32,8 @@ import Foundation
 ///          sources blocks of the web edition's method appendix and collection colophon
 ///   1.3 — L58 (#2005; the Collections design's §3.7): `compilersLinesSentence`, a collection's own sentence for the
 ///          lines its compiler wrote, which follows the sources where a collection export prints one
+///   1.4 — 2026-12-07 (row Copy-3; D1, the owner's answer 284): `plateCredit(for:)`, a short plate's sources and credit
+///          in one sentence, for the computed sets the map figures carry
 public enum ProvenanceStatement {
 
     /// The heading the sources block sits under, in every format that has headings.
@@ -85,6 +87,24 @@ public enum ProvenanceStatement {
                          restsOnSourceNoteParse: restsOnSourceNoteParse,
                          printsCompilersLines: printsCompilersLines)
         return body.isEmpty ? [] : [heading] + body
+    }
+
+    /// The one sentence a short plate gives its sources and its credit (row Copy-3; D1, the owner's answer 284), or
+    /// `nil` for a set of sources that has no one-sentence form yet, whose plate prints ``lines(for:…)`` and the credit.
+    ///
+    /// It folds the sources into the credit as the copy strategy's sample plate does (§3.3): the figure was computed
+    /// by FRUS Explorer, from the volumes the Office of the Historian publishes. Only the volumes and a computed source
+    /// have one, the set the series maps and the semantic map pass; the sentence would drop a joined partner or your
+    /// own reading, so a set with either keeps its sentences until a row writes its own (Copy-5).
+    ///
+    /// - Parameter sources: What the figure drew on.
+    /// - Returns: The sentence, or `nil`.
+    public static func plateCredit(for sources: Set<ProvenanceSource>) -> String? {
+        let computed: Set<ProvenanceSource> = [.appModel, .appWordLists]
+        guard sources.contains(.frusText), !sources.isDisjoint(with: computed),
+              sources.isSubset(of: computed.union([.frusText])) else { return nil }
+        return String(localized: "provenance.plate.computed",
+                      defaultValue: "Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).")
     }
 
     /// A collection's own sentence for the lines its compiler wrote (L58; #2005; the Collections design's §3.7): that

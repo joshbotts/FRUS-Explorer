@@ -137,7 +137,19 @@ a few of these rules' mechanics, and each failure says what to do:
 
 None of them reads the voice itself.
 
-## Not settled yet
+## What a plate carries (D1, decision 591)
 
-**What a plate carries** under an exported figure is D1, which goes to the owner before Copy-3
-(decision 509). Until the owner decides it, leave each plate's method block as it is.
+Under an exported figure, a **short plate** (the owner's answer 284):
+- the title line, and the facts line: the scope, the years, the values, the figure's colors, the
+  app and the date;
+- two or three sentences on what the figure shows and how to read it;
+- one sentence on what its numbers cover, naming the day for a claim to the whole series;
+- the sources and the credit, in one sentence where the sources allow it;
+- a pointer to the full method, which goes to the CSV and into the PNG's and the PDF's own
+  metadata.
+
+A plate runs to 100 words at most, not counting its title and its credit, and states no fact
+twice. Its names and counts follow rules 14 and 19, and a check Copy-4 builds will fail on an
+internal name or an ungrouped count (D3, decision 592). Copy-3 gave this plate to the three maps'
+figures (decisions 593 on). Every other figure keeps its method block until the copy row that
+reaches it (decision 590).

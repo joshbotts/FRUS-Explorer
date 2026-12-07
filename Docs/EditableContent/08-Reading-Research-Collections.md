@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 652 blocks · no ⚑ wording issues
+**In this file:** 664 blocks · no ⚑ wording issues
 
 ---
 
@@ -4118,7 +4118,7 @@ Archival units are read from the volumes' own source notes by a parser, which le
 Printed only in an export that actually contains an archival-sources block, since that block is the parse. The figures come from `SourceNoteKit/eval-baseline.txt`, the maintained generator output (5,465 of 267,663 notes since #1514, 5,469 after #1489; 7.2% for 1952–1954, the worst post-1906 band; 2,033 of 2,034 before 1906) — not from the older `eval-report.txt` beside it.
 
 #### provenance.block.heading
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | lines: 39–39 | key: provenance.block.heading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | lines: 41–41 | key: provenance.block.heading | shared: iOS+macOS (single edit point) -->
 
 Where this came from
 
@@ -4126,11 +4126,18 @@ Where this came from
 
 #### provenance.collection.compilersLines — a collection's own sentence for its compiler's lines (L58)
 <!-- L58 (2026-11-28; #2005; the Collections design's §3.7): printed last in a collection export's "Where this came from", wherever a document prints a title, a date line or a headnote the compiler wrote. The shared sentences above are left as the other exports print them. -->
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.compilersLinesSentence | lines: 95–96 | key: provenance.collection.compilersLines | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.compilersLinesSentence | lines: 115–116 | key: provenance.collection.compilersLines | shared: iOS+macOS (single edit point) -->
 
 Titles, date lines and headnotes set by the collection’s author are distinguished from the volumes’ text: a title and the date line under it stand above the words “As published:”, and a headnote names its writer.
 
 <!-- END SOURCE: provenance.collection.compilersLines -->
+
+#### provenance.plate.computed — a short plate’s sources and credit in one sentence (Copy-3)
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateCredit(for:) | lines: 106–107 | key: provenance.plate.computed | shared: iOS+macOS (single edit point) -->
+
+Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain). *(Printed on a figure’s short plate in place of the sources’ sentences and the publisher’s credit where its sources are the volumes and FRUS Explorer’s own computation, as the three maps’ are. A plate with any other source prints those whole. Your answer 284 (D1).)*
+
+<!-- END SOURCE: provenance.plate.computed -->
 
 ### What VoiceOver reads from a provenance chip
 
@@ -4294,88 +4301,182 @@ inside the results of a browse (%@)
 <!-- END SOURCE: appendix.scope.base.browse.unnamed %@ -->
 
 #### Corpus: the map is a bundled artifact covering all %1$lld…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 193–194 | key: semanticMap.export.caveat.corpus.whole %lld -->
+
+> ⚠️ **RETIRED — editing this block has no effect.** Copy-3 replaced it with the next block, which names the day FRUS Explorer
+> counted the series, as an export’s claim to the whole series must (decision 566), and groups the count. Kept so
+> the wording is not lost; delete it when you next revise this section.
+
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | key: semanticMap.export.caveat.corpus.whole %lld -->
 
 Corpus: the map is a bundled artifact covering all %1$lld documents in the published series, and draws them whether or not a volume has been downloaded.
 
 <!-- END SOURCE: semanticMap.export.caveat.corpus.whole %lld -->
 
+#### Corpus: the map covers all %1$@ FRUS Explorer counted in the…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 273–274 | key: semanticMap.export.caveat.corpus.counted %@ %@ -->
+
+Corpus: the map covers all %1$@ FRUS Explorer counted in the published series on %2$@, and draws them whether or not a volume has been downloaded. *(Interpolated with the documents the map places and their noun, “314,616 documents”, and the day the map counted them, “October 15, 2026”, written in your region’s form.)*
+
+<!-- END SOURCE: semanticMap.export.caveat.corpus.counted %@ %@ -->
+
 #### Only the %@ indexed on this device can be opened from it.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 200–201 | key: semanticMap.export.caveat.corpus.reach %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 281–282 | key: semanticMap.export.caveat.corpus.reach %@ -->
 
 Only the %@ indexed on this device can be opened from it. *(Interpolated with the indexed volumes as a count and its noun — “1 volume”, “12 volumes” (#1374 review, round 1, where it read “1 volume(s)”).)*
 
 <!-- END SOURCE: semanticMap.export.caveat.corpus.reach %@ -->
 
 #### The current scope covers %1$lld of those documents; every…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 206–207 | key: semanticMap.export.caveat.scoped %lld -->
+
+> ⚠️ **RETIRED — editing this block has no effect.** Copy-3 replaced it with the next two blocks: the first groups
+> the count, and the second is printed in its place where a scope’s own sentence follows and counts its documents.
+> Kept so the wording is not lost; delete it when you next revise this section.
+
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | key: semanticMap.export.caveat.scoped %lld -->
 
 The current scope covers %1$lld of those documents; every count in this export is taken inside that scope.
 
 <!-- END SOURCE: semanticMap.export.caveat.scoped %lld -->
 
+#### The current scope covers %@ of those documents; every count…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.corpusStatement | lines: 291–292 | key: semanticMap.export.caveat.scoped.v2 %@ -->
+
+The current scope covers %@ of those documents; every count in this export is taken inside that scope. *(Interpolated with the scope’s documents on the map, grouped: “963”. Printed for a scope of whole volumes, which has no sentence of its own.)*
+
+<!-- END SOURCE: semanticMap.export.caveat.scoped.v2 %@ -->
+
+#### Every count in this export is taken inside the current scope.
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.scopedDescribedSentence | lines: 299–300 | key: semanticMap.export.caveat.scoped.described -->
+
+Every count in this export is taken inside the current scope. *(Printed in place of the sentence above where a scope of your own documents or a president’s term follows with its own sentence, which counts the scope’s documents, so the count is said once. The series maps’ exports print it too.)*
+
+<!-- END SOURCE: semanticMap.export.caveat.scoped.described -->
+
 #### How to read position: the projection preserves local…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 221–222 | key: semanticMap.export.caveat.layout -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 310–311 | key: semanticMap.export.caveat.layout -->
 
 How to read position: the projection preserves local similarity, so documents near each other are alike. Distances between far-apart regions are not meaningful, and neither is direction — there is no axis, no scale and no origin.
 
 <!-- END SOURCE: semanticMap.export.caveat.layout -->
 
 #### This surface is experimental. The regions are found by a…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 223–224 | key: semanticMap.export.caveat.experimental -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 312–313 | key: semanticMap.export.caveat.experimental -->
 
 This surface is experimental. The regions are detected by an AI model and a clustering algorithm, not by an editor, and their names are the most distinctive words in a sample of each region’s documents — not subject headings.
 
 <!-- END SOURCE: semanticMap.export.caveat.experimental -->
 
 #### Coverage: %1$lld regions cover %2$lld documents. The other…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 226–227 | key: semanticMap.export.caveat.unclustered %lld %lld %lld -->
+
+> ⚠️ **RETIRED — editing this block has no effect.** Copy-3 replaced it with the next block, which groups its counts:
+> this one printed “140 regions cover 226557 documents”. Kept so the wording is not lost; delete it when you next
+> revise this section.
+
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | key: semanticMap.export.caveat.unclustered %lld %lld %lld -->
 
 Coverage: %1$lld regions cover %2$lld documents. The other %3$lld sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name.
 
 <!-- END SOURCE: semanticMap.export.caveat.unclustered %lld %lld %lld -->
 
+#### Coverage: %1$@ regions cover %2$@. The other %3$@ sit between…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 316–317 | key: semanticMap.export.caveat.unclustered.v2 %@ %@ %@ -->
+
+Coverage: %1$@ regions cover %2$@. The other %3$@ sit between regions and belong to none: a regions table cannot list them, and on the map they are drawn with no region name. *(Interpolated with the regions, “140”, the documents in them with their noun, “226,557 documents”, and the rest, “88,059”.)*
+
+<!-- END SOURCE: semanticMap.export.caveat.unclustered.v2 %@ %@ %@ -->
+
 #### Method: %1$@ from %2$lld dimensions (neighbors %3$lld)…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 232–233 | key: semanticMap.export.caveat.method %@ %lld %lld %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 322–323 | key: semanticMap.export.caveat.method %@ %lld %lld %@ %@ -->
 
 Method: %1$@ from %2$lld dimensions (neighbors %3$lld), clustered with %4$@. Labels: %5$@.
 
 <!-- END SOURCE: semanticMap.export.caveat.method %@ %lld %lld %@ %@ -->
 
 #### Artifact: generated %1$@, provenance %2$@. The layout is…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 237–238 | key: semanticMap.export.caveat.artifact %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 327–328 | key: semanticMap.export.caveat.artifact %@ %@ -->
 
 Artifact: generated %1$@, provenance %2$@. The layout is pinned to a fixed seed, so the same artifact always draws the same map.
 
 <!-- END SOURCE: semanticMap.export.caveat.artifact %@ %@ -->
 
 #### Color lens in effect when this export was taken: %1$@. The…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 241–242 | key: semanticMap.export.caveat.lens %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 331–332 | key: semanticMap.export.caveat.lens %@ -->
 
 Color lens in effect when this export was taken: %1$@. The lens changes only what the points are colored by, never where they sit.
 
 <!-- END SOURCE: semanticMap.export.caveat.lens %@ -->
 
 #### The map artifact stores positions and region membership…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 244–245 | key: semanticMap.export.caveat.identity -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.caveats | lines: 334–335 | key: semanticMap.export.caveat.identity -->
 
 The map artifact stores positions and region membership only — no document titles and no dates — so an export from it can name regions and counts, and cannot name a document.
 
 <!-- END SOURCE: semanticMap.export.caveat.identity -->
 
 #### Frame: rendered at %1$lld × %2$lld points, centered on grid…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameCaveats | lines: 281–282 | key: semanticMap.export.caveat.frame %lld %lld %lld %lld %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameCaveats | lines: 373–374 | key: semanticMap.export.caveat.frame %lld %lld %lld %lld %@ -->
 
 Frame: rendered at %1$lld × %2$lld points, centered on grid (%3$lld, %4$lld) — %5$@. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin.
 
 <!-- END SOURCE: semanticMap.export.caveat.frame %lld %lld %lld %lld %@ -->
 
 #### Region names shown: %1$lld of %2$lld, chosen to fit this…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameCaveats | lines: 289–290 | key: semanticMap.export.caveat.frame.labels %lld %lld -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.frameCaveats | lines: 381–382 | key: semanticMap.export.caveat.frame.labels %lld %lld -->
 
 Region names shown: %1$lld of %2$lld, chosen to fit this plate. The app’s window is a different shape and re-runs the same rule against it, so a reader at the screen sees a different set of names — a region named here can be unnamed there, and the reverse.
 
 <!-- END SOURCE: semanticMap.export.caveat.frame.labels %lld %lld -->
+
+**The figure’s short plate (Copy-3).** *Your answer 284 (D1): what the map’s figure prints under it, in place of the method above, which goes to the CSV and into the image file’s own metadata. Its title, its facts line with the lens, its credit and its pointer are shared with the other figures (`05-Analytics.md`). A slice’s figure keeps the method above, since this plate’s map has no axis and a slice has two.*
+
+#### Documents near each other are alike in meaning, but distance…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 203–204 | key: semanticMap.plate.position -->
+
+Documents near each other are alike in meaning, but distance between far-apart regions means nothing; the map has no axis, scale, or origin.
+
+<!-- END SOURCE: semanticMap.plate.position -->
+
+#### The regions are detected by an AI model and a clustering…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 205–206 | key: semanticMap.plate.regions -->
+
+The regions are detected by an AI model and a clustering algorithm, not by an editor, and their names are the most distinctive words in a sample of each region’s documents. *(Your own wording from the EditableContent pass, as the CSV’s sentence on the regions has it. The CSV keeps “This surface is experimental.”, which this plate leaves out.)*
+
+<!-- END SOURCE: semanticMap.plate.regions -->
+
+#### The figure covers all %1$@ FRUS Explorer counted in the…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plateCoverage | lines: 239–240 | key: semanticMap.plate.coverage.regions %@ %@ %@ -->
+
+The figure covers all %1$@ FRUS Explorer counted in the series on %2$@, %3$@ of them in regions. *(The map’s figure of the whole series. Interpolated with “314,616 documents”, the day the map counted them, “October 15, 2026”, and the documents in a region, “226,557”.)*
+
+<!-- END SOURCE: semanticMap.plate.coverage.regions %@ %@ %@ -->
+
+#### The figure covers all %1$@ FRUS Explorer counted in the series…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plateCoverage | lines: 234–235 | key: semanticMap.plate.coverage.whole %@ %@ -->
+
+The figure covers all %1$@ FRUS Explorer counted in the series on %2$@. *(The series’ cross-references’ figure of the whole series, which counts no regions; interpolated as above.)*
+
+<!-- END SOURCE: semanticMap.plate.coverage.whole %@ %@ -->
+
+#### The figure draws all %1$@ FRUS Explorer counted in the series…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plateCoverage | lines: 256–257 | key: semanticMap.plate.coverage.scoped %@ %@ %@ -->
+
+The figure draws all %1$@ FRUS Explorer counted in the series on %2$@, fading all but the scope’s %3$@. *(Both figures under a scope. Interpolated as above, then with the scope’s documents on the map, grouped: “963”.)*
+
+<!-- END SOURCE: semanticMap.plate.coverage.scoped %@ %@ %@ -->
+
+#### The figure draws all %1$@ FRUS Explorer counted in the series…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plateCoverage | lines: 251–252 | key: semanticMap.plate.coverage.scoped.one %@ %@ -->
+
+The figure draws all %1$@ FRUS Explorer counted in the series on %2$@, fading all but the one in the scope. *(The same, where the scope holds one document on the map.)*
+
+<!-- END SOURCE: semanticMap.plate.coverage.scoped.one %@ %@ -->
+
+#### The figure draws all %1$@ FRUS Explorer counted in the series…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plateCoverage | lines: 246–247 | key: semanticMap.plate.coverage.scoped.none %@ %@ -->
+
+The figure draws all %1$@ FRUS Explorer counted in the series on %2$@, every one faded, since none of them is in the scope. *(The same, where the scope holds none.)*
+
+<!-- END SOURCE: semanticMap.plate.coverage.scoped.none %@ %@ -->
 
 #### Artifact: drawn from the bundled source-provenance…
 

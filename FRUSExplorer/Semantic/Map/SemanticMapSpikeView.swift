@@ -1278,6 +1278,9 @@ final class SemanticMapModel {
 ///   1.10 — 2026-12-05: row L110 (#2086) — the region list's header says its counts through `CountCopy`, and on a
 ///         slice what left to right and up and down are, where it said *Position shows similarity, not time* there too
 ///         (`spokenSummary(regions:covered:between:slice:)`)
+///   1.11 — 2026-12-07: row Copy-3 (D1, the owner's answer 284) — the three maps' figures print a short plate: the
+///         series maps' with the lens's fragment in their facts line (`SemanticMapLens.plateColoring`), and a figure
+///         that draws markers says so on its plate as well as in its CSV
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
@@ -3737,9 +3740,11 @@ struct SemanticMapSpikeView: View {
                                                  size: mapPoints,
                                                  labelledRegionCount: labels.count),
             scopeDescription: scopeExportSentence)
-        // L81: a small scope's markers are drawn larger than the map's points, and the figure says so.
+        // L81: a small scope's markers are drawn larger than the map's points, and the figure says so: on its short
+        // plate too (row Copy-3), since a marker is read off the figure.
         if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: model.markedDocumentCount) {
             provenance.extraCaveats.append(markers)
+            provenance.plate?.reading.append(markers)
         }
         exportBox.deliverFigure(format, provenance: provenance, chartHeight: mapPoints.height) {
             SemanticMapFigureContent(plate: plate, plateScale: scale,
@@ -3756,7 +3761,7 @@ struct SemanticMapSpikeView: View {
         SeriesMapsExport.chronologyProvenance(
             index: index, chronology: chronology, scopeLabel: scopeLabel,
             scopedDocumentCount: model.scope?.documentCount, lens: lens.displayName,
-            scopeDescription: scopeExportSentence, figureTitle: figureTitle)
+            scopeDescription: scopeExportSentence, figureTitle: figureTitle, coloring: lens.plateColoring)
     }
 
     /// The graph's methods statement, for its table or its figure: a figure's names by the ranks it draws (row L93).
@@ -3767,7 +3772,7 @@ struct SemanticMapSpikeView: View {
             linkedDocuments: seriesModel.groups?.linkedDocuments ?? 0, links: maps.links,
             scopeLabel: scopeLabel, scopedDocumentCount: model.scope?.documentCount, lens: lens.displayName,
             scopeDescription: scopeExportSentence, figureTitle: figureTitle,
-            labelledRanks: labelledRanks)
+            labelledRanks: labelledRanks, coloring: lens.plateColoring)
     }
 
     /// Writes the chronology's table, a row a decade, with its methods statement.
@@ -3830,9 +3835,10 @@ struct SemanticMapSpikeView: View {
             maps, figureTitle: String(localized: "seriesMaps.graph.export.title",
                                       defaultValue: "The series’ cross-references"),
             labelledRanks: SeriesGraphLabels.ranks(labels))
-        // L81: the graph's markers, as the map's figure says of its own.
+        // L81: the graph's markers, as the map's figure says of its own, on its short plate too (row Copy-3).
         if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: seriesModel.markedDocumentCount) {
             provenance.extraCaveats.append(markers)
+            provenance.plate?.reading.append(markers)
         }
         exportBox.deliverFigure(format, provenance: provenance, chartHeight: plateSize.height) {
             SeriesGraphFigureContent(plate: plate, plateScale: scale, size: plateSize, labels: labels)

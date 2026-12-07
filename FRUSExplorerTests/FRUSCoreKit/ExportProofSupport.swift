@@ -39,6 +39,7 @@ import SemanticVectorsKit
 //
 // Version history:
 //   1.0 — 2026-12-05 (row Copy-1): initial implementation
+//   1.1 — 2026-12-07 (row Copy-3): a short plate's proof says where the file's metadata holds the method
 
 #if canImport(Darwin)
 
@@ -494,6 +495,11 @@ struct ExportProofDocument {
             printed.append(text)
             let segments = line.role == .facts ? text.components(separatedBy: " · ") : [text]
             lines += ["> " + text, "", "¶\(index + 1) · \(Self.roleName(line.role))\(keyList(text, segments: segments))", ""]
+        }
+        // Row Copy-3 (D1): a short plate's method is in the file's own metadata, which a proof shows by saying where.
+        if provenance.plate != nil {
+            lines += ["The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, "
+                      + "without their # marks) and “\(AnalyticsProvenance.appCredit(for: ExportProof.host))”.", ""]
         }
         return printed
     }

@@ -30,6 +30,8 @@ import Foundation
 ///         `../FRUSCoreKit/Analytics/Export/`, still 16 in all
 ///   1.5 — 2026-12-06 (row L118, the owner's answers 261 and 263): the About-the-Series builders take the catalog
 ///         they count, or their file's count and day, where they took a volume count; still 16 in all
+///   1.6 — 2026-12-07 (row Copy-3; D1, the owner's answer 284): a short plate keeps its sources, folded into its credit
+///         for a computed set and whole for any other (`shortPlateKeepsTheSources`)
 @Suite("Provenance statements in exports")
 struct ProvenanceStatementTests {
 
@@ -206,6 +208,10 @@ struct ProvenanceStatementTests {
 
     /// A trimmed plate is the artifact most likely to be shared detached from its CSV, so the
     /// designation may drop caveats but never the sources.
+    ///
+    /// A short plate (row Copy-3; D1, the owner's answer 284) is not a designation: it selects nothing from the CSV,
+    /// by the owner's design, and prints sentences of its own. It keeps its sources all the same, as
+    /// `shortPlateKeepsTheSources` shows.
     @Test("A plate designation cannot drop the sources block")
     func plateTrimKeepsTheSources() {
         var p = AnalyticsProvenance(figureTitle: "F", axisLabel: "A", indexedVolumeCount: 552)
@@ -217,6 +223,38 @@ struct ProvenanceStatementTests {
         #expect(sourceLines.allSatisfy { p.plateCaveatLines.contains($0) },
                 "a figure whose sources are unstated is what this wave exists to prevent")
         #expect(p.plateCaveatLines.contains(p.corpusCaveat))
+    }
+
+    /// D1 folds a short plate's sources into its credit, in one sentence, where the figure was computed by the app from
+    /// the volumes alone: the set the map figures carry. Any other set has no such sentence yet, so its plate prints its
+    /// sources' sentences whole and the publisher's credit, as a method block does; no set loses its sources.
+    @Test("A short plate folds a computed set's sources into its credit, and prints any other set's whole")
+    func shortPlateKeepsTheSources() throws {
+        var p = AnalyticsProvenance(figureTitle: "F", axisLabel: "A", indexedVolumeCount: 552)
+        p.plate = AnalyticsProvenance.Plate(reading: ["Read it so."], coverage: "It covers all.",
+                                            coloring: "Colored by era")
+        p.sources = [.frusText, .appModel]
+        let credit = try #require(ProvenanceStatement.plateCredit(for: p.sources))
+        #expect(credit.hasPrefix("Computed by FRUS Explorer from Foreign Relations of the United States"))
+        let lines = p.plateLines
+        #expect(lines.map(\.role) == [.title, .facts, .caveat, .caveat, .attribution, .dataPointer])
+        #expect(lines[1].text.contains("Colored by era"))
+        #expect(lines[4].text == credit)
+        #expect(lines[5].text == AnalyticsProvenance.plateMethodPointer)
+        // The CSV is unchanged by the plate: the method block, with each source's sentence.
+        let csv = p.csvPreambleLines.joined(separator: "\n")
+        #expect(ProvenanceStatement.lines(for: p.sources).allSatisfy { csv.contains($0) })
+        #expect(!csv.contains("Read it so."))
+        // A partner, or the volumes alone, has no one sentence: the plate prints the sources whole and the credit.
+        for sources: Set<ProvenanceSource> in [[.frusText, .naraCatalog], [.frusText], [.frusText, .appModel, .naraCatalog]] {
+            p.sources = sources
+            #expect(ProvenanceStatement.plateCredit(for: sources) == nil, "\(sources)")
+            let whole = p.plateLines
+            #expect(ProvenanceStatement.lines(for: sources).allSatisfy { line in whole.contains { $0.text == line } },
+                    "\(sources)")
+            #expect(whole.contains { $0.role == .attribution && $0.text == AnalyticsProvenance.plateAttribution })
+        }
+        #expect(ProvenanceStatement.plateCredit(for: [.frusText, .appWordLists]) == credit)
     }
 }
 
