@@ -1611,12 +1611,21 @@ The order is decision 506's. Rows are developed side by side where their files d
       - the unit target, with the app removed first: 9,335 tests in 1,180 suites, 9,316 passed, 1 failed, 17 skipped and 1 an expected failure. The failure was #1360's colour-picker test, which passed alone twice more in the same boot (21 tests each), as the retry allows; nothing restarted. The row's eight tests passed once each;
       - the `FRUSExplorerMac` build: 3 compile steps, exit 0, the residues alone (2 lines of `GeneratedSummary`'s redundant conformance, 1 of the AppIntents note);
       - hygiene, 6 of 6. After it, only these records changed.
-    - **The redraft,** on the owner's answers 287, 288 and 290 to 301 (604 to 617), which came after the first landing set while Copy-3 held its push. Commits: `b1812e41`, the three maps' plates in the owner's text, with a scope's own paragraph (618 to 625); then the source line (605), the voice guide's amendments (606 to 616) and these records.
+    - **The redraft,** on the owner's answers 287, 288 and 290 to 301 (604 to 617), which came after the first landing set while Copy-3 held its push. Commits: `b1812e41`, the three maps' plates in the owner's text, with a scope's own paragraph (618 to 625); `52962d4d`, the source line (605), the voice guide's amendments (606 to 616) and these records; then the proofs as the development job wrote them, and its record.
       - **The plates:** the owner's three plates over the whole series, and over a scope the same with a paragraph of its own; the source line; the pointer to *the exported image’s metadata*. Their paragraphs run 68 to 117 words, within 608's budget, with no internal name and no ungrouped count (625).
       - **The voice guide:** D1 as amended, with the owner's three plates as its models, and rules 2, 3, 7, 11 and 17 and the opening as amended (606 to 616), in 16,506 characters. The copy strategy's Appendix A holds their evidence, and its §6 records D1 and D3 as taken.
       - **EditableContent:** against `v2`, in `05-Analytics.md` 31 blocks added, 1 retired and 100 ranges re-pointed; in `08-Reading-Research-Collections.md` 22 added, 3 retired and 11 re-pointed; the Amendment Log's bullet restated, the README's rows and the proofs' README.
       - **The manuals:** 15.8 in both says what the plate carries, the source line among it.
       - **Checks by reading:** every EditableContent range holds its key's literal (1,886); no new line of this plan holds either string the plan of record's test reads; the decisions run from 499 to 625 with none repeated, and the plan's 51 headings have no duplicate.
+      - **The development job,** one `Scripts/heavy.sh` call at `52962d4d` (tree `17a33c93`), 19:30:30 to 19:41:10 UTC on 2026-12-07:
+        - `swift build --target FRUSCoreKit`: exit 0, no warning;
+        - `swift test --filter ExportProofTests` twice: the first rewrote the three map proofs, the source line in the credit's place and its key, and failed, as it must; the second passed, 42 tests in 5 suites;
+        - `swift test`: 40 test runs, 5,923 tests in 706 suites, all passed;
+        - build-for-testing on the iPhone 17 under iOS 27.0: 551 compile steps, exit 0, the two known residues alone;
+        - the row's 21 suites there, named by type and counted back by name: 329 tests, all passed, each of the 21 running 2 or more;
+        - the `FRUSExplorerMac` build: 68 compile steps, exit 0, the residues alone;
+        - hygiene, 6 of 6.
+      - **The landing set** runs again at the head that follows.
     - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
 
 - **L110: accessibility, VoiceOver's labels and Browse's counts** (#2085, #2086; the 2026-11-25 plan's §5, *Found by L103*).

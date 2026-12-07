@@ -34,9 +34,9 @@ No scope: the map as it opens, colored by region.
 
 ¶4 · caveat · `semanticMap.plate.regions %@` · `semanticMap.plate.measurement` · `semanticMap.plate.names`
 
-> Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶5 · credit · `provenance.plate.computed`
+¶5 · credit · `provenance.plate.source`
 
 > The full method is in the CSV export and the exported image’s metadata.
 
@@ -121,9 +121,9 @@ The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–
 
 ¶5 · caveat · `semanticMap.plate.scope %@` · `semanticMap.plate.scope.workingCorpus %@` · `semanticMap.plate.scope.regions`
 
-> Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶6 · credit · `provenance.plate.computed`
+¶6 · credit · `provenance.plate.source`
 
 > The full method is in the CSV export and the exported image’s metadata.
 
@@ -208,9 +208,9 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 
 ¶5 · caveat · `semanticMap.plate.scope %@` · `semanticMap.plate.scope.term %@ %@ %@ %@` · `semanticMap.plate.scope.term.days %@ %@ %@` · `semanticMap.plate.scope.term.sitting %@ %@` · `semanticMap.plate.scope.regions`
 
-> Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶6 · credit · `provenance.plate.computed`
+¶6 · credit · `provenance.plate.source`
 
 > The full method is in the CSV export and the exported image’s metadata.
 

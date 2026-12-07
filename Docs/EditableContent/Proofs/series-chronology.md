@@ -30,9 +30,9 @@ No scope: the map as it opens, colored by region.
 
 ¶3 · caveat · `seriesMaps.chronology.plate.coverage %@ %@ %@ %@` · `seriesMaps.chronology.plate.scope %@ %@ %@` · `semanticMap.region.count %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
 
-> Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶4 · credit · `provenance.plate.computed`
+¶4 · credit · `provenance.plate.source`
 
 > The full method is in the CSV export and the exported image’s metadata.
 
@@ -105,9 +105,9 @@ The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–
 
 ¶3 · caveat · `semanticMap.plate.scope.workingCorpus %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
 
-> Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶4 · credit · `provenance.plate.computed`
+¶4 · credit · `provenance.plate.source`
 
 > The full method is in the CSV export and the exported image’s metadata.
 
@@ -180,9 +180,9 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 
 ¶3 · caveat · `seriesMaps.chronology.plate.scope.term %@ %@` · `semanticMap.plate.scope.term %@ %@ %@ %@` · `semanticMap.plate.scope.term.days %@ %@ %@` · `semanticMap.plate.scope.term.sitting %@ %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
 
-> Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶4 · credit · `provenance.plate.computed`
+¶4 · credit · `provenance.plate.source`
 
 > The full method is in the CSV export and the exported image’s metadata.
 
