@@ -616,7 +616,7 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 ### L120's, 2026-12-06
 
-*L120's own choices, made building its row on the owner's answer 240 ("Row after L119", at 02:56:45 UTC on 2026-12-06), which asked the row to measure the Mac's lazy stacks and grids, fix each that stops short, and say how it was checked. Drafted from 582. The four changes, 582 to 585, were kept by the owner (answer 278, "Keep all four", at about 23:50 UTC on 2026-12-06), after the walk (answer 274).*
+*L120's own choices, made building its row on the owner's answer 240 ("Row after L119", at 02:56:45 UTC on 2026-12-06), which asked the row to measure the Mac's lazy stacks and grids, fix each that stops short, and say how it was checked. Drafted from 582. The four changes, 582 to 585, were kept by the owner (answer 278, "Keep all four", at about 23:50 UTC on 2026-12-06), after the walk (answer 274). 586, the census, was kept by the owner too (answer 281, "Keep it", at 01:56:55 UTC on 2026-12-07).*
 
 582. **L120: the Mac search window's tips are laid out whole, in the lazy grid's own columns** (the row's own choice, on answer 240, kept by the owner: answer 278).
     - **What it does:** `TipColumns` (`SearchSheet.swift`), a `Layout`, places the fifteen items of the Tips panel where `LazyVGrid`'s adaptive columns did: as many columns as fit at 280 points with 16 between them, sharing the width, the items in order, a row as tall as its tallest item. In L120's harness, which ran the app's own `TipColumns` source, every item had the same frame both ways at 640, 900 and 1200 points wide.
@@ -647,7 +647,7 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **As the Mac draws it** (answer 274): in the check copy a first jump down the volumes landed at frus1989-92v31, the last.
     - **What holds it:** the comment at the stack, and `MacLazyStackSourceTests`' census (586): a change to the order is to be measured again.
 
-586. **L120: a census of the lazy stacks and grids the Mac compiles** (the row's own choice).
+586. **L120: a census of the lazy stacks and grids the Mac compiles** (the row's own choice, kept by the owner: answer 281).
     - **What it does:** `MacLazyStackSourceTests` counts them file by file as the Mac compiles them and fails on a file whose count is not the census's, which names what L120's harness found for each. Two tests hold the Concordance's table to one child per line and none of its texts drawn empty. The guard itself, `holdingItsHeight(_:)`, is driven beside the table's width rule, in `ConcordanceMetricsTests`, since the census reads source and does not import the app.
     - **Why a census, not a ban:** a lazy stack is right for a long list that counts exactly (the Concordance) and harmless where every row is on screen when it opens. A new one is a choice to measure.
     - **The other nine,** none short:
@@ -662,6 +662,45 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **What it changes:** decision 505 (answer 191) placed L111 in 1.1 with a device run. The row now goes after 1.1, with its device run, and leaves §1's landing order. Its brief stays in §1, and 505's design and L82's measurement (843.9 s → 495.5 s on the Mac, peak memory 443 MB → 588 MB) stand for whoever takes it up.
     - **R12** still times the first launch from 1.0, as the release's own measure, and no longer as L111's test.
     - **#2145 stays open,** and nothing is posted to GitHub: no label or milestone changes without the owner's word.
+
+### Copy-2's, 2026-12-07
+
+*Copy-2's own choices, made writing the voice guide on the owner's answer 280 ("Copy-2 only", at 01:53:36 UTC on 2026-12-07), which started the row from decision 577. Drafted from 588.*
+
+588. **Copy-2: the voice guide loads with all the Swift of the app, the kit and the widgets, with the launch screen, and with EditableContent** (the row's own choice).
+    - **The globs,** `.claude/rules/copy.md`'s `paths:`, with what each matches (`Planning/app-copy-strategy/guide_paths.py`, on the work tree at the guide's commit, whose Swift is `v2`'s at `d75f698e`):
+      - `FRUSExplorer/**/*.swift`: 425 files, 235 of them holding a user-facing string;
+      - `FRUSCoreKit/**/*.swift`: 261 files, 106 holding one;
+      - `FRUSExplorerWidgets/**/*.swift`: 2 files, 1 holding one;
+      - `FRUSExplorer/Resources/LaunchScreen.storyboard`: its two lines, the app's name and "Foreign Relations of the United States · since 1861";
+      - `Docs/EditableContent/*.md`: the nine area files, the README and the Amendment Log;
+      - `Docs/EditableContent/Proofs/**`: the nine proofs and their README.
+
+      In all, 710 files. A Swift file holds a string when, with its comments taken out, it has a localized call (`String(localized:`, `LocalizedStringResource(`, `LocalizedStringKey(` or `defaultValue:`) or a SwiftUI initialiser or modifier given a string literal that is not pure interpolation.
+    - **Why all the Swift there, and not view files by name:** half of it holds a string (342 of 688 files), and the two kinds sit side by side, in 43 of the 52 folders. Globs by name miss many: the copy strategy's §3.1 set (`*View*` in the app; `*Copy*`, `*Export*` and `Provenance/` in the kit) misses 215 of the 342, and 36 name patterns still miss 145. A session that changes a store's error message, a classifier's label or a scope's caption writes copy as much as one that edits a view. Where it loads with a file that holds none, the guide costs its size once (decision 589).
+    - **What the globs leave out, and why:**
+      - tests, generators, `tools/` and `Planning/`: 45 Swift files there hold a string, but the app shows none of them from there. They are 42 tests, which pin the app's text; a spike under `Planning/`; a generator core whose label goes into a bundled file; and a probe under `tools/`. No glob reaches a test, a generator, a tool, a script, a Planning file or a dated snapshot (the script checks);
+      - the bundled JSON under `FRUSExplorer/Resources/`: archival titles, volume titles and authority glosses from the record, which `generators.md` governs and which are never rewritten in the app's voice;
+      - the photo library's permission prompt, one sentence in `project.yml`, which a session changes among the build settings around it;
+      - EditableContent's dated snapshots under `History/`, which nothing edits;
+      - the documents outside the app: the manuals and quick starts, the Research Guide, the website, the support page, the privacy policy and the TestFlight notes, each with rules of its own. Loading the guide with them would be an amendment, the owner's word.
+
+589. **Copy-2: the guide holds the rules from now on, and Appendix A keeps their evidence** (the row's own choice).
+    - **The guide carries:**
+      - D2's six choices, the sixth as decision 568 applies it;
+      - Appendix A's 21 rules, each with its amendment from 568 to 572 and one of the owner's pairs from the appendix, quoted exactly;
+      - decision 566's rule for a claim to the whole series;
+      - the tests that already read the app's text, the copy scans, by what each holds;
+      - the one choice not settled: what a plate carries (D1, decision 509).
+
+      It keeps Appendix A's numbers, which 567 to 572 cite. It leaves out the evidence, the counts of how often the owner's edits moved each way: a session writing text needs the rule and a pair, and the guide loads with every file it names. It is 9,439 characters, under the 40,000 Claude Code reads of a rules file.
+    - **Appendix A** is marked adopted as a work in progress (answer 270, decision 577), and stays as adopted, with the evidence and all of the owner's pairs.
+    - **An amendment,** which is the owner's word (577), is recorded as a decision and made in the guide in the same change, so the rules have one text.
+    - **`CLAUDE.md`** names the guide in one bullet of 437 characters, among *Conventions with no automated check*: the copy scans hold a few of the rules' mechanics, such as rule 19's counts, but none reads the voice. `CLAUDE.md` goes from 58,622 characters to 59,059, under the 60,000 `guideStaysUnderItsBudget` allows.
+
+590. **Copy-2: the guide applies to the text a session writes or changes** (the row's own choice).
+    - **What it says:** a session that opens a file for another reason applies the rules to the text it writes or changes, and leaves the rest of the file's text as it is. The copy rows reach each screen and export in turn: Copy-3's pilot, Copy-5's exports and Copy-6m's main paths (decision 503). Each shows the owner what it changes.
+    - **Why:** a sweep by each session that opens a file would change text that no one asked to change, in many pull requests at once, and none of it read composed. Each changed key also moves its EditableContent block, which the owner reviews in passes (the copy strategy's §3.5).
 
 ### Rules that still bind
 
@@ -1126,6 +1165,25 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **Done:** the rules file is merged, loaded by path for every file that holds user-facing strings, and Appendix A is marked adopted as a work in progress, each amendment the owner's word (answer 270, decision 577).
   - **Waits on:** Copy-2a's rulings.
   - **Owed:** `CLAUDE.md`'s budget test, if a paragraph there names the file; hygiene.
+  - **Record (2026-12-07, `claude/copy-2-voice-guide`).** From `v2` at `d75f698e` (#2189, L120), in the worktree `wonderful-albattani-6c53f7`, on the owner's answer 280 ("Copy-2 only", at 01:53:36 UTC on 2026-12-07). Commits: `17941c88`, the change (the guide, `CLAUDE.md`'s bullet, decisions 588 to 590, the copy strategy and `guide_paths.py`); `99dae744`, four wording fixes to the guide after a re-read against Appendix A, with its size where 589 and the strategy's §3.1 state it; `12586b2d`, these records; `dab40fef`, the records owed after L120, at the head the landing set tested; and the landing set's record after it. Decisions 588 to 590 are the row's own choices. No app code, test, kit file or bundled file changes, and no `@Model`, CloudKit field or index version. So the landing set owes neither the kit's build nor `swift test`, and the web edition no hand-over.
+    - **The guide,** `.claude/rules/copy.md`, 9,439 characters, its paths matching 710 files (588). It holds D2's six choices, Appendix A's 21 rules as the trial amended them, each with one of the owner's pairs, decision 566's rule, the copy scans and D1 (589). A session applies it to the text it writes or changes (590).
+    - **`CLAUDE.md`:** one bullet of 437 characters among the conventions with no automated check; 58,622 to 59,059 characters.
+    - **The copy strategy:** its status and header say Appendix A is adopted as the voice guide; §3.1 has an as-built note; Appendix A is retitled *The voice guide as adopted*, and its head says the guide holds the rules' text from 2026-12-07, each amendment the owner's word.
+    - **Checks by reading:**
+      - the guide's 59 quotations: 52 of their fragments are in the copy strategy or this plan word for word, the app's "the volumes you’ve downloaded" among them (decision 574 quotes it), and "1,940" is in the copy scans;
+      - section drift against `d75f698e`: 0 lines in this plan and in `CLAUDE.md`; in the copy strategy, only the six opening lines of Appendix A, under its new title;
+      - no new line holds either string the plan of record's test reads, the superseded status or the struck-step line; the decisions run from 499 to 590 with none repeated, and the plan's 47 headings have no duplicate.
+    - **The development job,** one `Scripts/heavy.sh` call at `17941c88` (tree `6a2333a5`), before the wording fixes, 02:12:00 to 02:17:55 UTC on 2026-12-07, the tree unchanged:
+      - build-for-testing from empty on the iPhone 17 under iOS 27.0: 1,304 compile steps, exit 0, the two known residues alone (4 lines of `GeneratedSummary`'s redundant conformance, 3 of the AppIntents note);
+      - `CodingStandardsAuditTests` there: 68 tests in 1 suite, all passed, `guideStaysUnderItsBudget` and the plan of record's test among them;
+      - the `FRUSExplorerMac` build from empty: 766 compile steps, the residues alone (4 lines and 1);
+      - hygiene, 6 of 6.
+    - **The landing set,** at `dab40fef` (tree `1411da58`) on `d75f698e`, 02:26:11 to 02:42:04 UTC on 2026-12-07, in one `Scripts/heavy.sh` call under the flag *landing Copy-2*, the guide's wording fixes included:
+      - build-for-testing on the iPhone 17 under iOS 27.0: nothing to compile since the development job's;
+      - the unit target, with the app removed first: 9,329 tests in 1,180 suites, 9,311 passed, none failed, 17 skipped and 1 an expected failure. Nothing restarted, the colour-picker retry was not needed, and the row's two tests, `guideStaysUnderItsBudget` and the plan of record's, passed once each;
+      - the `FRUSExplorerMac` build: nothing to compile since the development job's;
+      - hygiene, 6 of 6. After it, only these records changed.
+    - **Owed after the merge:** the memory hub's record. The web edition is owed nothing, since no shared code changed.
 
 - **L108: Zotero's 503 and `Backoff`** (#2044, #2045).
   - A 503 during maintenance carries a `Retry-After` and is waited, not reported as an unexpected error.
@@ -1631,6 +1689,7 @@ The order is decision 506's. Rows are developed side by side where their files d
         - the `FRUSExplorerMac` build, with nothing to compile since the development jobs';
         - hygiene, 6 of 6. After it, only these records changed.
     - **Owed after the merge:** the memory hub's record. No shared code changed, so the web edition is owed nothing.
+  - **Merged** as #2189, `d75f698e`, a squash onto `8fcf1afe` (#2188, L119) at 01:42:21 UTC on 2026-12-07, from its head `fb0035f8`, whose tree, `915b6d12`, it keeps; it closed no issue. A and B passed on the pull request (B in 49 minutes), and C is skipped on pull requests; the landing set ran at `d891efab` (tree `4f1d09c9`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by Copy-2, at its head.
 
 - **Copy-4: the checks.** The strategy's §3.4: three scans and the readability report.
   - **Waits on:** D3, put to the owner first.
