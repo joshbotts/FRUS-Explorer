@@ -1607,7 +1607,7 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **The manuals and EditableContent:** neither manual says how these lists scroll, so neither changes. No EditableContent key or value changes. 21 ranges moved with their lines, 13 in `05-Analytics.md` (`SeriesSelectionCards.swift`) and 8 in `07-Search-and-Browse.md` (`SearchSheet.swift`), re-pointed by a port of `EditableContentKeyTests`' rule: every ranged block holds its key, and each of the four files' starts on it.
   - **Captures:** none needs a retake. `macos/search-tips` shows the Tips panel's items at its top, where `TipColumns` places them as the grid did; the walk opened the panel at 640 points on the base and fixed, with every item in the same place.
   - **Files:** `SearchSheet.swift`, `SeriesSelectionCards.swift`, `ConcordanceView.swift` and `OnboardingView.swift`; `ToolbarAccessibilityAuditTests.swift` and `ConcordanceMetricsTests.swift`; `Docs/EditableContent/05-Analytics.md`, `07-Search-and-Browse.md` and `Amendment-Log.md`.
-  - **Record (2026-12-06, `claude/l120-lazy-scroll`).** From `v2` at `8fcf1afe` (#2188, L119), in the worktree `l106-cloud-chronology-5b9899`. Commits: `97b25f1d` (the tests alone, shown first), `bd5ebaaa` (the fix, its tests and EditableContent's ranges), then the records and the landing set's record.
+  - **Record (2026-12-06, `claude/l120-lazy-scroll`).** From `v2` at `8fcf1afe` (#2188, L119), in the worktree `l106-cloud-chronology-5b9899`. Commits: `97b25f1d` (the tests alone, shown first), `bd5ebaaa` (the fix, its tests and EditableContent's ranges), `d891efab` (the records; the tested commit, tree `4f1d09c9`) and the landing set's record after it.
     - **Runs,** as jobs on the heavy lock:
       - shown first, as above;
       - the walk (answer 274), on check copies built through `Scripts/heavy.sh`: the base at `8fcf1afe` and the fix at walk commit `7e3a417b`, 22:46 to 22:54 UTC, then the fix at walk commit `340e0ccf`, 23:23 to 23:27 UTC, both walk commits on no branch. The fix, `bd5ebaaa`, carries `340e0ccf`'s `FRUSExplorer/` tree (`d93ccde0`), as each fix commit before it did. The copy was quit after, its preferences restored (187 keys, none differing) and full control released;
@@ -1624,7 +1624,12 @@ The order is decision 506's. Rows are developed side by side where their files d
         - build-for-testing on the iPhone 17 under iOS 27.0, its one warning line the known AppIntents note;
         - the row's three suites there, the app removed first: `MacLazyStackSourceTests`, `ConcordanceMetricsTests` and `SearchTipsWiringTests`, 29 tests, all passed;
         - `SeriesMapsViewsTests` on the iPhone SE (3rd generation) under iOS 27.0, by its id: 3 tests, 2 passed and the narrowed window's skipped (593 s);
-        - its narrowed window's case on the iPad Pro 13-inch (M5) under iOS 27.2, alone on a fresh boot in Windowed Apps: 1 of 1 (332 s).
+        - its narrowed window's case on the iPad Pro 13-inch (M5) under iOS 27.2, alone on a fresh boot in Windowed Apps: 1 of 1 (332 s);
+      - **the landing set,** at `d891efab` (tree `4f1d09c9`) on `8fcf1afe`, 00:31:38 to 00:47:40 UTC on 2026-12-07, in one `Scripts/heavy.sh` call under the flag *landing L120*:
+        - build-for-testing on the iPhone 17 under iOS 27.0, with nothing to compile since the development job's;
+        - the unit target, with the app removed first: 9,329 tests in 1,180 suites, 9,311 passed, none failed, 17 skipped and 1 an expected failure. Nothing restarted, the colour-picker retry was not needed, and the row's 5 tests passed once each;
+        - the `FRUSExplorerMac` build, with nothing to compile since the development jobs';
+        - hygiene, 6 of 6. After it, only these records changed.
     - **Owed after the merge:** the memory hub's record. No shared code changed, so the web edition is owed nothing.
 
 - **Copy-4: the checks.** The strategy's §3.4: three scans and the readability report.
