@@ -1165,6 +1165,20 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **Done:** the rules file is merged, loaded by path for every file that holds user-facing strings, and Appendix A is marked adopted as a work in progress, each amendment the owner's word (answer 270, decision 577).
   - **Waits on:** Copy-2a's rulings.
   - **Owed:** `CLAUDE.md`'s budget test, if a paragraph there names the file; hygiene.
+  - **Record (2026-12-07, `claude/copy-2-voice-guide`).** From `v2` at `d75f698e` (#2189, L120), in the worktree `wonderful-albattani-6c53f7`, on the owner's answer 280 ("Copy-2 only", at 01:53:36 UTC on 2026-12-07). Commits: `17941c88`, the change (the guide, `CLAUDE.md`'s bullet, decisions 588 to 590, the copy strategy and `guide_paths.py`); `99dae744`, four wording fixes to the guide after a re-read against Appendix A, with its size where 589 and the strategy's §3.1 state it; these records; and, at the head, the records owed after L120. Decisions 588 to 590 are the row's own choices. No app code, test, kit file or bundled file changes, and no `@Model`, CloudKit field or index version. So the landing set owes neither the kit's build nor `swift test`, and the web edition no hand-over.
+    - **The guide,** `.claude/rules/copy.md`, 9,439 characters, its paths matching 710 files (588). It holds D2's six choices, Appendix A's 21 rules as the trial amended them, each with one of the owner's pairs, decision 566's rule, the copy scans and D1 (589). A session applies it to the text it writes or changes (590).
+    - **`CLAUDE.md`:** one bullet of 437 characters among the conventions with no automated check; 58,622 to 59,059 characters.
+    - **The copy strategy:** its status and header say Appendix A is adopted as the voice guide; §3.1 has an as-built note; Appendix A is retitled *The voice guide as adopted*, and its head says the guide holds the rules' text from 2026-12-07, each amendment the owner's word.
+    - **Checks by reading:**
+      - the guide's 59 quotations: 52 of their fragments are in the copy strategy or this plan word for word, the app's "the volumes you’ve downloaded" among them (decision 574 quotes it), and "1,940" is in the copy scans;
+      - section drift against `d75f698e`: 0 lines in this plan and in `CLAUDE.md`; in the copy strategy, only the six opening lines of Appendix A, under its new title;
+      - no new line holds either string the plan of record's test reads, the superseded status or the struck-step line; the decisions run from 499 to 590 with none repeated, and the plan's 47 headings have no duplicate.
+    - **The development job,** one `Scripts/heavy.sh` call at `17941c88` (tree `6a2333a5`), before the wording fixes, 02:12:00 to 02:17:55 UTC on 2026-12-07, the tree unchanged:
+      - build-for-testing from empty on the iPhone 17 under iOS 27.0: 1,304 compile steps, exit 0, the two known residues alone (4 lines of `GeneratedSummary`'s redundant conformance, 3 of the AppIntents note);
+      - `CodingStandardsAuditTests` there: 68 tests in 1 suite, all passed, `guideStaysUnderItsBudget` and the plan of record's test among them;
+      - the `FRUSExplorerMac` build from empty: 766 compile steps, the residues alone (4 lines and 1);
+      - hygiene, 6 of 6.
+    - **Owed after the merge:** the memory hub's record. The web edition is owed nothing, since no shared code changed.
 
 - **L108: Zotero's 503 and `Backoff`** (#2044, #2045).
   - A 503 during maintenance carries a `Retry-After` and is waited, not reported as an unexpected error.

@@ -8581,3 +8581,21 @@ Row L120 of the plan of record from 2026-12-05 (the owner's answer 240, "Row aft
 - **A source pin can hold the old layout.** `SearchTipsWiringTests` read the Tips panel for the lazy grid's `.adaptive(minimum:)`, and only the whole unit target found it. A search of the tests for each text a change removes would have found it before the first build.
 
 **Records.** The plan: decisions 582 to 586 under *L120's, 2026-12-06*, the four changes' (582 to 585) kept by the owner after the walk (answer 278, "Keep all four"); L120's entry in §1, with its record; §3's *Found by L115* taken. At the head: #2188's Merged line under L119's record; decisions 578 to 581 kept by the owner (answer 272); §3's *Found by L119* after 1.1 (answer 273); L111 after 1.1 (answer 275, decision 587), out of §1's landing order, with R12, §2's device runs, §3's table and §4 brought to it. EditableContent: 21 ranges re-pointed, with an Amendment-Log bullet.
+
+## Session 2026-12-07 — Copy-2, the voice guide: `.claude/rules/copy.md`, the owner's voice as rules to apply, loaded with the Swift of the app, the kit and the widgets, the launch screen and EditableContent
+
+Row Copy-2 of the plan of record from 2026-12-05 (decision 502; the owner's answer 280, "Copy-2 only", at 01:53:36 UTC on 2026-12-07), from `v2` at `d75f698e` (#2189, L120), in the worktree `wonderful-albattani-6c53f7`. The record is under Copy-2's entry in the plan's §1.
+
+**What it does.**
+- `.claude/rules/copy.md` holds the owner's voice as rules to apply: D2's six choices, Appendix A's 21 rules as the voice trial amended them, each with one of the owner's own pairs, decision 566's rule for a claim to the whole series, the copy scans that already read the app's text, and D1, not yet settled (589).
+- Claude Code loads it when a session reads or edits any of 710 files: the Swift of the app, the kit and the widgets, the launch screen, and EditableContent's area files and proofs (588).
+- Its rules are a work in progress (answer 270, decision 577). A session applies them to the text it writes or changes (590), and proposes an amendment to the owner rather than making one; an amendment is recorded as a decision and made in the guide (589).
+- `CLAUDE.md` names it in one bullet, and the copy strategy marks Appendix A adopted.
+
+**What this row found.**
+- **The app's strings are in every kind of file.** Half the Swift of the app, the kit and the widgets holds a user-facing string (342 of 688 files), and 43 of its 52 folders hold both kinds. The strategy's own proposal, view files by name with the kit's copy and export files, would have missed 215 of the 342: view models, classifiers and the kit's export builders write copy as views do.
+- **The bundled JSON holds the record's words, not the app's**: archival titles, volume titles and authority glosses. A guide loaded with it could invite a session to rewrite the record, so it is left out.
+- **The copy scans already read the app's text.** The guide names the seven a writer meets (counts, years, parentheses, "tap" on the Mac, "click" on iOS, one key with two texts, and the device-count lines) by what each holds, without restating them.
+- **`CLAUDE.md` has 940 characters of headroom left** under its 60,000. The next paragraph it gains may first need detail moved out to a rules file or a runbook.
+
+**Records.** The plan: decisions 588 to 590 under *Copy-2's, 2026-12-07*, and Copy-2's entry in §1, with its record. At the head: #2189's Merged line under L120's record, and decision 586 kept by the owner (answer 281). The copy strategy: its status and header, §3.1's as-built note, and Appendix A adopted. The script that counts the globs: `Planning/app-copy-strategy/guide_paths.py`.
