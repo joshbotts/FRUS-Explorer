@@ -22,61 +22,35 @@ No scope: the map as it opens, colored by region.
 
 ¶1 · title · `seriesMaps.graph.export.title`
 
-> Whole corpus · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Whole corpus · Colored by semantic-map region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.scope.wholeCorpus` · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Corpus: the series maps are bundled files covering the 314,616 documents of the published series that the semantic map draws, and are drawn whether or not a volume has been downloaded.
+> Lines are the editors’ cross-references: blue-gray in a footnote, amber in an editorial note or the text.
 
-¶3 · caveat · `seriesMaps.export.corpus %@`
+¶3 · caveat · `seriesMaps.graph.plate.links`
 
-> 146,699 links between 122,545 documents; 139,285 of the links stand in footnotes.
+> The drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock, and linked documents tend to sit together.
 
-¶4 · caveat · `seriesMaps.graph.summary.whole %@ %@ %@`
+¶4 · caveat · `seriesMaps.graph.plate.position`
 
-> 139,285 of the 146,699 links stand in footnotes. These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described.
+> Labels name the 10 documents most cited across the series.
 
-¶5 · caveat · `seriesMaps.graph.export.footnotes %@ %@`
+¶5 · caveat · `seriesMaps.graph.plate.labels.whole %@`
 
-> How to read position: the drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock. Documents linked by citations tend to sit near one another, since each citation pulls two documents together like a spring while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
+> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026.
 
-¶6 · caveat · `seriesMaps.graph.export.layout.v2 %@`
+¶6 · caveat · `semanticMap.plate.coverage.whole %@ %@`
 
-> Every line is a citation from one printed document to another: blue-grey in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
+> Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
 
-¶7 · caveat · `seriesMaps.graph.export.links`
+¶7 · credit · `provenance.plate.computed`
 
-> Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
+> The full method is in the CSV export and the original file’s metadata.
 
-¶8 · caveat · `seriesMaps.export.lens %@`
+¶8 · data pointer · `analytics.export.figure.seeMethod`
 
-> Files: generated 2026-12-01 from corpus 216cdb76, in the row order of the semantic map 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101:2026-10-15:314616.
-
-¶9 · caveat · `seriesMaps.export.artifact %@ %@ %@`
-
-> Labels name the 10 documents in the scope most cited from anywhere in the series using their short form volume and id.
-
-¶10 · caveat · `seriesMaps.graph.export.labels %@`
-
-> A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
-
-¶11 · caveat · `seriesMaps.graph.export.labels.placed`
-
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-
-¶12 · caveat · `provenance.method.frusText`
-
-> Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
-
-¶13 · caveat · `provenance.method.computed`
-
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶14 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶15 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -90,12 +64,18 @@ No scope: the map as it opens, colored by region.
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶9 and ¶12–¶13, word for word]
+# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded.
+# 146,699 links between 122,545 documents; 139,285 of the links stand in footnotes.
+# 139,285 of the 146,699 links stand in footnotes. These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described.
+# How to read position: the drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock. Documents linked by citations tend to sit near one another, since each citation pulls two documents together like a spring while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
+# Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
+# Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
+# Files: generated 2026-12-01 from corpus 216cdb76, in the row order of the semantic map 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101:2026-10-15:314616.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+# Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
-
-Not in the CSV: the figure's ¶10–¶11.
 
 | Line | Keys |
 | --- | --- |
@@ -106,7 +86,16 @@ Not in the CSV: the figure's ¶10–¶11.
 | 6 | `analytics.export.field.counting` · `seriesMaps.graph.export.unit` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
-| 12 | `analytics.export.attribution` |
+| 10 | `seriesMaps.export.corpus.counted %@ %@` |
+| 11 | `seriesMaps.graph.summary.whole %@ %@ %@` |
+| 12 | `seriesMaps.graph.export.footnotes %@ %@` |
+| 13 | `seriesMaps.graph.export.layout.v2 %@` |
+| 14 | `seriesMaps.graph.export.links` |
+| 15 | `seriesMaps.export.lens %@` |
+| 16 | `seriesMaps.export.artifact %@ %@ %@` |
+| 17 | `provenance.method.frusText` |
+| 18 | `provenance.method.computed` |
+| 20 | `analytics.export.attribution` |
 
 ## 2. A working corpus of three volumes
 
@@ -120,61 +109,35 @@ The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–
 
 ¶1 · title · `seriesMaps.graph.export.title`
 
-> Berlin and the Soviet Union, 1961–1963 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Berlin and the Soviet Union, 1961–1963 · Colored by semantic-map region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.credit %@`
+¶2 · facts · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Corpus: the series maps are bundled files covering the 314,616 documents of the published series that the semantic map draws, and are drawn whether or not a volume has been downloaded. The current scope covers 963 of them; every count in this export is taken inside that scope. In scope: the working corpus’s 963 documents on the map, in 3 volumes.
+> Lines are the editors’ cross-references: blue-gray in a footnote, amber in an editorial note or the text.
 
-¶3 · caveat · `seriesMaps.export.corpus %@` · `seriesMaps.export.scoped %@` · `semanticMap.scope.set.workingCorpus %@ %@`
+¶3 · caveat · `seriesMaps.graph.plate.links`
 
-> In scope: 569 links between its documents, 508 in footnotes. 157 links leave the scope and 131 enter it, drawn dimmer.
+> The drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock, and linked documents tend to sit together.
 
-¶4 · caveat · `seriesMaps.graph.summary.crossing %@ %@` · `seriesMaps.graph.summary.scoped %@ %@`
+¶4 · caveat · `seriesMaps.graph.plate.position`
 
-> 139,285 of the 146,699 links stand in footnotes. These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described.
+> Labels name the scope’s most cited documents that fit, ranked 1, 2, and 5 by citations across the series.
 
-¶5 · caveat · `seriesMaps.graph.export.footnotes %@ %@`
+¶5 · caveat · `seriesMaps.graph.plate.labels.ranks %@`
 
-> How to read position: the drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock. Documents linked by citations tend to sit near one another, since each citation pulls two documents together like a spring while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
+> The figure draws all 314,616 documents FRUS Explorer counted in the series on October 15, 2026, fading all but the scope’s 963.
 
-¶6 · caveat · `seriesMaps.graph.export.layout.v2 %@`
+¶6 · caveat · `semanticMap.plate.coverage.scoped %@ %@ %@`
 
-> Every line is a citation from one printed document to another: blue-grey in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
+> Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
 
-¶7 · caveat · `seriesMaps.graph.export.links`
+¶7 · credit · `provenance.plate.computed`
 
-> Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
+> The full method is in the CSV export and the original file’s metadata.
 
-¶8 · caveat · `seriesMaps.export.lens %@`
+¶8 · data pointer · `analytics.export.figure.seeMethod`
 
-> Files: generated 2026-12-01 from corpus 216cdb76, in the row order of the semantic map 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101:2026-10-15:314616.
-
-¶9 · caveat · `seriesMaps.export.artifact %@ %@ %@`
-
-> Labels name 3 of the documents most cited in the scope, those ranked 1, 2, and 5 from anywhere in the series; the others are left out where a label would cover another or a document lies outside the frame. They name each document using their short form volume and id.
-
-¶10 · caveat · `seriesMaps.graph.export.labels.ranks %@ %@`
-
-> A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
-
-¶11 · caveat · `seriesMaps.graph.export.labels.placed`
-
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-
-¶12 · caveat · `provenance.method.frusText`
-
-> Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
-
-¶13 · caveat · `provenance.method.computed`
-
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶14 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶15 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -188,12 +151,18 @@ The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶9 and ¶12–¶13, word for word]
+# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the working corpus’s 963 documents on the map, in 3 volumes.
+# In scope: 569 links between its documents, 508 in footnotes. 157 links leave the scope and 131 enter it, drawn dimmer.
+# 139,285 of the 146,699 links stand in footnotes. These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described.
+# How to read position: the drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock. Documents linked by citations tend to sit near one another, since each citation pulls two documents together like a spring while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
+# Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
+# Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
+# Files: generated 2026-12-01 from corpus 216cdb76, in the row order of the semantic map 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101:2026-10-15:314616.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+# Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
-
-Not in the CSV: the figure's ¶10–¶11.
 
 | Line | Keys |
 | --- | --- |
@@ -204,7 +173,16 @@ Not in the CSV: the figure's ¶10–¶11.
 | 6 | `analytics.export.field.counting` · `seriesMaps.graph.export.unit` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
-| 12 | `analytics.export.attribution` |
+| 10 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.set.workingCorpus %@ %@` |
+| 11 | `seriesMaps.graph.summary.scoped %@ %@` · `seriesMaps.graph.summary.crossing %@ %@` |
+| 12 | `seriesMaps.graph.export.footnotes %@ %@` |
+| 13 | `seriesMaps.graph.export.layout.v2 %@` |
+| 14 | `seriesMaps.graph.export.links` |
+| 15 | `seriesMaps.export.lens %@` |
+| 16 | `seriesMaps.export.artifact %@ %@ %@` |
+| 17 | `provenance.method.frusText` |
+| 18 | `provenance.method.computed` |
+| 20 | `analytics.export.attribution` |
 
 ## 3. A president's term
 
@@ -218,61 +196,35 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 
 ¶1 · title · `seriesMaps.graph.export.title`
 
-> John F. Kennedy · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> John F. Kennedy · Colored by semantic-map region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.credit %@`
+¶2 · facts · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Corpus: the series maps are bundled files covering the 314,616 documents of the published series that the semantic map draws, and are drawn whether or not a volume has been downloaded. The current scope covers 10,374 of them; every count in this export is taken inside that scope. In scope: the 10,374 documents on the map dated in the term, January 20, 1961 to November 21, 1963, in 31 volumes. 946 of them are dated to a span rather than a day, and are in scope because the span meets the term.
+> Lines are the editors’ cross-references: blue-gray in a footnote, amber in an editorial note or the text.
 
-¶3 · caveat · `semanticMap.scope.term.spans.many %@` · `seriesMaps.export.corpus %@` · `seriesMaps.export.scoped %@` · `semanticMap.scope.term %@ %@ %@ %@`
+¶3 · caveat · `seriesMaps.graph.plate.links`
 
-> In scope: 6,046 links between its documents, 5,610 in footnotes. 177 links leave the scope and 404 enter it, drawn dimmer.
+> The drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock, and linked documents tend to sit together.
 
-¶4 · caveat · `seriesMaps.graph.summary.crossing %@ %@` · `seriesMaps.graph.summary.scoped %@ %@`
+¶4 · caveat · `seriesMaps.graph.plate.position`
 
-> 139,285 of the 146,699 links stand in footnotes. These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described.
+> Labels name the scope’s 10 documents most cited across the series.
 
-¶5 · caveat · `seriesMaps.graph.export.footnotes %@ %@`
+¶5 · caveat · `seriesMaps.graph.plate.labels %@` · `seriesMaps.graph.plate.labels.whole %@`
 
-> How to read position: the drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock. Documents linked by citations tend to sit near one another, since each citation pulls two documents together like a spring while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
+> The figure draws all 314,616 documents FRUS Explorer counted in the series on October 15, 2026, fading all but the scope’s 10,374.
 
-¶6 · caveat · `seriesMaps.graph.export.layout.v2 %@`
+¶6 · caveat · `semanticMap.plate.coverage.scoped %@ %@ %@`
 
-> Every line is a citation from one printed document to another: blue-grey in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
+> Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
 
-¶7 · caveat · `seriesMaps.graph.export.links`
+¶7 · credit · `provenance.plate.computed`
 
-> Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
+> The full method is in the CSV export and the original file’s metadata.
 
-¶8 · caveat · `seriesMaps.export.lens %@`
+¶8 · data pointer · `analytics.export.figure.seeMethod`
 
-> Files: generated 2026-12-01 from corpus 216cdb76, in the row order of the semantic map 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101:2026-10-15:314616.
-
-¶9 · caveat · `seriesMaps.export.artifact %@ %@ %@`
-
-> Labels name the 10 documents in the scope most cited from anywhere in the series using their short form volume and id.
-
-¶10 · caveat · `seriesMaps.graph.export.labels %@`
-
-> A label sits above its document, or beside it if it would cover another label or document, joined to it by a line. Documents drawn on top of one another share a label, with their entries ordered by most cited.
-
-¶11 · caveat · `seriesMaps.graph.export.labels.placed`
-
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-
-¶12 · caveat · `provenance.method.frusText`
-
-> Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
-
-¶13 · caveat · `provenance.method.computed`
-
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶14 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶15 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -286,12 +238,18 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶9 and ¶12–¶13, word for word]
+# Corpus: the series maps cover the 314,616 documents FRUS Explorer counted in the published series on October 15, 2026, as the semantic map does. They are drawn whether or not a volume has been downloaded. Every count in this export is taken inside the current scope. In scope: the 10,374 documents on the map dated in the term, January 20, 1961 to November 21, 1963, in 31 volumes. 946 of them are dated to a span rather than a day, and are in scope because the span meets the term.
+# In scope: 6,046 links between its documents, 5,610 in footnotes. 177 links leave the scope and 404 enter it, drawn dimmer.
+# 139,285 of the 146,699 links stand in footnotes. These references reflect the editors’ annotations, which capture different kinds of relationships between the documents. See each footnote for the specific substantive, operational, or archival connection that was described.
+# How to read position: the drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock. Documents linked by citations tend to sit near one another, since each citation pulls two documents together like a spring while every document pushes the others away. The largest group of documents joined by citations, the central web, fills the middle, turned so that its eras broadly follow the clock. The smaller groups sit around it, each at the place on the clock for its documents’ average date, the smallest nearest the rim; documents with no link stand on the rim at the place for their own date. The layout’s random seed is 18610810, so the same files always draw the same graph. A scope keeps the layout of the whole series and fades what it leaves out.
+# Every line is a citation from one printed document to another: blue-gray in a footnote, amber in an editorial note or the text. A line that leaves or enters the scope is drawn dimmer than one inside it.
+# Color lens in effect when this export was taken: Regions, the semantic map’s. The lens changes only how the documents are colored.
+# Files: generated 2026-12-01 from corpus 216cdb76, in the row order of the semantic map 89481b1869da1880c599a6923df9a90bef19fc402c3db5a370ead2809b7e6101:2026-10-15:314616.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+# Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
-
-Not in the CSV: the figure's ¶10–¶11.
 
 | Line | Keys |
 | --- | --- |
@@ -302,4 +260,13 @@ Not in the CSV: the figure's ¶10–¶11.
 | 6 | `analytics.export.field.counting` · `seriesMaps.graph.export.unit` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
-| 12 | `analytics.export.attribution` |
+| 10 | `seriesMaps.export.corpus.counted %@ %@` · `semanticMap.scope.term.spans.many %@` · `semanticMap.export.caveat.scoped.described` · `semanticMap.scope.term %@ %@ %@ %@` |
+| 11 | `seriesMaps.graph.summary.scoped %@ %@` · `seriesMaps.graph.summary.crossing %@ %@` |
+| 12 | `seriesMaps.graph.export.footnotes %@ %@` |
+| 13 | `seriesMaps.graph.export.layout.v2 %@` |
+| 14 | `seriesMaps.graph.export.links` |
+| 15 | `seriesMaps.export.lens %@` |
+| 16 | `seriesMaps.export.artifact %@ %@ %@` |
+| 17 | `provenance.method.frusText` |
+| 18 | `provenance.method.computed` |
+| 20 | `analytics.export.attribution` |

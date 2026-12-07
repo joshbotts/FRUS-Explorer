@@ -134,8 +134,8 @@ struct AnalyticsFigureCanvas<Content: View>: View {
 /// a short plate's or not; the word cloud's figure has a writer of its own and a caption, not a plate, and does not.
 ///
 /// A PNG keeps them in its text chunks (Title, Description and Software), and a PDF in its document information (Title,
-/// Subject and Creator), which Preview's inspector and `exiftool` show. `AnalyticsFigureMetadataTests` reads both back,
-/// curly quotes and dashes included.
+/// Subject and Creator). `SemanticMapOffscreenTests.figureFilesCarryTheMethod` writes a figure's PNG and PDF and reads
+/// the three fields back from each, curly quotes and dashes included.
 ///
 /// Version history:
 ///   1.0 — 2026-12-07 (row Copy-3): initial implementation
