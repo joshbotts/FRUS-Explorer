@@ -665,9 +665,9 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 ### Copy-2's, 2026-12-07
 
-*Copy-2's own choices, made writing the voice guide on the owner's answer 280 ("Copy-2 only", at 01:53:36 UTC on 2026-12-07), which started the row from decision 577. Drafted from 588.*
+*Copy-2's own choices, made writing the voice guide on the owner's answer 280 ("Copy-2 only", at 01:53:36 UTC on 2026-12-07), which started the row from decision 577. Drafted from 588. All three were kept by the owner (answer 282, "keep all three", at 03:37:14 UTC on 2026-12-07).*
 
-588. **Copy-2: the voice guide loads with all the Swift of the app, the kit and the widgets, with the launch screen, and with EditableContent** (the row's own choice).
+588. **Copy-2: the voice guide loads with all the Swift of the app, the kit and the widgets, with the launch screen, and with EditableContent** (the row's own choice, kept by the owner: answer 282).
     - **The globs,** `.claude/rules/copy.md`'s `paths:`, with what each matches (`Planning/app-copy-strategy/guide_paths.py`, on the work tree at the guide's commit, whose Swift is `v2`'s at `d75f698e`):
       - `FRUSExplorer/**/*.swift`: 425 files, 235 of them holding a user-facing string;
       - `FRUSCoreKit/**/*.swift`: 261 files, 106 holding one;
@@ -685,7 +685,7 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
       - EditableContent's dated snapshots under `History/`, which nothing edits;
       - the documents outside the app: the manuals and quick starts, the Research Guide, the website, the support page, the privacy policy and the TestFlight notes, each with rules of its own. Loading the guide with them would be an amendment, the owner's word.
 
-589. **Copy-2: the guide holds the rules from now on, and Appendix A keeps their evidence** (the row's own choice).
+589. **Copy-2: the guide holds the rules from now on, and Appendix A keeps their evidence** (the row's own choice, kept by the owner: answer 282).
     - **The guide carries:**
       - D2's six choices, the sixth as decision 568 applies it;
       - Appendix A's 21 rules, each with its amendment from 568 to 572 and one of the owner's pairs from the appendix, quoted exactly;
@@ -698,9 +698,77 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **An amendment,** which is the owner's word (577), is recorded as a decision and made in the guide in the same change, so the rules have one text.
     - **`CLAUDE.md`** names the guide in one bullet of 437 characters, among *Conventions with no automated check*: the copy scans hold a few of the rules' mechanics, such as rule 19's counts, but none reads the voice. `CLAUDE.md` goes from 58,622 characters to 59,059, under the 60,000 `guideStaysUnderItsBudget` allows.
 
-590. **Copy-2: the guide applies to the text a session writes or changes** (the row's own choice).
+590. **Copy-2: the guide applies to the text a session writes or changes** (the row's own choice, kept by the owner: answer 282).
     - **What it says:** a session that opens a file for another reason applies the rules to the text it writes or changes, and leaves the rest of the file's text as it is. The copy rows reach each screen and export in turn: Copy-3's pilot, Copy-5's exports and Copy-6m's main paths (decision 503). Each shows the owner what it changes.
     - **Why:** a sweep by each session that opens a file would change text that no one asked to change, in many pull requests at once, and none of it read composed. Each changed key also moves its EditableContent block, which the owner reviews in passes (the copy strategy's §3.5).
+
+### The owner's answers of 2026-12-07
+
+*The owner's answers on the copy rows, recorded by Copy-3 (the orchestrator's records owed after Copy-2, §3). They came on answer 283 ("let's focus on the copy rows. let me provide d1 and d3.", at 03:42:54 UTC on 2026-12-07), given when the orchestrator asked whether to start L112 and L113: the owner put the copy rows first and gave D1 and D3, one at a time, as decision 509 orders.*
+
+591. **D1: a plate carries a short text, and the method goes to the CSV and into the image file's own metadata** (answer 284, at 03:52:22 UTC on 2026-12-07, in the owner's words: "Short + metadata"; the strategy's option (a), with its optional metadata taken).
+    - **What a plate carries:** the title line; two or three sentences on what the figure shows and how to read it; one sentence on what the numbers cover; the sources sentence and the credit (the strategy's §3.3). The full method goes to the CSV, as before, and into the PNG's and the PDF's own metadata.
+    - **Left to Copy-3:** the owner named no caveat to keep beyond those, so whether the semantic map's "This surface is experimental…" sentence stays on its plate was Copy-3's draft, judged in the blind comparison (597).
+    - **What it closes:** decision 509's first item. The voice guide's last section, which said D1 was not settled, now says what a plate carries (Copy-3).
+
+592. **D3: the internal-names scan and the widened count scan fail; coverage, readability and budgets only report** (answer 285, at 03:57:30 UTC on 2026-12-07, in the owner's words: "Names + counts fail"; the strategy's D3 as written).
+    - **What Copy-4 builds:** the internal-names scan (file paths, `frus:` attributes, digests, issue numbers and code identifiers in a string's text) and the count scan widened to any count that can pass 999, whatever word follows. Each fails the unit target on a new violation and keeps today's as a baseline that can only shrink. The coverage scan and the readability figures, budgets included, go in a report and fail nothing (decision 9).
+    - **Coverage** is put again with D4, before Copy-5.
+    - **Until Copy-4 builds them,** a row writes no new internal name and no ungrouped count (the orchestrator's brief for Copy-3).
+    - **What it closes:** decision 509's second item, so Copy-4 waits on nothing more from the owner.
+
+### Copy-3's, 2026-12-07
+
+*Copy-3's own choices, made building the pilot on the owner's answer 286 ("Copy-3 now", at 03:59:23 UTC on 2026-12-07), on D1 (591) and D3 (592). Drafted from 593.*
+
+593. **Copy-3: a short plate is a text of its own, not a selection from the CSV** (the row's own choice).
+    - **What it does:** `AnalyticsProvenance.Plate` (the kit's `AnalyticsProvenance` 1.9) holds the figure's two or three reading sentences, its coverage sentence and its colors. A figure that sets it prints, in order: the title; the facts line, its colors after the scope and the years; the reading sentences; the coverage sentence; the credit (594); and the pointer to the method (601). A figure that sets none prints the whole method block, as every plate did.
+    - **Why:** a plate could print only lines its CSV prints (`plateCaveats`, PV-1), and those are the method's. The corpus statement alone is two to four sentences in a scope, and the two sources' sentences are four, 62 words. Short sentences added to the CSV for the plate to pick would have said each fact twice there (rule 18).
+    - **What holds it:** each fact a short plate states, the CSV states at length. The three figures' tests pin each plate's lines (`SeriesMapsRulesTests`' `graphFigurePrintsTheShortPlate` and `chronologyFigurePrintsTheShortPlate`, `SemanticMapHostTests.mapFigurePrintsTheShortPlate`).
+
+594. **Copy-3: the sources are folded into the credit** (the row's own choice).
+    - **What it does:** a short plate whose sources are the volumes and FRUS Explorer's own computation ends on one sentence: *Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).* (`ProvenanceStatement.plateCredit(for:)`, 1.4). A plate with any other source, a joined partner's or the reader's own, prints its sources' sentences and the credit, as a method block does, until Copy-5 writes its own. The CSV keeps each source's sentence.
+    - **Why:** D1 names "the sources sentence and the credit", and the strategy's §3.3 sample folds them into one. Apart, they were four sentences of 62 words, most of the 100 a plate may hold, and a credit of 20 more.
+    - **Re-taken under decision 9:** `ProvenanceStatementTests.plateTrimKeepsTheSources` (PV-1) still holds a method block to every source's sentence; `shortPlateKeepsTheSources` holds a short plate to its one sentence, and any other set to its sentences whole.
+
+595. **Copy-3: the figure's colors go in the facts line** (the row's own choice).
+    - **What it does:** the lens is a fragment after the scope and the years: *Colored by semantic-map region*, *Colored by era*, *Colored by whether downloaded on this device* or *Colored by archival category* (`SemanticMapLens.plateColoring`, 1.2). The series maps' figures are colored by the semantic map's lens, so their builders take the same fragment (`coloring:`).
+    - **Why:** the colors are a fact of the figure, as its scope is, and the facts line gives facts in a few words. The CSV keeps the lens's sentence and the region lens's caption.
+
+596. **Copy-3: what the numbers cover names the day the map counted the series** (the row's own choice, on decision 566).
+    - **What it does:** each plate's coverage sentence names the documents FRUS Explorer counted in the series *on October 15, 2026*, the semantic map's day (its index's `generated`). The series maps' files were generated on 2026-12-01, but they draw the map's documents, and name the day those were counted, the middle field of their `mapLayoutIdentity` (`SeriesMapsExport.countedOn`). In a scope, the sentence counts the scope's documents as well.
+    - **The CSV** names the same day in its corpus line (602).
+
+597. **Copy-3: "This surface is experimental" leaves the plate and stays in the CSV** (the row's own choice, put to the owner in the blind comparison).
+    - **Why:** a plate keeps what a reader needs to read the figure. That the map is experimental is the method's to say, and the CSV still says it in the sentence that names who found the regions.
+    - **The blind comparison** asks the owner, after the plates, whether the semantic map's plate should say it.
+
+598. **Copy-3: a figure's markers are said on its plate as well** (the row's own choice).
+    - **What it does:** a scope of fewer than 100 documents is drawn with markers larger than the map's points, and the figure's CSV says so (L81). Its plate now says so too, among the reading sentences, on the map's figure and the cross-references' (`SemanticMapSpikeView` 1.11).
+    - **Why:** a marker is read off the figure, so the sentence tells the reader how to read it. The proofs' scopes hold more than 100 documents, so no proof shows it.
+
+599. **Copy-3: a slice's figure keeps its method block** (the row's own choice).
+    - **Why:** the short plate's position sentence says the map has no axis, scale or origin, which is false of a slice, whose figure has two axes. A slice's plate keeps the method block until a row writes its short text.
+
+600. **Copy-3: the method goes into every analytics figure's metadata, not only the pilot's** (the row's own choice; the brief asked which, and why).
+    - **What it does:** `AnalyticsFigureMetadata` (`AnalyticsFigureExport.swift` 1.1) writes each figure's title, its method (the CSV's preamble without its `#` marks, `AnalyticsProvenance.methodText(for:)`) and "FRUS Explorer 1.1" into the PNG's Title, Description and Software and the PDF's Title, Subject and Creator. Every figure drawn through `AnalyticsFigureCanvas` gets it. The Word Cloud's image, which has a writer of its own and a caption rather than a plate, does not.
+    - **Why every figure:** the exporter is shared, and the text is each figure's own CSV preamble, so every other figure's files gain their method and nothing on their plates changes. Holding it to the pilot would take a flag in the shared exporter, for no reader's gain.
+    - **What holds it:** `SemanticMapOffscreenTests.figureFilesCarryTheMethod` writes a figure's PNG and PDF and reads the three fields back from each.
+
+601. **Copy-3: the pointer says the method is in "the original file's metadata"** (the row's own choice).
+    - **What it says:** *The full method is in the CSV export and the original file’s metadata.* (`analytics.export.figure.seeMethod`), in place of the CSV pointer, on a short plate only.
+    - **Why "the original file":** a plate that is printed, or re-saved by a site that drops an image's metadata, never had the method in its own file, and "this file's metadata" would be false there.
+
+602. **Copy-3: the three CSVs group the counts in their corpus, coverage and frame lines, date their claim to the whole series, and count a scope once** (the row's own choice, on rules 18 and 19 and decision 566).
+    - **New keys, each grouped:** `semanticMap.export.caveat.corpus.counted %@ %@`, which names the day, where `corpus.whole %lld` printed "314616"; `semanticMap.export.caveat.scoped.v2 %@`; `semanticMap.export.caveat.unclustered.v2 %@ %@ %@`, "226,557" and "88,059"; `semanticMap.export.caveat.frame.span.v2 %@ %@`; and `seriesMaps.export.corpus.counted %@ %@`, which names the map's day.
+    - **A scope counted once:** where the scope's own sentence follows and counts its documents (a set of the reader's own, or a president's term), the scope line drops its count: `semanticMap.export.caveat.scoped.described`, which the series maps print too.
+    - **The count scan's baseline** loses three entries (`corpus.whole`, `frame.span` and `unclustered`), and its ceiling goes from 255 to 252.
+    - **Left as written:** the method line's label figures (*41670 read of 226557 clustered*) are the map artifact's own text, from its index, not a string of the app's.
+
+603. **Copy-3: the cross-references' sentences** (the row's own choice).
+    - **Position:** *The drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock, and linked documents tend to sit together.* The clock is the owner's wording from the EditableContent pass, as the CSV's sentence on position has it. "Tend to", because the layout draws linked documents together without setting every pair side by side.
+    - **Labels:** from the first rank, *Labels name the 10 documents most cited across the series.*; with a rank skipped, *Labels name the most cited documents that fit, ranked 1, 2, and 5 by citations across the series.*; under a scope, "the scope's". Eight forms, by the count and the scope (`plateLabelsSentence(ranks:isScoped:locale:)`).
+    - **Spelling:** *blue-gray*, the American spelling (D2), on the plate and in the CSV's sentence on the lines, which said *blue-grey*: the copy strategy's census counted it as the app's one British *grey*.
 
 ### Rules that still bind
 
@@ -1184,6 +1252,7 @@ The order is decision 506's. Rows are developed side by side where their files d
       - the `FRUSExplorerMac` build: nothing to compile since the development job's;
       - hygiene, 6 of 6. After it, only these records changed.
     - **Owed after the merge:** the memory hub's record. The web edition is owed nothing, since no shared code changed.
+  - **Merged** as #2190, `3477e9f2`, a squash onto `d75f698e` (#2189, L120) at 03:32:40 UTC on 2026-12-07, from its head `1878f485`, whose tree, `9e4f417d`, it keeps; it closed no issue. A and B passed on the pull request (B in 47 minutes), and C is skipped on pull requests; the landing set ran at `dab40fef` (tree `1411da58`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by Copy-3, at its head.
 
 - **L108: Zotero's 503 and `Backoff`** (#2044, #2045).
   - A 503 during maintenance carries a `Retry-After` and is waited, not reported as an unexpected error.
@@ -1419,6 +1488,24 @@ The order is decision 506's. Rows are developed side by side where their files d
     - the pins named there are re-taken with their reasons;
     - EditableContent's blocks in `05-Analytics.md` are re-pointed.
   - **Owed:** kit code: `swift test`, the web hand-over.
+  - **Record (2026-12-07, `claude/copy-3-plates`).** From `v2` at `3477e9f2` (#2190, Copy-2), in the worktree `wonderful-albattani-6c53f7`, on the owner's answer 286 ("Copy-3 now", at 03:59:23 UTC on 2026-12-07), after D1 and D3 (decisions 591 and 592). Commits: `bda3395b`, the change; `7cecf59d`, the proof copy's four digests; `c99f16c0`, the proofs as the development job wrote them, the corpus test's grouped count and the manuals; then these records.
+    - **The plates:** Series Maps' three figures print a short plate (593 to 599), 85 to 100 words in each of the proofs' three situations against 306 to 508 before, with no internal name and no ungrouped count. The full method goes to the CSV and into every analytics figure's PNG and PDF metadata (600 and 601). The three CSVs group the counts in their corpus, coverage and frame lines and name the day the series was counted (602).
+    - **The blind comparison:** nine pairs, old and new in an order drawn from a fixed seed, the key kept apart, sent to the orchestrator for the owner before the landing set, with two questions after them: whether Meaning's plate should say the map is experimental (597), and whether a reader needs anything the new plates leave out.
+    - **EditableContent:** in `05-Analytics.md`, 22 blocks added, 1 retired and 101 ranges re-pointed; in `08-Reading-Research-Collections.md`, 12 added, 3 retired and 11 re-pointed; the README's rows, a bullet in the Amendment Log, and the proofs' README.
+    - **The voice guide:** *What a plate carries* replaces the note that D1 was not settled.
+    - **The manuals:** both say, in the map's Export bullet and in 15.8, what Series Maps' short plate carries and that a figure's file carries its method.
+    - **Checks by reading:**
+      - the plates measured with `Planning/app-copy-strategy/proof_metrics.py`: 85 to 100 words, and one sentence over 30 words, the regions' sentence on Meaning's plates, at 31 (rule 15 asks for few);
+      - no new line of this plan holds either string the plan of record's test reads, the superseded status or the struck-step line; the decisions run from 499 to 603 with none repeated, and the plan's 49 headings have no duplicate.
+    - **The development job,** one `Scripts/heavy.sh` call at `7cecf59d` (tree `9fbe61ca`), 04:55:18 to 05:08:51 UTC on 2026-12-07:
+      - `swift build --target FRUSCoreKit`: exit 0, no warning;
+      - `swift test --filter ExportProofTests` twice: the first rewrote the three map proofs and failed, as it must; the second passed, 42 tests in 5 suites;
+      - `swift test`: 40 test runs, 5,923 tests in 706 suites, one failure, `SemanticMapExportTests.corpusStatementDescribesTheBundledArtifact`, which read the corpus count ungrouped; re-taken at `c99f16c0` (602);
+      - build-for-testing from empty on the iPhone 17 under iOS 27.0: 1,304 compile steps, exit 0, the two known residues alone (4 lines of `GeneratedSummary`'s redundant conformance, 3 of the AppIntents note);
+      - the row's 21 suites there: 329 tests, 328 passed and the same one failed; each of the 21 ran 2 or more;
+      - the `FRUSExplorerMac` build: 766 compile steps, exit 0, the residues alone (4 lines and 1);
+      - hygiene, 6 of 6.
+    - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
 
 - **L110: accessibility, VoiceOver's labels and Browse's counts** (#2085, #2086; the 2026-11-25 plan's §5, *Found by L103*).
   - **#2085:** VoiceOver offers Delete twice on a Collections list row.

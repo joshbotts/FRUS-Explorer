@@ -8599,3 +8599,22 @@ Row Copy-2 of the plan of record from 2026-12-05 (decision 502; the owner's answ
 - **`CLAUDE.md` has 940 characters of headroom left** under its 60,000. The next paragraph it gains may first need detail moved out to a rules file or a runbook.
 
 **Records.** The plan: decisions 588 to 590 under *Copy-2's, 2026-12-07*, and Copy-2's entry in §1, with its record. At the head: #2189's Merged line under L120's record, and decision 586 kept by the owner (answer 281). The copy strategy: its status and header, §3.1's as-built note, and Appendix A adopted. The script that counts the globs: `Planning/app-copy-strategy/guide_paths.py`.
+
+## Session 2026-12-07 — Copy-3, the pilot of the copy rows: Series Maps' three figures print a short plate, and their method goes to the CSV and the files' metadata
+
+Row Copy-3 of the plan of record from 2026-12-05 (the owner's answer 286, "Copy-3 now", at 03:59:23 UTC on 2026-12-07, after D1 and D3, decisions 591 and 592), from `v2` at `3477e9f2` (#2190, Copy-2), in the worktree `wonderful-albattani-6c53f7`. The record is under Copy-3's entry in the plan's §1.
+
+**What it does.**
+- Series Maps' three figures, Meaning, Timeline and Cross-References, print a short plate in place of the whole method: the title and the facts line, which names the figure's colors; two or three sentences on how to read the figure; one on what its numbers cover, naming the day the series was counted; the sources and the credit in one sentence; and a pointer to the full method (591, 593 to 599). Each plate is 85 to 100 words in the proofs' three situations, against 306 to 508 before.
+- The full method stays in the CSV and goes into every analytics figure's PNG and PDF metadata, not only the maps' (600 and 601).
+- The three CSVs group the counts in their corpus, coverage and frame lines, name the day of their claim to the whole series, and count a scope once (602). The cross-references' plate has sentences of its own, and its lines are "blue-gray" on the plate and in the CSV (603).
+- The voice guide says what a plate carries. EditableContent's `05-Analytics.md` and `08-Reading-Research-Collections.md` gain the new keys' blocks and re-point their ranges, and both manuals describe the short plate and the files' metadata.
+
+**What this row found.**
+- **A plate could not be a selection from the CSV.** The trimmed plate (PV-1) prints only lines its CSV prints, and those are the method's: the corpus statement alone is two to four sentences in a scope, and the two sources' sentences are four, 62 words. A short plate is a text of its own, and the CSV states each of its facts at length (593 and 594).
+- **The series maps count the semantic map's documents,** so their claim to the whole series names the map's day, October 15, 2026, and not the day their own files were generated (596).
+- **A slice's figure has two axes,** so the short plate's sentence that the map has none would be false there, and a slice keeps its method block (599).
+- **A figure's frame is stated only in the figure's own method,** not in the regions CSV, so once the plate is short the file's metadata is where a reader finds it.
+- **One sentence on Meaning's plates runs to 31 words:** the owner's own wording of who finds the regions, with the clause on their names. Rule 15 asks for few over 30, and the blind comparison put it to the owner as it stands.
+
+**Records.** The plan: decisions 591 and 592 under *The owner's answers of 2026-12-07*, 593 to 603 under *Copy-3's, 2026-12-07*, and Copy-3's record under its entry in §1. At the head: #2190's Merged line under Copy-2's record, and decisions 588 to 590 kept by the owner (answer 282).
