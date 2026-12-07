@@ -1283,6 +1283,8 @@ private struct BoundedSubjectsBlock: View {
 ///          give their room to the phase content
 ///   1.13 — L94 (B2 of the owner's Mac sitting of 2026-12-03): the title and Top subjects take their
 ///          height first (`layoutPriority(1)`), so the subject caption wraps whole
+///   1.14 — L113 (#2107): under the line a page link brought, a button opens the page on history.state.gov in the
+///          in-app browser (`FollowedPrintedPageButton`), where the site has it, as on iOS
 private struct CorpusVolumeDetailView: View {
     let volume: VolumeManifestEntry
     /// The window's detail-column path; opening a section pushes onto it.
@@ -1560,6 +1562,8 @@ private struct CorpusVolumeDetailView: View {
                     .font(.callout)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 320)
+                // #2107 (L113): the page itself, on the site, without the download.
+                FollowedPrintedPageButton(followed: followed)
             }
             if volume.sizeBytes > 0 {
                 Text("Approx. \(formattedMB(volume.sizeBytes))")
@@ -1798,11 +1802,15 @@ private struct CorpusVolumeDetailView: View {
             // is on this Mac, opens its page; the line says so above the volume's contents.
             if let followed = appState.followedPageLink, followed.volumeId == volume.volumeId,
                followed.opensNothingInTheVolume {
-                Label(followed.notice, systemImage: "info.circle")
-                    .font(.callout)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
+                VStack(alignment: .leading, spacing: 6) {
+                    Label(followed.notice, systemImage: "info.circle")
+                        .font(.callout)
+                    // #2107 (L113): the page itself, on the site, where the volume prints it.
+                    FollowedPrintedPageButton(followed: followed)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
                 Divider()
             }
             List {

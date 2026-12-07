@@ -17,6 +17,7 @@ import SwiftData
 ///
 /// Version history:
 ///   1.0 — L46: initial implementation
+///   1.1 — L113 (#2090): ``leftOutMark``, which the document's settings put on each passage the export leaves out
 extension CollectionSelectedPassages {
 
     /// The depth `entry` prints at: its own, else what it follows (its section's, else the collection's), else the full
@@ -95,6 +96,12 @@ extension CollectionSelectedPassages {
     }
 
     // MARK: What the row and the settings say
+
+    /// The mark the document's settings put under each passage the export leaves out (#2090, L113), in the list of its
+    /// highlights and of a collection file's passages. ``sentence(_:)``, under the list, says how many and why.
+    static var leftOutMark: String {
+        String(localized: "collection.passages.mark.leftOut", defaultValue: "Left out")
+    }
 
     /// The chip the row shows at this depth: *No passages*, *No passage found*, *1 passage left out*, or the count that
     /// prints, *3 passages*. `nil` before it is read.

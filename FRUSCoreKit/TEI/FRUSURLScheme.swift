@@ -432,6 +432,8 @@ public enum WholeVolumeLink: Equatable, Sendable {
 ///   1.4 — 2026-11-29 (L72, #2074, the owner's answer "Into L72"): a Contents line's link (`fromContents:`)
 ///          opens a document that begins on its page, else the outermost division that begins there, before
 ///          a document the page is printed in
+///   1.5 — 2026-12-07 (L113, #2107): ``printedPage(inCatalogue:volumeFile:)``, the page on history.state.gov
+///          that the volume's page in Browse offers when a link opens it
 public enum PageLink: Equatable, Sendable {
     /// The document the page names, or, on a page no document holds, the division that begins on it
     /// (L39), else the division the page is printed in (#2075, L72), which the reader opens by its id
@@ -604,6 +606,56 @@ public enum PageLink: Equatable, Sendable {
         var holder: String?
         if onDevice { holder = await store?.holder(ofPageBreak: anchor, inVolume: volumeId) }
         return destination(pageAnchor: anchor, volumeId: volumeId, onDevice: onDevice, deviceHolder: holder)
+    }
+
+    /// The printed page on history.state.gov (``FRUSCanonicalURL/pageURL(volumeId:page:)``) that the
+    /// volume's page in Browse offers when this link opens it (#2107, L113), or `nil` where it offers
+    /// none. The site answers for a page its copy of the volume prints, and with a 404 for any other.
+    ///
+    /// - **A page of a volume not on the device** (``volume(volumeId:page:)``) that the bundled map
+    ///   does not list: its page. The editors cite a page their volume prints: at corpus `e971439bc`,
+    ///   of the 173,924 links in the 553 catalogue volumes' text to an arabic page of another of them,
+    ///   173,906 name a page that volume prints and 18 one it does not. A page of the front matter
+    ///   names no page here (`page` is `nil`), so it is offered none, as Browse names none.
+    /// - **A page of a volume on the device that nothing opens** (``unopenedPage(volumeId:page:)``):
+    ///   its page only where the device's copy prints it (``volume(atFile:printsPage:)``). Of the 177
+    ///   such links L72 counted, 33 name a page the volume does not print, which the site answers 404;
+    ///   the others, a page printed outside every division and a blank page between two documents, it
+    ///   shows. A break named by its id alone names no page, so it is offered none.
+    /// - **A volume outside the catalogue**, which the reader opens on the site as a link to the whole
+    ///   volume does, and a side-loaded volume, which the site may not have: none. At that corpus 9 page
+    ///   links name a volume outside the catalogue, and none a page the site has: 6 to pages
+    ///   `frus1900-18Index` does not print, 3 to volumes it does not publish (`frus1888`,
+    ///   `frus1873p2v2`), each answered 404 on 2026-12-07.
+    /// - **A document or a division** opens in the reader: none.
+    ///
+    /// - Parameters:
+    ///   - inCatalogue: Whether the app's catalogue publishes the volume: its manifest lists it, and it
+    ///     was not side-loaded.
+    ///   - volumeFile: The device's copy of the volume, read only for a page of a volume on the device
+    ///     that nothing opens; `nil` where it has none.
+    public func printedPage(inCatalogue: Bool, volumeFile: URL?) async -> URL? {
+        guard inCatalogue else { return nil }
+        switch self {
+        case .document:
+            return nil
+        case .volume(let volumeId, let page):
+            return page.flatMap { FRUSCanonicalURL.pageURL(volumeId: volumeId, page: String($0)) }
+        case .unopenedPage(let volumeId, let page):
+            guard let page, let volumeFile, let url = FRUSCanonicalURL.pageURL(volumeId: volumeId, page: page),
+                  Self.volume(atFile: volumeFile, printsPage: page) else { return nil }
+            return url
+        }
+    }
+
+    /// Whether the volume whose source file is at `url` prints `page` (`315`, `XLIV`): whether it holds
+    /// the break whose `xml:id` is `pg_` and the page, the break the site's address names. Read as bytes,
+    /// mapped, with no parse; `false` where the file cannot be read.
+    public static func volume(atFile url: URL, printsPage page: String) -> Bool {
+        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return false }
+        return ["\"", "'"].contains { quote in
+            data.range(of: Data("xml:id=\(quote)pg_\(page)\(quote)".utf8)) != nil
+        }
     }
 
     /// `page` in upper-case Roman numerals, as the volumes print their front matter's pages and

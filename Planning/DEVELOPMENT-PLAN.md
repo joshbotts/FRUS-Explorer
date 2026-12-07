@@ -8626,3 +8626,24 @@ Row Copy-3 of the plan of record from 2026-12-05 (the owner's answer 286, "Copy-
 - **`proof_metrics.py` does not end a sentence at `.”`,** where every quoted scope name now puts a period, and still counts by D1's first measure. Both go to Copy-4 (625).
 
 **Records.** The plan: decisions 591 and 592 under *The owner's answers of 2026-12-07*, 593 to 603 under *Copy-3's, 2026-12-07*, and Copy-3's record under its entry in §1. At the head: #2190's Merged line under Copy-2's record, and decisions 588 to 590 kept by the owner (answer 282). At the redraft: 604 to 617 under *The owner's answers of 2026-12-07, after the blind comparison*, 618 to 625 under *Copy-3's redraft, 2026-12-07*, a line on each first-draft decision the redraft replaced, Copy-4's findings, and the owner's entry in §4.
+
+## Session 2026-12-07 — L113, left-out passages marked and a page link to the printed page: a document's settings mark each passage its export leaves out, and a page link the app can't open offers the page on history.state.gov
+
+Row L113 of the plan of record from 2026-12-05 (#2090 and #2107; the owner's answer 318, "start L113. it doesn't need to hold.", at 21:49:01 UTC on 2026-12-07, decision 638), from `v2` at `030d40d8` (#2191, Copy-3), in the worktree `l113-passages-page-link-61c8e1`. The record is under L113's entry in the plan's §1.
+
+**What it does.**
+- **#2090.** At *Selected passages*, a document's settings mark each passage its export leaves out *Left out*, under its words, among its highlights or a collection file's passages. The sentence under the list still gives the count and the reason. The kit's resolution names the passages it leaves out, as values (`CollectionSelectedPassages.Resolution.leftOut`), so nothing new is stored (639).
+- **#2107.** When a page link can't open its page on the device, Browse's notice offers *Open Page N on history.state.gov*, in the built-in browser sheet (645). It does so for a catalogue volume not on the device, where the link names a numbered page (641), and for a volume on the device whose file prints the page (642). A volume outside the catalogue, a side-loaded one, and a page in Roman numerals into a volume not on the device get no button (643 and 644). The page's address comes from one rule in the kit, `FRUSCanonicalURL.pageURL`, which L68's *Documents Cited, Not Included* now reads too (640).
+- Both manuals describe the mark and the button. `08-Reading-Research-Collections.md` gains the two keys' blocks, and 60 ranges are re-pointed in three area files.
+
+**The gaps, shown first** (decision 183).
+- **#2090,** at `030d40d8` with only the test added: two documents that leave out different passages resolved to equal values (`swift test --filter CollectionLeftOutPassagesTests`, "Expectation failed: one != other").
+- **#2107,** read from the code and measured: with 1952–54 vol. XIII, part 1, not on the device, a link in part 2's index to page 76 of part 1 landed on Browse's notice with the download alone, and the site answers 200 for that page (HEAD request, 22:22:47 UTC).
+
+**What this row found.**
+- **The site has nearly every page a link into another volume names.** Of 173,924 links from one catalogue volume to a numbered page of another, 173,906 name a page that volume prints (the corpus at `e971439bc`), so the offer for a volume not on the device needs no check.
+- **Most page links that reach Browse's notice are index entries.** With the cited volume not on the device, a link reaches the notice wherever the shipped map of cited pages has no entry for its page: 134,350 of the 173,924. Of those, 117,692 are in a volume's index, 110,333 of them leading to another part of a volume printed in parts, and 16,658 are in documents. Both manuals said such links were mostly a compilation cited as *pp. 865 ff.* or one end of a range, and now name the index first.
+- **For a volume on the device, the offer reads its file first.** The site answers 404 for a page a volume doesn't print, and L72 counted 33 of its 177 unopened-page links that name one.
+- **No page link into a volume outside the catalogue leads to a page the site has.** The corpus's 9 name `frus1900-18Index`'s pages 202 and 420, which it doesn't print, and `frus1873p2v2` and `frus1888`, which the site doesn't hold.
+
+**Records.** The plan: #2191's Merged line under Copy-3's record; the owner's answers on Copy-3's choices, D4, the coverage scan, D5 and L113's start, 626 to 638, under *The owner's answers of 2026-12-07, on Copy-3's choices and the copy rows*; what Copy-4 and Copy-5 carry, Copy-5's start, and the row *1.1's copy pass* in §1; L113's own choices, 639 to 645, under *L113's, 2026-12-07*; and L113's record under its entry in §1.

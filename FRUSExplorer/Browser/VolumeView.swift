@@ -75,6 +75,8 @@ import SwiftUI
 ///   2.13 — L78 (#2121): Editors’ Annotations, Tags and Top subjects each fold from a header that says
 ///          how many it holds, and start folded, so the page opens on the volume's contents; each
 ///          stays as the reader left it, for the next volume, on the device (`VolumeSectionFolds`)
+///   2.14 — L113 (#2107): under the line a page link brought, a button opens the page on history.state.gov in
+///          the in-app browser (`FollowedPrintedPageButton`), where the site has it
 struct VolumeView: View {
 
     let vm: BrowserViewModel
@@ -115,6 +117,8 @@ struct VolumeView: View {
                 Section {
                     Label(followed.notice, systemImage: "info.circle")
                         .font(.callout)
+                    // #2107 (L113): the page itself, on the site, where the volume prints it.
+                    FollowedPrintedPageButton(followed: followed)
                 }
             }
             if followedHere {
@@ -312,6 +316,8 @@ struct VolumeView: View {
                        !followed.opensNothingInTheVolume {
                         Text(followed.notice)
                             .font(.callout)
+                        // #2107 (L113): the page itself, on the site, without the download.
+                        FollowedPrintedPageButton(followed: followed)
                     }
                     Text(String(localized: "browser.volume.downloadRequired.detail",
                                 defaultValue: "Download this volume to browse its contents."))
@@ -728,5 +734,43 @@ struct DownloadFailureNotice: View {
     /// - Returns: The announcement.
     static func announcement(for failure: DownloadFailure) -> AttributedString {
         TransientToast.announcement(line(for: failure))
+    }
+}
+
+// MARK: - FollowedPrintedPageButton
+
+/// The page a link was to, offered on history.state.gov under the line that says why the link opened its volume's page
+/// (#2107, L113; `FollowedPageLink.notice`), on iPhone and iPad (`VolumeView`) and on the Mac (the Corpus Browser's volume
+/// page) alike. The site shows the scan of the printed page, with *Show Documents on this Page*. Draws nothing where the
+/// link offers no page (`FollowedPageLink.printedPage`).
+///
+/// It opens in the in-app browser, as About's links do. The browser keeps to history.state.gov, where the page's own links
+/// are (its documents and the volume's other pages), and hands a link to any other site to the system (decision 136).
+///
+/// Version history:
+///   1.0 — L113 (#2107): initial implementation
+struct FollowedPrintedPageButton: View {
+
+    /// The link that opened the volume's page.
+    let followed: FollowedPageLink
+
+    /// The page shown in the in-app browser, while it is.
+    @State private var shown: URL?
+
+    var body: some View {
+        if let url = followed.printedPage, let title = followed.printedPageTitle {
+            Button {
+                shown = url
+            } label: {
+                Label(title, systemImage: "doc.text.image")
+            }
+            // Borderless, so that in a list row that holds Download Volume too a tap answers only the button it is on.
+            .buttonStyle(.borderless)
+            .font(.callout)
+            .accessibilityIdentifier("browser.volume.followedPage.printed")
+            .sheet(item: $shown) { url in
+                InAppBrowserView(url: url)
+            }
+        }
     }
 }

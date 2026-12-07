@@ -401,6 +401,8 @@ final class FRUSURLSchemeHandler: NSObject, WKURLSchemeHandler, @unchecked Senda
 ///   1.1 — 2026-11-29 (L72, #2075): ``Reason``: a volume on the device whose page nothing opens
 ///          (``PageLink/unopenedPage(volumeId:page:)``) opens its page in Browse too, which says so in
 ///          words for a downloaded volume, where until L72 the link opened nothing
+///   1.2 — 2026-12-07 (L113, #2107): ``printedPage``, the page on history.state.gov that the volume's
+///          page offers under ``notice`` (``printedPageTitle``), and ``printedPageSource(volumeId:appState:)``
 struct FollowedPageLink: Equatable {
     /// Why a page link opened its volume's page rather than a document.
     enum Reason: Equatable {
@@ -415,16 +417,43 @@ struct FollowedPageLink: Equatable {
     let volumeId: String
     /// Why the link opened the volume's page.
     let reason: Reason
+    /// The page on history.state.gov that the volume's page offers (#2107, L113), as
+    /// `PageLink.printedPage(inCatalogue:volumeFile:)` gave it for the link, or `nil` where it offers none.
+    let printedPage: URL?
 
     /// A link to `page` of a volume not on the device (#1766).
     init(volumeId: String, page: Int) {
         self.init(volumeId: volumeId, reason: .notDownloaded(page: page))
     }
 
-    /// A link to the volume's page for `reason`.
-    init(volumeId: String, reason: Reason) {
+    /// A link to the volume's page for `reason`, offering `printedPage` (#2107).
+    init(volumeId: String, reason: Reason, printedPage: URL? = nil) {
         self.volumeId = volumeId
         self.reason = reason
+        self.printedPage = printedPage
+    }
+
+    /// What `PageLink.printedPage(inCatalogue:volumeFile:)` reads for a link into `volumeId` (#2107, L113): whether the
+    /// app's catalogue publishes the volume (its manifest lists it, and it was not side-loaded, so the site may not have
+    /// it), and where the device keeps the volume's file.
+    @MainActor
+    static func printedPageSource(volumeId: String, appState: AppState) -> (inCatalogue: Bool, volumeFile: URL?) {
+        let entry = appState.manifestStore.entry(forVolumeId: volumeId)
+        return (entry != nil && entry?.provenance != .sideloaded, appState.downloadManager?.volumeURL(for: volumeId))
+    }
+
+    /// The title of the button that opens ``printedPage`` (#2107, L113): the page as the link names it, `nil` where
+    /// there is no page to offer.
+    var printedPageTitle: String? {
+        guard printedPage != nil else { return nil }
+        let page: String
+        switch reason {
+        case .notDownloaded(let number): page = String(number)
+        case .unopened(let named?): page = named
+        case .unopened(nil): return nil
+        }
+        return String(format: String(localized: "browser.volume.followedPage.printed %@",
+                                      defaultValue: "Open Page %@ on history.state.gov"), page)
     }
 
     /// Whether the volume is on the device and nothing in it opens the page (#2075): the volume's
