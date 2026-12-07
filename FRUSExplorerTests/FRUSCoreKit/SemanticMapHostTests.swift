@@ -402,6 +402,8 @@ struct SemanticMapScopeRecordGapTests {
 ///   1.0 — 2026-11-30: L77 — initial implementation
 ///   1.1 — 2026-12-07: row Copy-3 — the corpus statement says the scope's count once, where a set's sentence counts it
 ///          too, and a map figure's short plate (`mapFigurePrintsTheShortPlate`)
+///   1.2 — 2026-12-07: row Copy-3, the owner's answer 287 — the short plate is the owner's text, and a scope adds its
+///         own paragraph
 @Suite("Semantic map — a scope of the reader's own documents (L77)")
 struct SemanticMapReaderSetTests {
 
@@ -661,10 +663,11 @@ struct SemanticMapReaderSetTests {
 
     // MARK: The short plate (row Copy-3)
 
-    /// D1, the owner's answer 284: a figure's plate says how to read position, who found the regions and named them,
-    /// and what the figure covers on the day the map counted its documents; the facts line names the lens; the sources
-    /// and the credit are one sentence; and the CSV keeps the whole method. A slice keeps the method block, because the
-    /// plate's map has no axis and a slice has two.
+    /// D1 and the owner's answer 287: a figure's plate is the owner's two paragraphs, what the figure covers on the
+    /// day the map counted its documents and how to read position, then who placed the documents in regions and who
+    /// named them; a scope adds a paragraph that says what the figure colors of it and which regions it names; the
+    /// facts line names the lens; the sources and the credit are one sentence; and the CSV keeps the whole method. A
+    /// slice keeps the method block, because the plate's map has no axis and a slice has two.
     @Test("A map figure prints the short plate, its coverage on the day the map counted it, and the CSV the method")
     func mapFigurePrintsTheShortPlate() throws {
         let index = try SemanticMapFixture.load().mapIndex
@@ -676,14 +679,24 @@ struct SemanticMapReaderSetTests {
                                                  lens: .cluster, indexedVolumeCount: 4, figureTitle: "Semantic map",
                                                  locale: english)
         let plate = try #require(whole.plate)
-        #expect(plate.coverage == "The figure covers all \(documents) documents FRUS Explorer counted in the series on "
-            + "\(day), \(inRegions) of them in regions.")
+        #expect(plate.paragraphs == [
+            "The figure covers all \(documents) documents FRUS Explorer counted in the series on \(day). The map has no "
+                + "axis, scale, or origin. Documents near each other are alike in meaning, but distance between far-apart "
+                + "regions means nothing.",
+            "An AI model and a clustering algorithm measured the entire FRUS corpus and placed \(inRegions) documents in "
+                + "similarity clusters, represented on the map as colored regions. These clusters reflect a computational "
+                + "measurement, not any editor’s judgment. FRUS Explorer assigned each cluster’s name from the most "
+                + "distinctive words in a sample of its documents.",
+        ])
+        #expect(plate.scope.isEmpty)
         #expect(plate.coloring == SemanticMapLens.cluster.plateColoring)
         let lines = whole.plateLines
-        #expect(lines.map(\.role) == [.title, .facts, .caveat, .caveat, .caveat, .attribution, .dataPointer])
+        #expect(lines.map(\.role) == [.title, .facts, .caveat, .caveat, .attribution, .dataPointer])
         #expect(lines[1].text.contains("Colored by semantic-map region"))
-        #expect(lines[5].text == ProvenanceStatement.plateCredit(for: whole.sources))
-        #expect(lines[6].text == AnalyticsProvenance.plateMethodPointer)
+        #expect(lines[4].text == ProvenanceStatement.plateCredit(for: whole.sources))
+        #expect(lines[5].text == AnalyticsProvenance.plateMethodPointer)
+        #expect(AnalyticsProvenance.plateMethodPointer
+            == "The full method is in the CSV export and the exported image’s metadata.")
         let onPlate = lines.map(\.text).joined(separator: " ")
         for kept in [index.provenanceDigest, "experimental", "Method:", "Frame:"] {
             #expect(!onPlate.contains(kept), "the plate prints \(kept), which the CSV keeps")
@@ -693,17 +706,44 @@ struct SemanticMapReaderSetTests {
         #expect(csv.contains("This surface is experimental.") && csv.contains(index.provenanceDigest))
         #expect(csv.contains("the map covers all \(documents) documents FRUS Explorer counted in the published series on \(day)"))
         #expect(csv.contains("regions cover \(inRegions) documents."))
-        // Under a scope: the scope's documents drawn and the rest faded, and the lens the reader chose.
+        // Under a scope: the series' paragraphs, then the scope's own, after the body and before the credit; under any
+        // lens but the regions', the regions are named rather than colored.
+        let corpus = SemanticMapPlateScope.set(.workingCorpus, name: "Berlin")
         let scoped = try #require(SemanticMapExport.provenance(
             index: index, scopeLabel: "Berlin", scopedDocumentCount: 963, lens: .era, indexedVolumeCount: 4,
-            figureTitle: "Semantic map", locale: english).plate)
-        #expect(scoped.coverage == "The figure draws all \(documents) documents FRUS Explorer counted in the series on "
-            + "\(day), fading all but the scope’s 963.")
+            figureTitle: "Semantic map", plateScope: corpus, locale: english).plate)
+        #expect(scoped.paragraphs[0] == plate.paragraphs[0])
+        #expect(scoped.paragraphs[1].contains("similarity clusters, represented on the map as named regions."))
+        #expect(scoped.scope == ["This figure only colors the 963 documents in the working corpus “Berlin.”",
+                                 "It names only the regions they fall in."])
         #expect(scoped.coloring == "Colored by era")
-        #expect(SemanticMapExport.plateCoverage(documentCount: 2, countedOn: index.generated, scopedDocumentCount: 1,
-                                                locale: english).hasSuffix(", fading all but the one in the scope."))
-        #expect(SemanticMapExport.plateCoverage(documentCount: 2, countedOn: index.generated, scopedDocumentCount: 0,
-                                                locale: english).hasSuffix(", since none of them is in the scope."))
+        let scopedLines = SemanticMapExport.provenance(
+            index: index, scopeLabel: "Berlin", scopedDocumentCount: 963, lens: .era, indexedVolumeCount: 4,
+            figureTitle: "Semantic map", plateScope: corpus, locale: english).plateLines
+        #expect(scopedLines.map(\.role) == [.title, .facts, .caveat, .caveat, .caveat, .attribution, .dataPointer])
+        #expect(scopedLines[4].text == scoped.scope.joined(separator: " "))
+        // A scope too small to name a region says nothing of names; an empty one colors none; a host that passes no
+        // scope of its own is stated by its label.
+        func scope(_ count: Int, _ plateScope: SemanticMapPlateScope?) throws -> [String] {
+            try #require(SemanticMapExport.provenance(
+                index: index, scopeLabel: "Berlin", scopedDocumentCount: count, lens: .cluster, indexedVolumeCount: 4,
+                figureTitle: "Semantic map", plateScope: plateScope, locale: english).plate).scope
+        }
+        #expect(try scope(4, corpus) == ["This figure only colors the 4 documents in the working corpus “Berlin.”"])
+        #expect(try scope(0, corpus) == ["None of the documents is in the working corpus “Berlin,” so this figure colors none."])
+        #expect(try scope(12, nil).first == "This figure only colors the 12 documents in “Berlin.”")
+        #expect(try scope(12, .volumes(name: "1961–1963", volumeCount: 27)).first
+            == "This figure only colors the 12 documents in the 27 volumes of “1961–1963.”")
+        #expect(try scope(12, .set(.tag, name: "Cuba")).first == "This figure only colors the 12 documents tagged “Cuba.”")
+        // A term, by L97's days: it ends the day before its successor took office, named by surname.
+        let kennedy = SemanticMapTerm(administrationID: "kennedy", president: "John F. Kennedy",
+                                      firstDay: SeriesMapArtifacts.day(year: 1961, month: 1, day: 20),
+                                      endDay: SeriesMapArtifacts.day(year: 1963, month: 11, day: 22))
+        #expect(try scope(10_374, .term(kennedy, successor: "Lyndon B. Johnson")).first
+            == "This figure only colors the 10,374 documents dated in the Kennedy administration, from January 20, 1961, "
+            + "to November 21, 1963, the day before Johnson took office.")
+        #expect(SemanticMapPlateScope.surname("Joseph R. Biden Jr.") == "Biden")
+        #expect(SemanticMapPlateScope.surname("George H. W. Bush") == "Bush")
         // A slice keeps the method block, the slice's own sentence first among its caveats.
         let slice = SemanticMapExport.provenance(index: index, scopeLabel: nil, scopedDocumentCount: nil, lens: .era,
                                                  indexedVolumeCount: 4, figureTitle: "Semantic map",

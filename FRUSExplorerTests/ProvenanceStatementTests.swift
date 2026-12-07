@@ -231,8 +231,7 @@ struct ProvenanceStatementTests {
     @Test("A short plate folds a computed set's sources into its credit, and prints any other set's whole")
     func shortPlateKeepsTheSources() throws {
         var p = AnalyticsProvenance(figureTitle: "F", axisLabel: "A", indexedVolumeCount: 552)
-        p.plate = AnalyticsProvenance.Plate(reading: ["Read it so."], coverage: "It covers all.",
-                                            coloring: "Colored by era")
+        p.plate = AnalyticsProvenance.Plate(paragraphs: ["Read it so.", "It covers all."], coloring: "Colored by era")
         p.sources = [.frusText, .appModel]
         let credit = try #require(ProvenanceStatement.plateCredit(for: p.sources))
         #expect(credit.hasPrefix("Computed by FRUS Explorer from Foreign Relations of the United States"))

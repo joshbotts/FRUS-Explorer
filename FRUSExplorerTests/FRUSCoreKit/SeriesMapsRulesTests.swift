@@ -34,7 +34,8 @@ import SemanticVectorsKit
 ///          headers' lines, and where the graph's names go
 ///   1.3 — 2026-12-04 (row L97, #2157): a president's scope held to the documents dated in the term
 ///   1.4 — 2026-12-05 (row L100): a graph's name kept clear of a box the host draws over the frame, its key
-///   1.5 — 2026-12-07 (row Copy-3): the two figures' short plates, and their statements' day and scope count
+///   1.5 — 2026-12-07 (row Copy-3): the two figures' short plates, and their statements' day and scope count; on the
+///          owner's answer 287, the owner's text and a scope's sentences
 @Suite("Series maps — the chronology and the graph under a scope")
 struct SeriesMapsRulesTests {
 
@@ -388,9 +389,10 @@ struct SeriesMapsRulesTests {
 
     // MARK: The short plates (row Copy-3)
 
-    /// D1, the owner's answer 284: the cross-references' plate says what a line is, how position reads and what the
-    /// labels name, and what the figure covers on the day the semantic map counted the documents, whose rows the series
-    /// maps draw; the facts line names the lens; and the CSV keeps the whole method.
+    /// D1 and the owner's answer 287: the cross-references' plate is the owner's two paragraphs, what the figure covers
+    /// on the day the semantic map counted the documents and what its lines show, then how documents are placed and
+    /// what the labels name; under a scope the labels' sentence follows the scope's own, since the labels name the
+    /// scope's most cited; the facts line names the lens; and the CSV keeps the whole method.
     @Test("The cross-references' figure prints the short plate, with its labels and the day the map counted it")
     func graphFigurePrintsTheShortPlate() throws {
         let english = Locale(identifier: "en_US")
@@ -403,40 +405,57 @@ struct SeriesMapsRulesTests {
         let whole = SeriesMapsExport.graphProvenance(
             index: index, mask: nil, linkedDocuments: index.links.linkedDocuments, links: maps.links, scopeLabel: nil,
             scopedDocumentCount: nil, lens: "Regions", figureTitle: "The series’ cross-references",
-            labelledRanks: Array(1...10), coloring: SemanticMapLens.cluster.plateColoring, locale: english)
+            labelledRanks: Array(1...10), coloringLens: .cluster, locale: english)
         let plate = try #require(whole.plate)
-        #expect(plate.reading.last == "Labels name the 10 documents most cited across the series.")
-        #expect(plate.coverage == "The figure covers all \(rows) documents FRUS Explorer counted in the series on \(day).")
+        let placement = "Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by "
+            + "citation density, so that linked documents pull each other together."
+        #expect(plate.paragraphs == [
+            "The figure covers all \(rows) documents FRUS Explorer counted in the series on \(day), and draws lines to "
+                + "show the cross-references between them that are established in editorial annotation. Blue-gray lines "
+                + "show footnote references, while amber show in-text references (for example, those in editorial notes).",
+            placement + " Text labels identify the 10 documents most cited across the series.",
+        ])
+        #expect(plate.scope.isEmpty)
         let lines = whole.plateLines
-        #expect(lines.map(\.role) == [.title, .facts, .caveat, .caveat, .caveat, .caveat, .attribution, .dataPointer])
+        #expect(lines.map(\.role) == [.title, .facts, .caveat, .caveat, .attribution, .dataPointer])
         #expect(lines[1].text.contains("Colored by semantic-map region"))
         let onPlate = lines.map(\.text).joined(separator: " ")
         #expect(!onPlate.contains(index.mapLayoutIdentity) && !onPlate.contains(String(index.layout.seed)))
         let csv = whole.csvPreambleLines.joined(separator: "\n")
         #expect(csv.contains(index.mapLayoutIdentity) && csv.contains("How to read position"))
         #expect(csv.contains("cover the \(rows) documents FRUS Explorer counted in the published series on \(day)"))
-        // Under a scope, labels that skip ranks, and no lens passed: the scope's documents drawn and the rest faded.
+        // Under a scope, labels that skip ranks, and no lens passed: the series' paragraphs, the labels' sentence moved
+        // after the scope's own.
         let scoped = try #require(SeriesMapsExport.graphProvenance(
             index: index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: "Berlin",
-            scopedDocumentCount: 963, lens: "Regions", figureTitle: "F", labelledRanks: [5, 1, 2], locale: english).plate)
-        #expect(scoped.reading.last
-            == "Labels name the scope’s most cited documents that fit, ranked 1, 2, and 5 by citations across the series.")
-        #expect(scoped.coverage.hasSuffix("on \(day), fading all but the scope’s 963."))
+            scopedDocumentCount: 963, lens: "Regions", figureTitle: "F", labelledRanks: [5, 1, 2],
+            plateScope: .set(.workingCorpus, name: "Berlin"), locale: english).plate)
+        #expect(scoped.paragraphs == [plate.paragraphs[0], placement])
+        #expect(scoped.scope == [
+            "This figure only colors and labels the 963 documents in the working corpus “Berlin.”",
+            "Text labels identify the most cited of them that fit, ranked 1, 2, and 5 by citations across the series.",
+        ])
         #expect(scoped.coloring == nil)
+        let empty = try #require(SeriesMapsExport.graphProvenance(
+            index: index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: "Berlin",
+            scopedDocumentCount: 0, lens: "Regions", figureTitle: "F", labelledRanks: [],
+            plateScope: .set(.collection, name: "Berlin"), locale: english).plate)
+        #expect(empty.scope == ["None of the documents is in the collection “Berlin,” so this figure colors and labels none."])
         // A table names no label.
         let table = try #require(SeriesMapsExport.graphProvenance(
             index: index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: nil, scopedDocumentCount: nil,
             lens: "Regions", locale: english).plate)
-        #expect(table.reading.count == 2)
+        #expect(table.paragraphs == [plate.paragraphs[0], placement])
         #expect(SeriesMapsExport.plateLabelsSentence(ranks: [1], isScoped: true, locale: english)
-            == "A label names the scope’s document most cited across the series.")
+            == "A text label identifies the one of them most cited across the series.")
         #expect(SeriesMapsExport.plateLabelsSentence(ranks: [4], isScoped: false, locale: english)
-            == "A label names the most cited document that fits, ranked 4 by citations across the series.")
+            == "A text label identifies the most cited document that fits, ranked 4 by citations across the series.")
     }
 
-    /// The chronology's plate: how a row, a column and a height read, what the colors and the shading show, and what the
-    /// figure draws of the documents counted: those dated to a single day from 1860. The dating rule's attribute names
-    /// stay in the CSV.
+    /// The chronology's plate, the owner's one paragraph: what the figure draws of the documents counted, those dated
+    /// to a single day from 1860, then how a row and a column read, what the colors show under the lens, and what each
+    /// row marks. Over a scope the chronology draws the scope alone, so the scope's sentence opens the paragraph in the
+    /// series' place. The dating rule's attribute names stay in the CSV.
     @Test("The chronology's figure prints the short plate, and its coverage counts what it draws")
     func chronologyFigurePrintsTheShortPlate() throws {
         let english = Locale(identifier: "en_US")
@@ -446,30 +465,52 @@ struct SeriesMapsRulesTests {
         let day = try #require(AnalyticsProvenance.dayText(ofStamp: SeriesMapsExport.countedOn(index), locale: english))
         let whole = SeriesMapsExport.chronologyProvenance(
             index: index, chronology: chronology, scopeLabel: nil, scopedDocumentCount: nil, lens: "Era",
-            figureTitle: "The series’ chronology", coloring: SemanticMapLens.era.plateColoring, locale: english)
+            figureTitle: "The series’ chronology", coloringLens: .era, locale: english)
         let plate = try #require(whole.plate)
-        #expect(plate.coverage == "Of the \(index.rowCount.formatted(.number.locale(english))) documents FRUS Explorer "
-            + "counted in the series on \(day), the figure draws the "
-            + "\(chronology.placed.formatted(.number.locale(english))) dated to a single day from 1860 on.")
+        #expect(plate.paragraphs == ["Of the \(index.rowCount.formatted(.number.locale(english))) documents FRUS "
+            + "Explorer counted in the series on \(day), the figure draws the "
+            + "\(chronology.placed.formatted(.number.locale(english))) dated to a single day from 1860 on. Each decade "
+            + "has its own row, with columns for every day. Those columns show a scaled count of the documents that "
+            + "were dated to that day. The colors show each document’s era. Each row marks its densest month and "
+            + "busiest day."])
+        #expect(plate.scope.isEmpty)
+        #expect(SemanticMapLens.cluster.plateColorSentence == "The colors come from similarity clusters measured by an AI model.")
         let lines = whole.plateLines
-        #expect(lines.map(\.role) == [.title, .facts, .caveat, .caveat, .caveat, .attribution, .dataPointer])
+        #expect(lines.map(\.role) == [.title, .facts, .caveat, .attribution, .dataPointer])
         #expect(lines[1].text.contains("Colored by era"))
         #expect(!lines.map(\.text).joined().contains("frus:"))
         #expect(whole.csvPreambleLines.joined().contains("frus:doc-dateTime-min"))
         // A scope's documents: the fixture's scope of five rows places two, one or none on a day.
-        func coverage(scoping rows: [Int]) throws -> String {
+        let corpus = SemanticMapPlateScope.set(.workingCorpus, name: "Berlin")
+        func scoped(_ rows: [Int]) throws -> SeriesChronology {
             var scope = [UInt8](repeating: 1, count: 10)
             for row in rows { scope[row] = 0 }
-            let scoped = SeriesChronology(dates: try Self.dates(), colours: Self.colours, scope: scope)
-            return SeriesMapsExport.chronologyPlateCoverage(index: index, chronology: scoped,
-                                                            scopedDocumentCount: rows.count, locale: english)
+            return SeriesChronology(dates: try Self.dates(), colours: Self.colours, scope: scope)
         }
-        #expect(try coverage(scoping: [1, 3, 4, 5, 6])
-            == "Of the 5 documents in the scope, the figure draws the 2 dated to a single day from 1860 on.")
-        #expect(try coverage(scoping: [1, 4])
-            == "Of the 2 documents in the scope, the figure draws the one dated to a single day from 1860 on.")
-        #expect(try coverage(scoping: [4, 5, 6])
-            == "Of the 3 documents in the scope, none is dated to a single day from 1860 on, so the figure draws none of them.")
+        func opening(scoping rows: [Int], as plateScope: SemanticMapPlateScope = corpus) throws -> String {
+            SeriesMapsExport.chronologyPlateOpening(index: index, chronology: try scoped(rows),
+                                                    scope: (plateScope, rows.count), locale: english)
+        }
+        #expect(try opening(scoping: [1, 3, 4, 5, 6])
+            == "Of the 5 documents in the working corpus “Berlin,” the figure draws the 2 dated to a single day from 1860 on.")
+        #expect(try opening(scoping: [1, 4])
+            == "Of the 2 documents in the working corpus “Berlin,” the figure draws the one dated to a single day from 1860 on.")
+        #expect(try opening(scoping: [4, 5, 6])
+            == "Of the 3 documents in the working corpus “Berlin,” none is dated to a single day from 1860 on, so the figure draws none.")
+        #expect(try opening(scoping: [])
+            == "No document FRUS Explorer counted in the series on \(day), is in the working corpus “Berlin,” so the figure draws none.")
+        let kennedy = SemanticMapTerm(administrationID: "kennedy", president: "John F. Kennedy",
+                                      firstDay: SeriesMapArtifacts.day(year: 1961, month: 1, day: 20),
+                                      endDay: SeriesMapArtifacts.day(year: 1963, month: 11, day: 22))
+        #expect(try opening(scoping: [1, 3, 4, 5, 6], as: .term(kennedy, successor: "Lyndon B. Johnson"))
+            == "Of the 5 documents dated in the Kennedy administration, from January 20, 1961, to November 21, 1963, the "
+            + "day before Johnson took office, the figure draws the 2 dated to a single day.")
+        // Under a scope the plate's paragraph opens with the scope's sentence, and no paragraph follows it.
+        let inScope = try #require(SeriesMapsExport.chronologyProvenance(
+            index: index, chronology: try scoped([1, 3, 4, 5, 6]), scopeLabel: "Berlin", scopedDocumentCount: 5,
+            lens: "Era", figureTitle: "T", coloringLens: .era, plateScope: corpus, locale: english).plate)
+        #expect(inScope.paragraphs.count == 1 && inScope.scope.isEmpty)
+        #expect(inScope.paragraphs[0].hasPrefix("Of the 5 documents in the working corpus “Berlin,” the figure draws the 2"))
     }
 
     /// The two statements' corpus sentence names the day the semantic map counted the documents (decision 566), and

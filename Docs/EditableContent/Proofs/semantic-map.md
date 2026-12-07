@@ -26,25 +26,21 @@ No scope: the map as it opens, colored by region.
 
 ¶2 · facts · `analytics.export.scope.wholeCorpus` · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Documents near each other are alike in meaning, but distance between far-apart regions means nothing; the map has no axis, scale, or origin.
+> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026. The map has no axis, scale, or origin. Documents near each other are alike in meaning, but distance between far-apart regions means nothing.
 
-¶3 · caveat · `semanticMap.plate.position`
+¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `semanticMap.plate.axis` · `semanticMap.plate.position`
 
-> The regions are detected by an AI model and a clustering algorithm, not by an editor, and their names are the most distinctive words in a sample of each region’s documents.
+> An AI model and a clustering algorithm measured the entire FRUS corpus and placed 226,557 documents in similarity clusters, represented on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer assigned each cluster’s name from the most distinctive words in a sample of its documents.
 
-¶4 · caveat · `semanticMap.plate.regions`
-
-> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026, 226,557 of them in regions.
-
-¶5 · caveat · `semanticMap.plate.coverage.regions %@ %@ %@` · `semanticMap.plate.coverage.whole %@ %@`
+¶4 · caveat · `semanticMap.plate.regions %@` · `semanticMap.plate.measurement` · `semanticMap.plate.names`
 
 > Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
 
-¶6 · credit · `provenance.plate.computed`
+¶5 · credit · `provenance.plate.computed`
 
-> The full method is in the CSV export and the original file’s metadata.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · data pointer · `analytics.export.figure.seeMethod`
+¶6 · data pointer · `analytics.export.figure.seeMethod`
 
 The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
@@ -113,23 +109,23 @@ The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–
 
 ¶2 · facts · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Documents near each other are alike in meaning, but distance between far-apart regions means nothing; the map has no axis, scale, or origin.
+> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026. The map has no axis, scale, or origin. Documents near each other are alike in meaning, but distance between far-apart regions means nothing.
 
-¶3 · caveat · `semanticMap.plate.position`
+¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `semanticMap.plate.axis` · `semanticMap.plate.position`
 
-> The regions are detected by an AI model and a clustering algorithm, not by an editor, and their names are the most distinctive words in a sample of each region’s documents.
+> An AI model and a clustering algorithm measured the entire FRUS corpus and placed 226,557 documents in similarity clusters, represented on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer assigned each cluster’s name from the most distinctive words in a sample of its documents.
 
-¶4 · caveat · `semanticMap.plate.regions`
+¶4 · caveat · `semanticMap.plate.regions %@` · `semanticMap.plate.measurement` · `semanticMap.plate.names`
 
-> The figure draws all 314,616 documents FRUS Explorer counted in the series on October 15, 2026, fading all but the scope’s 963.
+> This figure only colors the 963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963.” It names only the regions they fall in.
 
-¶5 · caveat · `semanticMap.plate.coverage.scoped %@ %@ %@`
+¶5 · caveat · `semanticMap.plate.scope %@` · `semanticMap.plate.scope.workingCorpus %@` · `semanticMap.plate.scope.regions`
 
 > Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
 
 ¶6 · credit · `provenance.plate.computed`
 
-> The full method is in the CSV export and the original file’s metadata.
+> The full method is in the CSV export and the exported image’s metadata.
 
 ¶7 · data pointer · `analytics.export.figure.seeMethod`
 
@@ -200,23 +196,23 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 
 ¶2 · facts · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Documents near each other are alike in meaning, but distance between far-apart regions means nothing; the map has no axis, scale, or origin.
+> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026. The map has no axis, scale, or origin. Documents near each other are alike in meaning, but distance between far-apart regions means nothing.
 
-¶3 · caveat · `semanticMap.plate.position`
+¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `semanticMap.plate.axis` · `semanticMap.plate.position`
 
-> The regions are detected by an AI model and a clustering algorithm, not by an editor, and their names are the most distinctive words in a sample of each region’s documents.
+> An AI model and a clustering algorithm measured the entire FRUS corpus and placed 226,557 documents in similarity clusters, represented on the map as colored regions. These clusters reflect a computational measurement, not any editor’s judgment. FRUS Explorer assigned each cluster’s name from the most distinctive words in a sample of its documents.
 
-¶4 · caveat · `semanticMap.plate.regions`
+¶4 · caveat · `semanticMap.plate.regions %@` · `semanticMap.plate.measurement` · `semanticMap.plate.names`
 
-> The figure draws all 314,616 documents FRUS Explorer counted in the series on October 15, 2026, fading all but the scope’s 10,374.
+> This figure only colors the 10,374 documents dated in the Kennedy administration, from January 20, 1961, to November 21, 1963, the day before Johnson took office. It names only the regions they fall in.
 
-¶5 · caveat · `semanticMap.plate.coverage.scoped %@ %@ %@`
+¶5 · caveat · `semanticMap.plate.scope %@` · `semanticMap.plate.scope.term %@ %@ %@ %@` · `semanticMap.plate.scope.term.days %@ %@ %@` · `semanticMap.plate.scope.term.sitting %@ %@` · `semanticMap.plate.scope.regions`
 
 > Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
 
 ¶6 · credit · `provenance.plate.computed`
 
-> The full method is in the CSV export and the original file’s metadata.
+> The full method is in the CSV export and the exported image’s metadata.
 
 ¶7 · data pointer · `analytics.export.figure.seeMethod`
 

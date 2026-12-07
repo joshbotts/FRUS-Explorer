@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers parts of §6, §10, §18.5, §18.10–§18.12, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 664 blocks · no ⚑ wording issues
+**In this file:** 678 blocks · no ⚑ wording issues
 
 ---
 
@@ -4429,54 +4429,152 @@ Region names shown: %1$lld of %2$lld, chosen to fit this plate. The app’s wind
 
 **The figure’s short plate (Copy-3).** *Your answer 284 (D1): what the map’s figure prints under it, in place of the method above, which goes to the CSV and into the image file’s own metadata. Its title, its facts line with the lens, its credit and its pointer are shared with the other figures (`05-Analytics.md`). A slice’s figure keeps the method above, since this plate’s map has no axis and a slice has two.*
 
-#### Documents near each other are alike in meaning, but distance…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 203–204 | key: semanticMap.plate.position -->
-
-Documents near each other are alike in meaning, but distance between far-apart regions means nothing; the map has no axis, scale, or origin.
-
-<!-- END SOURCE: semanticMap.plate.position -->
-
-#### The regions are detected by an AI model and a clustering…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 205–206 | key: semanticMap.plate.regions -->
-
-The regions are detected by an AI model and a clustering algorithm, not by an editor, and their names are the most distinctive words in a sample of each region’s documents. *(Your own wording from the EditableContent pass, as the CSV’s sentence on the regions has it. The CSV keeps “This surface is experimental.”, which this plate leaves out.)*
-
-<!-- END SOURCE: semanticMap.plate.regions -->
-
 #### The figure covers all %1$@ FRUS Explorer counted in the…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plateCoverage | lines: 239–240 | key: semanticMap.plate.coverage.regions %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 212–213 | key: semanticMap.plate.coverage.whole %@ %@ -->
 
-The figure covers all %1$@ FRUS Explorer counted in the series on %2$@, %3$@ of them in regions. *(The map’s figure of the whole series. Interpolated with “314,616 documents”, the day the map counted them, “October 15, 2026”, and the documents in a region, “226,557”.)*
-
-<!-- END SOURCE: semanticMap.plate.coverage.regions %@ %@ %@ -->
-
-#### The figure covers all %1$@ FRUS Explorer counted in the series…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plateCoverage | lines: 234–235 | key: semanticMap.plate.coverage.whole %@ %@ -->
-
-The figure covers all %1$@ FRUS Explorer counted in the series on %2$@. *(The series’ cross-references’ figure of the whole series, which counts no regions; interpolated as above.)*
+The figure covers all %1$@ FRUS Explorer counted in the series on %2$@. *(Your own wording, from the blind comparison (answer 287). The first paragraph opens with it, in every scope. Interpolated with “314,616 documents” and the day the map counted them, “October 15, 2026”.)*
 
 <!-- END SOURCE: semanticMap.plate.coverage.whole %@ %@ -->
 
-#### The figure draws all %1$@ FRUS Explorer counted in the series…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plateCoverage | lines: 256–257 | key: semanticMap.plate.coverage.scoped %@ %@ %@ -->
+#### The map has no axis, scale, or origin.
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 247–247 | key: semanticMap.plate.axis -->
 
-The figure draws all %1$@ FRUS Explorer counted in the series on %2$@, fading all but the scope’s %3$@. *(Both figures under a scope. Interpolated as above, then with the scope’s documents on the map, grouped: “963”.)*
+The map has no axis, scale, or origin. *(Your own wording, from the blind comparison (answer 287).)*
 
-<!-- END SOURCE: semanticMap.plate.coverage.scoped %@ %@ %@ -->
+<!-- END SOURCE: semanticMap.plate.axis -->
 
-#### The figure draws all %1$@ FRUS Explorer counted in the series…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plateCoverage | lines: 251–252 | key: semanticMap.plate.coverage.scoped.one %@ %@ -->
+#### Documents near each other are alike in meaning, but distance…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 248–249 | key: semanticMap.plate.position -->
 
-The figure draws all %1$@ FRUS Explorer counted in the series on %2$@, fading all but the one in the scope. *(The same, where the scope holds one document on the map.)*
+Documents near each other are alike in meaning, but distance between far-apart regions means nothing. *(Your own wording, from the blind comparison (answer 287).)*
 
-<!-- END SOURCE: semanticMap.plate.coverage.scoped.one %@ %@ -->
+<!-- END SOURCE: semanticMap.plate.position -->
 
-#### The figure draws all %1$@ FRUS Explorer counted in the series…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plateCoverage | lines: 246–247 | key: semanticMap.plate.coverage.scoped.none %@ %@ -->
+#### An AI model and a clustering algorithm measured the entire…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 217–218 | key: semanticMap.plate.regions %@ -->
 
-The figure draws all %1$@ FRUS Explorer counted in the series on %2$@, every one faded, since none of them is in the scope. *(The same, where the scope holds none.)*
+An AI model and a clustering algorithm measured the entire FRUS corpus and placed %@ in similarity clusters, represented on the map as colored regions. *(Your own wording, from the blind comparison (answer 287). The second paragraph opens with it under the regions’ colors. Interpolated with “226,557 documents”.)*
 
-<!-- END SOURCE: semanticMap.plate.coverage.scoped.none %@ %@ -->
+<!-- END SOURCE: semanticMap.plate.regions %@ -->
+
+#### An AI model and a clustering algorithm measured the entire…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 221–222 | key: semanticMap.plate.regions.named %@ -->
+
+An AI model and a clustering algorithm measured the entire FRUS corpus and placed %@ in similarity clusters, represented on the map as named regions. *(The same sentence under any other lens, where the regions are named and the points take the lens’s colors.)*
+
+<!-- END SOURCE: semanticMap.plate.regions.named %@ -->
+
+#### These clusters reflect a computational measurement, not…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 252–253 | key: semanticMap.plate.measurement -->
+
+These clusters reflect a computational measurement, not any editor’s judgment. *(Your own wording, from the blind comparison (answer 287).)*
+
+<!-- END SOURCE: semanticMap.plate.measurement -->
+
+#### FRUS Explorer assigned each cluster’s name from the most…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 254–255 | key: semanticMap.plate.names -->
+
+FRUS Explorer assigned each cluster’s name from the most distinctive words in a sample of its documents. *(Your own wording, from the blind comparison (answer 287).)*
+
+<!-- END SOURCE: semanticMap.plate.names -->
+
+#### This figure only colors the %@.
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 233–234 | key: semanticMap.plate.scope %@ -->
+
+This figure only colors the %@. *(Under a scope, its own paragraph after the body. Interpolated with the scope’s documents, counted and named by the phrases below.)*
+
+<!-- END SOURCE: semanticMap.plate.scope %@ -->
+
+#### It names only the regions they fall in.
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 239–240 | key: semanticMap.plate.scope.regions -->
+
+It names only the regions they fall in. *(After it, where the scope holds five documents or more: the map names a region under a scope only where it holds five of them.)*
+
+<!-- END SOURCE: semanticMap.plate.scope.regions -->
+
+#### None of the documents is %@, so this figure colors none.
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 228–229 | key: semanticMap.plate.scope.none %@ -->
+
+None of the documents is %@, so this figure colors none. *(In place of both, for a scope with no document on the map.)*
+
+<!-- END SOURCE: semanticMap.plate.scope.none %@ -->
+
+#### in the working corpus “%@”
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 515–516 | key: semanticMap.plate.scope.workingCorpus %@ -->
+
+in the working corpus “%@” *(Interpolated with the working corpus’s name.)*
+
+<!-- END SOURCE: semanticMap.plate.scope.workingCorpus %@ -->
+
+#### in the collection “%@”
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 518–519 | key: semanticMap.plate.scope.collection %@ -->
+
+in the collection “%@” *(Interpolated with the collection’s name.)*
+
+<!-- END SOURCE: semanticMap.plate.scope.collection %@ -->
+
+#### tagged “%@”
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 521–522 | key: semanticMap.plate.scope.tag %@ -->
+
+tagged “%@” *(Interpolated with the tag’s name.)*
+
+<!-- END SOURCE: semanticMap.plate.scope.tag %@ -->
+
+#### found by the saved search “%@”
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 524–525 | key: semanticMap.plate.scope.savedSearch %@ -->
+
+found by the saved search “%@” *(Interpolated with the saved search’s name.)*
+
+<!-- END SOURCE: semanticMap.plate.scope.savedSearch %@ -->
+
+#### dated in the %1$@ administration, from %2$@, to %3$@, the…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 542–543 | key: semanticMap.plate.scope.term %@ %@ %@ %@ -->
+
+dated in the %1$@ administration, from %2$@, to %3$@, the day before %4$@ took office *(A president’s term, by its days (row L97): interpolated with “Kennedy”, “January 20, 1961”, “November 21, 1963” and “Johnson”.)*
+
+<!-- END SOURCE: semanticMap.plate.scope.term %@ %@ %@ %@ -->
+
+#### dated in the %1$@ administration, from %2$@, to %3$@
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 537–538 | key: semanticMap.plate.scope.term.days %@ %@ %@ -->
+
+dated in the %1$@ administration, from %2$@, to %3$@ *(The same, where the profiles do not name the successor.)*
+
+<!-- END SOURCE: semanticMap.plate.scope.term.days %@ %@ %@ -->
+
+#### dated in the %1$@ administration, from %2$@
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 531–532 | key: semanticMap.plate.scope.term.sitting %@ %@ -->
+
+dated in the %1$@ administration, from %2$@ *(The sitting administration’s, which has no last day.)*
+
+<!-- END SOURCE: semanticMap.plate.scope.term.sitting %@ %@ -->
+
+#### in the %1$@ of “%2$@”
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 548–549 | key: semanticMap.plate.scope.volumes %@ %@ -->
+
+in the %1$@ of “%2$@” *(A scope of volumes from the scope bar: interpolated with “27 volumes” and its name.)*
+
+<!-- END SOURCE: semanticMap.plate.scope.volumes %@ %@ -->
+
+#### in “%@”
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 552–553 | key: semanticMap.plate.scope.volumes.named %@ -->
+
+in “%@” *(The same, for one volume.)*
+
+<!-- END SOURCE: semanticMap.plate.scope.volumes.named %@ -->
+
+#### in %@
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 555–556 | key: semanticMap.plate.scope.volumes.unnamed %@ -->
+
+in %@ *(The same, for a scope of volumes with no name.)*
+
+<!-- END SOURCE: semanticMap.plate.scope.volumes.unnamed %@ -->
+
+#### in its volumes
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 558–558 | key: semanticMap.plate.scope.volumes.unknown -->
+
+in its volumes *(The same, where the app passes neither.)*
+
+<!-- END SOURCE: semanticMap.plate.scope.volumes.unknown -->
 
 #### Artifact: drawn from the bundled source-provenance…
 

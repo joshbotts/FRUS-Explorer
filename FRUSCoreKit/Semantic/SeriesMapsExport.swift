@@ -43,8 +43,9 @@ import SemanticVectorsKit
 ///          window's header (`chronologySource(index:locale:)`, `graphSource(index:locale:)`; the owner's answer 146)
 ///   1.3 — 2026-12-04 (row L97, #2157): `scopeDescription` carries a president's term's sentence as well
 ///   1.4 — 2026-12-07 (row Copy-3; D1, the owner's answer 284): a figure's short plate (`AnalyticsProvenance.Plate`),
-///          with `coloring`, the lens's fragment for its facts line; the corpus statement names the day the semantic
-///          map counted the documents (decision 566) and says the scope's count once
+///          with `coloringLens`, the lens its facts line names; the corpus statement names the day the semantic map
+///          counted the documents (decision 566) and says the scope's count once. On the owner's answer 287 the plates
+///          are the owner's text, and a scope adds its sentences (`SemanticMapPlateScope`)
 public enum SeriesMapsExport {
 
     // MARK: - Days and months
@@ -276,7 +277,10 @@ public enum SeriesMapsExport {
     ///   - scopeDescription: The line the map's caption gives a scope of the reader's own documents
     ///     (L77) or a president's term (L97), carried after the scope's count; `nil` for any other scope.
     ///   - figureTitle: The title, which a figure and a table share.
-    ///   - coloring: The lens's fragment for a figure's facts line (``SemanticMapLens/plateColoring``), or `nil`.
+    ///   - coloringLens: The lens a figure is colored by, which its facts line names (``SemanticMapLens/plateColoring``),
+    ///     or `nil`.
+    ///   - plateScope: Under a scope, what a figure's short plate calls it (``SemanticMapPlateScope``), or `nil`, which
+    ///     states a scope by its label as a scope of volumes.
     ///   - locale: The locale that groups the counts.
     /// - Returns: The statement.
     public static func chronologyProvenance(index: SeriesMapArtifacts.Index,
@@ -286,7 +290,8 @@ public enum SeriesMapsExport {
                                             lens: String,
                                             scopeDescription: String? = nil,
                                             figureTitle: String? = nil,
-                                            coloring: String? = nil,
+                                            coloringLens: SemanticMapLens? = nil,
+                                            plateScope: SemanticMapPlateScope? = nil,
                                             locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         // The series' last single day closes the range; the last decade's end where the index's day cannot be read.
         let lastYear = dayNumber(index.dates.lastDay).map { SeriesMapArtifacts.civil($0).year }
@@ -315,57 +320,92 @@ public enum SeriesMapsExport {
                 artifactSentence(index),
             ],
             sources: [.frusText, .appModel],
-            plate: AnalyticsProvenance.Plate(
-                reading: [
-                    String(localized: "seriesMaps.chronology.plate.rows",
-                           defaultValue: "Each row is a decade and each column a day, and a column’s height counts that day’s documents on a square-root scale, so a quiet decade still shows its texture."),
-                    String(localized: "seriesMaps.chronology.plate.colors",
-                           defaultValue: "A column’s colors stack its documents, and each row shades its densest month and marks its busiest day."),
-                ],
-                coverage: chronologyPlateCoverage(index: index, chronology: chronology,
-                                                  scopedDocumentCount: scopedDocumentCount, locale: locale),
-                coloring: coloring))
+            plate: chronologyPlate(index: index, chronology: chronology,
+                                   scope: SemanticMapPlateScope.counted(plateScope, scopeLabel: scopeLabel,
+                                                                        documents: scopedDocumentCount),
+                                   coloringLens: coloringLens, locale: locale))
     }
 
-    /// The chronology plate's coverage sentence (row Copy-3): of the documents counted, the ones the figure draws,
-    /// those dated to a single day from the first decade on.
+    /// The chronology's short plate (row Copy-3; D1 and the owner's answer 287, whose text it is): one paragraph that
+    /// opens with what the figure draws, then how its rows and columns read, what its colors come from and what each
+    /// row marks.
+    ///
+    /// **The chronology over a scope counts and draws the scope's documents alone** (``SeriesChronology``), where the
+    /// map and the graph draw the whole series and color the scope's, so the scope's sentence takes the opening's
+    /// place rather than following the body.
     ///
     /// - Parameters:
     ///   - index: The bundled series maps' index.
     ///   - chronology: The chronology exported, whose `placed` the figure draws.
-    ///   - scopedDocumentCount: Documents in the scope on the map, or `nil` with no scope.
-    ///   - locale: The locale that groups the counts and writes the day.
+    ///   - scope: The scope and its documents on the map, or `nil` for the whole series.
+    ///   - coloringLens: The lens the figure is colored by, or `nil`.
+    ///   - locale: The locale that groups the counts and writes the days.
+    /// - Returns: The plate.
+    static func chronologyPlate(index: SeriesMapArtifacts.Index, chronology: SeriesChronology,
+                                scope: (SemanticMapPlateScope, Int)?, coloringLens: SemanticMapLens?,
+                                locale: Locale) -> AnalyticsProvenance.Plate {
+        let sentences = [
+            chronologyPlateOpening(index: index, chronology: chronology, scope: scope, locale: locale),
+            String(localized: "seriesMaps.chronology.plate.rows",
+                   defaultValue: "Each decade has its own row, with columns for every day."),
+            String(localized: "seriesMaps.chronology.plate.columns",
+                   defaultValue: "Those columns show a scaled count of the documents that were dated to that day."),
+        ] + (coloringLens.map { [$0.plateColorSentence] } ?? []) + [
+            String(localized: "seriesMaps.chronology.plate.marks",
+                   defaultValue: "Each row marks its densest month and busiest day."),
+        ]
+        return AnalyticsProvenance.Plate(paragraphs: [sentences.joined(separator: " ")],
+                                         coloring: coloringLens?.plateColoring)
+    }
+
+    /// The chronology plate's opening (row Copy-3): of the documents counted, or of the scope's, the ones the figure
+    /// draws, those dated to a single day from the first decade on. A term's sentence leaves out the first decade,
+    /// which every day of a term follows.
+    ///
+    /// - Parameters:
+    ///   - index: The bundled series maps' index.
+    ///   - chronology: The chronology exported, whose `placed` the figure draws.
+    ///   - scope: The scope and its documents on the map, or `nil` for the whole series.
+    ///   - locale: The locale that groups the counts and writes the days.
     /// - Returns: The sentence.
-    static func chronologyPlateCoverage(index: SeriesMapArtifacts.Index, chronology: SeriesChronology,
-                                        scopedDocumentCount: Int?, locale: Locale) -> String {
+    static func chronologyPlateOpening(index: SeriesMapArtifacts.Index, chronology: SeriesChronology,
+                                       scope: (SemanticMapPlateScope, Int)?, locale: Locale) -> String {
         let firstYear = String(SeriesChronology.firstDecade)
         let placed = chronology.placed.formatted(.number.locale(locale))
-        guard let scopedDocumentCount else {
-            let counted = countedOn(index)
+        let counted = countedOn(index)
+        let day = AnalyticsProvenance.dayText(ofStamp: counted, locale: locale) ?? counted
+        guard case let (scope, count)? = scope else {
             return String(format: String(
                 localized: "seriesMaps.chronology.plate.coverage %@ %@ %@ %@",
                 defaultValue: "Of the %1$@ FRUS Explorer counted in the series on %2$@, the figure draws the %3$@ dated to a single day from %4$@ on."),
-                CountCopy.documents(index.rowCount, locale: locale),
-                AnalyticsProvenance.dayText(ofStamp: counted, locale: locale) ?? counted, placed, firstYear)
+                CountCopy.documents(index.rowCount, locale: locale), day, placed, firstYear)
         }
-        let scoped = CountCopy.documents(scopedDocumentCount, locale: locale)
-        switch chronology.placed {
-        case 0:
-            return String(format: String(
-                localized: "seriesMaps.chronology.plate.coverage.scoped.none %@ %@",
-                defaultValue: "Of the %1$@ in the scope, none is dated to a single day from %2$@ on, so the figure draws none of them."),
-                scoped, firstYear)
-        case 1:
-            return String(format: String(
-                localized: "seriesMaps.chronology.plate.coverage.scoped.one %@ %@",
-                defaultValue: "Of the %1$@ in the scope, the figure draws the one dated to a single day from %2$@ on."),
-                scoped, firstYear)
-        default:
-            return String(format: String(
-                localized: "seriesMaps.chronology.plate.coverage.scoped %@ %@ %@",
-                defaultValue: "Of the %1$@ in the scope, the figure draws the %2$@ dated to a single day from %3$@ on."),
-                scoped, placed, firstYear)
+        guard count > 0 else {
+            return SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "seriesMaps.chronology.plate.scope.none %@ %@",
+                defaultValue: "No document FRUS Explorer counted in the series on %1$@, is %2$@, so the figure draws none."),
+                day, scope.phrase(locale: locale)))
         }
+        let documents = scope.documents(count, locale: locale)
+        guard chronology.placed > 0 else {
+            return SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "seriesMaps.chronology.plate.scope.noneDrawn %@ %@",
+                defaultValue: "Of the %1$@, none is dated to a single day from %2$@ on, so the figure draws none."),
+                documents, firstYear))
+        }
+        let drawn = chronology.placed == 1
+            ? String(localized: "seriesMaps.chronology.plate.scope.oneDrawn", defaultValue: "one")
+            : placed
+        if case .term = scope {
+            return SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "seriesMaps.chronology.plate.scope.term %@ %@",
+                defaultValue: "Of the %1$@, the figure draws the %2$@ dated to a single day."),
+                documents, drawn))
+        }
+        return SemanticMapPlateScope.insideQuotes(String(format: String(
+            localized: "seriesMaps.chronology.plate.scope %@ %@ %@",
+            defaultValue: "Of the %1$@, the figure draws the %2$@ dated to a single day from %3$@ on."),
+            documents, drawn, firstYear))
     }
 
     /// The day the semantic map counted the documents the series maps draw (row Copy-3): the middle field of the
@@ -395,7 +435,10 @@ public enum SeriesMapsExport {
     ///     names; `nil` for a table. ``labelledRanks`` takes its place where given.
     ///   - labelledRanks: For a figure, the ranks among the scope's most cited of the documents it names, as
     ///     ``SeriesGraph/LabelLayout`` places them (row L93); `nil` for a table.
-    ///   - coloring: The lens's fragment for a figure's facts line (``SemanticMapLens/plateColoring``), or `nil`.
+    ///   - coloringLens: The lens a figure is colored by, which its facts line names (``SemanticMapLens/plateColoring``),
+    ///     or `nil`.
+    ///   - plateScope: Under a scope, what a figure's short plate calls it (``SemanticMapPlateScope``), or `nil`, which
+    ///     states a scope by its label as a scope of volumes.
     ///   - locale: The locale that groups the counts.
     /// - Returns: The statement.
     public static func graphProvenance(index: SeriesMapArtifacts.Index,
@@ -409,7 +452,8 @@ public enum SeriesMapsExport {
                                        figureTitle: String? = nil,
                                        labelledDocumentCount: Int? = nil,
                                        labelledRanks: [Int]? = nil,
-                                       coloring: String? = nil,
+                                       coloringLens: SemanticMapLens? = nil,
+                                       plateScope: SemanticMapPlateScope? = nil,
                                        locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         var caveats = [
             graphSummary(links: links, linkedDocuments: linkedDocuments, mask: mask, locale: locale),
@@ -455,23 +499,70 @@ public enum SeriesMapsExport {
                                              scopeDescription: scopeDescription, locale: locale),
             extraCaveats: caveats,
             sources: [.frusText, .appModel],
-            plate: AnalyticsProvenance.Plate(
-                reading: [
-                    String(localized: "seriesMaps.graph.plate.links",
-                           defaultValue: "Lines are the editors’ cross-references: blue-gray in a footnote, amber in an editorial note or the text."),
-                    String(localized: "seriesMaps.graph.plate.position",
-                           defaultValue: "The drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock, and linked documents tend to sit together."),
-                ] + (namedRanks.map { [plateLabelsSentence(ranks: $0, isScoped: scopedDocumentCount != nil,
-                                                            locale: locale)] } ?? []),
-                coverage: SemanticMapExport.plateCoverage(documentCount: index.rowCount, countedOn: countedOn(index),
-                                                          scopedDocumentCount: scopedDocumentCount, locale: locale),
-                coloring: coloring))
+            plate: graphPlate(index: index, namedRanks: namedRanks,
+                              scope: SemanticMapPlateScope.counted(plateScope, scopeLabel: scopeLabel,
+                                                                   documents: scopedDocumentCount),
+                              coloringLens: coloringLens, locale: locale))
     }
 
-    /// What a figure's labels name, in the plate's words (row Copy-3): the most cited across the series, of the
-    /// scope's documents under a scope, and, where they are not the first ranks, that they are the most cited that fit
-    /// and which ranks they are, as ``labelsSentence(ranks:locale:)`` says them for the CSV with the rule for where a
-    /// label goes.
+    /// The cross-references' short plate (row Copy-3; D1 and the owner's answer 287, whose text it is): what the figure
+    /// covers and what its lines show, then how its documents are placed and what its labels name.
+    ///
+    /// **Under a scope the labels name the scope's most cited documents**, not the series', so their sentence leaves
+    /// the second paragraph and follows the scope's own sentence, which says what the figure colors and labels.
+    ///
+    /// - Parameters:
+    ///   - index: The bundled series maps' index.
+    ///   - namedRanks: The ranks of the documents the figure labels, or `nil` for a figure that labels none.
+    ///   - scope: The scope and its documents on the map, or `nil` for the whole series.
+    ///   - coloringLens: The lens the figure is colored by, or `nil`.
+    ///   - locale: The locale that groups the counts and writes the day.
+    /// - Returns: The plate.
+    static func graphPlate(index: SeriesMapArtifacts.Index, namedRanks: [Int]?, scope: (SemanticMapPlateScope, Int)?,
+                           coloringLens: SemanticMapLens?, locale: Locale) -> AnalyticsProvenance.Plate {
+        let counted = countedOn(index)
+        let covers = String(format: String(
+            localized: "seriesMaps.graph.plate.covers %@ %@",
+            defaultValue: "The figure covers all %1$@ FRUS Explorer counted in the series on %2$@, and draws lines to show the cross-references between them that are established in editorial annotation."),
+            CountCopy.documents(index.rowCount, locale: locale),
+            AnalyticsProvenance.dayText(ofStamp: counted, locale: locale) ?? counted)
+        let labels = namedRanks.flatMap { ranks in
+            ranks.isEmpty ? nil : plateLabelsSentence(ranks: ranks, isScoped: scope != nil, locale: locale)
+        }
+        var placement = [String(localized: "seriesMaps.graph.plate.position",
+                                defaultValue: "Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together.")]
+        var scopeSentences: [String] = []
+        if case let (scope, count)? = scope {
+            if count == 0 {
+                scopeSentences = [SemanticMapPlateScope.insideQuotes(String(format: String(
+                    localized: "seriesMaps.graph.plate.scope.none %@",
+                    defaultValue: "None of the documents is %@, so this figure colors and labels none."),
+                    scope.phrase(locale: locale)))]
+            } else {
+                scopeSentences = [SemanticMapPlateScope.insideQuotes(String(format: String(
+                    localized: "seriesMaps.graph.plate.scope %@",
+                    defaultValue: "This figure only colors and labels the %@."),
+                    scope.documents(count, locale: locale)))] + (labels.map { [$0] } ?? [])
+            }
+        } else if let labels {
+            placement.append(labels)
+        }
+        return AnalyticsProvenance.Plate(
+            paragraphs: [
+                [covers,
+                 String(localized: "seriesMaps.graph.plate.links",
+                        defaultValue: "Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes)."),
+                ].joined(separator: " "),
+                placement.joined(separator: " "),
+            ],
+            scope: scopeSentences,
+            coloring: coloringLens?.plateColoring)
+    }
+
+    /// What a figure's labels name, in the plate's words (row Copy-3, the owner's answer 287): the most cited across the
+    /// series; under a scope, the most cited of its documents, in the sentence that follows the scope's ("of them");
+    /// and, where they are not the first ranks, that they are the most cited that fit and which ranks they are, as
+    /// ``labelsSentence(ranks:locale:)`` says them for the CSV with the rule for where a label goes.
     ///
     /// - Parameters:
     ///   - ranks: The ranks named, from 1, in any order.
@@ -486,33 +577,33 @@ public enum SeriesMapsExport {
         switch (isScoped, isFromTheFirst, ranks.count == 1) {
         case (false, true, true):
             return String(localized: "seriesMaps.graph.plate.labels.whole.one",
-                          defaultValue: "A label names the document most cited across the series.")
+                          defaultValue: "A text label identifies the document most cited across the series.")
         case (false, true, false):
             return String(format: String(localized: "seriesMaps.graph.plate.labels.whole %@",
-                                         defaultValue: "Labels name the %@ documents most cited across the series."),
-                          count)
+                                         defaultValue: "Text labels identify the %@ most cited across the series."),
+                          CountCopy.documents(ranks.count, locale: locale))
         case (false, false, true):
             return String(format: String(localized: "seriesMaps.graph.plate.labels.whole.rank %@",
-                                         defaultValue: "A label names the most cited document that fits, ranked %@ by citations across the series."),
+                                         defaultValue: "A text label identifies the most cited document that fits, ranked %@ by citations across the series."),
                           list)
         case (false, false, false):
             return String(format: String(localized: "seriesMaps.graph.plate.labels.whole.ranks %@",
-                                         defaultValue: "Labels name the most cited documents that fit, ranked %@ by citations across the series."),
+                                         defaultValue: "Text labels identify the most cited documents that fit, ranked %@ by citations across the series."),
                           list)
         case (true, true, true):
             return String(localized: "seriesMaps.graph.plate.labels.one",
-                          defaultValue: "A label names the scope’s document most cited across the series.")
+                          defaultValue: "A text label identifies the one of them most cited across the series.")
         case (true, true, false):
             return String(format: String(localized: "seriesMaps.graph.plate.labels %@",
-                                         defaultValue: "Labels name the scope’s %@ documents most cited across the series."),
+                                         defaultValue: "Text labels identify the %@ of them most cited across the series."),
                           count)
         case (true, false, true):
             return String(format: String(localized: "seriesMaps.graph.plate.labels.rank %@",
-                                         defaultValue: "A label names the scope’s most cited document that fits, ranked %@ by citations across the series."),
+                                         defaultValue: "A text label identifies the most cited of them that fits, ranked %@ by citations across the series."),
                           list)
         case (true, false, false):
             return String(format: String(localized: "seriesMaps.graph.plate.labels.ranks %@",
-                                         defaultValue: "Labels name the scope’s most cited documents that fit, ranked %@ by citations across the series."),
+                                         defaultValue: "Text labels identify the most cited of them that fit, ranked %@ by citations across the series."),
                           list)
         }
     }

@@ -26,29 +26,21 @@ No scope: the map as it opens, colored by region.
 
 ¶2 · facts · `analytics.export.scope.wholeCorpus` · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Lines are the editors’ cross-references: blue-gray in a footnote, amber in an editorial note or the text.
+> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026, and draws lines to show the cross-references between them that are established in editorial annotation. Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes).
 
-¶3 · caveat · `seriesMaps.graph.plate.links`
+¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `seriesMaps.graph.plate.covers %@ %@` · `seriesMaps.graph.plate.links`
 
-> The drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock, and linked documents tend to sit together.
+> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together. Text labels identify the 10 documents most cited across the series.
 
-¶4 · caveat · `seriesMaps.graph.plate.position`
-
-> Labels name the 10 documents most cited across the series.
-
-¶5 · caveat · `seriesMaps.graph.plate.labels.whole %@`
-
-> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026.
-
-¶6 · caveat · `semanticMap.plate.coverage.whole %@ %@`
+¶4 · caveat · `seriesMaps.graph.plate.position` · `seriesMaps.graph.plate.labels.whole %@`
 
 > Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
 
-¶7 · credit · `provenance.plate.computed`
+¶5 · credit · `provenance.plate.computed`
 
-> The full method is in the CSV export and the original file’s metadata.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶8 · data pointer · `analytics.export.figure.seeMethod`
+¶6 · data pointer · `analytics.export.figure.seeMethod`
 
 The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
@@ -113,29 +105,25 @@ The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–
 
 ¶2 · facts · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Lines are the editors’ cross-references: blue-gray in a footnote, amber in an editorial note or the text.
+> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026, and draws lines to show the cross-references between them that are established in editorial annotation. Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes).
 
-¶3 · caveat · `seriesMaps.graph.plate.links`
+¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `seriesMaps.graph.plate.covers %@ %@` · `seriesMaps.graph.plate.links`
 
-> The drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock, and linked documents tend to sit together.
+> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together.
 
 ¶4 · caveat · `seriesMaps.graph.plate.position`
 
-> Labels name the scope’s most cited documents that fit, ranked 1, 2, and 5 by citations across the series.
+> This figure only colors and labels the 963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963.” Text labels identify the most cited of them that fit, ranked 1, 2, and 5 by citations across the series.
 
-¶5 · caveat · `seriesMaps.graph.plate.labels.ranks %@`
-
-> The figure draws all 314,616 documents FRUS Explorer counted in the series on October 15, 2026, fading all but the scope’s 963.
-
-¶6 · caveat · `semanticMap.plate.coverage.scoped %@ %@ %@`
+¶5 · caveat · `seriesMaps.graph.plate.scope %@` · `semanticMap.plate.scope.workingCorpus %@` · `seriesMaps.graph.plate.labels.ranks %@`
 
 > Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
 
-¶7 · credit · `provenance.plate.computed`
+¶6 · credit · `provenance.plate.computed`
 
-> The full method is in the CSV export and the original file’s metadata.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶8 · data pointer · `analytics.export.figure.seeMethod`
+¶7 · data pointer · `analytics.export.figure.seeMethod`
 
 The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
@@ -200,29 +188,25 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 
 ¶2 · facts · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Lines are the editors’ cross-references: blue-gray in a footnote, amber in an editorial note or the text.
+> The figure covers all 314,616 documents FRUS Explorer counted in the series on October 15, 2026, and draws lines to show the cross-references between them that are established in editorial annotation. Blue-gray lines show footnote references, while amber show in-text references (for example, those in editorial notes).
 
-¶3 · caveat · `seriesMaps.graph.plate.links`
+¶3 · caveat · `semanticMap.plate.coverage.whole %@ %@` · `seriesMaps.graph.plate.covers %@ %@` · `seriesMaps.graph.plate.links`
 
-> The drawing reads like a clock of dates, running clockwise from 1860 just after twelve o’clock, and linked documents tend to sit together.
+> Documents are drawn by date, running clockwise from 1860 just after twelve o’clock, and by citation density, so that linked documents pull each other together.
 
 ¶4 · caveat · `seriesMaps.graph.plate.position`
 
-> Labels name the scope’s 10 documents most cited across the series.
+> This figure only colors and labels the 10,374 documents dated in the Kennedy administration, from January 20, 1961, to November 21, 1963, the day before Johnson took office. Text labels identify the 10 of them most cited across the series.
 
-¶5 · caveat · `seriesMaps.graph.plate.labels %@` · `seriesMaps.graph.plate.labels.whole %@`
-
-> The figure draws all 314,616 documents FRUS Explorer counted in the series on October 15, 2026, fading all but the scope’s 10,374.
-
-¶6 · caveat · `semanticMap.plate.coverage.scoped %@ %@ %@`
+¶5 · caveat · `seriesMaps.graph.plate.scope %@` · `semanticMap.plate.scope.term %@ %@ %@ %@` · `semanticMap.plate.scope.term.days %@ %@ %@` · `semanticMap.plate.scope.term.sitting %@ %@` · `seriesMaps.graph.plate.labels %@` · `seriesMaps.graph.plate.labels.whole %@`
 
 > Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
 
-¶7 · credit · `provenance.plate.computed`
+¶6 · credit · `provenance.plate.computed`
 
-> The full method is in the CSV export and the original file’s metadata.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶8 · data pointer · `analytics.export.figure.seeMethod`
+¶7 · data pointer · `analytics.export.figure.seeMethod`
 
 The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 

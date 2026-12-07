@@ -3489,6 +3489,21 @@ struct SemanticMapSpikeView: View {
         readerSetScopeSentence ?? termScopeSentence
     }
 
+    /// What a figure's short plate calls the scope (row Copy-3, the owner's answer 287): one of the reader's sets by its
+    /// kind and name; a president's term, with the successor whose first day ends it; or a scope of volumes, by the
+    /// bar's label and its volumes on the map. `nil` with no scope.
+    private var plateScope: SemanticMapPlateScope? {
+        guard let scope = model.scope else { return nil }
+        if let kind = scopeRecord?.kind, let scopeLabel {
+            return .set(kind, name: scopeLabel)
+        }
+        if scopeRecord == nil, let term = model.scopeTerm {
+            let profiles = appState.administrationProfilesStore.index?.administrations ?? []
+            return .term(term, successor: SemanticMapPlateScope.successor(of: term.administrationID, in: profiles))
+        }
+        return .volumes(name: scopeLabel, volumeCount: scope.volumeCount)
+    }
+
     /// What the map shows while a president's term reads its documents' dates (row L97): nothing is in scope until they
     /// are read, as for a set whose search runs, and the line says so rather than letting the chip's name stand over an
     /// empty map.
@@ -3739,12 +3754,12 @@ struct SemanticMapSpikeView: View {
             frame: SemanticMapExport.FigureFrame(camera: model.camera,
                                                  size: mapPoints,
                                                  labelledRegionCount: labels.count),
-            scopeDescription: scopeExportSentence)
+            scopeDescription: scopeExportSentence, plateScope: plateScope)
         // L81: a small scope's markers are drawn larger than the map's points, and the figure says so: on its short
-        // plate too (row Copy-3), since a marker is read off the figure.
+        // plate too (row Copy-3), since a marker is read off the figure, in the scope's paragraph (answer 287).
         if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: model.markedDocumentCount) {
             provenance.extraCaveats.append(markers)
-            provenance.plate?.reading.append(markers)
+            provenance.plate?.scope.append(markers)
         }
         exportBox.deliverFigure(format, provenance: provenance, chartHeight: mapPoints.height) {
             SemanticMapFigureContent(plate: plate, plateScale: scale,
@@ -3761,7 +3776,7 @@ struct SemanticMapSpikeView: View {
         SeriesMapsExport.chronologyProvenance(
             index: index, chronology: chronology, scopeLabel: scopeLabel,
             scopedDocumentCount: model.scope?.documentCount, lens: lens.displayName,
-            scopeDescription: scopeExportSentence, figureTitle: figureTitle, coloring: lens.plateColoring)
+            scopeDescription: scopeExportSentence, figureTitle: figureTitle, coloringLens: lens, plateScope: plateScope)
     }
 
     /// The graph's methods statement, for its table or its figure: a figure's names by the ranks it draws (row L93).
@@ -3772,7 +3787,7 @@ struct SemanticMapSpikeView: View {
             linkedDocuments: seriesModel.groups?.linkedDocuments ?? 0, links: maps.links,
             scopeLabel: scopeLabel, scopedDocumentCount: model.scope?.documentCount, lens: lens.displayName,
             scopeDescription: scopeExportSentence, figureTitle: figureTitle,
-            labelledRanks: labelledRanks, coloring: lens.plateColoring)
+            labelledRanks: labelledRanks, coloringLens: lens, plateScope: plateScope)
     }
 
     /// Writes the chronology's table, a row a decade, with its methods statement.
@@ -3838,7 +3853,7 @@ struct SemanticMapSpikeView: View {
         // L81: the graph's markers, as the map's figure says of its own, on its short plate too (row Copy-3).
         if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: seriesModel.markedDocumentCount) {
             provenance.extraCaveats.append(markers)
-            provenance.plate?.reading.append(markers)
+            provenance.plate?.scope.append(markers)
         }
         exportBox.deliverFigure(format, provenance: provenance, chartHeight: plateSize.height) {
             SeriesGraphFigureContent(plate: plate, plateScale: scale, size: plateSize, labels: labels)

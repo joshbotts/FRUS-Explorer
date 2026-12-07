@@ -1064,10 +1064,11 @@ struct ExportProofTests {
                 figureTitle: ExportProofAppStrings.value("semanticMap.export.figureTitle"),
                 frame: SemanticMapExport.FigureFrame(camera: camera, size: Self.figureSize,
                                                      labelledRegionCount: labels.count),
-                scopeDescription: situation.scopeDescription, locale: ExportProof.locale)
+                scopeDescription: situation.scopeDescription, plateScope: situation.plateScope,
+                locale: ExportProof.locale)
             if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked, locale: ExportProof.locale) {
                 figure.extraCaveats.append(markers)
-                figure.plate?.reading.append(markers)
+                figure.plate?.scope.append(markers)
             }
             document.export("The figure and the regions CSV")
             let plate = document.plate(figure)
@@ -1096,7 +1097,8 @@ struct ExportProofTests {
                     index: shared.maps.index, chronology: chronology, scopeLabel: situation.scopeLabel,
                     scopedDocumentCount: situation.mask?.documentCount, lens: SemanticMapLens.cluster.displayName,
                     scopeDescription: situation.scopeDescription, figureTitle: title,
-                    coloring: SemanticMapLens.cluster.plateColoring, locale: ExportProof.locale)
+                    coloringLens: .cluster, plateScope: situation.plateScope,
+                    locale: ExportProof.locale)
             }
             document.export("The figure and the table")
             let plate = document.plate(statement(ExportProofAppStrings.value("seriesMaps.chronology.export.title")))
@@ -1129,14 +1131,15 @@ struct ExportProofTests {
                     index: shared.maps.index, mask: mask, linkedDocuments: groups.linkedDocuments, links: links,
                     scopeLabel: situation.scopeLabel, scopedDocumentCount: situation.mask?.documentCount,
                     lens: SemanticMapLens.cluster.displayName, scopeDescription: situation.scopeDescription,
-                    figureTitle: title, labelledRanks: labelledRanks, coloring: SemanticMapLens.cluster.plateColoring,
+                    figureTitle: title, labelledRanks: labelledRanks, coloringLens: .cluster,
+                    plateScope: situation.plateScope,
                     locale: ExportProof.locale)
             }
             var figure = statement(ExportProofAppStrings.value("seriesMaps.graph.export.title"), labelled)
             let marked = SemanticMapMarkers.rows(scopeFlags: flags ?? []).count
             if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked, locale: ExportProof.locale) {
                 figure.extraCaveats.append(markers)
-                figure.plate?.reading.append(markers)
+                figure.plate?.scope.append(markers)
             }
             document.export("The figure and the most-cited table")
             let plate = document.plate(figure)

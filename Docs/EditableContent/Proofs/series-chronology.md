@@ -26,25 +26,17 @@ No scope: the map as it opens, colored by region.
 
 ¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Each row is a decade and each column a day, and a column’s height counts that day’s documents on a square-root scale, so a quiet decade still shows its texture.
+> Of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026, the figure draws the 303,030 dated to a single day from 1860 on. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. The colors come from similarity clusters measured by an AI model. Each row marks its densest month and busiest day.
 
-¶3 · caveat · `seriesMaps.chronology.plate.rows`
-
-> A column’s colors stack its documents, and each row shades its densest month and marks its busiest day.
-
-¶4 · caveat · `seriesMaps.chronology.plate.colors`
-
-> Of the 314,616 documents FRUS Explorer counted in the series on October 15, 2026, the figure draws the 303,030 dated to a single day from 1860 on.
-
-¶5 · caveat · `seriesMaps.chronology.plate.coverage %@ %@ %@ %@` · `semanticMap.region.count %@`
+¶3 · caveat · `seriesMaps.chronology.plate.coverage %@ %@ %@ %@` · `seriesMaps.chronology.plate.scope %@ %@ %@` · `semanticMap.region.count %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
 
 > Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
 
-¶6 · credit · `provenance.plate.computed`
+¶4 · credit · `provenance.plate.computed`
 
-> The full method is in the CSV export and the original file’s metadata.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · data pointer · `analytics.export.figure.seeMethod`
+¶5 · data pointer · `analytics.export.figure.seeMethod`
 
 The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
@@ -109,25 +101,17 @@ The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Each row is a decade and each column a day, and a column’s height counts that day’s documents on a square-root scale, so a quiet decade still shows its texture.
+> Of the 963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963,” the figure draws the 784 dated to a single day from 1860 on. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. The colors come from similarity clusters measured by an AI model. Each row marks its densest month and busiest day.
 
-¶3 · caveat · `seriesMaps.chronology.plate.rows`
-
-> A column’s colors stack its documents, and each row shades its densest month and marks its busiest day.
-
-¶4 · caveat · `seriesMaps.chronology.plate.colors`
-
-> Of the 963 documents in the scope, the figure draws the 784 dated to a single day from 1860 on.
-
-¶5 · caveat · `seriesMaps.chronology.plate.coverage.scoped %@ %@ %@`
+¶3 · caveat · `semanticMap.plate.scope.workingCorpus %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
 
 > Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
 
-¶6 · credit · `provenance.plate.computed`
+¶4 · credit · `provenance.plate.computed`
 
-> The full method is in the CSV export and the original file’s metadata.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · data pointer · `analytics.export.figure.seeMethod`
+¶5 · data pointer · `analytics.export.figure.seeMethod`
 
 The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
@@ -192,25 +176,17 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `semanticMap.lens.cluster.plate` · `analytics.export.credit %@`
 
-> Each row is a decade and each column a day, and a column’s height counts that day’s documents on a square-root scale, so a quiet decade still shows its texture.
+> Of the 10,374 documents dated in the Kennedy administration, from January 20, 1961, to November 21, 1963, the day before Johnson took office, the figure draws the 9,428 dated to a single day. Each decade has its own row, with columns for every day. Those columns show a scaled count of the documents that were dated to that day. The colors come from similarity clusters measured by an AI model. Each row marks its densest month and busiest day.
 
-¶3 · caveat · `seriesMaps.chronology.plate.rows`
-
-> A column’s colors stack its documents, and each row shades its densest month and marks its busiest day.
-
-¶4 · caveat · `seriesMaps.chronology.plate.colors`
-
-> Of the 10,374 documents in the scope, the figure draws the 9,428 dated to a single day from 1860 on.
-
-¶5 · caveat · `seriesMaps.chronology.plate.coverage.scoped %@ %@ %@`
+¶3 · caveat · `seriesMaps.chronology.plate.scope.term %@ %@` · `semanticMap.plate.scope.term %@ %@ %@ %@` · `semanticMap.plate.scope.term.days %@ %@ %@` · `semanticMap.plate.scope.term.sitting %@ %@` · `seriesMaps.chronology.plate.rows` · `seriesMaps.chronology.plate.columns` · `semanticMap.lens.cluster.plateSentence` · `seriesMaps.chronology.plate.marks`
 
 > Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain).
 
-¶6 · credit · `provenance.plate.computed`
+¶4 · credit · `provenance.plate.computed`
 
-> The full method is in the CSV export and the original file’s metadata.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · data pointer · `analytics.export.figure.seeMethod`
+¶5 · data pointer · `analytics.export.figure.seeMethod`
 
 The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 

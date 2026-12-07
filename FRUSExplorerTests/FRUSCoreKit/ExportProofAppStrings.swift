@@ -55,7 +55,9 @@ import CryptoKit
 //   1.7 — 2026-12-07 (row Copy-3, the owner's answer 284): four digests re-taken. `exportMapFigure` and
 //          `exportGraphFigure` put a figure's markers on its short plate as well as in its CSV, and
 //          `chronologyProvenance` and `graphProvenance` pass the lens's fragment for the facts line
-//          (`SemanticMapLens.plateColoring`); ExportProofTests' copy does the same
+//          (`SemanticMapLens.plateColoring`); ExportProofTests' copy does the same. On the owner's answer 287 the
+//          same four again: the figures pass what the plate calls the scope (`plateScope`) and the lens itself
+//          (`coloringLens`), and a small scope's markers join the scope's paragraph (`plate.scope`)
 
 #if canImport(Darwin)
 
@@ -337,13 +339,13 @@ enum ExportProofAppStrings {
                            lines: 14, digest: "62cc6decdead4281bc4b8c1276cf0fa5c5897179bee336a0990bbf5aba37bf75"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportMapFigure(_ format: AnalyticsFigureFormat) {",
-                           lines: 48, digest: "f4d353f4ce64d029e148cbc7e5dd3e118862f27a2f560c04b0ef21fd5aba1999"),
+                           lines: 48, digest: "8711ffe7db3c687ff31c53170a685969c0e689d897ae179ee092ef1b676b4df9"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func chronologyProvenance(_ chronology: SeriesChronology, index: SeriesMapArtifacts.Index,",
-                           lines: 7, digest: "db1bad7c49cadbc1f92f5aefe2681ad7b52a187471af153ca638ede7a76daec4"),
+                           lines: 7, digest: "8228ea80f0cf51272f4e09f6a215465bde466880735a014f0aa02d071e7783b0"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func graphProvenance(_ maps: SeriesBundledMaps, figureTitle: String? = nil,",
-                           lines: 9, digest: "dcf71da92ae3d5821eec4522d47f14064d6dce6d8fe17e48c2faab2c3ec95422"),
+                           lines: 9, digest: "f36aafbd8c6a8dbe3ba7d3383eaa0807efedd04fadae4a37e2e6d1313fb0f419"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportChronologyCSV() {",
                            lines: 5, digest: "73e024b4f051614e55ff0bf33ccb1ab133de7a04a76816eb0adac3bb694c3ce1"),
@@ -355,7 +357,7 @@ enum ExportProofAppStrings {
                            lines: 9, digest: "0e1deaf7bbc403d7a26049774715dbe3eed48529a45ba7a29320d521c343e660"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportGraphFigure(_ format: AnalyticsFigureFormat) {",
-                           lines: 27, digest: "b11b595e8c2a7343b4cf900b57c30fd33742f50c0b5666ac82d58f5de8f2d3b0"),
+                           lines: 27, digest: "d1c24fddb3c725fccdc3efd2ac46437e022063d824a7733a46f83cf322bc7962"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Series/SeriesViewsModel.swift",
                            opening: "    func update(colours: [UInt8], lens: SemanticMapLens, scope: [UInt8]?) {",
                            lines: 10, digest: "bb5bf56fb0d5b6a3896364ec95e66748537986d1027ff47c8802885d7bce3fe4"),
