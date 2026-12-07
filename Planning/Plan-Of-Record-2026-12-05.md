@@ -663,6 +663,45 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **R12** still times the first launch from 1.0, as the release's own measure, and no longer as L111's test.
     - **#2145 stays open,** and nothing is posted to GitHub: no label or milestone changes without the owner's word.
 
+### Copy-2's, 2026-12-07
+
+*Copy-2's own choices, made writing the voice guide on the owner's answer 280 ("Copy-2 only", at 01:53:36 UTC on 2026-12-07), which started the row from decision 577. Drafted from 588.*
+
+588. **Copy-2: the voice guide loads with all the Swift of the app, the kit and the widgets, with the launch screen, and with EditableContent** (the row's own choice).
+    - **The globs,** `.claude/rules/copy.md`'s `paths:`, with what each matches (`Planning/app-copy-strategy/guide_paths.py`, on the work tree at the guide's commit, whose Swift is `v2`'s at `d75f698e`):
+      - `FRUSExplorer/**/*.swift`: 425 files, 235 of them holding a user-facing string;
+      - `FRUSCoreKit/**/*.swift`: 261 files, 106 holding one;
+      - `FRUSExplorerWidgets/**/*.swift`: 2 files, 1 holding one;
+      - `FRUSExplorer/Resources/LaunchScreen.storyboard`: its two lines, the app's name and "Foreign Relations of the United States · since 1861";
+      - `Docs/EditableContent/*.md`: the nine area files, the README and the Amendment Log;
+      - `Docs/EditableContent/Proofs/**`: the nine proofs and their README.
+
+      In all, 710 files. A Swift file holds a string when, with its comments taken out, it has a localized call (`String(localized:`, `LocalizedStringResource(`, `LocalizedStringKey(` or `defaultValue:`) or a SwiftUI initialiser or modifier given a string literal that is not pure interpolation.
+    - **Why all the Swift there, and not view files by name:** half of it holds a string (342 of 688 files), and the two kinds sit side by side, in 43 of the 52 folders. Globs by name miss many: the copy strategy's §3.1 set (`*View*` in the app; `*Copy*`, `*Export*` and `Provenance/` in the kit) misses 215 of the 342, and 36 name patterns still miss 145. A session that changes a store's error message, a classifier's label or a scope's caption writes copy as much as one that edits a view. Where it loads with a file that holds none, the guide costs its size once (decision 589).
+    - **What the globs leave out, and why:**
+      - tests, generators, `tools/` and `Planning/`: 45 Swift files there hold a string, but the app shows none of them from there. They are 42 tests, which pin the app's text; a spike under `Planning/`; a generator core whose label goes into a bundled file; and a probe under `tools/`. No glob reaches a test, a generator, a tool, a script, a Planning file or a dated snapshot (the script checks);
+      - the bundled JSON under `FRUSExplorer/Resources/`: archival titles, volume titles and authority glosses from the record, which `generators.md` governs and which are never rewritten in the app's voice;
+      - the photo library's permission prompt, one sentence in `project.yml`, which a session changes among the build settings around it;
+      - EditableContent's dated snapshots under `History/`, which nothing edits;
+      - the documents outside the app: the manuals and quick starts, the Research Guide, the website, the support page, the privacy policy and the TestFlight notes, each with rules of its own. Loading the guide with them would be an amendment, the owner's word.
+
+589. **Copy-2: the guide holds the rules from now on, and Appendix A keeps their evidence** (the row's own choice).
+    - **The guide carries:**
+      - D2's six choices, the sixth as decision 568 applies it;
+      - Appendix A's 21 rules, each with its amendment from 568 to 572 and one of the owner's pairs from the appendix, quoted exactly;
+      - decision 566's rule for a claim to the whole series;
+      - the tests that already read the app's text, the copy scans, by what each holds;
+      - the one choice not settled: what a plate carries (D1, decision 509).
+
+      It keeps Appendix A's numbers, which 567 to 572 cite. It leaves out the evidence, the counts of how often the owner's edits moved each way: a session writing text needs the rule and a pair, and the guide loads with every file it names. It is 9,279 characters, under the 40,000 Claude Code reads of a rules file.
+    - **Appendix A** is marked adopted as a work in progress (answer 270, decision 577), and stays as adopted, with the evidence and all of the owner's pairs.
+    - **An amendment,** which is the owner's word (577), is recorded as a decision and made in the guide in the same change, so the rules have one text.
+    - **`CLAUDE.md`** names the guide in one bullet of 437 characters, among *Conventions with no automated check*: the copy scans hold a few of the rules' mechanics, such as rule 19's counts, but none reads the voice. `CLAUDE.md` goes from 58,622 characters to 59,059, under the 60,000 `guideStaysUnderItsBudget` allows.
+
+590. **Copy-2: the guide applies to the text a session writes or changes** (the row's own choice).
+    - **What it says:** a session that opens a file for another reason applies the rules to the text it writes or changes, and leaves the rest of the file's text as it is. The copy rows reach each screen and export in turn: Copy-3's pilot, Copy-5's exports and Copy-6m's main paths (decision 503). Each shows the owner what it changes.
+    - **Why:** a sweep by each session that opens a file would change text that no one asked to change, in many pull requests at once, and none of it read composed. Each changed key also moves its EditableContent block, which the owner reviews in passes (the copy strategy's §3.5).
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:

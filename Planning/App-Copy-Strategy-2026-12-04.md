@@ -1,7 +1,8 @@
 # App copy: straightforward, conversational and clear, on screen and in every export
 
-**Status: PROPOSED, 2026-12-04; D2 and D6 taken on 2026-12-05.** Written on your word ("Yes,
-write it up"). Base: `v2` at `cddb606e`. Nothing in the app changes because of this document.
+**Status: PROPOSED, 2026-12-04; D2 and D6 taken on 2026-12-05; Appendix A adopted as the voice
+guide on 2026-12-07.** Written on your word ("Yes, write it up"). Base: `v2` at `cddb606e`.
+Nothing in the app changes because of this document.
 The live plan of record, `Plan-Of-Record-2026-12-05.md`, takes its rows:
 - Copy-1 and the voice trial, Copy-2a, are early rows (its decision 501).
 - If the trial shows the rules work, Copy-2 to Copy-5 and Copy-6's main paths go into 1.1 (503).
@@ -9,8 +10,9 @@ The live plan of record, `Plan-Of-Record-2026-12-05.md`, takes its rows:
 - D2 is all six of Appendix A's choices (502); D1 and D3 to D5 wait for the trial (509).
 
 §6 records each answer. D2 and Appendix A are a work in progress (answer 270, decision 577): a
-copy row applies them as they stand, and each amendment is your word. Copy-2 writes the guide
-from Appendix A as the trial amended it.
+copy row applies them as they stand, and each amendment is your word. Copy-2 wrote the guide
+from Appendix A as the trial amended it: `.claude/rules/copy.md`, on 2026-12-07 (the plan's
+decisions 588 to 590), which holds the rules' text from then on.
 
 **What you asked.** You want the app's user-facing text, export text included, to read
 "straight-forward and conversational" and clear. Your EditableContent passes have been the way to
@@ -274,6 +276,14 @@ Appendix A turns these into rules, with your own pairs as the examples.
   question is not put to you twice.
 - **CLAUDE.md needs at most one sentence naming it**, since the file loads itself. CLAUDE.md stands
   at 58,622 of the 60,000 characters `guideStaysUnderItsBudget` allows.
+
+*As built by Copy-2 on 2026-12-07* (the plan's decisions 588 to 590):
+- **Which files load it:** all the Swift of the app, the kit and the widgets, the launch screen,
+  and EditableContent's area files and proofs. Half that Swift holds a user-facing string, and
+  the two kinds share most folders, so the files named above would miss 215 of the 342 files
+  that hold one.
+- **Size:** 9,279 characters, carrying all 21 rules of Appendix A, each with one of your pairs.
+- **CLAUDE.md** names it in one bullet, which takes it to 59,059 characters.
 
 ### 3.2 Proofs: review the finished text, not templates
 
@@ -604,13 +614,15 @@ What the scripts do:
 
 ---
 
-## Appendix A. A draft voice guide, from your own edits and October's R1
+## Appendix A. The voice guide as adopted, from your own edits and October's R1
 
-**A work in progress** (your answer 270, 2026-12-06; the plan's decision 577), from which Copy-2
-writes the voice guide. A copy row applies the rules as they stand. Where one does not serve a
-text, the row proposes an amendment to you, and each amendment is your word. Each rule gives what
-to do, the evidence (how often your edits moved that way, from §2.7's counts), and your own
-before→after pairs, quoted exactly.
+**Adopted as a work in progress** (your answer 270, 2026-12-06; the plan's decision 577). Copy-2
+wrote these rules into the voice guide, `.claude/rules/copy.md`, on 2026-12-07 (the plan's
+decisions 588 to 590), and the guide holds their text from then on. A copy row applies the rules
+as they stand. Where one does not serve a text, the row proposes an amendment to you; each
+amendment is your word, made in the guide and recorded as a decision. This appendix stays as it
+was adopted. Each rule gives what to do, the evidence (how often your edits moved that way, from
+§2.7's counts), and your own before→after pairs, quoted exactly.
 
 **Amended by the voice trial** (2026-12-06, Copy-2a; the owner's answers 241 and 243 to 248,
 decisions 567 to 572). Your picks took the voice in 24 of the 27 items. Where you rejected a change,
