@@ -693,7 +693,7 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
       - the tests that already read the app's text, the copy scans, by what each holds;
       - the one choice not settled: what a plate carries (D1, decision 509).
 
-      It keeps Appendix A's numbers, which 567 to 572 cite. It leaves out the evidence, the counts of how often the owner's edits moved each way: a session writing text needs the rule and a pair, and the guide loads with every file it names. It is 9,279 characters, under the 40,000 Claude Code reads of a rules file.
+      It keeps Appendix A's numbers, which 567 to 572 cite. It leaves out the evidence, the counts of how often the owner's edits moved each way: a session writing text needs the rule and a pair, and the guide loads with every file it names. It is 9,439 characters, under the 40,000 Claude Code reads of a rules file.
     - **Appendix A** is marked adopted as a work in progress (answer 270, decision 577), and stays as adopted, with the evidence and all of the owner's pairs.
     - **An amendment,** which is the owner's word (577), is recorded as a decision and made in the guide in the same change, so the rules have one text.
     - **`CLAUDE.md`** names the guide in one bullet of 437 characters, among *Conventions with no automated check*: the copy scans hold a few of the rules' mechanics, such as rule 19's counts, but none reads the voice. `CLAUDE.md` goes from 58,622 characters to 59,059, under the 60,000 `guideStaysUnderItsBudget` allows.

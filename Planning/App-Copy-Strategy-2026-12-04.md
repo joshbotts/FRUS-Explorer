@@ -282,7 +282,7 @@ Appendix A turns these into rules, with your own pairs as the examples.
   and EditableContent's area files and proofs. Half that Swift holds a user-facing string, and
   the two kinds share most folders, so the files named above would miss 215 of the 342 files
   that hold one.
-- **Size:** 9,279 characters, carrying all 21 rules of Appendix A, each with one of your pairs.
+- **Size:** 9,439 characters, carrying all 21 rules of Appendix A, each with one of your pairs.
 - **CLAUDE.md** names it in one bullet, which takes it to 59,059 characters.
 
 ### 3.2 Proofs: review the finished text, not templates

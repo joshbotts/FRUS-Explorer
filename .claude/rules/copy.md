@@ -44,16 +44,17 @@ rule and more of the owner's own before→after pairs.
 
 ## The rules
 
-They are numbered as in Appendix A, whose numbers the plan's decisions cite. Each pair is the
-owner's own edit, quoted exactly: W is the website, EC an EditableContent pass, and J the owner's
-June draft of the Research Guide.
+They are numbered as in Appendix A, whose numbers the plan's decisions cite. A pair tagged W, EC
+or J is the owner's own edit, quoted exactly: W is the website, EC an EditableContent pass, and J
+the owner's June draft of the Research Guide. A text that "stands" is one the owner kept when the
+voice trial changed it.
 
 1. **Write to the reader as "you", and say what they can do.** W: "Read it as printed, and mark it
    as you go" → "Add your own annotations as you read".
 2. **Say who did it: the editors, the app, or an AI model.** EC: "The regions are found by a
    clustering algorithm, not by an editor" → "The regions are detected by an AI model and a
-   clustering algorithm, not by an editor". Name the app as D2 says: in an export, "the app's
-   default" became "FRUS Explorer's default" (568).
+   clustering algorithm, not by an editor". Name the app as D2 says: in an export, the owner
+   took the trial's "FRUS Explorer's default" for their own "the app's default" (568).
 3. **Keep what the editors did apart from what the app derived.** EC: "These topics are detected
    automatically from the text, not editorial subject headings" → "These topics are experimental
    enrichment data, not editorial subject headings reviewed as part of the FRUS publication
@@ -84,14 +85,15 @@ June draft of the Research Guide.
    II". Not for a volume update (rule 3).
 10. **Headings say plainly what the section or step does, using the feature's name as the app shows
     it.** W: "Ask a question in your own words" → "Meaning search mode".
-11. **Write full sentences of ordinary length; don't chop them.** The owner's sentences average
-    about 18 words, and about one in seven runs over 30. A target near ten words does not fit.
+11. **Write full sentences of ordinary length; don't chop them.** In the owner's EditableContent
+    edits, sentences average about 18 words, and about one in seven runs over 30. A target near
+    ten words does not fit.
 12. **Use fewer em dashes. Use semicolons, and the serial comma, freely.** J: "global issues —
     terrorism, narcotics, health, the environment —" → "engagement with global issues like human
     rights, terrorism, narcotics, health, and the environment". A dash that names a case stays:
     "— including questions whose words never appear in the documents" (572).
-13. **Contractions are fine where the text is conversational.** The owner's own headings: "Search
-    what you've downloaded", "Track everything you've marked up". Exports take none (D2).
+13. **Contractions are fine where the text is conversational.** The owner's own tour headings:
+    "Search what you've downloaded", "Track everything you've marked up". Exports take none (D2).
 14. **No machine detail where a reader sees it:** no file or attribute names, SQL, table or column
     names, digests or issue numbers. An identifier the reader can use to find a document, such as a
     volume's short form and a document's number, is not machine detail.
