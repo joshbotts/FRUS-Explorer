@@ -2046,6 +2046,20 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **Files:** `CollectionEntryInspector.swift` (after L109), `FRUSCoreKit/TEI/` (`PageLink`), the reader's link handling.
   - **Owed:** `swift test`; the web hand-over; the in-app browser's host rule (decision 136) read before opening a page.
   - **Starts** at once, before the copy rows (answer 318, 638).
+  - **Record (2026-12-07, `claude/l113-passages-page-link`).** From `v2` at `030d40d8` (#2191, Copy-3), in the worktree `l113-passages-page-link-61c8e1`, on the owner's answer 318 ("start L113. it doesn't need to hold.", at 21:49:01 UTC on 2026-12-07; 638). Commits: `5cacd478`, the change; this record.
+    - **#2090:** the kit's resolution names the passages it leaves out (639), and the document's settings mark each one *Left out*. **#2107:** one address rule (640); Browse's notice of a followed page offers the printed page in the built-in browser sheet, for a catalogue volume not on the device and for a page the device's copy prints but can't open (641, 642 and 645), and nowhere else (643 and 644).
+    - **The gaps, shown first** (decision 183): #2090 at `030d40d8` with only the new test, where `swift test --filter CollectionLeftOutPassagesTests` failed, *Expectation failed: one != other* (22:03:00 UTC, the package built from empty in 98 s); #2107 read from the code and measured, where a link in 1952–54 vol. XIII, part 2's index to page 76 of part 1, with part 1 not on the device, landed on Browse's notice with the download alone, and the site answers 200 for the page.
+    - **Measured:** the corpus at `e971439bc`, by script, and history.state.gov by HEAD request alone (641 to 644).
+    - **EditableContent:** in `08-Reading-Research-Collections.md`, 2 blocks added; 60 ranges re-pointed, 2 in `07-Search-and-Browse.md`, 54 in `08` and 4 in `09-Settings-and-App.md`; the README's row and a bullet in the Amendment Log.
+    - **The manuals:** both describe the mark, the button and where it opens, and name a volume's index first among the links that reach Browse's notice.
+    - **Checks by reading:** the decisions run from 499 to 645 with none repeated, and the plan's 53 headings have no duplicate; no new line of this plan holds either string the plan of record's test reads.
+    - **The development jobs,** each one `Scripts/heavy.sh` call by the side-row loop, on the change before its commit; the Swift is unchanged since the first:
+      - 22:06:24 to 22:06:57 UTC: `swift build --target FRUSCoreKit`, exit 0; `swift test --filter` on the row's package suites, 37 tests in 8 suites, passed;
+      - 22:07:33 to 22:15:38 UTC: build-for-testing on the iPhone 17 under iOS 27.0, exit 0, the two known residues alone (4 lines of `GeneratedSummary`'s redundant conformance, 3 of the AppIntents note); the row's 11 suites there, named by type, 142 tests: 141 passed and 1 failed, the range gate, before the re-point. The row's four tests passed by name;
+      - 22:17:50 to 22:24:15 UTC: the kit build, exit 0, no warning; `swift test`, 40 runs, 5,926 tests in 707 suites, all passed, and no proof rewritten; the `FRUSExplorerMac` build from empty, 766 compile steps, exit 0, the residues alone (4 lines and 1); the three gates, 93 tests, 1 failed, the range gate, naming three blocks without a symbol field that the re-point's script had not read;
+      - 22:25:12 to 22:27:38 UTC, at the change's tree, `3e40db9e`: `EditableContentKeyTests`, `CodingStandardsAuditTests` and `ResearchGuideCoverageTests`, 93 tests in 3 suites, all passed;
+      - hygiene, 6 of 6.
+    - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
 
 - **1.1's copy pass** (decision 637).
   - **What it does:** a copy-editing session drafts to the voice guide over the proofs changed since `744e8ac7`, the most read first, and the owner chooses among two or three wordings, each with its word count. The owner's rulings become examples in `.claude/rules/copy.md`.
