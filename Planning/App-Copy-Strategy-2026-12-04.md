@@ -1,7 +1,7 @@
 # App copy: straightforward, conversational and clear, on screen and in every export
 
 **Status: PROPOSED, 2026-12-04; D2 and D6 taken on 2026-12-05; Appendix A adopted as the voice
-guide on 2026-12-07.** Written on your word ("Yes, write it up"). Base: `v2` at `cddb606e`.
+guide on 2026-12-07; D1 and D3 taken on 2026-12-07.** Written on your word ("Yes, write it up"). Base: `v2` at `cddb606e`.
 Nothing in the app changes because of this document.
 The live plan of record, `Plan-Of-Record-2026-12-05.md`, takes its rows:
 - Copy-1 and the voice trial, Copy-2a, are early rows (its decision 501).
@@ -457,7 +457,10 @@ once.
 
 ## 6. Decisions only you can make
 
-**D1. What a plate carries.**
+**D1. What a plate carries.** *Taken on 2026-12-07: (a), with the metadata* (the plan's decision
+591, your answer 284). *Amended by your revision of three of Copy-3's plates* (answers 287, 288 and
+290 to 294, decisions 604 to 610): Appendix A's last section has the evidence, and the voice guide
+the text.
 - (a) **Recommended:** a short plate (§3.3), the full method in the CSV, and optionally in the
   image file's metadata.
 - (b) As now: the whole method block on every plate.
@@ -499,7 +502,8 @@ rewrites. The on-screen lines that name the series, and the audit of the device-
 claim it in other words (265), are in `Planning/app-copy-strategy/Whole-series-lines-2026-12-06.md`.
 The audit's ten clear lines go to Copy-2a (266); its ambiguous ones wait for the copy rows (262).
 
-**D3. How strict the checks are.**
+**D3. How strict the checks are.** *Taken on 2026-12-07: as written* (the plan's decision 592,
+your answer 285).
 - *Recommended:* the clear-cut errors fail the build: internal names and counts without commas.
 - Readability figures and budgets only report.
 
@@ -654,6 +658,12 @@ Sources, as tagged in the examples:
   sentence, and the name where it is a name (the welcome, a title, About). In what leaves the app,
   "FRUS Explorer", your own edits included: the trial's "the app's default" → "FRUS Explorer's
   default" was taken (pair 17). Never "we".
+- *Amended by the plates* (answer 295, decision 611): make the doer the subject. P: "The regions
+  are detected by an AI model and a clustering algorithm, not by an editor, and their names are the
+  most distinctive words in a sample of each region's documents." → "An AI model and a clustering
+  algorithm measured the entire FRUS corpus and placed 226,557 documents in similarity clusters,
+  represented on the map as colored regions. … FRUS Explorer assigned each cluster's name from the
+  most distinctive words in a sample of its documents." The EC 10-01 pair above is the step before.
 
 **3. Keep what the editors did apart from what the app derived.**
 - *Examples:*
@@ -666,6 +676,9 @@ Sources, as tagged in the examples:
   a volume's file is "a volume update". The trial's "the Office of the Historian's correction
   removed it" for "a volume update removed it" was rejected (item 3.3): name the editors for what
   they did to the text a reader judges, not as the author of each change to a file.
+- *Amended by the plates* (answer 298, decision 614): say what the app's result is before what it
+  isn't, in a sentence of its own. P: "…, not by an editor, and their names are …" → "These clusters
+  reflect a computational measurement, not any editor's judgment."
 
 **4. Name the thing; don't point at it.**
 - *Evidence:* in EC, "it", "its", "this", "these" and "those" fell from 452 to 413 while the text
@@ -720,6 +733,12 @@ an algorithm's name.**
 - *A technical term is fine when it answers the reader's question.* W: "Search by meaning is still
   experimental." → "Search by meaning relies on a downloaded embedding model to encode your
   queries." The question there is where the reader's words go.
+- *Amended by the plates* (answer 296, decision 612): say in plain words what decides where each
+  mark sits, how big it is and what color it takes; a comparison can follow as a cue, but doesn't
+  replace that. P: "The drawing reads like a clock of dates, running clockwise from 1860 just after
+  twelve o'clock, and linked documents tend to sit together." → "Documents are drawn by date,
+  running clockwise from 1860 just after twelve o'clock, and by citation density, so that linked
+  documents pull each other together." The EC 12-03 pair above is the step before.
 
 **8. State the condition and the reason. Don't hedge vaguely, and don't editorialize.**
 - *Evidence:* "because" went from 11 to 14 in EC.
@@ -764,6 +783,12 @@ shows it.**
   - On the website, your sentences went from 12.8 words to 14.8.
   - #794 went from 19.8 to 12.6 and left no sentence over 30 words.
 - *So:* R1's "few sentences over 30 words" fits your writing. A target near ten words does not.
+- *Amended by the plates* (answer 299, decision 615): the average is what your edits showed, not a
+  target, and rule 15 decides where a sentence ends. P: "Each row is a decade and each column a
+  day, and a column's height counts that day's documents on a square-root scale, so a quiet decade
+  still shows its texture." (30 words, three claims) → "Each decade has its own row, with columns
+  for every day. Those columns show a scaled count of the documents that were dated to that day."
+  (11 and 15)
 
 **12. Use fewer em dashes. Use semicolons, and the serial comma, freely.**
 - *Evidence:* in EC, em dashes went from 133 to 101 and colons from 88 to 72, while semicolons went
@@ -799,6 +824,11 @@ ways" is a number too.
 
 **17. Explain a technical term the first time it appears, in the sentence, or don't use it.**
 R1's examples: "found", not "returned" or "hits"; "the volumes' source files", not "TEI".
+- *Amended by the plates* (answer 297, decision 613): in an export, the app's own names and a
+  chart's mechanics are technical terms too. P: "The regions are detected …" → "… similarity
+  clusters, represented on the map as colored regions"; "… on a square-root scale, so a quiet
+  decade still shows its texture" → "a scaled count"; "A column's colors stack its documents, …" →
+  "The colors come from similarity clusters measured by an AI model."
 
 ### Rules the plates call for (§2.2)
 
@@ -817,3 +847,32 @@ joined result, with real values, before calling it done.
 computes is formatted in the reader's region, as now, and a citation keeps the Chicago Manual's
 form (decision 161). A string that writes a date day first is rewritten when a copy row reaches
 it (answer 244, decision 569).
+
+### What your plates amended (Copy-3)
+
+Your revision of three of Copy-3's map plates (answer 287, 2026-12-07) amended D1 and the guide's
+opening as well as rules 2, 3, 7, 11 and 17 (answers 290 to 300, each adopted on its own,
+decisions 606 to 616). The rules' pairs are above; the rest of the evidence is here. The voice
+guide holds the text, and the three plates themselves as D1's models.
+- **D1, coverage first** (answer 290, decision 606): Copy-3 put the coverage sentence after the
+  reading sentences, in the order D1 listed the parts; all three of your plates open with it. P,
+  the map's first sentence: "Documents near each other are alike in meaning, but distance between
+  far-apart regions means nothing; the map has no axis, scale, or origin." → "The figure covers all
+  314,616 documents FRUS Explorer counted in the series on October 15, 2026."
+- **D1, paragraphs** (answer 291, decision 607): Copy-3 gave each sentence a paragraph of its own,
+  five on the map's plate; you joined them into one or two paragraphs of connected prose.
+- **D1, the budget** (answer 292, decision 608): by D1's first measure, everything but the title
+  and the credit, your plates ran 120, 102 and 111 words, and a scope's sentence added 17 to 28;
+  their paragraphs alone ran 92, 73 and 83. As the app prints them, counted by
+  `proof_metrics.py`, which leaves numbers out, the paragraphs run 88, 68 and 78 words over the
+  whole series, and 111 and 117, 69 and 73, and 102 and 102 under the proofs' two scopes.
+- **D1, a scope's sentence** (answer 293, decision 609): your answers on pairs 3, 4, 6 and 7 of the
+  blind comparison, each "Neither": the whole series' plate, with a sentence "along the lines of"
+  "This figure only colors and labels the 10,374 documents whose dates fell in the Kennedy
+  administration (January 20, 1961-November 22, 1963)."
+- **D1, the models** (answer 294, decision 610): D1 listed a plate's parts, and Copy-3 guessed how
+  they fit together.
+- **The opening** (answer 300, decision 616): two of Copy-3's sentences were rule 2's and rule 7's
+  examples, word for word: "The regions are detected by an AI model and a clustering algorithm,
+  not by an editor" and "The drawing reads like a clock of dates, running clockwise from 1860 just
+  after twelve o'clock".

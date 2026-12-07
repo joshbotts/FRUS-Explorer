@@ -30,8 +30,8 @@ import Foundation
 ///         `../FRUSCoreKit/Analytics/Export/`, still 16 in all
 ///   1.5 — 2026-12-06 (row L118, the owner's answers 261 and 263): the About-the-Series builders take the catalog
 ///         they count, or their file's count and day, where they took a volume count; still 16 in all
-///   1.6 — 2026-12-07 (row Copy-3; D1, the owner's answer 284): a short plate keeps its sources, folded into its credit
-///         for a computed set and whole for any other (`shortPlateKeepsTheSources`)
+///   1.6 — 2026-12-07 (row Copy-3; D1, the owner's answers 284 and 288): a short plate keeps its sources, in one
+///         source line for a computed set and whole for any other (`shortPlateKeepsTheSources`)
 @Suite("Provenance statements in exports")
 struct ProvenanceStatementTests {
 
@@ -225,35 +225,36 @@ struct ProvenanceStatementTests {
         #expect(p.plateCaveatLines.contains(p.corpusCaveat))
     }
 
-    /// D1 folds a short plate's sources into its credit, in one sentence, where the figure was computed by the app from
-    /// the volumes alone: the set the map figures carry. Any other set has no such sentence yet, so its plate prints its
-    /// sources' sentences whole and the publisher's credit, as a method block does; no set loses its sources.
-    @Test("A short plate folds a computed set's sources into its credit, and prints any other set's whole")
+    /// D1 and the owner's answer 288 give a short plate one source line, in the owner's words, where the figure was
+    /// computed by the app from the volumes alone: the set the map figures carry. Any other set has no such line yet,
+    /// so its plate prints its sources' sentences whole and the publisher's credit, as a method block does; no set
+    /// loses its sources.
+    @Test("A short plate gives a computed set one source line, and prints any other set's sources whole")
     func shortPlateKeepsTheSources() throws {
         var p = AnalyticsProvenance(figureTitle: "F", axisLabel: "A", indexedVolumeCount: 552)
         p.plate = AnalyticsProvenance.Plate(paragraphs: ["Read it so.", "It covers all."], coloring: "Colored by era")
         p.sources = [.frusText, .appModel]
-        let credit = try #require(ProvenanceStatement.plateCredit(for: p.sources))
-        #expect(credit.hasPrefix("Computed by FRUS Explorer from Foreign Relations of the United States"))
+        let source = try #require(ProvenanceStatement.plateSourceLine(for: p.sources))
+        #expect(source == "Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).")
         let lines = p.plateLines
         #expect(lines.map(\.role) == [.title, .facts, .caveat, .caveat, .attribution, .dataPointer])
         #expect(lines[1].text.contains("Colored by era"))
-        #expect(lines[4].text == credit)
+        #expect(lines[4].text == source)
         #expect(lines[5].text == AnalyticsProvenance.plateMethodPointer)
         // The CSV is unchanged by the plate: the method block, with each source's sentence.
         let csv = p.csvPreambleLines.joined(separator: "\n")
         #expect(ProvenanceStatement.lines(for: p.sources).allSatisfy { csv.contains($0) })
         #expect(!csv.contains("Read it so."))
-        // A partner, or the volumes alone, has no one sentence: the plate prints the sources whole and the credit.
+        // A partner, or the volumes alone, has no one line: the plate prints the sources whole and the credit.
         for sources: Set<ProvenanceSource> in [[.frusText, .naraCatalog], [.frusText], [.frusText, .appModel, .naraCatalog]] {
             p.sources = sources
-            #expect(ProvenanceStatement.plateCredit(for: sources) == nil, "\(sources)")
+            #expect(ProvenanceStatement.plateSourceLine(for: sources) == nil, "\(sources)")
             let whole = p.plateLines
             #expect(ProvenanceStatement.lines(for: sources).allSatisfy { line in whole.contains { $0.text == line } },
                     "\(sources)")
             #expect(whole.contains { $0.role == .attribution && $0.text == AnalyticsProvenance.plateAttribution })
         }
-        #expect(ProvenanceStatement.plateCredit(for: [.frusText, .appWordLists]) == credit)
+        #expect(ProvenanceStatement.plateSourceLine(for: [.frusText, .appWordLists]) == source)
     }
 }
 

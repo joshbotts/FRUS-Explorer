@@ -4126,18 +4126,18 @@ Where this came from
 
 #### provenance.collection.compilersLines — a collection's own sentence for its compiler's lines (L58)
 <!-- L58 (2026-11-28; #2005; the Collections design's §3.7): printed last in a collection export's "Where this came from", wherever a document prints a title, a date line or a headnote the compiler wrote. The shared sentences above are left as the other exports print them. -->
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.compilersLinesSentence | lines: 115–116 | key: provenance.collection.compilersLines | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.compilersLinesSentence | lines: 117–118 | key: provenance.collection.compilersLines | shared: iOS+macOS (single edit point) -->
 
 Titles, date lines and headnotes set by the collection’s author are distinguished from the volumes’ text: a title and the date line under it stand above the words “As published:”, and a headnote names its writer.
 
 <!-- END SOURCE: provenance.collection.compilersLines -->
 
-#### provenance.plate.computed — a short plate’s sources and credit in one sentence (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateCredit(for:) | lines: 106–107 | key: provenance.plate.computed | shared: iOS+macOS (single edit point) -->
+#### provenance.plate.source — a short plate’s source line (Copy-3)
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 108–109 | key: provenance.plate.source | shared: iOS+macOS (single edit point) -->
 
-Computed by FRUS Explorer from Foreign Relations of the United States (Office of the Historian, U.S. Department of State; public domain). *(Printed on a figure’s short plate in place of the sources’ sentences and the publisher’s credit where its sources are the volumes and FRUS Explorer’s own computation, as the three maps’ are. A plate with any other source prints those whole. Your answer 284 (D1).)*
+Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain). *(Printed on a figure’s short plate after its paragraphs and before the pointer to the method, in place of the sources’ sentences and the publisher’s credit, where its sources are the volumes and FRUS Explorer’s own computation, as the three maps’ are. A plate with any other source prints those whole. Your answers 284 (D1) and 288.)*
 
-<!-- END SOURCE: provenance.plate.computed -->
+<!-- END SOURCE: provenance.plate.source -->
 
 ### What VoiceOver reads from a provenance chip
 

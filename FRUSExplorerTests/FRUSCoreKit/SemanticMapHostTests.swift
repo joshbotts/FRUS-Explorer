@@ -666,7 +666,7 @@ struct SemanticMapReaderSetTests {
     /// D1 and the owner's answer 287: a figure's plate is the owner's two paragraphs, what the figure covers on the
     /// day the map counted its documents and how to read position, then who placed the documents in regions and who
     /// named them; a scope adds a paragraph that says what the figure colors of it and which regions it names; the
-    /// facts line names the lens; the sources and the credit are one sentence; and the CSV keeps the whole method. A
+    /// facts line names the lens; the sources are one line (answer 288); and the CSV keeps the whole method. A
     /// slice keeps the method block, because the plate's map has no axis and a slice has two.
     @Test("A map figure prints the short plate, its coverage on the day the map counted it, and the CSV the method")
     func mapFigurePrintsTheShortPlate() throws {
@@ -693,7 +693,8 @@ struct SemanticMapReaderSetTests {
         let lines = whole.plateLines
         #expect(lines.map(\.role) == [.title, .facts, .caveat, .caveat, .attribution, .dataPointer])
         #expect(lines[1].text.contains("Colored by semantic-map region"))
-        #expect(lines[4].text == ProvenanceStatement.plateCredit(for: whole.sources))
+        #expect(lines[4].text == ProvenanceStatement.plateSourceLine(for: whole.sources))
+        #expect(lines[4].text == "Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).")
         #expect(lines[5].text == AnalyticsProvenance.plateMethodPointer)
         #expect(AnalyticsProvenance.plateMethodPointer
             == "The full method is in the CSV export and the exported image’s metadata.")
@@ -706,8 +707,8 @@ struct SemanticMapReaderSetTests {
         #expect(csv.contains("This surface is experimental.") && csv.contains(index.provenanceDigest))
         #expect(csv.contains("the map covers all \(documents) documents FRUS Explorer counted in the published series on \(day)"))
         #expect(csv.contains("regions cover \(inRegions) documents."))
-        // Under a scope: the series' paragraphs, then the scope's own, after the body and before the credit; under any
-        // lens but the regions', the regions are named rather than colored.
+        // Under a scope: the series' paragraphs, then the scope's own, after the body and before the source line;
+        // under any lens but the regions', the regions are named rather than colored.
         let corpus = SemanticMapPlateScope.set(.workingCorpus, name: "Berlin")
         let scoped = try #require(SemanticMapExport.provenance(
             index: index, scopeLabel: "Berlin", scopedDocumentCount: 963, lens: .era, indexedVolumeCount: 4,

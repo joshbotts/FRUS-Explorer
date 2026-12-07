@@ -80,8 +80,8 @@ import Foundation
 ///          `wholeSeriesVolumeCount`, so a device export claims the whole series only with the day the host checked it
 ///          online, and names the volumes this version offers when it has not
 ///   1.9 — 2026-12-07 (row Copy-3; D1, the owner's answer 284): ``plate``, a short plate's own text, which
-///          ``plateLines(for:)`` prints in place of the method block with the sources and the credit in one sentence and
-///          ``plateMethodPointer``; ``methodText(for:)``, the method block for an image file's metadata; and
+///          ``plateLines(for:)`` prints in place of the method block, with one source line (the owner's answer 288)
+///          and ``plateMethodPointer``; ``methodText(for:)``, the method block for an image file's metadata; and
 ///          ``dayText(ofStamp:locale:timeZone:)``. On the owner's answer 287, the plate's body is paragraphs, and a
 ///          scope's sentences are a paragraph of their own after them (``Plate/scope``)
 public struct AnalyticsProvenance: Sendable, Equatable {
@@ -170,11 +170,11 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// The short plate an exported figure prints in place of its method block (row Copy-3; D1, the owner's answer
     /// 284), or `nil` for the whole method block, which every figure printed until then.
     ///
-    /// **A short plate does not select from the CSV**, as ``plateCaveats`` does. It says in two or three sentences
-    /// what the figure shows and how to read it, and in one what its numbers cover; the full method goes to the CSV,
-    /// as before, and into the image file's own metadata (``methodText(for:)``). Its sources stay on it, in the one
-    /// sentence it gives them with the credit (``ProvenanceStatement/plateCredit(for:)``). So every fact it states is
-    /// one the CSV states at length, and the CSV states nothing twice to carry the short form as well.
+    /// **A short plate does not select from the CSV**, as ``plateCaveats`` does. Its paragraphs open with what the
+    /// figure covers and say how to read it, and a scope adds a paragraph of its own (``Plate``); the full method goes
+    /// to the CSV, as before, and into the image file's own metadata (``methodText(for:)``). Its sources stay on it, in
+    /// one line (``ProvenanceStatement/plateSourceLine(for:)``). So every fact it states is one the CSV states at
+    /// length, and the CSV states nothing twice to carry the short form as well.
     public var plate: Plate? = nil
     /// When the export was produced.
     public var exportDate: Date = Date()
@@ -209,8 +209,8 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     // MARK: - The short plate
 
     /// A short plate's own text (row Copy-3; D1, the owner's answer 284): what ``plateLines(for:)`` prints between
-    /// the title and the credit. On the owner's answer 287 its body is one or two paragraphs of connected sentences,
-    /// the first opening with what the figure covers, and a scope adds a paragraph of its own after them.
+    /// the facts line and the source line. On the owner's answer 287 its body is one or two paragraphs of connected
+    /// sentences, the first opening with what the figure covers, and a scope adds a paragraph of its own after them.
     public struct Plate: Sendable, Equatable {
         /// The body's paragraphs, each printed as one: what the figure covers and how to read it, then, where the
         /// figure needs it, how its colors or its layout were made and by whom. A claim to the whole series names the
@@ -683,8 +683,8 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// property is testing what the image actually says rather than a parallel copy of the rule.
     ///
     /// With a short ``plate`` (row Copy-3; D1, the owner's answer 284) it prints the title; the facts, with what the
-    /// colors show; the plate's paragraphs, then a scope's sentences as one paragraph; the sources and the credit in one
-    /// sentence; and where the full method is. A set of sources with no one-sentence form yet prints its sentences and
+    /// colors show; the plate's paragraphs, then a scope's sentences as one paragraph; one source line (the owner's
+    /// answer 288); and where the full method is. A set of sources with no one-line form yet prints its sentences and
     /// the credit as a whole plate does, so a short plate never drops its sources.
     public func plateLines(for host: Host) -> [AnalyticsPlateLine] {
         if let plate {
@@ -694,8 +694,8 @@ public struct AnalyticsProvenance: Sendable, Equatable {
             if !plate.scope.isEmpty {
                 lines.append(AnalyticsPlateLine(role: .caveat, text: plate.scope.joined(separator: " ")))
             }
-            if let credit = ProvenanceStatement.plateCredit(for: sources) {
-                lines.append(AnalyticsPlateLine(role: .attribution, text: credit))
+            if let source = ProvenanceStatement.plateSourceLine(for: sources) {
+                lines.append(AnalyticsPlateLine(role: .attribution, text: source))
             } else {
                 lines += ProvenanceStatement.lines(for: sources).map { AnalyticsPlateLine(role: .caveat, text: $0) }
                 lines.append(AnalyticsPlateLine(role: .attribution, text: Self.plateAttribution))
