@@ -226,10 +226,10 @@ struct ProvenanceStatementTests {
     }
 
     /// D1 and the owner's answer 288 give a short plate one source line, in the owner's words, where the figure was
-    /// computed by the app from the volumes alone: the set the map figures carry. Any other set has no such line yet,
-    /// so its plate prints its sources' sentences whole and the publisher's credit, as a method block does; no set
-    /// loses its sources.
-    @Test("A short plate gives a computed set one source line, and prints any other set's sources whole")
+    /// computed by the app from the volumes alone: the set the map figures carry, and since row Copy-5 the volumes
+    /// alone, which Corpus Analytics' plate counts from. A set with a partner has no such line, so its plate prints its
+    /// sources' sentences whole and the publisher's credit, as a method block does; no set loses its sources.
+    @Test("A short plate gives the volumes, alone or with the app's computation, one source line, and prints a partner's sources whole")
     func shortPlateKeepsTheSources() throws {
         var p = AnalyticsProvenance(figureTitle: "F", axisLabel: "A", indexedVolumeCount: 552)
         p.plate = AnalyticsProvenance.Plate(paragraphs: ["Read it so.", "It covers all."], coloring: "Colored by era")
@@ -245,8 +245,8 @@ struct ProvenanceStatementTests {
         let csv = p.csvPreambleLines.joined(separator: "\n")
         #expect(ProvenanceStatement.lines(for: p.sources).allSatisfy { csv.contains($0) })
         #expect(!csv.contains("Read it so."))
-        // A partner, or the volumes alone, has no one line: the plate prints the sources whole and the credit.
-        for sources: Set<ProvenanceSource> in [[.frusText, .naraCatalog], [.frusText], [.frusText, .appModel, .naraCatalog]] {
+        // A partner has no one line: the plate prints the sources whole and the credit.
+        for sources: Set<ProvenanceSource> in [[.frusText, .naraCatalog], [.frusText, .appModel, .naraCatalog]] {
             p.sources = sources
             #expect(ProvenanceStatement.plateSourceLine(for: sources) == nil, "\(sources)")
             let whole = p.plateLines
@@ -255,6 +255,7 @@ struct ProvenanceStatementTests {
             #expect(whole.contains { $0.role == .attribution && $0.text == AnalyticsProvenance.plateAttribution })
         }
         #expect(ProvenanceStatement.plateSourceLine(for: [.frusText, .appWordLists]) == source)
+        #expect(ProvenanceStatement.plateSourceLine(for: [.frusText]) == source)
     }
 }
 

@@ -231,6 +231,37 @@ struct AnalyticsProvenanceTests {
         #expect(sample(scope: "Berlin Crisis").scopeDescription == "Berlin Crisis")
     }
 
+    /// Corpus Analytics' figure printed its whole method block until row Copy-5, about twice the plate's budget of 100
+    /// words. A date axis now prints a short plate that names the volumes as the corpus line does (decision 566), and a
+    /// categorical axis, which draws no figure, has none.
+    @Test("Corpus Analytics' figure prints a short plate on a date axis, naming the volumes as the corpus line does")
+    func corpusFigurePrintsTheShortPlate() throws {
+        func statement(_ axis: AnalyticsChartAxis, _ volumes: AnalyticsProvenance.IndexedVolumes,
+                       terms: [String] = ["Berlin"]) -> AnalyticsProvenance {
+            CorpusAnalyticsExport.provenance(terms: terms, axis: axis, scopeLabel: nil, indexedVolumes: volumes,
+                                             yearRange: 1861...1992, isNormalized: false, normalizationMode: .raw,
+                                             unit: .documents, locale: Locale(identifier: "en_US"), timeZone: .gmt)
+        }
+        let device = try #require(statement(.byYear, .device(indexed: 3, of: 553)).plate)
+        let opening = try #require(device.paragraphs.first)
+        #expect(opening.hasPrefix("The figure counts the documents that contain “Berlin” in the 3 volumes indexed on this device. "))
+        #expect(opening.contains("Each bar’s height is the number of those documents dated in its year."))
+        #expect(device.coloring == "Colored by volume")
+        #expect(device.paragraphs.count == 2)
+        #expect(statement(.byVolume, .device(indexed: 3, of: 553)).plate == nil)
+        #expect(statement(.bySubseries, .device(indexed: 3, of: 553)).plate == nil)
+
+        let compared = try #require(statement(.byMonth, .device(indexed: 3, of: 553), terms: ["Berlin", "Cuba"]).plate)
+        #expect(compared.paragraphs.first?.hasPrefix("For each of “Berlin” and “Cuba”, the figure counts the documents that contain it in the 3 volumes indexed on this device. ") == true)
+        #expect(compared.paragraphs.last?.hasSuffix("A document with no date is left out.") == true)
+
+        let noon = try #require(ISO8601DateFormatter().date(from: "2026-12-06T12:00:00Z"))
+        let series = try #require(statement(.byDecade, .device(indexed: 553, of: 553, checkedAt: noon)).plate)
+        #expect(series.paragraphs.first?.contains("in the whole series, all 553 volumes published when FRUS Explorer checked online on December 6, 2026.") == true)
+        let offered = try #require(statement(.byDecade, .device(indexed: 553, of: 553)).plate)
+        #expect(offered.paragraphs.first?.contains("in all 553 volumes this version of FRUS Explorer offers.") == true)
+    }
+
     /// The stamped CSV keeps the underlying table intact below the preamble.
     @Test("Provenanced CSV preserves the table verbatim")
     func provenancedCSVKeepsTable() {

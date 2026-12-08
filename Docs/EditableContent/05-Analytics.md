@@ -988,7 +988,7 @@ Note: replaces `analytics.info.dating.body.v2` (#1306), whose last two sentences
 ### Corpus Analytics — Normalization Caption
 
 #### Share-of-corpus caveat (% of documents mode)
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.normalizationCaption | lines: 1918–1919 | key: analytics.normalize.caption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.normalizationCaption | lines: 1919–1920 | key: analytics.normalize.caption | shared: iOS+macOS (single edit point) -->
 
 Share of indexed documents per period. Only downloaded, indexed volumes are counted, so this is a share of your local corpus, not the entire FRUS series.
 
@@ -1002,7 +1002,7 @@ word never appears" — the opposite of the truth. The distinction it teaches (A
 stem, Search filters to the exact word) must survive editing.*
 
 #### Title
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1679–1680 | key: analytics.exactUnsupported.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1680–1681 | key: analytics.exactUnsupported.title | shared: iOS+macOS (single edit point) -->
 
 Exact-Word Charting Isn’t Available
 
@@ -1012,7 +1012,7 @@ Exact-Word Charting Isn’t Available
 <!-- Placeholder note: the leading interpolation renders the refused terms as a list ("=containment
      and =détente"). Keep `\(unsupportedExactTerms.map { "=\($0)" }.formatted(.list(type: .and)))`
      intact exactly as written. -->
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1683–1684 | key: analytics.exactUnsupported.detail | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | lines: 1684–1685 | key: analytics.exactUnsupported.detail | shared: iOS+macOS (single edit point) -->
 
 \(unsupportedExactTerms.map { "=\($0)" }.formatted(.list(type: .and))) can’t be charted: Analytics counts by word stem in the search index, so it cannot tell "containment" from "container". Remove the = to chart the stem, or use Search, whose exact-word filter re-reads the stored document text to keep only the exact word.
 
@@ -1049,14 +1049,14 @@ Type a keyword and click Search to chart its frequency across the FRUS corpus.
 <!-- END SOURCE: analytics.prompt.detail.mac -->
 
 #### Detail (iPhone and iPad) (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2776–2777 | key: analytics.prompt.detail.v2 | shared: iOS only (the macOS wording is the next block) -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2777–2778 | key: analytics.prompt.detail.v2 | shared: iOS only (the macOS wording is the next block) -->
 
 Type a keyword and tap Search to chart its frequency across the volumes you’ve indexed.
 
 <!-- END SOURCE: analytics.prompt.detail.v2 -->
 
 #### Detail (macOS) (Copy-2a)
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2773–2774 | key: analytics.prompt.detail.mac.v2 | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.promptDetail | lines: 2774–2775 | key: analytics.prompt.detail.mac.v2 | shared: macOS only -->
 
 Type a keyword and click Search to chart its frequency across the volumes you’ve indexed.
 
@@ -1608,6 +1608,184 @@ counted and compared as printed on this device; another device may count and com
 All indexed volumes *(The Scope line and the plate's facts line of an export of Corpus, Person or Cross-Reference Analytics with no scope chosen, as their scope bar reads. A surface that states the series' corpus keeps “Whole corpus”, `analytics.export.scope.wholeCorpus`.)*
 
 <!-- END SOURCE: analytics.export.scope.indexed -->
+
+#### Corpus Analytics — a figure's short plate (row Copy-5)
+
+A Corpus Analytics figure by year, decade, month or day prints these in place of the method block, which stays in the CSV (D1). The first paragraph joins a first sentence (a “counts” string, with one of the three volume phrases in its last %@), “A term counts…”, and the sentences for the marks the chart draws: a single term's bars by year or decade, a comparison's lines, or a single term's one line by month or day. The second paragraph joins “Each document sits…” with one of the two sentences on a document with no date. A chart by subseries or by volume draws no figure, so it prints none of them. `Proofs/corpus-analytics.md` shows them joined.
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 167–167 | key: analytics.plate.corpus.period.year -->
+
+year *(The period word the plate's sentences name, %@ in them. Also “decade”, “month” and “day” below.)*
+
+<!-- END SOURCE: analytics.plate.corpus.period.year -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 168–168 | key: analytics.plate.corpus.period.decade -->
+
+decade
+
+<!-- END SOURCE: analytics.plate.corpus.period.decade -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 169–169 | key: analytics.plate.corpus.period.month -->
+
+month
+
+<!-- END SOURCE: analytics.plate.corpus.period.month -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 170–170 | key: analytics.plate.corpus.period.day -->
+
+day
+
+<!-- END SOURCE: analytics.plate.corpus.period.day -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 175–176 | key: analytics.plate.corpus.volumes.series %@ %@ -->
+
+in the whole series, all %1$@ published when FRUS Explorer checked online on %2$@ *(Fills the last %@ of the plate's first sentence when every published volume is indexed and FRUS Explorer has checked the series online: the count of volumes, then the reader's day of the check.)*
+
+<!-- END SOURCE: analytics.plate.corpus.volumes.series %@ %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 180–181 | key: analytics.plate.corpus.volumes.offered %@ -->
+
+in all %@ this version of FRUS Explorer offers *(Fills the last %@ of the first sentence when every volume this version offers is indexed and FRUS Explorer has not checked online.)*
+
+<!-- END SOURCE: analytics.plate.corpus.volumes.offered %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 184–185 | key: analytics.plate.corpus.volumes.device %@ -->
+
+in the %@ indexed on this device *(Fills the last %@ of the first sentence otherwise: the count of volumes indexed on the device.)*
+
+<!-- END SOURCE: analytics.plate.corpus.volumes.device %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 193–194 | key: analytics.plate.corpus.counts.occurrences %@ %@ -->
+
+The figure counts each time %1$@ occurs %2$@. *(The plate's first sentence: the term, then one of the three volume phrases above.)*
+
+<!-- END SOURCE: analytics.plate.corpus.counts.occurrences %@ %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 196–197 | key: analytics.plate.corpus.counts.occurrences.each %@ %@ -->
+
+For each of %1$@, the figure counts each time it occurs %2$@. *(The first sentence for a comparison: the terms, joined with “and”, then a volume phrase.)*
+
+<!-- END SOURCE: analytics.plate.corpus.counts.occurrences.each %@ %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 200–201 | key: analytics.plate.corpus.counts.documents %@ %@ -->
+
+The figure counts the documents that contain %1$@ %2$@. *(The first sentence when the chart counts documents, as it opens.)*
+
+<!-- END SOURCE: analytics.plate.corpus.counts.documents %@ %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 203–204 | key: analytics.plate.corpus.counts.documents.each %@ %@ -->
+
+For each of %1$@, the figure counts the documents that contain it %2$@. *(The first sentence for a comparison that counts documents.)*
+
+<!-- END SOURCE: analytics.plate.corpus.counts.documents.each %@ %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 207–208 | key: analytics.plate.corpus.forms -->
+
+A term counts in every form FRUS Explorer’s search matches, such as a plural.
+
+<!-- END SOURCE: analytics.plate.corpus.forms -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 214–215 | key: analytics.plate.corpus.line.share %@ -->
+
+A line’s height is the share of each %@’s documents that contain its term.
+
+<!-- END SOURCE: analytics.plate.corpus.line.share %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 218–219 | key: analytics.plate.corpus.line.occurrences %@ -->
+
+A line’s height is the number of times its term occurs in each %@’s documents.
+
+<!-- END SOURCE: analytics.plate.corpus.line.occurrences %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 222–223 | key: analytics.plate.corpus.line.documents %@ -->
+
+A line’s height is the number of each %@’s documents that contain its term.
+
+<!-- END SOURCE: analytics.plate.corpus.line.documents %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 226–227 | key: analytics.plate.corpus.lines -->
+
+Each term has its own line, colored as the legend shows.
+
+<!-- END SOURCE: analytics.plate.corpus.lines -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 228–228 | key: analytics.plate.corpus.coloring.term -->
+
+Colored by term *(In the facts line of a comparison's figure.)*
+
+<!-- END SOURCE: analytics.plate.corpus.coloring.term -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 231–232 | key: analytics.plate.corpus.bar.share %@ -->
+
+Each bar’s height is the share of its %@’s documents that contain the term.
+
+<!-- END SOURCE: analytics.plate.corpus.bar.share %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 235–236 | key: analytics.plate.corpus.bar.occurrences %@ -->
+
+Each bar’s height is the number of times the term occurs in its %@’s documents.
+
+<!-- END SOURCE: analytics.plate.corpus.bar.occurrences %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 239–240 | key: analytics.plate.corpus.bar.documents %@ -->
+
+Each bar’s height is the number of those documents dated in its %@.
+
+<!-- END SOURCE: analytics.plate.corpus.bar.documents %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 243–244 | key: analytics.plate.corpus.bar.colors -->
+
+Its colors show the volumes those documents come from, as the legend names them.
+
+<!-- END SOURCE: analytics.plate.corpus.bar.colors -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 246–247 | key: analytics.plate.corpus.bar.curve -->
+
+A gray curve joins the bars’ tops. *(Said only when the screen's Fit line is on, as it opens.)*
+
+<!-- END SOURCE: analytics.plate.corpus.bar.curve -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 249–249 | key: analytics.plate.corpus.coloring.volume -->
+
+Colored by volume *(In the facts line of a single term's figure by year or by decade.)*
+
+<!-- END SOURCE: analytics.plate.corpus.coloring.volume -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 252–253 | key: analytics.plate.corpus.line.one.occurrences %@ -->
+
+The line’s height is the number of times the term occurs in each %@’s documents.
+
+<!-- END SOURCE: analytics.plate.corpus.line.one.occurrences %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 255–256 | key: analytics.plate.corpus.line.one.documents %@ -->
+
+The line’s height is the number of those documents dated in each %@.
+
+<!-- END SOURCE: analytics.plate.corpus.line.one.documents %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 259–260 | key: analytics.plate.corpus.dated -->
+
+Each document sits at the date its editors gave it, or at the first day of a range.
+
+<!-- END SOURCE: analytics.plate.corpus.dated -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 262–263 | key: analytics.plate.corpus.undated.volume -->
+
+A document with no date counts in the first year its volume covers.
+
+<!-- END SOURCE: analytics.plate.corpus.undated.volume -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 264–264 | key: analytics.plate.corpus.undated.left -->
+
+A document with no date is left out.
+
+<!-- END SOURCE: analytics.plate.corpus.undated.left -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CorpusAnalyticsExport.swift | CorpusAnalyticsExport.plate | lines: 266–267 | key: analytics.plate.corpus.scope %@ -->
+
+This figure only counts the documents in “%@.” *(A paragraph of its own under a scope: the scope's name as the screen shows it.)*
+
+<!-- END SOURCE: analytics.plate.corpus.scope %@ -->
 
 ---
 
@@ -3634,14 +3812,14 @@ Central file, not printed
 #### Tooltip — Switch to Search with this term — and, if you narrowed the…
 <!-- #1756: re-keyed from analytics.handoff.help.v2. The link now prints Search's own count of the
      search it opens, so the tooltip says how that count can differ from the chart's total. -->
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.searchHandoffBar | lines: 1342–1343 | key: analytics.handoff.help.v3 -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.searchHandoffBar | lines: 1343–1344 | key: analytics.handoff.help.v3 -->
 
 Switch to Search with this term — and, if you narrowed the years of a date-based view, those years — to see the matching documents. The count is Search’s: it takes in a document whose dates overlap the years, even one the chart places before them, and leaves out an undated one, which the chart places in its volume’s first year. Search opens over document text only, with your own notes and summaries left out.
 
 <!-- END SOURCE: analytics.handoff.help.v3 -->
 
 #### Tooltip — Plot raw matching-document counts, or each period’s matches…
-<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3025–3026 | key: analytics.normalize.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/AnalyticsView.swift | AnalyticsView.toolbarContent | lines: 3026–3027 | key: analytics.normalize.help -->
 
 Plot raw matching-document counts, or each period’s matches as a share of the indexed documents in that period so a rising corpus size doesn’t masquerade as a rising term.
 

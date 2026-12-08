@@ -1424,7 +1424,8 @@ struct ExportProofTests {
             yearRange: analyticsYears,
             isNormalized: CorpusAnalyticsExport.isNormalized(axis: axis, showsChart: true, unit: .documents,
                                                              mode: normalization),
-            normalizationMode: normalization, unit: .documents)
+            normalizationMode: normalization, unit: .documents, showsFitLine: true, locale: ExportProof.locale,
+            timeZone: ExportProof.timeZone)
     }
 
     @Test("Corpus Analytics: a chart's figure and CSV")
@@ -1432,7 +1433,7 @@ struct ExportProofTests {
         var document = ExportProofDocument(
             title: "Corpus Analytics",
             intro: [
-                "What a reader gets from a Corpus Analytics chart: its figure and its CSV, which carry one statement.",
+                "What a reader gets from a Corpus Analytics chart: its figure, under a short plate, and its CSV, which carries the full method. A chart by subseries or by volume exports a CSV and no figure.",
                 "Corpus Analytics builds its statement in the kit (`CorpusAnalyticsExport.provenance`), and this proof calls that builder as the view does.",
                 "Taken as given: the reader's terms and choices below, and the device's three indexed volumes. The year range is the one the screen opens with, 1861–1992.",
             ],
@@ -1443,8 +1444,8 @@ struct ExportProofTests {
             ("2. Two terms compared, by decade", "“Berlin” and “Khrushchev” by decade; a comparison plots each decade's share of documents.",
              Self.corpusStatement(terms: ["Berlin", "Khrushchev"], axis: .byDecade, normalization: .percentOfDocuments,
                                   scopeLabel: nil)),
-            ("3. A working corpus, by volume", "“Berlin” by volume, scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”.",
-             Self.corpusStatement(terms: ["Berlin"], axis: .byVolume, normalization: .raw,
+            ("3. A working corpus, by month", "“Berlin” by month, scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”.",
+             Self.corpusStatement(terms: ["Berlin"], axis: .byMonth, normalization: .raw,
                                   scopeLabel: ExportProofSituations.workingCorpusName)),
         ]
         for chart in charts {
@@ -1453,6 +1454,13 @@ struct ExportProofTests {
             let chartPlate = document.plate(chart.statement)
             document.csv(chart.statement, plate: chartPlate)
         }
+        // The categorical axes draw no figure (`AnalyticsView.canExportFigure`), so their statement has no plate.
+        let byVolume = Self.corpusStatement(terms: ["Berlin"], axis: .byVolume, normalization: .raw,
+                                            scopeLabel: ExportProofSituations.workingCorpusName)
+        #expect(byVolume.plate == nil)
+        document.situation("4. A working corpus, by volume", ["“Berlin” by volume, scoped to the working corpus “\(ExportProofSituations.workingCorpusName)”. This axis exports a CSV and no figure."])
+        document.export("The CSV")
+        document.csv(byVolume)
         ExportProof.check(document.text, file: "corpus-analytics.md")
     }
 
