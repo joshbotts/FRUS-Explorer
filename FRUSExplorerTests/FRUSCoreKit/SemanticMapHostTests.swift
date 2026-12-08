@@ -765,10 +765,11 @@ struct SemanticMapReaderSetTests {
         #expect(!sliced.paragraphs.joined().contains("no axis"))
         #expect(sliced.paragraphs[1].contains("similarity clusters"))
         // Under another lens the facts line names the colors, and the plate says nothing of regions.
-        #expect(try #require(slice(.era).plate).paragraphs[1].contains("similarity clusters") == false)
+        let byEra = try #require(slice(.era).plate)
+        #expect(!byEra.paragraphs[1].contains("similarity clusters"))
         // Under a scope it says what the figure colors, and not which regions it names: a slice names none.
-        #expect(try #require(slice(.cluster, count: 963).plate).scope
-            == ["This figure only colors the 963 documents in the working corpus “Berlin.”"])
+        let scopedSlice = try #require(slice(.cluster, count: 963).plate)
+        #expect(scopedSlice.scope == ["This figure only colors the 963 documents in the working corpus “Berlin.”"])
         // Its method opens on the slice's sentence, and leaves out the map's position and frame, false of a slice.
         let method = slice(.cluster).extraCaveats
         #expect(method.first?.hasPrefix("Slice: in place of the map, this figure lays the documents out") == true)

@@ -364,14 +364,16 @@ struct SemanticMapOffscreenTests {
 
         // Reads the three fields back from a figure's PNG and PDF.
         func readBack(png: Data?, pdf: Data?) throws {
-            let source = try #require(CGImageSourceCreateWithData(try #require(png) as CFData, nil))
+            let png = try #require(png)
+            let pdf = try #require(pdf)
+            let source = try #require(CGImageSourceCreateWithData(png as CFData, nil))
             let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any])
             let text = try #require(properties[kCGImagePropertyPNGDictionary as String] as? [String: Any])
             #expect(text[kCGImagePropertyPNGTitle as String] as? String == "Semantic map")
             #expect(text[kCGImagePropertyPNGDescription as String] as? String == metadata.method)
             #expect(text[kCGImagePropertyPNGSoftware as String] as? String == metadata.software)
 
-            let document = try #require(CGDataProvider(data: try #require(pdf) as CFData).flatMap(CGPDFDocument.init))
+            let document = try #require(CGDataProvider(data: pdf as CFData).flatMap(CGPDFDocument.init))
             let info = try #require(document.info)
             func string(_ key: String) -> String? {
                 var value: CGPDFStringRef?
