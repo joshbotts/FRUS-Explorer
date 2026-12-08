@@ -3449,8 +3449,8 @@ extension CodingStandardsAuditTests {
             }
         }
         let blocks = try Self.blockKeys(), proofs = try Self.proofKeys()
-        // At cd21091f: 2,300 or so prose keys, and blocks naming about 1,800 keys. Floors well under both catch a
-        // reader that stopped reading.
+        // At cd21091f: 2,182 prose keys, 1,544 of them with a block, 13 more in a proof alone and 625 with neither
+        // (the dump's totals). Floors well under these catch a reader that stopped reading.
         #expect(prose.count >= 2_000, "Only \(prose.count) prose key(s) read: the scan is broken, not the tree clean.")
         #expect(blocks.count >= 1_500, "Only \(blocks.count) block key(s) read from EditableContent.")
         #expect(proofs.count >= 200, "Only \(proofs.count) key(s) read from the proofs.")

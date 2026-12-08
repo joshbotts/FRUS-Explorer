@@ -8673,3 +8673,27 @@ Row L112 of the plan of record from 2026-12-05 (#2109, #2108, L55's page order, 
 - **d19, through the exporter:** 8 tables, one of them in a note; no two touch in Word now, and its 8 label rows, in 7 tables, are 8 header rows.
 
 **Records.** The plan: #2192's Merged line under L113's record; #2193, filed on the owner's answer 327, in §3's *Found in L113's landing*; answer 328 as 646, under *The owner's answers of 2026-12-08*; L112's choices, 647 to 653, under *L112's, 2026-12-08*; the row's record under its entry in §1.
+
+## Session 2026-12-08 — Copy-4, the checks: no text names an internal, writes an ungrouped number, or is prose with neither a block nor a proof; the readability report reads 608's measure; and four corrections to the map plates
+
+Row Copy-4 of the plan of record from 2026-12-05 (the copy strategy's §3.4; D3, answer 285; its brief's five items, decisions 627, 629, 630, 631 and 636; the owner's answer 337, "start copy-4 with a stop at 99%", at 03:07:19 UTC on 2026-12-08, decision 654), from `v2` at `cd21091f` (#2194, L112), in the worktree `wonderful-albattani-6c53f7`.
+
+**What it does.**
+- **Three scans** in `CodingStandardsAuditTests+CopyScans.swift`, each against a baseline that can only shrink (655). No text the reader is shown names an internal, such as a file path, a `frus:` attribute, a digest, an issue number or a code identifier (656, 3 baselined); writes a number that `String(format:)` fills ungrouped (657, 78 baselined and 29 exempt by kind); or is prose, six words or more, with neither an EditableContent block nor a place in a proof (658, 625 baselined). A failure names each new entry and says what to do instead; for coverage, a block with the key and its text is enough.
+- **The readability report** (`proof_metrics.py` 1.1, `Planning/app-copy-strategy/Readability-2026-12-08.md`) reads the budgets against 608's measure, with 625's two findings settled: a plate's paragraphs only, a sentence that ends inside `.”`, and numbers counted as words (659).
+- **The cross-references' labels over a scope** say the ranks are among the scope's documents and the citations are counted from the whole series, on the plate and in the CSV (627). **The chronology's era and archival sentences** say each document takes its volume's color (629). **A scope's name that ends in "?", "!" or "."** takes no second mark (630). **A figure that draws markers** says so in two short sentences of its own (631, 661). Each key is kept (660).
+- **The proofs** gain a fourth situation on the three maps, a collection of 24 documents drawn as markers, its chronology under the era lens (662).
+- Both manuals say a figure with markers says so on its plate. In `05-Analytics.md`, 9 blocks' texts change with their strings and 2 blocks are added; 134 ranges are re-pointed in two area files.
+
+**The gaps, shown first** (decision 183).
+- **The scans,** before their baselines: 4 internal names, 107 numbers and 625 prose keys, the three tree tests failing. One of the 4 was the rule's own, *BibTeX/RIS* read as a path, which the rule now passes.
+- **The texts,** at `cd21091f` with only the row's `SeriesMapsRulesTests.swift`: 33 tests, 13 issues in 5 of them.
+- **The markers,** read from the code: both figures put the CSV's caveat on the plate whole, and no proof drew a scope small enough to show it.
+
+**What this row found.**
+- **A small scope's plates run over their budget:** the map's 139 words of 125 and the cross-references' 136, 27 of them the markers' sentences.
+- **The labels sentence costs 11 words** on a scoped cross-references plate: 112 at `cd21091f`, 123 of 125 now.
+- **A president's term's map plate was already over,** 126 words of 125, once numbers count as words.
+- **The scans can't see a value passed in,** such as a digest, or the method line the map's artifact carries (634); the report lists those for reading by hand.
+
+**Records.** The plan: #2194's Merged line and the owner's keeping of 647 to 653 under L112's record; answer 337 as 654, under *The owner's answer of 2026-12-08, recorded by Copy-4*; Copy-4's choices, 655 to 662, under *Copy-4's, 2026-12-08*; §3's *Found by Copy-4*; the row's record under its entry in §1.

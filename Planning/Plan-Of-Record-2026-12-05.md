@@ -955,34 +955,83 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
 
 ### L112's, 2026-12-08
 
-*L112's own choices, on #2109, #2108 and L107's three findings, where the brief left the design to the row. Provisional until the owner keeps them. From 647.*
+*L112's own choices, on #2109, #2108 and L107's three findings, where the brief left the design to the row. The owner kept all seven on 2026-12-08, put one at a time (answer 329, "Go through them", at 02:58:49 UTC; answers 330 to 336, each "Keep it"). From 647.*
 
-647. **L112: a section's and a block's contents rows lead to their headings, by the page's own count** (#2109; the row's own choice, on the brief's "what a contents row's link names").
+647. **L112: a section's and a block's contents rows lead to their headings, by the page's own count** (#2109; the row's own choice, on the brief's "what a contents row's link names"; kept by the owner: answer 330, "Keep it", at 03:00:36 UTC).
     - **What it does:** on the web page and the collection's preview, each section's heading carries `id="section-N"` and each block's title `id="block-N"`, numbered in the page's order, and the contents list counts its rows alike (`CollectionItemHTMLRenderer` 1.28). Every heading and block has exactly one row, in order (`CollectionContentsRow.rows(for:style:)`), so the two counts pair. A one-item fragment carries no id. In the PDF, each heading and block title is a destination of the same name, `section-N` and `block-N` (`PDFCollectionExporter` 1.35). Word's rows already led to their bookmarks.
     - **Why the heading:** the issue asks for the row to lead to its heading, and a document's row leads to its section, whose first line is its heading.
 
-648. **L112: a section's and a block's rows keep their look on the web page** (the row's own choice).
+648. **L112: a section's and a block's rows keep their look on the web page** (the row's own choice, kept by the owner: answer 331, "Keep it", at 03:01:32 UTC).
     - **What it does:** `nav .toc-section > a { color: inherit; }`, so the rows stay the black labels they were, and only a document's row is blue. A pointer over any row underlines it.
     - **Why:** the PDF and Word draw those rows as before, linked; and the preview's contents list, which two captures show, looks as it did.
 
-649. **L112: the PDF's outline is its contents list** (#2108; the row's own choice, on the brief's "where the outline's entries come from").
+649. **L112: the PDF's outline is its contents list** (#2108; the row's own choice, on the brief's "where the outline's entries come from"; kept by the owner: answer 332, "Keep it", at 03:02:18 UTC).
     - **What it does:** `CGPDFContextSetOutline` with the contents rows: a section under a shallower one, a document and a block under the section before them, the rows before the first section at the top. Each entry's title is its row's text, a document's with its number, and it leads to the page its contents row leads to (`outline(rows:pages:title:)`).
     - **Why:** a reader's sidebar then lists what the contents page lists, in its order.
 
-650. **L112: the printed web page turns after a document's section, and its notes may break across pages** (L107's (a), answer 222; the row's own choice, on L107's likely fix).
+650. **L112: the printed web page turns after a document's section, and its notes may break across pages** (L107's (a), answer 222; the row's own choice, on L107's likely fix; kept by the owner: answer 333, "Keep it", at 03:03:31 UTC, over "Keep, note for later", so nothing goes to §3).
     - **What it does:** with no break chosen, the page breaks before whatever follows a document's section (`section[id^="doc-"] + *`), not after its text. The list of notes may break across pages (`section.footnotes-section { break-inside: auto; }`), where every other section is kept whole, and its heading is kept with its first note (`break-after: avoid`). Run on undoes the break; a new page keeps it.
     - **Measured** on L107's three documents of `frus1946v06` (d264, d370, d453), printed to PDF and read page by page: before, each document's notes began the page after its text, 3 of 3 in Chromium and WebKit; with the break moved alone, still 3 of 3 in Chromium and 1 of 3 in WebKit, since the list, kept whole, moved past what was left of the text's last page; with all three rules, 0 of 3 in each, Chromium in 13 pages as before and WebKit in 17 where it took 18.
     - **Where it falls short:** WebKit keeps no heading with what follows it. A scan of 34 positions of the notes, 30 pixels apart, left the heading alone at the foot of a page at 2 positions in WebKit and 1 in Chromium, and the heading's rule fixed Chromium's.
 
-651. **L112: the line under *Each format's own* says the printed page turns after each document** (the row's own choice, since 650 makes the old line untrue).
+651. **L112: the line under *Each format's own* says the printed page turns after each document** (the row's own choice, since 650 makes the old line untrue; kept by the owner: answer 334, "Keep it", at 03:04:25 UTC).
     - **What it says:** "A PDF starts each document on a new page, a printed web page starts a new page after each document, and a Word file runs on." It said "after each document's text". The key, `collection.page.break.formatDefault.sentence`, is kept, and its block in `08-Reading-Research-Collections.md` changes with it. The manuals say so too.
 
-652. **L112: an empty paragraph between any two tables printed together, in Word** (L107's (b), answer 223; the row's own choice, on L107's likely fix).
+652. **L112: an empty paragraph between any two tables printed together, in Word** (L107's (b), answer 223; the row's own choice, on L107's likely fix; kept by the owner: answer 335, "Keep it", at 03:05:00 UTC).
     - **What it does:** decision 516's empty paragraph, which stood only where a page of the volume turned between two tables, stands between any two tables with nothing between them, in the text and inside a paragraph (`DocxCollectionExporter` 1.36). `frus1955-57v06`'s d19, through the exporter: no two tables touch.
 
-653. **L112: a table's leading label rows are Word header rows, carried on the render nodes alone** (L107's (c), answer 224; the row's own choice).
+653. **L112: a table's leading label rows are Word header rows, carried on the render nodes alone** (L107's (c), answer 224; the row's own choice, kept by the owner: answer 336, "Keep it", at 03:05:46 UTC, over "Keep, note for later", so nothing goes to §3).
     - **What it does:** the parser keeps a `<row>`'s `@role` on `.tableRow`, and the converter marks each cell of a label row (`TableCell.inLabelRow`). Word writes a table's leading run of label rows as header rows, repeated on each page the table runs onto (`w:tblHeader`), kept whole (`w:cantSplit`) and kept with the row after them; a label row below an ordinary row is kept whole and with the next, and not repeated. d19: 8 label rows in 7 tables, 8 header rows; its table in a note has none, and none.
     - **What it leaves:** the reader's HTML, the flat text, `renderingVersion` and the printed text, byte for byte, by a test pinned at `bb91267d` (`labelRowsLeaveTheReaderAsItWas`). No index version: nothing the index stores or the reader draws reads the role.
+
+### The owner's answer of 2026-12-08, recorded by Copy-4
+
+654. **Copy-4 starts ahead of the reset, and stops at a step boundary when the week reaches 99%** (answer 337, "start copy-4 with a stop at 99%", at 03:07:19 UTC on 2026-12-08, unprompted).
+    - **Ahead of the reset:** answer 286 put Copy-4 after the weekly usage reset, and answer 317 started it on hold for it. It develops alone, with the stop L112 had (answer 328, 646).
+    - **Held:** Copy-5 and Copy-6m stay held until the reset, at 16:00 UTC on 2026-12-09.
+
+### Copy-4's, 2026-12-08
+
+*Copy-4's own choices, on the strategy's §3.4 and its brief's five items (627, 629, 630, 631 and 636), where the brief left the design to the row: how the scans report and keep their baselines, the report's measure, and the texts. Provisional until the owner keeps them. From 655.*
+
+655. **Copy-4: the three scans sit with the copy scans, each against a baseline that can only shrink** (D3, answer 285, and 636; the row's own choice, on the brief's "how the scans report and how their baselines are kept").
+    - **Where:** `CodingStandardsAuditTests+CopyScans.swift` (1.30), in a section of their own: `stringsNameNoInternals`, `numbersInProseAreGrouped` and `proseHasABlockOrAProof`, which read `FRUSExplorer/` and `FRUSCoreKit/` as the other copy scans do.
+    - **The baselines** are lists in Swift beside the scans, each entry a file and a key (coverage's a key alone, since one block or proof covers a key wherever it is written), each list with a ceiling pinned to its length. A scan fails on a new entry, on an entry the tree no longer has, on one listed twice, and when a list or its exemptions pass their ceiling. So a fix deletes its entry and lowers the ceiling, and no list grows by an edit to the list alone.
+    - **A failure says what to do:** each new entry with its file, line and key, and then the reader's words to write instead of an internal name, the way to pass a number (a `%@` fed `formatted()`, or `CountCopy` before a noun), or the block to add.
+    - **Re-taking a list:** run the unit target with `TEST_RUNNER_COPY_SCAN_DUMP` naming a folder, and each scan writes there what it flags, one Swift line each, to paste; the coverage scan adds a line of its totals.
+    - **What they can't see:** text a string does not hold itself, such as a value passed in (a digest, a count) or the method line the semantic map's artifact carries from its generator (634). The readability report lists those in the composed text, for reading by hand.
+
+656. **Copy-4: what counts as an internal name** (D3; the row's own choice).
+    - **What the scan reads:** text the reader is shown, a key's `defaultValue:` or a literal passed where a key is taken.
+    - **What it flags:** a path (`~/`, `./`, `../` or `/` before a code name or a code file's extension), a file name with a code file's extension (`.swift`, `.json` and thirteen others), a `frus:` attribute, a hex digest, an issue number (`#2194`), and a `camelCase` or `snake_case` word. Product names written in `camelCase` (iCloud, iPhone, BibTeX and eight others) and web addresses pass.
+    - **Three baselined:** the CSV dating lines of About the Series' administrations and of the chronology, which name `frus:doc-dateTime-min` (`series.export.dating.administration.v2`, `seriesMaps.chronology.export.dating %@`), and the Office of the Historian's people data, `HistoryAtState/people` (`provenance.partner.ohPeople`).
+
+657. **Copy-4: the count scan, widened to every number written in a string's text** (D3; the row's own choice).
+    - **What it flags:** a `%lld`, `%ld` or `%d` written in a shown string's text, which `String(format:)` fills ungrouped ("12067"). An integer interpolated into `String(localized:)` is formatted for the reader's locale, grouped, so it passes. What the count scan before a noun (`countsBeforeANoun`) flags is left to it.
+    - **Not counts:** 29 entries are exempt, each with its kind: a year, a page, an HTTP status code, a format version, a percentage, an ordinal or a small setting, none of which a comma would help.
+    - **78 baselined,** About the Series' *Unit: 269288 parsed source notes* among them (`series.export.caveat.provenanceNotes %lld`), which Copy-5's plates reach.
+
+658. **Copy-4: what prose is, and what covers it** (636; the row's own choice, on the brief's "write your definition of prose length").
+    - **Prose:** a key's `defaultValue:` of six words or more, a word being a run of letters with any apostrophe or hyphen inside it, once its format specifiers are taken out. The 31 triple-quoted `defaultValue`s are read like any other.
+    - **Covered:** a key a SOURCE annotation names in an area file under `Docs/EditableContent/`, or a string a proof writes in backticks.
+    - **625 baselined** at `cd21091f`: of 2,182 prose keys, 1,544 have a block, 13 more a place in a proof alone, and 625 neither. 636's 705 was the orchestrator's proxy at `030d40d8`, two rows earlier, which read single-line strings only.
+
+659. **Copy-4: the readability report reads the budgets against 608's measure** (625; the row's own choice, on the brief's "say which measure the budgets are read against").
+    - **The measure:** a plate's paragraphs only, not its title, facts line, source line or pointer; a word is a run of letters or a number; a sentence ends at a full stop, a question mark or an exclamation mark, also inside a closing quotation mark (`.”`); the budget is 100 words, or 125 where a paragraph holds a scope's sentence (a key under `.plate.scope`).
+    - **Numbers count as words,** since a reader reads "314,616" as one. Copy-1's baseline and Copy-3's figures left them out, so the report runs a little higher than theirs.
+    - **The report:** `proof_metrics.py` 1.1 writes it by default (`--first-measure` keeps the first measure's table), and `Planning/app-copy-strategy/Readability-2026-12-08.md` is its first run. It fails nothing (592).
+
+660. **Copy-4: a reworded sentence keeps its key** (627, 629 and 630; the row's own choice).
+    - **Why:** the app ships no localization, so every string is its `defaultValue`, and no translation can go stale under a kept key. Each block's text in `05-Analytics.md` changes with its string.
+    - **The texts** are drafted from the voice guide, with the owner's readings as directions, not as text to copy.
+
+661. **Copy-4: a figure's markers are said in two short sentences of its own, after the scope's** (631; the row's own choice, on "a short plate sentence of its own").
+    - **What it says:** *Each of these documents on the figure is drawn as a ringed marker so that it can be seen. A marker’s size says nothing about its document.*, or, for one, *The document on the figure is drawn as a ringed marker so that it can be seen. The marker’s size says nothing about it.* (`semanticMap.plate.markers.many` and `.one`, `SemanticMapMarkers.plateSentence(markedDocumentCount:)`).
+    - **Where:** on the map's figure and the cross-references', at the end of the scope's paragraph, for a scope of 100 documents or fewer. The figure's method, which the image's metadata holds, keeps the longer caveat (`figureCaveat`), which the plate no longer carries.
+
+662. **Copy-4: the proofs' fourth situation, a small collection, with its chronology under the era lens** (631 and 629; the row's own choice, on the brief's "whether a chronology proof should show a lens other than the regions'").
+    - **What it is:** a collection named "Reading list" that holds the first 24 documents of `frus1961-63v05` and frames the map: few enough to be drawn as markers, on both figures (`ExportProofSupport`, situation 4). The cross-references label its three most cited documents.
+    - **The chronology** of that situation is colored by era, so a proof shows 629's sentence; the other three keep the regions' lens. The archival lens's sentence is held by `SeriesMapsRulesTests` alone.
 
 ### Rules that still bind
 
@@ -2033,6 +2082,27 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **Owed:** `swift test` where the scans read kit code.
   - **Found by Copy-3** (decision 625): the report counts a plate's paragraphs only, against about 100 words, or 125 with a scope's sentence (608), where `Planning/app-copy-strategy/proof_metrics.py` still counts everything but the title and the credit. And it ends a sentence at a period inside a closing quotation mark (`.”`), which every quoted scope name now puts there (622), and where the script's splitter does not.
   - **Carries** the owner's answers on Copy-3's choices and the coverage scan, which its brief's additions list as items 1 to 5: the labels sentence reworded (627), the era and archival color sentences corrected (629), a scope's name that ends in punctuation (630), the markers' plate sentence (631), and the coverage scan, failing on new gaps (636).
+  - **Record (2026-12-08, `claude/copy-4-checks`).** From `v2` at `cd21091f` (#2194, L112), in the worktree `wonderful-albattani-6c53f7`, on the owner's answer 337 ("start copy-4 with a stop at 99%", at 03:07:19 UTC on 2026-12-08; 654). Commits: `02ca54f8`, `42e8f25b`, `d44eae12`, `3fed5043` and `49394620`, the change; this record.
+    - **The scans:** no text the reader is shown names an internal (656), writes an ungrouped number (657), or is prose with neither a block nor a proof (658), each against a baseline that can only shrink (655): 3, 78 (and 29 exempt) and 625 entries at `cd21091f`.
+    - **The report** runs, by 608's measure with 625's two findings settled (659).
+    - **The texts:** the labels sentence over a scope (627), the era and archival color sentences (629), a scope's name that ends in punctuation (630), and the markers' own sentences (631, 661), each key kept (660). **The proofs:** a fourth situation on the three maps, a small collection, its chronology under the era lens (662).
+    - **The gaps, shown first** (decision 183):
+      - the scans, 03:20:20 to 03:23:10 UTC, before their baselines were written: `CodingStandardsAuditTests`, 73 tests in 1 suite, 3 failed, the three scans of the tree, which flagged 4 internal names, 107 numbers and 625 prose keys. One of the 4 was the rule's own (*export BibTeX/RIS* read as a path), which the rule now passes and a fixture holds;
+      - the texts, at `cd21091f` with only the row's `SeriesMapsRulesTests.swift`, in a copy of the tree, 03:35:58 to 03:37:50 UTC, the package built from empty: 33 tests in 1 suite, 13 issues in 5 tests: 6 in the two tests of a name that ends in punctuation (630), 5 in the labels sentence's two (627), and 2 in the chronology's plate, the era and archival color sentences (629);
+      - the markers (631), read from the code and the proofs: at `cd21091f` both figures put the CSV's caveat on the plate whole (`SemanticMapSpikeView`, `figureCaveat`), and no proof drew a scope small enough to show it.
+    - **Measured:** the proofs, by `proof_metrics.py` 1.1, at `cd21091f` and at the change (§3, *Found by Copy-4*).
+    - **EditableContent:** in `05-Analytics.md`, 9 blocks' texts changed with their strings and 2 blocks added; 134 ranges re-pointed, 123 in `05` and 11 in `08-Reading-Research-Collections.md`; a bullet in the Amendment Log.
+    - **The manuals:** both say a figure with markers says so on its plate, where they said among its caveats.
+    - **Checks by reading:** the decisions run from 499 to 662 with none repeated, and the plan's 60 headings have no duplicate; no new line of this plan holds either string the plan of record's test reads.
+    - **The development jobs,** each one `Scripts/heavy.sh` call by the side-row loop:
+      - 03:14:07 to 03:17:13 UTC: build-for-testing from empty on the iPhone 17 under iOS 27.0, exit 0, the two known residues alone;
+      - 03:20:20 to 03:23:10 UTC: the scans before their baselines (above);
+      - 03:26:28 to 03:28:23 UTC: `swift build --target FRUSCoreKit`, exit 0, no warning; `swift test --filter` on `SeriesMapsRulesTests`, `SemanticMapMarkersTests` and `ExportProofTests`, 81 tests in 7 suites, 3 issues: the three map proofs rewritten, which `d44eae12` holds;
+      - 03:28:43 to 03:32:12 UTC: build-for-testing, exit 0; six app suites, 145 tests, 1 failed: the range gate, naming 10 blocks whose lines in `SemanticMapLens.swift` the lens's history and color sentences had moved;
+      - 03:35:58 to 03:37:50 UTC: the texts' gaps at `cd21091f` (above);
+      - 03:42:45 to 03:49:13 UTC, at `49394620`, with Planning being written: `swift build --target FRUSCoreKit`, exit 0, no warning; `swift test`, 40 runs, 5,934 tests in 708 suites, all passed, and no proof rewritten; build-for-testing, exit 0; eight app suites (`CodingStandardsAuditTests`, `EditableContentKeyTests`, `ResearchGuideCoverageTests`, `ArchiveVisitMacToolbarFitTests`, `AppSourceTreeTests`, `SeriesMapsRulesTests`, `SemanticMapMarkersTests` and `ExportProofTests`), 158 tests, all passed, the scans writing their lists and the coverage totals;
+      - hygiene, 6 of 6, at 03:49 UTC.
+    - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
 
 - **L111: two parsers for a launch's re-index** (#2145, decision 505). **After 1.1** (answer 275).
   - On iOS devices with about 6 GB of physical memory or more, `indexAllVolumes` runs two parsers. Below that it runs one, as now (Session 54's cap).
@@ -2097,6 +2167,8 @@ The order is decision 506's. Rows are developed side by side where their files d
       - the `FRUSExplorerMac` build: nothing to compile, exit 0;
       - hygiene, 6 of 6. After it, only these records changed.
     - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
+  - **Merged** as #2194, `cd21091f`, a squash onto `bb91267d` (#2192, L113) at 02:54:12 UTC on 2026-12-08, from its head `1f3f4068`, whose tree, `5193a2f4`, it keeps; it closed #2108 and #2109. A and B passed on the pull request (B in 54 minutes), and C is skipped on pull requests; the landing set ran at `b85f84f7` (tree `869c0db7`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by Copy-4, at its head.
+  - **The owner kept all seven** of its choices, 647 to 653, one at a time (answer 329, "Go through them"; 330 to 336, each "Keep it").
 
 - **L113: left-out passages marked, and a page link to the printed page** (#2090, #2107).
   - **#2090:** a document's settings say how many passages are left out and mark which.
@@ -2329,6 +2401,13 @@ Seen in the simulator, not on a device. Why the bar draws one line was not looke
   - **The run:** L113's second landing set (`landing-20261207T225157Z`), `swift test` at `b35febf4`, 22:51:59 to 22:54:57 UTC on 2026-12-07. *The locale changes the labels alone* failed at lines 1476 and 1477: each British and German section's midnight was at UTC−3, São Paulo's, and each American one at New York's. *With no locale passed, as the app calls them, the labels are the reader's own, as they were* failed at line 1528, reading "March 1969" back as "February 1969". The zone suite ran from line 4,995 of the run's log to line 16,162, and the three issues are at lines 7,415 to 7,435. The same tests passed in the first landing set, at `7feb367f`, 25 minutes earlier, and in the third, at `bdc5c22d`, which changed Planning alone.
   - **The other suite that sets the zone,** *Corpus analytics — By Day is zone-consistent* (`ByDayTimeZoneTests`, `CorpusAnalyticsServiceTests.swift:703`, with `setenv` at line 709), has been inside `#if !SWIFT_PACKAGE` since S24a (2026-11-11), for this reason, so it runs in Xcode's unit target alone. The same guard on L72's suite is one way to end the race.
   - A race between suites, already on `v2`, and not this row's to fix. Offered (decision 183), and **filed as #2193** on the owner's word of 2026-12-07 (answer 327, "File it").
+
+### Found by Copy-4
+
+Read from the proofs by the readability report's measure (659), not seen in the app. None fails a check (592); each is for the owner.
+- **A small scope's plates run over their budget.** In the proofs' fourth situation, a collection of 24 documents drawn as markers (662), the semantic map's plate is 139 words of its 125, and the cross-references' 136 of 125. The markers' sentences are 27 of those words (661); without them the two would be 112 and 109.
+- **The labels sentence over a scope is longer** (627): a scoped cross-references plate went from 112 words at `cd21091f` to 123 of its 125.
+- **A president's term's map plate was over before this row,** 126 words of 125, at `cd21091f` as now, once numbers count as words (659).
 
 ## 4. After 1.1
 
