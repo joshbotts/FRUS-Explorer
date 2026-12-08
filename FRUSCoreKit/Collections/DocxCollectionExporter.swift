@@ -242,6 +242,13 @@ import Foundation
 ///          document broke where its volume's page had turned, Run on's included, which asks for no break at all.
 ///          Between two tables it prints an empty paragraph, which keeps them two tables as the break's paragraph did:
 ///          Word joins two tables with nothing between them (`blocksDocxXML`)
+///   1.36 — L112: two tables with nothing between them stay two (L107's finding (b), answer 223): the empty paragraph
+///          that 1.35 wrote where a page turned between them now stands between any two tables printed one after the
+///          other, in the text and inside a paragraph (`tableSeparator(after:before:story:)`). A table's leading rows
+///          that the volume marks as labels (`<row role="label">`, L107's finding (c), answer 224) are header rows,
+///          which Word repeats on each page the table runs onto (`w:tblHeader`), kept whole (`w:cantSplit`) and with the
+///          row after them (`keptWithNext(_:)`); a label row below an ordinary one is kept whole and with the next, and
+///          not repeated
 public final class DocxCollectionExporter: CollectionExporter {
 
     /// Where figure images come from (#1516): the app's store, which `ExportFormat.makeExporter()`
@@ -640,6 +647,35 @@ public final class DocxCollectionExporter: CollectionExporter {
             + "<w:right w:val=\"nil\"/></w:tcBorders></w:tcPr>"
             + "<w:p><w:pPr><w:pStyle w:val=\"\(style)\"/><w:keepNext/>\(paragraphProperties)</w:pPr>\(runs)</w:p>"
             + "</w:tc></w:tr>\n"
+    }
+
+    /// Each paragraph of `xml` kept with the next (`<w:keepNext/>`, after the paragraph's style where it names one): a
+    /// label row's cells (L112, L107's finding (c), answer 224). The render nodes kept no row's `role` until L112, so Word
+    /// wrote a label row as any row, and in Pages 16 `frus1955-57v06`'s d19 drew its *Public Law 480 Agreements—Title I*
+    /// table's title row alone at a page's foot. 362 of the corpus's 21,501 tables begin with a label row, in 67 volumes:
+    /// 35 with a title across the table, in 19, and 327 with its columns' headings, in 60 (L107's count on the TEI).
+    ///
+    /// - Parameter xml: A cell's paragraphs.
+    /// - Returns: The paragraphs, each kept with the next.
+    static func keptWithNext(_ xml: String) -> String {
+        var result = ""
+        var rest = Substring(xml)
+        while let open = rest.range(of: "<w:p>") {
+            result += rest[..<open.upperBound]
+            rest = rest[open.upperBound...]
+            guard rest.hasPrefix("<w:pPr>") else {
+                result += "<w:pPr><w:keepNext/></w:pPr>"
+                continue
+            }
+            result += "<w:pPr>"
+            rest = rest.dropFirst("<w:pPr>".count)
+            if rest.hasPrefix("<w:pStyle "), let style = rest.range(of: "/>") {
+                result += rest[..<style.upperBound]
+                rest = rest[style.upperBound...]
+            }
+            if !rest.hasPrefix("<w:keepNext/>") { result += "<w:keepNext/>" }
+        }
+        return result + rest
     }
 
     /// Each grid column's longest text in a volume's table (L88), in characters: a cell spanning one column counts for
@@ -1576,32 +1612,32 @@ public final class DocxCollectionExporter: CollectionExporter {
         return bodyXML
     }
 
-    /// `nodes` one after another, each as `blockNodeToDocxXML` prints it in `story`, except where the volume's page turned
-    /// between two tables: there the story's empty paragraph (`closingCellParagraph`, the one a table cell ending in a
-    /// table closes on) keeps them two tables (L107). Word joins two tables with nothing between them into one, and
-    /// until L107 the paragraph that held the page's break kept them apart (#2077). The 553 volumes' documents hold 58
-    /// such turns with nothing else printed between the tables, in 28 volumes: `frus1955-57v06`'s d19 has a table of 4
-    /// columns, the page's turn and one of 11. Where the second table prints its caption first, as one short enough for
-    /// a page does (L94), the caption keeps the two apart. Two tables the volume prints with nothing between them are
-    /// written as they always were, and so are two a page turned between inside a `<p>`, whose content
-    /// `paragraphsDocx` writes, the turn as a run that prints nothing.
+    /// `nodes` one after another, each as `blockNodeToDocxXML` prints it in `story`, and the story's empty paragraph between
+    /// two tables with nothing printed between them (``tableSeparator(after:before:story:)``). A page of the volume turning
+    /// between two blocks prints nothing (#2077).
     private func blocksDocxXML(_ nodes: [FRUSRenderNode], story: DocxStory, footnoteIDMap: [String: Int],
                                tracker: HighlightPaintTracker? = nil) -> String {
         var xml = ""
-        var turnedAfterTable = false
         for node in nodes {
-            if case .pageBreak = node {
-                turnedAfterTable = turnedAfterTable || xml.hasSuffix("</w:tbl>\n")
-                continue
-            }
+            if case .pageBreak = node { continue }
             let block = blockNodeToDocxXML(node, story: story, footnoteIDMap: footnoteIDMap, tracker: tracker)
-            if turnedAfterTable, block.hasPrefix("    <w:tbl>") {
-                xml += "    \(story.closingCellParagraph)\n"
-            }
-            if !block.isEmpty { turnedAfterTable = false }
-            xml += block
+            xml += Self.tableSeparator(after: xml, before: block, story: story) + block
         }
         return xml
+    }
+
+    /// The story's empty paragraph (`closingCellParagraph`, the one a table cell ending in a table closes on) where `block`
+    /// opens on a table and `xml` closes on one, else nothing. Word joins two tables with nothing between them into one,
+    /// and Pages 16 draws them touching.
+    ///
+    /// L107 wrote it where the volume's page turned between the two tables (decision 516): until then the paragraph that
+    /// held the page's break kept them apart, and the 553 volumes' documents hold 58 such turns in 28 volumes. L112 writes
+    /// it between any two (L107's finding (b), answer 223): exported, the documents print 219 more pairs of tables with
+    /// nothing between them, in 79 volumes, 214 that the volume prints together and 5 where a page turned between two
+    /// tables inside a `<p>`, whose content `paragraphsDocx` joins; `frus1955-57v06`'s d19 holds one. Where the second
+    /// table prints its caption first, as one short enough for a page does (L94), the caption keeps the two apart.
+    private static func tableSeparator(after xml: String, before block: String, story: DocxStory) -> String {
+        xml.hasSuffix("</w:tbl>\n") && block.hasPrefix("    <w:tbl>") ? "    \(story.closingCellParagraph)\n" : ""
     }
 
     /// Converts a block render node to one or more `<w:p>` XML strings.
@@ -1905,7 +1941,7 @@ public final class DocxCollectionExporter: CollectionExporter {
                     xml += paragraph(pendingLead)
                     pendingLead = ""
                 }
-                xml += b
+                xml += Self.tableSeparator(after: xml, before: b, story: story) + b
                 afterSplit = true
             }
         }
@@ -2234,8 +2270,13 @@ public final class DocxCollectionExporter: CollectionExporter {
                                                           footnoteIDMap: footnoteIDMap),
                                       columns: gridWidths.count, style: story.style("Normal"))
         }
+        // L112: a row the volume marks as a label is kept whole and with the row after it, and the table's first such
+        // rows are header rows, which Word repeats at the top of each page the table runs onto, as the caption's row is.
+        var leading = true
         for row in rows {
-            xml += "      <w:tr>"
+            let label = !row.isEmpty && row.allSatisfy(\.inLabelRow)
+            leading = leading && label
+            xml += label ? "      <w:tr><w:trPr><w:cantSplit/>\(leading ? "<w:tblHeader/>" : "")</w:trPr>" : "      <w:tr>"
             for cell in row {
                 var tcPr = ""
                 if cell.colSpan > 1 { tcPr += "<w:gridSpan w:val=\"\(cell.colSpan)\"/>" }
@@ -2249,7 +2290,7 @@ public final class DocxCollectionExporter: CollectionExporter {
                 if !content.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("</w:p>") {
                     content += story.closingCellParagraph
                 }
-                xml += "<w:tc>\(tcPrXML)\(content)</w:tc>"
+                xml += "<w:tc>\(tcPrXML)\(label ? Self.keptWithNext(content) : content)</w:tc>"
             }
             xml += "</w:tr>\n"
         }

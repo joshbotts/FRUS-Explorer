@@ -2075,13 +2075,14 @@ struct CollectionCoverageTests {
     func onTheWebPage() {
         let html = CollectionItemHTMLRenderer(options: CollectionExportOptions())
             .pageHTML(metadata: CollectionExportMetadata(name: "Coverage", note: nil), items: Self.printed)
+        // Each title carries its contents row's anchor since L112 (#2109).
         #expect(html.contains("""
-              <h2 class="generated-title">Persons Index</h2>
+              <h2 class="generated-title" id="block-1">Persons Index</h2>
               <p class="generated-coverage generated-secondary">The editors tagged people in none of this collection’s volumes, so no one is listed.</p>
             </section>
             """), "\(html)")
         #expect(html.contains("""
-              <h2 class="generated-title">Sources &amp; Archives</h2>
+              <h2 class="generated-title" id="block-2">Sources &amp; Archives</h2>
               <p class="generated-coverage generated-secondary">The editors wrote source notes in 1 of this collection’s 2 volumes, and only that volume’s sources are listed.</p>
               <ul class="generated-rows">
             """), "\(html)")
@@ -2186,7 +2187,7 @@ struct DocumentsCitedGapTests {
         let items = try await Self.items(collection, source: source)
         let html = CollectionItemHTMLRenderer(options: CollectionExportOptions(composing: collection))
             .pageHTML(metadata: CollectionExportMetadata(name: collection.name, note: nil), items: items)
-        #expect(html.contains("<h2 class=\"generated-title\">Documents Cited, Not Included</h2>"))
+        #expect(html.contains("<h2 class=\"generated-title\" id=\"block-1\">Documents Cited, Not Included</h2>"))  // its id is its contents row's anchor (L112)
         let rows = try #require(Self.rows(ofBlock: Self.blockType, in: html), "no block lists what the telegrams cite")
         try #require(rows.count == 6, "\(rows)")
         // The pages the index left on 1943 vol. III, as the note cites them, and never a document of its choosing.
@@ -2634,7 +2635,7 @@ struct AbbreviationsTermsGapTests {
             let source = try TermsFixtureSource(store: try TermsFixtures.store(in: dir))
             let html = try await Self.page(DocumentsCitedGapTests.collection([("frus1946v06", "d475")],
                                                                              blocks: [Self.blockType]), source: source)
-            #expect(html.contains("<h2 class=\"generated-title\">Abbreviations &amp; Terms</h2>"))
+            #expect(html.contains("<h2 class=\"generated-title\" id=\"block-1\">Abbreviations &amp; Terms</h2>"))  // its id is its contents row's anchor (L112)
             let rows = try #require(Self.rows(ofBlock: Self.blockType, in: html), "no block lists the terms d475 links")
             #expect(rows.map(\.text) == ["Dept Department (usually the Department of State) — Document 475",
                                          "UNO United Nations Organization — Document 475"], "\(rows)")
@@ -3224,7 +3225,7 @@ struct ArchivalFilesCitedGapTests {
         try await withResolutionDirectory { dir in
             let source = try ArchivalFilesFixtureSource(pipeline: try await ArchivalFilesFixtures.pipeline(in: dir))
             let html = try await AbbreviationsTermsGapTests.page(Self.telegrams, source: source)
-            #expect(html.contains("<h2 class=\"generated-title\">Archival Files Cited</h2>"))
+            #expect(html.contains("<h2 class=\"generated-title\" id=\"block-2\">Archival Files Cited</h2>"))  // its id is its contents row's anchor (L112)
             let rows = try #require(DocumentsCitedGapTests.rows(ofBlock: Self.blockType, in: html),
                                     "no block lists the files the telegrams' notes cite")
             #expect(rows.map(\.text) == [

@@ -243,6 +243,7 @@ extension FRUSDocumentAST {
 ///          the parser used to discard. It carries no text, so nothing the index stores moves.
 ///   1.5 — 2026-12-05 (#2071, plan of record row L105): `.date` carries `@ana`, where the Office of the
 ///          Historian marks a dateline's date as an apparent typo; nothing renders it
+///   1.6 — L112: `.tableRow` carries the row's `@role`; the printed text and the reader's HTML do not read it
 public indirect enum FRUSASTNode: Sendable {
 
     // MARK: Document Structure
@@ -339,8 +340,10 @@ public indirect enum FRUSASTNode: Sendable {
     /// `<table>` — every child in order: `.tableRow`s, the `<head>` caption as `.head` (#1495), `<pb/>`s.
     case table([FRUSASTNode])
 
-    /// `<row>` — a row within a table. Children are `.tableCell` nodes.
-    case tableRow([FRUSASTNode])
+    /// `<row>` — a row within a table. Children are `.tableCell` nodes. `role` is the row's `@role`, which TEI gives
+    /// as the kind of information all its cells hold: `label` for a title across the table or its columns' headings
+    /// (362 of the corpus's 21,501 tables begin with one, in 67 volumes), else `nil` for data (L112).
+    case tableRow([FRUSASTNode], role: String? = nil)
 
     /// `<cell>` — a cell within a table row.
     /// `rowSpan` / `colSpan` come from the TEI `@rows` / `@cols` spanning attributes (default 1).

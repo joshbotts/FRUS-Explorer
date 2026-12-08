@@ -281,8 +281,8 @@ import SwiftData
 
     /// Where the collection's exports break the page between documents, a `CollectionDocumentBreak` raw value:
     /// `"newPage"`, each document on a new page, or `"runOn"` (L48; the Collections design's §8.1, candidate 7). `nil`,
-    /// which every collection made before L48 holds, reads as each format's own, as 1.0 prints: the PDF a new page for
-    /// each document, the printed web page a new page after each document's text, Word none (J28). A value this build
+    /// which every collection made before L48 holds, reads as each format's own: the PDF a new page for
+    /// each document, the printed web page a new page after each document (L112), Word none (J28). A value this build
     /// does not know, a later build's, reads as `nil` too.
     ///
     /// The collection's, not the device's (the owner's answer of 2026-11-27, "Split by who it follows"), so it syncs and

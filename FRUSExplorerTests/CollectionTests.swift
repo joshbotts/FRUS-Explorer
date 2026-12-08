@@ -1898,8 +1898,8 @@ struct CollectionTests {
         let html = try String(contentsOf: htmlURL, encoding: .utf8)
         #expect(html.contains("Contract Part I"))                    // .heading
         #expect(html.contains("class=\"section-heading\""))          // …as a section heading
-        #expect(html.contains("<h2 class=\"section-heading\">Contract Part I</h2>"))   // level 1 = pre-Phase-4 h2
-        #expect(html.contains("<h3 class=\"section-heading\">Contract Nested Sub</h3>")) // level 2 steps to h3
+        #expect(html.contains("<h2 class=\"section-heading\" id=\"section-1\">Contract Part I</h2>"))   // level 1 = pre-Phase-4 h2
+        #expect(html.contains("<h3 class=\"section-heading\" id=\"section-2\">Contract Nested Sub</h3>")) // level 2 steps to h3
         #expect(html.contains("Editorial contract prose."))          // .prose
         #expect(html.contains("class=\"prose-block\""))              // …as a prose block
         #expect(html.contains("Contract Citation Label"))            // .document citation heading
@@ -1914,13 +1914,13 @@ struct CollectionTests {
         #expect(html.contains("Related Contract Citation"))
         #expect(html.contains(".see-also {"))                        // relatedCSS emitted when used
         #expect(html.contains("generated-block generated-archivalSources"))  // .generated section
-        #expect(html.contains("class=\"generated-title\">Contract Apparatus Block"))
+        #expect(html.contains("class=\"generated-title\" id=\"block-1\">Contract Apparatus Block"))
         #expect(html.contains("Record Group 59"))                    // plain row
         #expect(html.contains("<li class=\"generated-row indent-1\">"))      // indented row
         #expect(html.contains("<a href=\"https://catalog.archives.gov/id/302021\""))  // row link
         #expect(html.contains("class=\"generated-secondary\">Documents 1, 2"))
         #expect(html.contains("section.generated-block"))            // generatedCSS emitted when used
-        #expect(html.contains("<li class=\"toc-section\">Contract Apparatus Block</li>"))  // ToC by title
+        #expect(html.contains("<li class=\"toc-section\"><a href=\"#block-1\">Contract Apparatus Block</a></li>"))  // ToC by title, to the block (L112)
 
         // DOCX — the stored-mode ZIP keeps document.xml uncompressed, so the emitted XML
         // text appears verbatim in the archive bytes.
@@ -2060,7 +2060,7 @@ struct CollectionTests {
         // numbers, the documents' alone, and keeps its list role without the browser's markers.
         #expect(renderer.tableOfContentsHTML(for: items) ==
                 "<nav>\n  <h2>Contents</h2>\n  <ol role=\"list\">\n"
-                + "    <li class=\"toc-section\">Part I</li>\n"
+                + "    <li class=\"toc-section\"><a href=\"#section-1\">Part I</a></li>\n"
                 + "    <li class=\"toc-document\"><a href=\"#doc-v1-d1\"><span class=\"toc-number\">1.</span> Plain Citation</a></li>\n"
                 + "  </ol>\n</nav>\n\n")
 
@@ -2146,7 +2146,7 @@ struct CollectionTests {
         #expect(toc.contains("      <li class=\"toc-document\"><a href=\"#doc-v1-d2\"><span class=\"toc-number\">2.</span> Doc Two</a></li>"))
         // Part II returns to base level after both closes.
         if let lastClose = toc.range(of: "</ol></li>", options: .backwards),
-           let partII = toc.range(of: "    <li class=\"toc-section\">Part II</li>") {
+           let partII = toc.range(of: "    <li class=\"toc-section\"><a href=\"#section-4\">Part II</a></li>") {
             #expect(lastClose.upperBound <= partII.lowerBound)
         } else {
             Issue.record("expected nested closes and a base-level Part II row in the ToC")
@@ -6947,7 +6947,7 @@ struct TaggedPDFTests {
         }
     }
 
-    @Test("Links: each contents row to its document's heading, each document's citation and address, the prose link and a block row's address, each annotation in its link element")
+    @Test("Links: each contents row to its heading, each document's citation and address, the prose link and a block row's address, each annotation in its link element")
     func links() async throws {
         guard #available(iOS 27.0, macOS 27.0, *) else { return }
         let (pdf, tags, _) = try await Self.everything()
@@ -6964,11 +6964,19 @@ struct TaggedPDFTests {
                      "frus1961-63v11b/d7", "frus1961-63v11/d11"].map { words in
             (1..<pdf.pageCount).first { (pdf.page(at: $0)?.string ?? "").contains(words) } ?? -1
         }
+        // Since L112 (#2109) a section's and a block's rows lead to their headings too, each to the page it is drawn on: a
+        // heading runs on after what comes before it, where a document begins a page of its own.
+        func page(of words: String) -> Int {
+            (1..<pdf.pageCount).first { (pdf.page(at: $0)?.string ?? "").contains(words) } ?? -1
+        }
+        let places = [page(of: "Part I: The Discovery"), pages[0], page(of: "Section A"), page(of: "Subsection i")]
+            + pages[1...] + [page(of: "Sources & Archives"), page(of: "Bibliography")]
         let rows = Self.all("TOCI", in: root).filter { $0.elements.contains { $0.type == "Link" } }
-        #expect(rows.map { Set($0.elements.flatMap(\.targets)) } == pages.map { ["#page \($0)"] },
-                "the rows lead to \(rows.map { $0.elements.flatMap(\.targets) }), the documents begin on \(pages)")
+        #expect(rows.map { Set($0.elements.flatMap(\.targets)) } == places.map { ["#page \($0)"] },
+                "the rows lead to \(rows.map { $0.elements.flatMap(\.targets) }), their places are on \(places)")
         let targets = annotations.compactMap { $0.destination?.page.map { pdf.index(for: $0) } }
-        #expect(targets.reduce(into: [Int]()) { if $0.last != $1 { $0.append($1) } } == pages,
+        #expect(targets.reduce(into: [Int]()) { if $0.last != $1 { $0.append($1) } }
+                == places.reduce(into: [Int]()) { if $0.last != $1 { $0.append($1) } },
                 "PDFKit reads the rows as leading to \(targets)")
         // The addresses, by link element: each document's twice (its citation and its address), the prose link's and the
         // archive row's twice (its text and its printed address). A link whose words wrap holds an annotation per line.
@@ -7078,7 +7086,8 @@ struct TaggedPDFTests {
         #expect(tags.title == "The Crisis: A Reader")
         let annotations = (0..<pdf.pageCount).flatMap { pdf.page(at: $0)?.annotations ?? [] }
         let pages = Set(annotations.compactMap { $0.destination?.page.map { pdf.index(for: $0) } })
-        #expect(pages.count == 6, "the contents rows lead to pages \(pages.sorted())")
+        // Six documents' pages, and since L112 (#2109) the three more its section headings and blocks are drawn on.
+        #expect(pages.count == 9, "the contents rows lead to pages \(pages.sorted())")
         #expect(Set(annotations.compactMap { $0.url?.absoluteString }).count == 7, "\(annotations.compactMap(\.url))")
     }
 
@@ -12166,10 +12175,11 @@ struct UntitledSectionHeadingTests {
             metadata: CollectionExportMetadata(name: "Sections \(UUID().uuidString)", note: nil), items: items)
         defer { try? FileManager.default.removeItem(at: url) }
         let page = try String(contentsOf: url, encoding: .utf8)
-        #expect(!page.contains("<h2 class=\"section-heading\"></h2>"), "the export prints an empty heading")
-        #expect(!page.contains("<li class=\"toc-section\"></li>"), "the export's Contents has an empty row")
+        // Since L112 a heading carries its anchor and its row links to it: an empty one is an empty element or link.
+        #expect(!page.contains("\"></h2>"), "the export prints an empty heading")
+        #expect(!page.contains("\"></a></li>") && !page.contains("<li class=\"toc-section\"></li>"), "the export's Contents has an empty row")
         #expect(!page.contains("Untitled section"), "the preview's placeholder reached the export")
-        #expect(page.contains("<h2 class=\"section-heading\">Named</h2>"), "the named heading is missing")
+        #expect(page.contains("<h2 class=\"section-heading\" id=\"section-1\">Named</h2>"), "the named heading is missing")
     }
 
     @Test("Word's contents hold no empty row for an untitled heading")
@@ -12191,11 +12201,12 @@ struct UntitledSectionHeadingTests {
         var renderer = CollectionItemHTMLRenderer(options: CollectionExportOptions())
         renderer.showsSummaryPlaceholders = true
         let page = renderer.pageHTML(metadata: CollectionExportMetadata(name: "Sections", note: nil), items: items)
-        #expect(!page.contains("<h2 class=\"section-heading\"></h2>"), "the preview prints an empty heading")
-        #expect(!page.contains("<li class=\"toc-section\"></li>"), "the preview's Contents has an empty row")
+        // Since L112 a heading carries its anchor and its row links to it: an empty one is an empty element or link.
+        #expect(!page.contains("\"></h2>"), "the preview prints an empty heading")
+        #expect(!page.contains("\"></a></li>") && !page.contains("<li class=\"toc-section\"></li>"), "the preview's Contents has an empty row")
         #expect(page.contains(">Untitled section</h2>"), "the preview's body does not name the untitled heading")
-        #expect(page.contains(">Untitled section</li>"), "the preview's Contents does not name the untitled heading")
-        #expect(page.contains("<h3 class=\"section-heading\">Sub</h3>"), "the sub-heading moved in the preview")
+        #expect(page.contains(">Untitled section</a></li>"), "the preview's Contents does not name the untitled heading")
+        #expect(page.contains("<h3 class=\"section-heading\" id=\"section-2\">Sub</h3>"), "the sub-heading moved in the preview")
     }
 }
 
@@ -16846,5 +16857,73 @@ struct ArchivalFilesCitedAppTests {
                                               "_FRUS_, 1946, vol. VI, doc. 475, note 44."], "\(resolved.rows.map(\.text))")
         #expect(resolved.rows.map(\.secondaryText) == [nil, "761.00/2–1146", nil, "861.00/2–1246", "861.00/2–1246"])
         #expect(resolved.coverageLine == CollectionGeneratedBlocks.archivalFilesCitedLine)
+    }
+}
+
+// MARK: - CollectionPDFPolishTests (L112)
+
+/// L112, shown first (decision 183): in a collection's PDF a section's and a block's contents rows lead nowhere, where a
+/// document's row leads to its heading (#2109), and the file has no outline, so a reader's sidebar lists nothing (#2108).
+/// Written against the code at `bb91267d` and run on it before anything changed. Each test exports the everything
+/// collection (`TaggedPDFTests.everything()`): three sections at levels 1 to 3, six document entries and two blocks.
+///
+/// Version history:
+///   1.0 — L112: initial implementation
+@Suite("L112, shown first: the PDF's contents lead to every heading, and its outline lists them")
+@MainActor
+struct CollectionPDFPolishTests {
+
+    typealias F = CollectionRenderingFixtures
+
+    /// Where the links on the PDF's first page lead, in the order the page prints them, top to bottom: the page and the
+    /// height of each place, once each, since a row whose lines each hold an annotation leads to one place.
+    static func contentsTargets(_ pdf: PDFDocument) -> [(page: Int, y: Int)] {
+        var seen = Set<String>()
+        return (pdf.page(at: 0)?.annotations ?? [])
+            .sorted { ($0.bounds.maxY, -$0.bounds.minX) > ($1.bounds.maxY, -$1.bounds.minX) }
+            .compactMap { annotation -> (page: Int, y: Int)? in
+                guard let destination = annotation.destination, let page = destination.page else { return nil }
+                let target = (page: pdf.index(for: page), y: Int(destination.point.y.rounded()))
+                return seen.insert("\(target.page)@\(target.y)").inserted ? target : nil
+            }
+    }
+
+    @Test("A section's and a block's contents rows link to their headings, as a document's row does (#2109)")
+    func sectionAndBlockRowsLink() async throws {
+        let (pdf, _, _) = try await TaggedPDFTests.everything()
+        let (_, items, options) = try await F.everything()
+        let rows = CollectionContentsRow.rows(for: items, style: options.tocStyle)
+        let targets = Self.contentsTargets(pdf)
+        #expect(targets.count == rows.count, "the contents' \(rows.count) rows lead to \(targets.count) places")
+        guard targets.count == rows.count else { return }
+        for (row, target) in zip(rows, targets) where row.number == nil {
+            let words = TaggedPDFTests.squashed(row.text.replacingOccurrences(of: "_", with: ""))
+            let page = TaggedPDFTests.squashed(pdf.page(at: target.page)?.string ?? "")
+            #expect(page.contains(words), "“\(row.text)” leads to page \(target.page + 1), which does not print it")
+        }
+    }
+
+    @Test("The PDF carries an outline of its contents, each section holding what follows it, each entry leading where its row does (#2108)")
+    func outline() async throws {
+        let (pdf, _, _) = try await TaggedPDFTests.everything()
+        let (_, items, options) = try await F.everything()
+        let rows = CollectionContentsRow.rows(for: items, style: options.tocStyle)
+        let root = try #require(pdf.outlineRoot, "the PDF carries no outline")
+        var entries: [(depth: Int, label: String, page: Int)] = []
+        func walk(_ node: PDFOutline, depth: Int) {
+            for index in 0..<node.numberOfChildren {
+                guard let child = node.child(at: index) else { continue }
+                entries.append((depth, child.label ?? "", child.destination?.page.map { pdf.index(for: $0) } ?? -1))
+                walk(child, depth: depth + 1)
+            }
+        }
+        walk(root, depth: 0)
+        // Part I (level 1) holds the first document and Section A (level 2), which holds Subsection i (level 3), which
+        // holds the other five entries and the two blocks, as the contents list nests them.
+        #expect(entries.map(\.depth) == [0, 1, 1, 2, 3, 3, 3, 3, 3, 3, 3], "\(entries)")
+        let labels = rows.map { ($0.number == nil ? $0.text : $0.numberedText).replacingOccurrences(of: "_", with: "") }
+        #expect(entries.map(\.label) == labels)
+        let targets = Self.contentsTargets(pdf).map(\.page)
+        #expect(entries.map(\.page) == targets, "the entries lead to pages \(entries.map(\.page)), the rows to \(targets)")
     }
 }

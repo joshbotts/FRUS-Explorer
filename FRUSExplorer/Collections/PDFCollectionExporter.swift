@@ -196,6 +196,11 @@ import ImageIO
 ///          below the one before, and a log too long for one page goes on at the next page's top. Core Graphics' origin
 ///          is the page's lower left, and until L107 the first line was drawn at the foot of the page and each after it
 ///          above, so the page read from the foot up, its heading last
+///   1.35 — L112: every contents row leads to its place, a section's and a block's as a document's does (#2109): each
+///          section's heading and block's title is a destination (`sectionDestination(_:)`, `blockDestination(_:)`).
+///          The file carries an outline (#2108), which Preview lists in its sidebar: the contents rows, a document
+///          nested under the section before it and a deeper section under a shallower one, each leading to the page
+///          its row does (`outline(rows:pages:title:)`)
 final class PDFCollectionExporter: CollectionExporter {
 
     /// Custom attribute key carrying a highlight `CGColor` for a span of body text.
@@ -309,6 +314,88 @@ final class PDFCollectionExporter: CollectionExporter {
     /// The destination a contents row links to for the collection's document numbered `number` (L60).
     static func documentDestination(_ number: Int) -> String { "document-\(number)" }
 
+    /// The destination a contents row links to for the collection's section heading numbered `number` in the export's
+    /// order (#2109, L112).
+    static func sectionDestination(_ number: Int) -> String { "section-\(number)" }
+
+    /// The destination a contents row links to for the collection's block numbered `number` in the export's order, at
+    /// its title (#2109, L112).
+    static func blockDestination(_ number: Int) -> String { "block-\(number)" }
+
+    /// The destination each of `rows` links to, in their order: a document's heading (L60), and since L112 (#2109) a
+    /// section's heading and a block's title, as Word's rows lead to their bookmarks.
+    static func contentsDestinations(_ rows: [CollectionContentsRow]) -> [String] {
+        var sections = 0, blocks = 0
+        return rows.map { row in
+            switch row.kind {
+            case .document(let number):
+                return documentDestination(number)
+            case .section:
+                sections += 1
+                return sectionDestination(sections)
+            case .block:
+                blocks += 1
+                return blockDestination(blocks)
+            }
+        }
+    }
+
+    /// The page, counted from one, each destination was named on in the file being drawn (#2108, L112): where the
+    /// outline's entries lead.
+    private var placesDrawn: [String: Int] = [:]
+
+    /// Names `point` on the page being drawn, `page`, as the place `name` leads to: for the contents rows' links, where
+    /// the file is tagged, and for its outline (#2108, L112).
+    private func place(_ name: String, at point: CGPoint, page: Int) {
+        tags?.addDestination(name, at: point)
+        placesDrawn[name] = page
+    }
+
+    /// The file's outline (#2108, L112), as `CGPDFContextSetOutline` takes it, so a reader's sidebar lists what the
+    /// contents list does: each row an entry under its words (`title`), leading to the page its place is on. A document's
+    /// or a block's entry is under the section before it, and a section's under the last section of a shallower level,
+    /// as the contents list nests them; a row whose place was not drawn has no entry. An entry leads to its page and not
+    /// to a place on it: Core Graphics takes a rectangle for that, which this row did not measure in a reader.
+    ///
+    /// - Parameters:
+    ///   - rows: The contents rows.
+    ///   - pages: The page each row's place is on, counted from one, in the rows' order.
+    ///   - title: A row's words as the file prints them.
+    /// - Returns: The outline's root, or `nil` with no entry.
+    static func outline(rows: [CollectionContentsRow], pages: [Int?], title: (String) -> String) -> CFDictionary? {
+        final class Entry {
+            let title: String, page: Int, level: Int
+            var children: [Entry] = []
+            init(title: String, page: Int, level: Int) {
+                self.title = title
+                self.page = page
+                self.level = level
+            }
+            var dictionary: [String: Any] {
+                var node: [String: Any] = [kCGPDFOutlineTitle as String: title,
+                                           kCGPDFOutlineDestination as String: page as NSNumber]
+                if !children.isEmpty { node[kCGPDFOutlineChildren as String] = children.map(\.dictionary) }
+                return node
+            }
+        }
+        var top: [Entry] = []
+        var sections: [Entry] = []
+        for (row, page) in zip(rows, pages) {
+            guard let page else { continue }
+            let isSection: Bool
+            if case .section = row.kind { isSection = true } else { isSection = false }
+            let entry = Entry(title: title(row.number == nil ? row.text : row.numberedText), page: page,
+                              level: isSection ? row.level : .max)
+            if isSection {
+                while let last = sections.last, last.level >= row.level { sections.removeLast() }
+            }
+            if let parent = sections.last { parent.children.append(entry) } else { top.append(entry) }
+            if isSection { sections.append(entry) }
+        }
+        guard !top.isEmpty else { return nil }
+        return [kCGPDFOutlineChildren as String: top.map(\.dictionary)] as CFDictionary
+    }
+
     /// The destination a reference to the note keyed `key` of the collection's document numbered `number` leads to
     /// (L68): the note's first line, where the document's first entry prints it.
     static func noteDestination(_ number: Int, _ key: String) -> String { "note-\(number)-\(key)" }
@@ -376,6 +463,7 @@ final class PDFCollectionExporter: CollectionExporter {
         // L68: where each cross-reference leads.
         crossReferences = CollectionCrossReferences(plan: plan)
         defer { crossReferences = CollectionCrossReferences() }
+        placesDrawn = [:]
 
         // Cover page — the table of contents reflects the composed structure (numbered documents plus
         // authored section headings), and runs on over as many pages as it needs (#1984).
@@ -429,7 +517,7 @@ final class PDFCollectionExporter: CollectionExporter {
         // Draws an authored section heading into the flow with level-stepped typography:
         // level 1 keeps the exact pre-Phase-4 rendering (17 pt bold + underline rule);
         // levels 2/3 render smaller, indented, and un-ruled sub-section headings.
-        func drawHeadingFlow(_ text: String, level: Int) {
+        func drawHeadingFlow(_ text: String, level: Int, destination: String) {
             let l = min(max(level, 1), CollectionOutline.maxLevel)
             let sizes: [CGFloat] = [17, 14, 12.5]
             let indentX = CGFloat(l - 1) * 18
@@ -440,6 +528,8 @@ final class PDFCollectionExporter: CollectionExporter {
             // Need room for the heading, its rule, and a little following space.
             if flowY - h - 22 < M + 40 { flowNewPage() }
             if flowY < H - M - 1 { flowY -= 12 }   // top gap unless at the very top
+            // #2109 (L112): the place the section's contents row and its outline entry lead to, at the heading's top.
+            place(destination, at: CGPoint(x: M + indentX, y: flowY), page: pageNumber)
             draw(attr, in: ctx,
                  rect: CGRect(x: M + indentX, y: flowY - h, width: cw - indentX, height: h))
             flowY -= h + 6
@@ -540,7 +630,7 @@ final class PDFCollectionExporter: CollectionExporter {
         // optional gray secondary text and visible URL, stepped by indent level.
         // Paginates like prose; designed per-block layouts are a later upgrade.
         // The block's line of coverage (L50) is under the rule, in the secondary text's gray 9 pt.
-        func drawGeneratedFlow(_ block: CollectionGeneratedBlock) {
+        func drawGeneratedFlow(_ block: CollectionGeneratedBlock, destination: String) {
             if !flowOpen { beginFlow() }
             if flowY < H - M - 1 { flowY -= 12 }   // top gap unless at the very top
             // L60: the block is a section of the tree, as the web page's, under its title, a heading of level 2; its rows
@@ -551,6 +641,8 @@ final class PDFCollectionExporter: CollectionExporter {
             }
             let titleH = measureHeight(titleAttr, width: cw)
             if flowY - titleH - 22 < M + 40 { flowNewPage() }
+            // #2109 (L112): the place the block's contents row and its outline entry lead to, at its title's top.
+            place(destination, at: CGPoint(x: M, y: flowY), page: pageNumber)
             draw(titleAttr, in: ctx, rect: CGRect(x: M, y: flowY - titleH, width: cw, height: titleH))
             flowY -= titleH + 6
             drawHRule(ctx: ctx, y: flowY, gray: 0.5, thickness: 0.5)
@@ -632,7 +724,7 @@ final class PDFCollectionExporter: CollectionExporter {
         // and what follows it on another, as 1.0 drew every document.
         let runsOn = options.documentBreak == .runOn
         // L60: the documents are numbered as the contents rows number them, each row linking to its document's place.
-        var documentNumber = 0
+        var documentNumber = 0, sections = 0, blocks = 0
         for planned in plan.items {
             switch planned.item {
             case .document(let doc) where runsOn:
@@ -655,13 +747,15 @@ final class PDFCollectionExporter: CollectionExporter {
                     citingDocument = nil
                 }
             case .heading(let text, let level):
-                drawHeadingFlow(text, level: level)
+                sections += 1
+                drawHeadingFlow(text, level: level, destination: Self.sectionDestination(sections))
             case .prose(let paragraphs):
                 drawProseFlow(paragraphs)
             case .excerpt(let excerpt):
                 drawExcerptFlow(excerpt)
             case .generated(let block):
-                drawGeneratedFlow(block)
+                blocks += 1
+                drawGeneratedFlow(block, destination: Self.blockDestination(blocks))
             }
         }
         endFlow()
@@ -721,6 +815,13 @@ final class PDFCollectionExporter: CollectionExporter {
             pageNumber += 1
         }
 
+        // #2108 (L112): the outline a reader's sidebar lists, the contents rows' own tree.
+        let titles = { (text: String) in self.noteAttributedString(text, fontSize: 10, gray: 0).string }
+        if let outline = Self.outline(rows: plan.contents,
+                                      pages: Self.contentsDestinations(plan.contents).map { placesDrawn[$0] },
+                                      title: titles) {
+            CGPDFContextSetOutline(ctx, outline)
+        }
         ctx.closePDF()
         return mutableData as Data
     }
@@ -927,13 +1028,14 @@ final class PDFCollectionExporter: CollectionExporter {
         // author's with *As published:* and the volume's heading under it (#1998), authored section headings
         // and block titles as bold, un-numbered labels. A row that does not fit opens a new page, where 1.0
         // stopped at the first page's foot and left the rest of the list out (#1984). Each row is drawn whole.
-        for row in rows {
+        for (row, destination) in zip(rows, Self.contentsDestinations(rows)) {
             let depth = min(max(row.level, 1), CollectionOutline.maxLevel)
             while lists.count > depth { lists.removeLast() }
             while lists.count < depth, let list = lists.last {
                 lists.append(PDFTag(.contents, in: PDFTag(.contentsItem, in: list)))
             }
-            let attr = contentsRowAttributedString(row, in: PDFTag(.contentsItem, in: lists[lists.count - 1]))
+            let attr = contentsRowAttributedString(row, to: destination,
+                                                   in: PDFTag(.contentsItem, in: lists[lists.count - 1]))
             let indentX = row.number == nil ? CGFloat(row.level - 1) * 16 : 16 + CGFloat(row.level - 1) * 16
             let width = cw - indentX
             let gap: CGFloat = row.number == nil ? 6 : 0
@@ -954,9 +1056,11 @@ final class PDFCollectionExporter: CollectionExporter {
     /// One contents row as the PDF prints it (L34): its number and words, `_…_` as italics, and the lines
     /// under it in small type; a section's heading or a block's title bold.
     ///
-    /// Tagged (L60), the row is the contents item `item`: a document's row a link to its document's heading, the row's
-    /// lines inside the link as the web page's are, and a section's heading or a block's title the item's own text.
-    private func contentsRowAttributedString(_ row: CollectionContentsRow, in item: PDFTag) -> NSAttributedString {
+    /// Tagged (L60), the row is the contents item `item` and a link to `destination`: a document's row to its document's
+    /// heading, the row's lines inside the link as the web page's are, and since L112 (#2109) a section's row to its
+    /// heading and a block's to its title, where until then the item held its words alone.
+    private func contentsRowAttributedString(_ row: CollectionContentsRow, to destination: String,
+                                             in item: PDFTag) -> NSAttributedString {
         let result = NSMutableAttributedString()
         if row.number == nil {
             result.append(noteAttributedString(row.text, fontSize: 11, gray: 0.0, bold: true))
@@ -967,8 +1071,7 @@ final class PDFCollectionExporter: CollectionExporter {
                 result.append(noteAttributedString(line, fontSize: 8.5, gray: 0.35))
             }
         }
-        guard let number = row.number else { return tagged(result, item) }
-        return within(item) { linked(result, to: PDFLink(.destination(Self.documentDestination(number)))) }
+        return within(item) { linked(result, to: PDFLink(.destination(destination))) }
     }
 
     // MARK: - Document Section (multi-page)
@@ -1082,7 +1185,7 @@ final class PDFCollectionExporter: CollectionExporter {
         }
 
         // L60: the place the document's contents row links to, at its first line's top.
-        tags?.addDestination(destination, at: CGPoint(x: M, y: y))
+        place(destination, at: CGPoint(x: M, y: y), page: pageNumber)
         for line in head {
             draw(line.attr, in: ctx, rect: CGRect(x: M, y: y - line.height, width: cw, height: line.height))
             y -= line.height + line.spaceAfter

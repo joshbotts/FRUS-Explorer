@@ -9,11 +9,14 @@
  * Session history:
  *   1.0 — Session 146: initial implementation
  *   1.1 — L107 (#2015): a note prints once, in the list under its document's text, and its call prints
+ *   1.2 — L112: the new page falls after each document's section, its notes with it, not after its text, and the
+ *         list of notes may break across pages, its heading kept with its first note
  */
 
 @media print {
-  /* Each .frus-document div starts a new page in multi-document exports */
-  .frus-document { page-break-after: always; }
+  /* A new page after each document, its notes with it: the break falls before whatever follows a
+     document's section, which holds its text and its notes (L112). */
+  section[id^="doc-"] + * { page-break-before: always; break-before: page; }
 
   /* A note prints once, in the list under its document's text, as the reader's own page prints it.
      The page also writes each note as an <aside popover>, which on paper keeps the popover's fixed
@@ -31,4 +34,10 @@
   body { max-width: 100%; padding: 0; }
   nav { break-after: page; }
   section { break-inside: avoid; }
+
+  /* The list of notes may break across pages, so it begins under its document's text: kept whole,
+     a list longer than what is left of that page would move whole to the next (L112). Its heading
+     stays with its first note where the browser honours it (Chromium; WebKit does not). */
+  section.footnotes-section { break-inside: auto; }
+  .fn-section-heading { page-break-after: avoid; break-after: avoid; }
 }

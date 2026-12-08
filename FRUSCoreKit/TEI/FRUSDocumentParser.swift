@@ -182,6 +182,8 @@ import SourceNoteKit
 ///   2.20 — 2026-12-05 (L105, #2071, index version 78): a `<date>`'s `@ana` is kept on `.date`
 ///          (`FRUSASTNode` 1.5), so the index can store where the Office of the Historian marks a
 ///          dateline's date as an apparent typo; nothing the reader draws changes
+///   2.21 — L112: a `<row>`'s `@role` is kept on `.tableRow` (`FRUSASTNode` 1.6), for Word's header rows. No index
+///          version: nothing the index stores or the reader draws reads it
 public actor FRUSDocumentParser {
 
     public init() {}
@@ -1963,7 +1965,7 @@ private final class TEIParserDelegate: NSObject, XMLParserDelegate, @unchecked S
             return .table(children)
 
         case "row":
-            return .tableRow(children)
+            return .tableRow(children, role: attributes["role"])
 
         case "cell":
             let rowSpan = Int(attributes["rows"] ?? "1") ?? 1

@@ -1078,7 +1078,7 @@ public enum NativeCollectionSerializer {
             opening: file.opening,
             labelsJSON: labelsJSON(file.labels),
             defaultIncludeRelatedDocuments: file.includeRelatedDocuments ?? false,
-            // L48: the page's two choices; absent → nil (or no page numbers), which reads as 1.0 prints.
+            // L48: the page's two choices; absent → nil (or no page numbers), which reads as each format's own break.
             documentBreak: file.documentBreak,
             pageNumbersInWord: file.pageNumbersInWord ?? false
         )

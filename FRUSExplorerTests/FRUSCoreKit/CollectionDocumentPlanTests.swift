@@ -687,8 +687,9 @@ struct CollectionDocumentCopyAnchorTests {
             let ids = Self.values(of: "id", in: html)
             let repeated = Set(ids.filter { id in ids.filter { $0 == id }.count > 1 }).sorted()
             #expect(repeated.isEmpty, "\(page) writes these ids more than once: \(repeated)")
+            // The section's row leads to its heading since L112 (#2109); the documents' rows are this test's.
             let rows = Self.values(of: "href", in: try Self.contents(html))
-                .filter { $0.hasPrefix("#") }.map { String($0.dropFirst()) }
+                .filter { $0.hasPrefix("#doc-") }.map { String($0.dropFirst()) }
             #expect(rows == ["doc-frus1977-80v06-d1", "doc-frus1977-80v06-d1_2"],
                     "\(page)'s contents rows lead to \(rows)")
             for row in rows {

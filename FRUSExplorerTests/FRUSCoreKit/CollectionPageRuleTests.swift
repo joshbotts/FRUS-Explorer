@@ -30,6 +30,8 @@ import Testing
 ///   1.0 — L48: initial implementation
 ///   1.1 — L107: a page of the volume turning between two blocks breaks no page in Word, and between two tables keeps them two (#2077); printed, the web page
 ///          prints each note once, in its list, and its call (#2015), and the bundled print stylesheet is the page's own
+///   1.2 — L112: the printed page's rules read the print layer's break, now before whatever follows a document's section,
+///          which run on undoes and a new page keeps
 @Suite("The page: Letter or A4, a new page for each document or run on, page numbers in Word (L48)")
 struct CollectionPageRuleTests {
 
@@ -239,17 +241,20 @@ struct CollectionPageRuleTests {
 
     // MARK: The printed web page
 
-    @Test("The printed web page: no rule of the page's own until a choice is set, then one for that choice after 1.0's")
+    /// The print layer's own break between documents falls before whatever follows a document's section since L112, its
+    /// notes with it (1.0's fell after its text alone): run on undoes it, and a new page keeps it and adds one before
+    /// each document.
+    @Test("The printed web page: no rule of the page's own until a choice is set, then one for that choice after the print layer's")
     func webPagePrintRules() async throws {
         #expect(CollectionItemHTMLRenderer.printBreakCSS(for: nil) == nil)
         let runOn = try #require(CollectionItemHTMLRenderer.printBreakCSS(for: .runOn))
         let newPage = try #require(CollectionItemHTMLRenderer.printBreakCSS(for: .newPage))
-        for css in [runOn, newPage] {
-            #expect(css.contains("@media print {\n  .frus-document { page-break-after: auto; break-after: auto; }"),
-                    "the break after each document's text, 1.0's, is not undone on paper")
-        }
-        #expect(!runOn.contains("break-before"))
+        let pageRule = "section[id^=\"doc-\"] + * { page-break-before: always; break-before: page; }"
+        #expect(runOn.contains("@media print {\n  section[id^=\"doc-\"] + * { page-break-before: auto; break-before: auto; }"),
+                "run on does not undo the print layer's break after each document")
+        #expect(!runOn.contains("break-before: page"))
         #expect(newPage.contains("section[id^=\"doc-\"], section[id^=\"doc-\"] + * { break-before: page; }"))
+        #expect(!newPage.contains("auto"), "a new page undoes a break")
 
         let fixture = try await F.everything()
         func page(_ documentBreak: CollectionDocumentBreak?) -> String {
@@ -258,11 +263,11 @@ struct CollectionPageRuleTests {
             return CollectionItemHTMLRenderer(options: options).pageHTML(metadata: fixture.metadata, items: fixture.items)
         }
         let unchosen = page(nil)
-        #expect(!unchosen.contains("(L48)") && unchosen.contains(".frus-document { page-break-after: always; }"))
+        #expect(!unchosen.contains("(L48)") && unchosen.contains(pageRule))
         for (choice, css) in [(CollectionDocumentBreak.runOn, runOn), (.newPage, newPage)] {
             let html = page(choice)
             let rule = try #require(html.range(of: css), "\(choice): the page does not carry its rule")
-            let printLayer = try #require(html.range(of: ".frus-document { page-break-after: always; }"))
+            let printLayer = try #require(html.range(of: pageRule))
             #expect(printLayer.upperBound < rule.lowerBound, "\(choice): the rule comes before the one it undoes")
             #expect(html.replacingOccurrences(of: "\n" + css, with: "") == unchosen,
                     "\(choice): the page differs from the unchosen one in more than its rule")
@@ -356,5 +361,217 @@ struct CollectionPageRuleTests {
         """.utf8))
         let fromOlder = NativeCollectionSerializer.importedValues(from: older).collection
         #expect(fromOlder.documentBreak == nil && fromOlder.pageNumbersInWord == false)
+    }
+}
+
+// MARK: - CollectionExportPolishTests (L112)
+
+/// L112, each shown first (decision 183): a collection's exports, polish. Written against the code at `bb91267d` and run on
+/// it before anything changed.
+///
+/// - **#2109:** a section's and a block's contents rows on the web page link to nothing, where a document's row links to
+///   its entry. (Word's link to their bookmarks already; the PDF's are `TaggedPDFTests`'.)
+/// - **L107's (a), answer 222:** printed with no break chosen, the web page breaks after each document's text alone, so
+///   its notes, source note, *See also* and research note begin the next page.
+/// - **L107's (b), answer 223:** two tables the volume prints one after the other with nothing between them are one table
+///   in Word, which joins two tables with nothing between them.
+/// - **L107's (c), answer 224:** a table's first row that the volume marks as a label (`<row role="label">`) is an ordinary
+///   row in Word: not a header row, so kept with nothing and repeated on no page.
+///
+/// The proof that (c) leaves the reader and the index as they were is ``labelRowsLeaveTheReaderAsItWas()``, whose pins
+/// were taken on the code before the change.
+///
+/// Version history:
+///   1.0 — L112: initial implementation
+@Suite("L112, shown first: a collection's exports, polish")
+struct CollectionExportPolishTests {
+
+    typealias F = CollectionRenderingFixtures
+
+    /// A document whose first table opens on two label rows, a title across the table and its columns' headings, and
+    /// holds a third, a label across the table between two of its rows (`frus1955-57v06`'s d19 has both kinds).
+    static let labelRowsXML = """
+        <div type="document" n="19" xml:id="d19"><head>19. Memorandum From the Director of the Office</head><p>The agreements signed this year follow.</p><table><row role="label"><cell cols="3">Public Law 480 Agreements—Title I</cell></row><row role="label"><cell>Country</cell><cell>Date</cell><cell>Amount</cell></row><row><cell>Japan</cell><cell>May 31</cell><cell>85.0</cell></row><row role="label"><cell cols="3">Area-Wide</cell></row><row><cell>Pakistan</cell><cell>June 1</cell><cell>12.5</cell></row></table><p>The figures are in millions of dollars.</p></div>
+        """
+
+    /// The Word package of one document made from `xml`, run on.
+    static func wordPackage(_ xml: String) async throws -> String {
+        let model = try await ListShapeFixtures.renderModel(xml)
+        let document = CollectionExportDocument(documentId: "d19", volumeId: "frus1955-57v06", sortOrder: 0, title: "d19",
+                                                bodyText: buildFlatText(from: model), renderModel: model)
+        let fixture = (metadata: CollectionExportMetadata(name: "", note: nil, exportDate: F.exportDate),
+                       items: [CollectionExportItem.document(document)], options: CollectionExportOptions())
+        return CollectionPageRuleTests.package(fixture, figures: false) { $0.documentBreak = .runOn }
+    }
+
+    // MARK: #2109
+
+    /// #2109: each section's and each block's row in the page's contents list is a link, as each document's is, to the
+    /// place on the page that heading stands: an id the page gives that heading, and no other element.
+    @Test("A section's and a block's contents rows link to their headings, as a document's row does (#2109)")
+    func contentsRowsLinkToTheirHeadings() async throws {
+        let fixture = try await F.everything()
+        let html = CollectionItemHTMLRenderer(options: fixture.options).pageHTML(metadata: fixture.metadata,
+                                                                                 items: fixture.items)
+        let nav = String(try CollectionPageRuleTests.part(html, from: "<nav>", through: "</nav>"))
+        let body = String(html[try #require(html.range(of: "</nav>")).upperBound...])
+        var headings: [String] = []
+        for item in fixture.items {
+            switch item {
+            case .heading(let text, _): headings.append(text)
+            case .generated(let block): headings.append(block.title)
+            default: break
+            }
+        }
+        #expect(headings.count == 5, "the fixture's three sections and two blocks")
+        // Each row of a section or a block, in the list's order: the `<li>` that holds its words.
+        let rows = nav.components(separatedBy: "<li class=\"toc-section").dropFirst()
+            .map { String($0.components(separatedBy: "</li>")[0]) }
+        #expect(rows.count == headings.count, "the list has \(rows.count) rows of sections and blocks")
+        for (row, heading) in zip(rows, headings) {
+            let words = heading.replacingOccurrences(of: "_", with: "")
+            let link = row.range(of: "<a href=\"#").map { row[$0.upperBound...] }
+            guard let link, let close = link.firstIndex(of: "\"") else {
+                Issue.record("the row of “\(words)” links to nothing: \(row.prefix(120))")
+                continue
+            }
+            let anchor = String(link[..<close])
+            let places = body.components(separatedBy: "id=\"\(anchor)\"").count - 1
+            #expect(places == 1, "“\(words)” leads to #\(anchor), which the page has \(places) times")
+            let place = try #require(body.range(of: "id=\"\(anchor)\""))
+            let element = body[..<place.lowerBound].suffix(60)
+            let after = body[place.upperBound...].prefix(160)
+            #expect(element.range(of: "<h[2-4] class=\"[^\"]*\"\\s*$", options: .regularExpression) != nil,
+                    "#\(anchor) is not a heading's: \(element)")
+            #expect(after.replacingOccurrences(of: "<em>", with: "").replacingOccurrences(of: "</em>", with: "")
+                        .contains(words.replacingOccurrences(of: "&", with: "&amp;")),
+                    "#\(anchor) is not “\(words)”'s heading: \(after)")
+        }
+    }
+
+    // MARK: L107's (a)
+
+    /// L107's (a), answer 222: with no break chosen, a printed page broke after each document's text, the
+    /// `div.frus-document`, so the list of its notes, its source note, *See also* and research note, which follow the
+    /// text inside the document's `<section id="doc-…">`, began the next page. L107 measured it on three documents of
+    /// `frus1946v06` in Chromium and WebKit, 3 of 3 in each. The break between documents falls after the document's whole
+    /// section; under either of L48's choices the page prints as it did. Moving the break was not enough, measured on the
+    /// same three documents: `section { break-inside: avoid; }` kept the list of notes, a `<section>`, whole, so a list
+    /// longer than what was left of its text's last page moved whole to the next, in Chromium for 3 of 3 and in WebKit
+    /// for 1. So the list may break, and its heading is kept with its first note.
+    @Test("Printed with no break chosen, a document's notes stay with its text, and the page turns after the document")
+    func webPagePrintKeepsADocumentsNotesWithIt() async throws {
+        let fixture = try await F.everything()
+        typealias Rule = (selectors: [String], declarations: [String: String], atRule: String?)
+        func paperRules(_ documentBreak: CollectionDocumentBreak?) throws -> [Rule] {
+            var options = fixture.options
+            options.documentBreak = documentBreak
+            let html = CollectionItemHTMLRenderer(options: options).pageHTML(metadata: fixture.metadata,
+                                                                             items: fixture.items)
+            let css = try CollectionPageRuleTests.part(html, from: "<style>", through: "</style>")
+            return ReaderPageTests.rules(in: String(css)).filter { ReaderPageTests.isPrintOnly($0.atRule) }
+        }
+        /// The value the page's rules give `property` on `selector` on paper: the last rule's that sets it.
+        func value(_ property: String, on selector: String, in rules: [Rule]) -> String? {
+            rules.last { $0.selectors.contains(selector) && $0.declarations[property] != nil }?.declarations[property]
+        }
+        let forced: Set<String> = ["always", "page"]
+        let section = "section[id^=\"doc-\"]", next = "section[id^=\"doc-\"] + *"
+        let unchosen = try paperRules(nil)
+        for property in ["page-break-after", "break-after"] {
+            #expect(!forced.contains(value(property, on: ".frus-document", in: unchosen) ?? ""),
+                    "the page breaks after a document's text, \(property): its notes begin the next page")
+        }
+        let turns = forced.contains(value("page-break-after", on: section, in: unchosen) ?? "")
+            || forced.contains(value("break-after", on: section, in: unchosen) ?? "")
+            || forced.contains(value("page-break-before", on: next, in: unchosen) ?? "")
+            || forced.contains(value("break-before", on: next, in: unchosen) ?? "")
+        #expect(turns, "with no break chosen, the page no longer turns after each document")
+        for documentBreak in [nil, CollectionDocumentBreak.runOn, .newPage] {
+            let rules = try paperRules(documentBreak)
+            #expect(value("break-inside", on: "section.footnotes-section", in: rules) == "auto",
+                    "\(String(describing: documentBreak)): the list of notes is kept whole and moves past its text's page")
+            #expect(value("break-after", on: ".fn-section-heading", in: rules) == "avoid",
+                    "\(String(describing: documentBreak)): the notes' heading can end a page alone")
+        }
+
+        // Run on: no break after a document, its text or its section.
+        let runOn = try paperRules(.runOn)
+        for (property, selector) in [("page-break-after", ".frus-document"), ("break-after", ".frus-document"),
+                                     ("page-break-after", section), ("break-after", section),
+                                     ("page-break-before", next), ("break-before", next)] {
+            #expect(!forced.contains(value(property, on: selector, in: runOn) ?? ""), "run on: \(selector) \(property)")
+        }
+        // A new page for each: each document's section begins a page, and so does what follows it.
+        let newPage = try paperRules(.newPage)
+        #expect(value("break-before", on: section, in: newPage) == "page")
+        #expect(value("break-before", on: next, in: newPage) == "page")
+    }
+
+    // MARK: L107's (b)
+
+    /// L107's (b), answer 223: Word joins two tables with nothing between them into one. L107 counted 219 such pairs
+    /// through the exporter in 79 volumes, 214 that the volume prints together and 5 where a page turned between two
+    /// tables inside a `<p>`; `frus1955-57v06`'s d19 holds one. Decision 516's empty paragraph kept apart only the pairs a
+    /// page turned between outside a `<p>`.
+    @Test("Two tables the volume prints one after the other stay two tables in Word, in the text and inside a paragraph")
+    func wordTablesPrintedTogetherStayTwo() async throws {
+        let package = try await Self.wordPackage("""
+            <div type="document" n="19" xml:id="d19"><head>19. Memorandum</head><table><row><cell>The first table.</cell></row></table><table><row><cell>The second table.</cell><cell>Its second column.</cell></row></table><p>The figures follow. <table><row><cell>The third table.</cell></row></table><pb n="13" xml:id="pg_13" facs="0013"/><table><row><cell>The fourth table.</cell></row></table></p></div>
+            """)
+        for (first, second) in [("The first table.", "The second table."), ("The third table.", "The fourth table.")] {
+            let tables = try CollectionPageRuleTests.part(package, from: first, through: second)
+            let gap = try CollectionPageRuleTests.part(String(tables), from: "</w:tbl>", through: "<w:tbl>")
+            #expect(gap.contains("<w:p"), "nothing stands between “\(first)” and “\(second)”, and Word joins them: \(gap)")
+            #expect(!gap.contains("<w:br w:type=\"page\"/>") && !gap.contains("<w:pageBreakBefore/>"), "\(gap)")
+        }
+    }
+
+    // MARK: L107's (c)
+
+    /// The rows of the table in `package` that holds `text`, each from its `<w:tr>`.
+    static func rows(ofTableHolding text: String, in package: String) throws -> [String] {
+        let words = try #require(package.range(of: text), "no \(text)")
+        let open = try #require(package[..<words.lowerBound].range(of: "<w:tbl>", options: .backwards))
+        let close = try #require(package[words.upperBound...].range(of: "</w:tbl>"))
+        return package[open.lowerBound..<close.upperBound].components(separatedBy: "<w:tr>").dropFirst().map { String($0) }
+    }
+
+    /// L107's (c), answer 224: the render nodes kept no row's `role`, so Word wrote a label row as any row: in Pages 16,
+    /// `frus1955-57v06`'s d19 drew the *Public Law 480 Agreements—Title I* table's title row alone at a page's foot. 362 of
+    /// the corpus's 21,501 tables begin with a label row, in 67 volumes. A table's first rows that are labels are header
+    /// rows, kept whole and with the row after them and repeated at the top of each page the table runs onto, as L94's
+    /// caption row is; a label between two rows is kept whole and with the row after it.
+    @Test("A table's label rows are header rows in Word, and a label inside the table is kept with the row after it")
+    func wordLabelRows() async throws {
+        let package = try await Self.wordPackage(Self.labelRowsXML)
+        let rows = try Self.rows(ofTableHolding: "Public Law 480", in: package)
+        try #require(rows.count == 5, "the table's five rows: \(rows.count)")
+        for (index, row) in rows.enumerated() {
+            let label = [0, 1, 3].contains(index), header = index < 2
+            #expect(row.hasPrefix("<w:trPr><w:cantSplit/>") == label, "row \(index + 1) is kept whole: \(!label)")
+            #expect(row.contains("<w:tblHeader/>") == header, "row \(index + 1) is a header row: \(!header)")
+            let paragraphs = row.components(separatedBy: "<w:p>").count - 1 + row.components(separatedBy: "<w:p ").count - 1
+            let kept = row.components(separatedBy: "<w:keepNext/>").count - 1
+            #expect(kept == (label ? paragraphs : 0), "row \(index + 1): \(kept) of \(paragraphs) paragraphs kept with the next")
+        }
+    }
+
+    /// The proof that (c) changes only Word (the orchestrator's go, decision 183): the reader's page for a document with
+    /// label rows, byte for byte; the flat text the highlights' offsets count in and its `renderingVersion`, which the
+    /// index stores as `body_hash`; and the printed text the index stores as `body_text`. Each was taken on the code
+    /// before L112 (`bb91267d`) and holds after it.
+    @Test("A table's label rows leave the reader's page, its text and its rendering version as they were")
+    func labelRowsLeaveTheReaderAsItWas() async throws {
+        let ast = try await ListShapeFixtures.ast(Self.labelRowsXML)
+        let model = try await ListShapeFixtures.renderModel(Self.labelRowsXML)
+        let html = FRUSRenderNodeHTMLSerializer().serialize(model)
+        // Taken at `bb91267d`, before the row's role reached the render nodes.
+        #expect(html == "<div class=\"frus-document\"><h2 class=\"doc-heading\">19. Memorandum From the Director of the Office</h2><p class=\"body\">The agreements signed this year follow.</p><table class=\"frus-table\"><tr><td class=\"frus-cell\" colspan=\"3\">Public Law 480 Agreements—Title I</td></tr><tr><td class=\"frus-cell\">Country</td><td class=\"frus-cell\">Date</td><td class=\"frus-cell\">Amount</td></tr><tr><td class=\"frus-cell\">Japan</td><td class=\"frus-cell\">May 31</td><td class=\"frus-cell\">85.0</td></tr><tr><td class=\"frus-cell\" colspan=\"3\">Area-Wide</td></tr><tr><td class=\"frus-cell\">Pakistan</td><td class=\"frus-cell\">June 1</td><td class=\"frus-cell\">12.5</td></tr></table><p class=\"body\">The figures are in millions of dollars.</p></div>")
+        #expect(buildFlatText(from: model) == "19. Memorandum From the Director of the OfficeThe agreements signed this year follow.Public Law 480 Agreements—Title ICountryDateAmountJapanMay 3185.0Area-WidePakistanJune 112.5The figures are in millions of dollars.")
+        #expect(ASTToRenderNodeConverter.renderingVersion(for: model) == "c46f530dd223634a")
+        let printed = "19. Memorandum From the Director of the Office The agreements signed this year follow. Public Law 480 Agreements—Title I Country Date Amount Japan May 31 85.0 Area-Wide Pakistan June 1 12.5 The figures are in millions of dollars."
+        #expect(FRUSASTNode.printedText(of: ast.nodes, excludingFootnotes: true) == printed)
+        #expect(FRUSASTNode.printedText(of: ast.nodes, excludingFootnotes: false) == printed)
     }
 }

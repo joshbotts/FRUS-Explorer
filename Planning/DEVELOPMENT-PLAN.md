@@ -8649,3 +8649,27 @@ Row L113 of the plan of record from 2026-12-05 (#2090 and #2107; the owner's ans
 - **A kit suite sets the time zone of the whole `swift test` process.** L72's `LegacyDatelineZoneTests` sets `TZ` while other suites run, and Chronology's locale tests failed beside it in the second landing set. It is a race already on `v2`, recorded in the plan's §3 (*Found in L113's landing*) and not fixed here.
 
 **Records.** The plan: #2191's Merged line under Copy-3's record; the owner's answers on Copy-3's choices, D4, the coverage scan, D5 and L113's start, 626 to 638, under *The owner's answers of 2026-12-07, on Copy-3's choices and the copy rows*; what Copy-4 and Copy-5 carry, Copy-5's start, and the row *1.1's copy pass* in §1; L113's own choices, 639 to 645, under *L113's, 2026-12-07*, all seven kept by the owner (answers 319 to 326); §3's *Found while L113's choices were put*, the app's warning orange at 2.20:1 against white, and *Found in L113's landing*, a race over the process's time zone between two kit suites; and L113's record under its entry in §1.
+
+## Session 2026-12-08 — L112, a collection's exports, polished: every contents row leads to its place, the PDF has an outline, a printed web page keeps each document's notes with its text, and Word keeps two tables two and repeats a table's label rows
+
+Row L112 of the plan of record from 2026-12-05 (#2109, #2108, L55's page order, and L107's three findings, answers 222 to 224; the owner's answer 328, "start L112. Set the step boundary at 99%.", at 00:37:55 UTC on 2026-12-08, decision 646), from `v2` at `bb91267d` (#2192, L113), in the worktree `l113-passages-page-link-61c8e1`, on the branch `claude/l112-collection-exports-polish`.
+
+**What it does.**
+- **#2109.** A section's and a block's contents rows lead to their headings on the web page, the preview and the PDF, as a document's does; Word's already did. The page's headings carry `section-N` and `block-N` (647), and the rows keep their look (648).
+- **#2108.** The PDF carries an outline, the contents rows nested by level, which Preview lists in its sidebar (649).
+- **L107's (a).** Printed with no break chosen, the web page turns after each document's section, its notes with it, and the list of notes may break across pages, its heading kept with its first note (650). The line under *Each format's own* says so (651).
+- **L107's (b).** Word keeps two tables printed together two, with an empty paragraph between them (652).
+- **L107's (c).** A table's leading label rows are Word header rows, repeated on each page the table runs onto; the role rides on the render nodes alone, so the reader and the index see nothing new (653).
+- Both manuals describe the links, the outline, the printed page and Word's tables. One block in `08-Reading-Research-Collections.md` changes with its string, and 19 ranges are re-pointed in two area files.
+
+**The gaps, shown first** (decision 183).
+- **The kit,** at `bb91267d` with only the new suite, *L112, shown first: a collection's exports, polish*: its four gap tests failed with 19 issues (no link on a section's or a block's row; the break after a document's text; two tables touching in Word; a label row an ordinary row), and the fifth, the reader's proof, took its pins from that run's output.
+- **The app,** at the same commit: the PDF's two tests failed, not every contents row leading to a place (11 rows to 8, as the test first counted them; it now counts each place once, top down) and the file holding no outline.
+
+**What this row found.**
+- **L55's page order already holds.** L68 (#2089, decision 321) moved the web page's word cloud after its contents list, so the claim no longer holds, and the row changes nothing for it.
+- **Moving the break was not enough.** `section { break-inside: avoid; }` keeps the list of notes, a `<section>`, whole, so a list longer than what was left of its text's last page moved whole to the next: with the break moved alone, the three documents' notes still began the next page in Chromium for 3 of 3 and in WebKit for 1. Letting the list break, 0 of 3 in each.
+- **WebKit keeps no heading with what follows it.** A scan of 34 positions left the notes' heading alone at the foot of a page at 2 positions in WebKit, where `break-after: avoid` does nothing, and 1 in Chromium, where it fixed it.
+- **d19, through the exporter:** 8 tables, one of them in a note; no two touch in Word now, and its 8 label rows, in 7 tables, are 8 header rows.
+
+**Records.** The plan: #2192's Merged line under L113's record; #2193, filed on the owner's answer 327, in §3's *Found in L113's landing*; answer 328 as 646, under *The owner's answers of 2026-12-08*; L112's choices, 647 to 653, under *L112's, 2026-12-08*; the row's record under its entry in §1.
