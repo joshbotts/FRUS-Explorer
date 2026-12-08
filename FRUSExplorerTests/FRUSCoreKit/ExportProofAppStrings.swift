@@ -339,7 +339,7 @@ enum ExportProofAppStrings {
                            lines: 14, digest: "62cc6decdead4281bc4b8c1276cf0fa5c5897179bee336a0990bbf5aba37bf75"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportMapFigure(_ format: AnalyticsFigureFormat) {",
-                           lines: 48, digest: "8711ffe7db3c687ff31c53170a685969c0e689d897ae179ee092ef1b676b4df9"),
+                           lines: 51, digest: "592853d0ba305fa57e37845d655dc04617760af527a0d340abbda6b283b32fed"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func chronologyProvenance(_ chronology: SeriesChronology, index: SeriesMapArtifacts.Index,",
                            lines: 7, digest: "8228ea80f0cf51272f4e09f6a215465bde466880735a014f0aa02d071e7783b0"),
@@ -357,7 +357,7 @@ enum ExportProofAppStrings {
                            lines: 9, digest: "0e1deaf7bbc403d7a26049774715dbe3eed48529a45ba7a29320d521c343e660"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift",
                            opening: "    private func exportGraphFigure(_ format: AnalyticsFigureFormat) {",
-                           lines: 27, digest: "d1c24fddb3c725fccdc3efd2ac46437e022063d824a7733a46f83cf322bc7962"),
+                           lines: 30, digest: "71794f5ec072d3988bc34d72a8f17a55cca7e1ab910be863377029d65f20243c"),
         ExportProofBuilder(file: "FRUSExplorer/Semantic/Series/SeriesViewsModel.swift",
                            opening: "    func update(colours: [UInt8], lens: SemanticMapLens, scope: [UInt8]?) {",
                            lines: 10, digest: "bb5bf56fb0d5b6a3896364ec95e66748537986d1027ff47c8802885d7bce3fe4"),
@@ -593,6 +593,8 @@ enum ExportProofAppStrings {
 ///   1.0 — 2026-12-05 (row Copy-1): initial implementation
 ///   1.1 — 2026-12-05 (row Copy-1b): the four views' statements are the kit's, so nothing here holds their wiring
 ///          by digest; the facts hold each view's call of its builder
+///   1.2 — 2026-12-08 (row Copy-4, the owner's answer 308): the map's and the graph's figure builders re-taken, since
+///          a figure's markers are said on its plate in sentences of their own and its caveat goes to its method alone
 @Suite("The export proofs' copy of the app's strings and wiring is the app's")
 struct ExportProofAppStringsTests {
 

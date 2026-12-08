@@ -942,6 +942,8 @@ struct WholeSeriesDayTests {
 ///          count and day
 ///   1.5 — 2026-12-06 (row Copy-2a, the owner's answer 266): the Word Cloud's corpus scope is titled "All Indexed
 ///          Volumes", where "Entire Corpus" read as the whole series
+///   1.6 — 2026-12-08 (row Copy-4, the owner's answers 306 and 308): a fourth situation for the three maps, a
+///          collection of 24 documents, drawn as markers on both figures, with the chronology under the era lens
 @Suite("Export proofs: an export's finished text under a fixed host")
 struct ExportProofTests {
 
@@ -1035,9 +1037,9 @@ struct ExportProofTests {
         var document = ExportProofDocument(
             title: "the semantic map",
             intro: [
-                "What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in three situations, with the map colored by region, as it opens.",
+                "What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in four situations, with the map colored by region, as it opens.",
                 shared.filesRead,
-                "Taken as given, as the screen sets them: the figure's map is 1,144 by 900 points; the camera shows the whole map, as it opens, except for the working corpus, which the map frames as it frames any set of the reader's own; the region names are the kit's choice for that camera; and the device has indexed the working corpus's three volumes.",
+                "Taken as given, as the screen sets them: the figure's map is 1,144 by 900 points; the camera shows the whole map, as it opens, except for the working corpus and the collection, which the map frames as it frames any set of the reader's own; the region names are the kit's choice for that camera; and the device has indexed the working corpus's three volumes.",
             ],
             strings: ExportProofStrings.kit(in: Self.semanticMapFiles)
                 + ExportProofAppStrings.strings(in: [ExportProofAppStrings.mapView]))
@@ -1068,6 +1070,8 @@ struct ExportProofTests {
                 locale: ExportProof.locale)
             if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked, locale: ExportProof.locale) {
                 figure.extraCaveats.append(markers)
+            }
+            if let markers = SemanticMapMarkers.plateSentence(markedDocumentCount: marked) {
                 figure.plate?.scope.append(markers)
             }
             document.export("The figure and the regions CSV")
@@ -1083,7 +1087,7 @@ struct ExportProofTests {
         var document = ExportProofDocument(
             title: "the series' chronology",
             intro: [
-                "What a reader gets from the chronology beside the semantic map: the figure and its table, a row a decade, in the map's three situations, with the map colored by region.",
+                "What a reader gets from the chronology beside the semantic map: the figure and its table, a row a decade, in the map's four situations, with the map colored by region, and by era over the collection, so that a lens other than the regions' is read in place.",
                 shared.filesRead,
                 "Taken as given: the device has indexed the working corpus's three volumes. The chronology's counts read no color, so none is passed.",
             ],
@@ -1095,9 +1099,9 @@ struct ExportProofTests {
             let statement = { (title: String?) in
                 SeriesMapsExport.chronologyProvenance(
                     index: shared.maps.index, chronology: chronology, scopeLabel: situation.scopeLabel,
-                    scopedDocumentCount: situation.mask?.documentCount, lens: SemanticMapLens.cluster.displayName,
+                    scopedDocumentCount: situation.mask?.documentCount, lens: situation.chronologyLens.displayName,
                     scopeDescription: situation.scopeDescription, figureTitle: title,
-                    coloringLens: .cluster, plateScope: situation.plateScope,
+                    coloringLens: situation.chronologyLens, plateScope: situation.plateScope,
                     locale: ExportProof.locale)
             }
             document.export("The figure and the table")
@@ -1112,13 +1116,13 @@ struct ExportProofTests {
         let shared = try ExportProofSituations()
         let links = shared.maps.links
         let groups = SeriesGraph.groups(links: links)
-        let ranks = [Array(1...10), [1, 2, 5], Array(1...10)]
+        let ranks = [Array(1...10), [1, 2, 5], Array(1...10), Array(1...3)]
         var document = ExportProofDocument(
             title: "the series' cross-references",
             intro: [
-                "What a reader gets from the cross-reference graph beside the semantic map: the figure and the table of the most-cited documents in scope, in the map's three situations, with the map colored by region.",
+                "What a reader gets from the cross-reference graph beside the semantic map: the figure and the table of the most-cited documents in scope, in the map's four situations, with the map colored by region.",
                 shared.filesRead,
-                "Taken as given: the ranks of the documents the figure names, which the app picks by measuring its labels' font. Here they are ranks 1 to 10, and for the working corpus ranks 1, 2 and 5, to show the sentence a figure writes when it skips a rank. The device has indexed the working corpus's three volumes.",
+                "Taken as given: the ranks of the documents the figure names, which the app picks by measuring its labels' font. Here they are ranks 1 to 10, for the working corpus ranks 1, 2 and 5, to show the sentence a figure writes when it skips a rank, and for the collection ranks 1 to 3. The device has indexed the working corpus's three volumes.",
             ],
             strings: ExportProofStrings.kit(in: Self.seriesMapFiles)
                 + ExportProofAppStrings.strings(in: [ExportProofAppStrings.mapView]))
@@ -1139,6 +1143,8 @@ struct ExportProofTests {
             let marked = SemanticMapMarkers.rows(scopeFlags: flags ?? []).count
             if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: marked, locale: ExportProof.locale) {
                 figure.extraCaveats.append(markers)
+            }
+            if let markers = SemanticMapMarkers.plateSentence(markedDocumentCount: marked) {
                 figure.plate?.scope.append(markers)
             }
             document.export("The figure and the most-cited table")

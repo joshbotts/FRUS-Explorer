@@ -156,6 +156,9 @@ import Foundation
 ///         claimed the whole series (the owner's answers 265 and 266), and the analytics scope bar's hosts
 ///   1.29 — 2026-12-07: row Copy-3 — three baseline entries gone: the semantic map's export says its corpus, its
 ///         regions' coverage and a frame's span with grouped counts under new keys, so the ceiling goes 255 → 252
+///   1.30 — 2026-12-08: row Copy-4 — three more scans, in their own section below: no shown text names an internal, no
+///         text writes an ungrouped `%lld`, and every prose string has an EditableContent block or a place in a proof,
+///         each against a baseline that only shrinks (decisions 592 and 636)
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -3321,4 +3324,1181 @@ extension CodingStandardsAuditTests {
         }
         #expect(hosts == Self.scopeBarHosts, "the scope bar's hosts name \(hosts.sorted { $0.key < $1.key })")
     }
+}
+
+// MARK: - Internal names, numbers and coverage (row Copy-4)
+
+/// The copy strategy's three checks (`Planning/App-Copy-Strategy-2026-12-04.md` §3.4), as the owner set them: the
+/// internal-name scan and the widened count scan fail (decision 592, answer 285), and so does the coverage scan
+/// (decision 636, answer 314). Each keeps the tree's entries of the day it was written as a baseline that can only
+/// shrink, held like `countCopyBaseline`: a new entry fails at once, a fixed one left listed fails as stale, and each
+/// list's size is pinned by a ceiling, so listing an entry is a visible edit to two numbers. The readability report
+/// beside them fails nothing (`Planning/app-copy-strategy/proof_metrics.py`).
+///
+/// All three read the literals the other copy scans read, through `lexedAppSources()`: every Swift file under
+/// `FRUSExplorer/` and `FRUSCoreKit/`. The widgets' strings are outside them, as they are outside the other copy scans.
+///
+/// ## Internal names (`stringsNameNoInternals`)
+/// The text a reader is shown: a `defaultValue:`, or the first string of a key-taking SwiftUI call (`Text`, `.help`,
+/// the rest of `CopyScan.isKeyTakingCall`) — the first, so a `Label`'s `systemImage:` name is not read. Its text is read
+/// as a catalog holds it (`LexedSource.Literal.catalogText`), so an escape such as `\n` is not read as a letter and an
+/// interpolation is `%@`. It flags, in `CopyChecks.internalNames(in:)`:
+/// - a file path: a run of names joined by `/` that starts `~/`, `./`, `../` or `/`, or in which a name holds a capital
+///   after a lower-case letter, an underscore or a file extension. "day/month/year" and "1961/63" are prose; a run whose
+///   first name holds a dot (`github.com/…`) is a web address, which the reader can follow, and is not flagged;
+/// - a file name with a code or data file's extension (`.swift`, `.json`, `.sqlite` and the others in `fileExtensions`);
+/// - a `frus:` attribute; a hexadecimal digest of seven characters or more, with a letter and a digit in it;
+/// - an issue number, `#` and two to five digits;
+/// - a `camelCase` or `snake_case` identifier, less the product names in `productNames` (`iCloud`, `macOS`).
+///
+/// ## Numbers (`numbersInProseAreGrouped`)
+/// The count scan's rule widened to any `%lld` (or `%ld`, `%d`, `%N$lld`) in the text itself, whatever word follows
+/// it: a specifier written in the text is filled by `String(format:)`, which prints "12067" ungrouped. An interpolated
+/// number is not read here: `String(localized:)` formats it for the locale (the year scan's own finding). A literal the
+/// count scan already flags is left to it: its entry in `countCopyBaseline` is the debt, and `CountCopy`'s `%@` forms
+/// group as they singularise. A number that is not a quantity, or that cannot pass 999 — a year, a page, a status
+/// code, a format version, a percentage, a step or a small setting — is listed in `numberScanExemptions` with its kind,
+/// which is the reason: a year or a page is never grouped, and a row must not "fix" one.
+///
+/// ## Coverage (`proseHasABlockOrAProof`)
+/// **Prose length**, which the strategy leaves undefined: a `defaultValue:` whose text, its placeholders taken out, holds
+/// six words or more, a word being a run of letters with any apostrophe or hyphen inside it (`CopyChecks.isProse`).
+/// Triple-quoted texts count like any other. The orchestrator's proxy at `030d40d8` used the same threshold over
+/// single-line texts alone (705 of 2,270 prose strings with neither). A key is covered when a SOURCE annotation in an
+/// EditableContent area file names it (`EditableContentKeyTests.blocks(in:)`, which drops a wildcard), or when a proof
+/// under `Docs/EditableContent/Proofs/` names it in backticks. Entries are keys alone, not files: a block covers its key
+/// wherever it is declared.
+///
+/// ## When a scan fails
+/// - **A new entry.** Fix the text: name the thing as the reader knows it; group the number (a `%@` fed
+///   `n.formatted()`, or `CountCopy`); or give the prose a block — its key and its text in the area file that holds its
+///   neighbours, with no `lines:` range needed. Never list it. A number that is not a quantity goes in
+///   `numberScanExemptions` with its kind, and its ceiling goes up in plain sight.
+/// - **A stale entry.** Fixed, re-keyed or moved: delete it and lower the ceiling.
+/// - **After a merge,** the two sides' fixes show as stale entries: delete them. To re-take a list whole after a rule is
+///   widened, run the scan with `TEST_RUNNER_COPY_SCAN_DUMP=<folder>`, and each scan writes its entries there as
+///   Swift lines (`dumpIfAsked`).
+///
+/// Version history:
+///   1.0 — 2026-12-08: row Copy-4 — the internal-name, number and coverage scans, with their baselines
+extension CodingStandardsAuditTests {
+
+    // MARK: The tree tests
+
+    /// No text the app shows names a file, an attribute, a digest, an issue or an identifier, beyond
+    /// `internalNameBaseline`.
+    @Test("CodingStandardsAudit: no text the app shows names its internals, against a baseline that only shrinks (Copy-4)")
+    func stringsNameNoInternals() throws {
+        let files = try Self.lexedAppSources()
+        var shown = 0
+        var flagged: [String: [String]] = [:]
+        for (path, lexed) in files {
+            for literal in lexed.literals where CopyChecks.isShownText(literal) {
+                shown += 1
+                let names = CopyChecks.internalNames(in: literal.catalogText)
+                guard !names.isEmpty else { continue }
+                flagged["\(path) | \(lexed.key(of: literal))", default: []]
+                    .append("line \(literal.line): \(names.joined(separator: ", "))")
+            }
+        }
+        // 7,280 literals were in the count scan's scope when it was written; this scope is narrower by the
+        // non-first strings of key-taking calls. A floor well under that catches a lexer that stopped reading.
+        #expect(shown >= 6_000, "Only \(shown) shown text(s) read: the scan is broken, not the tree clean.")
+        Self.dumpIfAsked(flagged.keys, as: "internalNameBaseline")
+        let violations = Self.baselineViolations(
+            flagged: Set(flagged.keys), baseline: Self.internalNameBaseline, exempt: [],
+            ceiling: Self.internalNameBaselineCeiling, exemptionCeiling: 0)
+        #expect(violations.isEmpty, """
+            \(violations.map { Self.describe($0, of: .internalNames, at: flagged) }.joined(separator: "\n\n"))
+            """)
+    }
+
+    /// No text writes a `%lld` the count scan does not already list, beyond `numberBaseline` and the non-quantities
+    /// in `numberScanExemptions`.
+    @Test("CodingStandardsAudit: no text writes an ungrouped number, against a baseline that only shrinks (Copy-4)")
+    func numbersInProseAreGrouped() throws {
+        let files = try Self.lexedAppSources()
+        var flagged: [String: [String]] = [:]
+        for (path, lexed) in files {
+            for literal in lexed.literals where CopyScan.isInScope(literal) {
+                guard CopyChecks.writesAnIntegerSpecifier(literal), !CopyScan.countsBeforeANoun(literal) else { continue }
+                flagged["\(path) | \(lexed.key(of: literal))", default: []].append("line \(literal.line)")
+            }
+        }
+        // 109 such literals at cd21091f, read by a script before this scan existed.
+        #expect(flagged.count >= 80, "Only \(flagged.count) entr(ies) flagged: the scan is broken, not the tree clean.")
+        Self.dumpIfAsked(flagged.keys, as: "numberBaseline")
+        let violations = Self.baselineViolations(
+            flagged: Set(flagged.keys), baseline: Self.numberBaseline,
+            exempt: Self.numberScanExemptions.keys.sorted(),
+            ceiling: Self.numberBaselineCeiling, exemptionCeiling: Self.numberScanExemptionsCeiling)
+        #expect(violations.isEmpty, """
+            \(violations.map { Self.describe($0, of: .numbers, at: flagged) }.joined(separator: "\n\n"))
+            """)
+    }
+
+    /// Every key of prose length has an EditableContent block or a place in a proof, beyond `coverageBaseline`.
+    @Test("CodingStandardsAudit: every prose string has an EditableContent block or a place in a proof, against a baseline that only shrinks (Copy-4)")
+    func proseHasABlockOrAProof() throws {
+        let files = try Self.lexedAppSources()
+        var prose: [String: [String]] = [:]
+        for (path, lexed) in files {
+            for literal in lexed.literals where literal.isDefaultValue && literal.keyIndex != nil {
+                guard CopyChecks.isProse(literal.catalogText) else { continue }
+                prose[lexed.key(of: literal), default: []].append("\(path) line \(literal.line)")
+            }
+        }
+        let blocks = try Self.blockKeys(), proofs = try Self.proofKeys()
+        // At cd21091f: 2,182 prose keys, 1,544 of them with a block, 13 more in a proof alone and 625 with neither
+        // (the dump's totals). Floors well under these catch a reader that stopped reading.
+        #expect(prose.count >= 2_000, "Only \(prose.count) prose key(s) read: the scan is broken, not the tree clean.")
+        #expect(blocks.count >= 1_500, "Only \(blocks.count) block key(s) read from EditableContent.")
+        #expect(proofs.count >= 200, "Only \(proofs.count) key(s) read from the proofs.")
+        let flagged = Set(prose.keys).subtracting(blocks).subtracting(proofs)
+        Self.dumpIfAsked(flagged, as: "coverageBaseline")
+        Self.dumpLineIfAsked("""
+            \(prose.count) prose keys: \(prose.keys.filter { blocks.contains($0) }.count) with a block, \
+            \(prose.keys.filter { !blocks.contains($0) && proofs.contains($0) }.count) in a proof alone, \
+            \(flagged.count) with neither
+            """, as: "coverageTotals")
+        let violations = Self.baselineViolations(
+            flagged: flagged, baseline: Self.coverageBaseline, exempt: [],
+            ceiling: Self.coverageBaselineCeiling, exemptionCeiling: 0)
+        #expect(violations.isEmpty, """
+            \(violations.map { Self.describe($0, of: .coverage, at: prose) }.joined(separator: "\n\n"))
+            """)
+    }
+
+    // MARK: What covers a key
+
+    /// Every key a SOURCE annotation names in the EditableContent area files, wildcards dropped.
+    static func blockKeys() throws -> Set<String> {
+        Set(try EditableContentKeyTests.editableContentFiles()
+            .flatMap { EditableContentKeyTests.blocks(in: $0.text) }
+            .flatMap(\.keys))
+    }
+
+    /// Every string the proofs under `Docs/EditableContent/Proofs/` write in backticks: each paragraph's keys, and the
+    /// CSV lines' keys, as `ExportProofTests` writes them.
+    static func proofKeys() throws -> Set<String> {
+        let folder = copyScanSourceRoot.deletingLastPathComponent().appendingPathComponent("Docs/EditableContent/Proofs")
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".md") }
+        let ticked = try NSRegularExpression(pattern: "`([^`\n]+)`")
+        var keys = Set<String>()
+        for name in names {
+            let text = try String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
+            for match in ticked.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+                if let range = Range(match.range(at: 1), in: text) { keys.insert(String(text[range])) }
+            }
+        }
+        return keys
+    }
+
+    // MARK: Reporting
+
+    /// The names one shrink-only list goes by in its failure messages, and what to do with a new entry.
+    struct ShrinkOnlyList: Sendable {
+        /// The baseline's name.
+        let list: String
+        /// Its ceiling's name.
+        let ceiling: String
+        /// The exemptions' name, where the scan has them.
+        let exemptions: String?
+        /// What a new entry is, and what to do instead of listing it.
+        let newEntry: String
+
+        /// `internalNameBaseline`'s names.
+        static let internalNames = ShrinkOnlyList(
+            list: "internalNameBaseline", ceiling: "internalNameBaselineCeiling", exemptions: nil,
+            newEntry: """
+                New internal name in text the reader is shown — a file path, a `frus:` attribute, a digest, an issue \
+                number or a code identifier. Say what it is in the reader's words, as `.claude/rules/copy.md` asks
+                """)
+        /// `numberBaseline`'s names.
+        static let numbers = ShrinkOnlyList(
+            list: "numberBaseline", ceiling: "numberBaselineCeiling", exemptions: "numberScanExemptions",
+            newEntry: """
+                New ungrouped number — a `%lld` written in the text is filled by String(format:), which prints \
+                "12067". Pass the number as a `%@` fed `n.formatted()`, or through `CountCopy` before a noun. A \
+                number that is not a quantity (a year, a page) goes in numberScanExemptions with its kind, and \
+                numberScanExemptionsCeiling goes up with it
+                """)
+        /// `coverageBaseline`'s names.
+        static let coverage = ShrinkOnlyList(
+            list: "coverageBaseline", ceiling: "coverageBaselineCeiling", exemptions: nil,
+            newEntry: """
+                New prose string with no EditableContent block and no place in a proof. Give it a block in the area \
+                file under Docs/EditableContent/ that holds its neighbours: a SOURCE annotation naming its file and \
+                its key, and its text. A block with the key and its text is enough: no `lines:` range is needed
+                """)
+    }
+
+    /// `violation` as a tree test reports it, with what to do; `sites` gives each entry's places.
+    static func describe(_ violation: BaselineViolation, of names: ShrinkOnlyList,
+                         at sites: [String: [String]]) -> String {
+        switch violation {
+        case .duplicate(let entry):
+            return "\(names.list) lists \(entry) twice. Delete one and lower \(names.ceiling)."
+        case .overlap(let entry):
+            return "\(entry) is both in \(names.list) and in \(names.exemptions ?? "the exemptions"). It is one or the other."
+        case .new(let entry):
+            let at = (sites[entry] ?? []).joined(separator: "; ")
+            return "\(names.newEntry). Do not add it to \(names.list), which may only shrink: \(entry) (\(at))"
+        case .stale(let entry):
+            return "\(names.list) lists an entry the scan no longer flags — fixed, re-keyed or moved. Delete it and lower \(names.ceiling) to match: \(entry)"
+        case .staleExemption(let entry):
+            return "\(names.exemptions ?? "The exemptions") list an entry the scan no longer flags. Delete it: \(entry)"
+        case .ceiling(let count, let ceiling):
+            return """
+                \(names.list) holds \(count) entries against a ceiling of \(ceiling). The list only shrinks: after \
+                deleting fixed entries, lower \(names.ceiling) to the new count. Raising it lists what the scan refuses.
+                """
+        case .exemptionCeiling(let count, let ceiling):
+            return """
+                \(names.exemptions ?? "The exemptions") hold \(count) entries against a pinned \(ceiling). A new one \
+                needs its kind, and the ceiling raised with it.
+                """
+        }
+    }
+
+    /// Writes `entries`, sorted, one Swift line each, to `<folder>/<name>.txt` when the test runner's environment
+    /// names a folder in `COPY_SCAN_DUMP` (xcodebuild passes `TEST_RUNNER_COPY_SCAN_DUMP` through): what a row pastes
+    /// when it re-takes a list after widening a rule. Does nothing otherwise.
+    static func dumpIfAsked(_ entries: some Sequence<String>, as name: String) {
+        guard let folder = ProcessInfo.processInfo.environment["COPY_SCAN_DUMP"], !folder.isEmpty else { return }
+        let lines = entries.sorted().map { "        #\"" + $0 + "\"#," }
+        try? (lines.joined(separator: "\n") + "\n")
+            .write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".txt"), atomically: true, encoding: .utf8)
+    }
+
+    /// Writes `line` to `<folder>/<name>.txt` when `COPY_SCAN_DUMP` names a folder, as `dumpIfAsked` does: the counts a
+    /// row's record states beside a re-taken list.
+    static func dumpLineIfAsked(_ line: String, as name: String) {
+        guard let folder = ProcessInfo.processInfo.environment["COPY_SCAN_DUMP"], !folder.isEmpty else { return }
+        try? (line + "\n")
+            .write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".txt"), atomically: true, encoding: .utf8)
+    }
+
+    // MARK: The rules
+
+    /// The three scans' rules over one literal's text.
+    enum CopyChecks {
+
+        /// Product names spelled in `camelCase`, which are the reader's words.
+        static let productNames: Set<String> = [
+            "iCloud", "iPhone", "iPad", "iPadOS", "iOS", "macOS", "watchOS", "tvOS", "visionOS", "iTunes", "BibTeX",
+        ]
+
+        /// The extensions of code and data files, which a reader is never handed by name.
+        static let fileExtensions = [
+            "swift", "json", "jsonl", "py", "sh", "zsh", "sqlite", "db", "plist", "bin", "xcframework", "xcresult",
+            "gguf", "yml", "yaml",
+        ]
+
+        /// A run of names joined by `/`, with an optional `~/`, `./`, `../` or `/` before it.
+        static let slashRun = try! NSRegularExpression(
+            pattern: #"(?<![\w./:-])(?:~/|\.{1,2}/|/)?[\w.-]+(?:/[\w.-]+)+/?"#)
+        /// A file name with one of `fileExtensions`.
+        static let fileName = try! NSRegularExpression(
+            pattern: #"\b[\w-]+(?:\.[\w-]+)*\.(?:"# + fileExtensions.joined(separator: "|") + #")\b"#)
+        /// The other internal names, each with its kind.
+        static let others: [(kind: String, pattern: NSRegularExpression)] = [
+            ("frus: attribute", try! NSRegularExpression(pattern: #"\bfrus:[\w-]+"#)),
+            ("digest", try! NSRegularExpression(pattern: #"\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*[0-9])[0-9a-f]{7,64}\b"#)),
+            ("issue number", try! NSRegularExpression(pattern: #"(?<![\w&])#\d{2,5}\b"#)),
+            ("identifier", try! NSRegularExpression(pattern: #"\b[a-z]+(?:[A-Z][a-z0-9]*)+\b"#)),
+            ("identifier", try! NSRegularExpression(pattern: #"\b[a-z0-9]+(?:_[a-z0-9]+)+\b"#)),
+        ]
+        /// A `printf` specifier, which `isProse` takes out before it counts.
+        static let specifier = try! NSRegularExpression(
+            pattern: #"%(?:\d+\$)?[-+ #0]*\d*(?:\.\d+)?(?:ll|l|h)?[@dDuUxXoOfeEgGcsSaA%]"#)
+        /// An integer specifier, which `writesAnIntegerSpecifier` looks for.
+        static let integerSpecifier = try! NSRegularExpression(pattern: #"%(?:\d+\$)?(?:lld|ld|d)\b"#)
+        /// A word, as `proof_metrics.py` counts one.
+        static let word = try! NSRegularExpression(pattern: #"[A-Za-z][A-Za-z’'-]*"#)
+
+        /// Whether `literal` is text the reader is shown: a `defaultValue:`, or the first string of a key-taking call.
+        static func isShownText(_ literal: LexedSource.Literal) -> Bool {
+            literal.isDefaultValue || (CopyScan.isKeyTakingCall(literal.callee) && literal.keyIndex == nil)
+        }
+
+        /// The internal names in `text`, each as `kind: token`, in order of kind.
+        static func internalNames(in text: String) -> [String] {
+            let whole = NSRange(text.startIndex..., in: text)
+            func tokens(_ pattern: NSRegularExpression) -> [String] {
+                pattern.matches(in: text, range: whole).compactMap { Range($0.range, in: text).map { String(text[$0]) } }
+            }
+            let paths = tokens(slashRun).filter(isPath)
+            var found = paths.map { "path: \($0)" }
+            found += tokens(fileName).filter { name in !paths.contains { $0.contains(name) } }.map { "file: \($0)" }
+            for (kind, pattern) in others {
+                found += tokens(pattern).filter { !productNames.contains($0) }.map { "\(kind): \($0)" }
+            }
+            return found
+        }
+
+        /// Whether a run of names joined by `/` is a path and not prose or a web address.
+        static func isPath(_ run: String) -> Bool {
+            if run.hasPrefix("~/") || run.hasPrefix("./") || run.hasPrefix("../") || run.hasPrefix("/") { return true }
+            let names = run.split(separator: "/").map(String.init)
+            if let host = names.first, host.contains(".") { return false }
+            return names.contains { name in
+                (!productNames.contains(name) && name.range(of: #"[a-z][A-Z]|_"#, options: .regularExpression) != nil)
+                    || fileExtensions.contains { name.hasSuffix("." + $0) }
+            }
+        }
+
+        /// Whether `literal`'s own text writes an integer specifier: interpolations are formatted for the locale.
+        static func writesAnIntegerSpecifier(_ literal: LexedSource.Literal) -> Bool {
+            literal.segments.contains { segment in
+                guard case .text(let text) = segment else { return false }
+                return integerSpecifier.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+            }
+        }
+
+        /// Whether `text` is of prose length: six words or more once its specifiers are taken out.
+        static func isProse(_ text: String) -> Bool {
+            let bare = specifier.stringByReplacingMatches(
+                in: text, range: NSRange(text.startIndex..., in: text), withTemplate: " ")
+            return word.numberOfMatches(in: bare, range: NSRange(bare.startIndex..., in: bare)) >= 6
+        }
+    }
+
+    // MARK: Fixtures
+
+    /// One text and what each rule finds in it.
+    struct CopyCheckFixture: CustomTestStringConvertible, Sendable {
+        /// The text.
+        let text: String
+        /// The internal names `internalNames(in:)` must find, in its order.
+        let names: [String]
+        /// Whether `isProse` reads it as prose.
+        let prose: Bool
+        /// The case name Swift Testing shows.
+        var testDescription: String { text }
+    }
+
+    /// The rules' edges, each from a string in the tree or one a row could write.
+    static let copyCheckFixtures: [CopyCheckFixture] = [
+        CopyCheckFixture(text: "Read from its frus:doc-dateTime-min and -max attributes.",
+                         names: ["frus: attribute: frus:doc-dateTime-min", "identifier: dateTime"], prose: true),
+        CopyCheckFixture(text: "Saved to ~/Library/Caches/FRUS-Explorer.", names: ["path: ~/Library/Caches/FRUS-Explorer."],
+                         prose: false),
+        CopyCheckFixture(text: "See Docs/EditableContent/Proofs for the plates.",
+                         names: ["path: Docs/EditableContent/Proofs"], prose: true),
+        CopyCheckFixture(text: "Read from semantic-map-index.json, bundled with the app.",
+                         names: ["file: semantic-map-index.json"], prose: true),
+        CopyCheckFixture(text: "Shown no more precisely than its source supports (day/month/year).", names: [], prose: true),
+        CopyCheckFixture(text: "runs llama.cpp (github.com/ggml-org/llama.cpp) on the device", names: [], prose: true),
+        CopyCheckFixture(text: "Volumes 1961/63 and 1964/68", names: [], prose: false),
+        CopyCheckFixture(text: "Copy a formatted citation or export BibTeX/RIS", names: [], prose: true),
+        CopyCheckFixture(text: "Built at 030d40d8 for #2191.", names: ["digest: 030d40d8", "issue number: #2191"], prose: false),
+        CopyCheckFixture(text: "Sync with iCloud on your iPhone, iPad and Mac.", names: [], prose: true),
+        CopyCheckFixture(text: "Set summarizationConcurrencyLimit or index_version.",
+                         names: ["identifier: summarizationConcurrencyLimit", "identifier: index_version"], prose: false),
+        CopyCheckFixture(text: "%1$@ of %2$lld documents are in %3$@ volumes", names: [], prose: false),
+        CopyCheckFixture(text: "Each of these documents is drawn as a ringed marker.", names: [], prose: true),
+        CopyCheckFixture(text: "Document 12, 1962", names: [], prose: false),
+    ]
+
+    /// Each rule finds what its fixture says.
+    @Test("CodingStandardsAudit: the internal-name and prose rules (Copy-4)", arguments: copyCheckFixtures)
+    func copyCheckRules(_ fixture: CopyCheckFixture) {
+        #expect(CopyChecks.internalNames(in: fixture.text) == fixture.names)
+        #expect(CopyChecks.isProse(fixture.text) == fixture.prose)
+    }
+
+    /// The number rule reads a specifier the text writes, and never an interpolation.
+    @Test("CodingStandardsAudit: the number rule reads written specifiers alone (Copy-4)")
+    func numberRuleReadsWrittenSpecifiers() throws {
+        let source = #"""
+            let a = String(localized: "a %lld", defaultValue: "%lld in family")
+            let b = String(localized: "b %lld", defaultValue: "\(n) in family")
+            let c = String(localized: "c %lld %lld", defaultValue: "Showing %1$lld of %2$lld")
+            let d = String(localized: "d", defaultValue: "100%% done")
+            """#
+        let lexed = LexedSource(source)
+        let flagged = lexed.literals.filter { CopyScan.isInScope($0) && CopyChecks.writesAnIntegerSpecifier($0) }
+            .map { lexed.key(of: $0) }
+        #expect(flagged == ["a %lld", "c %lld %lld"])
+    }
+
+    // MARK: - The baselines
+
+    /// Entries in `internalNameBaseline`. Lower it with every entry deleted.
+    static let internalNameBaselineCeiling = 3
+
+    /// Shown texts that named an internal when the scan was written, keyed by file (a kit file as `../FRUSCoreKit/…`)
+    /// and string key. **Only shrinks.**
+    static let internalNameBaseline: [String] = [
+        #"../FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | series.export.dating.administration.v2"#,
+        #"../FRUSCoreKit/Provenance/ProvenanceSource.swift | provenance.partner.ohPeople"#,
+        #"../FRUSCoreKit/Semantic/SeriesMapsExport.swift | seriesMaps.chronology.export.dating %@"#,
+    ]
+
+    /// Entries in `numberBaseline`. Lower it with every entry deleted.
+    static let numberBaselineCeiling = 78
+
+    /// Entries in `numberScanExemptions`, pinned like a ceiling.
+    static let numberScanExemptionsCeiling = 29
+
+    /// What a number the scan reads may be when it is not a quantity, or cannot pass 999: each is a reason.
+    enum NumberKind: String, Sendable {
+        case year = "a year, which is never grouped"
+        case page = "a page or a part's number, which is never grouped"
+        case statusCode = "an HTTP status code"
+        case formatVersion = "the index's format version"
+        case percentage = "a percentage, which stays under 1,000"
+        case ordinal = "a step's, a tier's or a summary's place, which stays under 1,000"
+        case smallSetting = "a setting's value, which its control keeps under 1,000"
+    }
+
+    /// The literals whose `%lld` is not a quantity, each with its kind. Keyed like `numberBaseline`.
+    static let numberScanExemptions: [String: NumberKind] = [
+        #"Settings/IndexHealthView.swift | indexHealth.detail.current %lld"#: .formatVersion,
+        #"Settings/IndexHealthView.swift | indexHealth.detail.pending %lld %lld"#: .formatVersion,
+        #"Settings/IndexHealthView.swift | indexHealth.detail.updating %lld"#: .formatVersion,
+        #"../FRUSCoreKit/TripPacket/ArchiveVisitOverlay.swift | archiveVisit.tier.unnamed %lld"#: .ordinal,
+        #"App/SupportingViews.swift | summary.history.position %lld %lld"#: .ordinal,
+        #"App/SupportingViews.swift | summary.history.position.a11y %lld %lld"#: .ordinal,
+        #"Collections/CollectionCompositionRows.swift | collection.settings.step %lld %@"#: .ordinal,
+        #"Collections/CollectionCompositionRows.swift | collection.settings.step.accessibility %lld %@"#: .ordinal,
+        #"Summarization/SummarizationService.swift | bg.summarizer.step.chunk %lld %lld"#: .ordinal,
+        #"TripPacket/ArchiveVisitEditorView.swift | archiveVisit.tier.unnamed %lld"#: .ordinal,
+        #"../FRUSCoreKit/CrossReference/CrossReferenceStore.swift | graph.node.pageTitle %@ %lld"#: .page,
+        #"../FRUSCoreKit/CrossReference/CrossReferenceStore.swift | graph.node.volumePart %@ %lld"#: .page,
+        #"CrossReference/CrossReferenceGraphView.swift | graph.node.page %lld"#: .page,
+        #"TEI/FRUSURLSchemeHandler.swift | browser.volume.followedPage %lld"#: .page,
+        #"../FRUSCoreKit/RelatedDocuments/SimilarityModel.swift | related.why.percent %lld"#: .percentage,
+        #"../FRUSCoreKit/Search/SemanticSearchCopy.swift | search.semantic.row.score %lld"#: .percentage,
+        #"../FRUSCoreKit/Search/SemanticSearchCopy.swift | search.semantic.row.score.a11y %lld"#: .percentage,
+        #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.nearest.score %lld"#: .percentage,
+        #"Settings/SettingsComponents.swift | settings.storage.compact.available %@ %lld"#: .percentage,
+        #"Settings/SettingsView.swift | settings.display.chartColors.value.v2 %lld"#: .smallSetting,
+        #"Settings/WordCloudSettingsView.swift | settings.wordcloud.minLength %lld"#: .smallSetting,
+        #"../FRUSCoreKit/Zotero/ZoteroAPIModels.swift | zotero.error.http %lld"#: .statusCode,
+        #"App/AppState.swift | settings.model.error.http %lld"#: .statusCode,
+        #"Semantic/SemanticStorageReport.swift | settings.vectors.error.http.v2 %lld"#: .statusCode,
+        #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.band.through %lld"#: .year,
+        #"../FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | analytics.export.range %lld %lld"#: .year,
+        #"../FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | archival.export.caveat.flows.unprinted.era %lld %lld"#: .year,
+        #"Analytics/AdministrationPresetMenu.swift | analytics.adminPreset.item %@ %lld %lld"#: .year,
+        #"Analytics/ArchivalFlowsView.swift | archival.flows.caveats.unprinted.era %lld %lld"#: .year,
+    ]
+
+    /// Literals that wrote an ungrouped `%lld` when the scan was written, keyed by file and string key. **Only
+    /// shrinks.**
+    static let numberBaseline: [String] = [
+        #"../FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | series.export.caveat.provenanceNotes %lld"#,
+        #"../FRUSCoreKit/Analytics/Export/WordCloudAnalyticsExport.swift | wordcloud.export.caveat.keyness.truncated %lld"#,
+        #"../FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | graph.a11y.extended %@ %lld"#,
+        #"../FRUSCoreKit/Models/NotesPaneSnapshot.swift | settings.notes.showing %lld %@"#,
+        #"../FRUSCoreKit/RelatedDocuments/SimilarityModel.swift | related.why.cited %lld"#,
+        #"../FRUSCoreKit/Search/SemanticSearchCopy.swift | search.meaning.beyond.header %lld"#,
+        #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame %lld %lld %lld %lld %@"#,
+        #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame.labels %lld %lld"#,
+        #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.method %@ %lld %lld %@ %@"#,
+        #"../FRUSCoreKit/Semantic/SemanticMapLens.swift | semanticMap.scope.summary.v3 %@ %lld %lld"#,
+        #"../FRUSCoreKit/Semantic/SemanticMapSlice.swift | semanticMap.caveat.slice.position.v2 %@ %@ %lld"#,
+        #"../FRUSCoreKit/SourceExplorer/LotClaimantsIndex.swift | source.explorer.dividedLot.rationale %lld"#,
+        #"../FRUSCoreKit/Zotero/ZoteroAPIClient.swift | zotero.status.items %lld %lld"#,
+        #"Analytics/AnalyticsChartChrome.swift | analytics.scope.customScope %@ %lld %lld"#,
+        #"Analytics/AnalyticsChartChrome.swift | analytics.scope.subject.indexed %@ %lld %lld"#,
+        #"Analytics/ArchivalAnalyticsView.swift | archival.families.count %lld"#,
+        #"Analytics/WordCloud/WordCloudView.swift | analytics.scope.customScope %@ %lld %lld"#,
+        #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.caveat.truncated %lld"#,
+        #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.row.counts %lld %lld"#,
+        #"Analytics/WordCloud/WordCloudView.swift | wordcloud.keyness.row.counts.unpriced %lld %lld"#,
+        #"App/AppState.swift | settings.model.error.length %lld %lld"#,
+        #"App/MacCorpusBrowserWindow.swift | corpus.section.documents %lld"#,
+        #"Browser/VolumeSourcesView.swift | browser.sources.lotFile.divided %lld"#,
+        #"Collections/CollectionAddDocumentsSheet.swift | collection.addDocs.add %lld"#,
+        #"Collections/CollectionAddDocumentsSheet.swift | collection.addDocs.citations.needReview %lld"#,
+        #"Collections/CollectionAddDocumentsSheet.swift | collection.addDocs.citations.resolvedHeader %1$lld %2$lld"#,
+        #"Collections/CollectionEntryRows.swift | collection.section.collapsedCount %lld"#,
+        #"Collections/CollectionExportSheet.swift | export.zotero.result.failed %lld"#,
+        #"CrossReference/ReferenceListPanel.swift | graph.list.refCount %lld"#,
+        #"DocumentView/ResearchRailView.swift | panel.subjects.more %lld"#,
+        #"Models/HistoryPaneSnapshot.swift | history.showing %lld %lld"#,
+        #"Onboarding/OnboardingView.swift | onboarding.scope.caption.corpus.v2 %lld"#,
+        #"ProjectContext/SessionLogView.swift | sessionLog.showing %lld %lld"#,
+        #"RelatedDocuments/RelatedDocumentsView.swift | related.overflow %lld"#,
+        #"Research/ResearchView.swift | research.row.moreHighlights %lld"#,
+        #"Search/CollocationView.swift | search.collocation.row.counts %@ %lld %lld"#,
+        #"Search/CollocationView.swift | search.collocation.row.unpriced %@ %lld %lld"#,
+        #"Search/FacetPanelView.swift | facets.selection.excluded %lld"#,
+        #"Search/FacetPanelView.swift | facets.selection.included %lld"#,
+        #"Search/SearchFilterView.swift | search.scope.selectedCount %lld"#,
+        #"Search/SearchView.swift | search.page.indicator %lld %lld"#,
+        #"Search/SemanticMeaningModeViews.swift | search.meaning.beyond.header %lld"#,
+        #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.lasso.truncated %lld %lld"#,
+        #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.region.saved.truncated %lld %lld"#,
+        #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.slice.gutter %lld"#,
+        #"Semantic/SemanticStorageReport.swift | settings.vectors.problems.some.v2 %lld"#,
+        #"SeriesAnalytics/SourceProvenanceDashboard.swift | series.provenance.filter.a11y.count %lld %lld"#,
+        #"SeriesAnalytics/SourceProvenanceDashboard.swift | series.provenance.filter.label.count %lld"#,
+        #"SeriesAnalytics/TopCollectionsCard.swift | series.provenance.topCollections.umbrella.v2 %lld %lld"#,
+        #"Settings/FRUSSettingsView.swift | settings.projects.related.scopes.unindexed %lld"#,
+        #"Settings/FRUSSettingsView.swift | settings.summarization.headnotes.many %lld"#,
+        #"Settings/SemanticStorageSection.swift | settings.vectors.download.failed.v2 %lld"#,
+        #"Settings/SemanticStorageSection.swift | settings.vectors.download.progress %lld %lld"#,
+        #"Settings/SemanticStorageSection.swift | settings.vectors.downloaded.value %lld %lld"#,
+        #"Settings/SettingsComponents.swift | settings.hub.summary.downloaded %lld %lld"#,
+        #"Settings/SettingsComponents.swift | settings.hub.summary.needsAttention %lld"#,
+        #"Settings/SettingsComponents.swift | settings.hub.summary.removing %lld"#,
+        #"Settings/SettingsComponents.swift | settings.hub.summary.someIndexed %lld"#,
+        #"Settings/SettingsView.swift | settings.corpora.detail %lld"#,
+        #"Settings/SettingsView.swift | settings.corpora.detail.partial %lld %lld"#,
+        #"Settings/SettingsView.swift | settings.projects.related.scopes.unindexed %lld"#,
+        #"Settings/SettingsView.swift | settings.summarization.headnotes.many %lld"#,
+        #"Settings/WordCloudSettingsView.swift | settings.wordcloud.minCount %lld"#,
+        #"SourceExplorer/ArchivalNeighborsSheet.swift | archivalNeighbors.addToVisit %lld"#,
+        #"SourceExplorer/ArchivalNeighborsSheet.swift | archivalNeighbors.overflow %lld"#,
+        #"SourceExplorer/CollectionDetailView.swift | collection.detail.aliases.more %lld"#,
+        #"SourceExplorer/CollectionDetailView.swift | collection.detail.divided.intro %lld"#,
+        #"SourceExplorer/MacSourceExplorerView.swift | source.explorer.addVisit.refs %lld"#,
+        #"SourceExplorer/SourceExplorerView.swift | source.explorer.addVisit.refs %lld"#,
+        #"Summarization/BackgroundSummarizationSettingsView.swift | bg.summarizer.progress.count %lld %lld"#,
+        #"Summarization/BackgroundSummarizationSettingsView.swift | bg.summarizer.progress.failedSuffix %lld"#,
+        #"Summarization/BackgroundSummarizationSettingsView.swift | bg.summarizer.progress.skippedSuffix %lld"#,
+        #"Summarization/SummarizationPaneModel.swift | settings.summarization.lastRun.cancelled.partial %lld"#,
+        #"Summarization/SummarizationPaneModel.swift | settings.summarization.lastRun.partial %lld %lld"#,
+        #"Summarization/SummarizationPaneModel.swift | settings.summarization.lastRun.running %lld %lld"#,
+        #"Summarization/SummarizationService.swift | bg.summarizer.step.synthesizing %lld"#,
+        #"TripPacket/ArchiveVisitEditorView.swift | archiveVisit.document.refs.counted %lld"#,
+        #"TripPacket/ArchiveVisitEditorView.swift | archiveVisit.seedings.more %lld"#,
+    ]
+
+    /// Entries in `coverageBaseline`. Lower it with every entry deleted.
+    static let coverageBaselineCeiling = 625
+
+    /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
+    /// a block covers its key wherever it is declared. **Only shrinks.**
+    static let coverageBaseline: [String] = [
+        #"about.legal.detail"#,
+        #"about.nara.termsLink.a11y"#,
+        #"about.openSource.appRepo.a11y"#,
+        #"about.openSource.embeddingGemma.a11y"#,
+        #"about.openSource.llamaCpp.a11y"#,
+        #"about.openSource.teiPublisher.a11y"#,
+        #"about.resources.historyAtState.a11y"#,
+        #"about.resources.officeOfHistorian.a11y"#,
+        #"analytics.adminPreset.a11y"#,
+        #"analytics.adminPreset.help"#,
+        #"analytics.colors.help.v2"#,
+        #"analytics.day.empty.detail"#,
+        #"analytics.drillIn.hint"#,
+        #"analytics.empty.detail.compare"#,
+        #"analytics.export.error.encode"#,
+        #"analytics.export.error.render"#,
+        #"analytics.export.menu.help"#,
+        #"analytics.export.section.help"#,
+        #"analytics.fitLine.help"#,
+        #"analytics.landscapeHint"#,
+        #"analytics.month.empty.detail"#,
+        #"analytics.occurrences.unavailable.noPositive"#,
+        #"analytics.options.help"#,
+        #"analytics.saved.menu.help"#,
+        #"analytics.saved.star.help"#,
+        #"analytics.scope.menu.help"#,
+        #"analytics.unavailable.detail"#,
+        #"analytics.viewMode.picker.help"#,
+        #"analytics.yearRange.categoricalNote"#,
+        #"analytics.yearRange.reset.help"#,
+        #"appendix.scope.person.ref"#,
+        #"archival.allUnits.button.many"#,
+        #"archival.allUnits.button.one"#,
+        #"archival.allUnits.footer %@ %@"#,
+        #"archival.flows.block.hint.remainder"#,
+        #"archival.network.group.caption"#,
+        #"archival.network.none.lower"#,
+        #"archival.network.sector.hint"#,
+        #"archival.ranking.drillIn.classes"#,
+        #"archival.ranking.drillIn.collections"#,
+        #"archivalNeighbors.addToVisit %lld"#,
+        #"archivalNeighbors.overflow %lld"#,
+        #"archivalNeighbors.window.empty.detail"#,
+        #"archiveVisit.document.noRefs"#,
+        #"archiveVisit.document.noSource"#,
+        #"archiveVisit.editor.noMatches"#,
+        #"archiveVisit.seedings.more %lld"#,
+        #"archiveVisit.tiers.delete.message %lld"#,
+        #"background.summarizer.notification.body.allSkipped"#,
+        #"bg.summarizer.blocked.model"#,
+        #"bg.summarizer.blocked.noPrompts"#,
+        #"bg.summarizer.blocked.notReady"#,
+        #"bg.summarizer.blocked.promptMissing"#,
+        #"bg.summarizer.blocked.scope.customScope"#,
+        #"bg.summarizer.blocked.scope.dateRange"#,
+        #"bg.summarizer.blocked.scope.savedSearch"#,
+        #"bg.summarizer.blocked.scope.userTag"#,
+        #"bg.summarizer.blocked.scope.workingCorpus"#,
+        #"bg.summarizer.failed.allFailed"#,
+        #"bg.summarizer.progress.allSkipped"#,
+        #"bg.summarizer.prompt.empty"#,
+        #"bg.summarizer.scope.customScope.empty"#,
+        #"bg.summarizer.scope.customScope.noneDownloaded"#,
+        #"bg.summarizer.scope.savedSearch.empty"#,
+        #"bg.summarizer.scope.userTag.empty"#,
+        #"bg.summarizer.scope.workingCorpus.downloaded.one %@ %@"#,
+        #"boot.preparingIndex.a11y"#,
+        #"browser.administrations.none"#,
+        #"browser.administrations.row.help"#,
+        #"browser.administrations.unavailable.detail"#,
+        #"browser.archives.classes.empty"#,
+        #"browser.archives.collection.unavailable.detail"#,
+        #"browser.archives.door.help"#,
+        #"browser.archives.unavailable.detail"#,
+        #"browser.clusters.download.help"#,
+        #"browser.clusters.drill.unavailable"#,
+        #"browser.clusters.index.help"#,
+        #"browser.clusters.missing"#,
+        #"browser.clusters.paging"#,
+        #"browser.clusters.row.help"#,
+        #"browser.compilation.indexRequired.detail"#,
+        #"browser.compilation.ownText.footer"#,
+        #"browser.compilation.readSection.footer"#,
+        #"browser.corpora.download.help"#,
+        #"browser.corpora.index.help"#,
+        #"browser.corpora.row.help"#,
+        #"browser.corpora.truncated.noTotal"#,
+        #"browser.corpora.unavailable.detail"#,
+        #"browser.corpus.people.a11y"#,
+        #"browser.corpus.scopes.help"#,
+        #"browser.corpus.search.emptyDetail"#,
+        #"browser.corpus.search.prompt"#,
+        #"browser.corpus.subjects.a11y"#,
+        #"browser.corpus.subseries.help"#,
+        #"browser.corpus.tile.administrations.help"#,
+        #"browser.corpus.tile.editors.help"#,
+        #"browser.corpus.tile.subseries.caption.scopeUnavailable"#,
+        #"browser.corpus.tile.subseries.caption.scopedEmpty"#,
+        #"browser.corpus.tile.subseries.help"#,
+        #"browser.detail.empty.detail"#,
+        #"browser.editors.row.help"#,
+        #"browser.filter.clearAll.help"#,
+        #"browser.filter.off.help"#,
+        #"browser.filter.on.help"#,
+        #"browser.persons.empty.detail"#,
+        #"browser.persons.empty.stillSearchable"#,
+        #"browser.scopeEditor.addVolumes.help"#,
+        #"browser.scopeEditor.footer"#,
+        #"browser.scopeEditor.unavailable.detail"#,
+        #"browser.scopes.banner.empty"#,
+        #"browser.scopes.banner.unavailable"#,
+        #"browser.scopes.capture.detail"#,
+        #"browser.scopes.capture.help"#,
+        #"browser.scopes.drill.caption"#,
+        #"browser.scopes.drill.missing"#,
+        #"browser.scopes.edit.help"#,
+        #"browser.scopes.new.help"#,
+        #"browser.scopes.row.filterActive"#,
+        #"browser.sources.archivalNeighbors.help"#,
+        #"browser.sources.catalog.help"#,
+        #"browser.sources.crossVolume.hint"#,
+        #"browser.sources.crossVolume.row.hint"#,
+        #"browser.sources.crossVolume.window.empty.detail"#,
+        #"browser.sources.empty.detail"#,
+        #"browser.subseries.emptyState"#,
+        #"browser.subseries.wordCloud.help"#,
+        #"browser.volume.connectionGraph.notIndexed.a11y"#,
+        #"browser.volume.downloadRequired.detail"#,
+        #"browser.volume.downloading"#,
+        #"browser.volume.emptyStructure"#,
+        #"browser.volume.filterChip.help"#,
+        #"browser.volume.subjectChip.help"#,
+        #"browser.volume.subjectChip.hint"#,
+        #"browser.volume.subjectVolumes.empty.message.membership"#,
+        #"browser.volume.subjectVolumes.empty.message.none"#,
+        #"browser.volume.subjectVolumes.explore.button"#,
+        #"browser.volume.subjectVolumes.row.hint"#,
+        #"centralFiles.rationale.consular"#,
+        #"centralFiles.rationale.despatch"#,
+        #"centralFiles.rationale.noteFrom"#,
+        #"chronology.chart.legend.hint"#,
+        #"chronology.chart.toggle.help"#,
+        #"chronology.colors.help.v2"#,
+        #"chronology.summary.capped"#,
+        #"chronology.unavailable.detail"#,
+        #"chronology.undated.note"#,
+        #"chronology.wordcloud.help"#,
+        #"citation.batch.empty.detail"#,
+        #"citation.error.noEngine"#,
+        #"citation.fields.footer"#,
+        #"citation.lookup.button.help"#,
+        #"citation.match.manifestOnly"#,
+        #"citation.match.pageBegins"#,
+        #"citation.match.pageBeginsOnePage"#,
+        #"citation.match.pageRange"#,
+        #"citation.match.pageRangeOnePage"#,
+        #"citation.match.perDocumentPageOne"#,
+        #"citation.match.sharedPageBegins"#,
+        #"citation.match.sharedPagePrinted"#,
+        #"citation.popover.copyCitation.help"#,
+        #"citation.popover.copyURL.help"#,
+        #"citation.result.download.help"#,
+        #"cloudkit.account.couldNotDetermine"#,
+        #"cloudkit.account.restricted"#,
+        #"cloudkit.account.temporarilyUnavailable"#,
+        #"cloudkit.initError.skipped"#,
+        #"collection.addDocs.browse.filter"#,
+        #"collection.addDocs.browse.notDownloaded"#,
+        #"collection.addDocs.citations.empty"#,
+        #"collection.addDocs.citations.noMatch"#,
+        #"collection.addDocs.citations.noVolumeIdentity"#,
+        #"collection.addDocs.citations.placeholder"#,
+        #"collection.addDocs.citations.unparseable"#,
+        #"collection.addDocs.search.hint"#,
+        #"collection.addDocs.search.noResults"#,
+        #"collection.addDocs.snippet.help"#,
+        #"collection.addDocs.tags.none"#,
+        #"collection.addHighlights.empty.detail"#,
+        #"collection.browser.empty.detail"#,
+        #"collection.detail.addToVisit %lld"#,
+        #"collection.detail.catalog.naid %@"#,
+        #"collection.detail.divided.intro %lld"#,
+        #"collection.detail.local.counts %lld %lld"#,
+        #"collection.detail.neighbors.hint"#,
+        #"collection.detail.related.empty"#,
+        #"collection.detail.related.loading"#,
+        #"collection.detail.timeline.caption %@"#,
+        #"collection.detail.timeline.viewTable.a11y"#,
+        #"collection.detail.unprinted.counts %lld %lld"#,
+        #"collection.detail.unprinted.row.hint"#,
+        #"collection.detail.volumes.row.hint"#,
+        #"collection.editor.docs.empty"#,
+        #"collection.editor.smart.explanation"#,
+        #"collection.editor.smart.picker.empty"#,
+        #"collection.entry.delete.help"#,
+        #"collection.entry.delete.help.excerpt"#,
+        #"collection.entry.delete.help.generated"#,
+        #"collection.entry.delete.help.heading"#,
+        #"collection.entry.delete.help.prose"#,
+        #"collection.entry.generated.caption"#,
+        #"collection.entry.generated.unsupported.detail"#,
+        #"collection.entry.openExternal.help"#,
+        #"collection.entry.openInApp.help"#,
+        #"collection.entry.unrecognized.detail"#,
+        #"collection.export.summary.lead.full"#,
+        #"collection.export.summary.lead.passages"#,
+        #"collection.export.summary.lead.summary"#,
+        #"collection.frontmatter.methodAppendix.subtitle"#,
+        #"collection.generated.emptyRow"#,
+        #"collection.import.error.notACollection"#,
+        #"collection.inspector.dateLine.placeholder"#,
+        #"collection.inspector.excerpt.noText"#,
+        #"collection.inspector.headnote.regen.empty"#,
+        #"collection.inspector.headnote.regen.needsVolume"#,
+        #"collection.inspector.headnote.regen.noText"#,
+        #"collection.inspector.headnote.regen.unavailable"#,
+        #"collection.picker.empty.detail"#,
+        #"collection.picker.empty.hint"#,
+        #"collection.preview.fidelityNote"#,
+        #"collection.preview.summaryPlaceholder"#,
+        #"collection.ribbon.add.help"#,
+        #"collection.richtext.link.help"#,
+        #"collection.section.delete.confirm.message %lld"#,
+        #"collection.section.inspect.help"#,
+        #"collection.sort.date.scope.sections.help"#,
+        #"collection.sort.date.scope.whole.help"#,
+        #"collection.toolbar.settings.help"#,
+        #"collections.empty.description"#,
+        #"collections.empty.description.picker"#,
+        #"corpora.wordCloud.help"#,
+        #"corpus.detail.empty.detail"#,
+        #"corpus.save.duplicate"#,
+        #"corpus.save.source.truncated.unknown %@"#,
+        #"corpus.section.needsIndex.detail"#,
+        #"corpus.section.proseSection.detail"#,
+        #"crossRefAnalytics.landmarks.empty"#,
+        #"crossRefAnalytics.matrix.table.help"#,
+        #"crossRefAnalytics.ranking.subtitle"#,
+        #"crossRefAnalytics.row.notDownloaded"#,
+        #"deepLink.unknownVolume %@"#,
+        #"document.crossProject.detail"#,
+        #"document.crossProject.promote.a11y"#,
+        #"document.nav.next.hint"#,
+        #"document.nav.previous.hint"#,
+        #"document.notDownloaded.detail"#,
+        #"document.persons.findAll.a11y"#,
+        #"document.preparing.detail"#,
+        #"document.share.zotero.result %lld %lld"#,
+        #"document.summarize.picker.empty.detail"#,
+        #"document.toolbar.find.hint"#,
+        #"documentWindow.empty.detail"#,
+        #"education.series.administrations.page.subtitle"#,
+        #"education.series.geography.page.subtitle"#,
+        #"education.series.production.page.subtitle"#,
+        #"education.series.sourcing.page.subtitle"#,
+        #"export.database.error.source"#,
+        #"export.error.rendering"#,
+        #"export.footer.note"#,
+        #"export.native.smartUnsupported"#,
+        #"export.smart.missingSearch"#,
+        #"export.zotero.empty"#,
+        #"export.zotero.result %lld %lld"#,
+        #"export.zotero.send.caption.connected"#,
+        #"facets.concentration"#,
+        #"facets.failure"#,
+        #"facets.filter.noMatches"#,
+        #"facets.preamble.unknown"#,
+        #"facets.provenance.descriptiveOnly"#,
+        #"facets.provenance.openProfile"#,
+        #"facets.provenance.openProfile.preparing"#,
+        #"facets.row.hint.cycle"#,
+        #"facets.selection.apply.hint"#,
+        #"facets.selection.clear.hint"#,
+        #"facets.subjects.preparing"#,
+        #"glossary.unavailable.detail"#,
+        #"graph.a11y.unit %@"#,
+        #"graph.banner.undownloaded"#,
+        #"graph.breadcrumb.back.help"#,
+        #"graph.brush.a11y.hint"#,
+        #"graph.brush.clear.help"#,
+        #"graph.degree.1.help"#,
+        #"graph.degree.2.help"#,
+        #"graph.degree.3.help"#,
+        #"graph.degree.picker.help"#,
+        #"graph.detail.placeholder"#,
+        #"graph.empty.detail"#,
+        #"graph.info.help"#,
+        #"graph.list.row.hint"#,
+        #"graph.list.toggle.help"#,
+        #"graph.node.downloadQueued.detail"#,
+        #"graph.node.downloadVolume.help"#,
+        #"graph.node.hint"#,
+        #"graph.node.unit.hint"#,
+        #"graph.resetView.help"#,
+        #"graphSheet.preparing.detail"#,
+        #"graphWindow.empty.detail"#,
+        #"graphWindow.preparing.detail"#,
+        #"highlight.delete.message"#,
+        #"history.documents.empty.detail"#,
+        #"history.exports.empty.detail"#,
+        #"history.filtered.empty.detail"#,
+        #"history.scope.help"#,
+        #"history.searches.empty.detail"#,
+        #"indexHealth.detail.pending %lld %lld"#,
+        #"indexHealth.researchState.a11y"#,
+        #"indexing.learnWhileWaiting"#,
+        #"indexing.queue.mac.expand.expand.help"#,
+        #"mainwindow.placeholder.hint"#,
+        #"mainwindow.tools.browse.help"#,
+        #"mainwindow.tools.search.help"#,
+        #"nara.error.decoding"#,
+        #"nara.error.keyRejected"#,
+        #"nara.error.network"#,
+        #"nara.error.response"#,
+        #"nara.lookup.detected.resolved %@"#,
+        #"nara.lookup.detected.tapHint"#,
+        #"nara.lookup.queryField.hint"#,
+        #"nara.lookup.queryField.placeholder"#,
+        #"nara.lookup.results.empty"#,
+        #"nara.lookup.strategy.centralURL"#,
+        #"note.composer.empty.detail"#,
+        #"note.editor.userTags.empty"#,
+        #"onboarding.offline.banner"#,
+        #"onboarding.ready.body"#,
+        #"onboarding.ready.body.empty"#,
+        #"onboarding.scope.caption.corpus.v2 %lld"#,
+        #"onboarding.scope.caption.subseries"#,
+        #"onboarding.scope.caption.volume"#,
+        #"onboarding.scope.title"#,
+        #"onboarding.welcome.body"#,
+        #"panel.subjects.chip.hint"#,
+        #"people.corrections.footer"#,
+        #"people.corrections.toolbar.help"#,
+        #"people.detail.career.source"#,
+        #"people.detail.findMentions.help"#,
+        #"people.detail.mergeManual.help"#,
+        #"people.detail.possiblySame.footer"#,
+        #"people.detail.reconciled.help"#,
+        #"people.detail.records.footer"#,
+        #"people.detail.subjectChip.help"#,
+        #"people.detail.viaf.help"#,
+        #"people.empty.detail"#,
+        #"people.mergePicker.row.hint"#,
+        #"people.row.candidate.help"#,
+        #"personAnalytics.comparison.noData.detail"#,
+        #"personAnalytics.decade.help"#,
+        #"personAnalytics.export.relationship.help"#,
+        #"personAnalytics.relationship.empty.detail"#,
+        #"personAnalytics.search.cap"#,
+        #"personAnalytics.unavailable.detail"#,
+        #"personCoMention.dock.empty"#,
+        #"personCoMention.node.help"#,
+        #"project.collections.manage.allAttached"#,
+        #"project.collections.manage.empty.detail"#,
+        #"project.focus.unavailable.detail"#,
+        #"project.focusTags.footer"#,
+        #"project.focusTags.missing.detail"#,
+        #"project.home.collections.empty"#,
+        #"project.home.focus.empty"#,
+        #"project.home.focusTags.empty"#,
+        #"project.home.leads.tune.detail"#,
+        #"project.home.missing.detail"#,
+        #"project.home.question.placeholder"#,
+        #"prompt.editor.promptText.hint"#,
+        #"related.empty.detail.scoped"#,
+        #"related.overflow %lld"#,
+        #"related.weights.axis.unavailable"#,
+        #"related.window.empty.detail"#,
+        #"research.empty.noDocs.highlight"#,
+        #"research.empty.noDocs.tag"#,
+        #"research.sidebar.archiveVisits.caption"#,
+        #"research.sidebar.guide.caption"#,
+        #"research.sidebar.quickStart.caption"#,
+        #"researchRail.openInNewWindow.a11y"#,
+        #"search.analytics.help"#,
+        #"search.capped.guidance"#,
+        #"search.checklist.allReviewed.detail"#,
+        #"search.checklist.markPage.help"#,
+        #"search.checklist.off.help"#,
+        #"search.checklist.on.help"#,
+        #"search.checklist.undo.help"#,
+        #"search.checklist.undone.many"#,
+        #"search.checklist.undone.one"#,
+        #"search.citationLookup.help"#,
+        #"search.collocation.loading"#,
+        #"search.collocation.row.unpriced %@ %lld %lld"#,
+        #"search.collocation.unavailable.scanFailed"#,
+        #"search.corpus.save.help"#,
+        #"search.corpusScope.clear.help"#,
+        #"search.docType.both.help"#,
+        #"search.docType.documents.help"#,
+        #"search.docType.editorialNotes.help"#,
+        #"search.empty.detail"#,
+        #"search.filter.resultPreview.footer"#,
+        #"search.filters.preparing"#,
+        #"search.filters.toggle.help"#,
+        #"search.inspector.filterOnly"#,
+        #"search.inspector.noCount"#,
+        #"search.kwic.count.paged %@ %lld"#,
+        #"search.meaning.beyond.header %lld"#,
+        #"search.meaning.placeholder"#,
+        #"search.mode.denominator.facets"#,
+        #"search.pageSize.help"#,
+        #"search.personref.help"#,
+        #"search.preparing.detail"#,
+        #"search.projectscope.focus.subjects.one"#,
+        #"search.projectscope.focus.subjects.other"#,
+        #"search.projectscope.footer.focus.onlynew"#,
+        #"search.prompt.scoped"#,
+        #"search.saveSearch.help"#,
+        #"search.savedSearches.help"#,
+        #"search.scope.custom.hint"#,
+        #"search.scope.custom.noneIndexed %@"#,
+        #"search.scope.documentText.help"#,
+        #"search.scope.documents.help"#,
+        #"search.scope.notes.help"#,
+        #"search.scope.summaries.help"#,
+        #"search.selection.undo.hint.add"#,
+        #"search.selection.undo.hint.mark"#,
+        #"search.selection.undo.hint.tag"#,
+        #"search.semantic.empty.none"#,
+        #"search.semantic.error.empty"#,
+        #"search.semantic.error.failed"#,
+        #"search.semantic.error.failed.mac"#,
+        #"search.semantic.error.tooLong"#,
+        #"search.semantic.error.tooLong.mac"#,
+        #"search.semantic.error.unavailable"#,
+        #"search.semantic.error.unavailable.mac"#,
+        #"search.semantic.failed"#,
+        #"search.semantic.results.filters"#,
+        #"search.semantic.row.notDownloaded"#,
+        #"search.semantic.tooLong"#,
+        #"search.sort.dateAsc.help"#,
+        #"search.sort.dateDesc.help"#,
+        #"search.sort.relevance.help"#,
+        #"search.subject.facet.row.hint"#,
+        #"search.token.add.help"#,
+        #"search.token.atRest.none"#,
+        #"search.token.editor.advanced.help"#,
+        #"search.token.editor.elsewhere.help"#,
+        #"search.token.editor.facets.help"#,
+        #"search.token.editor.facets.subject.help"#,
+        #"search.unavailable.detail"#,
+        #"search.usertags.countFooter"#,
+        #"semanticAnalytics.about.collapsed"#,
+        #"semanticMap.a11y.region.hint"#,
+        #"semanticMap.axis.clear"#,
+        #"semanticMap.export.caveat.frame.whole"#,
+        #"semanticMap.malformed"#,
+        #"semanticMap.mismatch"#,
+        #"semanticMap.noArtifact"#,
+        #"semanticMap.noMetal"#,
+        #"semanticMap.region.eraCaveat"#,
+        #"semanticMap.scope.empty"#,
+        #"semanticMap.scope.notApplied"#,
+        #"semanticMap.scope.summary.v3 %@ %lld %lld"#,
+        #"semanticMap.selection.notDownloaded"#,
+        #"series.admin.empty.message"#,
+        #"series.empty.message"#,
+        #"series.geography.empty.message"#,
+        #"series.provenance.empty.message"#,
+        #"series.scope.reset.a11y"#,
+        #"seriesMaps.header.language.restore"#,
+        #"sessionLog.oldestPartial"#,
+        #"sessionLog.showing %lld %lld"#,
+        #"settings.connections.nara.getKey"#,
+        #"settings.connections.nara.on"#,
+        #"settings.connections.nara.status.footer"#,
+        #"settings.connections.nara.usage.footer.remove"#,
+        #"settings.connections.zotero.account.footer.on"#,
+        #"settings.connections.zotero.off"#,
+        #"settings.connections.zotero.on"#,
+        #"settings.connections.zotero.status.footer"#,
+        #"settings.dataRecovery.erase.detail.trail"#,
+        #"settings.dataRecovery.fixSync.detail"#,
+        #"settings.dataRecovery.reports.brokenRefs.detail"#,
+        #"settings.dataRecovery.resetDevice.detail"#,
+        #"settings.dataRecovery.resetDevice.title"#,
+        #"settings.dataRecovery.schema.copy.footer"#,
+        #"settings.dataRecovery.schema.detail.current"#,
+        #"settings.dataRecovery.schema.detail.pending"#,
+        #"settings.dataRecovery.schema.detail.pending.one"#,
+        #"settings.dataRecovery.semanticFeedback.detail"#,
+        #"settings.display.citationStyle.footer"#,
+        #"settings.display.textSize.footer"#,
+        #"settings.erase.footer"#,
+        #"settings.export.appendix.action"#,
+        #"settings.export.database.includeWriting"#,
+        #"settings.hub.allVolumes.filter"#,
+        #"settings.hub.allVolumes.none.detail"#,
+        #"settings.hub.browse.filter"#,
+        #"settings.hub.browse.subseries.detail"#,
+        #"settings.hub.browse.subtitle"#,
+        #"settings.hub.browse.volumes.detail"#,
+        #"settings.hub.concurrency.detail"#,
+        #"settings.hub.corrections.a11y"#,
+        #"settings.hub.corrections.upToDate"#,
+        #"settings.hub.corrections.upToDate.detail"#,
+        #"settings.hub.download.detail"#,
+        #"settings.hub.freeUp.detail.none"#,
+        #"settings.hub.freeUp.recovery.detail"#,
+        #"settings.hub.freeUp.selectPrompt"#,
+        #"settings.hub.indexFailures.detail"#,
+        #"settings.hub.indexFailures.detail.iOS"#,
+        #"settings.hub.interrupted.row"#,
+        #"settings.hub.offline"#,
+        #"settings.hub.rebuild.a11y"#,
+        #"settings.hub.rebuild.detail"#,
+        #"settings.hub.rebuild.title"#,
+        #"settings.hub.sideload.detail"#,
+        #"settings.hub.spotlight.detail"#,
+        #"settings.hub.spotlight.ok.detail"#,
+        #"settings.model.download.detail"#,
+        #"settings.model.error.digest"#,
+        #"settings.model.error.http %lld"#,
+        #"settings.model.error.length %lld %lld"#,
+        #"settings.model.error.transport"#,
+        #"settings.model.present.detail %@"#,
+        #"settings.model.unavailable.detail"#,
+        #"settings.notes.delete.message"#,
+        #"settings.notes.empty"#,
+        #"settings.notes.none.filtered"#,
+        #"settings.projects.delete.message"#,
+        #"settings.scopes.delete.message"#,
+        #"settings.scopes.facet.add.hint"#,
+        #"settings.scopes.facet.coverage.invalid"#,
+        #"settings.scopes.facet.coverage.partialRange"#,
+        #"settings.scopes.facet.coverage.title"#,
+        #"settings.scopes.facet.menu.hint"#,
+        #"settings.scopes.row.wordCloud.help"#,
+        #"settings.search.scope.documents.a11y"#,
+        #"settings.search.scope.notes.a11y"#,
+        #"settings.search.scope.notes.detail"#,
+        #"settings.search.scope.summaries.a11y"#,
+        #"settings.search.scope.summaries.detail"#,
+        #"settings.semanticFeedback.clear.confirm"#,
+        #"settings.storage.integrity.a11y"#,
+        #"settings.storage.integrity.suggestion"#,
+        #"settings.storage.liveActivity.a11y"#,
+        #"settings.summarization.availability.ready"#,
+        #"settings.summarization.generate.footer"#,
+        #"settings.summarization.generate.footer.mac"#,
+        #"settings.summarization.headnotes.many %lld"#,
+        #"settings.summarization.headnotes.one"#,
+        #"settings.summarization.lastRun.allSkipped"#,
+        #"settings.summarization.useAsTemplate.a11y"#,
+        #"settings.tags.list.footer.grammar"#,
+        #"settings.vectors.download.failed.v2 %lld"#,
+        #"settings.vectors.error.http.v2 %lld"#,
+        #"settings.vectors.problems.some.v2 %lld"#,
+        #"settings.vectors.refused.malformed"#,
+        #"settings.volumes.allowCellular.a11y"#,
+        #"settings.wordcloud.bench.keeps %lld %lld"#,
+        #"sideload.error.duplicate"#,
+        #"sideload.error.notFRUS"#,
+        #"sideload.error.notXML"#,
+        #"source.explorer.addVisit.help"#,
+        #"source.explorer.cfpf.typeValue"#,
+        #"source.explorer.cia.crestLink"#,
+        #"source.explorer.cia.naraNote"#,
+        #"source.explorer.collection.cited %lld"#,
+        #"source.explorer.collection.footer"#,
+        #"source.explorer.countrySeries.header.v2"#,
+        #"source.explorer.curatedLot.seeAll"#,
+        #"source.explorer.decimalPeriod.link"#,
+        #"source.explorer.decimalPeriod.manualLink"#,
+        #"source.explorer.decimalPeriod.noYear"#,
+        #"source.explorer.lotFile.typeValueRG84"#,
+        #"source.explorer.nara.noResult"#,
+        #"source.explorer.nara.viewRecord.help"#,
+        #"source.explorer.numericalFile.cardIndex"#,
+        #"source.explorer.stateRecords.link"#,
+        #"source.explorer.toolbar.export.tooltip"#,
+        #"source.explorer.toolbar.refresh.tooltip"#,
+        #"sourceExplorerWindow.empty.detail"#,
+        #"splash.accessibility"#,
+        #"splash.caption"#,
+        #"statusBar.sync.enabled.help"#,
+        #"statusBar.sync.syncing.help"#,
+        #"statusbar.learn.help"#,
+        #"storeSchema.alert.title"#,
+        #"subjects.detail.preparing"#,
+        #"subjects.detail.volumeRow.hint"#,
+        #"subjects.detail.volumes.footer"#,
+        #"summ.error.answerOverran"#,
+        #"summ.error.empty"#,
+        #"summ.error.refused"#,
+        #"summ.error.refused.structured"#,
+        #"summ.error.unavailable"#,
+        #"sync.banner.localOnly.detail"#,
+        #"tag.editor.delete.message"#,
+        #"tag.editor.delete.message.unused"#,
+        #"tags.picker.empty.fieldAbove"#,
+        #"timeline.empty.detail"#,
+        #"timeline.undated"#,
+        #"volumeGraph.back.help"#,
+        #"volumeGraph.exploreConnections.help"#,
+        #"volumeGraph.resetView.help"#,
+        #"wordCloudWindow.empty.detail"#,
+        #"wordcloud.keyness.caveat.complete %lld"#,
+        #"wordcloud.keyness.caveat.truncated %lld"#,
+        #"wordcloud.keyness.mismatch.boilerplate"#,
+        #"wordcloud.keyness.mismatch.length"#,
+        #"wordcloud.keyness.mismatch.payload"#,
+        #"wordcloud.keyness.mismatch.tokenizer"#,
+        #"wordcloud.loading.subseries"#,
+        #"wordcloud.loading.workingCorpus"#,
+        #"wordcloud.tap.hint"#,
+        #"wordcloud.unavailable.detail"#,
+        #"wordcloud.word.hide.global"#,
+        #"wordcloud.word.hide.lens"#,
+        #"workingCorpus.coverage.one %@ %@"#,
+        #"xref.picker.browseDocuments.footer"#,
+        #"xref.picker.browseDocuments.help"#,
+        #"xref.picker.browseDocuments.hint"#,
+        #"xref.picker.noDocs.detail"#,
+        #"xref.picker.noStore.detail"#,
+        #"xref.picker.noVolumes.detail"#,
+        #"xref.picker.volumeGraph.help"#,
+        #"xref.picker.volumeGraph.hint"#,
+        #"zotero.error.decoding"#,
+        #"zotero.error.http %lld"#,
+        #"zotero.error.invalidKey"#,
+        #"zotero.error.missingCredentials"#,
+        #"zotero.error.network"#,
+    ]
 }

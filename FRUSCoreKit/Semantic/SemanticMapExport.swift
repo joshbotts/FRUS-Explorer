@@ -449,6 +449,8 @@ public enum SemanticMapExport {
 ///
 /// Version history:
 ///   1.0 — 2026-12-07: row Copy-3 (the owner's answer 287) — initial implementation
+///   1.1 — 2026-12-08: row Copy-4 (the owner's answer 307) — a name that ends in a question mark, an exclamation mark
+///         or a period takes no mark after it, and a comma after a name still goes inside (`insideQuotes`)
 public enum SemanticMapPlateScope: Sendable, Equatable {
     /// One of the reader's own sets, by its kind and its name.
     case set(SemanticMapScopeRecord.Kind, name: String)
@@ -574,10 +576,29 @@ public enum SemanticMapPlateScope: Sendable, Equatable {
     /// A sentence with a period or a comma that follows a closing quotation mark set inside it, as American usage
     /// sets them: a scope's name is quoted, and its sentence may end or go on after it.
     ///
+    /// Only the sentence's last closing quotation mark is read, which is the scope's name's own: none of the plates'
+    /// sentences quotes anything after the name, and a quotation mark inside the name stays as the reader wrote it.
+    /// After a name that ends in a question mark or an exclamation point, no period or comma is added; after one that
+    /// ends in a period, no second period, while a comma goes inside as usual (row Copy-4, the owner's answer 307).
+    /// Until then every `”.` and `”,` was rewritten, giving “Who Lost China?.” and “Relations with the U.S.S.R..”.
+    ///
     /// - Parameter sentence: The sentence.
     /// - Returns: The sentence, punctuated.
     static func insideQuotes(_ sentence: String) -> String {
-        sentence.replacingOccurrences(of: "”.", with: ".”").replacingOccurrences(of: "”,", with: ",”")
+        guard let close = sentence.range(of: "”", options: .backwards), close.upperBound < sentence.endIndex
+        else { return sentence }
+        let mark = sentence[close.upperBound]
+        guard mark == "." || mark == "," else { return sentence }
+        let name = String(sentence[..<close.lowerBound])
+        let rest = String(sentence[sentence.index(after: close.upperBound)...])
+        switch name.last {
+        case "?", "!":
+            return name + "”" + rest
+        case "." where mark == ".":
+            return name + "”" + rest
+        default:
+            return name + String(mark) + "”" + rest
+        }
     }
 }
 

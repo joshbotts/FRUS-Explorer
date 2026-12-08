@@ -46,6 +46,9 @@ import SemanticVectorsKit
 ///          with `coloringLens`, the lens its facts line names; the corpus statement names the day the semantic map
 ///          counted the documents (decision 566) and says the scope's count once. On the owner's answer 287 the plates
 ///          are the owner's text, and a scope adds its sentences (`SemanticMapPlateScope`)
+///   1.5 — 2026-12-08 (row Copy-4, the owner's answer 304): under a scope, the labels sentence says the ranks are
+///          among the scope's documents and that their citations are counted from the whole series, on the plate
+///          and in the CSV's forms for a skipped rank
 public enum SeriesMapsExport {
 
     // MARK: - Days and months
@@ -560,9 +563,11 @@ public enum SeriesMapsExport {
     }
 
     /// What a figure's labels name, in the plate's words (row Copy-3, the owner's answer 287): the most cited across the
-    /// series; under a scope, the most cited of its documents, in the sentence that follows the scope's ("of them");
-    /// and, where they are not the first ranks, that they are the most cited that fit and which ranks they are, as
-    /// ``labelsSentence(ranks:locale:)`` says them for the CSV with the rule for where a label goes.
+    /// series; under a scope, the most cited of its documents, in the sentences that follow the scope's ("these
+    /// documents"); and, where they are not the first ranks, that they are the most cited that fit and which ranks they
+    /// are, as ``labelsSentence(ranks:locale:)`` says them for the CSV with the rule for where a label goes. Under a
+    /// scope a second sentence says that a document's citations are counted from the whole series (row Copy-4, the
+    /// owner's answer 304): "ranked … by citations across the series" read as a rank in the whole series.
     ///
     /// - Parameters:
     ///   - ranks: The ranks named, from 1, in any order.
@@ -592,25 +597,27 @@ public enum SeriesMapsExport {
                           list)
         case (true, true, true):
             return String(localized: "seriesMaps.graph.plate.labels.one",
-                          defaultValue: "A text label identifies the one of them most cited across the series.")
+                          defaultValue: "A text label identifies the most cited of these documents. Its citations are counted from the whole series, not only from these documents.")
         case (true, true, false):
             return String(format: String(localized: "seriesMaps.graph.plate.labels %@",
-                                         defaultValue: "Text labels identify the %@ of them most cited across the series."),
+                                         defaultValue: "Text labels identify the %@ most cited of these documents. Their citations are counted from the whole series, not only from these documents."),
                           count)
         case (true, false, true):
             return String(format: String(localized: "seriesMaps.graph.plate.labels.rank %@",
-                                         defaultValue: "A text label identifies the most cited of them that fits, ranked %@ by citations across the series."),
+                                         defaultValue: "A text label identifies the most cited of these documents whose label fits: the one ranked %@. Its citations are counted from the whole series, not only from these documents."),
                           list)
         case (true, false, false):
             return String(format: String(localized: "seriesMaps.graph.plate.labels.ranks %@",
-                                         defaultValue: "Text labels identify the most cited of them that fit, ranked %@ by citations across the series."),
+                                         defaultValue: "Text labels identify the most cited of these documents whose labels fit: those ranked %@. Their citations are counted from the whole series, not only from these documents."),
                           list)
         }
     }
 
     /// What a figure's labels name (row L93, the sitting's A2): "the 10 most cited in the scope" where they are the
     /// first ranks without a gap, and otherwise how many, and which ranks. Until L93 a figure said "the 3 most cited"
-    /// while its three labels named ranks 1, 2 and 5.
+    /// while its three labels named ranks 1, 2 and 5. A rank is among the scope's documents, by citations from anywhere
+    /// in the series (row Copy-4, the owner's answer 304): "ranked 5 from anywhere in the series" read as a rank in the
+    /// whole series.
     ///
     /// - Parameters:
     ///   - ranks: The ranks named, from 1, in any order.
@@ -623,7 +630,7 @@ public enum SeriesMapsExport {
         switch (isFromTheFirst, ranks.count == 1) {
         case (true, true):
             return String(localized: "seriesMaps.graph.export.labels.one",
-                          defaultValue: "A label names the document most cited in the scope from anywhere in the series using its short form volume and id.")
+                          defaultValue: "A label names the document in the scope most cited from anywhere in the series, using its short form volume and id.")
         case (true, false):
             return String(format: String(
                 localized: "seriesMaps.graph.export.labels %@",
@@ -632,13 +639,13 @@ public enum SeriesMapsExport {
         case (false, true):
             return String(format: String(
                 localized: "seriesMaps.graph.export.labels.rank %@",
-                defaultValue: "A label names one of the documents most cited in the scope, the one ranked %@ from anywhere in the series; the others are left out where a label would cover another or a document lies outside the frame. It names its document using its short form volume and id."),
+                defaultValue: "A label names one of the scope’s documents: the one ranked %@ among them by its citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. It names its document using its short form volume and id."),
                 ranks[0].formatted(.number.locale(locale)))
         case (false, false):
             let list = ranks.map { $0.formatted(.number.locale(locale)) }.formatted(.list(type: .and).locale(locale))
             return String(format: String(
                 localized: "seriesMaps.graph.export.labels.ranks %@ %@",
-                defaultValue: "Labels name %1$@ of the documents most cited in the scope, those ranked %2$@ from anywhere in the series; the others are left out where a label would cover another or a document lies outside the frame. They name each document using their short form volume and id."),
+                defaultValue: "Labels name %1$@ of the scope’s documents: those ranked %2$@ among them by their citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id."),
                 count, list)
         }
     }

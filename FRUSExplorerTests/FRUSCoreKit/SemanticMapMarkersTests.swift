@@ -38,6 +38,7 @@ import SemanticVectorsKit
 ///
 /// Version history:
 ///   1.0 — 2026-12-01: row L81 of the plan of record from 2026-11-25: initial implementation
+///   1.1 — 2026-12-08: row Copy-4 (the owner's answer 308): the plate's own sentences
 @Suite("Semantic map — a small scope's markers")
 struct SemanticMapMarkersTests {
 
@@ -91,6 +92,17 @@ struct SemanticMapMarkersTests {
         let many = try #require(SemanticMapMarkers.figureCaveat(markedDocumentCount: 3, locale: english))
         #expect(many.hasPrefix("The scope’s 3 documents on the map are each drawn as a ringed marker"))
         #expect(many.hasSuffix("a marker’s size says nothing about its document."))
+    }
+
+    /// The short plate's own sentences (row Copy-4, the owner's answer 308), which follow the scope's sentence: none
+    /// for a figure that draws no marker, and no count, since the scope's sentence has just given it.
+    @Test("A plate's sentences on its markers, one or many, and none says nothing")
+    func thePlatesSentence() {
+        #expect(SemanticMapMarkers.plateSentence(markedDocumentCount: 0) == nil)
+        #expect(SemanticMapMarkers.plateSentence(markedDocumentCount: 1)
+            == "The document on the figure is drawn as a ringed marker so that it can be seen. The marker’s size says nothing about it.")
+        #expect(SemanticMapMarkers.plateSentence(markedDocumentCount: 3)
+            == "Each of these documents on the figure is drawn as a ringed marker so that it can be seen. A marker’s size says nothing about its document.")
     }
 
     // MARK: Over the bundled map

@@ -35,6 +35,8 @@ import SemanticVectorsKit
 ///          without `simd`, whose `SIMD4` is the standard library's
 ///   1.2 — 2026-12-07: row Copy-3 (D1, the owner's answer 284) — `plateColoring`, the lens in a figure's facts line;
 ///         and, on the owner's answer 287, `plateColorSentence`, what the chronology's colors show
+///   1.3 — 2026-12-08: row Copy-4 (the owner's answer 306) — `plateColorSentence` under the era and archival lenses
+///         says that a document takes its volume's color, which is what those lenses color by
 public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
     /// The regions the layout found. The map's own structure, and the only lens whose data lives in
     /// the map artifact itself.
@@ -135,7 +137,8 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// What a figure's colors show, in a sentence for the chronology's short plate (row Copy-3, the owner's answer
-    /// 287, whose sentence the regions' lens has): where its columns' colors come from.
+    /// 287, whose sentence the regions' lens has): where its columns' colors come from. The era, download and archival
+    /// lenses color by volume, so their sentences say what each document's volume decides (row Copy-4).
     public var plateColorSentence: String {
         switch self {
         case .cluster:
@@ -143,13 +146,13 @@ public enum SemanticMapLens: String, CaseIterable, Identifiable, Sendable {
                           defaultValue: "The colors come from similarity clusters measured by an AI model.")
         case .era:
             return String(localized: "semanticMap.lens.era.plateSentence",
-                          defaultValue: "The colors show each document’s era.")
+                          defaultValue: "Each document takes the color of the era its volume covers: before 1900, 1900 to 1944, 1945 to 1990, or from 1991.")
         case .availability:
             return String(localized: "semanticMap.lens.availability.plateSentence",
                           defaultValue: "The colors show whether each document’s volume is downloaded on this device.")
         case .provenance:
             return String(localized: "semanticMap.lens.provenance.plateSentence",
-                          defaultValue: "The colors show each document’s archival category.")
+                          defaultValue: "Each document takes the color of the archival category its volume’s source notes name most often.")
         }
     }
 
