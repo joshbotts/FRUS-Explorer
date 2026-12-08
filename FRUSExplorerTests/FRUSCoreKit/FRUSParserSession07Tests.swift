@@ -69,7 +69,7 @@ private func containsCase(in nodes: [FRUSASTNode],
             children = c
         case .date(_, _, _, _, _, _, let c):
             children = c
-        case .table(let c), .tableRow(let c), .listItem(_, let c):
+        case .table(let c), .tableRow(let c, _), .listItem(_, let c):
             children = c
         case .tableCell(_, _, let c):
             children = c

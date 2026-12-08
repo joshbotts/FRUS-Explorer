@@ -947,6 +947,43 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **Where:** a sheet with the in-app browser (`InAppBrowserView`), as About's links and the Research tab's Quick Start open, on iPhone, iPad and Mac.
     - **Why:** decision 136 keeps the sheet on the site of the page it opened, so the page's own links, *Show Documents on this Page* among them, stay on history.state.gov, and a link to any other site goes to the system's browser. The reader stays where it was behind the sheet.
 
+### The owner's answers of 2026-12-08
+
+646. **L112 starts ahead of the reset, and stops at a step boundary when the week reaches 99%** (answer 328, "start L112. Set the step boundary at 99%.", at 00:37:55 UTC on 2026-12-08, unprompted). L113's go had said 97%.
+    - **Its files** meet Copy-5's, the collection exports and their pins (`CollectionRenderingPinTests`), so whichever lands second merges the other's head and re-takes the pins.
+    - **Ahead of 506's order:** L112 landing before the copy rows is ahead of decision 506's order, which puts the copy rows before L112 and L113.
+
+### L112's, 2026-12-08
+
+*L112's own choices, on #2109, #2108 and L107's three findings, where the brief left the design to the row. Provisional until the owner keeps them. From 647.*
+
+647. **L112: a section's and a block's contents rows lead to their headings, by the page's own count** (#2109; the row's own choice, on the brief's "what a contents row's link names").
+    - **What it does:** on the web page and the collection's preview, each section's heading carries `id="section-N"` and each block's title `id="block-N"`, numbered in the page's order, and the contents list counts its rows alike (`CollectionItemHTMLRenderer` 1.28). Every heading and block has exactly one row, in order (`CollectionContentsRow.rows(for:style:)`), so the two counts pair. A one-item fragment carries no id. In the PDF, each heading and block title is a destination of the same name, `section-N` and `block-N` (`PDFCollectionExporter` 1.35). Word's rows already led to their bookmarks.
+    - **Why the heading:** the issue asks for the row to lead to its heading, and a document's row leads to its section, whose first line is its heading.
+
+648. **L112: a section's and a block's rows keep their look on the web page** (the row's own choice).
+    - **What it does:** `nav .toc-section > a { color: inherit; }`, so the rows stay the black labels they were, and only a document's row is blue. A pointer over any row underlines it.
+    - **Why:** the PDF and Word draw those rows as before, linked; and the preview's contents list, which two captures show, looks as it did.
+
+649. **L112: the PDF's outline is its contents list** (#2108; the row's own choice, on the brief's "where the outline's entries come from").
+    - **What it does:** `CGPDFContextSetOutline` with the contents rows: a section under a shallower one, a document and a block under the section before them, the rows before the first section at the top. Each entry's title is its row's text, a document's with its number, and it leads to the page its contents row leads to (`outline(rows:pages:title:)`).
+    - **Why:** a reader's sidebar then lists what the contents page lists, in its order.
+
+650. **L112: the printed web page turns after a document's section, and its notes may break across pages** (L107's (a), answer 222; the row's own choice, on L107's likely fix).
+    - **What it does:** with no break chosen, the page breaks before whatever follows a document's section (`section[id^="doc-"] + *`), not after its text. The list of notes may break across pages (`section.footnotes-section { break-inside: auto; }`), where every other section is kept whole, and its heading is kept with its first note (`break-after: avoid`). Run on undoes the break; a new page keeps it.
+    - **Measured** on L107's three documents of `frus1946v06` (d264, d370, d453), printed to PDF and read page by page: before, each document's notes began the page after its text, 3 of 3 in Chromium and WebKit; with the break moved alone, still 3 of 3 in Chromium and 1 of 3 in WebKit, since the list, kept whole, moved past what was left of the text's last page; with all three rules, 0 of 3 in each, Chromium in 13 pages as before and WebKit in 17 where it took 18.
+    - **Where it falls short:** WebKit keeps no heading with what follows it. A scan of 34 positions of the notes, 30 pixels apart, left the heading alone at the foot of a page at 2 positions in WebKit and 1 in Chromium, and the heading's rule fixed Chromium's.
+
+651. **L112: the line under *Each format's own* says the printed page turns after each document** (the row's own choice, since 650 makes the old line untrue).
+    - **What it says:** "A PDF starts each document on a new page, a printed web page starts a new page after each document, and a Word file runs on." It said "after each document's text". The key, `collection.page.break.formatDefault.sentence`, is kept, and its block in `08-Reading-Research-Collections.md` changes with it. The manuals say so too.
+
+652. **L112: an empty paragraph between any two tables printed together, in Word** (L107's (b), answer 223; the row's own choice, on L107's likely fix).
+    - **What it does:** decision 516's empty paragraph, which stood only where a page of the volume turned between two tables, stands between any two tables with nothing between them, in the text and inside a paragraph (`DocxCollectionExporter` 1.36). `frus1955-57v06`'s d19, through the exporter: no two tables touch.
+
+653. **L112: a table's leading label rows are Word header rows, carried on the render nodes alone** (L107's (c), answer 224; the row's own choice).
+    - **What it does:** the parser keeps a `<row>`'s `@role` on `.tableRow`, and the converter marks each cell of a label row (`TableCell.inLabelRow`). Word writes a table's leading run of label rows as header rows, repeated on each page the table runs onto (`w:tblHeader`), kept whole (`w:cantSplit`) and kept with the row after them; a label row below an ordinary row is kept whole and with the next, and not repeated. d19: 8 label rows in 7 tables, 8 header rows; its table in a note has none, and none.
+    - **What it leaves:** the reader's HTML, the flat text, `renderingVersion` and the printed text, byte for byte, by a test pinned at `bb91267d` (`labelRowsLeaveTheReaderAsItWas`). No index version: nothing the index stores or the reader draws reads the role.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -2078,6 +2115,7 @@ The order is decision 506's. Rows are developed side by side where their files d
       - the `FRUSExplorerMac` build: nothing to compile, exit 0;
       - hygiene, 6 of 6. After it, only these records changed.
     - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
+  - **Merged** as #2192, `bb91267d`, a squash onto `030d40d8` (#2191, Copy-3) at 00:26:01 UTC on 2026-12-08, from its head `8d5cdc44`, whose tree, `aa656ef7`, it keeps; it closed #2090 and #2107. A and B passed on the pull request (B in 53 minutes), and C is skipped on pull requests; the third landing set ran at `bdc5c22d` (tree `ecc83819`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L112, at its head.
 
 - **1.1's copy pass** (decision 637).
   - **What it does:** a copy-editing session drafts to the voice guide over the proofs changed since `744e8ac7`, the most read first, and the owner chooses among two or three wordings, each with its word count. The owner's rulings become examples in `.claude/rules/copy.md`.
@@ -2269,7 +2307,7 @@ Seen in the simulator, not on a device. Why the bar draws one line was not looke
 - **A kit suite changes the time zone of the whole `swift test` process, and Chronology's locale tests can run while it does.** `LegacyDatelineZoneTests` (*Indexing's legacy dateline read, in a zone whose clocks skip the day's midnight*, `SkippedMidnightDayTests.swift:291`, L72, #2046) sets `TZ` to the zone a test names, such as `America/Sao_Paulo`, with `setenv` and `NSTimeZone.resetSystemTimeZone()` (lines 296 to 301), and restores it after. `.serialized` orders that suite's own tests only, and the package runs its suites in parallel. *FRUSCoreKit — Chronology's labels, in the locale a caller passes* (`ChronologyQueryTests.swift:1425`) reads the zone in force, so a test of it that runs during the change can meet two zones.
   - **The run:** L113's second landing set (`landing-20261207T225157Z`), `swift test` at `b35febf4`, 22:51:59 to 22:54:57 UTC on 2026-12-07. *The locale changes the labels alone* failed at lines 1476 and 1477: each British and German section's midnight was at UTC−3, São Paulo's, and each American one at New York's. *With no locale passed, as the app calls them, the labels are the reader's own, as they were* failed at line 1528, reading "March 1969" back as "February 1969". The zone suite ran from line 4,995 of the run's log to line 16,162, and the three issues are at lines 7,415 to 7,435. The same tests passed in the first landing set, at `7feb367f`, 25 minutes earlier, and in the third, at `bdc5c22d`, which changed Planning alone.
   - **The other suite that sets the zone,** *Corpus analytics — By Day is zone-consistent* (`ByDayTimeZoneTests`, `CorpusAnalyticsServiceTests.swift:703`, with `setenv` at line 709), has been inside `#if !SWIFT_PACKAGE` since S24a (2026-11-11), for this reason, so it runs in Xcode's unit target alone. The same guard on L72's suite is one way to end the race.
-  - A race between suites, already on `v2`, and not this row's to fix. Unfiled, and offered (decision 183); whether to file it is put to the owner.
+  - A race between suites, already on `v2`, and not this row's to fix. Offered (decision 183), and **filed as #2193** on the owner's word of 2026-12-07 (answer 327, "File it").
 
 ## 4. After 1.1
 

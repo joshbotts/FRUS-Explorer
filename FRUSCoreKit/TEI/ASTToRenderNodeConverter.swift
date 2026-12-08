@@ -126,6 +126,8 @@ import Foundation
 ///   1.15 — #1599: `convert(_:)` resolves the document's `@ana` pointers through the person and
 ///          glossary lookups into `FRUSDocumentRenderModel.listedReferences`. They are outside the
 ///          body and the footnotes, so no flat text changes and `kVersion` does not move
+///   1.16 — L112: a cell of a row the volume marks as a label (`<row role="label">`) says so (`TableCell.inLabelRow`),
+///          which Word reads. The reader's HTML and the flat text do not read it, so `kVersion` does not move
 public struct ASTToRenderNodeConverter {
 
     /// Converter algorithm version. Bump whenever the flat-text output changes
@@ -515,10 +517,12 @@ public struct ASTToRenderNodeConverter {
                     // second one is kept rather than dropped, on a line of its own.
                     let converted = convertNodes(headChildren)
                     caption = caption.map { $0 + [.lineBreak] + converted } ?? converted
-                case .tableRow(let cells):
+                case .tableRow(let cells, let role):
+                    // L112: a row the volume marks as a label marks each of its cells, which only Word reads.
                     rows.append(cells.compactMap { cell -> TableCell? in
                         guard case .tableCell(let rs, let cs, let ch) = cell else { return nil }
-                        return TableCell(rowSpan: rs, colSpan: cs, children: convertNodes(ch))
+                        return TableCell(rowSpan: rs, colSpan: cs, children: convertNodes(ch),
+                                         inLabelRow: role == "label")
                     })
                 default:
                     // The corpus's only other child of a table is a `<pb/>` between two rows (1,557

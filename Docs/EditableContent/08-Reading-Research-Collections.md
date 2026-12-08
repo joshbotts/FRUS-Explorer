@@ -2502,7 +2502,7 @@ Selected %1$@: %2$@. %3$@ is in the inspector.
 *Each is written on its part's outline with Show Parts on, and said in the sentence above. A part is a line of the document's plan (L34), and is named for the line, not by the word the collection prints over it: a research note printed under *Commentary* is still a *Research note*, as the control that sets it is. All twelve are in FRUSCoreKit, one edit point for both platforms.*
 
 #### Title
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1662–1662 | key: collection.part.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1709–1709 | key: collection.part.title | shared: iOS+macOS (single edit point) -->
 
 *The author’s title, where the document has one.*
 
@@ -2511,7 +2511,7 @@ Title
 <!-- END SOURCE: collection.part.title -->
 
 #### Date line
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1664–1664 | key: collection.part.titleDateLine | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1711–1711 | key: collection.part.titleDateLine | shared: iOS+macOS (single edit point) -->
 
 *The author’s date line under that title (L43).*
 
@@ -2520,7 +2520,7 @@ Date line
 <!-- END SOURCE: collection.part.titleDateLine -->
 
 #### Citation
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1666–1666 | key: collection.part.citation | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1713–1713 | key: collection.part.citation | shared: iOS+macOS (single edit point) -->
 
 *The document’s citation: its heading where it leads, a small line under a title or over the volume’s heading.*
 
@@ -2529,7 +2529,7 @@ Citation
 <!-- END SOURCE: collection.part.citation -->
 
 #### Address
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1668–1668 | key: collection.part.address | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1715–1715 | key: collection.part.address | shared: iOS+macOS (single edit point) -->
 
 *The document’s address on history.state.gov.*
 
@@ -2538,7 +2538,7 @@ Address
 <!-- END SOURCE: collection.part.address -->
 
 #### Headnote
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1670–1670 | key: collection.part.headnote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1717–1717 | key: collection.part.headnote | shared: iOS+macOS (single edit point) -->
 
 *The headnote, or, in the preview, the note that one is turned on and not yet written.*
 
@@ -2547,7 +2547,7 @@ Headnote
 <!-- END SOURCE: collection.part.headnote -->
 
 #### Volume’s heading
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1672–1672 | key: collection.part.volumeHeading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1719–1719 | key: collection.part.volumeHeading | shared: iOS+macOS (single edit point) -->
 
 *The volume’s heading as a line of its own, where the text does not print: under a title, after *As published:*, or leading where the collection’s opening says so.*
 
@@ -2556,7 +2556,7 @@ Volume’s heading
 <!-- END SOURCE: collection.part.volumeHeading -->
 
 #### Volume’s dateline
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1674–1674 | key: collection.part.dateline | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1721–1721 | key: collection.part.dateline | shared: iOS+macOS (single edit point) -->
 
 *The volume’s dateline under that heading.*
 
@@ -2565,7 +2565,7 @@ Volume’s dateline
 <!-- END SOURCE: collection.part.dateline -->
 
 #### Text
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1676–1676 | key: collection.part.text | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1723–1723 | key: collection.part.text | shared: iOS+macOS (single edit point) -->
 
 *The volume’s text: its heading, dateline, body and notes, as one part.*
 
@@ -2574,7 +2574,7 @@ Text
 <!-- END SOURCE: collection.part.text -->
 
 #### Summary
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1678–1678 | key: collection.part.summary | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1725–1725 | key: collection.part.summary | shared: iOS+macOS (single edit point) -->
 
 *A summary in the text’s place, or, in the preview, the card that one will be made at export.*
 
@@ -2583,7 +2583,7 @@ Summary
 <!-- END SOURCE: collection.part.summary -->
 
 #### Source note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1680–1680 | key: collection.part.sourceNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1727–1727 | key: collection.part.sourceNote | shared: iOS+macOS (single edit point) -->
 
 *The *Source:* line after the text.*
 
@@ -2592,7 +2592,7 @@ Source note
 <!-- END SOURCE: collection.part.sourceNote -->
 
 #### See also
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1682–1682 | key: collection.part.seeAlso | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1729–1729 | key: collection.part.seeAlso | shared: iOS+macOS (single edit point) -->
 
 *The *See also:* line.*
 
@@ -2601,7 +2601,7 @@ See also
 <!-- END SOURCE: collection.part.seeAlso -->
 
 #### Research note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1684–1684 | key: collection.part.researchNote | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionDocumentPlan.Role.partName | lines: 1731–1731 | key: collection.part.researchNote | shared: iOS+macOS (single edit point) -->
 
 *One research note, under whatever word the collection prints over it.*
 
@@ -2667,7 +2667,7 @@ Opened the collection’s settings: %1$@. %2$@ is in view.
 *Each is written on its part's outline with Show Parts on, and said in the sentence above. Each names the field that sets its line, as a document's part is named as its control is, with *Collection* where a document's part has a like name (*Title*, *Research note*). All five are in FRUSCoreKit, one edit point for both platforms.*
 
 #### Collection name
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1719–1719 | key: collection.part.frontMatter.name | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1766–1766 | key: collection.part.frontMatter.name | shared: iOS+macOS (single edit point) -->
 
 *The collection's title, at the head of the title page: its name, which **Name** sets.*
 
@@ -2676,7 +2676,7 @@ Collection name
 <!-- END SOURCE: collection.part.frontMatter.name -->
 
 #### Subtitle
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1721–1721 | key: collection.part.frontMatter.subtitle | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1768–1768 | key: collection.part.frontMatter.subtitle | shared: iOS+macOS (single edit point) -->
 
 *The title page's subtitle, under the title.*
 
@@ -2685,7 +2685,7 @@ Subtitle
 <!-- END SOURCE: collection.part.frontMatter.subtitle -->
 
 #### Author line
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1723–1723 | key: collection.part.frontMatter.authorLine | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1770–1770 | key: collection.part.frontMatter.authorLine | shared: iOS+macOS (single edit point) -->
 
 *The title page's author line, under the subtitle.*
 
@@ -2694,7 +2694,7 @@ Author line
 <!-- END SOURCE: collection.part.frontMatter.authorLine -->
 
 #### Collection note
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1725–1725 | key: collection.part.frontMatter.note | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1772–1772 | key: collection.part.frontMatter.note | shared: iOS+macOS (single edit point) -->
 
 *The note under the title, which **Note** sets.*
 
@@ -2703,7 +2703,7 @@ Collection note
 <!-- END SOURCE: collection.part.frontMatter.note -->
 
 #### Introduction
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1727–1727 | key: collection.part.frontMatter.introduction | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionFrontMatterPart.partName | lines: 1774–1774 | key: collection.part.frontMatter.introduction | shared: iOS+macOS (single edit point) -->
 
 *The introduction, which opens the body after the table of contents and before the first document.*
 
@@ -5457,7 +5457,7 @@ Your own words for the labels an export prints. A word left empty prints the app
 
 **Its choices:** Each format’s own / A new page for each / Run on
 
-**The line under it, with *Each format’s own*:** A PDF starts each document on a new page, a printed web page starts a new page after each document’s text, and a Word file runs on.
+**The line under it, with *Each format’s own*:** A PDF starts each document on a new page, a printed web page starts a new page after each document, and a Word file runs on.
 
 **With *A new page for each*:** Each document starts on a new page, in a PDF, a printed web page and a Word file.
 
@@ -5854,7 +5854,7 @@ Compiled with FRUS Explorer · \(docCount) document\(docCount == 1 ? "" : "s") f
 #### No stored summary for this document — generate one in the…
 <!-- L34 (2026-11-27, J10): the live preview's line alone. An export prints nothing for a requested headnote with
      nothing stored, where until L34 all three formats printed these words, meant for the author, to the reader. -->
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.headnoteMissingHTML | lines: 620–621 | key: collection.headnote.missing -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionItemHTMLRenderer.swift | CollectionItemHTMLRenderer.headnoteMissingHTML | lines: 631–632 | key: collection.headnote.missing -->
 
 No stored summary for this document — generate one in the document view to fill this headnote.
 

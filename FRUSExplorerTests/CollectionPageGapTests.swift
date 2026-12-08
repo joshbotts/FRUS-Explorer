@@ -29,6 +29,7 @@ import Testing
 ///
 /// Version history:
 ///   1.0 — L48: initial implementation
+///   1.1 — L112: with no choice set, the web page's own break falls after each document's section, and run on undoes it
 @MainActor
 @Suite("L48's gap: a collection's page choices reach its PDF, its web page and its Word file")
 struct CollectionPageGapTests {
@@ -152,8 +153,8 @@ struct CollectionPageGapTests {
     func webPageFollowsTheChoice() async throws {
         let runOn = try Self.imported(#"\#n  "documentBreak" : "runOn","#)
         let runOnPage = try await Self.webPage(for: runOn.collection)
-        #expect(runOnPage.contains("page-break-after: auto"),
-                "run on: the printed web page still breaks after each document's text")
+        #expect(runOnPage.contains("section[id^=\"doc-\"] + * { page-break-before: auto; break-before: auto; }"),
+                "run on: the printed web page still breaks after each document (L112: the rule it undoes)")
 
         let newPage = try Self.imported(#"\#n  "documentBreak" : "newPage","#)
         let newPagePage = try await Self.webPage(for: newPage.collection)
@@ -164,7 +165,7 @@ struct CollectionPageGapTests {
 
     // MARK: The control: no choice set
 
-    @Test("With no choice set, each format prints what it printed: the PDF a page per document on Letter, the web page a break after each text, Word nothing")
+    @Test("With no choice set, each format prints its own: the PDF a page per document on Letter, the web page a break after each document, Word nothing")
     func noChoiceIsWhatEachFormatPrinted() async throws {
         let (collection, container) = try Self.imported("")
         let pdf = try await Self.pdf(for: collection)
@@ -175,8 +176,11 @@ struct CollectionPageGapTests {
         #expect(first != nil && second != nil && first != second, "the PDF runs the documents on")
 
         let page = try await Self.webPage(for: collection)
-        #expect(page.contains(".frus-document { page-break-after: always; }"))
-        #expect(!page.contains("page-break-after: auto") && !page.contains("break-before: page"))
+        // Since L112 (L107's (a), answer 222) the page's own break falls after each document's section, its notes with it,
+        // where 1.0's fell after its text; neither choice's rule is on the page.
+        #expect(page.contains("section[id^=\"doc-\"] + * { page-break-before: always; break-before: page; }"))
+        #expect(!page.contains(".frus-document { page-break-after"))
+        #expect(!page.contains("break-before: auto") && !page.contains("section[id^=\"doc-\"], section[id^=\"doc-\"] + *"))
 
         let package = try await Self.wordPackage(for: collection)
         #expect(package.contains("<w:sectPr/>"), "the Word file's section names a page size, margins or a footer")

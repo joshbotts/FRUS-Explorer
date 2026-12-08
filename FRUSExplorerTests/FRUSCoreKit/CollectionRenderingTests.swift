@@ -425,6 +425,17 @@ enum CollectionRenderingFixtures {
 ///          page in Chromium. Each page shrinks by 192 bytes (51,805 to 51,613, 32,923 to 32,731 and
 ///          32,446 to 32,254), the print rules' change exactly. The packages, BibTeX and RIS hold no stylesheet, and
 ///          their four pins hold
+///   1.15 — L112: the three pages re-pinned. A section's and a block's contents rows link to their headings, as a
+///          document's does (#2109), and each heading carries its row's anchor: 40 bytes for a section
+///          (`<a href="#section-1">`, its `</a>` and the heading's ` id="section-1"`) and 36 for a block. A new rule
+///          keeps those rows looking as they did, 147 bytes with its comment. Printed, the new page falls after each
+///          document's section, its notes with it, and no longer after its text, and the list of notes may break across
+///          pages, its heading kept with its first note (L107's finding (a)): the print layer grows by 153 bytes, 30 for
+///          the moved break, 52 for the list's rule and 71 for its heading's. The everything page grows by 492 (51,613
+///          to 52,105: three sections, two blocks and the stylesheet's 300), the plain page by 300 (32,731 to 33,031:
+///          the stylesheet alone) and the preview by 340 (32,254 to 32,594: a section and the stylesheet), those
+///          changes' bytes exactly. The packages hold no label row and no two tables printed together, and with BibTeX
+///          and RIS their four pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -432,13 +443,13 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("da6baed977098e4ec51f4ef9327ebffefe0d71076c78e9493b6af4be54d2ccd2", 51_613),
+        "everything.html": ("4c9a14bacce03937ce779f8394456334d28b053f1b8f0e03582113e3e57b346d", 52_105),
         "everything.docx": ("bf8e4d130fb7edeaa4a936aa0d362649e2ea24b7d627d826ac1802a1a0248445", 49_923),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
-        "plain.html": ("83b7bc5981a08f236a52b493684c43bd983fa4ac398bc40d92a2b4196c3547d7", 32_731),
+        "plain.html": ("0663c957cef67dc8cfe017dc0070c0b2938e81d8a372b8e32ba6de523b360bb3", 33_031),
         "plain.docx": ("65b61c7ef828bff3bec94ffd39bea7f579aa93a1e78f391cfb138e37307e891b", 16_216),
-        "preview.html": ("621c33b2ac211cd82ec75fd57c78ceaa15891e6c9c2e003efba4946d2e1f79da", 32_254),
+        "preview.html": ("2a185dc36e56dabd532805e12099d0e0a097ca89535030a7340be24bb8fdb2f6", 32_594),
     ]
 
     static func expectPin(_ name: String, _ data: Data, sourceLocation: SourceLocation = #_sourceLocation) {
@@ -464,7 +475,7 @@ struct CollectionRenderingPinTests {
         #expect(html.contains("src=\"data:image/png;base64,\(F.figurePNG.base64EncodedString())\""), "the figure is not embedded")
         #expect(html.contains("<a href=\"https://history.state.gov/\">a link</a>"))
         #expect(html.contains("<span style=\"color:#CC1919\">colour</span>"))
-        #expect(html.contains("<h4 class=\"section-heading\">Subsection i</h4>"))
+        #expect(html.contains("<h4 class=\"section-heading\" id=\"section-3\">Subsection i</h4>"))
         // L52 (decision 202): with no Persons Index, a name is text, never an app's link.
         #expect(!html.contains("frusexplorer://person/") && !html.contains("class=\"pers-name\""))
         Self.expectPin("everything.html", Data(html.utf8))

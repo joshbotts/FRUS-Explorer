@@ -157,6 +157,12 @@ import Foundation
 ///          under its document's text, and its call prints (#2015): `printCSS` hides the notes' popovers on paper, where
 ///          it showed them and they kept the popover's fixed place, over the first page in WebKit and over every page in
 ///          Chromium, and it no longer hides the calls
+///   1.28 — L112: a section's and a block's contents rows link to their headings, as a document's does (#2109): the
+///          page gives each section's heading `id="section-N"` and each block's title `id="block-N"`, numbered in the
+///          page's order, and the contents rows count alike (`sectionAnchor(_:)`, `blockAnchor(_:)`); a one-item
+///          fragment carries none. Printed with no break chosen, the new page falls after each document's section, its
+///          notes with it, where it fell after its text, and the list of notes may break across pages, its heading kept
+///          with its first note (L107's finding (a), answer 222; `printCSS`)
 public struct CollectionItemHTMLRenderer {
 
     /// Rendering options shared with the exporters — controls the ToC label style,
@@ -256,7 +262,8 @@ public struct CollectionItemHTMLRenderer {
     ///
     /// - Parameters:
     ///   - planned: The item and its plan.
-    ///   - anchor: A document's anchor on the page (`anchorIds(forDocuments:)`); `nil` for its first entry's.
+    ///   - anchor: A document's anchor on the page (`anchorIds(forDocuments:)`), `nil` for its first entry's; or a
+    ///     section's heading's or a block's title's id on the page (#2109, L112), `nil` for none.
     ///   - places: The page's rows that links lead to (`placesOnPage(in:)`); none by default, so a term and a person
     ///     are plain text, as on a page with no block that lists them.
     ///   - references: Where the page's cross-references lead (`CollectionCrossReferences(plan:)`); by default none
@@ -271,14 +278,15 @@ public struct CollectionItemHTMLRenderer {
         switch planned.item {
         case .heading(let heading, let level):
             let tag = "h\(Self.clampedLevel(level) + 1)"   // level 1 → h2 (pre-Phase-4), 2 → h3, 3 → h4
-            return "<\(tag) class=\"\(Self.headingClass("section-heading", heading))\">"
+            let id = anchor.map { " id=\"\(escaped($0))\"" } ?? ""
+            return "<\(tag) class=\"\(Self.headingClass("section-heading", heading))\"\(id)>"
                 + "\(headingText(heading))</\(tag)>\n\n"
         case .prose(let prose):
             return proseHTML(prose)
         case .excerpt(let excerpt):
             return excerptHTML(excerpt)
         case .generated(let block):
-            return generatedBlockHTML(block, rowAnchors: rowAnchors)
+            return generatedBlockHTML(block, rowAnchors: rowAnchors, anchor: anchor)
         case .document(let doc):
             guard let plan = planned.document else { return "" }
             let place = anchor ?? Self.anchorId(doc: doc)
@@ -304,11 +312,14 @@ public struct CollectionItemHTMLRenderer {
     /// - Parameters:
     ///   - block: The pre-resolved block payload.
     ///   - rowAnchors: Each row's anchor by its index, for the rows that links lead to.
+    ///   - anchor: The title's id, which the block's contents row leads to (#2109, L112); `nil` for none.
     /// - Returns: The `<section class="generated-block …">…</section>` HTML fragment.
-    private func generatedBlockHTML(_ block: CollectionGeneratedBlock, rowAnchors: [Int: String] = [:]) -> String {
+    private func generatedBlockHTML(_ block: CollectionGeneratedBlock, rowAnchors: [Int: String] = [:],
+                                    anchor: String? = nil) -> String {
         var body = ""
         body += "<section class=\"generated-block generated-\(block.type.rawValue)\">\n"
-        body += "  <h2 class=\"generated-title\">\(markdownItalics(escaped(block.title)))</h2>\n"
+        let id = anchor.map { " id=\"\(escaped($0))\"" } ?? ""
+        body += "  <h2 class=\"generated-title\"\(id)>\(markdownItalics(escaped(block.title)))</h2>\n"
         if let line = block.coverageLine {
             body += "  <p class=\"generated-coverage generated-secondary\">\(markdownItalics(escaped(line)))</p>\n"
         }
@@ -708,8 +719,8 @@ public struct CollectionItemHTMLRenderer {
     }
 
     /// Renders the table of contents `<nav>`: the export plan's rows (`CollectionContentsRow`, L34).
-    /// Documents become anchor links; headings appear as (non-link) section labels; prose
-    /// blocks are omitted.
+    /// Every row is an anchor link to its place on the page: a document's to its entry, and since L112 (#2109) a section's
+    /// to its heading and a block's to its title, as Word's rows lead to their bookmarks. Prose blocks are omitted.
     ///
     /// **The list writes its own numbers, and numbers the documents alone** (#1993): "4. " before the
     /// fourth document's row, none before a section's heading or a block's title. Until L34 the browser
@@ -742,6 +753,7 @@ public struct CollectionItemHTMLRenderer {
         var body = ""
         body += "<nav>\n  <h2>\(escaped(options.wording.text(for: .contents)))</h2>\n  <ol role=\"list\">\n"
         var level = 1
+        var sections = 0, blocks = 0
         for row in rows {
             switch row.kind {
             case .document(let number):
@@ -760,12 +772,15 @@ public struct CollectionItemHTMLRenderer {
                     body += "\(indent(level))<li class=\"toc-sub\"><ol role=\"list\">\n"
                     level += 1
                 }
+                sections += 1
                 body += "\(indent(level))<li class=\"\(Self.headingClass("toc-section", row.text))\">"
-                    + "\(headingText(row.text))</li>\n"
+                    + "<a href=\"#\(Self.sectionAnchor(sections))\">\(headingText(row.text))</a></li>\n"
             case .block:
                 // A generated block is listed by title, like a section label (Phase 6);
                 // it inherits the current nesting level without changing it.
-                body += "\(indent(level))<li class=\"toc-section\">\(markdownItalics(escaped(row.text)))</li>\n"
+                blocks += 1
+                body += "\(indent(level))<li class=\"toc-section\"><a href=\"#\(Self.blockAnchor(blocks))\">"
+                    + "\(markdownItalics(escaped(row.text)))</a></li>\n"
             }
         }
         while level > 1 {
@@ -829,7 +844,7 @@ public struct CollectionItemHTMLRenderer {
         }
 
         // Body items — documents render as sections; headings and prose interleave in order.
-        var documents = 0
+        var documents = 0, sections = 0, blocks = 0
         for (index, planned) in plan.items.enumerated() {
             // L84: the introduction, which the assembly puts first, is marked as a part of the collection's own.
             if index == 0, marksParts, leadsWithIntroduction, case .prose(let paragraphs) = planned.item {
@@ -837,9 +852,19 @@ public struct CollectionItemHTMLRenderer {
                 continue
             }
             var anchor: String?
-            if case .document = planned.item, anchors.indices.contains(documents) {
+            switch planned.item {
+            case .document where anchors.indices.contains(documents):
                 anchor = anchors[documents]
                 documents += 1
+            case .heading:
+                // #2109 (L112): a section's heading and a block's title are the places their contents rows lead to.
+                sections += 1
+                anchor = Self.sectionAnchor(sections)
+            case .generated:
+                blocks += 1
+                anchor = Self.blockAnchor(blocks)
+            default:
+                break
             }
             body += itemHTML(planned, anchor: anchor, places: places, references: references, anchors: anchors,
                              rowAnchors: places.rowAnchors[index] ?? [:])
@@ -899,7 +924,7 @@ public struct CollectionItemHTMLRenderer {
         // exported file byte-identical to the pre-preview output (v1.2).
         let previewStyles = isPreviewConfigured ? "\n" + Self.previewCSS : ""
         // L48: where the printed page breaks between documents, appended ONLY when the collection chose; with no
-        // choice the page prints as 1.0's did, a new page after each document's text (`printCSS`).
+        // choice the page prints its own, a new page after each document, its notes with it (`printCSS`, L112).
         let breakStyles = Self.printBreakCSS(for: options.documentBreak).map { "\n" + $0 } ?? ""
         // L55: the word cloud's tables' styles, appended ONLY when the page prints its tables.
         let wordCloudStyles = cloudTables.isEmpty ? "" : "\n" + Self.wordCloudCSS
@@ -1008,6 +1033,14 @@ public struct CollectionItemHTMLRenderer {
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
             .joined(separator: "-")
     }
+
+    /// The id of the page's section heading numbered `number` in the page's order, which its contents row leads to
+    /// (#2109, L112): `section-1`, `section-2` … No id the volumes' text gives an element has this form.
+    static func sectionAnchor(_ number: Int) -> String { "section-\(number)" }
+
+    /// The id of the page's block title numbered `number` in the page's order, which its contents row leads to (#2109,
+    /// L112): `block-1`, `block-2` …
+    static func blockAnchor(_ number: Int) -> String { "block-\(number)" }
 
     /// The anchor of each of `documents` on the page, in their order (L36, #2004): ``anchorId(doc:)`` for
     /// the first entry of a document, and that anchor with `_2`, `_3` … for each later entry with the same
@@ -1213,6 +1246,8 @@ public struct CollectionItemHTMLRenderer {
     nav li  { margin: 0.3rem 0; }
     nav a   { color: #1a4c8f; text-decoration: none; }
     nav a:hover { text-decoration: underline; }
+    /* L112 (#2109): a section's and a block's rows lead to their headings, drawn as the labels they were. */
+    nav .toc-section > a { color: inherit; }
     .toc-entry { display: flex; justify-content: space-between; }
     /* #1602: #6e6e6e is 4.75:1 on the contents panel's #f7f7f5; #888 was 3.30. */
     .toc-page  { color: #6e6e6e; font-size: 0.9em; }
@@ -1544,19 +1579,32 @@ public struct CollectionItemHTMLRenderer {
     /// Chromium over every page, and each again in its list, and the calls were hidden. The issue's first rule, which set
     /// the popovers in the text, printed each note twice in both engines (measured on three documents of `frus1946v06`
     /// with 30 notes).
+    ///
+    /// **A new page after each document, its notes with it** (L112, L107's finding (a), answer 222): the break falls before
+    /// whatever follows a document's section (`section[id^="doc-"] + *`), which holds its text, the list of its notes, its
+    /// source note, *See also* and research note. 1.0's rule broke after its text alone, the `div.frus-document`, so its
+    /// notes began the next page (L107, on three documents of `frus1946v06`, 3 of 3 in Chromium and WebKit). A break
+    /// after the section itself would leave a blank page after the last (L48). **The list of notes may break across
+    /// pages**, where `section { break-inside: avoid; }` keeps every other section whole: kept whole, a list longer than
+    /// what was left of its text's last page moved whole to the next, and with the break moved alone the same three
+    /// documents' notes still began the next page in Chromium for 3 of 3 and in WebKit for 1; with the list free to
+    /// break, neither engine moved one. Its heading is kept with its first note, which Chromium honours and WebKit does
+    /// not: in WebKit a list whose heading lands at the foot of a page still begins the next (L112, measured).
     static let printCSS = """
     @media print {
-      .frus-document { page-break-after: always; }
+      section[id^="doc-"] + * { page-break-before: always; break-before: page; }
       aside.footnote { display: none; }
       .toc-entry { display: flex; justify-content: space-between; }
       body    { max-width: 100%; padding: 0; }
       nav     { break-after: page; }
       section { break-inside: avoid; }
+      section.footnotes-section { break-inside: auto; }
+      .fn-section-heading { page-break-after: avoid; break-after: avoid; }
     }
     """
 
     /// The printed page's breaks between documents (L48), by the collection's choice, appended after ``printCSS``,
-    /// whose break after each document's text they undo: `nil` for no choice, which leaves 1.0's printed page as it was
+    /// whose break after each document they keep or undo: `nil` for no choice, which leaves 1.0's printed page as it was
     /// (J28).
     ///
     /// - **A new page for each:** a document's section begins a page, and so does whatever follows it, as the PDF prints
@@ -1576,7 +1624,6 @@ public struct CollectionItemHTMLRenderer {
             return """
             /* ── Between documents, printed (L48): a new page for each ─────────────── */
             @media print {
-              .frus-document { page-break-after: auto; break-after: auto; }
               section[id^="doc-"], section[id^="doc-"] + * { break-before: page; }
             }
             """
@@ -1584,7 +1631,7 @@ public struct CollectionItemHTMLRenderer {
             return """
             /* ── Between documents, printed (L48): run on ───────────────────────────── */
             @media print {
-              .frus-document { page-break-after: auto; break-after: auto; }
+              section[id^="doc-"] + * { page-break-before: auto; break-before: auto; }
             }
             """
         }

@@ -929,8 +929,8 @@ public enum CollectionPaperSize: String, CaseIterable, Identifiable, Sendable {
 /// - **It is the collection's choice** (the owner's answer of 2026-11-27, "Split by who it follows"): it follows the
 ///   work, so it is stored on the collection (`Collection.documentBreak`), travels in its file and its research export,
 ///   and joins 1.1's CloudKit promotion.
-/// - **Before a collection chooses, each format breaks where it did** (J28): the PDF starts each document on a new
-///   page, the printed web page starts a new page after each document's text, and Word runs on. So the stored value is
+/// - **Before a collection chooses, each format breaks its own way** (J28): the PDF starts each document on a new
+///   page, the printed web page starts a new page after each document (L112), and Word runs on. So the stored value is
 ///   optional, `nil` reads as each format's own, and a raw value this build does not know, a later build's, reads as
 ///   `nil` too.
 /// - **A new page** is what the PDF has always printed: each document begins a page, and what follows it begins
@@ -974,7 +974,7 @@ public enum CollectionDocumentBreak: String, CaseIterable, Identifiable, Sendabl
         switch choice {
         case nil:
             return String(localized: "collection.page.break.formatDefault.sentence",
-                          defaultValue: "A PDF starts each document on a new page, a printed web page starts a new page after each document’s text, and a Word file runs on.")
+                          defaultValue: "A PDF starts each document on a new page, a printed web page starts a new page after each document, and a Word file runs on.")
         case .newPage:
             return String(localized: "collection.page.break.newPage.sentence",
                           defaultValue: "Each document starts on a new page, in a PDF, a printed web page and a Word file.")
@@ -1189,7 +1189,7 @@ public struct CollectionExportOptions: Sendable {
     /// web page names no paper. ``init(composing:)`` leaves it unset, since no collection holds it.
     public var paperSize: CollectionPaperSize? = nil
     /// Where the export breaks the page between documents (L48): the collection's choice, or `nil`, each format's own
-    /// (J28): the PDF a new page for each document, the printed web page a new page after each document's text, Word
+    /// (J28): the PDF a new page for each document, the printed web page a new page after each document (L112), Word
     /// none.
     public var documentBreak: CollectionDocumentBreak? = nil
     /// Whether the Word file numbers its pages, at the foot of each (L48): the collection's choice. `false`, 1.0's, by
@@ -1247,7 +1247,7 @@ public struct CollectionExportOptions: Sendable {
             citationStyle: collection.citationStyle.flatMap(CitationStyle.init(rawValue:)) ?? .historyAtState,
             wording: CollectionWording(json: collection.labelsJSON),
             includeRelatedDocumentsDefault: collection.defaultIncludeRelatedDocuments ?? false,
-            // L48: the page's two choices; absent, or a break this build does not know, read as 1.0 prints.
+            // L48: the page's two choices; absent, or a break this build does not know, read as no choice made.
             documentBreak: collection.documentBreak.flatMap(CollectionDocumentBreak.init(rawValue:)),
             pageNumbersInWord: collection.pageNumbersInWord ?? false
         )

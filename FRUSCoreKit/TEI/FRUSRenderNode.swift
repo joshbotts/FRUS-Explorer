@@ -310,15 +310,22 @@ public extension FRUSRenderNode {
 ///
 /// Version history:
 ///   1.0 — Session 07: initial implementation
+///   1.1 — L112: `inLabelRow`, whether the cell's row is one the volume marks as a label, which only Word reads
 public struct TableCell: Sendable {
     public let rowSpan: Int
     public let colSpan: Int
     public let children: [FRUSRenderNode]
+    /// Whether the cell's row is one the volume marks as a label (`<row role="label">`): a title across the table or
+    /// its columns' headings, which TEI's `@role` on a row says of all its cells (L112). Only the Word exporter reads
+    /// it, to write a table's first such rows as header rows; the reader's page, the flat text and the
+    /// `renderingVersion` never do, so they are as they were.
+    public let inLabelRow: Bool
 
-    public init(rowSpan: Int = 1, colSpan: Int = 1, children: [FRUSRenderNode]) {
+    public init(rowSpan: Int = 1, colSpan: Int = 1, children: [FRUSRenderNode], inLabelRow: Bool = false) {
         self.rowSpan = rowSpan
         self.colSpan = colSpan
         self.children = children
+        self.inLabelRow = inLabelRow
     }
 }
 

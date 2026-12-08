@@ -131,7 +131,7 @@ extension FRUSASTNode {
         case .figure(_, let c):   return Self.printedFigureChildren(c)
         case .footnote(_, _, _, let c): return c
         case .table(let rows):    return rows
-        case .tableRow(let cells): return cells
+        case .tableRow(let cells, _): return cells
         case .tableCell(_, _, let c): return c
         case .list(_, let items): return items
         case .listItem(_, let c): return c
