@@ -26,7 +26,7 @@ Collections and Documents, in the 1948–1960 era, with Central Files hidden.
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `archival.plate.coloring.custodian` · `analytics.export.credit %@`
 
-> The figure covers the 120 volumes whose middle year falls in 1948–1960, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of documents whose source note names its collection. A bar’s color shows its collection’s custodian, as the legend names them. The ranking leaves out the Central Files cited without years, since a bar of 12,076 documents would flatten the scale.
+> The figure covers the 120 volumes whose middle year falls in 1948–1960, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of documents whose source note names its collection. A bar’s color marks its collection’s custodian, as the legend shows. The ranking leaves out the Central Files cited without years, since a bar of 12,076 documents would flatten the scale.
 
 ¶3 · caveat · `archival.plate.ranking.covers %@ %@` · `archival.plate.ranking.covers.series %@ %@ %@ %@` · `archival.plate.ranking.length.documents %@` · `archival.plate.ranking.color` · `archival.plate.ranking.umbrella %@`
 
@@ -105,7 +105,7 @@ The same, in the 1961–1968 era.
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `archival.plate.coloring.custodian` · `analytics.export.credit %@`
 
-> The figure covers the 64 volumes whose middle year falls in 1961–1968, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of documents whose source note names its collection. A bar’s color shows its collection’s custodian, as the legend names them. The ranking leaves out the Central Files cited without years, since a bar of 6,571 documents would flatten the scale.
+> The figure covers the 64 volumes whose middle year falls in 1961–1968, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of documents whose source note names its collection. A bar’s color marks its collection’s custodian, as the legend shows. The ranking leaves out the Central Files cited without years, since a bar of 6,571 documents would flatten the scale.
 
 ¶3 · caveat · `archival.plate.ranking.covers %@ %@` · `archival.plate.ranking.covers.series %@ %@ %@ %@` · `archival.plate.ranking.length.documents %@` · `archival.plate.ranking.color` · `archival.plate.ranking.umbrella %@`
 

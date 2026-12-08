@@ -314,7 +314,7 @@ struct AnalyticsProvenanceTests {
             bandVolumeCount: 1, scopeLabel: "Berlin", counted: counted, locale: english)
         let plate = try #require(pointers.plate)
         #expect(plate.paragraphs == [
-            "The figure covers the 1 volume whose middle year falls in 1947 or earlier, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of footnotes that point to material in its collection that the volumes do not print. A bar’s color shows its collection’s custodian, as the legend names them. The ranking leaves out the Central Files cited without years, since a bar of 1,402 footnotes would flatten the scale.",
+            "The figure covers the 1 volume whose middle year falls in 1947 or earlier, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of footnotes that point to material in its collection that the volumes do not print. A bar’s color marks its collection’s custodian, as the legend shows. The ranking leaves out the Central Files cited without years, since a bar of 1,402 footnotes would flatten the scale.",
             "These counts show how the editors annotated the volumes, not what an archive holds. FRUS Explorer matches collections by name, so two spellings can make two bars.",
         ])
         #expect(plate.scope == ["This figure only counts the volumes in “Berlin.”"])
@@ -331,6 +331,54 @@ struct AnalyticsProvenanceTests {
             "These counts show where the editors drew documents from, not what an archive holds. FRUS Explorer counts a subject-numeric file under its category and number, so POL 27 VIET S counts as POL 27.",
         ])
         #expect(classes.coloring == nil && classes.scope.isEmpty && classes.yearsInScope)
+    }
+
+    /// About the Series' figures print a short plate (row Copy-5; D1): the first sentence in each of the corpus
+    /// line's cases, a hidden category's sentence where the figure re-bases or drops it, and the editorial notes as
+    /// the toggle has them. A table's export passes no figure and prints the method.
+    @Test("About the Series' figures print the short plate")
+    func seriesFiguresPrintTheShortPlate() throws {
+        let english = Locale(identifier: "en_US")
+        let read = try #require(Calendar(identifier: .gregorian).date(from: DateComponents(
+            timeZone: .gmt, year: 2026, month: 12, day: 5, hour: 12)))
+        func lag(_ catalog: AnalyticsProvenance.SeriesCatalog) throws -> String {
+            try #require(SeriesAnalyticsExport.production(
+                figureTitle: "F", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026, catalog: catalog,
+                figure: .lag, locale: english, timeZone: .gmt).plate?.paragraphs.first)
+        }
+        let offered: Set<String> = ["a", "b"]
+        #expect(try lag(.init(offeredVolumeIds: offered, listing: .init(publishedVolumeIds: offered, readAt: read)))
+            .hasPrefix("The figure covers the 2 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume"))
+        #expect(try lag(.init(offeredVolumeIds: offered, listing: .init(publishedVolumeIds: offered.union(["c"]), readAt: read)))
+            .hasPrefix("The figure covers only the 2 volumes this version of FRUS Explorer offers, not every volume published when it checked online on December 5, 2026."))
+        #expect(try lag(.init(offeredVolumeIds: offered, listing: nil))
+            .hasPrefix("The figure covers the 2 volumes this version of FRUS Explorer offers, since it could not check online for newer ones."))
+
+        func provenance(_ figure: SeriesAnalyticsExport.Figure) throws -> AnalyticsProvenance.Plate {
+            try #require(SeriesAnalyticsExport.provenance(
+                figureTitle: "F", axisLabel: "A", scopeLabel: "1961-63", yearRange: nil, counted: nil, noteCount: 9,
+                hiddenCategories: ["Lot files"], figure: figure, locale: english).plate)
+        }
+        let trend = try provenance(.provenanceTrend)
+        #expect(trend.paragraphs.first?.hasPrefix("The figure counts from a data file that ships with FRUS Explorer.") == true)
+        #expect(trend.paragraphs.first?.hasSuffix("The figure leaves out the notes that cite Lot files, so each decade’s shares are of the notes shown.") == true)
+        #expect(trend.scope == ["This figure only counts the volumes in “1961-63.”"])
+        #expect(try provenance(.composition).paragraphs.first?.hasSuffix("The figure leaves out the notes that cite Lot files.") == true)
+        // The density chart counts every category whatever the filter hides, so its plate does not say one is left out.
+        #expect(try provenance(.density).paragraphs.first?.contains("leaves out") == false)
+
+        let counted = try #require(AnalyticsProvenance.SeriesCount(generated: "2026-10-20", volumes: 553))
+        let perYear = try #require(SeriesAnalyticsExport.administration(
+            figureTitle: "F", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026, counted: counted,
+            includesEditorialNotes: true, figure: .adminPerYear, locale: english).plate)
+        #expect(perYear.paragraphs == [
+            "The figure covers the 553 volumes FRUS Explorer counted in the series on October 20, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.",
+            "A volume that covers two terms counts in both. Editorial notes, which carry a span of dates, are counted. The years shown decide which administrations appear. Each keeps its full count.",
+        ])
+        #expect(perYear.coloring == "Colored by party")
+        #expect(SeriesAnalyticsExport.administration(
+            figureTitle: "F", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026, counted: counted,
+            includesEditorialNotes: false, locale: english).plate == nil)
     }
 
     /// The stamped CSV keeps the underlying table intact below the preamble.

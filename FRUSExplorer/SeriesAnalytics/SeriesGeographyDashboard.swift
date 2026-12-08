@@ -217,7 +217,7 @@ struct SeriesGeographyDashboard: View {
                 axisLabel: String(localized: "series.export.axis.regionTrend",
                                   defaultValue: "By coverage decade, share of volumes"),
                 scopeLabel: scope.label, yearRange: yearStart...yearEnd,
-                catalog: seriesCatalog),
+                catalog: seriesCatalog, figure: .regionTrend),
             figureHeight: 280
         ) {
             Chart {
@@ -278,7 +278,7 @@ struct SeriesGeographyDashboard: View {
                                     defaultValue: "Overall regional emphasis"),
                 axisLabel: String(localized: "series.export.axis.regionTotals",
                                   defaultValue: "By region, across the whole span"),
-                scopeLabel: scope.label, yearRange: nil, catalog: seriesCatalog),
+                scopeLabel: scope.label, yearRange: nil, catalog: seriesCatalog, figure: .regionTotals),
             figureHeight: 260
         ) {
             Chart {
@@ -333,7 +333,7 @@ struct SeriesGeographyDashboard: View {
                                     defaultValue: "Most-covered countries"),
                 axisLabel: String(localized: "series.export.axis.topCountries",
                                   defaultValue: "By country, volumes tagged"),
-                scopeLabel: scope.label, yearRange: nil, catalog: seriesCatalog),
+                scopeLabel: scope.label, yearRange: nil, catalog: seriesCatalog, figure: .topCountries),
             figureHeight: CGFloat(max(data.topCountries.count, 1)) * 24 + 40
         ) {
             Chart {

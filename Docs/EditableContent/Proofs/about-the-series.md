@@ -22,29 +22,27 @@ No scope, and each dashboard's own year range, as it opens.
 
 ¶1 · title · `series.chart.lag.title`
 
-> Whole corpus · 1861–2026 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Whole corpus · 1861–2026 · Colored by era · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `series.plate.coloring.era` · `analytics.export.credit %@`
 
-> Dating: no document date is read. A volume sits at its print year, taken from the publication-date in its TEI header. Its publication lag is that print year minus the last year of the coverage range in the same header. Neither figure is derived from the dates of the volume’s own documents.
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years from Kennedy’s 1961 directive, 20 from 1972, and 30 from 1985.
 
-¶3 · caveat · `series.export.dating.production`
+¶3 · caveat · `series.plate.covers.checked %@ %@` · `series.plate.lag.points` · `series.plate.lag.color` · `series.plate.lag.target`
 
-> Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+> FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.
 
-¶4 · caveat · `series.export.caveat.corpus.checked.many %@ %@`
+¶4 · caveat · `series.plate.lag.years`
 
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶5 · caveat · `provenance.method.frusText`
+¶5 · credit · `provenance.plate.source`
 
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶6 · credit · `analytics.export.plateAttribution`
+¶6 · data pointer · `analytics.export.figure.seeMethod`
 
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶7 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -59,7 +57,9 @@ No scope, and each dashboard's own year range, as it opens.
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶5, word for word]
+# Dating: no document date is read. A volume sits at its print year, taken from the publication-date in its TEI header. Its publication lag is that print year minus the last year of the coverage range in the same header. Neither figure is derived from the dates of the volume’s own documents.
+# Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -74,7 +74,10 @@ No scope, and each dashboard's own year range, as it opens.
 | 7 | `analytics.export.field.counting` · `series.chart.peryear.y = series.geography.countries.x = series.geography.totals.y = series.export.unit.volumes` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 13 | `analytics.export.attribution` |
+| 11 | `series.export.dating.production` |
+| 12 | `series.export.caveat.corpus.checked.many %@ %@` |
+| 13 | `provenance.method.frusText` |
+| 15 | `analytics.export.attribution` |
 
 ### Production and timeliness: Volumes published per year
 
@@ -84,7 +87,19 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.chart.peryear.title`
 
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each bar’s height is the number of volumes printed in its year. Its color marks the era that year falls in, as the legend shows.
+
+¶3 on its plate · `series.plate.covers.checked %@ %@` · `series.plate.perYear.bars` · `series.plate.perYear.color`
+
+> FRUS Explorer reads a volume’s print year from its publication details, not its documents’ dates.
+
+¶4 on its plate · `series.plate.printYear`
+
 Its plate does not print: “Publication lag over time”
+
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years from Kennedy’s 1961 directive, 20 from 1972, and 30 from 1985.”
+
+Its plate does not print: “FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.”
 
 ```text
 # Figure: Volumes published per year
@@ -110,7 +125,25 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.chart.cumulative.title`
 
+> Whole corpus · 1861–2026 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 on its plate · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. The line’s height at each year is the number of volumes printed by the end of that year.
+
+¶3 on its plate · `series.plate.covers.checked %@ %@` · `series.plate.cumulative.line`
+
+> FRUS Explorer reads a volume’s print year from its publication details, not its documents’ dates.
+
+¶4 on its plate · `series.plate.printYear`
+
 Its plate does not print: “Publication lag over time”
+
+Its plate does not print: “Whole corpus · 1861–2026 · Colored by era · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years from Kennedy’s 1961 directive, 20 from 1972, and 30 from 1985.”
+
+Its plate does not print: “FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.”
 
 ```text
 # Figure: Cumulative volumes published
@@ -134,11 +167,11 @@ The same chart on a device that has not read the live listing of published volum
 
 Everything else is as above. What differs:
 
-> Corpus: these figures come from all 553 volumes this version of FRUS Explorer offers. FRUS Explorer could not check online for volumes published since this version. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+> The figure covers the 553 volumes this version of FRUS Explorer offers, since it could not check online for newer ones. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years from Kennedy’s 1961 directive, 20 from 1972, and 30 from 1985.
 
-¶4 on its plate · `series.export.caveat.corpus.offered.many %@`
+¶3 on its plate · `series.plate.covers.offered %@` · `series.plate.lag.points` · `series.plate.lag.color` · `series.plate.lag.target`
 
-Its plate does not print: “Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.”
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years from Kennedy’s 1961 directive, 20 from 1972, and 30 from 1985.”
 
 ```text
 # Corpus: these figures come from all 553 volumes this version of FRUS Explorer offers. FRUS Explorer could not check online for volumes published since this version. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
@@ -156,33 +189,27 @@ Its CSV does not print: `# Corpus: these figures come from the whole FRUS series
 
 ¶1 · title · `series.geography.trend.title`
 
-> Whole corpus · 1861–1993 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Whole corpus · 1861–1993 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `series.plate.coloring.region` · `analytics.export.credit %@`
 
-> Dating: no document date is read. A volume is placed by the coverage range declared in its TEI header. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it.
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. The figure places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.
 
-¶3 · caveat · `series.export.dating.geography`
+¶3 · caveat · `series.plate.covers.checked %@ %@` · `series.plate.regionTrend.decades` · `series.plate.regionTrend.bands` · `series.plate.regionTrend.split`
 
-> Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+> A volume’s regions and places come from the Office of the Historian’s subject tags for it.
 
-¶4 · caveat · `series.export.caveat.corpus.checked.many %@ %@`
+¶4 · caveat · `series.plate.tags`
 
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s subject tags, both from the Office of the Historian, U.S. Department of State.
 
-¶5 · caveat · `provenance.method.frusText`
+¶5 · credit · `provenance.plate.source.ohSubjects`
 
-> Produced by joining the FRUS volumes to the Office of the Historian's subject taxonomy. The join is this app's; a record it could not match is absent rather than wrong.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶6 · caveat · `provenance.method.joined %@` · `provenance.partner.ohSubjects`
+¶6 · data pointer · `analytics.export.figure.seeMethod`
 
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶7 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶8 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -197,7 +224,10 @@ Its CSV does not print: `# Corpus: these figures come from the whole FRUS series
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶6, word for word]
+# Dating: no document date is read. A volume is placed by the coverage range declared in its TEI header. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it.
+# Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+# Produced by joining the FRUS volumes to the Office of the Historian's subject taxonomy. The join is this app's; a record it could not match is absent rather than wrong.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -212,7 +242,11 @@ Its CSV does not print: `# Corpus: these figures come from the whole FRUS series
 | 7 | `analytics.export.field.counting` · `series.chart.peryear.y = series.geography.countries.x = series.geography.totals.y = series.export.unit.volumes` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 13 | `analytics.export.attribution` |
+| 11 | `series.export.dating.geography` |
+| 12 | `series.export.caveat.corpus.checked.many %@ %@` |
+| 13 | `provenance.method.frusText` |
+| 14 | `provenance.method.joined %@` · `provenance.partner.ohSubjects` |
+| 16 | `analytics.export.attribution` |
 
 ### Geography: Overall regional emphasis
 
@@ -222,13 +256,19 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.geography.totals.title`
 
-> Whole corpus · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Whole corpus · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 on its plate · `analytics.export.scope.wholeCorpus` · `analytics.export.credit %@`
+¶2 on its plate · `analytics.export.scope.wholeCorpus` · `series.plate.coloring.region` · `analytics.export.credit %@`
+
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each bar’s length is the number of volumes that cover its region. A volume that covers several regions counts in each, so the bars add up to more than the volumes.
+
+¶3 on its plate · `series.plate.covers.checked %@ %@` · `series.plate.regionTotals.bars` · `series.plate.regionTotals.overlap`
 
 Its plate does not print: “Regional emphasis over time”
 
-Its plate does not print: “Whole corpus · 1861–1993 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+Its plate does not print: “Whole corpus · 1861–1993 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. The figure places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.”
 
 ```text
 # Figure: Overall regional emphasis
@@ -260,9 +300,15 @@ Everything else is as above. What differs:
 
 ¶2 on its plate · `analytics.export.scope.wholeCorpus` · `analytics.export.credit %@`
 
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It ranks the countries and other places tagged on the most volumes. Each bar’s length is the number of volumes tagged with its place.
+
+¶3 on its plate · `series.plate.covers.checked %@ %@` · `series.plate.countries.rank` · `series.plate.countries.bars`
+
 Its plate does not print: “Regional emphasis over time”
 
-Its plate does not print: “Whole corpus · 1861–1993 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+Its plate does not print: “Whole corpus · 1861–1993 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. The figure places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.”
 
 ```text
 # Figure: Most-covered countries
@@ -290,33 +336,27 @@ Its CSV does not print: `# Year range: 1861–1993`
 
 ¶1 · title · `series.provenance.trend.title`
 
-> Whole corpus · 1861–1993 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Whole corpus · 1861–1993 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `series.plate.coloring.kind` · `analytics.export.credit %@`
 
-> Dating: no document date is read. Each source note sits in the coverage decade of the volume that printed it, taken from that volume’s declared date range. The trend starts around 1900. Earlier volumes are published correspondence and carry no archival source notes.
+> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. The figure places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.
 
-¶3 · caveat · `series.export.dating.provenance`
+¶3 · caveat · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.provenanceTrend.decades` · `series.plate.provenanceTrend.bands`
 
-> Corpus: these figures come from the source notes of the whole published FRUS series, as counted on October 10, 2026: 523 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+> FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.
 
-¶4 · caveat · `series.export.caveat.corpus.sourceNotes.many %@ %@`
+¶4 · caveat · `analytics.export.credit %@` · `series.plate.provenance.sorted` · `series.plate.provenance.unsorted`
 
-> Unit: 269288 parsed source notes. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” means a citation the parser could not classify, not a missing note.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶5 · caveat · `series.export.caveat.provenanceNotes %lld`
+¶5 · credit · `provenance.plate.source`
 
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶6 · caveat · `provenance.method.frusText`
+¶6 · data pointer · `analytics.export.figure.seeMethod`
 
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶7 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶8 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -331,7 +371,10 @@ Its CSV does not print: `# Year range: 1861–1993`
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶6, word for word]
+# Dating: no document date is read. Each source note sits in the coverage decade of the volume that printed it, taken from that volume’s declared date range. The trend starts around 1900. Earlier volumes are published correspondence and carry no archival source notes.
+# Corpus: these figures come from the source notes of the whole published FRUS series, as counted on October 10, 2026: 523 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Unit: 269288 parsed source notes. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” means a citation the parser could not classify, not a missing note.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -346,7 +389,11 @@ Its CSV does not print: `# Year range: 1861–1993`
 | 7 | `analytics.export.field.counting` · `series.provenance.composition.y = series.provenance.density.y = series.export.unit.notes` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 13 | `analytics.export.attribution` |
+| 11 | `series.export.dating.provenance` |
+| 12 | `series.export.caveat.corpus.sourceNotes.many %@ %@` |
+| 13 | `series.export.caveat.provenanceNotes %lld` |
+| 14 | `provenance.method.frusText` |
+| 16 | `analytics.export.attribution` |
 
 ### Source provenance: Overall provenance composition
 
@@ -356,13 +403,19 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.provenance.composition.title`
 
-> Whole corpus · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Whole corpus · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 on its plate · `analytics.export.scope.wholeCorpus` · `analytics.export.credit %@`
+¶2 on its plate · `analytics.export.scope.wholeCorpus` · `series.plate.coloring.kind` · `analytics.export.credit %@`
+
+> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. Each bar’s length is the number of those source notes that cite its kind of archival collection.
+
+¶3 on its plate · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.composition.bars`
 
 Its plate does not print: “Archival provenance over time”
 
-Its plate does not print: “Whole corpus · 1861–1993 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+Its plate does not print: “Whole corpus · 1861–1993 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. The figure places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
 
 ```text
 # Figure: Overall provenance composition
@@ -390,7 +443,25 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.provenance.density.title`
 
+> Whole corpus · 1861–1993 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 on its plate · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+
+> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. Each bar’s height is the number of source notes in the volumes whose middle year falls in its decade.
+
+¶3 on its plate · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.density.bars`
+
+> Volumes covering the 1970s, 1980s, and 1990s are still being published, so those decades will grow.
+
+¶4 on its plate · `series.plate.density.growing`
+
 Its plate does not print: “Archival provenance over time”
+
+Its plate does not print: “Whole corpus · 1861–1993 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. The figure places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
+
+Its plate does not print: “FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.”
 
 ```text
 # Figure: The documentary base by decade
@@ -416,41 +487,27 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 ¶1 · title · `series.admin.docs.title`
 
-> Whole corpus · 1861–2026 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Whole corpus · 1861–2026 · Colored by party · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `series.plate.coloring.party` · `analytics.export.credit %@`
 
-> Dating: each document is placed by its own editorial date bounds, the frus:doc-dateTime-min and -max attributes on the document element. Those attributes are instants normalised to −05:00, so where the document’s own dateline names the same instant its day is taken from the dateline instead — otherwise the day at −05:00 stands. There is no fallback to the volume’s start year. An undated document is attributed to no administration and drops out.
+> The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of documents whose dates fall within that president’s term. Its color marks the president’s party, as the legend shows.
 
-¶3 · caveat · `series.export.dating.administration.v2`
+¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
 
-> Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 5, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+> A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. Each keeps its full count.
 
-¶4 · caveat · `series.export.caveat.corpus.documents %@ %@`
+¶4 · caveat · `series.plate.adminDocuments.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
 
-> Year range: this selects which administrations appear, by whether the president’s term overlaps the range. It does not re-count documents. An administration shown here carries its full count even when only part of its term falls inside the range.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶5 · caveat · `series.export.caveat.adminYears`
+¶5 · credit · `provenance.plate.source`
 
-> Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A term ends on the day the next president takes office. A document dated on a succession day therefore belongs to the incoming president. These counts measure whose foreign policy the documents cover, not when the volumes were published.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶6 · caveat · `series.export.caveat.adminOverlap`
+¶6 · data pointer · `analytics.export.figure.seeMethod`
 
-> Editorial notes: excluded. Editorial-note documents carry a span of dates rather than a single date; excluding them also withholds a volume whose only tie to an administration is such a note.
-
-¶7 · caveat · `series.export.caveat.adminNotes.v2 %@`
-
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-
-¶8 · caveat · `provenance.method.frusText`
-
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶9 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶10 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -465,7 +522,12 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶8, word for word]
+# Dating: each document is placed by its own editorial date bounds, the frus:doc-dateTime-min and -max attributes on the document element. Those attributes are instants normalised to −05:00, so where the document’s own dateline names the same instant its day is taken from the dateline instead — otherwise the day at −05:00 stands. There is no fallback to the volume’s start year. An undated document is attributed to no administration and drops out.
+# Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 5, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Year range: this selects which administrations appear, by whether the president’s term overlaps the range. It does not re-count documents. An administration shown here carries its full count even when only part of its term falls inside the range.
+# Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A term ends on the day the next president takes office. A document dated on a succession day therefore belongs to the incoming president. These counts measure whose foreign policy the documents cover, not when the volumes were published.
+# Editorial notes: excluded. Editorial-note documents carry a span of dates rather than a single date; excluding them also withholds a volume whose only tie to an administration is such a note.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -480,7 +542,13 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 | 7 | `analytics.export.field.counting` · `series.admin.docs.y = series.export.unit.documents` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 13 | `analytics.export.attribution` |
+| 11 | `series.export.dating.administration.v2` |
+| 12 | `series.export.caveat.corpus.documents %@ %@` |
+| 13 | `series.export.caveat.adminYears` |
+| 14 | `series.export.caveat.adminOverlap` |
+| 15 | `series.export.caveat.adminNotes.v2 %@` |
+| 16 | `provenance.method.frusText` |
+| 18 | `analytics.export.attribution` |
 
 ### Administrations: Volumes per administration-year
 
@@ -490,7 +558,19 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.admin.perYear.title`
 
+> The figure covers the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.
+
+¶3 on its plate · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminPerYear.length` · `series.plate.admin.party`
+
+> A volume that covers two terms counts in both. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. Each keeps its full count.
+
+¶4 on its plate · `series.plate.adminPerYear.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
+
 Its plate does not print: “Documents per administration”
+
+Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of documents whose dates fall within that president’s term. Its color marks the president’s party, as the legend shows.”
+
+Its plate does not print: “A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. Each keeps its full count.”
 
 ```text
 # Figure: Volumes per administration-year
@@ -520,33 +600,31 @@ Scoped to the 1961-63 subseries (27 volumes), the Kennedy administration's, with
 
 ¶1 · title · `series.chart.lag.title`
 
-> 1961-63 · 1961–1963 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> 1961-63 · 1961–1963 · Colored by era · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.era` · `analytics.export.credit %@`
 
-> Dating: no document date is read. A volume sits at its print year, taken from the publication-date in its TEI header. Its publication lag is that print year minus the last year of the coverage range in the same header. Neither figure is derived from the dates of the volume’s own documents.
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years from Kennedy’s 1961 directive, 20 from 1972, and 30 from 1985.
 
-¶3 · caveat · `series.export.dating.production`
+¶3 · caveat · `series.plate.covers.checked %@ %@` · `series.plate.lag.points` · `series.plate.lag.color` · `series.plate.lag.target`
 
-> Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+> FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.
 
-¶4 · caveat · `series.export.caveat.corpus.checked.many %@ %@`
+¶4 · caveat · `series.plate.lag.years`
 
-> Scoped to 1961-63 — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+> This figure only counts the volumes in “1961-63.”
 
-¶5 · caveat · `series.export.caveat.scope %@`
+¶5 · caveat · `series.plate.scope %@`
 
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶6 · caveat · `provenance.method.frusText`
+¶6 · credit · `provenance.plate.source`
 
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · credit · `analytics.export.plateAttribution`
+¶7 · data pointer · `analytics.export.figure.seeMethod`
 
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶8 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -561,7 +639,10 @@ Scoped to the 1961-63 subseries (27 volumes), the Kennedy administration's, with
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶6, word for word]
+# Dating: no document date is read. A volume sits at its print year, taken from the publication-date in its TEI header. Its publication lag is that print year minus the last year of the coverage range in the same header. Neither figure is derived from the dates of the volume’s own documents.
+# Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Scoped to 1961-63 — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -576,7 +657,11 @@ Scoped to the 1961-63 subseries (27 volumes), the Kennedy administration's, with
 | 7 | `analytics.export.field.counting` · `series.chart.peryear.y = series.geography.countries.x = series.geography.totals.y = series.export.unit.volumes` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 13 | `analytics.export.attribution` |
+| 11 | `series.export.dating.production` |
+| 12 | `series.export.caveat.corpus.checked.many %@ %@` |
+| 13 | `series.export.caveat.scope %@` |
+| 14 | `provenance.method.frusText` |
+| 16 | `analytics.export.attribution` |
 
 ### Production and timeliness: Volumes published per year
 
@@ -586,7 +671,19 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.chart.peryear.title`
 
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each bar’s height is the number of volumes printed in its year. Its color marks the era that year falls in, as the legend shows.
+
+¶3 on its plate · `series.plate.covers.checked %@ %@` · `series.plate.perYear.bars` · `series.plate.perYear.color`
+
+> FRUS Explorer reads a volume’s print year from its publication details, not its documents’ dates.
+
+¶4 on its plate · `series.plate.printYear`
+
 Its plate does not print: “Publication lag over time”
+
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years from Kennedy’s 1961 directive, 20 from 1972, and 30 from 1985.”
+
+Its plate does not print: “FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.”
 
 ```text
 # Figure: Volumes published per year
@@ -612,7 +709,25 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.chart.cumulative.title`
 
+> 1961-63 · 1961–1963 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 on its plate · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. The line’s height at each year is the number of volumes printed by the end of that year.
+
+¶3 on its plate · `series.plate.covers.checked %@ %@` · `series.plate.cumulative.line`
+
+> FRUS Explorer reads a volume’s print year from its publication details, not its documents’ dates.
+
+¶4 on its plate · `series.plate.printYear`
+
 Its plate does not print: “Publication lag over time”
+
+Its plate does not print: “1961-63 · 1961–1963 · Colored by era · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years from Kennedy’s 1961 directive, 20 from 1972, and 30 from 1985.”
+
+Its plate does not print: “FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.”
 
 ```text
 # Figure: Cumulative volumes published
@@ -638,37 +753,31 @@ Its CSV does not print: `# Grouped by: By print year, lag in years`
 
 ¶1 · title · `series.geography.trend.title`
 
-> 1961-63 · 1961–1963 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> 1961-63 · 1961–1963 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.region` · `analytics.export.credit %@`
 
-> Dating: no document date is read. A volume is placed by the coverage range declared in its TEI header. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it.
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. The figure places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.
 
-¶3 · caveat · `series.export.dating.geography`
+¶3 · caveat · `series.plate.covers.checked %@ %@` · `series.plate.regionTrend.decades` · `series.plate.regionTrend.bands` · `series.plate.regionTrend.split`
 
-> Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+> A volume’s regions and places come from the Office of the Historian’s subject tags for it.
 
-¶4 · caveat · `series.export.caveat.corpus.checked.many %@ %@`
+¶4 · caveat · `series.plate.tags`
 
-> Scoped to 1961-63 — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+> This figure only counts the volumes in “1961-63.”
 
-¶5 · caveat · `series.export.caveat.scope %@`
+¶5 · caveat · `series.plate.scope %@`
 
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s subject tags, both from the Office of the Historian, U.S. Department of State.
 
-¶6 · caveat · `provenance.method.frusText`
+¶6 · credit · `provenance.plate.source.ohSubjects`
 
-> Produced by joining the FRUS volumes to the Office of the Historian's subject taxonomy. The join is this app's; a record it could not match is absent rather than wrong.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · caveat · `provenance.method.joined %@` · `provenance.partner.ohSubjects`
+¶7 · data pointer · `analytics.export.figure.seeMethod`
 
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶8 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶9 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -683,7 +792,11 @@ Its CSV does not print: `# Grouped by: By print year, lag in years`
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶7, word for word]
+# Dating: no document date is read. A volume is placed by the coverage range declared in its TEI header. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it.
+# Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Scoped to 1961-63 — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+# Produced by joining the FRUS volumes to the Office of the Historian's subject taxonomy. The join is this app's; a record it could not match is absent rather than wrong.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -698,7 +811,12 @@ Its CSV does not print: `# Grouped by: By print year, lag in years`
 | 7 | `analytics.export.field.counting` · `series.chart.peryear.y = series.geography.countries.x = series.geography.totals.y = series.export.unit.volumes` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 13 | `analytics.export.attribution` |
+| 11 | `series.export.dating.geography` |
+| 12 | `series.export.caveat.corpus.checked.many %@ %@` |
+| 13 | `series.export.caveat.scope %@` |
+| 14 | `provenance.method.frusText` |
+| 15 | `provenance.method.joined %@` · `provenance.partner.ohSubjects` |
+| 17 | `analytics.export.attribution` |
 
 ### Geography: Overall regional emphasis
 
@@ -708,13 +826,19 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.geography.totals.title`
 
-> 1961-63 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> 1961-63 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 on its plate · `analytics.export.credit %@`
+¶2 on its plate · `series.plate.coloring.region` · `analytics.export.credit %@`
+
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each bar’s length is the number of volumes that cover its region. A volume that covers several regions counts in each, so the bars add up to more than the volumes.
+
+¶3 on its plate · `series.plate.covers.checked %@ %@` · `series.plate.regionTotals.bars` · `series.plate.regionTotals.overlap`
 
 Its plate does not print: “Regional emphasis over time”
 
-Its plate does not print: “1961-63 · 1961–1963 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+Its plate does not print: “1961-63 · 1961–1963 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. The figure places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.”
 
 ```text
 # Figure: Overall regional emphasis
@@ -746,9 +870,15 @@ Everything else is as above. What differs:
 
 ¶2 on its plate · `analytics.export.credit %@`
 
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It ranks the countries and other places tagged on the most volumes. Each bar’s length is the number of volumes tagged with its place.
+
+¶3 on its plate · `series.plate.covers.checked %@ %@` · `series.plate.countries.rank` · `series.plate.countries.bars`
+
 Its plate does not print: “Regional emphasis over time”
 
-Its plate does not print: “1961-63 · 1961–1963 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+Its plate does not print: “1961-63 · 1961–1963 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. The figure places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.”
 
 ```text
 # Figure: Most-covered countries
@@ -776,37 +906,31 @@ Its CSV does not print: `# Year range: 1961–1963`
 
 ¶1 · title · `series.provenance.trend.title`
 
-> 1961-63 · 1961–1963 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> 1961-63 · 1961–1963 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.kind` · `analytics.export.credit %@`
 
-> Dating: no document date is read. Each source note sits in the coverage decade of the volume that printed it, taken from that volume’s declared date range. The trend starts around 1900. Earlier volumes are published correspondence and carry no archival source notes.
+> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. The figure places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.
 
-¶3 · caveat · `series.export.dating.provenance`
+¶3 · caveat · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.provenanceTrend.decades` · `series.plate.provenanceTrend.bands`
 
-> Corpus: these figures come from the source notes of the whole published FRUS series, as counted on October 10, 2026: 523 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+> FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.
 
-¶4 · caveat · `series.export.caveat.corpus.sourceNotes.many %@ %@`
+¶4 · caveat · `analytics.export.credit %@` · `series.plate.provenance.sorted` · `series.plate.provenance.unsorted`
 
-> Scoped to 1961-63 — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+> This figure only counts the volumes in “1961-63.”
 
-¶5 · caveat · `series.export.caveat.scope %@`
+¶5 · caveat · `series.plate.scope %@`
 
-> Unit: 9941 parsed source notes. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” means a citation the parser could not classify, not a missing note.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶6 · caveat · `series.export.caveat.provenanceNotes %lld`
+¶6 · credit · `provenance.plate.source`
 
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · caveat · `provenance.method.frusText`
+¶7 · data pointer · `analytics.export.figure.seeMethod`
 
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶8 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶9 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -821,7 +945,11 @@ Its CSV does not print: `# Year range: 1961–1963`
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶7, word for word]
+# Dating: no document date is read. Each source note sits in the coverage decade of the volume that printed it, taken from that volume’s declared date range. The trend starts around 1900. Earlier volumes are published correspondence and carry no archival source notes.
+# Corpus: these figures come from the source notes of the whole published FRUS series, as counted on October 10, 2026: 523 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Scoped to 1961-63 — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+# Unit: 9941 parsed source notes. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” means a citation the parser could not classify, not a missing note.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -836,7 +964,12 @@ Its CSV does not print: `# Year range: 1961–1963`
 | 7 | `analytics.export.field.counting` · `series.provenance.composition.y = series.provenance.density.y = series.export.unit.notes` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 13 | `analytics.export.attribution` |
+| 11 | `series.export.dating.provenance` |
+| 12 | `series.export.caveat.corpus.sourceNotes.many %@ %@` |
+| 13 | `series.export.caveat.scope %@` |
+| 14 | `series.export.caveat.provenanceNotes %lld` |
+| 15 | `provenance.method.frusText` |
+| 17 | `analytics.export.attribution` |
 
 ### Source provenance: Overall provenance composition
 
@@ -846,13 +979,19 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.provenance.composition.title`
 
-> 1961-63 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> 1961-63 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 on its plate · `analytics.export.credit %@`
+¶2 on its plate · `series.plate.coloring.kind` · `analytics.export.credit %@`
+
+> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. Each bar’s length is the number of those source notes that cite its kind of archival collection.
+
+¶3 on its plate · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.composition.bars`
 
 Its plate does not print: “Archival provenance over time”
 
-Its plate does not print: “1961-63 · 1961–1963 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+Its plate does not print: “1961-63 · 1961–1963 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. The figure places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
 
 ```text
 # Figure: Overall provenance composition
@@ -880,7 +1019,25 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.provenance.density.title`
 
+> 1961-63 · 1961–1963 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 on its plate · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+
+> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. Each bar’s height is the number of source notes in the volumes whose middle year falls in its decade.
+
+¶3 on its plate · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.density.bars`
+
+> Volumes covering the 1970s, 1980s, and 1990s are still being published, so those decades will grow.
+
+¶4 on its plate · `series.plate.density.growing`
+
 Its plate does not print: “Archival provenance over time”
+
+Its plate does not print: “1961-63 · 1961–1963 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. The figure places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
+
+Its plate does not print: “FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.”
 
 ```text
 # Figure: The documentary base by decade
@@ -906,45 +1063,31 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 ¶1 · title · `series.admin.docs.title`
 
-> 1961-63 · 1961–1963 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> 1961-63 · 1961–1963 · Colored by party · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.party` · `analytics.export.credit %@`
 
-> Dating: each document is placed by its own editorial date bounds, the frus:doc-dateTime-min and -max attributes on the document element. Those attributes are instants normalised to −05:00, so where the document’s own dateline names the same instant its day is taken from the dateline instead — otherwise the day at −05:00 stands. There is no fallback to the volume’s start year. An undated document is attributed to no administration and drops out.
+> The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of documents whose dates fall within that president’s term. Its color marks the president’s party, as the legend shows.
 
-¶3 · caveat · `series.export.dating.administration.v2`
+¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
 
-> Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 5, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+> A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. Each keeps its full count.
 
-¶4 · caveat · `series.export.caveat.corpus.documents %@ %@`
+¶4 · caveat · `series.plate.adminDocuments.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
 
-> Scoped to 1961-63 — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+> This figure only counts the volumes in “1961-63.”
 
-¶5 · caveat · `series.export.caveat.scope %@`
+¶5 · caveat · `series.plate.scope %@`
 
-> Year range: this selects which administrations appear, by whether the president’s term overlaps the range. It does not re-count documents. An administration shown here carries its full count even when only part of its term falls inside the range.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶6 · caveat · `series.export.caveat.adminYears`
+¶6 · credit · `provenance.plate.source`
 
-> Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A term ends on the day the next president takes office. A document dated on a succession day therefore belongs to the incoming president. These counts measure whose foreign policy the documents cover, not when the volumes were published.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · caveat · `series.export.caveat.adminOverlap`
+¶7 · data pointer · `analytics.export.figure.seeMethod`
 
-> Editorial notes: excluded. Editorial-note documents carry a span of dates rather than a single date; excluding them also withholds a volume whose only tie to an administration is such a note.
-
-¶8 · caveat · `series.export.caveat.adminNotes.v2 %@`
-
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-
-¶9 · caveat · `provenance.method.frusText`
-
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶10 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶11 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -959,7 +1102,13 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶9, word for word]
+# Dating: each document is placed by its own editorial date bounds, the frus:doc-dateTime-min and -max attributes on the document element. Those attributes are instants normalised to −05:00, so where the document’s own dateline names the same instant its day is taken from the dateline instead — otherwise the day at −05:00 stands. There is no fallback to the volume’s start year. An undated document is attributed to no administration and drops out.
+# Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 5, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Scoped to 1961-63 — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+# Year range: this selects which administrations appear, by whether the president’s term overlaps the range. It does not re-count documents. An administration shown here carries its full count even when only part of its term falls inside the range.
+# Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A term ends on the day the next president takes office. A document dated on a succession day therefore belongs to the incoming president. These counts measure whose foreign policy the documents cover, not when the volumes were published.
+# Editorial notes: excluded. Editorial-note documents carry a span of dates rather than a single date; excluding them also withholds a volume whose only tie to an administration is such a note.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -974,7 +1123,14 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 | 7 | `analytics.export.field.counting` · `series.admin.docs.y = series.export.unit.documents` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 13 | `analytics.export.attribution` |
+| 11 | `series.export.dating.administration.v2` |
+| 12 | `series.export.caveat.corpus.documents %@ %@` |
+| 13 | `series.export.caveat.scope %@` |
+| 14 | `series.export.caveat.adminYears` |
+| 15 | `series.export.caveat.adminOverlap` |
+| 16 | `series.export.caveat.adminNotes.v2 %@` |
+| 17 | `provenance.method.frusText` |
+| 19 | `analytics.export.attribution` |
 
 ### Administrations: Volumes per administration-year
 
@@ -984,7 +1140,19 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.admin.perYear.title`
 
+> The figure covers the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.
+
+¶3 on its plate · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminPerYear.length` · `series.plate.admin.party`
+
+> A volume that covers two terms counts in both. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. Each keeps its full count.
+
+¶4 on its plate · `series.plate.adminPerYear.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
+
 Its plate does not print: “Documents per administration”
+
+Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of documents whose dates fall within that president’s term. Its color marks the president’s party, as the legend shows.”
+
+Its plate does not print: “A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. Each keeps its full count.”
 
 ```text
 # Figure: Volumes per administration-year
@@ -1014,33 +1182,31 @@ Scoped By Subject to Arms Control and Disarmament ▸ Nuclear Weapons (327 volum
 
 ¶1 · title · `series.chart.lag.title`
 
-> Arms Control and Disarmament · Nuclear Weapons · 1861–2026 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Arms Control and Disarmament · Nuclear Weapons · 1861–2026 · Colored by era · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.era` · `analytics.export.credit %@`
 
-> Dating: no document date is read. A volume sits at its print year, taken from the publication-date in its TEI header. Its publication lag is that print year minus the last year of the coverage range in the same header. Neither figure is derived from the dates of the volume’s own documents.
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years from Kennedy’s 1961 directive, 20 from 1972, and 30 from 1985.
 
-¶3 · caveat · `series.export.dating.production`
+¶3 · caveat · `series.plate.covers.checked %@ %@` · `series.plate.lag.points` · `series.plate.lag.color` · `series.plate.lag.target`
 
-> Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+> FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.
 
-¶4 · caveat · `series.export.caveat.corpus.checked.many %@ %@`
+¶4 · caveat · `series.plate.lag.years`
 
-> Scoped to Arms Control and Disarmament · Nuclear Weapons — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+> This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.”
 
-¶5 · caveat · `series.export.caveat.scope %@`
+¶5 · caveat · `series.plate.scope %@`
 
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶6 · caveat · `provenance.method.frusText`
+¶6 · credit · `provenance.plate.source`
 
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · credit · `analytics.export.plateAttribution`
+¶7 · data pointer · `analytics.export.figure.seeMethod`
 
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶8 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -1055,7 +1221,10 @@ Scoped By Subject to Arms Control and Disarmament ▸ Nuclear Weapons (327 volum
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶6, word for word]
+# Dating: no document date is read. A volume sits at its print year, taken from the publication-date in its TEI header. Its publication lag is that print year minus the last year of the coverage range in the same header. Neither figure is derived from the dates of the volume’s own documents.
+# Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Scoped to Arms Control and Disarmament · Nuclear Weapons — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -1070,7 +1239,11 @@ Scoped By Subject to Arms Control and Disarmament ▸ Nuclear Weapons (327 volum
 | 7 | `analytics.export.field.counting` · `series.chart.peryear.y = series.geography.countries.x = series.geography.totals.y = series.export.unit.volumes` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 13 | `analytics.export.attribution` |
+| 11 | `series.export.dating.production` |
+| 12 | `series.export.caveat.corpus.checked.many %@ %@` |
+| 13 | `series.export.caveat.scope %@` |
+| 14 | `provenance.method.frusText` |
+| 16 | `analytics.export.attribution` |
 
 ### Production and timeliness: Volumes published per year
 
@@ -1080,7 +1253,19 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.chart.peryear.title`
 
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each bar’s height is the number of volumes printed in its year. Its color marks the era that year falls in, as the legend shows.
+
+¶3 on its plate · `series.plate.covers.checked %@ %@` · `series.plate.perYear.bars` · `series.plate.perYear.color`
+
+> FRUS Explorer reads a volume’s print year from its publication details, not its documents’ dates.
+
+¶4 on its plate · `series.plate.printYear`
+
 Its plate does not print: “Publication lag over time”
+
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years from Kennedy’s 1961 directive, 20 from 1972, and 30 from 1985.”
+
+Its plate does not print: “FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.”
 
 ```text
 # Figure: Volumes published per year
@@ -1106,7 +1291,25 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.chart.cumulative.title`
 
+> Arms Control and Disarmament · Nuclear Weapons · 1861–2026 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 on its plate · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. The line’s height at each year is the number of volumes printed by the end of that year.
+
+¶3 on its plate · `series.plate.covers.checked %@ %@` · `series.plate.cumulative.line`
+
+> FRUS Explorer reads a volume’s print year from its publication details, not its documents’ dates.
+
+¶4 on its plate · `series.plate.printYear`
+
 Its plate does not print: “Publication lag over time”
+
+Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 1861–2026 · Colored by era · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. Its color marks the era of that last year, as the legend shows. The dashed line is the timeliness target in force at the time: 15 years from Kennedy’s 1961 directive, 20 from 1972, and 30 from 1985.”
+
+Its plate does not print: “FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.”
 
 ```text
 # Figure: Cumulative volumes published
@@ -1132,37 +1335,31 @@ Its CSV does not print: `# Grouped by: By print year, lag in years`
 
 ¶1 · title · `series.geography.trend.title`
 
-> Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.region` · `analytics.export.credit %@`
 
-> Dating: no document date is read. A volume is placed by the coverage range declared in its TEI header. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it.
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. The figure places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.
 
-¶3 · caveat · `series.export.dating.geography`
+¶3 · caveat · `series.plate.covers.checked %@ %@` · `series.plate.regionTrend.decades` · `series.plate.regionTrend.bands` · `series.plate.regionTrend.split`
 
-> Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+> A volume’s regions and places come from the Office of the Historian’s subject tags for it.
 
-¶4 · caveat · `series.export.caveat.corpus.checked.many %@ %@`
+¶4 · caveat · `series.plate.tags`
 
-> Scoped to Arms Control and Disarmament · Nuclear Weapons — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+> This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.”
 
-¶5 · caveat · `series.export.caveat.scope %@`
+¶5 · caveat · `series.plate.scope %@`
 
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s subject tags, both from the Office of the Historian, U.S. Department of State.
 
-¶6 · caveat · `provenance.method.frusText`
+¶6 · credit · `provenance.plate.source.ohSubjects`
 
-> Produced by joining the FRUS volumes to the Office of the Historian's subject taxonomy. The join is this app's; a record it could not match is absent rather than wrong.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · caveat · `provenance.method.joined %@` · `provenance.partner.ohSubjects`
+¶7 · data pointer · `analytics.export.figure.seeMethod`
 
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶8 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶9 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -1177,7 +1374,11 @@ Its CSV does not print: `# Grouped by: By print year, lag in years`
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶7, word for word]
+# Dating: no document date is read. A volume is placed by the coverage range declared in its TEI header. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it.
+# Corpus: these figures come from the whole FRUS series as checked online on December 5, 2026, all 553 published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Scoped to Arms Control and Disarmament · Nuclear Weapons — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+# Produced by joining the FRUS volumes to the Office of the Historian's subject taxonomy. The join is this app's; a record it could not match is absent rather than wrong.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -1192,7 +1393,12 @@ Its CSV does not print: `# Grouped by: By print year, lag in years`
 | 7 | `analytics.export.field.counting` · `series.chart.peryear.y = series.geography.countries.x = series.geography.totals.y = series.export.unit.volumes` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 13 | `analytics.export.attribution` |
+| 11 | `series.export.dating.geography` |
+| 12 | `series.export.caveat.corpus.checked.many %@ %@` |
+| 13 | `series.export.caveat.scope %@` |
+| 14 | `provenance.method.frusText` |
+| 15 | `provenance.method.joined %@` · `provenance.partner.ohSubjects` |
+| 17 | `analytics.export.attribution` |
 
 ### Geography: Overall regional emphasis
 
@@ -1202,13 +1408,19 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.geography.totals.title`
 
-> Arms Control and Disarmament · Nuclear Weapons · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Arms Control and Disarmament · Nuclear Weapons · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 on its plate · `analytics.export.credit %@`
+¶2 on its plate · `series.plate.coloring.region` · `analytics.export.credit %@`
+
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. Each bar’s length is the number of volumes that cover its region. A volume that covers several regions counts in each, so the bars add up to more than the volumes.
+
+¶3 on its plate · `series.plate.covers.checked %@ %@` · `series.plate.regionTotals.bars` · `series.plate.regionTotals.overlap`
 
 Its plate does not print: “Regional emphasis over time”
 
-Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. The figure places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.”
 
 ```text
 # Figure: Overall regional emphasis
@@ -1240,9 +1452,15 @@ Everything else is as above. What differs:
 
 ¶2 on its plate · `analytics.export.credit %@`
 
+> The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. It ranks the countries and other places tagged on the most volumes. Each bar’s length is the number of volumes tagged with its place.
+
+¶3 on its plate · `series.plate.covers.checked %@ %@` · `series.plate.countries.rank` · `series.plate.countries.bars`
+
 Its plate does not print: “Regional emphasis over time”
 
-Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · Colored by region · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “The figure covers the 553 volumes published when FRUS Explorer checked online on December 5, 2026. The figure places each volume in the decade of the middle year it covers. Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent. A volume that covers several regions is split evenly among them.”
 
 ```text
 # Figure: Most-covered countries
@@ -1270,37 +1488,31 @@ Its CSV does not print: `# Year range: 1861–1993`
 
 ¶1 · title · `series.provenance.trend.title`
 
-> Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.kind` · `analytics.export.credit %@`
 
-> Dating: no document date is read. Each source note sits in the coverage decade of the volume that printed it, taken from that volume’s declared date range. The trend starts around 1900. Earlier volumes are published correspondence and carry no archival source notes.
+> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. The figure places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.
 
-¶3 · caveat · `series.export.dating.provenance`
+¶3 · caveat · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.provenanceTrend.decades` · `series.plate.provenanceTrend.bands`
 
-> Corpus: these figures come from the source notes of the whole published FRUS series, as counted on October 10, 2026: 523 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+> FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.
 
-¶4 · caveat · `series.export.caveat.corpus.sourceNotes.many %@ %@`
+¶4 · caveat · `analytics.export.credit %@` · `series.plate.provenance.sorted` · `series.plate.provenance.unsorted`
 
-> Scoped to Arms Control and Disarmament · Nuclear Weapons — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+> This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.”
 
-¶5 · caveat · `series.export.caveat.scope %@`
+¶5 · caveat · `series.plate.scope %@`
 
-> Unit: 145005 parsed source notes. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” means a citation the parser could not classify, not a missing note.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶6 · caveat · `series.export.caveat.provenanceNotes %lld`
+¶6 · credit · `provenance.plate.source`
 
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · caveat · `provenance.method.frusText`
+¶7 · data pointer · `analytics.export.figure.seeMethod`
 
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶8 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶9 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -1315,7 +1527,11 @@ Its CSV does not print: `# Year range: 1861–1993`
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶7, word for word]
+# Dating: no document date is read. Each source note sits in the coverage decade of the volume that printed it, taken from that volume’s declared date range. The trend starts around 1900. Earlier volumes are published correspondence and carry no archival source notes.
+# Corpus: these figures come from the source notes of the whole published FRUS series, as counted on October 10, 2026: 523 volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Scoped to Arms Control and Disarmament · Nuclear Weapons — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+# Unit: 145005 parsed source notes. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” means a citation the parser could not classify, not a missing note.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -1330,7 +1546,12 @@ Its CSV does not print: `# Year range: 1861–1993`
 | 7 | `analytics.export.field.counting` · `series.provenance.composition.y = series.provenance.density.y = series.export.unit.notes` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 13 | `analytics.export.attribution` |
+| 11 | `series.export.dating.provenance` |
+| 12 | `series.export.caveat.corpus.sourceNotes.many %@ %@` |
+| 13 | `series.export.caveat.scope %@` |
+| 14 | `series.export.caveat.provenanceNotes %lld` |
+| 15 | `provenance.method.frusText` |
+| 17 | `analytics.export.attribution` |
 
 ### Source provenance: Overall provenance composition
 
@@ -1340,13 +1561,19 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.provenance.composition.title`
 
-> Arms Control and Disarmament · Nuclear Weapons · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Arms Control and Disarmament · Nuclear Weapons · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 on its plate · `analytics.export.credit %@`
+¶2 on its plate · `series.plate.coloring.kind` · `analytics.export.credit %@`
+
+> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. Each bar’s length is the number of those source notes that cite its kind of archival collection.
+
+¶3 on its plate · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.composition.bars`
 
 Its plate does not print: “Archival provenance over time”
 
-Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. The figure places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
 
 ```text
 # Figure: Overall provenance composition
@@ -1374,7 +1601,25 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.provenance.density.title`
 
+> Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+
+¶2 on its plate · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+
+> The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. Each bar’s height is the number of source notes in the volumes whose middle year falls in its decade.
+
+¶3 on its plate · `series.plate.covers.sourceNotes.many %@ %@` · `series.plate.density.bars`
+
+> Volumes covering the 1970s, 1980s, and 1990s are still being published, so those decades will grow.
+
+¶4 on its plate · `series.plate.density.growing`
+
 Its plate does not print: “Archival provenance over time”
+
+Its plate does not print: “Arms Control and Disarmament · Nuclear Weapons · 1861–1993 · Colored by kind of collection · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+
+Its plate does not print: “The figure covers the source notes in the 523 volumes that carry them, as FRUS Explorer counted the series on October 10, 2026. The figure places each volume in the decade of the middle year it covers, from 1900 on. Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.”
+
+Its plate does not print: “FRUS Explorer sorted each source note by the kind of archival collection it cites. “Other / Unclassified” marks a note it could not sort, not a missing one.”
 
 ```text
 # Figure: The documentary base by decade
@@ -1400,45 +1645,31 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 
 ¶1 · title · `series.admin.docs.title`
 
-> Arms Control and Disarmament · Nuclear Weapons · 1861–2026 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> Arms Control and Disarmament · Nuclear Weapons · 1861–2026 · Colored by party · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.range %lld %lld` · `series.plate.coloring.party` · `analytics.export.credit %@`
 
-> Dating: each document is placed by its own editorial date bounds, the frus:doc-dateTime-min and -max attributes on the document element. Those attributes are instants normalised to −05:00, so where the document’s own dateline names the same instant its day is taken from the dateline instead — otherwise the day at −05:00 stands. There is no fallback to the volume’s start year. An undated document is attributed to no administration and drops out.
+> The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of documents whose dates fall within that president’s term. Its color marks the president’s party, as the legend shows.
 
-¶3 · caveat · `series.export.dating.administration.v2`
+¶3 · caveat · `series.plate.covers.documents %@ %@` · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminDocuments.length` · `series.plate.admin.party`
 
-> Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 5, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+> A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. Each keeps its full count.
 
-¶4 · caveat · `series.export.caveat.corpus.documents %@ %@`
+¶4 · caveat · `series.plate.adminDocuments.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
 
-> Scoped to Arms Control and Disarmament · Nuclear Weapons — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+> This figure only counts the volumes in “Arms Control and Disarmament · Nuclear Weapons.”
 
-¶5 · caveat · `series.export.caveat.scope %@`
+¶5 · caveat · `series.plate.scope %@`
 
-> Year range: this selects which administrations appear, by whether the president’s term overlaps the range. It does not re-count documents. An administration shown here carries its full count even when only part of its term falls inside the range.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶6 · caveat · `series.export.caveat.adminYears`
+¶6 · credit · `provenance.plate.source`
 
-> Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A term ends on the day the next president takes office. A document dated on a succession day therefore belongs to the incoming president. These counts measure whose foreign policy the documents cover, not when the volumes were published.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · caveat · `series.export.caveat.adminOverlap`
+¶7 · data pointer · `analytics.export.figure.seeMethod`
 
-> Editorial notes: excluded. Editorial-note documents carry a span of dates rather than a single date; excluding them also withholds a volume whose only tie to an administration is such a note.
-
-¶8 · caveat · `series.export.caveat.adminNotes.v2 %@`
-
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-
-¶9 · caveat · `provenance.method.frusText`
-
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶10 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶11 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -1453,7 +1684,13 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶9, word for word]
+# Dating: each document is placed by its own editorial date bounds, the frus:doc-dateTime-min and -max attributes on the document element. Those attributes are instants normalised to −05:00, so where the document’s own dateline names the same instant its day is taken from the dateline instead — otherwise the day at −05:00 stands. There is no fallback to the volume’s start year. An undated document is attributed to no administration and drops out.
+# Corpus: these figures come from the documents of the whole published FRUS series, 553 volumes, as counted on December 5, 2026. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything.
+# Scoped to Arms Control and Disarmament · Nuclear Weapons — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
+# Year range: this selects which administrations appear, by whether the president’s term overlaps the range. It does not re-count documents. An administration shown here carries its full count even when only part of its term falls inside the range.
+# Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A term ends on the day the next president takes office. A document dated on a succession day therefore belongs to the incoming president. These counts measure whose foreign policy the documents cover, not when the volumes were published.
+# Editorial notes: excluded. Editorial-note documents carry a span of dates rather than a single date; excluding them also withholds a volume whose only tie to an administration is such a note.
+# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -1468,7 +1705,14 @@ Its CSV does not print: `# Grouped by: By coverage decade, share of source notes
 | 7 | `analytics.export.field.counting` · `series.admin.docs.y = series.export.unit.documents` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 10 | `analytics.export.preamble.method` |
-| 13 | `analytics.export.attribution` |
+| 11 | `series.export.dating.administration.v2` |
+| 12 | `series.export.caveat.corpus.documents %@ %@` |
+| 13 | `series.export.caveat.scope %@` |
+| 14 | `series.export.caveat.adminYears` |
+| 15 | `series.export.caveat.adminOverlap` |
+| 16 | `series.export.caveat.adminNotes.v2 %@` |
+| 17 | `provenance.method.frusText` |
+| 19 | `analytics.export.attribution` |
 
 ### Administrations: Volumes per administration-year
 
@@ -1478,7 +1722,19 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `series.admin.perYear.title`
 
+> The figure covers the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.
+
+¶3 on its plate · `series.plate.covers.volumes %@ %@` · `series.plate.admin.bars` · `series.plate.adminPerYear.length` · `series.plate.admin.party`
+
+> A volume that covers two terms counts in both. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. Each keeps its full count.
+
+¶4 on its plate · `series.plate.adminPerYear.overlap` · `series.plate.admin.editorial.excluded` · `series.plate.admin.years`
+
 Its plate does not print: “Documents per administration”
+
+Its plate does not print: “The figure covers the documents in the 553 volumes FRUS Explorer counted in the series on December 5, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of documents whose dates fall within that president’s term. Its color marks the president’s party, as the legend shows.”
+
+Its plate does not print: “A document whose dates span two terms counts in both, so the bars add up to more than the documents. Editorial notes, which carry a span of dates, are left out. The years shown decide which administrations appear. Each keeps its full count.”
 
 ```text
 # Figure: Volumes per administration-year

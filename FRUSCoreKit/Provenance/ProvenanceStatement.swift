@@ -35,7 +35,8 @@ import Foundation
 ///   1.4 — 2026-12-07 (row Copy-3; D1, the owner's answers 284 and 288): `plateSourceLine(for:)`, a short plate's one
 ///          source line, in the owner's words, for the computed sets the map figures carry
 ///   1.5 — 2026-12-08 (row Copy-5): the one source line for the volumes alone too, the set Corpus Analytics' plate
-///          counts from, and a line of its own for the volumes with the Office's records of people (Person Analytics')
+///          counts from, and a line of their own for the volumes with the Office's records of people (Person
+///          Analytics') and with its subject tags (About the Series' geography)
 public enum ProvenanceStatement {
 
     /// The heading the sources block sits under, in every format that has headings.
@@ -103,8 +104,9 @@ public enum ProvenanceStatement {
     ///
     /// The volumes joined to the Office of the Historian's records of people, Person Analytics' set, have a line of
     /// their own since Copy-5, which names both, and whose plates say that FRUS Explorer made the match; the join's
-    /// sentence, which says what a record it could not match does, stays in the CSV. Any other partner, or your own
-    /// reading, keeps its sentences.
+    /// sentence, which says what a record it could not match does, stays in the CSV. So do the volumes with the
+    /// Office's subject tags, About the Series' geography, whose plates say the regions and places come from those
+    /// tags. Any other partner, or your own reading, keeps its sentences.
     ///
     /// - Parameter sources: What the figure drew on.
     /// - Returns: The line, or `nil`.
@@ -112,6 +114,10 @@ public enum ProvenanceStatement {
         if sources == [.frusText, .ohPeopleRegister] {
             return String(localized: "provenance.plate.source.ohPeople",
                           defaultValue: "Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s records of people, both from the Office of the Historian, U.S. Department of State.")
+        }
+        if sources == [.frusText, .ohSubjects] {
+            return String(localized: "provenance.plate.source.ohSubjects",
+                          defaultValue: "Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s subject tags, both from the Office of the Historian, U.S. Department of State.")
         }
         let computed: Set<ProvenanceSource> = [.appModel, .appWordLists]
         guard sources.contains(.frusText), sources.isSubset(of: computed.union([.frusText])) else { return nil }

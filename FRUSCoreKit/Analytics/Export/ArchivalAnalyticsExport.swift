@@ -282,7 +282,7 @@ public enum ArchivalAnalyticsExport {
         }
         if lens == .namedCollections {
             reading.append(String(localized: "archival.plate.ranking.color",
-                                  defaultValue: "A bar’s color shows its collection’s custodian, as the legend names them."))
+                                  defaultValue: "A bar’s color marks its collection’s custodian, as the legend shows."))
         }
         if let hiddenUmbrella {
             let bar = weight == .unprintedPointers

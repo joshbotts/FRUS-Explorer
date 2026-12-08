@@ -3636,7 +3636,7 @@ Corpus: these figures come from a data file that ships with the app and covers a
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 87–88 | key: series.export.caveat.corpus.checked.one %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 90–91 | key: series.export.caveat.corpus.checked.one %@ %@ -->
 
 Corpus: these figures come from the whole FRUS series as checked online on %2$@, its %1$@ published volume. They do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the published volumes as a count, “1”, and the day of the check, “December 6, 2026”.)*
 
@@ -3648,7 +3648,7 @@ Corpus: these figures come from the whole FRUS series as checked online on %2$@,
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 89–90 | key: series.export.caveat.corpus.checked.many %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 92–93 | key: series.export.caveat.corpus.checked.many %@ %@ -->
 
 Corpus: these figures come from the whole FRUS series as checked online on %2$@, all %1$@ published volumes. They do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the published volumes as a count, grouped, “553”, and the day of the check, “December 6, 2026”.)*
 
@@ -3662,7 +3662,7 @@ Corpus: these figures come from the whole FRUS series as checked online on %2$@,
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 97–98 | key: series.export.caveat.corpus.partial %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 100–101 | key: series.export.caveat.corpus.partial %@ %@ -->
 
 Corpus: these figures come from only the %1$@ this version of FRUS Explorer offers, not the entire FRUS series as checked online on %2$@. They do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the volumes offered, in their count's own noun, “553 volumes”, and the day of the check, “December 6, 2026”.)*
 
@@ -3676,7 +3676,7 @@ Corpus: these figures come from only the %1$@ this version of FRUS Explorer offe
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 104–105 | key: series.export.caveat.corpus.offered.one %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 107–108 | key: series.export.caveat.corpus.offered.one %@ -->
 
 Corpus: these figures come from the %@ volume this version of FRUS Explorer offers. FRUS Explorer could not check online for volumes published since this version. They do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the volumes offered as a count, “1”.)*
 
@@ -3688,7 +3688,7 @@ Corpus: these figures come from the %@ volume this version of FRUS Explorer offe
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 106–107 | key: series.export.caveat.corpus.offered.many %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 109–110 | key: series.export.caveat.corpus.offered.many %@ -->
 
 Corpus: these figures come from all %@ volumes this version of FRUS Explorer offers. FRUS Explorer could not check online for volumes published since this version. They do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the volumes offered as a count, grouped, “553”.)*
 
@@ -3702,7 +3702,7 @@ Corpus: these figures come from all %@ volumes this version of FRUS Explorer off
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 123–124 | key: series.export.caveat.corpus.documents %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 126–127 | key: series.export.caveat.corpus.documents %@ %@ -->
 
 Corpus: these figures come from the documents of the whole published FRUS series, %1$@, as counted on %2$@. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the volumes the file counted, in their count's own noun, “553 volumes”, and its day, “December 5, 2026”.)*
 
@@ -3716,7 +3716,7 @@ Corpus: these figures come from the documents of the whole published FRUS series
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 146–147 | key: series.export.caveat.corpus.sourceNotes.one %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 149–150 | key: series.export.caveat.corpus.sourceNotes.one %@ %@ -->
 
 Corpus: these figures come from the source notes of the whole published FRUS series, as counted on %2$@: %1$@ volume carries them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the volumes that carry a source note as a count, “1”, and the file's day, “October 10, 2026”.)*
 
@@ -3728,7 +3728,7 @@ Corpus: these figures come from the source notes of the whole published FRUS ser
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 148–149 | key: series.export.caveat.corpus.sourceNotes.many %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 151–152 | key: series.export.caveat.corpus.sourceNotes.many %@ %@ -->
 
 Corpus: these figures come from the source notes of the whole published FRUS series, as counted on %2$@: %1$@ volumes carry them. That count ships with FRUS Explorer, so the figures do not depend on which volumes you have indexed on this device, and they are available before you download anything. *(Interpolated with the volumes that carry a source note as a count, grouped, “523”, and the file's day, “October 10, 2026”.)*
 
@@ -3740,7 +3740,7 @@ Corpus: these figures come from the source notes of the whole published FRUS ser
 
 *Printed by Documents per Administration or Archival Provenance in place of its sentence above when its data file names no count or no day: it claims no whole series (your answer 260). No file that ships reaches it.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 157–158 | key: series.export.caveat.corpus.undated -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 160–161 | key: series.export.caveat.corpus.undated -->
 
 Corpus: these figures come from a data file that ships with FRUS Explorer, so they do not depend on which volumes you have indexed on this device, and they are available before you download anything.
 
@@ -3752,7 +3752,7 @@ Corpus: these figures come from a data file that ships with FRUS Explorer, so th
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 166–167 | key: series.export.caveat.scope %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 169–170 | key: series.export.caveat.scope %@ -->
 
 Scoped to %@ — every figure below is recomputed from that subset’s volumes alone and is not comparable with a whole-series export.
 
@@ -3762,7 +3762,7 @@ Scoped to %@ — every figure below is recomputed from that subset’s volumes a
 
 #### Production & timeliness — dating rule
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 197–198 | key: series.export.dating.production -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 200–201 | key: series.export.dating.production -->
 
 Dating: no document date is read. A volume sits at its print year, taken from the publication-date in its TEI header. Its publication lag is that print year minus the last year of the coverage range in the same header. Neither figure is derived from the dates of the volume’s own documents.
 
@@ -3772,7 +3772,7 @@ Dating: no document date is read. A volume sits at its print year, taken from th
 
 #### Geographic emphasis — dating rule
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 226–227 | key: series.export.dating.geography -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 232–233 | key: series.export.dating.geography -->
 
 Dating: no document date is read. A volume is placed by the coverage range declared in its TEI header. Its regions come from the volume’s own subject tags. So these figures count volumes concerned with a region, not documents about it.
 
@@ -3782,7 +3782,7 @@ Dating: no document date is read. A volume is placed by the coverage range decla
 
 #### Archival sourcing — dating rule
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 275–276 | key: series.export.dating.provenance -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 284–285 | key: series.export.dating.provenance -->
 
 Dating: no document date is read. Each source note sits in the coverage decade of the volume that printed it, taken from that volume’s declared date range. The trend starts around 1900. Earlier volumes are published correspondence and carry no archival source notes.
 
@@ -3794,7 +3794,7 @@ Dating: no document date is read. Each source note sits in the coverage decade o
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 261–262 | key: series.export.caveat.provenanceNotes %lld -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 270–271 | key: series.export.caveat.provenanceNotes %lld -->
 
 Unit: %lld parsed source notes. A source note is the citation naming where a document’s archival original was found. “Other / Unclassified” means a citation the parser could not classify, not a missing note.
 
@@ -3806,7 +3806,7 @@ Unit: %lld parsed source notes. A source note is the citation naming where a doc
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 256–257 | key: series.export.caveat.hiddenCategories %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 265–266 | key: series.export.caveat.hiddenCategories %@ -->
 
 Re-based: %@ are hidden, and every share in this table is a share of the categories shown rather than of all source notes. A decade with nothing in any shown category is zero here, not absent.
 
@@ -3816,7 +3816,7 @@ Re-based: %@ are hidden, and every share in this table is a share of the categor
 
 #### Administration profiles — dating rule
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 339–340 | key: series.export.dating.administration.v2 -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 351–352 | key: series.export.dating.administration.v2 -->
 
 Dating: each document is placed by its own editorial date bounds, the frus:doc-dateTime-min and -max attributes on the document element. Those attributes are instants normalised to −05:00, so where the document’s own dateline names the same instant its day is taken from the dateline instead — otherwise the day at −05:00 stands. There is no fallback to the volume’s start year. An undated document is attributed to no administration and drops out.
 
@@ -3826,7 +3826,7 @@ Dating: each document is placed by its own editorial date bounds, the frus:doc-d
 
 #### Administration profiles — what the year range does
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 290–291 | key: series.export.caveat.adminYears -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 302–303 | key: series.export.caveat.adminYears -->
 
 Year range: this selects which administrations appear, by whether the president’s term overlaps the range. It does not re-count documents. An administration shown here carries its full count even when only part of its term falls inside the range.
 
@@ -3836,7 +3836,7 @@ Year range: this selects which administrations appear, by whether the president�
 
 #### Administration profiles — why the counts overlap
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 297–298 | key: series.export.caveat.adminOverlap -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 309–310 | key: series.export.caveat.adminOverlap -->
 
 Attribution: a document counts toward every administration its date range overlaps. The counts therefore overlap each other and add up to more than the whole series. A term ends on the day the next president takes office. A document dated on a succession day therefore belongs to the incoming president. These counts measure whose foreign policy the documents cover, not when the volumes were published.
 
@@ -3848,7 +3848,7 @@ Attribution: a document counts toward every administration its date range overla
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 321–322 | key: series.export.caveat.adminNotes.v2 %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | lines: 333–334 | key: series.export.caveat.adminNotes.v2 %@ -->
 
 Editorial notes: %@. Editorial-note documents carry a span of dates rather than a single date; excluding them also withholds a volume whose only tie to an administration is such a note.
 
@@ -3861,6 +3861,292 @@ Editorial notes: %@. Editorial-note documents carry a span of dates rather than 
 ## 14. Short strings bumped since the build-42 pass — the parts about this area
 
 *The section’s introduction is in `README.md`; its other parts are in the other files.*
+
+#### About the Series — a figure's short plate (row Copy-5)
+
+Each dashboard's figures print these in place of the method block, which stays in the CSV (D1). The first paragraph opens on one of the sentences that say what the figure covers, in the corpus line's cases, then joins the sentences on the chart's marks and colors. The second joins how FRUS Explorer made the values. Under a scope, the scope's sentence is a paragraph of its own. `Proofs/about-the-series.md` shows them joined.
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plateCovers | lines: 407–408 | key: series.plate.covers.checked %@ %@ -->
+
+The figure covers the %1$@ published when FRUS Explorer checked online on %2$@. *(The first sentence of the production and geography figures' plates, when FRUS Explorer read the live listing and this version offers every published volume: the count, then the day it checked.)*
+
+<!-- END SOURCE: series.plate.covers.checked %@ %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plateCovers | lines: 413–414 | key: series.plate.covers.partial %@ %@ -->
+
+The figure covers only the %1$@ this version of FRUS Explorer offers, not every volume published when it checked online on %2$@. *(The same, when the listing named a volume this version does not offer.)*
+
+<!-- END SOURCE: series.plate.covers.partial %@ %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plateCovers | lines: 417–418 | key: series.plate.covers.offered %@ -->
+
+The figure covers the %@ this version of FRUS Explorer offers, since it could not check online for newer ones. *(The same, when FRUS Explorer has not read the listing since it launched.)*
+
+<!-- END SOURCE: series.plate.covers.offered %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plateCovers | lines: 424–425 | key: series.plate.covers.sourceNotes.one %@ %@ -->
+
+The figure covers the source notes in the %1$@ volume that carries them, as FRUS Explorer counted the series on %2$@. *(The first sentence of the source-provenance figures' plates: the count of volumes the data file counted that carry source notes, then its day.)*
+
+<!-- END SOURCE: series.plate.covers.sourceNotes.one %@ %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plateCovers | lines: 426–427 | key: series.plate.covers.sourceNotes.many %@ %@ -->
+
+The figure covers the source notes in the %1$@ volumes that carry them, as FRUS Explorer counted the series on %2$@.
+
+<!-- END SOURCE: series.plate.covers.sourceNotes.many %@ %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plateCovers | lines: 432–433 | key: series.plate.covers.volumes %@ %@ -->
+
+The figure covers the %1$@ FRUS Explorer counted in the series on %2$@. *(The first sentence of the volumes-per-administration-year figure's plate: the data file's count of volumes and its day.)*
+
+<!-- END SOURCE: series.plate.covers.volumes %@ %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plateCovers | lines: 435–436 | key: series.plate.covers.documents %@ %@ -->
+
+The figure covers the documents in the %1$@ FRUS Explorer counted in the series on %2$@. *(The first sentence of the documents-per-administration figure's plate.)*
+
+<!-- END SOURCE: series.plate.covers.documents %@ %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plateCovers | lines: 439–440 | key: series.plate.covers.undated -->
+
+The figure counts from a data file that ships with FRUS Explorer. *(The first sentence of a source-provenance or administrations plate when the data file names no count or no day: it claims no whole series.)*
+
+<!-- END SOURCE: series.plate.covers.undated -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 456–456 | key: series.plate.coloring.era -->
+
+Colored by era *(The facts line's color fragment under the lag and per-year figures; the next three are the region, provenance and administration figures'.)*
+
+<!-- END SOURCE: series.plate.coloring.era -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 457–457 | key: series.plate.coloring.region -->
+
+Colored by region
+
+<!-- END SOURCE: series.plate.coloring.region -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 458–458 | key: series.plate.coloring.kind -->
+
+Colored by kind of collection
+
+<!-- END SOURCE: series.plate.coloring.kind -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 459–459 | key: series.plate.coloring.party -->
+
+Colored by party
+
+<!-- END SOURCE: series.plate.coloring.party -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 460–461 | key: series.plate.printYear -->
+
+FRUS Explorer reads a volume’s print year from its publication details, not its documents’ dates. *(Closes the per-year and cumulative figures' plates.)*
+
+<!-- END SOURCE: series.plate.printYear -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 462–463 | key: series.plate.tags -->
+
+A volume’s regions and places come from the Office of the Historian’s subject tags for it. *(Closes the three geography figures' plates.)*
+
+<!-- END SOURCE: series.plate.tags -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 464–465 | key: series.plate.provenance.sorted -->
+
+FRUS Explorer sorted each source note by the kind of archival collection it cites. *(Opens the second paragraph of the provenance-over-time and composition figures' plates; the next sentence follows it.)*
+
+<!-- END SOURCE: series.plate.provenance.sorted -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 466–467 | key: series.plate.provenance.unsorted -->
+
+“Other / Unclassified” marks a note it could not sort, not a missing one.
+
+<!-- END SOURCE: series.plate.provenance.unsorted -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 469–470 | key: series.plate.admin.bars -->
+
+Each bar is a presidential administration, in the order they served. *(Follows the first sentence of both administration figures' plates.)*
+
+<!-- END SOURCE: series.plate.admin.bars -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 471–472 | key: series.plate.admin.party -->
+
+Its color marks the president’s party, as the legend shows. *(Closes their first paragraph.)*
+
+<!-- END SOURCE: series.plate.admin.party -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 474–475 | key: series.plate.admin.editorial.included -->
+
+Editorial notes, which carry a span of dates, are counted. *(In their second paragraph, as the Include editorial notes switch stands.)*
+
+<!-- END SOURCE: series.plate.admin.editorial.included -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 476–477 | key: series.plate.admin.editorial.excluded -->
+
+Editorial notes, which carry a span of dates, are left out.
+
+<!-- END SOURCE: series.plate.admin.editorial.excluded -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 478–479 | key: series.plate.admin.years -->
+
+The years shown decide which administrations appear. Each keeps its full count. *(Closes their second paragraph.)*
+
+<!-- END SOURCE: series.plate.admin.years -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 482–483 | key: series.plate.lag.points -->
+
+Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing. *(The publication-lag figure's plate, after its first sentence.)*
+
+<!-- END SOURCE: series.plate.lag.points -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 484–485 | key: series.plate.lag.color -->
+
+Its color marks the era of that last year, as the legend shows.
+
+<!-- END SOURCE: series.plate.lag.color -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 486–487 | key: series.plate.lag.target -->
+
+The dashed line is the timeliness target in force at the time: 15 years from Kennedy’s 1961 directive, 20 from 1972, and 30 from 1985.
+
+<!-- END SOURCE: series.plate.lag.target -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 488–489 | key: series.plate.lag.years -->
+
+FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.
+
+<!-- END SOURCE: series.plate.lag.years -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 492–493 | key: series.plate.perYear.bars -->
+
+Each bar’s height is the number of volumes printed in its year. *(The per-year figure's plate, after its first sentence.)*
+
+<!-- END SOURCE: series.plate.perYear.bars -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 494–495 | key: series.plate.perYear.color -->
+
+Its color marks the era that year falls in, as the legend shows.
+
+<!-- END SOURCE: series.plate.perYear.color -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 499–500 | key: series.plate.cumulative.line -->
+
+The line’s height at each year is the number of volumes printed by the end of that year. *(The cumulative figure's plate, after its first sentence.)*
+
+<!-- END SOURCE: series.plate.cumulative.line -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 503–504 | key: series.plate.regionTrend.decades -->
+
+The figure places each volume in the decade of the middle year it covers. *(The regional-emphasis-over-time figure's plate, after its first sentence.)*
+
+<!-- END SOURCE: series.plate.regionTrend.decades -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 505–506 | key: series.plate.regionTrend.bands -->
+
+Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent.
+
+<!-- END SOURCE: series.plate.regionTrend.bands -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 507–508 | key: series.plate.regionTrend.split -->
+
+A volume that covers several regions is split evenly among them.
+
+<!-- END SOURCE: series.plate.regionTrend.split -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 512–513 | key: series.plate.regionTotals.bars -->
+
+Each bar’s length is the number of volumes that cover its region. *(The overall-regional-emphasis figure's plate, after its first sentence.)*
+
+<!-- END SOURCE: series.plate.regionTotals.bars -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 514–515 | key: series.plate.regionTotals.overlap -->
+
+A volume that covers several regions counts in each, so the bars add up to more than the volumes.
+
+<!-- END SOURCE: series.plate.regionTotals.overlap -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 519–520 | key: series.plate.countries.rank -->
+
+It ranks the countries and other places tagged on the most volumes. *(The most-covered-countries figure's plate, after its first sentence.)*
+
+<!-- END SOURCE: series.plate.countries.rank -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 521–522 | key: series.plate.countries.bars -->
+
+Each bar’s length is the number of volumes tagged with its place.
+
+<!-- END SOURCE: series.plate.countries.bars -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 525–526 | key: series.plate.provenanceTrend.decades -->
+
+The figure places each volume in the decade of the middle year it covers, from 1900 on. *(The provenance-over-time figure's plate, after its first sentence.)*
+
+<!-- END SOURCE: series.plate.provenanceTrend.decades -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 527–528 | key: series.plate.provenanceTrend.bands -->
+
+Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.
+
+<!-- END SOURCE: series.plate.provenanceTrend.bands -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 530–531 | key: series.plate.provenance.hidden.trend %@ -->
+
+The figure leaves out the notes that cite %@, so each decade’s shares are of the notes shown. *(Said when you hide a kind of collection: its %@ lists the hidden kinds.)*
+
+<!-- END SOURCE: series.plate.provenance.hidden.trend %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 537–538 | key: series.plate.composition.bars -->
+
+Each bar’s length is the number of those source notes that cite its kind of archival collection. *(The composition figure's plate, after its first sentence.)*
+
+<!-- END SOURCE: series.plate.composition.bars -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 540–541 | key: series.plate.provenance.hidden %@ -->
+
+The figure leaves out the notes that cite %@. *(The composition figure's, when you hide a kind of collection. The density figure counts every kind, so it says neither.)*
+
+<!-- END SOURCE: series.plate.provenance.hidden %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 547–548 | key: series.plate.density.bars -->
+
+Each bar’s height is the number of source notes in the volumes whose middle year falls in its decade. *(The documentary-base figure's plate, after its first sentence.)*
+
+<!-- END SOURCE: series.plate.density.bars -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 549–550 | key: series.plate.density.growing -->
+
+Volumes covering the 1970s, 1980s, and 1990s are still being published, so those decades will grow.
+
+<!-- END SOURCE: series.plate.density.growing -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 553–554 | key: series.plate.adminDocuments.length -->
+
+Its length is the number of documents whose dates fall within that president’s term. *(The documents-per-administration figure's plate.)*
+
+<!-- END SOURCE: series.plate.adminDocuments.length -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 556–557 | key: series.plate.adminDocuments.overlap -->
+
+A document whose dates span two terms counts in both, so the bars add up to more than the documents.
+
+<!-- END SOURCE: series.plate.adminDocuments.overlap -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 562–563 | key: series.plate.adminPerYear.length -->
+
+Its length is the number of volumes that cover the administration, divided by the years of its term. *(The volumes-per-administration-year figure's plate.)*
+
+<!-- END SOURCE: series.plate.adminPerYear.length -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 565–566 | key: series.plate.adminPerYear.overlap -->
+
+A volume that covers two terms counts in both.
+
+<!-- END SOURCE: series.plate.adminPerYear.overlap -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/SeriesAnalyticsExport.swift | SeriesAnalyticsExport.plate | lines: 571–572 | key: series.plate.scope %@ -->
+
+This figure only counts the volumes in “%@.” *(A paragraph of its own under a scope: the scope's name as the screen shows it.)*
+
+<!-- END SOURCE: series.plate.scope %@ -->
 
 ### The document reader's person and term popovers
 
@@ -4249,7 +4535,7 @@ Archival units are read from the volumes' own source notes by a parser, which le
 Printed only in an export that actually contains an archival-sources block, since that block is the parse. The figures come from `SourceNoteKit/eval-baseline.txt`, the maintained generator output (5,465 of 267,663 notes since #1514, 5,469 after #1489; 7.2% for 1952–1954, the worst post-1906 band; 2,033 of 2,034 before 1906) — not from the older `eval-report.txt` beside it.
 
 #### provenance.block.heading
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | lines: 43–43 | key: provenance.block.heading | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | lines: 44–44 | key: provenance.block.heading | shared: iOS+macOS (single edit point) -->
 
 Where this came from
 
@@ -4257,25 +4543,31 @@ Where this came from
 
 #### provenance.collection.compilersLines — a collection's own sentence for its compiler's lines (L58)
 <!-- L58 (2026-11-28; #2005; the Collections design's §3.7): printed last in a collection export's "Where this came from", wherever a document prints a title, a date line or a headnote the compiler wrote. The shared sentences above are left as the other exports print them. -->
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.compilersLinesSentence | lines: 127–128 | key: provenance.collection.compilersLines | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.compilersLinesSentence | lines: 133–134 | key: provenance.collection.compilersLines | shared: iOS+macOS (single edit point) -->
 
 Titles, date lines and headnotes set by the collection’s author are distinguished from the volumes’ text: a title and the date line under it stand above the words “As published:”, and a headnote names its writer.
 
 <!-- END SOURCE: provenance.collection.compilersLines -->
 
 #### provenance.plate.source — a short plate’s source line (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 118–119 | key: provenance.plate.source | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 124–125 | key: provenance.plate.source | shared: iOS+macOS (single edit point) -->
 
 Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain). *(Printed on a figure’s short plate after its paragraphs and before the pointer to the method, in place of the sources’ sentences and the publisher’s credit, where its sources are the volumes and FRUS Explorer’s own computation, as the three maps’ are, or, since row Copy-5, the volumes alone, as Corpus Analytics’ are. A plate with a partner’s source prints its sources whole. Your answers 284 (D1) and 288.)*
 
 <!-- END SOURCE: provenance.plate.source -->
 
 #### provenance.plate.source.ohPeople — the source line of Person Analytics’ plates (Copy-5)
-<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 113–114 | key: provenance.plate.source.ohPeople | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 115–116 | key: provenance.plate.source.ohPeople | shared: iOS+macOS (single edit point) -->
 
 Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s records of people, both from the Office of the Historian, U.S. Department of State. *(Printed on a Person Analytics figure’s short plate in place of the two sources’ sentences and the publisher’s credit, which the CSV keeps. It names both sources; “public domain” is said of the volumes only. The plate’s own paragraph says that FRUS Explorer matched the names to the Office’s records.)*
 
 <!-- END SOURCE: provenance.plate.source.ohPeople -->
+
+<!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceStatement.swift | ProvenanceStatement.plateSourceLine(for:) | lines: 119–120 | key: provenance.plate.source.ohSubjects | shared: iOS+macOS (single edit point) -->
+
+Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s subject tags, both from the Office of the Historian, U.S. Department of State. *(Printed on an About the Series geography figure’s short plate in place of the two sources’ sentences and the publisher’s credit, which the CSV keeps. The plate’s own paragraph says that a volume’s regions and places come from those tags.)*
+
+<!-- END SOURCE: provenance.plate.source.ohSubjects -->
 
 ### What VoiceOver reads from a provenance chip
 

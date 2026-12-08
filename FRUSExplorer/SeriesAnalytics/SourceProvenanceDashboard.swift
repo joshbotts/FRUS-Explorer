@@ -376,8 +376,8 @@ struct SourceProvenanceDashboard: View {
     /// The hidden-category list is the part that matters: hiding a category **re-bases every
     /// share** over what is left (#236), so a table exported under a filter is not a table of
     /// shares of all source notes, and only the preamble can say so.
-    private func provenanceStatement(figureTitle: String, axisLabel: String,
-                                     yearRange: ClosedRange<Int>?) -> AnalyticsProvenance {
+    private func provenanceStatement(figureTitle: String, axisLabel: String, yearRange: ClosedRange<Int>?,
+                                     figure: SeriesAnalyticsExport.Figure) -> AnalyticsProvenance {
         SeriesAnalyticsExport.provenance(
             figureTitle: figureTitle,
             axisLabel: axisLabel,
@@ -385,7 +385,7 @@ struct SourceProvenanceDashboard: View {
             yearRange: yearRange,
             counted: data.seriesCount,
             noteCount: data.totalSourceNotes,
-            hiddenCategories: hiddenCategories.map(\.displayName))
+            hiddenCategories: hiddenCategories.map(\.displayName), figure: figure)
     }
 
     // MARK: - Chart 1: Provenance mix over time (stacked area, the anchor)
@@ -406,7 +406,7 @@ struct SourceProvenanceDashboard: View {
                                     defaultValue: "Archival provenance over time"),
                 axisLabel: String(localized: "series.export.axis.provenanceMix",
                                   defaultValue: "By coverage decade, share of source notes"),
-                yearRange: domain.lowerBound...domain.upperBound),
+                yearRange: domain.lowerBound...domain.upperBound, figure: .provenanceTrend),
             figureHeight: 300
         ) {
             Self.provenanceMixChart(shares, domain: domain)
@@ -488,7 +488,7 @@ struct SourceProvenanceDashboard: View {
                                     defaultValue: "Overall provenance composition"),
                 axisLabel: String(localized: "series.export.axis.composition",
                                   defaultValue: "By provenance, across the whole span"),
-                yearRange: nil),
+                yearRange: nil, figure: .composition),
             figureHeight: 300
         ) {
             Chart {
@@ -543,7 +543,7 @@ struct SourceProvenanceDashboard: View {
                                     defaultValue: "The documentary base by decade"),
                 axisLabel: String(localized: "series.export.axis.density",
                                   defaultValue: "By coverage decade, source notes"),
-                yearRange: domain.lowerBound...domain.upperBound),
+                yearRange: domain.lowerBound...domain.upperBound, figure: .density),
             figureHeight: 240
         ) {
             Chart {

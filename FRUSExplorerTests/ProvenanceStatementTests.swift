@@ -259,6 +259,9 @@ struct ProvenanceStatementTests {
         // Person Analytics' set has a line of its own, which names the partner (row Copy-5).
         let people = try #require(ProvenanceStatement.plateSourceLine(for: [.frusText, .ohPeopleRegister]))
         #expect(people.contains("Foreign Relations of the United States") && people.contains("records of people"))
+        // So has About the Series' geography, the volumes with the Office's subject tags.
+        let subjects = try #require(ProvenanceStatement.plateSourceLine(for: [.frusText, .ohSubjects]))
+        #expect(subjects.contains("Foreign Relations of the United States") && subjects.contains("subject tags"))
     }
 }
 

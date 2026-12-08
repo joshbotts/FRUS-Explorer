@@ -1221,85 +1221,92 @@ struct ExportProofTests {
 
             // Production & Timeliness: every chart counts the catalogue whole, as the dashboard passes it, against the
             // live listing read on the day of the export (`seriesCatalog`).
-            let production = { (title: String, axis: String, catalog: AnalyticsProvenance.SeriesCatalog) in
+            let production = { (title: String, axis: String, catalog: AnalyticsProvenance.SeriesCatalog,
+                                figure: SeriesAnalyticsExport.Figure) in
                 SeriesAnalyticsExport.production(figureTitle: app(title), axisLabel: app(axis),
                                                  scopeLabel: situation.label, yearRange: productionYears,
-                                                 catalog: catalog, locale: ExportProof.locale,
+                                                 catalog: catalog, figure: figure, locale: ExportProof.locale,
                                                  timeZone: ExportProof.timeZone)
             }
-            let lag = production("series.chart.lag.title", "series.export.axis.lag", Self.seriesCatalog)
+            let lag = production("series.chart.lag.title", "series.export.axis.lag", Self.seriesCatalog, .lag)
             document.export("Production and timeliness: \(app("series.chart.lag.title"))")
             let lagPlate = document.plate(lag)
             document.csv(lag, plate: lagPlate)
             document.variant("Production and timeliness: \(app("series.chart.peryear.title"))",
                              production("series.chart.peryear.title", "series.export.axis.perYear",
-                                        Self.seriesCatalog),
+                                        Self.seriesCatalog, .perYear),
                              of: lag)
             document.variant("Production and timeliness: \(app("series.chart.cumulative.title"))",
                              production("series.chart.cumulative.title", "series.export.axis.cumulative",
-                                        Self.seriesCatalog),
+                                        Self.seriesCatalog, .cumulative),
                              of: lag)
             if situation.volumeIDs == nil {
                 document.variant("Production and timeliness: \(app("series.chart.lag.title")), on a device that could not check online",
-                                 production("series.chart.lag.title", "series.export.axis.lag", Self.offlineCatalog),
+                                 production("series.chart.lag.title", "series.export.axis.lag", Self.offlineCatalog, .lag),
                                  of: lag,
                                  note: "The same chart on a device that has not read the live listing of published volumes since it launched: offline, or every read failed. Geography's corpus line moves the same way.")
             }
 
             // Geography.
-            let geography = { (title: String, axis: String, years: ClosedRange<Int>?) in
+            let geography = { (title: String, axis: String, years: ClosedRange<Int>?, figure: SeriesAnalyticsExport.Figure) in
                 SeriesAnalyticsExport.geography(figureTitle: app(title), axisLabel: app(axis),
                                                 scopeLabel: situation.label, yearRange: years,
-                                                catalog: Self.seriesCatalog, locale: ExportProof.locale,
+                                                catalog: Self.seriesCatalog, figure: figure, locale: ExportProof.locale,
                                                 timeZone: ExportProof.timeZone)
             }
-            let trend = geography("series.geography.trend.title", "series.export.axis.regionTrend", coverageYears)
+            let trend = geography("series.geography.trend.title", "series.export.axis.regionTrend", coverageYears,
+                                  .regionTrend)
             document.export("Geography: \(app("series.geography.trend.title"))")
             let trendPlate = document.plate(trend)
             document.csv(trend, plate: trendPlate)
             document.variant("Geography: \(app("series.geography.totals.title"))",
-                             geography("series.geography.totals.title", "series.export.axis.regionTotals", nil),
+                             geography("series.geography.totals.title", "series.export.axis.regionTotals", nil,
+                                       .regionTotals),
                              of: trend)
             document.variant("Geography: \(app("series.geography.countries.title"))",
-                             geography("series.geography.countries.title", "series.export.axis.topCountries", nil),
+                             geography("series.geography.countries.title", "series.export.axis.topCountries", nil,
+                                       .topCountries),
                              of: trend)
 
             // Source provenance, with no category hidden.
             let provenanceData = SourceProvenanceData(index: provenanceIndex, scopeVolumeIds: ids)
             let domain = effectiveDomain(userStart: coverageYears.lowerBound, userEnd: coverageYears.upperBound,
                                          kind: .coverage)
-            let provenance = { (title: String, axis: String, years: ClosedRange<Int>?) in
+            let provenance = { (title: String, axis: String, years: ClosedRange<Int>?, figure: SeriesAnalyticsExport.Figure) in
                 SeriesAnalyticsExport.provenance(
                     figureTitle: app(title), axisLabel: app(axis), scopeLabel: situation.label, yearRange: years,
                     counted: provenanceData.seriesCount, noteCount: provenanceData.totalSourceNotes,
-                    hiddenCategories: [], locale: ExportProof.locale)
+                    hiddenCategories: [], figure: figure, locale: ExportProof.locale)
             }
-            let mix = provenance("series.provenance.trend.title", "series.export.axis.provenanceMix", domain)
+            let mix = provenance("series.provenance.trend.title", "series.export.axis.provenanceMix", domain,
+                                 .provenanceTrend)
             document.export("Source provenance: \(app("series.provenance.trend.title"))")
             let mixPlate = document.plate(mix)
             document.csv(mix, plate: mixPlate)
             document.variant("Source provenance: \(app("series.provenance.composition.title"))",
-                             provenance("series.provenance.composition.title", "series.export.axis.composition", nil),
+                             provenance("series.provenance.composition.title", "series.export.axis.composition", nil,
+                                        .composition),
                              of: mix)
             document.variant("Source provenance: \(app("series.provenance.density.title"))",
-                             provenance("series.provenance.density.title", "series.export.axis.density", domain),
+                             provenance("series.provenance.density.title", "series.export.axis.density", domain, .density),
                              of: mix)
 
             // Administrations, with editorial notes left out, as the dashboard opens.
             let administrationData = AdministrationProfilesData(index: administrations, includeEditorialNotes: false,
                                                                 scopeVolumeIds: ids)
-            let administration = { (title: String, axis: String) in
+            let administration = { (title: String, axis: String, figure: SeriesAnalyticsExport.Figure) in
                 SeriesAnalyticsExport.administration(
                     figureTitle: app(title), axisLabel: app(axis), scopeLabel: situation.label,
                     yearRange: productionYears, counted: administrationData.seriesCount,
-                    includesEditorialNotes: false, locale: ExportProof.locale)
+                    includesEditorialNotes: false, figure: figure, locale: ExportProof.locale)
             }
-            let documents = administration("series.admin.docs.title", "series.export.axis.adminDocuments")
+            let documents = administration("series.admin.docs.title", "series.export.axis.adminDocuments",
+                                            .adminDocuments)
             document.export("Administrations: \(app("series.admin.docs.title"))")
             let documentsPlate = document.plate(documents)
             document.csv(documents, plate: documentsPlate)
             document.variant("Administrations: \(app("series.admin.perYear.title"))",
-                             administration("series.admin.perYear.title", "series.export.axis.adminPerYear"),
+                             administration("series.admin.perYear.title", "series.export.axis.adminPerYear", .adminPerYear),
                              of: documents)
         }
         ExportProof.check(document.text, file: "about-the-series.md")
