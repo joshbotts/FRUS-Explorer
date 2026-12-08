@@ -26,9 +26,9 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 
 ¶2 · facts · `analytics.export.scope.indexed` · `analytics.export.range %lld %lld` · `analytics.normalize.raw` · `analytics.plate.corpus.coloring.volume` · `analytics.export.credit %@`
 
-> The figure counts the documents that contain “Berlin” in the 3 volumes indexed on this device. A term counts in every form FRUS Explorer’s search matches, such as a plural. Each bar’s height is the number of those documents dated in its year. Its colors show the volumes those documents come from, as the legend names them. A gray curve joins the bars’ tops.
+> The figure counts the documents that contain “Berlin” in the 3 volumes this device has indexed. A term counts in every form FRUS Explorer’s search matches, such as a plural. Each bar’s height is the number of those documents dated in its year. Its colors show the volumes those documents come from, as the legend names them. A gray curve joins the bars’ tops.
 
-¶3 · caveat · `analytics.plate.corpus.counts.documents %@ %@` · `analytics.plate.corpus.volumes.device %@` · `analytics.plate.corpus.forms` · `analytics.plate.corpus.bar.documents %@` · `analytics.plate.corpus.bar.colors` · `analytics.plate.corpus.bar.curve`
+¶3 · caveat · `analytics.plate.corpus.counts.documents %@ %@` · `analytics.plate.volumes.device %@` · `analytics.plate.corpus.forms` · `analytics.plate.corpus.bar.documents %@` · `analytics.plate.corpus.bar.colors` · `analytics.plate.corpus.bar.curve`
 
 > Each document sits at the date its editors gave it, or at the first day of a range. A document with no date counts in the first year its volume covers.
 
@@ -101,9 +101,9 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 
 ¶2 · facts · `analytics.export.scope.indexed` · `analytics.export.range %lld %lld` · `analytics.normalize.percent = analytics.axis.percentOfDocuments` · `analytics.plate.corpus.coloring.term` · `analytics.export.credit %@`
 
-> For each of “Berlin” and “Khrushchev”, the figure counts the documents that contain it in the 3 volumes indexed on this device. A term counts in every form FRUS Explorer’s search matches, such as a plural. Each term has its own line, colored as the legend shows. A line’s height is the share of each decade’s documents that contain its term.
+> For each of “Berlin” and “Khrushchev”, the figure counts the documents that contain it in the 3 volumes this device has indexed. A term counts in every form FRUS Explorer’s search matches, such as a plural. Each term has its own line, colored as the legend shows. A line’s height is the share of each decade’s documents that contain its term.
 
-¶3 · caveat · `analytics.plate.corpus.counts.documents.each %@ %@` · `analytics.plate.corpus.volumes.device %@` · `analytics.plate.corpus.forms` · `analytics.plate.corpus.lines` · `analytics.plate.corpus.line.share %@`
+¶3 · caveat · `analytics.plate.corpus.counts.documents.each %@ %@` · `analytics.plate.volumes.device %@` · `analytics.plate.corpus.forms` · `analytics.plate.corpus.lines` · `analytics.plate.corpus.line.share %@`
 
 > Each document sits at the date its editors gave it, or at the first day of a range. A document with no date counts in the first year its volume covers.
 
@@ -176,9 +176,9 @@ The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's 
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
 
-> The figure counts the documents that contain “Berlin” in the 3 volumes indexed on this device. A term counts in every form FRUS Explorer’s search matches, such as a plural. The line’s height is the number of those documents dated in each month.
+> The figure counts the documents that contain “Berlin” in the 3 volumes this device has indexed. A term counts in every form FRUS Explorer’s search matches, such as a plural. The line’s height is the number of those documents dated in each month.
 
-¶3 · caveat · `analytics.plate.corpus.counts.documents %@ %@` · `analytics.plate.corpus.volumes.device %@` · `analytics.plate.corpus.forms` · `analytics.plate.corpus.line.one.documents %@`
+¶3 · caveat · `analytics.plate.corpus.counts.documents %@ %@` · `analytics.plate.volumes.device %@` · `analytics.plate.corpus.forms` · `analytics.plate.corpus.line.one.documents %@`
 
 > Each document sits at the date its editors gave it, or at the first day of a range. A document with no date is left out.
 

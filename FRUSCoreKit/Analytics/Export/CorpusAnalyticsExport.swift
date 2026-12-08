@@ -157,8 +157,8 @@ public enum CorpusAnalyticsExport {
     /// term's one line by month or day. The second says how a document is dated, which is how the editors placed it on
     /// the axis. A scope adds what it counts of the scope.
     ///
-    /// The volumes are named as ``AnalyticsProvenance/corpusCaveat(for:)`` names them: the device's count, or every
-    /// volume this version offers, or the whole series with the day the host checked it online (decision 566).
+    /// The volumes are named as ``AnalyticsProvenance/corpusCaveat(for:)`` names them
+    /// (``AnalyticsProvenance/plateVolumes(_:locale:timeZone:)``).
     static func plate(terms: [String], axis: AnalyticsChartAxis, scopeLabel: String?,
                       indexedVolumes: AnalyticsProvenance.IndexedVolumes, isNormalized: Bool, showsFitLine: Bool,
                       unit: AnalyticsValueUnit, locale: Locale, timeZone: TimeZone) -> AnalyticsProvenance.Plate? {
@@ -170,21 +170,7 @@ public enum CorpusAnalyticsExport {
         case .byDay: period = String(localized: "analytics.plate.corpus.period.day", defaultValue: "day")
         case .bySubseries, .byVolume: return nil
         }
-        let volumes: String = switch indexedVolumes.coverage {
-        case let .wholeSeries(count, checkedAt)?:
-            String(format: String(localized: "analytics.plate.corpus.volumes.series %@ %@",
-                                  defaultValue: "in the whole series, all %1$@ published when FRUS Explorer checked online on %2$@"),
-                   CountCopy.volumes(count, locale: locale),
-                   AnalyticsProvenance.dayText(of: checkedAt, locale: locale, timeZone: timeZone))
-        case let .offeredByThisVersion(count)?:
-            String(format: String(localized: "analytics.plate.corpus.volumes.offered %@",
-                                  defaultValue: "in all %@ this version of FRUS Explorer offers"),
-                   CountCopy.volumes(count, locale: locale))
-        case nil:
-            String(format: String(localized: "analytics.plate.corpus.volumes.device %@",
-                                  defaultValue: "in the %@ indexed on this device"),
-                   CountCopy.volumes(indexedVolumes.count, locale: locale))
-        }
+        let volumes = AnalyticsProvenance.plateVolumes(indexedVolumes, locale: locale, timeZone: timeZone)
         let quoted = terms.map { "“\(PinnedResultBase.quotable($0))”" }
         let comparing = quoted.count > 1
         let named = quoted.formatted(.list(type: .and).locale(locale))

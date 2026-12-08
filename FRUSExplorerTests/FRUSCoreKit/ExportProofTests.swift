@@ -1513,10 +1513,12 @@ struct ExportProofTests {
 
     /// Person Analytics' statement, as `PersonAnalyticsView.personProvenance` calls the kit's builder with no scope.
     private static func personStatement(title: String, periodGrain: String?, valueMode: String?,
-                                        extra: [String] = []) -> AnalyticsProvenance {
+                                        extra: [String] = [],
+                                        figure: PersonAnalyticsExport.Figure? = nil) -> AnalyticsProvenance {
         PersonAnalyticsExport.provenance(figureTitle: title, periodGrain: periodGrain, valueMode: valueMode,
                                          scopeLabel: nil, indexedVolumes: indexedVolumes,
-                                         yearRange: analyticsYears, extra: extra)
+                                         yearRange: analyticsYears, extra: extra, figure: figure,
+                                         locale: ExportProof.locale, timeZone: ExportProof.timeZone)
     }
 
     @Test("Person Analytics: its charts' figures and CSVs")
@@ -1536,13 +1538,14 @@ struct ExportProofTests {
         let relationshipTitle = app("personAnalytics.relationship.heading")
 
         document.situation("1. As it opens", ["By year, in raw counts."])
-        let ranking = Self.personStatement(title: rankingTitle, periodGrain: nil, valueMode: nil)
+        let ranking = Self.personStatement(title: rankingTitle, periodGrain: nil, valueMode: nil, figure: .ranking)
         document.export(rankingTitle)
         let rankingPlate = document.plate(ranking)
         document.csv(ranking, plate: rankingPlate)
         let year = app("analytics.axis.year")
         document.variant(trajectoriesTitle, Self.personStatement(
-            title: trajectoriesTitle, periodGrain: year, valueMode: PersonTrajectoryNormalization.raw.pickerLabel),
+            title: trajectoriesTitle, periodGrain: year, valueMode: PersonTrajectoryNormalization.raw.pickerLabel,
+            figure: .trajectories(byDecade: false, isNormalized: false)),
             of: ranking)
         document.variant(relationshipTitle, Self.personStatement(title: relationshipTitle, periodGrain: year,
                                                                  valueMode: nil),
@@ -1554,7 +1557,8 @@ struct ExportProofTests {
         let decade = app("analytics.axis.decade")
         document.export(trajectoriesTitle)
         let plate = document.plate(Self.personStatement(title: trajectoriesTitle, periodGrain: decade,
-                                                        valueMode: percent))
+                                                        valueMode: percent,
+                                                        figure: .trajectories(byDecade: true, isNormalized: true)))
         document.csv(Self.personStatement(title: trajectoriesTitle, periodGrain: decade, valueMode: percent,
                                           extra: PersonAnalyticsExport.decadeShareCaveat(byDecade: true,
                                                                                          isNormalized: true)),

@@ -395,6 +395,34 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         }
     }
 
+    /// Where a short plate says its counts were made, for a figure counted from the device's index (row Copy-5): "in
+    /// the 3 volumes this device has indexed", or "in all 553 volumes this version of FRUS Explorer offers", or "in the
+    /// whole series, all 553 volumes published when FRUS Explorer checked online on December 6, 2026". The cases are
+    /// ``corpusCaveat(for:)``'s, and so are its counts: the device's, the catalog's, the listing's. A claim to the whole
+    /// series names the reader's day of the check (decision 566).
+    ///
+    /// - Parameters:
+    ///   - volumes: The volumes indexed on the device, set against the series as the host last checked it.
+    ///   - locale: The locale the count and the day are written in.
+    ///   - timeZone: The reader's time zone, in which the day of the check falls.
+    /// - Returns: The phrase, opening with "in", to end a sentence that says what the figure counts.
+    public static func plateVolumes(_ volumes: IndexedVolumes, locale: Locale, timeZone: TimeZone) -> String {
+        switch volumes.coverage {
+        case let .wholeSeries(count, checkedAt)?:
+            String(format: String(localized: "analytics.plate.volumes.series %@ %@",
+                                  defaultValue: "in the whole series, all %1$@ published when FRUS Explorer checked online on %2$@"),
+                   CountCopy.volumes(count, locale: locale), dayText(of: checkedAt, locale: locale, timeZone: timeZone))
+        case let .offeredByThisVersion(count)?:
+            String(format: String(localized: "analytics.plate.volumes.offered %@",
+                                  defaultValue: "in all %@ this version of FRUS Explorer offers"),
+                   CountCopy.volumes(count, locale: locale))
+        case nil:
+            String(format: String(localized: "analytics.plate.volumes.device %@",
+                                  defaultValue: "in the %@ this device has indexed"),
+                   CountCopy.volumes(volumes.count, locale: locale))
+        }
+    }
+
     // MARK: - The series as a data file counted it
 
     /// How many volumes a bundled data file counted, and the calendar day it counted them (row L118, the owner's

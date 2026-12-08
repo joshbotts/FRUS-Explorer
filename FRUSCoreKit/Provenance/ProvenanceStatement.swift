@@ -35,7 +35,7 @@ import Foundation
 ///   1.4 — 2026-12-07 (row Copy-3; D1, the owner's answers 284 and 288): `plateSourceLine(for:)`, a short plate's one
 ///          source line, in the owner's words, for the computed sets the map figures carry
 ///   1.5 — 2026-12-08 (row Copy-5): the one source line for the volumes alone too, the set Corpus Analytics' plate
-///          counts from
+///          counts from, and a line of its own for the volumes with the Office's records of people (Person Analytics')
 public enum ProvenanceStatement {
 
     /// The heading the sources block sits under, in every format that has headings.
@@ -99,12 +99,20 @@ public enum ProvenanceStatement {
     /// volumes with FRUS Explorer's own computation (the set the series maps and the semantic map pass), because the
     /// plates' paragraphs say what the app and its model did, so the line need not say it again. The volumes alone
     /// were given it by row Copy-5, whose plates say what FRUS Explorer counted (Corpus Analytics': "A term counts in
-    /// every form FRUS Explorer’s search matches"); their sentence's "this app did the reading" stays in the CSV. One
-    /// line would drop a joined partner or your own reading, so a set with either keeps its sentences.
+    /// every form FRUS Explorer’s search matches"); their sentence's "this app did the reading" stays in the CSV.
+    ///
+    /// The volumes joined to the Office of the Historian's records of people, Person Analytics' set, have a line of
+    /// their own since Copy-5, which names both, and whose plates say that FRUS Explorer made the match; the join's
+    /// sentence, which says what a record it could not match does, stays in the CSV. Any other partner, or your own
+    /// reading, keeps its sentences.
     ///
     /// - Parameter sources: What the figure drew on.
     /// - Returns: The line, or `nil`.
     public static func plateSourceLine(for sources: Set<ProvenanceSource>) -> String? {
+        if sources == [.frusText, .ohPeopleRegister] {
+            return String(localized: "provenance.plate.source.ohPeople",
+                          defaultValue: "Sources: Foreign Relations of the United States (public domain) and the Office of the Historian’s records of people, both from the Office of the Historian, U.S. Department of State.")
+        }
         let computed: Set<ProvenanceSource> = [.appModel, .appWordLists]
         guard sources.contains(.frusText), sources.isSubset(of: computed.union([.frusText])) else { return nil }
         return String(localized: "provenance.plate.source",

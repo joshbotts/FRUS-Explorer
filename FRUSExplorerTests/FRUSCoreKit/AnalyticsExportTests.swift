@@ -244,7 +244,7 @@ struct AnalyticsProvenanceTests {
         }
         let device = try #require(statement(.byYear, .device(indexed: 3, of: 553)).plate)
         let opening = try #require(device.paragraphs.first)
-        #expect(opening.hasPrefix("The figure counts the documents that contain “Berlin” in the 3 volumes indexed on this device. "))
+        #expect(opening.hasPrefix("The figure counts the documents that contain “Berlin” in the 3 volumes this device has indexed. "))
         #expect(opening.contains("Each bar’s height is the number of those documents dated in its year."))
         #expect(device.coloring == "Colored by volume")
         #expect(device.paragraphs.count == 2)
@@ -252,7 +252,7 @@ struct AnalyticsProvenanceTests {
         #expect(statement(.bySubseries, .device(indexed: 3, of: 553)).plate == nil)
 
         let compared = try #require(statement(.byMonth, .device(indexed: 3, of: 553), terms: ["Berlin", "Cuba"]).plate)
-        #expect(compared.paragraphs.first?.hasPrefix("For each of “Berlin” and “Cuba”, the figure counts the documents that contain it in the 3 volumes indexed on this device. ") == true)
+        #expect(compared.paragraphs.first?.hasPrefix("For each of “Berlin” and “Cuba”, the figure counts the documents that contain it in the 3 volumes this device has indexed. ") == true)
         #expect(compared.paragraphs.last?.hasSuffix("A document with no date is left out.") == true)
 
         let noon = try #require(ISO8601DateFormatter().date(from: "2026-12-06T12:00:00Z"))
@@ -260,6 +260,26 @@ struct AnalyticsProvenanceTests {
         #expect(series.paragraphs.first?.contains("in the whole series, all 553 volumes published when FRUS Explorer checked online on December 6, 2026.") == true)
         let offered = try #require(statement(.byDecade, .device(indexed: 553, of: 553)).plate)
         #expect(offered.paragraphs.first?.contains("in all 553 volumes this version of FRUS Explorer offers.") == true)
+    }
+
+    /// Person Analytics' two figures printed the whole method block until row Copy-5, 158 and 188 words with their
+    /// sources' sentences. Each now prints a short plate, and the relationship's CSV, which draws no figure, has none.
+    @Test("Person Analytics' ranking and trajectories print a short plate, and the relationship's CSV none")
+    func personFiguresPrintTheShortPlate() throws {
+        func statement(_ figure: PersonAnalyticsExport.Figure?) -> AnalyticsProvenance {
+            PersonAnalyticsExport.provenance(figureTitle: "F", periodGrain: figure == .ranking ? nil : "Year",
+                                             valueMode: nil, scopeLabel: nil,
+                                             indexedVolumes: .device(indexed: 3, of: 553), yearRange: 1861...1992,
+                                             figure: figure, locale: Locale(identifier: "en_US"), timeZone: .gmt)
+        }
+        let ranking = try #require(statement(.ranking).plate)
+        #expect(ranking.paragraphs.first?.hasPrefix("The figure ranks the people named most often in the dated documents in the 3 volumes this device has indexed. ") == true)
+        #expect(ranking.paragraphs.count == 2)
+        let share = try #require(statement(.trajectories(byDecade: true, isNormalized: true)).plate)
+        #expect(share.paragraphs.first?.hasSuffix("A line’s height at each decade is the average of the person’s yearly shares, over only the years that name them.") == true)
+        #expect(statement(nil).plate == nil)
+        #expect(statement(.ranking).plateLines(for: AnalyticsProvenance.Host(appVersion: "1.1"))
+            .contains { $0.role == .attribution && $0.text.hasPrefix("Sources: ") })
     }
 
     /// The stamped CSV keeps the underlying table intact below the preamble.
