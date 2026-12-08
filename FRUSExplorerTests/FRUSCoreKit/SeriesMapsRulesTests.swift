@@ -353,6 +353,37 @@ struct SeriesMapsRulesTests {
         }
     }
 
+    // MARK: A quoted name's punctuation (row Copy-4)
+
+    /// A scope's name that ends in punctuation (the owner's answer 307). Until Copy-4 the rule rewrote every `”.` and
+    /// `”,` in the finished sentence, so these gave “Who Lost China?.”, “Who Lost China?,” and “Relations with the
+    /// U.S.S.R..”, as a copy of the rule run in Python showed, and no test gave a name that ends in punctuation.
+    @Test("A period or a comma after a quoted name goes inside it, unless the name's own mark ends it", arguments: [
+        ("in “Berlin”.", "in “Berlin.”"),
+        ("in “Berlin”, so", "in “Berlin,” so"),
+        ("in “Who Lost China?”.", "in “Who Lost China?”"),
+        ("in “Who Lost China?”, so", "in “Who Lost China?” so"),
+        ("tagged “Now!”.", "tagged “Now!”"),
+        ("in “Relations with the U.S.S.R.”.", "in “Relations with the U.S.S.R.”"),
+        ("in “Relations with the U.S.S.R.”, so", "in “Relations with the U.S.S.R.,” so"),
+        ("in “The “Long Telegram”, revisited”.", "in “The “Long Telegram”, revisited.”"),
+        ("dated in the Kennedy administration.", "dated in the Kennedy administration."),
+    ])
+    func quotedNamesPunctuation(_ sentence: String, _ expected: String) {
+        #expect(SemanticMapPlateScope.insideQuotes(sentence) == expected)
+    }
+
+    /// The rule as a plate composes it: the scope's sentence over a name that asks a question.
+    @Test("A plate's scope sentence over a name that ends in a question mark adds no period")
+    func scopeSentenceOverAQuestion() throws {
+        let english = Locale(identifier: "en_US")
+        let scope = SemanticMapPlateScope.set(.workingCorpus, name: "Who Lost China?")
+        let sentence = SemanticMapPlateScope.insideQuotes(String(format: String(
+            localized: "seriesMaps.graph.plate.scope %@", defaultValue: "This figure only colors and labels the %@."),
+            scope.documents(12, locale: english)))
+        #expect(sentence == "This figure only colors and labels the 12 documents in the working corpus “Who Lost China?”")
+    }
+
     // MARK: A figure's labels (row L93)
 
     @Test("A figure's labels are named by count where they are the first ranks, and by rank where they skip some")
@@ -362,13 +393,13 @@ struct SeriesMapsRulesTests {
         #expect(SeriesMapsExport.labelsSentence(ranks: Array(1...10), locale: locale)
             .hasPrefix("Labels name the 10 documents in the scope most cited from anywhere in the series"))
         #expect(SeriesMapsExport.labelsSentence(ranks: [1], locale: locale)
-            .hasPrefix("A label names the document most cited in the scope from anywhere in the series"))
+            .hasPrefix("A label names the document in the scope most cited from anywhere in the series"))
         // The sitting's figure: three labels, ranks 1, 2 and 5, which it called "the 3 most cited".
         let skipping = SeriesMapsExport.labelsSentence(ranks: [5, 1, 2], locale: locale)
-        #expect(skipping.hasPrefix("Labels name 3 of the documents most cited in the scope, those ranked 1, 2, and 5 "),
+        #expect(skipping.hasPrefix("Labels name 3 of the scope’s documents: those ranked 1, 2, and 5 among them "),
                 "\(skipping)")
         #expect(SeriesMapsExport.labelsSentence(ranks: [4], locale: locale)
-            .hasPrefix("A label names one of the documents most cited in the scope, the one ranked 4 "))
+            .hasPrefix("A label names one of the scope’s documents: the one ranked 4 among them "))
         let (_, maps) = try Self.bundledMaps()
         let statement = SeriesMapsExport.graphProvenance(
             index: maps.index, mask: nil, linkedDocuments: 0, links: maps.links, scopeLabel: nil,
@@ -433,7 +464,7 @@ struct SeriesMapsRulesTests {
         #expect(scoped.paragraphs == [plate.paragraphs[0], placement])
         #expect(scoped.scope == [
             "This figure only colors and labels the 963 documents in the working corpus “Berlin.”",
-            "Text labels identify the most cited of them that fit, ranked 1, 2, and 5 by citations across the series.",
+            "Text labels identify the most cited of these documents whose labels fit: those ranked 1, 2, and 5. Their citations are counted from the whole series, not only from these documents.",
         ])
         #expect(scoped.coloring == nil)
         let empty = try #require(SeriesMapsExport.graphProvenance(
@@ -447,7 +478,7 @@ struct SeriesMapsRulesTests {
             lens: "Regions", locale: english).plate)
         #expect(table.paragraphs == [plate.paragraphs[0], placement])
         #expect(SeriesMapsExport.plateLabelsSentence(ranks: [1], isScoped: true, locale: english)
-            == "A text label identifies the one of them most cited across the series.")
+            == "A text label identifies the most cited of these documents. Its citations are counted from the whole series, not only from these documents.")
         #expect(SeriesMapsExport.plateLabelsSentence(ranks: [4], isScoped: false, locale: english)
             == "A text label identifies the most cited document that fits, ranked 4 by citations across the series.")
     }
@@ -471,10 +502,14 @@ struct SeriesMapsRulesTests {
             + "Explorer counted in the series on \(day), the figure draws the "
             + "\(chronology.placed.formatted(.number.locale(english))) dated to a single day from 1860 on. Each decade "
             + "has its own row, with columns for every day. Those columns show a scaled count of the documents that "
-            + "were dated to that day. The colors show each document’s era. Each row marks its densest month and "
+            + "were dated to that day. Each document takes the color of the era its volume covers: before 1900, 1900 to 1944, 1945 to 1990, or from 1991. Each row marks its densest month and "
             + "busiest day."])
         #expect(plate.scope.isEmpty)
         #expect(SemanticMapLens.cluster.plateColorSentence == "The colors come from similarity clusters measured by an AI model.")
+        // The era and archival lenses color by volume (row Copy-4, the owner's answer 306): until then their sentences
+        // said "each document’s era" and "each document’s archival category".
+        #expect(SemanticMapLens.provenance.plateColorSentence
+            == "Each document takes the color of the archival category its volume’s source notes name most often.")
         let lines = whole.plateLines
         #expect(lines.map(\.role) == [.title, .facts, .caveat, .attribution, .dataPointer])
         #expect(lines[1].text.contains("Colored by era"))
