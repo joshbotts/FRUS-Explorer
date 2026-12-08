@@ -518,8 +518,11 @@ struct ExportProofDocument {
     /// - Parameters:
     ///   - provenance: The CSV's statement.
     ///   - plate: The plate's paragraphs, when the export has a figure.
-    mutating func csv(_ provenance: AnalyticsProvenance, plate: [String]? = nil) {
-        lines += ["#### The CSV's preamble", ""]
+    ///   - heading: The section's heading: a slice's figure shows its method where its image's metadata holds it, since
+    ///     its regions CSV carries no slice (row Copy-5).
+    mutating func csv(_ provenance: AnalyticsProvenance, plate: [String]? = nil,
+                      heading: String = "The CSV's preamble") {
+        lines += ["#### \(heading)", ""]
         let stamped = ExportProof.stamped(provenance)
         let preamble = stamped.csvPreambleLines(for: ExportProof.host).map(ExportProof.normalized)
         let caveats = stamped.allCaveats(for: ExportProof.host).map(ExportProof.normalized)

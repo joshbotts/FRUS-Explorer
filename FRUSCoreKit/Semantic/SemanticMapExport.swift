@@ -73,6 +73,9 @@ import SemanticVectorsKit
 ///         the corpus statement names the day the map counted its documents (decision 566) and says the scope's count
 ///         once, and the regions' and the frame's counts are grouped. On the owner's answer 287 the plate is the
 ///         owner's text, and a scope adds its sentences (``SemanticMapPlateScope``)
+///   1.9 — 2026-12-08: row Copy-5 (decision 632) — a slice's figure prints a short plate of its own, the kit writes
+///         its method's lead sentence (``sliceCaveat(from:to:)``, rewritten to the guide), and its method leaves out
+///         the map's position and frame lines, which are false of a slice; `sliceDescription` became `slice`
 public enum SemanticMapExport {
 
     // MARK: - The figure's frame
@@ -137,9 +140,11 @@ public enum SemanticMapExport {
     /// - Parameters (figure additions, W-3):
     ///   - figureTitle: Overrides the default regions-table title — the FIGURE passes
     ///     "Semantic map", because it is a picture of the map, not of the table.
-    ///   - sliceDescription: Non-nil when the export shows a SLICE. It leads the caveats,
-    ///     because a slice figure omits its region labels (a region's centre belongs to the map
-    ///     plane, not the slice) and without this sentence the reader has no way to know why.
+    ///   - slice: The two volumes a slice runs between, as the screen names them, when the figure shows a slice and
+    ///     not the map (row Copy-5, decision 632). Its sentence, ``sliceCaveat(from:to:)``, leads the method, because a
+    ///     slice figure omits its region names (a region's centre belongs to the map's plane, not the slice) and
+    ///     without it the reader has no way to know why; the method then leaves out the two lines that are false of a
+    ///     slice, how to read the map's position and the map's frame. The figure prints a slice's own short plate.
     ///   - frame: Non-nil for a FIGURE. Adds the frame and label-selection caveats — see
     ///     ``FigureFrame``.
     ///   - scopeDescription: Non-nil for a scope of the reader's own documents (L77): the sentence under the map,
@@ -158,7 +163,7 @@ public enum SemanticMapExport {
                                   lens: SemanticMapLens,
                                   indexedVolumeCount: Int?,
                                   figureTitle: String? = nil,
-                                  sliceDescription: String? = nil,
+                                  slice: (from: String, to: String)? = nil,
                                   frame: FigureFrame? = nil,
                                   scopeDescription: String? = nil,
                                   plateScope: SemanticMapPlateScope? = nil,
@@ -182,19 +187,112 @@ public enum SemanticMapExport {
                                              indexedVolumeCount: indexedVolumeCount,
                                              scopeDescription: scopeDescription,
                                              locale: locale),
-            extraCaveats: (sliceDescription.map { [$0] } ?? [])
-                + caveats(index: index, lens: lens, locale: locale)
-                + frameCaveats(index: index, frame: frame, locale: locale),
+            extraCaveats: (slice.map { [sliceCaveat(from: $0.from, to: $0.to)] } ?? [])
+                + caveats(index: index, lens: lens, isSlice: slice != nil, locale: locale)
+                // A slice's frame is the slice's own plane, which the frame's sentence, "the projection has no axis",
+                // gets wrong, and its coordinates cannot restore a slice without its two volumes.
+                + (slice == nil ? frameCaveats(index: index, frame: frame, locale: locale) : []),
             // PV-1: the volumes' documents, placed and grouped by this app's model (`semantic-map-index.json`).
             sources: [.frusText, .appModel],
-            // Row Copy-3 (D1): the short plate a figure prints in place of the method above. A slice figure keeps the
-            // method block, because the plate's sentence on position, a map with no axis, is false of a slice, whose
-            // axes are the slice's projection and time.
-            plate: sliceDescription == nil
-                ? plate(index: index, scope: SemanticMapPlateScope.counted(plateScope, scopeLabel: scopeLabel,
-                                                                           documents: scopedDocumentCount),
-                        lens: lens, locale: locale)
-                : nil)
+            // Row Copy-3 (D1): the short plate a figure prints in place of the method above. A slice prints its own
+            // (row Copy-5, decision 632), because the map's sentence on position, a map with no axis, is false of a
+            // slice, whose axes are two volumes' meaning and time.
+            plate: { () -> AnalyticsProvenance.Plate in
+                let scope = SemanticMapPlateScope.counted(plateScope, scopeLabel: scopeLabel,
+                                                          documents: scopedDocumentCount)
+                guard let slice else { return plate(index: index, scope: scope, lens: lens, locale: locale) }
+                return slicePlate(index: index, from: slice.from, to: slice.to, scope: scope, lens: lens,
+                                  locale: locale)
+            }())
+    }
+
+    /// The sentence that leads a slice figure's method (row Copy-5, decision 632): what a slice is, what its two
+    /// directions show, and why the map's region names are not on it. Until Copy-5 the app wrote it, as "This figure
+    /// shows a SLICE (… → …), not a map: the horizontal axis is the slice projection and the vertical axis is time", and
+    /// the figure printed the whole method in place of a plate.
+    ///
+    /// - Parameters:
+    ///   - negative: The volume at the left end, as the screen names it.
+    ///   - positive: The volume at the right end.
+    /// - Returns: The sentences.
+    public static func sliceCaveat(from negative: String, to positive: String) -> String {
+        String(format: String(
+            localized: "semanticMap.export.caveat.slice %@ %@",
+            defaultValue: "Slice: in place of the map, this figure lays the documents out between two volumes. Left to right is how far each document leans in meaning from %1$@ toward %2$@. Up and down is the middle year its volume covers, with later years higher, not the document’s own date. The map’s region names are left out, because a region’s place is on the map and not on the slice."),
+            negative, positive)
+    }
+
+    /// The short plate under a slice's figure (row Copy-5, decision 632, written to the guide rather than copied from
+    /// the map's): what the figure covers, then what decides where a document sits, left to right and up and down, and
+    /// how far to trust it; then who measured it, and under the regions' lens what the colors are. The map's sentence
+    /// that it has no axis is false here, and a slice names no region, so the scope's sentence says what it colors and
+    /// not which regions it names. The volumes are named as the slice's caption on screen names them.
+    private static func slicePlate(index: SemanticMapArtifacts.MapIndex, from negative: String, to positive: String,
+                                   scope: (SemanticMapPlateScope, Int)?, lens: SemanticMapLens,
+                                   locale: Locale) -> AnalyticsProvenance.Plate {
+        let reading = [
+            coverageSentence(index: index, locale: locale),
+            String(format: String(
+                localized: "semanticMap.plate.slice.across %@ %@",
+                defaultValue: "Left to right is how far each document leans in meaning from %1$@ toward %2$@."),
+                negative, positive),
+            String(localized: "semanticMap.plate.slice.height",
+                   defaultValue: "Up and down is the middle year its volume covers, with later years higher, not its own date."),
+            String(localized: "semanticMap.plate.slice.approximate",
+                   defaultValue: "Positions are approximate, so a small gap means little."),
+        ]
+        var making = [String(localized: "semanticMap.plate.slice.measured",
+                             defaultValue: "An AI model measured each document’s meaning, and FRUS Explorer placed the documents by it.")]
+        if lens == .cluster {
+            making.append(String(localized: "semanticMap.plate.slice.colors",
+                                 defaultValue: "The colors show the semantic map’s regions: similarity clusters that an AI model and a clustering algorithm measured."))
+        }
+        // The scope's sentence alone: a slice names no region, so the map's "It names only the regions they fall in" is
+        // not said.
+        return AnalyticsProvenance.Plate(
+            paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")],
+            scope: scopeSentences(scope, namesRegions: false, locale: locale),
+            coloring: lens.plateColoring)
+    }
+
+    /// What every plate of the map's figure opens with (row Copy-3): the documents the map counted, and the day.
+    private static func coverageSentence(index: SemanticMapArtifacts.MapIndex, locale: Locale) -> String {
+        let counted = AnalyticsProvenance.dayText(ofStamp: index.generated, locale: locale) ?? index.generated
+        return String(format: String(
+            localized: "semanticMap.plate.coverage.whole %@ %@",
+            defaultValue: "The figure covers all %1$@ FRUS Explorer counted in the series on %2$@."),
+            CountCopy.documents(index.documentCount, locale: locale), counted)
+    }
+
+    /// The scope's sentences on a plate of the map's figure (row Copy-3): what the figure colors of the scope, and,
+    /// where the figure names regions and the scope holds enough documents for one to be named, that it names only
+    /// theirs.
+    ///
+    /// - Parameters:
+    ///   - scope: The scope and its count, or `nil` for none.
+    ///   - namesRegions: Whether the figure names regions at all; a slice's does not.
+    ///   - locale: The locale that writes the scope's count and days.
+    /// - Returns: The sentences, or none without a scope.
+    private static func scopeSentences(_ scope: (SemanticMapPlateScope, Int)?, namesRegions: Bool,
+                                       locale: Locale) -> [String] {
+        guard case let (scope, count)? = scope else { return [] }
+        if count == 0 {
+            return [SemanticMapPlateScope.insideQuotes(String(format: String(
+                localized: "semanticMap.plate.scope.none %@",
+                defaultValue: "None of the documents is %@, so this figure colors none."),
+                scope.phrase(locale: locale)))]
+        }
+        var sentences = [SemanticMapPlateScope.insideQuotes(String(format: String(
+            localized: "semanticMap.plate.scope %@",
+            defaultValue: "This figure only colors the %@."),
+            scope.documents(count, locale: locale)))]
+        // A region is named under a scope only where it holds five of the scope's documents (the labels' rule), so a
+        // smaller scope's figure names none and the sentence would mislead.
+        if namesRegions && count >= SemanticMapLabelLayout.minimumLabelledInScope {
+            sentences.append(String(localized: "semanticMap.plate.scope.regions",
+                                    defaultValue: "It names only the regions they fall in."))
+        }
+        return sentences
     }
 
     /// The short plate under a figure of the map (row Copy-3; D1 and the owner's answer 287, whose text it is): what the
@@ -206,12 +304,8 @@ public enum SemanticMapExport {
     /// 287), and the CSV keeps it.
     private static func plate(index: SemanticMapArtifacts.MapIndex, scope: (SemanticMapPlateScope, Int)?,
                               lens: SemanticMapLens, locale: Locale) -> AnalyticsProvenance.Plate {
-        let counted = AnalyticsProvenance.dayText(ofStamp: index.generated, locale: locale) ?? index.generated
         let clustered = CountCopy.documents(index.documentCount - index.layout.unclusteredCount, locale: locale)
-        let covers = String(format: String(
-            localized: "semanticMap.plate.coverage.whole %@ %@",
-            defaultValue: "The figure covers all %1$@ FRUS Explorer counted in the series on %2$@."),
-            CountCopy.documents(index.documentCount, locale: locale), counted)
+        let covers = coverageSentence(index: index, locale: locale)
         let regions = lens == .cluster
             ? String(format: String(
                 localized: "semanticMap.plate.regions %@",
@@ -221,26 +315,6 @@ public enum SemanticMapExport {
                 localized: "semanticMap.plate.regions.named %@",
                 defaultValue: "An AI model and a clustering algorithm measured the entire FRUS corpus and placed %@ in similarity clusters, represented on the map as named regions."),
                 clustered)
-        var scopeSentences: [String] = []
-        if case let (scope, count)? = scope {
-            if count == 0 {
-                scopeSentences = [SemanticMapPlateScope.insideQuotes(String(format: String(
-                    localized: "semanticMap.plate.scope.none %@",
-                    defaultValue: "None of the documents is %@, so this figure colors none."),
-                    scope.phrase(locale: locale)))]
-            } else {
-                scopeSentences = [SemanticMapPlateScope.insideQuotes(String(format: String(
-                    localized: "semanticMap.plate.scope %@",
-                    defaultValue: "This figure only colors the %@."),
-                    scope.documents(count, locale: locale)))]
-                // A region is named under a scope only where it holds five of the scope's documents (the labels'
-                // rule), so a smaller scope's figure names none and the sentence would mislead.
-                if count >= SemanticMapLabelLayout.minimumLabelledInScope {
-                    scopeSentences.append(String(localized: "semanticMap.plate.scope.regions",
-                                                 defaultValue: "It names only the regions they fall in."))
-                }
-            }
-        }
         return AnalyticsProvenance.Plate(
             paragraphs: [
                 [covers,
@@ -255,7 +329,7 @@ public enum SemanticMapExport {
                         defaultValue: "FRUS Explorer assigned each cluster’s name from the most distinctive words in a sample of its documents."),
                 ].joined(separator: " "),
             ],
-            scope: scopeSentences,
+            scope: scopeSentences(scope, namesRegions: true, locale: locale),
             coloring: lens.plateColoring)
     }
 
@@ -301,14 +375,22 @@ public enum SemanticMapExport {
     }
 
     /// The caveats, every one of which is a fact the reader can otherwise only get off the screen.
+    ///
+    /// - Parameters:
+    ///   - index: The map's index.
+    ///   - lens: The lens in effect.
+    ///   - isSlice: Whether the figure shows a slice, whose own sentence says how to read position (row Copy-5).
+    ///   - locale: The locale that groups the counts.
+    /// - Returns: The caveats.
     private static func caveats(index: SemanticMapArtifacts.MapIndex,
-                                lens: SemanticMapLens, locale: Locale) -> [String] {
+                                lens: SemanticMapLens, isSlice: Bool = false, locale: Locale) -> [String] {
         let layout = index.layout
-        var lines: [String] = [
-            // The sentence the map already prints under itself. An export that dropped it would
-            // let a reader treat the distance between two rows' centres as a measurement.
-            String(localized: "semanticMap.export.caveat.layout",
-                   defaultValue: "How to read position: the projection preserves local similarity, so documents near each other are alike. Distances between far-apart regions are not meaningful, and neither is direction — there is no axis, no scale and no origin."),
+        // The sentence the map already prints under itself. An export that dropped it would let a reader treat the
+        // distance between two rows' centres as a measurement. A slice's figure leaves it out (row Copy-5): its "no
+        // axis, no scale and no origin" is false of a slice, whose own sentence leads the method.
+        let position = String(localized: "semanticMap.export.caveat.layout",
+                              defaultValue: "How to read position: the projection preserves local similarity, so documents near each other are alike. Distances between far-apart regions are not meaningful, and neither is direction — there is no axis, no scale and no origin.")
+        var lines: [String] = (isSlice ? [] : [position]) + [
             String(localized: "semanticMap.export.caveat.experimental",
                    defaultValue: "This surface is experimental. The regions are detected by an AI model and a clustering algorithm, not by an editor, and their names are the most distinctive words in a sample of each region’s documents — not subject headings."),
             // Row Copy-3: the counts grouped, where they read "140 regions cover 226557 documents".
@@ -374,8 +456,7 @@ public enum SemanticMapExport {
             defaultValue: "Frame: rendered at %1$lld × %2$lld points, centered on grid (%3$lld, %4$lld) — %5$@. Those coordinates are the artifact’s own grid, recorded so this exact view can be restored; they are not a measurement, and the projection has no axis, no scale and no origin."),
             Int64(frame.size.width), Int64(frame.size.height),
             Int64(frame.camera.centre.x), Int64(frame.camera.centre.y), span)]
-        // Only when the figure carries names at all — a slice figure has none, and says so through
-        // `sliceDescription` instead.
+        // Only when the figure carries names at all. A slice's figure has none, and prints no frame line (row Copy-5).
         if frame.labelledRegionCount > 0 {
             lines.append(String(format: String(
                 localized: "semanticMap.export.caveat.frame.labels %lld %lld",

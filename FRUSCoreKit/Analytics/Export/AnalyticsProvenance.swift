@@ -84,6 +84,8 @@ import Foundation
 ///          and ``plateMethodPointer``; ``methodText(for:)``, the method block for an image file's metadata; and
 ///          ``dayText(ofStamp:locale:timeZone:)``. On the owner's answer 287, the plate's body is paragraphs, and a
 ///          scope's sentences are a paragraph of their own after them (``Plate/scope``)
+///   2.0 — 2026-12-08 (row Copy-5, Copy-2a's finding): ``scopeDescription`` names an unscoped export as the
+///          screen's bar does, "All indexed volumes" over the device's index, where it said "Whole corpus"
 public struct AnalyticsProvenance: Sendable, Equatable {
 
     /// The figure's own title, e.g. `"sovereignty", "independence" — by Year`.
@@ -525,9 +527,16 @@ public struct AnalyticsProvenance: Sendable, Equatable {
 
     // MARK: - Derived text
 
-    /// The scope line — the named scope, else the whole indexed corpus.
+    /// The scope line: the named scope; else, with no scope chosen, the name the screen's scope bar gives it (row
+    /// Copy-5, taking Copy-2a's finding). Counts of the device's index, a surface with no ``corpusStatement`` of its
+    /// own, are "All indexed volumes", as Corpus, Person and Cross-Reference Analytics' bar reads since decision 575; a
+    /// surface that states its own corpus, the series', keeps "Whole corpus". Until Copy-5 every unscoped export said
+    /// "Whole corpus", where the bar over the device's index read "All indexed volumes".
     public var scopeDescription: String {
         if let scopeLabel, !scopeLabel.isEmpty { return scopeLabel }
+        if corpusStatement == nil {
+            return String(localized: "analytics.export.scope.indexed", defaultValue: "All indexed volumes")
+        }
         return String(localized: "analytics.export.scope.wholeCorpus", defaultValue: "Whole corpus")
     }
 

@@ -745,11 +745,35 @@ struct SemanticMapReaderSetTests {
             + "to November 21, 1963, the day before Johnson took office.")
         #expect(SemanticMapPlateScope.surname("Joseph R. Biden Jr.") == "Biden")
         #expect(SemanticMapPlateScope.surname("George H. W. Bush") == "Bush")
-        // A slice keeps the method block, the slice's own sentence first among its caveats.
-        let slice = SemanticMapExport.provenance(index: index, scopeLabel: nil, scopedDocumentCount: nil, lens: .era,
-                                                 indexedVolumeCount: 4, figureTitle: "Semantic map",
-                                                 sliceDescription: "A slice.", locale: english)
-        #expect(slice.plate == nil)
-        #expect(slice.plateLines.contains { $0.role == .caveat && $0.text == "A slice." })
+        // Row Copy-5 (decision 632): a slice prints a plate of its own. Until then it printed the method block, since
+        // the map's sentence that it has no axis is false of a slice.
+        func slice(_ lens: SemanticMapLens, count: Int? = nil) -> AnalyticsProvenance {
+            SemanticMapExport.provenance(
+                index: index, scopeLabel: count == nil ? nil : "Berlin", scopedDocumentCount: count, lens: lens,
+                indexedVolumeCount: 4, figureTitle: "Semantic map",
+                slice: (from: "frus1961-63v05", to: "frus1961-63v14"),
+                frame: SemanticMapExport.FigureFrame(camera: SemanticMapCamera(centre: SIMD2<Float>(0, 0),
+                                                                               halfExtent: 32_768),
+                                                     size: CGSize(width: 1_144, height: 900), labelledRegionCount: 0),
+                plateScope: count == nil ? nil : corpus, locale: english)
+        }
+        let sliced = try #require(slice(.cluster).plate)
+        #expect(sliced.paragraphs.count == 2)
+        #expect(sliced.paragraphs[0].hasPrefix("The figure covers all \(documents) documents FRUS Explorer counted"))
+        #expect(sliced.paragraphs[0].contains("leans in meaning from frus1961-63v05 toward frus1961-63v14."))
+        #expect(sliced.paragraphs[0].contains("Up and down is the middle year its volume covers"))
+        #expect(!sliced.paragraphs.joined().contains("no axis"))
+        #expect(sliced.paragraphs[1].contains("similarity clusters"))
+        // Under another lens the facts line names the colors, and the plate says nothing of regions.
+        #expect(try #require(slice(.era).plate).paragraphs[1].contains("similarity clusters") == false)
+        // Under a scope it says what the figure colors, and not which regions it names: a slice names none.
+        #expect(try #require(slice(.cluster, count: 963).plate).scope
+            == ["This figure only colors the 963 documents in the working corpus “Berlin.”"])
+        // Its method opens on the slice's sentence, and leaves out the map's position and frame, false of a slice.
+        let method = slice(.cluster).extraCaveats
+        #expect(method.first?.hasPrefix("Slice: in place of the map, this figure lays the documents out") == true)
+        #expect(method.first?.contains("from frus1961-63v05 toward frus1961-63v14") == true)
+        #expect(!method.contains { $0.hasPrefix("How to read position") || $0.hasPrefix("Frame:") })
+        #expect(method.contains { $0.hasPrefix("This surface is experimental.") })
     }
 }

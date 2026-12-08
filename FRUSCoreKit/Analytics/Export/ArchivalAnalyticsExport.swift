@@ -327,12 +327,21 @@ public enum ArchivalAnalyticsExport {
                 CountCopy.phrase(
                     profile.volumeCount,
                     one: String(localized: "archival.export.caveat.library.offered.one %@ %@ %@",
-                                defaultValue: "Scope: counted from what you have indexed on this device. That is %2$@ in the %1$@ indexed volume that carries any, out of the %3$@ FRUS Explorer offers. These figures change as you index more volumes. Do not compare them with the figures for the whole series."),
+                                defaultValue: "Scope: counted from what you have indexed on this device. That is %2$@ in the %1$@ indexed volume that carries any, out of the %3$@ FRUS Explorer offers."),
                     many: String(localized: "archival.export.caveat.library.offered.many %@ %@ %@",
-                                 defaultValue: "Scope: counted from what you have indexed on this device. That is %2$@ across the %1$@ indexed volumes that carry them, out of the %3$@ FRUS Explorer offers. These figures change as you index more volumes. Do not compare them with the figures for the whole series."),
+                                 defaultValue: "Scope: counted from what you have indexed on this device. That is %2$@ across the %1$@ indexed volumes that carry them, out of the %3$@ FRUS Explorer offers."),
                     then: [ArchivalCounts.sourceNotes(profile.noteCount, locale: locale),
                            CountCopy.volumes(indexedVolumes.catalogedCount, locale: locale)],
                     locale: locale),
+            ]
+            // Row Copy-5 (L118's second finding): a device that has indexed every volume FRUS Explorer offers has a
+            // corpus line that says its counts cover the whole series, so these two sentences are said only where they
+            // are true. Until Copy-5 they ended the Scope sentence on every device.
+            + (indexedVolumes.coverage == nil
+                ? [String(localized: "archival.export.caveat.library.partial",
+                          defaultValue: "These figures change as you index more volumes. Do not compare them with the figures for the whole series.")]
+                : [])
+            + [
                 String(localized: "archival.export.caveat.notes",
                        defaultValue: "Unit: a source note is not a document. Only documents whose editors recorded where the original was found are counted, so this total is smaller than the indexed document count."),
             ])

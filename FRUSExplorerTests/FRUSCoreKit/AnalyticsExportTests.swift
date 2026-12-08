@@ -219,10 +219,15 @@ struct AnalyticsProvenanceTests {
         #expect(roles.filter { $0 == .caveat }.count == sample().allCaveats.count)
     }
 
-    /// Scope defaults to the whole corpus when no volume scope is set.
-    @Test("Absent scope reads as the whole corpus")
+    /// With no scope chosen, the scope line names what the counts cover as the screen's scope bar does (row Copy-5,
+    /// Copy-2a's finding): the device's index for a surface that states no corpus of its own, which said "Whole
+    /// corpus" until then, and the whole corpus for one that states the series'.
+    @Test("Absent scope reads as the screen's bar names it: the indexed volumes, or the whole corpus")
     func scopeDefault() {
-        #expect(sample(scope: nil).scopeDescription == "Whole corpus")
+        #expect(sample(scope: nil).scopeDescription == "All indexed volumes")
+        var series = sample(scope: nil)
+        series.corpusStatement = "Corpus: the whole series."
+        #expect(series.scopeDescription == "Whole corpus")
         #expect(sample(scope: "Berlin Crisis").scopeDescription == "Berlin Crisis")
     }
 

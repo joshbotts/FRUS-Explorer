@@ -769,7 +769,7 @@ struct WholeSeriesDayTests {
         let checkedLibrary = ArchivalAnalyticsExport.library(title: "Where your documents come from", axisLabel: "A",
                                                              profile: Self.profile, indexedVolumes: device,
                                                              locale: Self.host.locale)
-        #expect(checkedLibrary.extraCaveats.contains("Scope: counted from what you have indexed on this device. That is 1,200 source notes across the 3 indexed volumes that carry them, out of the 553 volumes FRUS Explorer offers. These figures change as you index more volumes. Do not compare them with the figures for the whole series."),
+        #expect(checkedLibrary.extraCaveats.contains("Scope: counted from what you have indexed on this device. That is 1,200 source notes across the 3 indexed volumes that carry them, out of the 553 volumes FRUS Explorer offers."),
                 "\(checkedLibrary.extraCaveats)")
     }
 
@@ -1037,7 +1037,7 @@ struct ExportProofTests {
         var document = ExportProofDocument(
             title: "the semantic map",
             intro: [
-                "What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in four situations, with the map colored by region, as it opens.",
+                "What a reader gets from the semantic map's Export menu: the figure, whose plate is the text printed under the picture, and the regions CSV, whose preamble heads the file. Each is shown in four situations, with the map colored by region, as it opens, and a slice's figure in a fifth.",
                 shared.filesRead,
                 "Taken as given, as the screen sets them: the figure's map is 1,144 by 900 points; the camera shows the whole map, as it opens, except for the working corpus and the collection, which the map frames as it frames any set of the reader's own; the region names are the kit's choice for that camera; and the device has indexed the working corpus's three volumes.",
             ],
@@ -1078,6 +1078,21 @@ struct ExportProofTests {
             let plate = document.plate(figure)
             document.csv(table, plate: plate)
         }
+        // Row Copy-5 (decision 632): a slice's figure, which prints a plate of its own. Its regions CSV is the map's,
+        // with no slice in it, so the proof shows the figure's method where the image's metadata holds it.
+        document.situation("5. A slice", [
+            "The map sliced from frus1961-63v05 to frus1961-63v14, two of the device's volumes, with no scope: the figure lays every document out between the two and names no region.",
+        ])
+        let slice = SemanticMapExport.provenance(
+            index: index, scopeLabel: nil, scopedDocumentCount: nil, lens: .cluster,
+            indexedVolumeCount: Self.indexedVolumeCount,
+            figureTitle: ExportProofAppStrings.value("semanticMap.export.figureTitle"),
+            slice: (from: "frus1961-63v05", to: "frus1961-63v14"),
+            frame: SemanticMapExport.FigureFrame(camera: whole, size: Self.figureSize, labelledRegionCount: 0),
+            locale: ExportProof.locale)
+        document.export("The figure")
+        let plate = document.plate(slice)
+        document.csv(slice, plate: plate, heading: "The method, as the image's metadata holds it")
         ExportProof.check(document.text, file: "semantic-map.md")
     }
 
