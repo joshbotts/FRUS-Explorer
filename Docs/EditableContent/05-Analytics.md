@@ -1229,7 +1229,7 @@ Citations between the \(Self.matrixVolumeLimit) volumes with the most references
 
 #### Corpus attribution — closes every export
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusAttribution | lines: 552–553 | key: analytics.export.attribution | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusAttribution | lines: 561–562 | key: analytics.export.attribution | shared: iOS+macOS (single edit point) -->
 
 Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 
@@ -1237,7 +1237,7 @@ Foreign Relations of the United States corpus published by the Office of the His
 
 #### Dating rule
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.datingCaveat | lines: 592–593 | key: analytics.export.caveat.dating.v2 | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.datingCaveat | lines: 601–602 | key: analytics.export.caveat.dating.v2 | shared: iOS+macOS (single edit point) -->
 
 Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 3% of the corpus). Every stored date is a full day, so nothing is dropped for want of a month or a day. A document with no stored date at all falls back to the start year of its volume on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts have no such fallback and leave it out.
 
@@ -1247,7 +1247,7 @@ Note: replaces `analytics.export.caveat.dating` (#1306) — the first time this 
 
 #### Corpus-coverage caveat
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 628–629 | key: analytics.export.caveat.corpus %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 637–638 | key: analytics.export.caveat.corpus %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover only the %@ indexed on this device, not the entire FRUS series. *(Interpolated with the indexed volumes as a count and its noun — “12 volumes”, “1 volume” (#1374 review, round 1, where it read “1 volume(s)”).)*
 
@@ -1259,7 +1259,7 @@ Since row L118 (your answers 237 and 263, 2026-12-06) this sentence is the fallb
 
 *Printed in place of the sentence above when FRUS Explorer has read the online listing of published volumes since it was launched (it reads it at launch when online, and again when you open Volumes & Storage or check for corrections) and every volume the listing names is indexed on this device (row L118, your answer 263). The day is your own calendar day of the last read, with no time. The read is kept in memory only, so after a launch while offline an export names the volumes this version offers instead (the last two sentences below). A file in the listing under 20,000 bytes is a placeholder for a volume not yet published and is not counted. The count is grouped for the reader's locale. The listing names 553 published volumes, so the app prints the form for several; this one is the count rule's.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 611–612 | key: analytics.export.caveat.corpus.checked.one %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 620–621 | key: analytics.export.caveat.corpus.checked.one %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover the whole FRUS series as checked online on %2$@. Its %1$@ published volume is indexed on this device. *(Interpolated with the published volumes as a count, “1”, and the day of the check, “December 6, 2026”.)*
 
@@ -1267,7 +1267,7 @@ Corpus: counts cover the whole FRUS series as checked online on %2$@. Its %1$@ p
 
 #### Corpus-coverage caveat — every published volume indexed, as checked online (several)
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 613–614 | key: analytics.export.caveat.corpus.checked.many %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 622–623 | key: analytics.export.caveat.corpus.checked.many %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover the whole FRUS series as checked online on %2$@. All %1$@ published volumes are indexed on this device. *(Interpolated with the published volumes as a count, grouped, “553”, and the day of the check, “December 6, 2026”.)*
 
@@ -1279,7 +1279,7 @@ Note: these two blocks replace `analytics.export.caveat.corpus.wholeSeries.one` 
 
 *Printed in place of the sentence above when FRUS Explorer has not read the online listing since it was launched, and every volume this version of FRUS Explorer offers is indexed on this device (row L118, your answer 263). It claims no whole series, since volumes may have been published since this version. The bundled catalog offers 553 volumes, so the app prints the form for several; this one is the count rule's.*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 620–621 | key: analytics.export.caveat.corpus.offered.one %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 629–630 | key: analytics.export.caveat.corpus.offered.one %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover the %@ volume this version of FRUS Explorer offers, and it is indexed on this device. FRUS Explorer could not check online for volumes published since this version. *(Interpolated with the volumes offered as a count, “1”.)*
 
@@ -1287,7 +1287,7 @@ Corpus: counts cover the %@ volume this version of FRUS Explorer offers, and it 
 
 #### Corpus-coverage caveat — every volume this version offers indexed, not checked online (several)
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 622–623 | key: analytics.export.caveat.corpus.offered.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.corpusCaveat | lines: 631–632 | key: analytics.export.caveat.corpus.offered.many %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: counts cover all %@ volumes this version of FRUS Explorer offers, and every one is indexed on this device. FRUS Explorer could not check online for volumes published since this version. *(Interpolated with the volumes offered as a count, grouped, “553”.)*
 
@@ -1295,7 +1295,7 @@ Corpus: counts cover all %@ volumes this version of FRUS Explorer offers, and ev
 
 #### Value-mode caveat
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.valueModeCaveat | lines: 636–637 | key: analytics.export.caveat.values %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.valueModeCaveat | lines: 645–646 | key: analytics.export.caveat.values %@ | shared: iOS+macOS (single edit point) -->
 
 Values: %@. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
 
@@ -1303,7 +1303,7 @@ Values: %@. A share is that period’s matching documents divided by all indexed
 
 #### Year range — when the chart ignores it
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.yearRangeDescription | lines: 574–575 | key: analytics.export.range.notApplied | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.yearRangeDescription | lines: 583–584 | key: analytics.export.range.notApplied | shared: iOS+macOS (single edit point) -->
 
 Not applied — this breakdown covers the whole corpus span
 
@@ -1316,7 +1316,7 @@ Printed on every exported figure. It used to read "Full method, caveats, and the
 not merely omit the caveats, it asserted they had travelled with the image. It now says where the
 numbers can be got, which is true however the figure is published.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateDataPointer | lines: 521–522 | key: analytics.export.figure.seeData | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateDataPointer | lines: 530–531 | key: analytics.export.figure.seeData | shared: iOS+macOS (single edit point) -->
 
 The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
 
@@ -1329,7 +1329,7 @@ The credit an exported figure carries **on the image**. Before this existed a pl
 application for the U.S. government's documentary edition. This is the one-line form; the full
 sentence in the CSV preamble is `analytics.export.attribution`, and the two should agree.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateAttribution | lines: 510–511 | key: analytics.export.plateAttribution | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateAttribution | lines: 519–520 | key: analytics.export.plateAttribution | shared: iOS+macOS (single edit point) -->
 
 Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
 
@@ -1339,7 +1339,7 @@ Foreign Relations of the United States, published by the Office of the Historian
 
 Printed last on a figure’s short plate (your answer 284, D1), in place of the CSV pointer above. The method is in the CSV and in the metadata of the PNG or PDF FRUS Explorer wrote; “the original file” keeps it true of a plate that is printed, or re-saved by a site that drops an image’s metadata.
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateMethodPointer | lines: 531–532 | key: analytics.export.figure.seeMethod | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateMethodPointer | lines: 540–541 | key: analytics.export.figure.seeMethod | shared: iOS+macOS (single edit point) -->
 
 The full method is in the CSV export and the exported image’s metadata.
 
@@ -1755,7 +1755,7 @@ counted and compared as printed on this device; another device may count and com
 
 #### An export with no scope chosen (row Copy-5, Copy-2a's finding)
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.scopeDescription | lines: 566–566 | key: analytics.export.scope.indexed -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.scopeDescription | lines: 575–575 | key: analytics.export.scope.indexed -->
 
 All indexed volumes *(The Scope line and the plate's facts line of an export of Corpus, Person or Cross-Reference Analytics with no scope chosen, as their scope bar reads. A surface that states the series' corpus keeps “Whole corpus”, `analytics.export.scope.wholeCorpus`.)*
 
@@ -1789,19 +1789,19 @@ day
 
 <!-- END SOURCE: analytics.plate.corpus.period.day -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 412–413 | key: analytics.plate.volumes.series %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 421–422 | key: analytics.plate.volumes.series %@ %@ -->
 
 in the whole series, all %1$@ published when FRUS Explorer checked online on %2$@ *(Ends the first sentence of a short plate counted from the device's index (Corpus and Person Analytics) when every published volume is indexed and FRUS Explorer has checked the series online: the count of volumes, then the reader's day of the check.)*
 
 <!-- END SOURCE: analytics.plate.volumes.series %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 416–417 | key: analytics.plate.volumes.offered %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 425–426 | key: analytics.plate.volumes.offered %@ -->
 
 in all %@ this version of FRUS Explorer offers *(Ends that sentence when every volume this version offers is indexed and FRUS Explorer has not checked online.)*
 
 <!-- END SOURCE: analytics.plate.volumes.offered %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 420–421 | key: analytics.plate.volumes.device %@ -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/AnalyticsProvenance.swift | AnalyticsProvenance.plateVolumes | lines: 429–430 | key: analytics.plate.volumes.device %@ -->
 
 in the %@ this device has indexed *(Ends that sentence otherwise: the count of volumes indexed on the device.)*
 

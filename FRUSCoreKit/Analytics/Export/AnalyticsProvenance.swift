@@ -86,6 +86,9 @@ import Foundation
 ///          scope's sentences are a paragraph of their own after them (``Plate/scope``)
 ///   2.0 — 2026-12-08 (row Copy-5, Copy-2a's finding): ``scopeDescription`` names an unscoped export as the
 ///          screen's bar does, "All indexed volumes" over the device's index, where it said "Whole corpus"
+///   2.1 — 2026-12-08 (row Copy-5): ``plateVolumes(_:locale:timeZone:)``, the volumes a short plate counts from the
+///          device's index, in the corpus line's three cases; and ``Plate/yearsInScope``, for a plate whose scope names
+///          its years, so its facts line names them once
 public struct AnalyticsProvenance: Sendable, Equatable {
 
     /// The figure's own title, e.g. `"sovereignty", "independence" — by Year`.
@@ -224,16 +227,22 @@ public struct AnalyticsProvenance: Sendable, Equatable {
         /// What the figure's colors show, a fragment set in the facts line after the scope and the years
         /// ("Colored by era"), or `nil` for a figure whose colors need no line.
         public var coloring: String?
+        /// Whether the facts line's scope already names the figure's years, so the line leaves the year range out
+        /// (row Copy-5): the archival ranking's scope is its era ("1948–1960", "Through 1947"), and its year range the
+        /// same era again, or "1861–1947", which that era's title is written to avoid.
+        public var yearsInScope: Bool
 
         /// Creates a short plate's text.
         /// - Parameters:
         ///   - paragraphs: The body's paragraphs.
         ///   - scope: The scope's sentences, or none for the whole series.
         ///   - coloring: What its colors show, for the facts line, or `nil`.
-        public init(paragraphs: [String], scope: [String] = [], coloring: String? = nil) {
+        ///   - yearsInScope: Whether the scope names the years, so the facts line does not name them again.
+        public init(paragraphs: [String], scope: [String] = [], coloring: String? = nil, yearsInScope: Bool = false) {
             self.paragraphs = paragraphs
             self.scope = scope
             self.coloring = coloring
+            self.yearsInScope = yearsInScope
         }
     }
 
@@ -652,14 +661,14 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// Deliberately short — a journal retypesets captions, and a six-line block would consume the
     /// canvas. The complete method block lives in the accompanying CSV.
     public func captionLines(for host: Host) -> [String] {
-        [figureTitle, factsLine(for: host, coloring: nil)]
+        [figureTitle, factsLine(for: host, coloring: nil, namesYears: true)]
     }
 
     /// The facts line: the scope, the years, the value mode, what the colors show (a short plate's only), the app
     /// and the date, joined by " · ".
-    private func factsLine(for host: Host, coloring: String?) -> String {
+    private func factsLine(for host: Host, coloring: String?, namesYears: Bool) -> String {
         var facts: [String] = [scopeDescription]
-        if yearRange != nil { facts.append(yearRangeDescription) }
+        if yearRange != nil, namesYears { facts.append(yearRangeDescription) }
         if let valueMode { facts.append(valueMode) }
         if let coloring { facts.append(coloring) }
         facts.append(Self.appCredit(for: host))
@@ -725,8 +734,9 @@ public struct AnalyticsProvenance: Sendable, Equatable {
     /// the credit as a whole plate does, so a short plate never drops its sources.
     public func plateLines(for host: Host) -> [AnalyticsPlateLine] {
         if let plate {
+            let facts = factsLine(for: host, coloring: plate.coloring, namesYears: !plate.yearsInScope)
             var lines = [AnalyticsPlateLine(role: .title, text: figureTitle),
-                         AnalyticsPlateLine(role: .facts, text: factsLine(for: host, coloring: plate.coloring))]
+                         AnalyticsPlateLine(role: .facts, text: facts)]
             lines += plate.paragraphs.map { AnalyticsPlateLine(role: .caveat, text: $0) }
             if !plate.scope.isEmpty {
                 lines.append(AnalyticsPlateLine(role: .caveat, text: plate.scope.joined(separator: " ")))

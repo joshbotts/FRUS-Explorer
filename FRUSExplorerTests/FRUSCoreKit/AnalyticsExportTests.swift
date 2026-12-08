@@ -301,6 +301,38 @@ struct AnalyticsProvenanceTests {
         #expect(statement(nil, excluded: 1).plate == nil)
     }
 
+    /// Archival Analytics' ranking prints a short plate (row Copy-5; D1): the open first era said "or earlier", the
+    /// withheld Central Files counted in the weight's own noun, a class's bars with no color sentence, the scope's
+    /// sentence in a paragraph of its own, and the era named once in the facts line.
+    @Test("The archival ranking's figure prints the short plate")
+    func archivalRankingFigurePrintsTheShortPlate() throws {
+        let counted = try #require(AnalyticsProvenance.SeriesCount(generated: "2026-10-20", volumes: 553))
+        let english = Locale(identifier: "en_US")
+        let first = try #require(ArchivalEraBand.all.first)
+        let pointers = ArchivalAnalyticsExport.ranking(
+            band: first, lens: .namedCollections, weight: .unprintedPointers, hiddenUmbrella: 1_402, unitsReached: 300,
+            bandVolumeCount: 1, scopeLabel: "Berlin", counted: counted, locale: english)
+        let plate = try #require(pointers.plate)
+        #expect(plate.paragraphs == [
+            "The figure covers the 1 volume whose middle year falls in 1947 or earlier, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of footnotes that point to material in its collection that the volumes do not print. A bar’s color shows its collection’s custodian, as the legend names them. The ranking leaves out the Central Files cited without years, since a bar of 1,402 footnotes would flatten the scale.",
+            "These counts show how the editors annotated the volumes, not what an archive holds. FRUS Explorer matches collections by name, so two spellings can make two bars.",
+        ])
+        #expect(plate.scope == ["This figure only counts the volumes in “Berlin.”"])
+        let facts = pointers.plateLines(for: AnalyticsProvenance.Host(appVersion: "1.1", locale: english))
+            .first { $0.role == .facts }?.text
+        #expect(facts?.hasPrefix("Berlin — Through 1947 · Colored by custodian · FRUS Explorer 1.1 · ") == true)
+
+        let band = ArchivalEraBand.all[2]
+        let classes = try #require(ArchivalAnalyticsExport.ranking(
+            band: band, lens: .centralFileClasses, weight: .volumes, hiddenUmbrella: nil, unitsReached: 40,
+            bandVolumeCount: 120, locale: english).plate)
+        #expect(classes.paragraphs == [
+            "The figure covers the 120 volumes whose middle year falls in \(band.title). A bar’s length is the number of these volumes that name its central-file class.",
+            "These counts show where the editors drew documents from, not what an archive holds. FRUS Explorer counts a subject-numeric file under its category and number, so POL 27 VIET S counts as POL 27.",
+        ])
+        #expect(classes.coloring == nil && classes.scope.isEmpty && classes.yearsInScope)
+    }
+
     /// The stamped CSV keeps the underlying table intact below the preamble.
     @Test("Provenanced CSV preserves the table verbatim")
     func provenancedCSVKeepsTable() {
