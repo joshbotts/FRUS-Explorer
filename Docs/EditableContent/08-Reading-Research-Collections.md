@@ -4915,10 +4915,10 @@ This figure only colors the %@. *(Under a scope, its own paragraph after the bod
 
 <!-- END SOURCE: semanticMap.plate.scope %@ -->
 
-#### It names only the regions they fall in.
+#### It names only their regions.
 <!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.plate | lines: 292–293 | key: semanticMap.plate.scope.regions -->
 
-It names only the regions they fall in. *(After it, where the scope holds five documents or more: the map names a region under a scope only where it holds five of them.)*
+It names only their regions. *(After it, where the scope holds five documents or more: the map names a region under a scope only where it holds five of them.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.regions -->
 
@@ -5016,7 +5016,7 @@ in its volumes *(The same, where the app passes neither.)*
 
 *Interpolated at runtime — keep every `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 236–238 | key: semanticMap.plate.slice.across %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 237–239 | key: semanticMap.plate.slice.across %@ %@ -->
 
 Left to right is how far each document leans in meaning from %1$@ toward %2$@. *(The slice's two volumes, as the screen names them: “frus1961-63v05”, “frus1961-63v14”.)*
 
@@ -5026,7 +5026,7 @@ Left to right is how far each document leans in meaning from %1$@ toward %2$@. *
 
 #### Up and down
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 239–240 | key: semanticMap.plate.slice.height -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 240–241 | key: semanticMap.plate.slice.height -->
 
 Up and down is the middle year its volume covers, with later years higher, not its own date.
 
@@ -5036,7 +5036,7 @@ Up and down is the middle year its volume covers, with later years higher, not i
 
 #### How far to trust it
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 241–242 | key: semanticMap.plate.slice.approximate -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 242–243 | key: semanticMap.plate.slice.approximate -->
 
 Positions are approximate, so a small gap means little.
 
@@ -5046,7 +5046,7 @@ Positions are approximate, so a small gap means little.
 
 #### Who measured it
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 244–245 | key: semanticMap.plate.slice.measured -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 245–246 | key: semanticMap.plate.slice.measured -->
 
 An AI model measured each document’s meaning, and FRUS Explorer placed the documents by it.
 
@@ -5056,7 +5056,7 @@ An AI model measured each document’s meaning, and FRUS Explorer placed the doc
 
 #### The colors, under the regions' lens
 
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 247–248 | key: semanticMap.plate.slice.colors -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.slicePlate | lines: 248–249 | key: semanticMap.plate.slice.colors -->
 
 The colors show the semantic map’s regions: similarity clusters that an AI model and a clustering algorithm measured. *(Said only when the figure is colored by region; under another lens the facts line names the colors.)*
 

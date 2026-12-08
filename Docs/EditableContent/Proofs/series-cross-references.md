@@ -279,7 +279,7 @@ The map scoped to a collection named “Reading list”, which holds the first 2
 
 ¶4 · caveat · `seriesMaps.graph.plate.position`
 
-> This figure only colors and labels the 24 documents in the collection “Reading list.” Text labels identify the 3 most cited of these documents. Their citations are counted from the whole series, not only from these documents. Each of these documents on the figure is drawn as a ringed marker so that it can be seen. A marker’s size says nothing about its document.
+> This figure only colors and labels the 24 documents in the collection “Reading list.” Text labels identify the 3 most cited of these documents. Their citations are counted from the whole series, not only from these documents. These documents are drawn as ringed markers, enlarged only so that they can be seen.
 
 ¶5 · caveat · `seriesMaps.graph.plate.scope %@` · `semanticMap.plate.scope.collection %@` · `seriesMaps.graph.plate.labels %@` · `semanticMap.plate.markers.many`
 

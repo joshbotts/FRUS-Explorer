@@ -75,7 +75,8 @@ import SemanticVectorsKit
 ///         owner's text, and a scope adds its sentences (``SemanticMapPlateScope``)
 ///   1.9 — 2026-12-08: row Copy-5 (decision 632) — a slice's figure prints a short plate of its own, the kit writes
 ///         its method's lead sentence (``sliceCaveat(from:to:)``, rewritten to the guide), and its method leaves out
-///         the map's position and frame lines, which are false of a slice; `sliceDescription` became `slice`
+///         the map's position and frame lines, which are false of a slice; `sliceDescription` became `slice`. On the
+///         owner's answer 351, a scope's second sentence reads "It names only their regions."
 public enum SemanticMapExport {
 
     // MARK: - The figure's frame
@@ -247,8 +248,7 @@ public enum SemanticMapExport {
             making.append(String(localized: "semanticMap.plate.slice.colors",
                                  defaultValue: "The colors show the semantic map’s regions: similarity clusters that an AI model and a clustering algorithm measured."))
         }
-        // The scope's sentence alone: a slice names no region, so the map's "It names only the regions they fall in" is
-        // not said.
+        // The scope's sentence alone: a slice names no region, so the map's "It names only their regions" is not said.
         return AnalyticsProvenance.Plate(
             paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")],
             scope: scopeSentences(scope, namesRegions: false, locale: locale),
@@ -290,7 +290,7 @@ public enum SemanticMapExport {
         // smaller scope's figure names none and the sentence would mislead.
         if namesRegions && count >= SemanticMapLabelLayout.minimumLabelledInScope {
             sentences.append(String(localized: "semanticMap.plate.scope.regions",
-                                    defaultValue: "It names only the regions they fall in."))
+                                    defaultValue: "It names only their regions."))
         }
         return sentences
     }

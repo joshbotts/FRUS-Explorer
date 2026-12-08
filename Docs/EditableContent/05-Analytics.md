@@ -2782,7 +2782,7 @@ Each frame lights every mapped document in the volumes published so far — whol
 #### The slice figure's caveat
 <!-- Placeholder note: `%1$@` and `%2$@` are the slice's two volumes, as the screen names them. Keep them,
      positional numbers included. Row Copy-5 rewrote it to the guide and moved it into the kit. -->
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.sliceCaveat(from:to:) | lines: 220–222 | key: semanticMap.export.caveat.slice %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapExport.sliceCaveat(from:to:) | lines: 221–223 | key: semanticMap.export.caveat.slice %@ %@ -->
 
 Slice: in place of the map, this figure lays the documents out between two volumes. Left to right is how far each document leans in meaning from %1$@ toward %2$@. Up and down is the middle year its volume covers, with later years higher, not the document’s own date. The map’s region names are left out, because a region’s place is on the map and not on the slice.
 
@@ -3714,30 +3714,30 @@ Show Cluster in Browse
 **A figure with markers.** *Among the caveats of a figure of the map or of the series graph, when it draws a small scope's documents as markers.*
 
 #### A figure's sentence when it marks one document
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.figureCaveat(markedDocumentCount:locale:) | lines: 83–84 | key: semanticMap.export.caveat.markers.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.figureCaveat(markedDocumentCount:locale:) | lines: 85–86 | key: semanticMap.export.caveat.markers.one | shared: iOS+macOS (single edit point) -->
 
 The scope’s one document on the map is drawn as a ringed marker, larger than other documents’ points, so that it can be seen; the marker’s size says nothing about the document.
 
 <!-- END SOURCE: semanticMap.export.caveat.markers.one -->
 
 #### A figure's sentence when it marks several documents
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.figureCaveat(markedDocumentCount:locale:) | lines: 86–87 | key: semanticMap.export.caveat.markers.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.figureCaveat(markedDocumentCount:locale:) | lines: 88–89 | key: semanticMap.export.caveat.markers.many %@ | shared: iOS+macOS (single edit point) -->
 
 The scope’s %@ documents on the map are each drawn as a ringed marker, larger than other documents’ points, so that each can be seen; a marker’s size says nothing about its document.
 
 <!-- END SOURCE: semanticMap.export.caveat.markers.many %@ -->
 
 #### The document on the figure is drawn as a ringed marker…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.plateSentence(markedDocumentCount:) | lines: 101–102 | key: semanticMap.plate.markers.one -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.plateSentence(markedDocumentCount:) | lines: 105–106 | key: semanticMap.plate.markers.one -->
 
-The document on the figure is drawn as a ringed marker so that it can be seen. The marker’s size says nothing about it. *(A figure’s plate, after the scope’s sentence, when it draws one document as a marker. Row Copy-4.)*
+This document is drawn as a ringed marker, enlarged only so that it can be seen. *(A figure’s plate, after the scope’s sentence, when it draws one document as a marker. Row Copy-4.)*
 
 <!-- END SOURCE: semanticMap.plate.markers.one -->
 
 #### Each of these documents on the figure is drawn as a ringed marker…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.plateSentence(markedDocumentCount:) | lines: 104–105 | key: semanticMap.plate.markers.many -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.plateSentence(markedDocumentCount:) | lines: 108–109 | key: semanticMap.plate.markers.many -->
 
-Each of these documents on the figure is drawn as a ringed marker so that it can be seen. A marker’s size says nothing about its document. *(The same, for two documents or more, up to the 100 a figure draws as markers.)*
+These documents are drawn as ringed markers, enlarged only so that they can be seen. *(The same, for two documents or more, up to the 100 a figure draws as markers.)*
 
 <!-- END SOURCE: semanticMap.plate.markers.many -->
 

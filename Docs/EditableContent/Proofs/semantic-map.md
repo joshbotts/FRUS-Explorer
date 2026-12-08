@@ -117,7 +117,7 @@ The map scoped to a working corpus named “Berlin and the Soviet Union, 1961–
 
 ¶4 · caveat · `semanticMap.plate.regions %@` · `semanticMap.plate.measurement` · `semanticMap.plate.names`
 
-> This figure only colors the 963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963.” It names only the regions they fall in.
+> This figure only colors the 963 documents in the working corpus “Berlin and the Soviet Union, 1961–1963.” It names only their regions.
 
 ¶5 · caveat · `semanticMap.plate.scope %@` · `semanticMap.plate.scope.workingCorpus %@` · `semanticMap.plate.scope.regions`
 
@@ -204,7 +204,7 @@ The map scoped to John F. Kennedy's term, from the bundled administration profil
 
 ¶4 · caveat · `semanticMap.plate.regions %@` · `semanticMap.plate.measurement` · `semanticMap.plate.names`
 
-> This figure only colors the 10,374 documents dated in the Kennedy administration, from January 20, 1961, to November 21, 1963, the day before Johnson took office. It names only the regions they fall in.
+> This figure only colors the 10,374 documents dated in the Kennedy administration, from January 20, 1961, to November 21, 1963, the day before Johnson took office. It names only their regions.
 
 ¶5 · caveat · `semanticMap.plate.scope %@` · `semanticMap.plate.scope.term %@ %@ %@ %@` · `semanticMap.plate.scope.term.days %@ %@ %@` · `semanticMap.plate.scope.term.sitting %@ %@` · `semanticMap.plate.scope.regions`
 
@@ -291,7 +291,7 @@ The map scoped to a collection named “Reading list”, which holds the first 2
 
 ¶4 · caveat · `semanticMap.plate.regions %@` · `semanticMap.plate.measurement` · `semanticMap.plate.names`
 
-> This figure only colors the 24 documents in the collection “Reading list.” It names only the regions they fall in. Each of these documents on the figure is drawn as a ringed marker so that it can be seen. A marker’s size says nothing about its document.
+> This figure only colors the 24 documents in the collection “Reading list.” It names only their regions. These documents are drawn as ringed markers, enlarged only so that they can be seen.
 
 ¶5 · caveat · `semanticMap.plate.scope %@` · `semanticMap.plate.scope.collection %@` · `semanticMap.plate.scope.regions` · `semanticMap.plate.markers.many`
 

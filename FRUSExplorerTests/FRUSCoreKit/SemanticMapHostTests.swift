@@ -716,7 +716,7 @@ struct SemanticMapReaderSetTests {
         #expect(scoped.paragraphs[0] == plate.paragraphs[0])
         #expect(scoped.paragraphs[1].contains("similarity clusters, represented on the map as named regions."))
         #expect(scoped.scope == ["This figure only colors the 963 documents in the working corpus “Berlin.”",
-                                 "It names only the regions they fall in."])
+                                 "It names only their regions."])
         #expect(scoped.coloring == "Colored by era")
         let scopedLines = SemanticMapExport.provenance(
             index: index, scopeLabel: "Berlin", scopedDocumentCount: 963, lens: .era, indexedVolumeCount: 4,
