@@ -160,9 +160,15 @@ a few of these rules' mechanics, and each failure says what to do:
 - a year grouped as a count would be ("1,940"), and a space just inside a parenthesis;
 - "tap" in text the Mac compiles, and "click" in text iOS compiles;
 - one key declared with two texts;
-- the device-count lines that say what they count (574 to 576).
+- the device-count lines that say what they count (574 to 576);
+- since Copy-4, against baselines that only shrink: a file path, a `frus:` attribute, a digest, an
+  issue number or a code identifier in text the reader is shown (rule 14); a `%lld` written in the
+  text, whatever word follows it, unless it is a year, a page or another number that is not a
+  quantity (rule 19); and a string of six words or more with neither an EditableContent block nor
+  a place in a proof (decision 636): give it a block with its key and its text.
 
-None of them reads the voice itself.
+None of them reads the voice itself. `Planning/app-copy-strategy/proof_metrics.py` reports each
+proof's plate against its budget, with its sentences, and fails nothing.
 
 ## What a plate carries (D1, decision 591, as the owner's plates amended it)
 
@@ -192,7 +198,7 @@ corpus “Berlin and the Soviet Union, 1961–1963.”" (609)
 **Count the paragraphs only,** not the title, the facts line, the source line or the pointer. A
 plate keeps to about 100 words, or 125 with a scope's sentence. Under D3 the check reports a plate
 over that, but doesn't fail it (608). A plate states no fact twice. Its names and counts follow
-rules 14 and 19, and a check Copy-4 builds will fail on an internal name or an ungrouped count (D3,
+rules 14 and 19, and the checks Copy-4 built fail on an internal name or an ungrouped count (D3,
 decision 592).
 
 Copy-3 gave this plate to the three maps' figures (decisions 593 on). Every other figure keeps its

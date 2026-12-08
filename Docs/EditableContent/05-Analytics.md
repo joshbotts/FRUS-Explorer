@@ -2090,14 +2090,14 @@ A timeline of the entire series
 <!-- END SOURCE: seriesMaps.header.chronology.title -->
 
 #### Chronology: what it draws
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySource(index:locale:) | lines: 657–658 | key: seriesMaps.header.chronology.source | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySource(index:locale:) | lines: 661–662 | key: seriesMaps.header.chronology.source | shared: iOS+macOS (single edit point) -->
 
 Every document on the day the editors dated it.
 
 <!-- END SOURCE: seriesMaps.header.chronology.source -->
 
 #### Chronology: what it counts and does not draw
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySource(index:locale:) | lines: 661–662 | key: seriesMaps.header.chronology.span %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologySource(index:locale:) | lines: 665–666 | key: seriesMaps.header.chronology.span %@ | shared: iOS+macOS (single edit point) -->
 
 %@ dated only to a span are counted, not drawn.
 
@@ -2115,14 +2115,14 @@ The entire series’ cross-references
 <!-- END SOURCE: seriesMaps.header.graph.title -->
 
 #### Cross-References: what it draws, before the index is read
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphSource(index:locale:) | lines: 677–678 | key: seriesMaps.header.graph.source | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphSource(index:locale:) | lines: 681–682 | key: seriesMaps.header.graph.source | shared: iOS+macOS (single edit point) -->
 
 Every citation the editors printed from one document to another.
 
 <!-- END SOURCE: seriesMaps.header.graph.source -->
 
 #### Cross-References: what it draws, counted
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphSource(index:locale:) | lines: 681–682 | key: seriesMaps.header.graph.source.counted %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.graphSource(index:locale:) | lines: 685–686 | key: seriesMaps.header.graph.source.counted %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Every citation the editors printed from one document to another; %1$@ of %2$@ are in footnotes.
 
@@ -2521,7 +2521,7 @@ My Semantic Match Feedback verdicts from FRUS Explorer \(version) are attached.
 #### The menu beside Administration
 *The owner's name (decision 354). Its lists are titled by the four kinds' names, below.*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 4283–4283 | key: semanticMap.scope.research | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapReaderSetsMenu.body | lines: 4289–4289 | key: semanticMap.scope.research | shared: iOS+macOS (single edit point) -->
 
 Your Research
 
@@ -2881,49 +2881,49 @@ How to read it: each row is a decade and each column a day. A column’s height 
 <!-- END SOURCE: seriesMaps.chronology.export.reading -->
 
 #### The chronology's export: the table's title
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 763–764 | key: seriesMaps.chronology.table.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 767–768 | key: seriesMaps.chronology.table.title | shared: iOS+macOS (single edit point) -->
 
 The series’ chronology, by decade
 
 <!-- END SOURCE: seriesMaps.chronology.table.title -->
 
 #### The chronology's export: column: the decade
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 744–744 | key: seriesMaps.chronology.column.decade | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 748–748 | key: seriesMaps.chronology.column.decade | shared: iOS+macOS (single edit point) -->
 
 Decade
 
 <!-- END SOURCE: seriesMaps.chronology.column.decade -->
 
 #### The chronology's export: column: its documents
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 745–745 | key: seriesMaps.chronology.column.documents | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 749–749 | key: seriesMaps.chronology.column.documents | shared: iOS+macOS (single edit point) -->
 
 Documents
 
 <!-- END SOURCE: seriesMaps.chronology.column.documents -->
 
 #### The chronology's export: column: its densest month
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 746–746 | key: seriesMaps.chronology.column.month | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 750–750 | key: seriesMaps.chronology.column.month | shared: iOS+macOS (single edit point) -->
 
 Densest month
 
 <!-- END SOURCE: seriesMaps.chronology.column.month -->
 
 #### The chronology's export: column: the month's documents
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 747–747 | key: seriesMaps.chronology.column.monthDocuments | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 751–751 | key: seriesMaps.chronology.column.monthDocuments | shared: iOS+macOS (single edit point) -->
 
 Its documents
 
 <!-- END SOURCE: seriesMaps.chronology.column.monthDocuments -->
 
 #### The chronology's export: column: its busiest day
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 748–748 | key: seriesMaps.chronology.column.days | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 752–752 | key: seriesMaps.chronology.column.days | shared: iOS+macOS (single edit point) -->
 
 Busiest day
 
 <!-- END SOURCE: seriesMaps.chronology.column.days -->
 
 #### The chronology's export: column: the day's documents
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 749–749 | key: seriesMaps.chronology.column.dayDocuments | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.chronologyTable(_:locale:) | lines: 753–753 | key: seriesMaps.chronology.column.dayDocuments | shared: iOS+macOS (single edit point) -->
 
 Its documents
 
@@ -2978,30 +2978,30 @@ Every line is a citation from one printed document to another: blue-gray in a fo
 
 #### The graph's export: the labels, on a figure
 <!-- L93 (the sitting's A2): said only when the labels are the first ranks with none skipped; the three sentences after it say the rest. Until L93 a figure named "the 3 most cited" while its three labels named ranks 1, 2 and 5. -->
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 629–630 | key: seriesMaps.graph.export.labels %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 633–634 | key: seriesMaps.graph.export.labels %@ | shared: iOS+macOS (single edit point) -->
 
 Labels name the %@ documents in the scope most cited from anywhere in the series using their short form volume and id.
 
 <!-- END SOURCE: seriesMaps.graph.export.labels %@ -->
 
 #### The graph's export: one label, on the most cited
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 625–626 | key: seriesMaps.graph.export.labels.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 629–630 | key: seriesMaps.graph.export.labels.one | shared: iOS+macOS (single edit point) -->
 
-A label names the document most cited in the scope from anywhere in the series using its short form volume and id.
+A label names the document in the scope most cited from anywhere in the series, using its short form volume and id.
 
 <!-- END SOURCE: seriesMaps.graph.export.labels.one -->
 
 #### The graph's export: one label, on another rank
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 634–635 | key: seriesMaps.graph.export.labels.rank %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 638–639 | key: seriesMaps.graph.export.labels.rank %@ | shared: iOS+macOS (single edit point) -->
 
-A label names one of the documents most cited in the scope, the one ranked %@ from anywhere in the series; the others are left out where a label would cover another or a document lies outside the frame. It names its document using its short form volume and id.
+A label names one of the scope’s documents: the one ranked %@ among them by its citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. It names its document using its short form volume and id.
 
 <!-- END SOURCE: seriesMaps.graph.export.labels.rank %@ -->
 
 #### The graph's export: labels that skip a rank
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 640–641 | key: seriesMaps.graph.export.labels.ranks %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.labelsSentence(ranks:locale:) | lines: 644–645 | key: seriesMaps.graph.export.labels.ranks %@ %@ | shared: iOS+macOS (single edit point) -->
 
-Labels name %1$@ of the documents most cited in the scope, those ranked %2$@ from anywhere in the series; the others are left out where a label would cover another or a document lies outside the frame. They name each document using their short form volume and id.
+Labels name %1$@ of the scope’s documents: those ranked %2$@ among them by their citations from anywhere in the series. The others are left out where a label would cover another label or a document, or where a document lies outside the frame. They name each document using its short form volume and id.
 
 <!-- END SOURCE: seriesMaps.graph.export.labels.ranks %@ %@ -->
 
@@ -3015,42 +3015,42 @@ A label sits above its document, or beside it if it would cover another label or
 <!-- END SOURCE: seriesMaps.graph.export.labels.placed -->
 
 #### The graph's export: the table's title
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 795–796 | key: seriesMaps.graph.table.title | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 799–800 | key: seriesMaps.graph.table.title | shared: iOS+macOS (single edit point) -->
 
 The series’ most-cited documents
 
 <!-- END SOURCE: seriesMaps.graph.table.title -->
 
 #### The graph's export: column: the rank
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 780–780 | key: seriesMaps.graph.column.rank | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 784–784 | key: seriesMaps.graph.column.rank | shared: iOS+macOS (single edit point) -->
 
 Rank
 
 <!-- END SOURCE: seriesMaps.graph.column.rank -->
 
 #### The graph's export: column: the volume
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 781–781 | key: seriesMaps.graph.column.volume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 785–785 | key: seriesMaps.graph.column.volume | shared: iOS+macOS (single edit point) -->
 
 Volume
 
 <!-- END SOURCE: seriesMaps.graph.column.volume -->
 
 #### The graph's export: column: the document
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 782–782 | key: seriesMaps.graph.column.document | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 786–786 | key: seriesMaps.graph.column.document | shared: iOS+macOS (single edit point) -->
 
 Document
 
 <!-- END SOURCE: seriesMaps.graph.column.document -->
 
 #### The graph's export: column: its name
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 783–783 | key: seriesMaps.graph.column.name | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 787–787 | key: seriesMaps.graph.column.name | shared: iOS+macOS (single edit point) -->
 
 Name
 
 <!-- END SOURCE: seriesMaps.graph.column.name -->
 
 #### The graph's export: column: the documents citing it
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 784–784 | key: seriesMaps.graph.column.citedBy | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.mostCitedTable(rows:citedBy:document:volumeTitle:) | lines: 788–788 | key: seriesMaps.graph.column.citedBy | shared: iOS+macOS (single edit point) -->
 
 Cited by
 
@@ -3069,28 +3069,28 @@ Corpus: the series maps are bundled files covering the %@ of the published serie
 <!-- END SOURCE: seriesMaps.export.corpus %@ -->
 
 #### Both exports: the corpus (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.corpusStatement | lines: 693–694 | key: seriesMaps.export.corpus.counted %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.corpusStatement | lines: 697–698 | key: seriesMaps.export.corpus.counted %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Corpus: the series maps cover the %1$@ FRUS Explorer counted in the published series on %2$@, as the semantic map does. They are drawn whether or not a volume has been downloaded. *(Interpolated with the documents and their noun, “314,616 documents”, and the day the semantic map counted them, “October 15, 2026”. Where a scope’s own sentence follows, the scope’s line after this one is `semanticMap.export.caveat.scoped.described`, in `08-Reading-Research-Collections.md`.)*
 
 <!-- END SOURCE: seriesMaps.export.corpus.counted %@ %@ -->
 
 #### Both exports: the scope
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.corpusStatement | lines: 703–704 | key: seriesMaps.export.scoped %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.corpusStatement | lines: 707–708 | key: seriesMaps.export.scoped %@ | shared: iOS+macOS (single edit point) -->
 
 The current scope covers %@ of them; every count in this export is taken inside that scope.
 
 <!-- END SOURCE: seriesMaps.export.scoped %@ -->
 
 #### Both exports: the color lens
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.lensSentence(_:) | lines: 711–712 | key: seriesMaps.export.lens %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.lensSentence(_:) | lines: 715–716 | key: seriesMaps.export.lens %@ | shared: iOS+macOS (single edit point) -->
 
 Color lens in effect when this export was taken: %@, the semantic map’s. The lens changes only how the documents are colored.
 
 <!-- END SOURCE: seriesMaps.export.lens %@ -->
 
 #### Both exports: the files
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.artifactSentence(_:) | lines: 719–720 | key: seriesMaps.export.artifact %@ %@ %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.artifactSentence(_:) | lines: 723–724 | key: seriesMaps.export.artifact %@ %@ %@ | shared: iOS+macOS (single edit point) -->
 
 Files: generated %1$@ from corpus %2$@, in the row order of the semantic map %3$@.
 
@@ -3183,28 +3183,28 @@ Documents are drawn by date, running clockwise from 1860 just after twelve o’c
 <!-- END SOURCE: seriesMaps.graph.plate.position -->
 
 #### Text labels identify the %@ most cited across the series.
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 582–583 | key: seriesMaps.graph.plate.labels.whole %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 584–585 | key: seriesMaps.graph.plate.labels.whole %@ | shared: iOS+macOS (single edit point) -->
 
 Text labels identify the %@ most cited across the series. *(Your own wording, from the blind comparison (answer 287). It closes the second paragraph for the whole series. Interpolated with “10 documents”.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.labels.whole %@ -->
 
 #### A text label identifies the document most cited across the…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 579–580 | key: seriesMaps.graph.plate.labels.whole.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 581–582 | key: seriesMaps.graph.plate.labels.whole.one | shared: iOS+macOS (single edit point) -->
 
 A text label identifies the document most cited across the series. *(The same, for one label.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.labels.whole.one -->
 
 #### A text label identifies the most cited document that fits…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 586–587 | key: seriesMaps.graph.plate.labels.whole.rank %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 588–589 | key: seriesMaps.graph.plate.labels.whole.rank %@ | shared: iOS+macOS (single edit point) -->
 
 A text label identifies the most cited document that fits, ranked %@ by citations across the series. *(The same, for one label that is not the most cited, which did not fit.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.labels.whole.rank %@ -->
 
 #### Text labels identify the most cited documents that fit…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 590–591 | key: seriesMaps.graph.plate.labels.whole.ranks %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 592–593 | key: seriesMaps.graph.plate.labels.whole.ranks %@ | shared: iOS+macOS (single edit point) -->
 
 Text labels identify the most cited documents that fit, ranked %@ by citations across the series. *(The same, for labels that skip ranks that did not fit. Interpolated with “1, 2, and 5”.)*
 
@@ -3224,31 +3224,31 @@ None of the documents is %@, so this figure colors and labels none. *(In its pla
 
 <!-- END SOURCE: seriesMaps.graph.plate.scope.none %@ -->
 
-#### Text labels identify the %@ of them most cited across the…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 597–598 | key: seriesMaps.graph.plate.labels %@ | shared: iOS+macOS (single edit point) -->
+#### Text labels identify the %@ most cited of these documents.…
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 599–600 | key: seriesMaps.graph.plate.labels %@ | shared: iOS+macOS (single edit point) -->
 
-Text labels identify the %@ of them most cited across the series. *(Under a scope. Interpolated with “10”.)*
+Text labels identify the %@ most cited of these documents. Their citations are counted from the whole series, not only from these documents. *(Under a scope. Interpolated with “10”.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.labels %@ -->
 
-#### A text label identifies the one of them most cited across…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 594–595 | key: seriesMaps.graph.plate.labels.one | shared: iOS+macOS (single edit point) -->
+#### A text label identifies the most cited of these documents.…
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 596–597 | key: seriesMaps.graph.plate.labels.one | shared: iOS+macOS (single edit point) -->
 
-A text label identifies the one of them most cited across the series. *(The same, for one label.)*
+A text label identifies the most cited of these documents. Its citations are counted from the whole series, not only from these documents. *(The same, for one label.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.labels.one -->
 
-#### A text label identifies the most cited of them that fits…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 601–602 | key: seriesMaps.graph.plate.labels.rank %@ | shared: iOS+macOS (single edit point) -->
+#### A text label identifies the most cited of these documents…
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 603–604 | key: seriesMaps.graph.plate.labels.rank %@ | shared: iOS+macOS (single edit point) -->
 
-A text label identifies the most cited of them that fits, ranked %@ by citations across the series. *(The same, for one label that is not the most cited.)*
+A text label identifies the most cited of these documents whose label fits: the one ranked %@. Its citations are counted from the whole series, not only from these documents. *(The same, for one label that is not the most cited.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.labels.rank %@ -->
 
-#### Text labels identify the most cited of them that fit, ranked…
-<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 605–606 | key: seriesMaps.graph.plate.labels.ranks %@ | shared: iOS+macOS (single edit point) -->
+#### Text labels identify the most cited of these documents…
+<!-- SOURCE: FRUSCoreKit/Semantic/SeriesMapsExport.swift | SeriesMapsExport.plateLabelsSentence(ranks:isScoped:locale:) | lines: 607–608 | key: seriesMaps.graph.plate.labels.ranks %@ | shared: iOS+macOS (single edit point) -->
 
-Text labels identify the most cited of them that fit, ranked %@ by citations across the series. *(The same, for labels that skip ranks. Interpolated with “1, 2, and 5”.)*
+Text labels identify the most cited of these documents whose labels fit: those ranked %@. Their citations are counted from the whole series, not only from these documents. *(The same, for labels that skip ranks. Interpolated with “1, 2, and 5”.)*
 
 <!-- END SOURCE: seriesMaps.graph.plate.labels.ranks %@ -->
 
@@ -3374,18 +3374,32 @@ Show Cluster in Browse
 **A figure with markers.** *Among the caveats of a figure of the map or of the series graph, when it draws a small scope's documents as markers.*
 
 #### A figure's sentence when it marks one document
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.figureCaveat(markedDocumentCount:locale:) | lines: 81–82 | key: semanticMap.export.caveat.markers.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.figureCaveat(markedDocumentCount:locale:) | lines: 83–84 | key: semanticMap.export.caveat.markers.one | shared: iOS+macOS (single edit point) -->
 
 The scope’s one document on the map is drawn as a ringed marker, larger than other documents’ points, so that it can be seen; the marker’s size says nothing about the document.
 
 <!-- END SOURCE: semanticMap.export.caveat.markers.one -->
 
 #### A figure's sentence when it marks several documents
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.figureCaveat(markedDocumentCount:locale:) | lines: 84–85 | key: semanticMap.export.caveat.markers.many %@ | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.figureCaveat(markedDocumentCount:locale:) | lines: 86–87 | key: semanticMap.export.caveat.markers.many %@ | shared: iOS+macOS (single edit point) -->
 
 The scope’s %@ documents on the map are each drawn as a ringed marker, larger than other documents’ points, so that each can be seen; a marker’s size says nothing about its document.
 
 <!-- END SOURCE: semanticMap.export.caveat.markers.many %@ -->
+
+#### The document on the figure is drawn as a ringed marker…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.plateSentence(markedDocumentCount:) | lines: 101–102 | key: semanticMap.plate.markers.one -->
+
+The document on the figure is drawn as a ringed marker so that it can be seen. The marker’s size says nothing about it. *(A figure’s plate, after the scope’s sentence, when it draws one document as a marker. Row Copy-4.)*
+
+<!-- END SOURCE: semanticMap.plate.markers.one -->
+
+#### Each of these documents on the figure is drawn as a ringed marker…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapMarkers.swift | SemanticMapMarkers.plateSentence(markedDocumentCount:) | lines: 104–105 | key: semanticMap.plate.markers.many -->
+
+Each of these documents on the figure is drawn as a ringed marker so that it can be seen. A marker’s size says nothing about its document. *(The same, for two documents or more, up to the 100 a figure draws as markers.)*
+
+<!-- END SOURCE: semanticMap.plate.markers.many -->
 
 **The links crossing a scope, by their counts.** *The line under the series graph, and its export's, after its sentence on the links inside the scope. The first count is a phrase of links (*1 link*, *310 links*), the second a number. When neither count is one, the sentence is L76's, in §13.9.*
 
@@ -3491,58 +3505,58 @@ Each volume takes the category its source notes name most often — a plurality,
 <!-- END SOURCE: semanticMap.lens.provenance.caption.v3 -->
 
 #### Colored by semantic-map region (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 126–126 | key: semanticMap.lens.cluster.plate -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 128–128 | key: semanticMap.lens.cluster.plate -->
 
 Colored by semantic-map region *(Set in an exported figure’s facts line, after the scope and the years, on the three maps’ short plates.)*
 
 <!-- END SOURCE: semanticMap.lens.cluster.plate -->
 
 #### Colored by era (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 128–128 | key: semanticMap.lens.era.plate -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 130–130 | key: semanticMap.lens.era.plate -->
 
 Colored by era *(Set in an exported figure’s facts line, after the scope and the years, on the three maps’ short plates.)*
 
 <!-- END SOURCE: semanticMap.lens.era.plate -->
 
 #### Colored by whether downloaded on this device (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 130–131 | key: semanticMap.lens.availability.plate -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 132–133 | key: semanticMap.lens.availability.plate -->
 
 Colored by whether downloaded on this device *(Set in an exported figure’s facts line, after the scope and the years, on the three maps’ short plates.)*
 
 <!-- END SOURCE: semanticMap.lens.availability.plate -->
 
 #### Colored by archival category (Copy-3)
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 133–133 | key: semanticMap.lens.provenance.plate -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColoring | lines: 135–135 | key: semanticMap.lens.provenance.plate -->
 
 Colored by archival category *(Set in an exported figure’s facts line, after the scope and the years, on the three maps’ short plates.)*
 
 <!-- END SOURCE: semanticMap.lens.provenance.plate -->
 
 #### The colors come from similarity clusters measured by an…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 142–143 | key: semanticMap.lens.cluster.plateSentence -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 145–146 | key: semanticMap.lens.cluster.plateSentence -->
 
 The colors come from similarity clusters measured by an AI model. *(Your own wording, from the blind comparison (answer 287). The chronology’s plate, under the regions’ colors.)*
 
 <!-- END SOURCE: semanticMap.lens.cluster.plateSentence -->
 
-#### The colors show each document’s era.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 145–146 | key: semanticMap.lens.era.plateSentence -->
+#### Each document takes the color of the era its volume covers:…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 148–149 | key: semanticMap.lens.era.plateSentence -->
 
-The colors show each document’s era. *(The chronology’s plate, under the era’s colors.)*
+Each document takes the color of the era its volume covers: before 1900, 1900 to 1944, 1945 to 1990, or from 1991. *(The chronology’s plate, under the era’s colors.)*
 
 <!-- END SOURCE: semanticMap.lens.era.plateSentence -->
 
 #### The colors show whether each document’s volume is downloaded…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 148–149 | key: semanticMap.lens.availability.plateSentence -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 151–152 | key: semanticMap.lens.availability.plateSentence -->
 
 The colors show whether each document’s volume is downloaded on this device. *(The chronology’s plate, under the download colors.)*
 
 <!-- END SOURCE: semanticMap.lens.availability.plateSentence -->
 
-#### The colors show each document’s archival category.
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 151–152 | key: semanticMap.lens.provenance.plateSentence -->
+#### Each document takes the color of the archival category its…
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapLens.swift | SemanticMapLens.plateColorSentence | lines: 154–155 | key: semanticMap.lens.provenance.plateSentence -->
 
-The colors show each document’s archival category. *(The chronology’s plate, under the archival categories’ colors.)*
+Each document takes the color of the archival category its volume’s source notes name most often. *(The chronology’s plate, under the archival categories’ colors.)*
 
 <!-- END SOURCE: semanticMap.lens.provenance.plateSentence -->
 
@@ -3812,19 +3826,19 @@ Semantic map: %1$lld regions covering %2$lld documents. %3$lld more sit between 
 
 *The region list’s header, as VoiceOver reads it: this sentence, then how many more documents sit between regions, then what a position means on the map or on a slice. `\(regionCount)` is the region count below (“1 region”, “140 regions”), and the second placeholder the documents those regions cover (“1 document”, “12,067 documents”).*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 3942–3943 | key: semanticMap.a11y.summary.counts -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 3948–3949 | key: semanticMap.a11y.summary.counts -->
 
 Semantic map: \(regionCount) covering \(CountCopy.documents(covered)).
 
 <!-- END SOURCE: semanticMap.a11y.summary.counts -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 3940–3940 | key: semanticMap.a11y.summary.regions.one -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 3946–3946 | key: semanticMap.a11y.summary.regions.one -->
 
 %@ region
 
 <!-- END SOURCE: semanticMap.a11y.summary.regions.one -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 3941–3941 | key: semanticMap.a11y.summary.regions.many -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 3947–3947 | key: semanticMap.a11y.summary.regions.many -->
 
 %@ regions
 
@@ -3832,13 +3846,13 @@ Semantic map: \(regionCount) covering \(CountCopy.documents(covered)).
 
 #### %@ more sit between regions and are not…
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 3946–3947 | key: semanticMap.a11y.summary.between.one -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 3952–3953 | key: semanticMap.a11y.summary.between.one -->
 
 %@ more sits between regions and is not listed.
 
 <!-- END SOURCE: semanticMap.a11y.summary.between.one -->
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 3948–3949 | key: semanticMap.a11y.summary.between.many -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 3954–3955 | key: semanticMap.a11y.summary.between.many -->
 
 %@ more sit between regions and are not listed.
 
@@ -3846,7 +3860,7 @@ Semantic map: \(regionCount) covering \(CountCopy.documents(covered)).
 
 #### Position shows similarity, not time; distances between…
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 3953–3954 | key: semanticMap.a11y.summary.position.map -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 3959–3960 | key: semanticMap.a11y.summary.position.map -->
 
 Position shows similarity, not time; distances between far-apart regions are not meaningful.
 
@@ -3858,7 +3872,7 @@ Position shows similarity, not time; distances between far-apart regions are not
 
 *Said on a slice in place of the sentence above (#2086). `\($0.from)` and `\($0.to)` are the slice’s two volumes, as the caveat under the slice names them. Its first sentence is that caveat’s, after “On this slice,” (`semanticMap.caveat.slice.position.nobits.v2 %@ %@`), and its second the caveat’s last (`semanticMap.caveat.slice.vertical.v2`).*
 
-<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 3951–3952 | key: semanticMap.a11y.summary.position.slice -->
+<!-- SOURCE: FRUSExplorer/Semantic/Map/SemanticMapSpikeView.swift | SemanticMapSpikeView.spokenSummary(regions:covered:between:slice:) | lines: 3957–3958 | key: semanticMap.a11y.summary.position.slice -->
 
 On this slice, left to right is how far each document leans from \($0.from) toward \($0.to). Up and down is the volume’s coverage midpoint, not each document’s own date.
 

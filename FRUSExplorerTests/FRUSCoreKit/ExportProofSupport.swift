@@ -664,6 +664,9 @@ struct ExportProofSituations {
         /// Whether the map moves its camera to the scope's documents: a set of the reader's own does (row L80), a
         /// president's term does not, being as wide as a scope of volumes.
         let framesTheMap: Bool
+        /// The lens the chronology's proof colors by: the regions', but for the collection's, which reads the era lens
+        /// (row Copy-4), so that a lens other than the regions' is read in place.
+        var chronologyLens: SemanticMapLens = .cluster
     }
 
     /// The working corpus's volumes: the Soviet Union and the two Berlin crisis volumes of 1961–1963.
@@ -671,6 +674,8 @@ struct ExportProofSituations {
 
     /// The working corpus's name.
     static let workingCorpusName = "Berlin and the Soviet Union, 1961–1963"
+    /// The small collection's name (row Copy-4).
+    static let smallCollectionName = "Reading list"
 
     /// The volumes the proofs' device has indexed: the working corpus's.
     static var indexedVolumeIDs: Set<String> { Set(workingCorpusVolumes) }
@@ -704,6 +709,11 @@ struct ExportProofSituations {
         }
         let reading = SemanticMapScopeReading(kind: .workingCorpus, documentKeys: keys, source: .record)
         let corpusMask = SemanticMapColouring.scopeMask(documentKeys: keys, map: map.map, index: map.index)
+        // Row Copy-4: a collection small enough to be drawn as markers (100 documents or fewer), the first 24 of the
+        // working corpus's first volume, so that the markers' plate sentences are read in place on both figures.
+        let small = Array(keys.prefix(24))
+        let smallMask = SemanticMapColouring.scopeMask(documentKeys: small, map: map.map, index: map.index)
+        let smallReading = SemanticMapScopeReading(kind: .collection, documentKeys: small, source: .record)
         let term = try #require(SemanticMapTerm(profile: kennedy))
         let termMask = SemanticMapColouring.scopeMask(term: term, dates: maps.dates, map: map.map, index: map.index)
         situations = [
@@ -726,6 +736,14 @@ struct ExportProofSituations {
                       plateScope: .term(term, successor: SemanticMapPlateScope.successor(
                           of: kennedy.id, in: profiles.administrations)),
                       framesTheMap: false),
+            Situation(title: "4. A small collection",
+                      description: "The map scoped to a collection named “\(Self.smallCollectionName)”, which holds the first 24 documents of \(Self.workingCorpusVolumes[0]): few enough to be drawn as markers.",
+                      scopeLabel: Self.smallCollectionName, mask: smallMask,
+                      scopeDescription: SemanticMapColouring.scopeSummary(
+                          reading: smallReading, mask: smallMask, indexedVolumeIDs: Self.indexedVolumeIDs,
+                          locale: ExportProof.locale),
+                      plateScope: .set(.collection, name: Self.smallCollectionName),
+                      framesTheMap: true, chronologyLens: .era),
         ]
     }
 

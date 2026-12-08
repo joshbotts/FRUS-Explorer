@@ -3756,9 +3756,12 @@ struct SemanticMapSpikeView: View {
                                                  labelledRegionCount: labels.count),
             scopeDescription: scopeExportSentence, plateScope: plateScope)
         // L81: a small scope's markers are drawn larger than the map's points, and the figure says so: on its short
-        // plate too (row Copy-3), since a marker is read off the figure, in the scope's paragraph (answer 287).
+        // plate too (row Copy-3), since a marker is read off the figure, in the scope's paragraph (answer 287), in
+        // sentences of its own (row Copy-4, answer 308).
         if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: model.markedDocumentCount) {
             provenance.extraCaveats.append(markers)
+        }
+        if let markers = SemanticMapMarkers.plateSentence(markedDocumentCount: model.markedDocumentCount) {
             provenance.plate?.scope.append(markers)
         }
         exportBox.deliverFigure(format, provenance: provenance, chartHeight: mapPoints.height) {
@@ -3850,9 +3853,12 @@ struct SemanticMapSpikeView: View {
             maps, figureTitle: String(localized: "seriesMaps.graph.export.title",
                                       defaultValue: "The series’ cross-references"),
             labelledRanks: SeriesGraphLabels.ranks(labels))
-        // L81: the graph's markers, as the map's figure says of its own, on its short plate too (row Copy-3).
+        // L81: the graph's markers, as the map's figure says of its own, on its short plate too (row Copy-3), in
+        // sentences of its own (row Copy-4).
         if let markers = SemanticMapMarkers.figureCaveat(markedDocumentCount: seriesModel.markedDocumentCount) {
             provenance.extraCaveats.append(markers)
+        }
+        if let markers = SemanticMapMarkers.plateSentence(markedDocumentCount: seriesModel.markedDocumentCount) {
             provenance.plate?.scope.append(markers)
         }
         exportBox.deliverFigure(format, provenance: provenance, chartHeight: plateSize.height) {

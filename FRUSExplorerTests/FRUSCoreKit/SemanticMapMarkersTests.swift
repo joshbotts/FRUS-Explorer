@@ -93,6 +93,17 @@ struct SemanticMapMarkersTests {
         #expect(many.hasSuffix("a marker’s size says nothing about its document."))
     }
 
+    /// The short plate's own sentences (row Copy-4, the owner's answer 308), which follow the scope's sentence: none
+    /// for a figure that draws no marker, and no count, since the scope's sentence has just given it.
+    @Test("A plate's sentences on its markers, one or many, and none says nothing")
+    func thePlatesSentence() {
+        #expect(SemanticMapMarkers.plateSentence(markedDocumentCount: 0) == nil)
+        #expect(SemanticMapMarkers.plateSentence(markedDocumentCount: 1)
+            == "The document on the figure is drawn as a ringed marker so that it can be seen. The marker’s size says nothing about it.")
+        #expect(SemanticMapMarkers.plateSentence(markedDocumentCount: 3)
+            == "Each of these documents on the figure is drawn as a ringed marker so that it can be seen. A marker’s size says nothing about its document.")
+    }
+
     // MARK: Over the bundled map
 
     /// L77's UI-test tag is marked whole; a whole volume of hundreds is not; the series' smallest volume, two mapped

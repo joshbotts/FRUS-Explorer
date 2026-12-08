@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the export proofs against the word budgets of the copy strategy (§3.3).
+"""Measure the export proofs against the word budgets of the copy strategy (§3.3): the readability report (§3.4).
 
 Reads the proofs `ExportProofTests` writes to `Docs/EditableContent/Proofs/` and, for each export in each situation,
 rebuilds the text a reader gets (a variant is rebuilt from the export it differs from) and measures it:
@@ -16,6 +16,20 @@ Words and sentences follow `stats.py`: a word is a run of letters, and a sentenc
 exclamation mark followed by a capital, a quotation mark or a parenthesis. A flag is a candidate, not a verdict:
 the baseline report says which are confirmed.
 
+Since 1.1 the report counts as decision 608 reads the budget, and a reader counts words:
+
+- **What is counted:** a plate's paragraphs only, not its title, its facts line, its source line or its pointer to the
+  method (608). The budget is 100 words, or 125 when the plate has a scope's sentence (a paragraph keyed
+  `….plate.scope…`, which over a scope may stand in the place of the opening).
+- **What a word is:** a run of letters, or a number written as one (314,616 or 1961–1963's two years), since a reader
+  reads a number as a word. Until 1.1 numbers were left out, which put the chronology's opening over Kennedy's term
+  at 27 words where a reader counts 33 (decision 625).
+- **Where a sentence ends:** at a full stop, question or exclamation mark, also when a closing quotation mark follows
+  it (`.”`), which every quoted scope name puts there; until 1.1 two such sentences were read as one (625).
+
+`words()` and `sentences()` keep the first measure for the scripts that import them (Copy-2a's `voice_trial.py`), so
+their figures still compare with the baseline's; the report uses `reader_words()` and `reader_sentences()`.
+
 Usage:
     python3 Planning/app-copy-strategy/proof_metrics.py [proofs folder] [--json]
 
@@ -24,6 +38,9 @@ Copy-2a's `voice_trial.py` and Copy-3 measure with these functions, so their fig
 Version history:
   1.0 — 2026-12-05 (row Copy-1): initial implementation, with an image's caption measured against the caption's
         budget where the image prints one in place of a plate
+  1.1 — 2026-12-08 (row Copy-4): the readability report — the plate's paragraphs alone against 100 words, or 125 with
+        a scope's sentence (decision 608); numbers counted as words; a sentence ends at `.”` (decision 625); words
+        per sentence and the longest sentence on each plate
 """
 import json
 import os
@@ -32,6 +49,8 @@ import sys
 
 WORD = re.compile(r"[A-Za-z][A-Za-z’'-]*")
 BUDGET_PLATE = 100
+BUDGET_PLATE_SCOPED = 125
+READER_WORD = re.compile(r"[A-Za-z][A-Za-z’'-]*|\d[\d,.]*\d|\d")
 BUDGET_CAPTION = 40
 LONG_SENTENCE = 30
 
@@ -45,6 +64,17 @@ def sentences(text):
     """The sentences of `text`, as `stats.py` splits them."""
     parts = [p for p in re.split(r"(?<=[.!?])\s+(?=[A-Z“\"(])", text.strip()) if words(p)]
     return parts or ([text] if words(text) else [])
+
+
+def reader_words(text):
+    """The words of `text` as a reader counts them: runs of letters, and numbers, format specifiers removed."""
+    return READER_WORD.findall(re.sub(r"%\d?\$?[@a-z]+|\\\([^)]*\)", " ", text))
+
+
+def reader_sentences(text):
+    """The sentences of `text`, ended also at a mark inside a closing quotation mark (`.”`)."""
+    parts = [p for p in re.split(r"(?:(?<=[.!?])|(?<=[.!?][”’\"]))\s+(?=[A-Z“\"(])", text.strip()) if reader_words(p)]
+    return parts or ([text] if reader_words(text) else [])
 
 
 INTERNAL = [
@@ -110,6 +140,8 @@ class Export:
     def __init__(self, proof, situation, title):
         self.proof, self.situation, self.title = proof, situation, title
         self.plate = []  # [(role, text)]
+        self.keys = []  # each plate paragraph's keys, in order
+        self.scoped = False  # whether a paragraph is a scope's sentence
         self.caption = None  # the one line an image prints in place of a plate
         self.csv = []  # the preamble's lines, "#"-prefixed, with a plate reference expanded
         self.has_figure = False
@@ -117,6 +149,11 @@ class Export:
     def plate_body(self):
         """The plate without its title and its credit."""
         return [text for role, text in self.plate if role not in ("title", "credit")]
+
+    def plate_paragraphs(self):
+        """The plate's paragraphs as decision 608 counts them: not the title, the facts line, the source line or the
+        pointer to the method."""
+        return [text for role, text in self.plate if role not in ("title", "facts", "credit", "data pointer")]
 
     def method_block(self):
         """The CSV's method lines: after "Method and caveats", up to the blank line before the credit."""
@@ -169,6 +206,9 @@ def read_proof(path):
             role_line = lines[i + 2] if i + 2 < len(lines) else ""
             role = role_line.split(" · ")[1] if role_line.startswith("¶") and " · " in role_line else "caveat"
             current.plate.append((role, line[2:]))
+            keys = re.findall(r"`([^`]+)`", role_line) if role_line.startswith("¶") else []
+            current.keys.append(keys)
+            current.scoped = current.scoped or any(".plate.scope" in key for key in keys)
         elif mode == "csv" and line == "```text":
             i += 1
             while lines[i] != "```":
@@ -211,6 +251,7 @@ def rebuild(export):
     """A variant's plate and CSV, from the export it differs from."""
     base = export.variant_of
     export.caption = export.caption_replaced or base.caption
+    export.scoped = base.scoped
     if export.has_figure:
         plate = [(role, text) for role, text in base.plate if text not in export.plate_removed]
         for number, text in sorted(export.plate_added):
@@ -240,6 +281,10 @@ def measure(export):
         if token not in numbers:
             numbers.append(token)
     plate_words = sum(len(words(p)) for p in plate) if export.has_figure else None
+    paragraphs = export.plate_paragraphs() if export.has_figure else []
+    budget = BUDGET_PLATE_SCOPED if export.scoped else BUDGET_PLATE
+    counted = sum(len(reader_words(p)) for p in paragraphs) if export.has_figure else None
+    plate_sentences = [len(reader_words(t)) for p in paragraphs for t in reader_sentences(p)]
     caption_words = len(words(export.caption)) if export.caption else None
     return {
         "proof": export.proof,
@@ -251,6 +296,13 @@ def measure(export):
         "caption_words": caption_words,
         "caption_over_budget": None if caption_words is None else caption_words - BUDGET_CAPTION,
         "plate_long_sentences": len(long_sentences(plate)),
+        "words_608": counted,
+        "budget_608": budget if export.has_figure else None,
+        "over_608": None if counted is None else counted - budget,
+        "sentences_608": len(plate_sentences),
+        "words_per_sentence_608": round(sum(plate_sentences) / len(plate_sentences), 1) if plate_sentences else None,
+        "over_30_608": sum(1 for n in plate_sentences if n > LONG_SENTENCE),
+        "longest_608": max(plate_sentences or [0]),
         "method_words": sum(len(words(m)) for m in method),
         "method_long_sentences": len(long_sentences(method)),
         "longest_sentence": max([c for c, _ in long_sentences(plate + method)] or [0]),
@@ -270,6 +322,9 @@ def main(argv):
     if as_json:
         print(json.dumps(rows, indent=1, ensure_ascii=False))
         return
+    if "--first-measure" not in argv:
+        print_readability(rows)
+        return
     current = None
     for row in rows:
         if row["proof"] != current:
@@ -286,6 +341,25 @@ def main(argv):
         numbers = ", ".join(row["ungrouped_numbers"]) or "none"
         print(f"| {row['situation']} | {row['export']} | {plate} | {over} | {row['plate_long_sentences']} / "
               f"{row['method_long_sentences']} | {row['method_words']} | {names} | {numbers} |")
+
+
+def print_readability(rows):
+    """The readability report: each plate by decision 608's measure, with its sentences."""
+    current = None
+    for row in rows:
+        if row["words_608"] is None:
+            continue
+        if row["proof"] != current:
+            current = row["proof"]
+            print(f"\n## {current}\n")
+            print("| Situation | Export | Words | Budget | Over | Sentences | Words per sentence | Over 30 | Longest | Internal names | Counts without commas |")
+            print("|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|")
+        over = f"{row['over_608']:+d}"
+        names = "; ".join(row["internal_names"]) or "none"
+        numbers = ", ".join(row["ungrouped_numbers"]) or "none"
+        print(f"| {row['situation']} | {row['export']} | {row['words_608']} | {row['budget_608']} | {over} | "
+              f"{row['sentences_608']} | {row['words_per_sentence_608']} | {row['over_30_608']} | {row['longest_608']} | "
+              f"{names} | {numbers} |")
 
 
 if __name__ == "__main__":
