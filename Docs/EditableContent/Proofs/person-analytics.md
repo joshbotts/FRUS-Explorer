@@ -22,9 +22,9 @@ By year, in raw counts.
 
 ¶1 · title · `personAnalytics.ranking.heading`
 
-> Whole corpus · 1861–1992 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> All indexed volumes · 1861–1992 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.scope.indexed` · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
 
 > Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
 
@@ -61,7 +61,7 @@ By year, in raw counts.
 #
 # Figure: Most-Mentioned People
 # Grouped by: Ranked by mentions
-# Scope: Whole corpus
+# Scope: All indexed volumes
 # Year range: 1861–1992
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
@@ -76,7 +76,7 @@ By year, in raw counts.
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `personAnalytics.ranking.heading` |
 | 4 | `analytics.export.field.groupedBy` · `personAnalytics.export.axis.ranking` |
-| 5 | `analytics.export.field.scope` · `analytics.export.scope.wholeCorpus` |
+| 5 | `analytics.export.field.scope` · `analytics.export.scope.indexed` |
 | 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
@@ -90,9 +90,9 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `personAnalytics.comparison.heading`
 
-> Whole corpus · 1861–1992 · Raw count · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> All indexed volumes · 1861–1992 · Raw count · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 on its plate · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.normalize.raw = personAnalytics.normalize.raw` · `analytics.export.credit %@`
+¶2 on its plate · `analytics.export.scope.indexed` · `analytics.export.range %lld %lld` · `analytics.normalize.raw = personAnalytics.normalize.raw` · `analytics.export.credit %@`
 
 > Values: Raw count. A share is that period’s matching documents divided by all indexed documents in the same period, so a growing corpus does not read as a rising term.
 
@@ -100,7 +100,7 @@ Everything else is as above. What differs:
 
 Its plate does not print: “Most-Mentioned People”
 
-Its plate does not print: “Whole corpus · 1861–1992 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
+Its plate does not print: “All indexed volumes · 1861–1992 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM”
 
 ```text
 # Figure: Mention Trajectories
@@ -162,9 +162,9 @@ The trajectories by decade, as a percentage of documents. The CSV carries a cave
 
 ¶1 · title · `personAnalytics.comparison.heading`
 
-> Whole corpus · 1861–1992 · % of documents · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> All indexed volumes · 1861–1992 · % of documents · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.normalize.percent = analytics.axis.percentOfDocuments = personAnalytics.normalize.percent` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.scope.indexed` · `analytics.export.range %lld %lld` · `analytics.normalize.percent = analytics.axis.percentOfDocuments = personAnalytics.normalize.percent` · `analytics.export.credit %@`
 
 > Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
 
@@ -205,7 +205,7 @@ The trajectories by decade, as a percentage of documents. The CSV carries a cave
 #
 # Figure: Mention Trajectories
 # Grouped by: Decade
-# Scope: Whole corpus
+# Scope: All indexed volumes
 # Year range: 1861–1992
 # Values: % of documents
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
@@ -227,7 +227,7 @@ The trajectories by decade, as a percentage of documents. The CSV carries a cave
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `personAnalytics.comparison.heading` |
 | 4 | `analytics.export.field.groupedBy` · `analytics.axis.decade` |
-| 5 | `analytics.export.field.scope` · `analytics.export.scope.wholeCorpus` |
+| 5 | `analytics.export.field.scope` · `analytics.export.scope.indexed` |
 | 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 7 | `analytics.export.field.values` · `analytics.normalize.percent = analytics.axis.percentOfDocuments = personAnalytics.normalize.percent` |
 | 8 | `analytics.export.field.exported` · `analytics.export.credit %@` |

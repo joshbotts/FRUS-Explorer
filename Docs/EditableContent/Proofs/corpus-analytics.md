@@ -22,9 +22,9 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 
 ¶1 · title · no key: values only
 
-> Whole corpus · 1861–1992 · Raw count · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> All indexed volumes · 1861–1992 · Raw count · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.normalize.raw` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.scope.indexed` · `analytics.export.range %lld %lld` · `analytics.normalize.raw` · `analytics.export.credit %@`
 
 > Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 3% of the corpus). Every stored date is a full day, so nothing is dropped for want of a month or a day. A document with no stored date at all falls back to the start year of its volume on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts have no such fallback and leave it out.
 
@@ -58,7 +58,7 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 # Figure: "Berlin" — By Year
 # Term(s): Berlin
 # Grouped by: By Year
-# Scope: Whole corpus
+# Scope: All indexed volumes
 # Year range: 1861–1992
 # Counting: Documents
 # Values: Raw count
@@ -76,7 +76,7 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 | 3 | `analytics.export.field.figure` |
 | 4 | `analytics.export.field.terms` |
 | 5 | `analytics.export.field.groupedBy` · `analytics.axis.byYear` |
-| 6 | `analytics.export.field.scope` · `analytics.export.scope.wholeCorpus` |
+| 6 | `analytics.export.field.scope` · `analytics.export.scope.indexed` |
 | 7 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 8 | `analytics.export.field.counting` · `analytics.axis.documents = analytics.measure.documents` |
 | 9 | `analytics.export.field.values` · `analytics.normalize.raw` |
@@ -96,9 +96,9 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 
 ¶1 · title · no key: values only
 
-> Whole corpus · 1861–1992 · % of documents · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> All indexed volumes · 1861–1992 · % of documents · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.normalize.percent = analytics.axis.percentOfDocuments` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.scope.indexed` · `analytics.export.range %lld %lld` · `analytics.normalize.percent = analytics.axis.percentOfDocuments` · `analytics.export.credit %@`
 
 > Dating: each document sits at the editor-annotated date; where that date is a range, at the range’s first day (about 3% of the corpus). Every stored date is a full day, so nothing is dropped for want of a month or a day. A document with no stored date at all falls back to the start year of its volume on the By Year and By Decade charts, in both the counts and the % denominator; the By Month and By Day charts have no such fallback and leave it out.
 
@@ -132,7 +132,7 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 # Figure: "Berlin", "Khrushchev" — By Decade
 # Term(s): Berlin, Khrushchev
 # Grouped by: By Decade
-# Scope: Whole corpus
+# Scope: All indexed volumes
 # Year range: 1861–1992
 # Counting: Documents
 # Values: % of documents
@@ -150,7 +150,7 @@ Every export here was taken under one fixed host: FRUS Explorer 1.1, in English 
 | 3 | `analytics.export.field.figure` |
 | 4 | `analytics.export.field.terms` |
 | 5 | `analytics.export.field.groupedBy` · `analytics.axis.byDecade` |
-| 6 | `analytics.export.field.scope` · `analytics.export.scope.wholeCorpus` |
+| 6 | `analytics.export.field.scope` · `analytics.export.scope.indexed` |
 | 7 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 8 | `analytics.export.field.counting` · `analytics.axis.documents = analytics.measure.documents` |
 | 9 | `analytics.export.field.values` · `analytics.normalize.percent = analytics.axis.percentOfDocuments` |

@@ -22,9 +22,9 @@ No scope, over 1861–1992.
 
 ¶1 · title · `crossRefAnalytics.ranking.heading`
 
-> Whole corpus · 1861–1992 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> All indexed volumes · 1861–1992 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.scope.indexed` · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
 
 > Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
 
@@ -57,7 +57,7 @@ No scope, over 1861–1992.
 #
 # Figure: Most-Referenced Documents
 # Grouped by: Ranked by inbound references
-# Scope: Whole corpus
+# Scope: All indexed volumes
 # Year range: 1861–1992
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
@@ -72,7 +72,7 @@ No scope, over 1861–1992.
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `crossRefAnalytics.ranking.heading` |
 | 4 | `analytics.export.field.groupedBy` · `crossRefAnalytics.export.axis.inDegree` |
-| 5 | `analytics.export.field.scope` · `analytics.export.scope.wholeCorpus` |
+| 5 | `analytics.export.field.scope` · `analytics.export.scope.indexed` |
 | 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
