@@ -3593,6 +3593,15 @@ struct ArchivalFilesBlockSource: TripPacketReferenceDataSource {
 
 // MARK: - L54: three of 1.0's blocks, shown first
 
+/// Whether the host writes a long date month first, as the test host of the app's suites does: "April 12, 1945".
+/// FRUS Explorer Light runs the kit's suites on Linux in a container with no `LANG`, whose locale is World English
+/// (`en_001`), which writes "12 April 1945"; a host that wants the app's date passes its locale to the assembly.
+#if canImport(Darwin)
+private let hostWritesTheAppsLongDate = true
+#else
+private let hostWritesTheAppsLongDate = false
+#endif
+
 /// L54's defects, shown first (decision 183), in the three blocks the owner took with no switch (decision 171; the
 /// Collections design's A8, A10 and A11):
 /// - **Sources & Archives makes each central file a group of its own** (A8): Run 1 of Wave 6 prep read eight groups of
@@ -3606,6 +3615,11 @@ struct ArchivalFilesBlockSource: TripPacketReferenceDataSource {
 /// The documents are the volumes' own TEI, trimmed to each one's source line, heading, opener and first words, with the
 /// page breaks around them, indexed by the kit's pipeline (the corpus at `216cdb764`). The fixture's source passes only
 /// what 1.0's data source protocol asks, so the suite runs on the commit before L54 and shows each defect there.
+///
+/// Version history:
+///   1.0 — L54 (#2066): initial implementation
+///   1.1 — FRUS Explorer Light's S32a: the Chronology's heading test runs where the host writes the app's long date, and
+///          is skipped on Linux with its reason, which the web edition's CI names
 @Suite("L54: Sources & Archives, the Bibliography and the Chronology, shown first")
 @MainActor
 struct ThreeBlocksGapTests {
@@ -3662,7 +3676,9 @@ struct ThreeBlocksGapTests {
         }
     }
 
-    @Test("The Chronology heads each president's documents, and gives 12 April 1945 a heading of its own")
+    @Test("The Chronology heads each president's documents, and gives 12 April 1945 a heading of its own",
+          .enabled(if: hostWritesTheAppsLongDate,
+                   "Linux: the container's locale is World English (en_001), which writes the heading's date 12 April 1945, where the app's test host writes April 12, 1945"))
     func chronologyByAdministration() async throws {
         try await withResolutionDirectory { dir in
             let html = try await AbbreviationsTermsGapTests.page(Self.collection,

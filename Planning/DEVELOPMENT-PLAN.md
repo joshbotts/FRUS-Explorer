@@ -8697,3 +8697,19 @@ Row Copy-4 of the plan of record from 2026-12-05 (the copy strategy's §3.4; D3,
 - **The scans can't see a value passed in,** such as a digest, or the method line the map's artifact carries (634); the report lists those for reading by hand.
 
 **Records.** The plan: #2194's Merged line and the owner's keeping of 647 to 653 under L112's record; answer 337 as 654, under *The owner's answer of 2026-12-08, recorded by Copy-4*; Copy-4's choices, 655 to 662, under *Copy-4's, 2026-12-08*; §3's *Found by Copy-4*; the row's record under its entry in §1.
+
+## Session 2026-12-08 — FRUS Explorer Light's S32a: the two kit tests that fail only on Linux are skipped there, each with its reason
+
+FRUS Explorer Light's phase 5 row S32a (Mac check 43 in its plan), its catch-up pin move to `v2` at `8795fd3c`, index version 78, a web-authored pull request as this plan of record places them after 1.0 (§1 and decision 138). One pull request, `claude/linux-skips-header-chronology`, cut from `v2` at `8795fd3c` (#2195). Two test files change; nothing an app or a kit compiles does, and on Apple platforms both tests run as before.
+
+**What was wrong.** The web edition runs the kits' suites on Linux, in `swift:6.4-noble`, and at `8795fd3c` two tests fail there and nowhere else:
+- `ManifestFetchFailureTests.anUnparseableHeaderWritesNothing()` (L61, #2027): swift-corelibs-foundation's `XMLParser.parse()` returns true for a header cut off inside an element and reports the error only in `parserError`, so `TEIHeaderParser` reads the garbage header as a short one and the run writes the manifest the test expects it to refuse ("an unparseable header did not refuse the run").
+- `ThreeBlocksGapTests.chronologyByAdministration()` (L54, #2066): the container sets no `LANG`, so Foundation's locale there is World English (`en_001`), and the Chronology's heading reads "12 April 1945: from Franklin D. Roosevelt to Harry S. Truman", where the test expects the app's test host's "April 12, 1945".
+
+**The fix.** Each test gets `.enabled(if:)` with a file-private constant that is true under `canImport(Darwin)`, and a reason that begins "Linux:" and says why. The web edition's CI counts the skips in Swift Testing's xUnit file and allows only those it names, so these two join `FTS5StoreTests.backupExclusion()` there. Neither behaviour is a defect of the app's: the app reads headers with Darwin's parser, and its host passes its own locale. Each touched suite gains a version history line.
+
+**Checks**, with Xcode 27.2 on macOS 27.2.1, each heavy job through `Scripts/heavy.sh`: `swift test`, the unit target on an iPhone 17e simulator (iOS 27.0) and the Mac app's build at the branch, both tests running and passing; and Linux, in FRUS Explorer Light's S32a worktree with these two files, where both are skipped with their reasons and every other test passes. The pull request has the figures.
+
+**Owed by the owner:** Mac check 43, then the merge. FRUS Explorer Light's S32a moves its pin to the merge commit.
+
+**Not done:** the UI suites, iOS 26.x, a device and a signed run.
