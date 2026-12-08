@@ -2082,7 +2082,7 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **Owed:** `swift test` where the scans read kit code.
   - **Found by Copy-3** (decision 625): the report counts a plate's paragraphs only, against about 100 words, or 125 with a scope's sentence (608), where `Planning/app-copy-strategy/proof_metrics.py` still counts everything but the title and the credit. And it ends a sentence at a period inside a closing quotation mark (`.”`), which every quoted scope name now puts there (622), and where the script's splitter does not.
   - **Carries** the owner's answers on Copy-3's choices and the coverage scan, which its brief's additions list as items 1 to 5: the labels sentence reworded (627), the era and archival color sentences corrected (629), a scope's name that ends in punctuation (630), the markers' plate sentence (631), and the coverage scan, failing on new gaps (636).
-  - **Record (2026-12-08, `claude/copy-4-checks`).** From `v2` at `cd21091f` (#2194, L112), in the worktree `wonderful-albattani-6c53f7`, on the owner's answer 337 ("start copy-4 with a stop at 99%", at 03:07:19 UTC on 2026-12-08; 654). Commits: `02ca54f8`, `42e8f25b`, `d44eae12`, `3fed5043` and `49394620`, the change; this record.
+  - **Record (2026-12-08, `claude/copy-4-checks`).** From `v2` at `cd21091f` (#2194, L112), in the worktree `wonderful-albattani-6c53f7`, on the owner's answer 337 ("start copy-4 with a stop at 99%", at 03:07:19 UTC on 2026-12-08; 654). Commits: `02ca54f8`, `42e8f25b`, `d44eae12`, `3fed5043` and `49394620`, the change; `82788515`, this record; `48d3754b`, the fix the first landing set asked for, the tested commit; then the landing sets' record.
     - **The scans:** no text the reader is shown names an internal (656), writes an ungrouped number (657), or is prose with neither a block nor a proof (658), each against a baseline that can only shrink (655): 3, 78 (and 29 exempt) and 625 entries at `cd21091f`.
     - **The report** runs, by 608's measure with 625's two findings settled (659).
     - **The texts:** the labels sentence over a scope (627), the era and archival color sentences (629), a scope's name that ends in punctuation (630), and the markers' own sentences (631, 661), each key kept (660). **The proofs:** a fourth situation on the three maps, a small collection, its chronology under the era lens (662).
@@ -2102,6 +2102,21 @@ The order is decision 506's. Rows are developed side by side where their files d
       - 03:35:58 to 03:37:50 UTC: the texts' gaps at `cd21091f` (above);
       - 03:42:45 to 03:49:13 UTC, at `49394620`, with Planning being written: `swift build --target FRUSCoreKit`, exit 0, no warning; `swift test`, 40 runs, 5,934 tests in 708 suites, all passed, and no proof rewritten; build-for-testing, exit 0; eight app suites (`CodingStandardsAuditTests`, `EditableContentKeyTests`, `ResearchGuideCoverageTests`, `ArchiveVisitMacToolbarFitTests`, `AppSourceTreeTests`, `SeriesMapsRulesTests`, `SemanticMapMarkersTests` and `ExportProofTests`), 158 tests, all passed, the scans writing their lists and the coverage totals;
       - hygiene, 6 of 6, at 03:49 UTC.
+    - **The first landing set,** at `82788515` (tree `4062fd67`) on `cd21091f`, 03:51:07 to 04:11:21 UTC on 2026-12-08, in one `Scripts/heavy.sh` call under the flag *landing Copy-4*:
+      - `swift build --target FRUSCoreKit`: exit 0;
+      - `swift test`: 40 runs, 5,934 tests in 708 suites, all passed, and no proof rewritten;
+      - build-for-testing on the iPhone 17 under iOS 27.0: 3 compile steps, exit 0, the AppIntents note alone;
+      - the unit target, with the app removed first: 9,354 tests in 1,183 suites, 9,335 passed, 1 failed, 17 skipped and 1 an expected failure, and nothing restarted. The row's five scan tests passed by name. The failure was `ExportProofAppStringsTests`' *Each function whose wiring a proof copies is the source it copied*, which holds a digest of each app function a proof copies: the row had changed two, `exportMapFigure` and `exportGraphFigure`, and no development job had run that suite;
+      - the `FRUSExplorerMac` build from empty: 766 compile steps, exit 0, the residues alone (4 lines of `GeneratedSummary`'s redundant conformance, 1 of the AppIntents note);
+      - hygiene, 6 of 6.
+    - **The fix,** read by the orchestrator before the second set: the proofs' copy already held the new wiring (`ExportProofTests`, the markers' caveat to the figure's method and their sentences to the plate), so the two entries in `ExportProofAppStrings.builders` are re-taken from the failure's own lines, 51 and 30 lines, with the file's history (1.2), at `48d3754b`.
+    - **The second landing set,** at `48d3754b` (tree `6c46b06a`) on `cd21091f`, 04:13:47 to 04:34:02 UTC on 2026-12-08, in one `Scripts/heavy.sh` call under the flag *landing Copy-4*:
+      - `swift build --target FRUSCoreKit`: exit 0;
+      - `swift test`: 40 runs, 5,934 tests in 708 suites, all passed, and no proof rewritten; none failed, so #2193's retry was not needed;
+      - build-for-testing on the iPhone 17 under iOS 27.0: 5 compile steps, exit 0, the AppIntents note alone;
+      - the unit target, with the app removed first: 9,354 tests in 1,183 suites, 9,336 passed, 17 skipped and 1 an expected failure; none failed, so #1360's retry was not needed, and nothing restarted. The row's five scan tests passed by name, and so did `ExportProofAppStringsTests`. The scans' totals: 2,182 prose keys, 1,544 with a block, 13 more in a proof alone, 625 with neither;
+      - the `FRUSExplorerMac` build: nothing to compile, exit 0;
+      - hygiene, 6 of 6. After it, only these records changed.
     - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
 
 - **L111: two parsers for a launch's re-index** (#2145, decision 505). **After 1.1** (answer 275).
