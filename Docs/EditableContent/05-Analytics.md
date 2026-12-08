@@ -1174,7 +1174,7 @@ Landmark documents are ranked by PageRank, computed on this device over the cita
 ### Cross-Reference Analytics — Captions
 
 #### Scope-of-figures caveat
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 832–833 | key: crossRefAnalytics.resolvedCaption | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 836–837 | key: crossRefAnalytics.resolvedCaption | shared: iOS+macOS (single edit point) -->
 
 The most-referenced, degree, and PageRank charts count same-volume references, including resolved page references, toward the document’s own volume. Set a year range or scope and they count citations made by documents in that era or scope. The heat matrix counts only connections between different volumes, so it leaves same-volume citations out.
 
@@ -1186,7 +1186,7 @@ The most-referenced, degree, and PageRank charts count same-volume references, i
 
 <!-- Placeholder note: `%@` is the count, already grouped for the reader's region. Keep it intact in both forms. -->
 
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 841–842 | key: crossRefAnalytics.excludedBrokenCaption.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 845–846 | key: crossRefAnalytics.excludedBrokenCaption.one | shared: iOS+macOS (single edit point) -->
 
 %@ unresolvable reference is excluded from this analysis — a cross-reference in the printed volumes that points to a document, page, or volume not present in the corpus.
 
@@ -1194,14 +1194,14 @@ The most-referenced, degree, and PageRank charts count same-volume references, i
 
 #### Excluded unresolvable references — several
 
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 843–844 | key: crossRefAnalytics.excludedBrokenCaption.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.resolvedCaption | lines: 847–848 | key: crossRefAnalytics.excludedBrokenCaption.many | shared: iOS+macOS (single edit point) -->
 
 %@ unresolvable references are excluded from this analysis — cross-references in the printed volumes that point to a document, page, or volume not present in the corpus.
 
 <!-- END SOURCE: crossRefAnalytics.excludedBrokenCaption.many -->
 
 #### Landmark Documents (Influence) — PageRank hedge subtitle
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.landmarkSection | lines: 1243–1244 | key: crossRefAnalytics.landmarks.subtitle | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.landmarkSection | lines: 1247–1248 | key: crossRefAnalytics.landmarks.subtitle | shared: iOS+macOS (single edit point) -->
 
 Ranked by a PageRank score computed on this device over the citations the app resolved. These are the documents a reader who follows citations would keep returning to. The score measures position in the citation network, not historical importance. Select one to open it.
 
@@ -1213,7 +1213,7 @@ Ranked by a PageRank score computed on this device over the citations the app re
 
 *Interpolated at runtime — keep every `\(…)` placeholder and every `%lld` / `%@` exactly as written, including the positional numbers.*
 
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | lines: 999–1000 | key: crossRefAnalytics.matrix.subtitle -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | lines: 1003–1004 | key: crossRefAnalytics.matrix.subtitle -->
 
 Citations between the \(Self.matrixVolumeLimit) volumes with the most references in and out. Rows cite columns. Darker cells mean more references. Select a volume label to open it.
 
@@ -1447,7 +1447,7 @@ This figure only counts the documents in “%@.” *(A paragraph of its own unde
 
 *The count is grouped and the sentence agrees with it (#1374 review, round 1, where one sentence said “%lld cross-reference(s) are” and printed a large count ungrouped).*
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 64–65 | key: crossRefAnalytics.export.caveat.excluded.one | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 81–82 | key: crossRefAnalytics.export.caveat.excluded.one | shared: iOS+macOS (single edit point) -->
 
 Unresolvable references: %@ cross-reference is excluded from this analysis — a reference in the printed volumes that points to a document, page, or volume not present in this corpus.
 
@@ -1455,7 +1455,7 @@ Unresolvable references: %@ cross-reference is excluded from this analysis — a
 
 #### Unresolvable references — several
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 66–67 | key: crossRefAnalytics.export.caveat.excluded.many | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 83–84 | key: crossRefAnalytics.export.caveat.excluded.many | shared: iOS+macOS (single edit point) -->
 
 Unresolvable references: %@ cross-references are excluded from this analysis — references in the printed volumes that point to a document, page, or volume not present in this corpus.
 
@@ -1463,7 +1463,7 @@ Unresolvable references: %@ cross-references are excluded from this analysis —
 
 #### Same-volume attribution
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 70–71 | key: crossRefAnalytics.export.caveat.sameVolume | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.provenance | lines: 87–88 | key: crossRefAnalytics.export.caveat.sameVolume | shared: iOS+macOS (single edit point) -->
 
 Attribution: the document-level figures count same-volume references, including resolved page references, toward the document’s own volume. The volume heat matrix counts only citations between different volumes, so it leaves same-volume references out.
 
@@ -1471,7 +1471,7 @@ Attribution: the document-level figures count same-volume references, including 
 
 #### Heat matrix — which volumes it covers
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.matrixCaveats | lines: 99–100 | key: crossRefAnalytics.export.caveat.matrixLimit %lld | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.matrixCaveats | lines: 185–186 | key: crossRefAnalytics.export.caveat.matrixLimit %lld | shared: iOS+macOS (single edit point) -->
 
 Selection: the matrix covers the %lld volumes with the most references in and out. The CSV lists only pairs with at least one reference between them. The figure draws the whole grid and leaves the rest of the cells blank.
 
@@ -1479,7 +1479,7 @@ Selection: the matrix covers the %lld volumes with the most references in and ou
 
 #### Heat matrix — axes and labels
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.matrixCaveats | lines: 102–103 | key: crossRefAnalytics.export.caveat.matrixAxes | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.matrixCaveats | lines: 188–189 | key: crossRefAnalytics.export.caveat.matrixAxes | shared: iOS+macOS (single edit point) -->
 
 Axes: rows cite columns. In the figure the column headings are abbreviated volume codes and the row labels are shortened descriptive labels; both volumes’ full titles appear in this CSV.
 
@@ -1487,11 +1487,93 @@ Axes: rows cite columns. In the figure the column headings are abbreviated volum
 
 #### Landmark Documents — what the score is
 
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.pageRankCaveat | lines: 109–110 | key: crossRefAnalytics.export.caveat.pageRank | shared: iOS+macOS (single edit point) -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.pageRankCaveat | lines: 195–196 | key: crossRefAnalytics.export.caveat.pageRank | shared: iOS+macOS (single edit point) -->
 
 Score: an offline PageRank over the resolved citation graph — a structural measure of how often a document is cited by other well-cited documents. It is a measure of editorial handling, not a claim of historical importance.
 
 <!-- END SOURCE: crossRefAnalytics.export.caveat.pageRank -->
+
+#### Cross-Reference Analytics — a figure's short plate (row Copy-5)
+
+The ranking's, the distribution's and the matrix's figures print these in place of the method block, which stays in the CSV (D1). The first paragraph joins the figure's first sentence, which ends in one of the three volume phrases shared with Corpus and Person Analytics, with the sentences on its bars or its cells. The second joins “A reference counts when…” with the count of references left out, when there is one. The landmarks' export is a CSV alone and prints none of them. `Proofs/cross-reference-analytics.md` shows them joined.
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 122–123 | key: crossRefAnalytics.plate.ranking %@ -->
+
+The figure ranks the documents that the editors’ cross-references point to most often, counting the references %@. *(The first sentence of the ranking figure's plate; its %@ is one of the three volume phrases, “in the 3 volumes this device has indexed” and the rest.)*
+
+<!-- END SOURCE: crossRefAnalytics.plate.ranking %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 125–126 | key: crossRefAnalytics.plate.ranking.bars -->
+
+Each bar’s length is the number of those references that point to the document.
+
+<!-- END SOURCE: crossRefAnalytics.plate.ranking.bars -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 130–131 | key: crossRefAnalytics.plate.distribution %@ -->
+
+The figure groups documents by how many of the editors’ cross-references point to them, counting the references %@.
+
+<!-- END SOURCE: crossRefAnalytics.plate.distribution %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 133–134 | key: crossRefAnalytics.plate.distribution.bars -->
+
+Each bar is one such group. Its height is the number of documents in the group.
+
+<!-- END SOURCE: crossRefAnalytics.plate.distribution.bars -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 137–138 | key: crossRefAnalytics.plate.distribution.outbound -->
+
+A second bar in each group counts documents by the references they make, as the legend shows. *(Said only when the screen shows the outbound bars.)*
+
+<!-- END SOURCE: crossRefAnalytics.plate.distribution.outbound -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 142–143 | key: crossRefAnalytics.plate.matrix %@ %@ -->
+
+The figure counts the cross-references from one volume to another %1$@, for the %2$@ with the most references in and out. *(The first sentence of the matrix figure's plate: a volume phrase, then the count of volumes the matrix shows.)*
+
+<!-- END SOURCE: crossRefAnalytics.plate.matrix %@ %@ -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 145–146 | key: crossRefAnalytics.plate.matrix.grid -->
+
+Rows are the citing volumes, and columns the volumes they cite.
+
+<!-- END SOURCE: crossRefAnalytics.plate.matrix.grid -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 147–148 | key: crossRefAnalytics.plate.matrix.cells -->
+
+A cell’s number counts the row volume’s references to the column volume. Darker cells hold more.
+
+<!-- END SOURCE: crossRefAnalytics.plate.matrix.cells -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 149–150 | key: crossRefAnalytics.plate.matrix.diagonal -->
+
+Same-volume references are left out, so the diagonal is gray.
+
+<!-- END SOURCE: crossRefAnalytics.plate.matrix.diagonal -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 155–156 | key: crossRefAnalytics.plate.dated -->
+
+A reference counts when the document that makes it is dated within the years shown. *(Opens the second paragraph of all three plates. The year is the citing document's.)*
+
+<!-- END SOURCE: crossRefAnalytics.plate.dated -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 160–161 | key: crossRefAnalytics.plate.excluded.one -->
+
+%@ reference points to a document, page or volume these volumes do not hold, and is left out. *(Follows it when references were left out: the count of references FRUS Explorer could not match to a document.)*
+
+<!-- END SOURCE: crossRefAnalytics.plate.excluded.one -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 162–163 | key: crossRefAnalytics.plate.excluded.many -->
+
+%@ references point to a document, page or volume these volumes do not hold, and are left out.
+
+<!-- END SOURCE: crossRefAnalytics.plate.excluded.many -->
+
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/CrossReferenceAnalyticsExport.swift | CrossReferenceAnalyticsExport.plate | lines: 167–168 | key: crossRefAnalytics.plate.scope %@ -->
+
+This figure only counts the references in “%@.” *(A paragraph of its own under a scope: the scope's name as the screen shows it.)*
+
+<!-- END SOURCE: crossRefAnalytics.plate.scope %@ -->
 
 ### Analytics Export — Word Cloud caveats
 
@@ -3896,35 +3978,35 @@ Plot raw matching-document counts, or each period’s matches as a share of the 
 <!-- END SOURCE: analytics.normalize.help -->
 
 #### Tooltip — Overlay the out-degree distribution (how many citations…
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.distributionControls | lines: 820–821 | key: crossRefAnalytics.outDegree.help -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.distributionControls | lines: 824–825 | key: crossRefAnalytics.outDegree.help -->
 
 Overlay the out-degree distribution (how many citations documents make) on the in-degree histogram.
 
 <!-- END SOURCE: crossRefAnalytics.outDegree.help -->
 
 #### No resolved cross-references are indexed yet. Index more…
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.rankingSection | lines: 863–864 | key: crossRefAnalytics.ranking.empty -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.rankingSection | lines: 867–868 | key: crossRefAnalytics.ranking.empty -->
 
 No resolved cross-references are indexed yet. Index more volumes to build the citation network.
 
 <!-- END SOURCE: crossRefAnalytics.ranking.empty -->
 
 #### How many documents have each inbound-citation count — a few…
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.distributionSection | lines: 925–926 | key: crossRefAnalytics.distribution.subtitle -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.distributionSection | lines: 929–930 | key: crossRefAnalytics.distribution.subtitle -->
 
 How many documents have each inbound-citation count — a few landmark documents and a long tail. Toggle the out-degree overlay to compare how many citations documents make.
 
 <!-- END SOURCE: crossRefAnalytics.distribution.subtitle -->
 
 #### Not enough cross-volume references are indexed to build a…
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.matrixSection | lines: 1005–1006 | key: crossRefAnalytics.matrix.empty -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.matrixSection | lines: 1009–1010 | key: crossRefAnalytics.matrix.empty -->
 
 Not enough cross-volume references are indexed to build a heat matrix. Index more volumes.
 
 <!-- END SOURCE: crossRefAnalytics.matrix.empty -->
 
 #### Empty state — The search index is not available. Index at least one…
-<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.unavailablePlaceholder | lines: 1344–1345 | key: crossRefAnalytics.unavailable.detail -->
+<!-- SOURCE: FRUSExplorer/Analytics/CrossReferenceAnalyticsView.swift | CrossReferenceAnalyticsView.unavailablePlaceholder | lines: 1348–1349 | key: crossRefAnalytics.unavailable.detail -->
 
 The search index is not available. Index at least one volume to build the citation network.
 

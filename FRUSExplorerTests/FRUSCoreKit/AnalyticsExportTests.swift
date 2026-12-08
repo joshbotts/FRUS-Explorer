@@ -282,6 +282,25 @@ struct AnalyticsProvenanceTests {
             .contains { $0.role == .attribution && $0.text.hasPrefix("Sources: ") })
     }
 
+    /// Cross-Reference Analytics' three figures printed the whole method block until row Copy-5. Each now prints a
+    /// short plate, which says the year is the citing document's and gives the count left out only when there is one.
+    @Test("Cross-Reference Analytics' figures print a short plate, with the count left out only when there is one")
+    func crossReferenceFiguresPrintTheShortPlate() throws {
+        func statement(_ figure: CrossReferenceAnalyticsExport.Figure?, excluded: Int) -> AnalyticsProvenance {
+            CrossReferenceAnalyticsExport.provenance(figureTitle: "F", axisLabel: "A", excludedCount: excluded,
+                                                     scopeLabel: nil, indexedVolumes: .device(indexed: 3, of: 553),
+                                                     yearRange: 1861...1992, locale: Locale(identifier: "en_US"),
+                                                     figure: figure, timeZone: .gmt)
+        }
+        let ranking = try #require(statement(.ranking, excluded: 1_214).plate)
+        #expect(ranking.paragraphs.first?.hasSuffix("counting the references in the 3 volumes this device has indexed. Each bar’s length is the number of those references that point to the document.") == true)
+        #expect(ranking.paragraphs.last == "A reference counts when the document that makes it is dated within the years shown. 1,214 references point to a document, page or volume these volumes do not hold, and are left out.")
+        let none = try #require(statement(.matrix(volumes: 15), excluded: 0).plate)
+        #expect(none.paragraphs.last == "A reference counts when the document that makes it is dated within the years shown.")
+        #expect(none.paragraphs.first?.contains("for the 15 volumes with the most references in and out") == true)
+        #expect(statement(nil, excluded: 1).plate == nil)
+    }
+
     /// The stamped CSV keeps the underlying table intact below the preamble.
     @Test("Provenanced CSV preserves the table verbatim")
     func provenancedCSVKeepsTable() {

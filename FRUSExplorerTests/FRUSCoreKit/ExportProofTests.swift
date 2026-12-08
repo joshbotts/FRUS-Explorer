@@ -1487,25 +1487,28 @@ struct ExportProofTests {
         for situation in situations {
             document.situation(situation.title, [situation.description])
             // As `CrossReferenceAnalyticsView.crossRefProvenance` calls the kit's builder.
-            let statement = { (title: String, axis: String, extra: [String]) in
+            let statement = { (title: String, axis: String, extra: [String],
+                               figure: CrossReferenceAnalyticsExport.Figure?) in
                 CrossReferenceAnalyticsExport.provenance(
                     figureTitle: app(title), axisLabel: app(axis), excludedCount: situation.excluded,
                     scopeLabel: situation.scope, indexedVolumes: Self.indexedVolumes,
-                    yearRange: situation.years, extra: extra, locale: ExportProof.locale)
+                    yearRange: situation.years, extra: extra, locale: ExportProof.locale, figure: figure,
+                    timeZone: ExportProof.timeZone)
             }
-            let ranking = statement("crossRefAnalytics.ranking.heading", "crossRefAnalytics.export.axis.inDegree", [])
+            let ranking = statement("crossRefAnalytics.ranking.heading", "crossRefAnalytics.export.axis.inDegree", [],
+                                    .ranking)
             document.export(app("crossRefAnalytics.ranking.heading"))
             let rankingPlate = document.plate(ranking)
             document.csv(ranking, plate: rankingPlate)
             document.variant(app("crossRefAnalytics.distribution.heading"),
                              statement("crossRefAnalytics.distribution.heading", "crossRefAnalytics.export.axis.degree",
-                                       []), of: ranking)
+                                       [], .distribution(showsOutbound: true)), of: ranking)
             document.variant(app("crossRefAnalytics.matrix.heading"),
                              statement("crossRefAnalytics.matrix.heading", "crossRefAnalytics.export.axis.matrix",
-                                       matrixCaveats), of: ranking)
+                                       matrixCaveats, .matrix(volumes: 15)), of: ranking)
             document.variant(app("crossRefAnalytics.landmarks.heading"),
                              statement("crossRefAnalytics.landmarks.heading", "crossRefAnalytics.export.axis.pageRank",
-                                       [CrossReferenceAnalyticsExport.pageRankCaveat]),
+                                       [CrossReferenceAnalyticsExport.pageRankCaveat], nil),
                              of: ranking, hasFigure: false)
         }
         ExportProof.check(document.text, file: "cross-reference-analytics.md")
