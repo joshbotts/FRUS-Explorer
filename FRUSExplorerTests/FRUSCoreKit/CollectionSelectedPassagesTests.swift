@@ -495,3 +495,63 @@ struct CollectionSelectedPassagesNoteTests {
         #expect(note.contains("Document 1 is given in selected passages;") && !note.contains("left out:"), "\(note)")
     }
 }
+
+// MARK: - Which passages are left out (#2090, L113)
+
+/// A document's settings mark each passage the export leaves out (#2090), so the resolution says which, not only how many.
+/// Over the fixture shaped as `frus1946v06` d475.
+@Suite("L113: the passages a document leaves out, named")
+@MainActor
+struct CollectionLeftOutPassagesTests {
+
+    typealias F = SelectedPassagesFixtures
+    typealias P = CollectionSelectedPassages
+
+    /// The gap (#2090), shown at `030d40d8` before the change: two documents that each leave out one of two passages, a
+    /// different one, resolved alike, so the settings could count the passages left out and not mark which.
+    @Test("Two documents that leave out different passages resolve differently (#2090)")
+    func resolutionsTellTheLeftOutApart() async throws {
+        try await withSelectedPassagesDirectory { dir in
+            let store = try await F.store(in: dir)
+            let model = try F.model("d475", in: store)
+            let first = try F.highlight(F.firstPassage, in: model)
+            let last = try F.highlight(F.lastParagraph, in: model)
+            let firstGone = try F.highlight(F.firstPassage, in: model, version: "0000000000000000",
+                                            storedWords: F.removedWords)
+            let lastGone = try F.highlight(F.lastParagraph, in: model, version: "0000000000000000",
+                                           storedWords: F.removedWords)
+            let one = P.resolve(highlights: [first, lastGone], selectedHighlightIds: [], imported: nil, model: model,
+                                bodyText: nil).resolution
+            let other = P.resolve(highlights: [firstGone, last], selectedHighlightIds: [], imported: nil, model: model,
+                                  bodyText: nil).resolution
+            #expect(one.notFound == 1 && other.notFound == 1, "each leaves one out: \(one), \(other)")
+            #expect(one != other, "the two resolutions read alike, so neither says which passage it leaves out")
+        }
+    }
+
+    @Test("A resolution names the passages it leaves out, in the order the document offers them (#2090)")
+    func resolutionNamesTheLeftOut() async throws {
+        try await withSelectedPassagesDirectory { dir in
+            let store = try await F.store(in: dir)
+            let model = try F.model("d475", in: store)
+            let first = try F.highlight(F.firstPassage, in: model)
+            let secondGone = try F.highlight(F.secondPassage, in: model, version: "0000000000000000",
+                                             storedWords: F.removedWords)
+            let lastGone = try F.highlight(F.lastParagraph, in: model, version: "0000000000000000",
+                                           storedWords: F.removedWords)
+            let resolved = P.resolve(highlights: [lastGone, first, secondGone], selectedHighlightIds: [], imported: nil,
+                                     model: model, bodyText: nil).resolution
+            #expect(resolved.leftOut == [P.Passage(secondGone), P.Passage(lastGone)], "in the document's order")
+            #expect(resolved.notFound == resolved.leftOut.count)
+            #expect(resolved.leavesOut(P.Passage(lastGone)) && !resolved.leavesOut(P.Passage(first)))
+            // Only the passages offered: a highlight the selection leaves unchosen is neither printed nor left out.
+            let chosen = P.resolve(highlights: [lastGone, first, secondGone], selectedHighlightIds: [first.id, lastGone.id],
+                                   imported: nil, model: model, bodyText: nil).resolution
+            #expect(chosen.leftOut == [P.Passage(lastGone)])
+            // Where the text is not on the device nothing is placed, so nothing is said to be left out.
+            let unplaced = P.resolve(highlights: [first, lastGone], selectedHighlightIds: [], imported: nil, model: nil,
+                                     bodyText: nil).resolution
+            #expect(!unplaced.placed && unplaced.leftOut.isEmpty)
+        }
+    }
+}

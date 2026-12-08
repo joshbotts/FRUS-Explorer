@@ -26,6 +26,8 @@ import Foundation
 ///   1.2 — Session 2026-10-09: #1603 — `volumeURL(volumeId:)`, a volume's own page
 ///   1.3 — FRUS Explorer Light: `volumeURL(volumeId:)` is public, so the web edition's reader opens
 ///          a volume outside its catalogue where the app does
+///   1.4 — L113 (#2107): `pageURL(volumeId:page:)`, a printed page's own page, the one rule L68's
+///          exports and the readers' offer of a page both read
 public enum FRUSCanonicalURL {
 
     /// The document's public page, e.g.
@@ -53,5 +55,20 @@ public enum FRUSCanonicalURL {
     public static func volumeURL(volumeId: String) -> URL? {
         guard FRUSURLScheme.isSafeComponent(volumeId) else { return nil }
         return URL(string: "https://history.state.gov/historicaldocuments/\(volumeId)")
+    }
+
+    /// A printed page's own page, e.g.
+    /// `https://history.state.gov/historicaldocuments/frus1961-63v06/pg_315`: the scan of the page,
+    /// with *Show Documents on this Page* (decision 319). The site names a page by its break's
+    /// `xml:id`, `pg_` and the page as the volume numbers it, so `page` is `315` or `III`. `nil` when
+    /// either is not one path component.
+    ///
+    /// The site answers for a page the volume prints and for no other: read by HEAD request on
+    /// 2026-12-07, 200 for `frus1961-63v06/pg_315`, `frus1955-57v17/pg_313`, `frus1861/pg_5` and
+    /// `frus1961-63v06/pg_III`, and 404 for `frus1961-63v06/pg_9999` and for a microfiche
+    /// supplement's `frus1958-60v11mSupp/pg_1`, whose volume page answers 200.
+    public static func pageURL(volumeId: String, page: String) -> URL? {
+        guard FRUSURLScheme.isSafeComponent(volumeId), FRUSURLScheme.isSafeComponent(page) else { return nil }
+        return url(volumeId: volumeId, documentId: "pg_\(page)")
     }
 }

@@ -267,6 +267,8 @@ enum DocumentSheet: Identifiable {
 ///          answer of 2026-12-05), so under Read a rail the reader opened stays open
 ///   3.22 — L105 (#2071): Source Explorer and Related Documents open with the parsed document's year
 ///          (`DocumentViewModel.sourceExplorerYear`), the Office's where the dateline misprints it
+///   3.23 — L113 (#2107): a page link that opens its volume's page in Browse hands it the printed page on
+///          history.state.gov to offer (`FollowedPageLink.printedPage`), where the site has it
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -1519,8 +1521,10 @@ struct DocumentView: View {
     /// `followed` is why a page link falls back to its volume: the volume is not on the device
     /// (#1766, `PageLink.volume`), or nothing in it opens the page (#2075, `PageLink.unopenedPage`).
     /// The volume's page in Browse says which and names the page; a link to the whole volume passes
-    /// none, and clears any a page link left.
-    private func openCrossRefVolume(_ volumeId: String, followed: FollowedPageLink.Reason? = nil) {
+    /// none, and clears any a page link left. `printedPage` is the page on history.state.gov that the
+    /// volume's page offers then (#2107, L113; `PageLink.printedPage(inCatalogue:volumeFile:)`).
+    private func openCrossRefVolume(_ volumeId: String, followed: FollowedPageLink.Reason? = nil,
+                                    printedPage: URL? = nil) {
         let inCatalogue = appState.manifestStore.entry(forVolumeId: volumeId) != nil
         switch WholeVolumeLink.destination(for: volumeId, inCatalogue: inCatalogue) {
         case .browse(let volumeId):
@@ -1530,7 +1534,8 @@ struct DocumentView: View {
             appState.openBrowseVolume(volumeId, from: sceneID)
             // After the hand-off, which clears it.
             if let followed {
-                appState.followedPageLink = FollowedPageLink(volumeId: volumeId, reason: followed)
+                appState.followedPageLink = FollowedPageLink(volumeId: volumeId, reason: followed,
+                                                             printedPage: printedPage)
             }
         case .web(let url):
             // The system opener, for the reason `.external` gives above.
@@ -1629,6 +1634,7 @@ struct DocumentView: View {
         // When the app cannot yet tell what is on the device, the page index answers, as before #1766.
         let onDevice = appState.downloadManager?.isVolumeDownloaded(volumeId) ?? true
         let store = appState.pageRangeStore
+        let source = FollowedPageLink.printedPageSource(volumeId: volumeId, appState: appState)
         let pipeline = appState.indexingPipeline
         let shown = (volumeId: entry.volumeId, sectionId: entry.documentId)
         Task {
@@ -1639,7 +1645,9 @@ struct DocumentView: View {
                                                          onDevice: onDevice, store: store,
                                                          map: { CitedPageMapStore.shared },
                                                          fromContents: structure?.isContents(sectionId: shown.sectionId) ?? false)
-            await MainActor.run { follow(destination) }
+            // #2107: the printed page the volume's page offers, read off the main actor, since it may read the volume's file.
+            let printed = await destination.printedPage(inCatalogue: source.inCatalogue, volumeFile: source.volumeFile)
+            await MainActor.run { follow(destination, printedPage: printed) }
         }
     }
 
@@ -1654,10 +1662,13 @@ struct DocumentView: View {
     private func resolveRomanPageReference(page: Int, volumeId: String) {
         let onDevice = appState.downloadManager?.isVolumeDownloaded(volumeId) ?? true
         let store = appState.pageRangeStore
+        let source = FollowedPageLink.printedPageSource(volumeId: volumeId, appState: appState)
         Task {
             let destination = await PageLink.destination(romanPage: page, volumeId: volumeId,
                                                          onDevice: onDevice, store: store)
-            await MainActor.run { follow(destination) }
+            // #2107: the printed page the volume's page offers, read off the main actor, since it may read the volume's file.
+            let printed = await destination.printedPage(inCatalogue: source.inCatalogue, volumeFile: source.volumeFile)
+            await MainActor.run { follow(destination, printedPage: printed) }
         }
     }
 
@@ -1668,26 +1679,30 @@ struct DocumentView: View {
     private func resolvePageAnchorReference(anchor: String, volumeId: String) {
         let onDevice = appState.downloadManager?.isVolumeDownloaded(volumeId) ?? true
         let store = appState.pageRangeStore
+        let source = FollowedPageLink.printedPageSource(volumeId: volumeId, appState: appState)
         Task {
             let destination = await PageLink.destination(pageAnchor: anchor, volumeId: volumeId,
                                                          onDevice: onDevice, store: store)
-            await MainActor.run { follow(destination) }
+            // #2107: the printed page the volume's page offers, read off the main actor, since it may read the volume's file.
+            let printed = await destination.printedPage(inCatalogue: source.inCatalogue, volumeFile: source.volumeFile)
+            await MainActor.run { follow(destination, printedPage: printed) }
         }
     }
 
     /// Goes where a page link's `PageLink` says: a document or division, or the volume's page in
     /// Browse, which says why the link brought the reader there.
-    private func follow(_ destination: PageLink) {
+    private func follow(_ destination: PageLink, printedPage: URL? = nil) {
         switch destination {
         case .document(let volumeId, let documentId):
             navigateToCrossRef(documentId: documentId, volumeId: volumeId)
         case .volume(let volumeId, let page):
-            openCrossRefVolume(volumeId, followed: page.map { FollowedPageLink.Reason.notDownloaded(page: $0) })
+            openCrossRefVolume(volumeId, followed: page.map { FollowedPageLink.Reason.notDownloaded(page: $0) },
+                               printedPage: printedPage)
         case .unopenedPage(let volumeId, let page):
             #if DEBUG
             print("[DocumentView] Page ref: \(page ?? "a break") of \(volumeId) names nothing on the device")
             #endif
-            openCrossRefVolume(volumeId, followed: .unopened(page: page))
+            openCrossRefVolume(volumeId, followed: .unopened(page: page), printedPage: printedPage)
         }
     }
 

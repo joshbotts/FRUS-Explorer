@@ -864,6 +864,89 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **Long sentences:** the chronology's opening over Kennedy's term runs 33 words, each number counted as one, or 27 by the script. The script reports one sentence over 30, on the cross-references' working-corpus plate. It is two sentences, of 15 and 19 words, which the script reads as one because it does not end a sentence at a period inside a closing quotation mark (622).
     - **For Copy-4** (§1): the readability report it builds counts by 608 and ends a sentence at `.”`. Until then `proof_metrics.py` counts by D1's first measure, everything but the title and the credit.
 
+### The owner's answers of 2026-12-07, on Copy-3's choices and the copy rows
+
+*The owner's answers recorded by L113, at its head (the orchestrator's records owed after Copy-3, §2 to §2b). The owner went through Copy-3's own choices from 20:57:06 UTC (answer 302, "Go through them"). Ten were already settled by earlier answers and were not put again: 593, 594, 595, 596, 597, 601, 603, 618, 623 and 625. The other nine were put one at a time, each read on `v2` at `030d40d8` before it was put (626 to 634). Then D4, the coverage scan and D5 were put one at a time (answer 312, "Put them now", at 21:27:30 UTC; 635 to 637), and then L113's start (638). Drafted from 626.*
+
+626. **Copy-3's 620 is kept: over a scope, the chronology's scope sentence takes the place of its opening** (answer 303, "Keep it", at 21:00:05 UTC on 2026-12-07).
+
+627. **Copy-3's 621 is reworded: the cross-references' labels sentence over a scope** (answer 304, "Reword it", at 21:09:04 UTC, after the owner asked what "ranked 1, 2, and 5 by citations across the series" meant).
+    - **What changes:** the sentence keeps its place in the scope's paragraph, and says that the ranks are among the scope's documents and that the citations are counted across the whole series. The CSV's forms for a skipped rank change with it.
+    - **Carried by** Copy-4 (§1).
+
+628. **Copy-3's 619 is kept: the map's scope paragraph says what it colors, and which regions it names** (answer 305, "Keep it", at 21:12:29 UTC).
+
+629. **Copy-3's 624 is corrected: the chronology's color sentences under the era and archival lenses** (answer 306, "Correct them", at 21:15:36 UTC).
+    - **What changes:** each says that a document takes its volume's color, which is what those two lenses color by.
+    - **Carried by** Copy-4 (§1).
+
+630. **Copy-3's 622 is fixed: a scope's name that ends in punctuation** (answer 307, "Fix it", at 21:18:02 UTC).
+    - **What changes:** no mark is added after a name that ends in "?" or "!", and no second period after one that ends in ".", with tests.
+    - **Carried by** Copy-4 (§1).
+
+631. **Copy-3's 598 is shortened: a figure's markers are said in a short plate sentence of its own** (answer 308, "Shorten it", at 21:20:06 UTC).
+    - **What changes:** the plate says in a short sentence of its own that a small scope is drawn as markers; the CSV keeps its caveat; and a proof of a small scope is added.
+    - **The size:** 598 and 618 say "fewer than 100" documents, and the code draws markers for a scope of 100 or fewer. This record states the code's rule, 100 or fewer.
+    - **Carried by** Copy-4 (§1).
+
+632. **Copy-3's 599 is kept: a slice's figure keeps its method block, and Copy-5 writes its short plate** (answer 309, "Keep, name Copy-5", at 21:21:51 UTC). **Carried by** Copy-5 (§1).
+
+633. **Copy-3's 600 is kept: the method goes into every analytics figure's file, and Copy-5 adds the Word Cloud's** (answer 310, "Keep, add Word Cloud", at 21:23:53 UTC). The Word Cloud's image takes the same fields. **Carried by** Copy-5 (§1).
+
+634. **Copy-3's 602 is kept: the three maps' CSVs** (answer 311, "Keep it", at 21:25:41 UTC). The method line's "(41670 read of 226557 clustered)" stays as the generator wrote it.
+
+635. **D4: EditableContent is kept by hand for 1.1** (answer 313, "By hand for 1.1", at 21:32:22 UTC).
+    - **For 1.1:** the proofs stand beside it as the owner's review surface.
+    - **After 1.1,** once Copy-6m's screen proofs exist, the choice is put again between generating EditableContent from the code (Copy-7) and letting the proofs replace it.
+
+636. **The coverage scan fails on new gaps** (answer 314, "Fail on new gaps", at 21:34:49 UTC).
+    - **What it does:** answer 285's coverage item becomes a failing scan, with today's gaps as a baseline that can only shrink. A new prose string needs a block in EditableContent (its key and text, with no `lines:` range asked) or a place in a proof.
+    - **Measured** on `v2` at `030d40d8`, counting a string of six words or more as prose: 705 of 2,270 prose strings have neither.
+    - **It settles** what 592 left to be put again with D4. **Carried by** Copy-4 (§1).
+
+637. **D5: a copy pass once per wave** (answer 315, "Once per wave", at 21:36:44 UTC).
+    - **How it runs:** a copy-editing session drafts to the voice guide, and the owner chooses among two or three wordings, each with its word count. The owner's rulings become examples in `.claude/rules/copy.md`.
+    - **The row:** *1.1's copy pass*, added to §1, after Copy-5 and Copy-6m land and before R11's freeze, over the proofs changed since `744e8ac7`, the most read first.
+    - **Copy-5's start:** with 635 and 637 taken, Copy-5 waits on nothing more from the owner. Answer 286 started Copy-3 and put Copy-4 and Copy-6m after the usage reset, and answer 316 ("Yes, after the reset", at 21:40:04 UTC) puts Copy-5 with them.
+
+638. **L113 starts at once, before the copy rows** (answer 318, "start L113. it doesn't need to hold.", at 21:49:01 UTC on 2026-12-07).
+    - **What it does:** asked whether to start L113 on hold for a go at the usage reset, the owner started it at once. It develops before the reset, alone, and then beside Copy-4, Copy-5 and Copy-6m.
+    - **Its files** meet Copy-6m's, the Collections inspector and the reader, so whichever lands second merges the other's head.
+    - **Ahead of 506's order:** L113 landing before the copy rows is ahead of decision 506's order, which puts the copy rows before L112 and L113.
+
+### L113's, 2026-12-07
+
+*L113's own choices, on #2090 and #2107, where the brief left the offer's design to the row. The owner kept all seven on 2026-12-07, put one at a time (answer 319, "Go through them", at 22:31:13 UTC; answers 320 to 326, each "Keep it"). From 639.*
+
+639. **L113: a document's resolution names the passages it leaves out, as values** (#2090; the row's own choice, on the brief's "carry each passage's status as a value"; kept by the owner: answer 320, "Keep it", at 22:33:22 UTC).
+    - **What it does:** `CollectionSelectedPassages.Resolution` (1.1) carries `leftOut`, the offered passages the export leaves out, in the document's order, and `leavesOut(_:)`. `notFound` is their count. Nothing new is stored, and no `@Model` changes.
+    - **What it shows:** at *Selected passages*, the document's settings mark each passage left out *Left out* (`collection.passages.mark.leftOut`), under its words, in its highlight's row or among a collection file's passages. The sentence under the list keeps the count and the reason, so the mark says only which (rule 18).
+    - **Its look:** a caption with a warning sign, in orange, as the Review Changes sheet marks a highlight that is no longer where it was.
+
+640. **L113: one rule for a printed page's address on history.state.gov** (#2107; on the brief's "keep one URL rule in the kit"; kept by the owner: answer 321, "Keep it", at 22:34:20 UTC).
+    - **What it does:** `FRUSCanonicalURL.pageURL(volumeId:page:)` (1.4) writes `https://history.state.gov/historicaldocuments/{volume}/pg_{page}`, and refuses a volume or a page that isn't a safe path component. L68's *Documents Cited, Not Included* (`CollectionCrossReferences`, 1.4) reads it, with the same addresses as before, and so does the reader's offer.
+
+641. **L113: a page link into a catalogue volume not on the device offers the printed page** (#2107; the row's own choice, kept by the owner: answer 322, "Keep it", at 22:35:27 UTC).
+    - **What it shows:** Browse's notice that the volume isn't downloaded, which names the page followed, has a button under it, *Open Page 315 on history.state.gov* (`browser.volume.followedPage.printed %@`).
+    - **Who meets it:** a link reaches the notice wherever the shipped map of cited pages has no entry for its page. That is 134,350 of the corpus's 173,924 links from one catalogue volume to a numbered page of another: 117,692 in a volume's index, 110,333 of them leading to another part of a volume printed in parts, such as 1952–54 vol. XIII, and 16,658 in documents.
+    - **Why without a check:** the device holds no copy to read, and the corpus shows the page is printed. Of the 173,924 links from one catalogue volume to a numbered page of another, 173,906 name a page that volume prints (the corpus at `e971439bc`).
+    - **The site,** by HEAD request at 21:56:06 UTC on 2026-12-07, answered 200 for `frus1961-63v06/pg_315`, `frus1955-57v17/pg_313` and `frus1861/pg_5`, and 404 for `frus1961-63v06/pg_9999`; and at 22:22:47 UTC, 200 for `frus1952-54v13p1/pg_76` and `frus1961-63v03/pg_264`.
+
+642. **L113: a page the device can't open is offered on the site only where its copy prints the page** (the row's own choice, kept by the owner: answer 323, "Keep it", at 22:37:37 UTC).
+    - **What it does:** for a volume on the device where nothing opens the page, the button shows only when the volume's file holds the page's break (`PageLink.volume(atFile:printsPage:)`), read off the main actor.
+    - **Why:** L72 counted 33 of its 177 such links naming a page the volume doesn't print, which the site answers 404. A blank page between a volume's parts is printed, and the site shows it.
+
+643. **L113: no offer for a volume outside the catalogue, or a side-loaded one** (the row's own choice, kept by the owner: answer 324, "Keep it", at 22:38:32 UTC).
+    - **Outside the catalogue,** a page link opens the volume's own page on history.state.gov, as before. The corpus holds 9 page links into such volumes, and the site has none of their pages: 6 into `frus1900-18Index`, at pages 202 and 420, which it doesn't print, 2 into `frus1873p2v2` and 1 into `frus1888`, which the site doesn't hold (404 for each, and 200 for `frus1900-18Index` itself).
+    - **A side-loaded volume's** pages need not be the site's, so it gets no button.
+
+644. **L113: no offer for a page in Roman numerals into a volume not on the device** (the row's own choice, kept by the owner: answer 325, "Keep it", at 22:39:37 UTC, over "Keep, note for later", so nothing goes to §4).
+    - **Why:** the link carries no Roman page there, as Browse's notice names none. The corpus holds 64 such links, each to a page the volume prints, so an offer for them is a later change, not a fix.
+
+645. **L113: the page opens in the app's built-in browser** (on decision 136's host rule, read as the brief asks; kept by the owner: answer 326, "Keep it", at 22:40:46 UTC).
+    - **Where:** a sheet with the in-app browser (`InAppBrowserView`), as About's links and the Research tab's Quick Start open, on iPhone, iPad and Mac.
+    - **Why:** decision 136 keeps the sheet on the site of the page it opened, so the page's own links, *Show Documents on this Page* among them, stay on history.state.gov, and a link to any other site goes to the system's browser. The reader stays where it was behind the sheet.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -932,6 +1015,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | **Copy-6m** | Screens: the main paths | — | copy | maybe |
 | L112 | A collection's exports: polish | #2109, #2108; L55's page order | polish | yes |
 | L113 | Left-out passages marked, and a page link to the printed page | #2090, #2107 | polish and feature | yes |
+| **1.1's copy pass** | The owner's wordings, over the proofs changed since `744e8ac7` | — (answer 315) | copy (D5) | maybe |
 | | **The release** | | | |
 | R11 | The freeze, the checklist, the release candidate, T3 | — | | |
 | R12 | The device pass | — | | |
@@ -1633,6 +1717,7 @@ The order is decision 506's. Rows are developed side by side where their files d
         - the `FRUSExplorerMac` build: nothing to compile, exit 0;
         - hygiene, 6 of 6. After it, only these records changed.
     - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
+  - **Merged** as #2191, `030d40d8`, a squash onto `3477e9f2` (#2190, Copy-2) at 20:55:47 UTC on 2026-12-07, from its head `f519ce6e`, whose tree, `d5031df9`, it keeps; it closed no issue. A and B passed on the pull request (B in 49 minutes), and C is skipped on pull requests; the landing set ran at `70a87404` (tree `3bbefc0c`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L113, at its head.
 
 - **L110: accessibility, VoiceOver's labels and Browse's counts** (#2085, #2086; the 2026-11-25 plan's §5, *Found by L103*).
   - **#2085:** VoiceOver offers Delete twice on a Collections list row.
@@ -1910,6 +1995,7 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **Done:** the scans and baselines are merged, and the report runs.
   - **Owed:** `swift test` where the scans read kit code.
   - **Found by Copy-3** (decision 625): the report counts a plate's paragraphs only, against about 100 words, or 125 with a scope's sentence (608), where `Planning/app-copy-strategy/proof_metrics.py` still counts everything but the title and the credit. And it ends a sentence at a period inside a closing quotation mark (`.”`), which every quoted scope name now puts there (622), and where the script's splitter does not.
+  - **Carries** the owner's answers on Copy-3's choices and the coverage scan, which its brief's additions list as items 1 to 5: the labels sentence reworded (627), the era and archival color sentences corrected (629), a scope's name that ends in punctuation (630), the markers' plate sentence (631), and the coverage scan, failing on new gaps (636).
 
 - **L111: two parsers for a launch's re-index** (#2145, decision 505). **After 1.1** (answer 275).
   - On iOS devices with about 6 GB of physical memory or more, `indexAllVolumes` runs two parsers. Below that it runs one, as now (Session 54's cap).
@@ -1930,7 +2016,9 @@ The order is decision 506's. Rows are developed side by side where their files d
   5. the provenance statement's lines.
 
   - **Copy-2a's finding:** with no scope chosen, the exports of Corpus, Person and Cross-Reference Analytics print *Scope: Whole corpus*, where their scope bar now reads *All indexed volumes* (decision 575). §3, *Found by Copy-2a, taken into Copy-5*, has what it reads.
-  - **Waits on:** Copy-3, and D4 and D5 put first.
+  - **Waits on:** Copy-3, which has landed (#2191). D4 and D5 are taken (635 and 637).
+  - **Starts** after the usage reset, with Copy-4 and Copy-6m (answer 316, 637).
+  - **Carries** the owner's answers on Copy-3's choices, which its brief's additions list as items 1 and 2: a slice's short plate (632), and the Word Cloud image's method fields (633).
   - **Done:** each surface's proof at its budget, or the gap stated.
   - **Owed:**
     - kit code: `swift test` and the web hand-over;
@@ -1957,6 +2045,43 @@ The order is decision 506's. Rows are developed side by side where their files d
   - **#2107:** a page link into a volume not on the device offers history.state.gov's page, `…/historicaldocuments/{volume}/pg_{n}`, which shows the scan with *Show Documents on this Page*. Its filer measured 200 for `frus1961-63v06/pg_315`, and 404 for a page the volume does not have and for a microfiche supplement's `pg_1`.
   - **Files:** `CollectionEntryInspector.swift` (after L109), `FRUSCoreKit/TEI/` (`PageLink`), the reader's link handling.
   - **Owed:** `swift test`; the web hand-over; the in-app browser's host rule (decision 136) read before opening a page.
+  - **Starts** at once, before the copy rows (answer 318, 638).
+  - **Record (2026-12-07, `claude/l113-passages-page-link`).** From `v2` at `030d40d8` (#2191, Copy-3), in the worktree `l113-passages-page-link-61c8e1`, on the owner's answer 318 ("start L113. it doesn't need to hold.", at 21:49:01 UTC on 2026-12-07; 638). Commits: `5cacd478`, the change; this record.
+    - **#2090:** the kit's resolution names the passages it leaves out (639), and the document's settings mark each one *Left out*. **#2107:** one address rule (640); Browse's notice of a followed page offers the printed page in the built-in browser sheet, for a catalogue volume not on the device and for a page the device's copy prints but can't open (641, 642 and 645), and nowhere else (643 and 644).
+    - **The gaps, shown first** (decision 183): #2090 at `030d40d8` with only the new test, where `swift test --filter CollectionLeftOutPassagesTests` failed, *Expectation failed: one != other* (22:03:00 UTC, the package built from empty in 98 s); #2107 read from the code and measured, where a link in 1952–54 vol. XIII, part 2's index to page 76 of part 1, with part 1 not on the device, landed on Browse's notice with the download alone, and the site answers 200 for the page.
+    - **Measured:** the corpus at `e971439bc`, by script, and history.state.gov by HEAD request alone (641 to 644).
+    - **EditableContent:** in `08-Reading-Research-Collections.md`, 2 blocks added; 60 ranges re-pointed, 2 in `07-Search-and-Browse.md`, 54 in `08` and 4 in `09-Settings-and-App.md`; the README's row and a bullet in the Amendment Log.
+    - **The manuals:** both describe the mark, the button and where it opens, and name a volume's index first among the links that reach Browse's notice.
+    - **Checks by reading:** the decisions run from 499 to 645 with none repeated, and the plan's 55 headings have no duplicate; no new line of this plan holds either string the plan of record's test reads.
+    - **The development jobs,** each one `Scripts/heavy.sh` call by the side-row loop, on the change before its commit; the Swift is unchanged since the first:
+      - 22:06:24 to 22:06:57 UTC: `swift build --target FRUSCoreKit`, exit 0; `swift test --filter` on the row's package suites, 37 tests in 8 suites, passed;
+      - 22:07:33 to 22:15:38 UTC: build-for-testing on the iPhone 17 under iOS 27.0, exit 0, the two known residues alone (4 lines of `GeneratedSummary`'s redundant conformance, 3 of the AppIntents note); the row's 11 suites there, named by type, 142 tests: 141 passed and 1 failed, the range gate, before the re-point. The row's four tests passed by name;
+      - 22:17:50 to 22:24:15 UTC: the kit build, exit 0, no warning; `swift test`, 40 runs, 5,926 tests in 707 suites, all passed, and no proof rewritten; the `FRUSExplorerMac` build from empty, 766 compile steps, exit 0, the residues alone (4 lines and 1); the three gates, 93 tests, 1 failed, the range gate, naming three blocks without a symbol field that the re-point's script had not read;
+      - 22:25:12 to 22:27:38 UTC, at the change's tree, `3e40db9e`: `EditableContentKeyTests`, `CodingStandardsAuditTests` and `ResearchGuideCoverageTests`, 93 tests in 3 suites, all passed;
+      - hygiene, 6 of 6.
+    - **The first landing set,** at `7feb367f` (tree `d97ecee6`) on `030d40d8`, 22:29:39 to 22:48:53 UTC on 2026-12-07, in one `Scripts/heavy.sh` call under the flag *landing L113*:
+      - `swift build --target FRUSCoreKit`: exit 0;
+      - `swift test`: 40 runs, 5,926 tests in 707 suites, all passed, and no proof rewritten;
+      - build-for-testing: nothing to compile since the development job's;
+      - the unit target, with the app removed first: 9,339 tests in 1,181 suites, 9,320 passed, 1 failed, 17 skipped and 1 an expected failure, and nothing restarted. The row's four tests passed by name. The failure was `MacSheetToolbarPlacementAuditTests`: Browse's notice presents `InAppBrowserView` in a sheet on the Mac, and the audit's entry for that view did not list it. The development jobs had not run that suite;
+      - the `FRUSExplorerMac` build: nothing to compile, exit 0;
+      - hygiene, 6 of 6.
+    - **The fix,** on the orchestrator's word: the entry lists `Browser/VolumeView.swift` among the view's presenters, and its reason names Browse's notice, presented by the form of About's link sheets, as not itself checked on a Mac. With it, the owner's answers on 639 to 645 (320 to 326) and §3's finding.
+    - **The second landing set,** at `b35febf4` (tree `916ed276`) on `030d40d8`, 22:51:57 to 22:54:57 UTC on 2026-12-07, in one `Scripts/heavy.sh` call under the flag *landing L113*:
+      - `swift build --target FRUSCoreKit`: exit 0;
+      - `swift test`: 40 runs, 5,926 tests in 707 suites, 1 run failed with 3 issues, all in Chronology's locale suite, and no proof rewritten. It is a race between suites, already on `v2` (§3, *Found in L113's landing*). The set stops at a failure, so nothing after it ran.
+    - **The third landing set,** at `bdc5c22d` (tree `ecc83819`) on `030d40d8`, 22:59:27 to 23:19:12 UTC on 2026-12-07, in one `Scripts/heavy.sh` call under the flag *landing L113*, the tree unchanged. On the orchestrator's word, the race was recorded first, in Planning alone, and not fixed here:
+      - `swift build --target FRUSCoreKit`: exit 0;
+      - `swift test`: 40 runs, 5,926 tests in 707 suites, all passed, and no proof rewritten;
+      - build-for-testing on the iPhone 17 under iOS 27.0: 3 compile steps, exit 0, the AppIntents note alone;
+      - the unit target, with the app removed first: 9,339 tests in 1,181 suites, 9,321 passed, 17 skipped and 1 an expected failure; none failed, so #1360's retry was not needed, and nothing restarted. The row's four tests passed by name, and so did `MacSheetToolbarPlacementAuditTests`;
+      - the `FRUSExplorerMac` build: nothing to compile, exit 0;
+      - hygiene, 6 of 6. After it, only these records changed.
+    - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
+
+- **1.1's copy pass** (decision 637).
+  - **What it does:** a copy-editing session drafts to the voice guide over the proofs changed since `744e8ac7`, the most read first, and the owner chooses among two or three wordings, each with its word count. The owner's rulings become examples in `.claude/rules/copy.md`.
+  - **Waits on:** Copy-5 and Copy-6m, landed. It lands before R11's freeze.
 
 ### The release
 
@@ -2134,6 +2259,17 @@ Seen in the simulator, not on a device. Why the bar draws one line was not looke
   The page's header names each volume in full on both, and the view's VoiceOver label carries the whole title (read from the code), so the title is not lost. But the bar shows none of the words that tell the eight apart, and on the iPhone no volume's subject. It was so before L119: Afghanistan's title gains no words from the row. Not taken: the row changes what a title says, not how the bar draws it.
 
 ---
+
+### Found while L113's choices were put
+
+- **The app's warning orange reads below the reader's contrast.** The *Left out* mark (639) takes the app's usual warning colour, `.foregroundStyle(.orange)`, written in 49 places across 29 files on `030d40d8`, the Review Changes sheet's among them. In light mode the system's orange, `#FF9500`, reads at 2.20:1 against white, below the 4.5:1 the reader's page is held to. It is app-wide, so 639 keeps it (answer 320). Unfiled, and offered for after 1.1 (decision 183).
+
+### Found in L113's landing
+
+- **A kit suite changes the time zone of the whole `swift test` process, and Chronology's locale tests can run while it does.** `LegacyDatelineZoneTests` (*Indexing's legacy dateline read, in a zone whose clocks skip the day's midnight*, `SkippedMidnightDayTests.swift:291`, L72, #2046) sets `TZ` to the zone a test names, such as `America/Sao_Paulo`, with `setenv` and `NSTimeZone.resetSystemTimeZone()` (lines 296 to 301), and restores it after. `.serialized` orders that suite's own tests only, and the package runs its suites in parallel. *FRUSCoreKit — Chronology's labels, in the locale a caller passes* (`ChronologyQueryTests.swift:1425`) reads the zone in force, so a test of it that runs during the change can meet two zones.
+  - **The run:** L113's second landing set (`landing-20261207T225157Z`), `swift test` at `b35febf4`, 22:51:59 to 22:54:57 UTC on 2026-12-07. *The locale changes the labels alone* failed at lines 1476 and 1477: each British and German section's midnight was at UTC−3, São Paulo's, and each American one at New York's. *With no locale passed, as the app calls them, the labels are the reader's own, as they were* failed at line 1528, reading "March 1969" back as "February 1969". The zone suite ran from line 4,995 of the run's log to line 16,162, and the three issues are at lines 7,415 to 7,435. The same tests passed in the first landing set, at `7feb367f`, 25 minutes earlier, and in the third, at `bdc5c22d`, which changed Planning alone.
+  - **The other suite that sets the zone,** *Corpus analytics — By Day is zone-consistent* (`ByDayTimeZoneTests`, `CorpusAnalyticsServiceTests.swift:703`, with `setenv` at line 709), has been inside `#if !SWIFT_PACKAGE` since S24a (2026-11-11), for this reason, so it runs in Xcode's unit target alone. The same guard on L72's suite is one way to end the race.
+  - A race between suites, already on `v2`, and not this row's to fix. Unfiled, and offered (decision 183); whether to file it is put to the owner.
 
 ## 4. After 1.1
 

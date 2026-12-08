@@ -288,6 +288,18 @@ extension ReaderLinkTests {
         #expect(FollowedPageLink(volumeId: "frus1952-54v05p2", page: 1345).notice.contains("page 1345 "))
         #expect(FollowedPageLink(volumeId: "frus1919Parisv02", page: 130).notice.contains("page 130 "))
     }
+
+    @Test("The volume's page offers the printed page by the page the link names, and nothing where the link offers none (#2107)")
+    func theFollowedPageOffersThePrintedPage() throws {
+        let url = try #require(URL(string: "https://history.state.gov/historicaldocuments/frus1952-54v05p2/pg_1345"))
+        #expect(FollowedPageLink(volumeId: "frus1952-54v05p2", reason: .notDownloaded(page: 1345), printedPage: url)
+                    .printedPageTitle == "Open Page 1345 on history.state.gov", "no grouping, as the notice names it")
+        #expect(FollowedPageLink(volumeId: "frus1951v04p1", reason: .unopened(page: "XLIV"), printedPage: url)
+                    .printedPageTitle == "Open Page XLIV on history.state.gov")
+        #expect(FollowedPageLink(volumeId: "frus1952-54v05p2", page: 1345).printedPageTitle == nil, "no page to offer")
+        #expect(FollowedPageLink(volumeId: "frus1943CairoTehran", reason: .unopened(page: nil), printedPage: url)
+                    .printedPageTitle == nil, "a break named by its id names no page")
+    }
 }
 #endif
 
@@ -458,5 +470,48 @@ extension ReaderLinkTests {
         #expect(PageLink.destination(page: page, volumeId: volumeId, citing: citing, onDevice: false,
                                      deviceDocument: nil, map: nil)
                 == .volume(volumeId: "frus1961-63v14", page: 387))
+    }
+
+    @Test("A page link that opens its volume's page offers the page on history.state.gov where the site has it (#2107)")
+    func aPageLinkOffersThePrintedPage() async throws {
+        // One rule for the address, which L68's exports read too (decision 319): the break's id, `pg_` and the page.
+        #expect(FRUSCanonicalURL.pageURL(volumeId: "frus1961-63v06", page: "315")?.absoluteString
+                == "https://history.state.gov/historicaldocuments/frus1961-63v06/pg_315")
+        #expect(FRUSCanonicalURL.pageURL(volumeId: "frus1961-63v06", page: "III")?.absoluteString
+                == "https://history.state.gov/historicaldocuments/frus1961-63v06/pg_III")
+        #expect(FRUSCanonicalURL.pageURL(volumeId: "..", page: "1") == nil)
+        #expect(FRUSCanonicalURL.pageURL(volumeId: "frus1961-63v06", page: "") == nil)
+        #expect(FRUSCanonicalURL.pageURL(volumeId: "frus1961-63v06", page: "3/4") == nil)
+
+        // A volume not on the device: its page, where the catalogue publishes the volume. A page of the front matter
+        // names no page there, and a document or a division opens in the reader.
+        let notHere = PageLink.volume(volumeId: "frus1961-63v06", page: 315)
+        #expect(await notHere.printedPage(inCatalogue: true, volumeFile: nil)?.absoluteString
+                == "https://history.state.gov/historicaldocuments/frus1961-63v06/pg_315")
+        #expect(await notHere.printedPage(inCatalogue: false, volumeFile: nil) == nil, "outside the catalogue, or side-loaded")
+        #expect(await PageLink.volume(volumeId: "frus1961-63v06", page: nil)
+                    .printedPage(inCatalogue: true, volumeFile: nil) == nil)
+        #expect(await PageLink.document(volumeId: "frus1961-63v06", documentId: "d1")
+                    .printedPage(inCatalogue: true, volumeFile: nil) == nil)
+
+        // A volume on the device whose page nothing opens: the page only where the device's copy prints it.
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("L113-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("frus1951v04p1.xml")
+        try Data(#"<TEI><text><body><pb n="1874" xml:id="pg_1874"/><div xml:id="ch1"><pb n="XLIV" xml:id="pg_XLIV"/></div></body></text></TEI>"#.utf8)
+            .write(to: file)
+        func offer(_ page: String?, file: URL? = file, inCatalogue: Bool = true) async -> String? {
+            await PageLink.unopenedPage(volumeId: "frus1951v04p1", page: page)
+                .printedPage(inCatalogue: inCatalogue, volumeFile: file)?.lastPathComponent
+        }
+        #expect(await offer("1874") == "pg_1874")
+        #expect(await offer("XLIV") == "pg_XLIV")
+        #expect(await offer("187") == nil, "a page the copy does not print, though another page's id begins with it")
+        #expect(await offer("9999") == nil, "a page the copy does not print, which the site answers 404")
+        #expect(await offer(nil) == nil, "a break named by its id alone names no page")
+        #expect(await offer("1874", file: nil) == nil, "no copy to read")
+        #expect(await offer("1874", file: dir.appendingPathComponent("missing.xml")) == nil, "a copy that cannot be read")
+        #expect(await offer("1874", inCatalogue: false) == nil, "a side-loaded volume, which the site may not have")
     }
 }

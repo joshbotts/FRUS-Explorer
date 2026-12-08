@@ -117,6 +117,9 @@ import SwiftData
 ///          italic marks (#2084; ``titlePlaceholder(citation:volumeTitle:volumeId:documentId:)``); on the Mac the
 ///          inspector column's **Done** closes the column (``onCloseColumn``), where `dismiss()` closed the whole
 ///          Collections window (L84's finding)
+///   1.23 — L113 (#2090): at *Selected passages*, each passage the export leaves out is marked *Left out* in the list,
+///          a highlight's while its switch is on and a collection file's while the file's passages print, where only the
+///          sentence under the list counted them
 struct CollectionEntryInspector: View {
 
     /// One highlight row offered for excerpt insertion (Authoring Phase 5).
@@ -128,6 +131,9 @@ struct CollectionEntryInspector: View {
         let capture: CollectionExcerptCapture?
         /// The highlight's colour, for the row chip.
         let color: DocumentHighlight.Color
+        /// The passage the highlight gives at the selected passages depth, as the export reads it (#2090, L113): the
+        /// value the resolution names when the export leaves the passage out.
+        let passage: CollectionSelectedPassages.Passage
     }
 
     /// One summarization prompt offered by the summary-prompt override picker.
@@ -707,9 +713,12 @@ struct CollectionEntryInspector: View {
                         .padding(.top, 5)
                         .accessibilityLabel(choice.color.displayName)
                     if let capture = choice.capture {
-                        Text(capture.text)
-                            .font(.caption)
-                            .lineLimit(3)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(capture.text)
+                                .font(.caption)
+                                .lineLimit(3)
+                            if leavesOut(choice) { leftOutMark }
+                        }
                         Spacer(minLength: 8)
                         if onInsertExcerpt != nil {
                             if insertedHighlightIds.contains(choice.id) {
@@ -730,10 +739,13 @@ struct CollectionEntryInspector: View {
                             }
                         }
                     } else {
-                        Text(String(localized: "collection.inspector.excerpt.noText",
-                                    defaultValue: "No stored passage text — open the document and re-create this highlight to excerpt it."))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(String(localized: "collection.inspector.excerpt.noText",
+                                        defaultValue: "No stored passage text — open the document and re-create this highlight to excerpt it."))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            if leavesOut(choice) { leftOutMark }
+                        }
                     }
                 }
             }
@@ -798,9 +810,13 @@ struct CollectionEntryInspector: View {
                     .frame(width: 10, height: 10)
                     .padding(.top, 5)
                     .accessibilityHidden(true)
-                Text(passage.text)
-                    .font(.caption)
-                    .lineLimit(3)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(passage.text)
+                        .font(.caption)
+                        .lineLimit(3)
+                    // #2090 (L113): only while the file's passages print; kept ones are offered by no export.
+                    if importedPassagesPrint, passagesResolution?.leavesOut(passage) == true { leftOutMark }
+                }
             }
         }
         Text(importedPassagesPrint
@@ -810,6 +826,23 @@ struct CollectionEntryInspector: View {
                       defaultValue: "These passages came with the collection file. They are kept, and print again if no passage of yours is selected."))
             .font(.caption2)
             .foregroundStyle(.secondary)
+    }
+
+    /// Whether the export leaves out the passage `choice` gives (#2090, L113): the depth is the passages', the highlight is
+    /// one the document offers (its switch is on), and the resolution names its passage among those left out. A highlight
+    /// that is not offered is neither printed nor left out, so it carries no mark, whatever its words.
+    private func leavesOut(_ choice: HighlightChoice) -> Bool {
+        isAtPassagesDepth && highlightIncluded(choice.id) && passagesResolution?.leavesOut(choice.passage) == true
+    }
+
+    /// The mark a passage carries in the list when the export leaves it out (#2090, L113), as the Review Changes sheet marks
+    /// a highlight it cannot find: in orange, under the passage's words. How many are left out, and why, is the sentence
+    /// under the list (`CollectionSelectedPassages.sentence(_:)`), so the mark says only which.
+    private var leftOutMark: some View {
+        Label(CollectionSelectedPassages.leftOutMark, systemImage: "exclamationmark.triangle.fill")
+            .font(.caption2)
+            .foregroundStyle(.orange)
+            .accessibilityIdentifier("collection.inspector.passages.leftOut")
     }
 
     /// What the document prints at the passages depth is read again when what it depends on changes (L46).
@@ -1731,7 +1764,8 @@ struct CollectionEntryInspector: View {
             .sorted { ($0.createdAt ?? .distantPast) < ($1.createdAt ?? .distantPast) }
             .map { HighlightChoice(id: $0.id,
                                    capture: CollectionExcerpts.capture(from: $0),
-                                   color: $0.color) }
+                                   color: $0.color,
+                                   passage: CollectionSelectedPassages.Passage(DocumentHighlightExport($0))) }
 
         let summaries = ((try? modelContext.fetch(FetchDescriptor<GeneratedSummary>(
             predicate: #Predicate { $0.volumeId == vid && $0.documentId == did }))) ?? [])

@@ -47,6 +47,7 @@ import Foundation
 ///          leaves out held, and prints a mark left out with no words where the volume prints it
 ///   1.2 — L74: the cut prints with the head a call to a source note after the heading or inside an opener, so the note
 ///          prints as at Full depth
+///   1.3 — L113 (#2090): ``Resolution/leftOut``, the passages left out, so a document's settings mark which
 public enum CollectionSelectedPassages {
 
     // MARK: The sign (answer 1)
@@ -446,6 +447,7 @@ public enum CollectionSelectedPassages {
     ///
     /// Version history:
     ///   1.0 — L46: initial implementation
+    ///   1.1 — L113 (#2090): ``leftOut`` and ``leavesOut(_:)``, which passages are left out, where only their count was
     public struct Resolution: Sendable, Equatable {
         /// Where its passages came from.
         public var origin: Origin
@@ -458,15 +460,25 @@ public enum CollectionSelectedPassages {
         /// Whether they were placed at all: `false` where its text is not on this device, which prints no text at any
         /// depth (a preview shows the citation's card), so nothing is said of what is left out.
         public var placed: Bool
+        /// The passages left out because their words are not in its text as it is now (#2090, L113), in the order it
+        /// offered them: ``notFound`` of them where ``resolve(highlights:selectedHighlightIds:imported:model:bodyText:)``
+        /// placed them, and none where it did not. A document's settings mark each in their list (``leavesOut(_:)``).
+        /// Placement reads a passage's values alone, so two passages with the same values are both left out or both
+        /// print, and a value names every passage it stands for.
+        public var leftOut: [Passage]
 
         /// Creates a resolution.
-        public init(origin: Origin, offered: Int, printed: Int, notFound: Int, placed: Bool) {
+        public init(origin: Origin, offered: Int, printed: Int, notFound: Int, placed: Bool, leftOut: [Passage] = []) {
             self.origin = origin
             self.offered = offered
             self.printed = printed
             self.notFound = notFound
             self.placed = placed
+            self.leftOut = leftOut
         }
+
+        /// Whether `passage` is one of those left out (``leftOut``) (#2090, L113).
+        public func leavesOut(_ passage: Passage) -> Bool { leftOut.contains(passage) }
 
         /// Whether the document prints its heading only (answer 3): it offers no passage, or none of those it offers is
         /// found in its text.
@@ -494,12 +506,17 @@ public enum CollectionSelectedPassages {
         }
         let placements = place(passages, in: model, fromFile: origin == .collectionFile, bodyText: bodyText)
         var printed: [(range: Range<Int>, color: HighlightColor)] = []
+        var leftOut: [Passage] = []
         for (passage, placement) in zip(passages, placements) {
-            if case .printed(let start, let end) = placement { printed.append((start..<end, passage.color)) }
+            if case .printed(let start, let end) = placement {
+                printed.append((start..<end, passage.color))
+            } else {
+                leftOut.append(passage)
+            }
         }
         printed.sort { ($0.range.lowerBound, $0.range.upperBound) < ($1.range.lowerBound, $1.range.upperBound) }
         return (Resolution(origin: origin, offered: passages.count, printed: printed.count,
-                           notFound: passages.count - printed.count, placed: true), printed)
+                           notFound: leftOut.count, placed: true, leftOut: leftOut), printed)
     }
 
     // MARK: The cut (the third review's J29)

@@ -65,6 +65,8 @@ import Foundation
 ///          holds it where the collection holds that document, else to the break's page on history.state.gov
 ///   1.3 — L107 (#2105): `Destination.indexEntry`'s documentation says where on the page an entry is: in the citing
 ///          document itself, so in each copy of an index entered twice its own
+///   1.4 — L113 (#2107): a page the index did not settle leads to the address `FRUSCanonicalURL.pageURL(volumeId:page:)`
+///          gives, the one rule the readers' offer of a printed page reads too; the address is the one it was
 public struct CollectionCrossReferences: Sendable, Equatable {
 
     /// Where a reference leads.
@@ -188,7 +190,7 @@ public struct CollectionCrossReferences: Sendable, Equatable {
             if let settled = pages[citing]?[Page(volumeId: volume, pageId: Self.anchor(of: target))] {
                 return place(of: settled, in: volume)
             }
-            return FRUSCanonicalURL.url(volumeId: volume, documentId: "pg_\(page)").map(Destination.web)
+            return FRUSCanonicalURL.pageURL(volumeId: volume, page: String(page)).map(Destination.web)
         case .romanPage(let volume, _):
             return FRUSCanonicalURL.url(volumeId: volume ?? volumeId, documentId: Self.anchor(of: target))
                 .map(Destination.web)
