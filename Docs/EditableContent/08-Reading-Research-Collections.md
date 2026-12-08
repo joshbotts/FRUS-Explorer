@@ -4509,77 +4509,77 @@ None of the documents is %@, so this figure colors none. *(In place of both, for
 <!-- END SOURCE: semanticMap.plate.scope.none %@ -->
 
 #### in the working corpus “%@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 515–516 | key: semanticMap.plate.scope.workingCorpus %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 517–518 | key: semanticMap.plate.scope.workingCorpus %@ -->
 
 in the working corpus “%@” *(Interpolated with the working corpus’s name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.workingCorpus %@ -->
 
 #### in the collection “%@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 518–519 | key: semanticMap.plate.scope.collection %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 520–521 | key: semanticMap.plate.scope.collection %@ -->
 
 in the collection “%@” *(Interpolated with the collection’s name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.collection %@ -->
 
 #### tagged “%@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 521–522 | key: semanticMap.plate.scope.tag %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 523–524 | key: semanticMap.plate.scope.tag %@ -->
 
 tagged “%@” *(Interpolated with the tag’s name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.tag %@ -->
 
 #### found by the saved search “%@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 524–525 | key: semanticMap.plate.scope.savedSearch %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 526–527 | key: semanticMap.plate.scope.savedSearch %@ -->
 
 found by the saved search “%@” *(Interpolated with the saved search’s name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.savedSearch %@ -->
 
 #### dated in the %1$@ administration, from %2$@, to %3$@, the…
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 542–543 | key: semanticMap.plate.scope.term %@ %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 544–545 | key: semanticMap.plate.scope.term %@ %@ %@ %@ -->
 
 dated in the %1$@ administration, from %2$@, to %3$@, the day before %4$@ took office *(A president’s term, by its days (row L97): interpolated with “Kennedy”, “January 20, 1961”, “November 21, 1963” and “Johnson”.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.term %@ %@ %@ %@ -->
 
 #### dated in the %1$@ administration, from %2$@, to %3$@
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 537–538 | key: semanticMap.plate.scope.term.days %@ %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 539–540 | key: semanticMap.plate.scope.term.days %@ %@ %@ -->
 
 dated in the %1$@ administration, from %2$@, to %3$@ *(The same, where the profiles do not name the successor.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.term.days %@ %@ %@ -->
 
 #### dated in the %1$@ administration, from %2$@
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 531–532 | key: semanticMap.plate.scope.term.sitting %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 533–534 | key: semanticMap.plate.scope.term.sitting %@ %@ -->
 
 dated in the %1$@ administration, from %2$@ *(The sitting administration’s, which has no last day.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.term.sitting %@ %@ -->
 
 #### in the %1$@ of “%2$@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 548–549 | key: semanticMap.plate.scope.volumes %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 550–551 | key: semanticMap.plate.scope.volumes %@ %@ -->
 
 in the %1$@ of “%2$@” *(A scope of volumes from the scope bar: interpolated with “27 volumes” and its name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.volumes %@ %@ -->
 
 #### in “%@”
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 552–553 | key: semanticMap.plate.scope.volumes.named %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 554–555 | key: semanticMap.plate.scope.volumes.named %@ -->
 
 in “%@” *(The same, for one volume.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.volumes.named %@ -->
 
 #### in %@
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 555–556 | key: semanticMap.plate.scope.volumes.unnamed %@ -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 557–558 | key: semanticMap.plate.scope.volumes.unnamed %@ -->
 
 in %@ *(The same, for a scope of volumes with no name.)*
 
 <!-- END SOURCE: semanticMap.plate.scope.volumes.unnamed %@ -->
 
 #### in its volumes
-<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 558–558 | key: semanticMap.plate.scope.volumes.unknown -->
+<!-- SOURCE: FRUSCoreKit/Semantic/SemanticMapExport.swift | SemanticMapPlateScope.phrase(locale:) | lines: 560–560 | key: semanticMap.plate.scope.volumes.unknown -->
 
 in its volumes *(The same, where the app passes neither.)*
 

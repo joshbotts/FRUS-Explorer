@@ -38,6 +38,7 @@ import SemanticVectorsKit
 ///
 /// Version history:
 ///   1.0 — 2026-12-01: row L81 of the plan of record from 2026-11-25: initial implementation
+///   1.1 — 2026-12-08: row Copy-4 (the owner's answer 308): the plate's own sentences
 @Suite("Semantic map — a small scope's markers")
 struct SemanticMapMarkersTests {
 

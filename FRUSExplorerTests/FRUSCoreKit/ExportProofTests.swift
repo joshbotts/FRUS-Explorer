@@ -942,6 +942,8 @@ struct WholeSeriesDayTests {
 ///          count and day
 ///   1.5 — 2026-12-06 (row Copy-2a, the owner's answer 266): the Word Cloud's corpus scope is titled "All Indexed
 ///          Volumes", where "Entire Corpus" read as the whole series
+///   1.6 — 2026-12-08 (row Copy-4, the owner's answers 306 and 308): a fourth situation for the three maps, a
+///          collection of 24 documents, drawn as markers on both figures, with the chronology under the era lens
 @Suite("Export proofs: an export's finished text under a fixed host")
 struct ExportProofTests {
 

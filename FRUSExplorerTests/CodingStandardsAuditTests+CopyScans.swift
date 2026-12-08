@@ -3456,6 +3456,11 @@ extension CodingStandardsAuditTests {
         #expect(proofs.count >= 200, "Only \(proofs.count) key(s) read from the proofs.")
         let flagged = Set(prose.keys).subtracting(blocks).subtracting(proofs)
         Self.dumpIfAsked(flagged, as: "coverageBaseline")
+        Self.dumpLineIfAsked("""
+            \(prose.count) prose keys: \(prose.keys.filter { blocks.contains($0) }.count) with a block, \
+            \(prose.keys.filter { !blocks.contains($0) && proofs.contains($0) }.count) in a proof alone, \
+            \(flagged.count) with neither
+            """, as: "coverageTotals")
         let violations = Self.baselineViolations(
             flagged: flagged, baseline: Self.coverageBaseline, exempt: [],
             ceiling: Self.coverageBaselineCeiling, exemptionCeiling: 0)
@@ -3563,6 +3568,14 @@ extension CodingStandardsAuditTests {
         guard let folder = ProcessInfo.processInfo.environment["COPY_SCAN_DUMP"], !folder.isEmpty else { return }
         let lines = entries.sorted().map { "        #\"" + $0 + "\"#," }
         try? (lines.joined(separator: "\n") + "\n")
+            .write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".txt"), atomically: true, encoding: .utf8)
+    }
+
+    /// Writes `line` to `<folder>/<name>.txt` when `COPY_SCAN_DUMP` names a folder, as `dumpIfAsked` does: the counts a
+    /// row's record states beside a re-taken list.
+    static func dumpLineIfAsked(_ line: String, as name: String) {
+        guard let folder = ProcessInfo.processInfo.environment["COPY_SCAN_DUMP"], !folder.isEmpty else { return }
+        try? (line + "\n")
             .write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".txt"), atomically: true, encoding: .utf8)
     }
 

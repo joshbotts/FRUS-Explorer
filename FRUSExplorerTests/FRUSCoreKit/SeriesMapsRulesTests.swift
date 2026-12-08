@@ -36,6 +36,8 @@ import SemanticVectorsKit
 ///   1.4 — 2026-12-05 (row L100): a graph's name kept clear of a box the host draws over the frame, its key
 ///   1.5 — 2026-12-07 (row Copy-3): the two figures' short plates, and their statements' day and scope count; on the
 ///          owner's answer 287, the owner's text and a scope's sentences
+///   1.6 — 2026-12-08 (row Copy-4, the owner's answers 304, 306 and 307): the labels sentence under a scope, the era
+///          and archival lenses' color sentences, and a scope's name that ends in punctuation
 @Suite("Series maps — the chronology and the graph under a scope")
 struct SeriesMapsRulesTests {
 

@@ -46,6 +46,9 @@ import SemanticVectorsKit
 ///          with `coloringLens`, the lens its facts line names; the corpus statement names the day the semantic map
 ///          counted the documents (decision 566) and says the scope's count once. On the owner's answer 287 the plates
 ///          are the owner's text, and a scope adds its sentences (`SemanticMapPlateScope`)
+///   1.5 — 2026-12-08 (row Copy-4, the owner's answer 304): under a scope, the labels sentence says the ranks are
+///          among the scope's documents and that their citations are counted from the whole series, on the plate
+///          and in the CSV's forms for a skipped rank
 public enum SeriesMapsExport {
 
     // MARK: - Days and months

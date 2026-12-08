@@ -449,6 +449,8 @@ public enum SemanticMapExport {
 ///
 /// Version history:
 ///   1.0 — 2026-12-07: row Copy-3 (the owner's answer 287) — initial implementation
+///   1.1 — 2026-12-08: row Copy-4 (the owner's answer 307) — a name that ends in a question mark, an exclamation mark
+///         or a period takes no mark after it, and a comma after a name still goes inside (`insideQuotes`)
 public enum SemanticMapPlateScope: Sendable, Equatable {
     /// One of the reader's own sets, by its kind and its name.
     case set(SemanticMapScopeRecord.Kind, name: String)

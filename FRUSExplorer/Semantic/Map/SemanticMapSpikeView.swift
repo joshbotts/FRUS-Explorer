@@ -1281,6 +1281,8 @@ final class SemanticMapModel {
 ///   1.11 — 2026-12-07: row Copy-3 (D1, the owner's answer 284) — the three maps' figures print a short plate: the
 ///         series maps' with the lens's fragment in their facts line (`SemanticMapLens.plateColoring`), and a figure
 ///         that draws markers says so on its plate as well as in its CSV
+///   1.12 — 2026-12-08: row Copy-4 (the owner's answer 308) — a figure that draws markers says so on its plate in
+///         sentences of its own (`SemanticMapMarkers.plateSentence`), and keeps the longer caveat in its method
 struct SemanticMapSpikeView: View {
 
     /// Hands the model the motion contract — one place, both effects.
