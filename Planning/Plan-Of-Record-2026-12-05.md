@@ -1033,6 +1033,38 @@ Asked one at a time with AskUserQuestion, after the session's report. Each was t
     - **What it is:** a collection named "Reading list" that holds the first 24 documents of `frus1961-63v05` and frames the map: few enough to be drawn as markers, on both figures (`ExportProofSupport`, situation 4). The cross-references label its three most cited documents.
     - **The chronology** of that situation is colored by era, so a proof shows 629's sentence; the other three keep the regions' lens. The archival lens's sentence is held by `SeriesMapsRulesTests` alone.
 
+### The owner's answers of 2026-12-09, recorded by L121
+
+751. **#2199 gets a row of its own, L121, started at once** (answer 354, "Own row now", at 18:05:23 UTC on 2026-12-09, over folding it into Copy-5 and after 1.1).
+    - **The row:** L121, *Collections: each region a name of its own where the volume's heading leads*, from `v2` at `831a9b96`, beside Copy-5 and Copy-6m. Whichever is ready first lands first.
+    - **The issue:** where a collection's export opens on the volume's heading (J16), each document's section on the web page, its preview and in the tagged PDF is a region, named by the citation's number alone, "Document 1", which every volume repeats. So two documents of one number, or one document entered twice (decision A4), were two regions of one name. The web edition's browser test found it on the preview, as axe-core's `landmark-unique`, and #2199 was filed at the owner's request.
+
+752. **A document's region is named by its short citation, always** (answer 355, "Short citation always", at 18:11:18 UTC on 2026-12-09, over "Only the repeats", the recommendation).
+    - **The rule:** every region is named by its document's short citation without italics, the collection's L49 form, such as "FRUS, 1961–1963, vol. VI, doc. 1", and the entry's place is added where one document is entered twice (A4). Every region's name changes, and the kit's test of "Document 475" comes to the new text with its reason (decision 9). The wording follows the voice guide.
+    - **The recommendation,** the issue's, kept "Document N" where no other region shared it and named a region by its short citation only where numbers repeat. The owner asked for more first, and was shown one collection under both rules, with each rule's costs.
+
+### L121's, 2026-12-09
+
+*L121's own choices, on #2199, where answer 355 left the name's details, its wording and the cases beyond A4 to the row. Provisional until the owner keeps them. From 753.*
+
+753. **L121: a region is named by the words its contents row names the document by, without their italics or their closing period** (752; the row's own choice, on answer 355's "without italics" and on the orchestrator's note that the plan's own fallback is the full citation, then the title).
+    - **What it does:** `CollectionDocumentPlan.regionName(of:)` (1.5) reads `shortForm(of:)`, which a contents row in *Citation* style now reads too: the document's short citation in the collection's style (L49), else its full citation where the caller made no short form, else its title. It takes off the italics' marks (`CitationPlainText`) and the one closing period (`CitationPunctuation`): "FRUS, 1946, vol. VI, doc. 475", or "FRUS, 1946, vol. 6, doc. 475" in a Chicago or Turabian collection.
+    - **The fallbacks are the contents row's,** so a region is named by the words a reader sees for it in the contents. The assembly gives every document both citations, so only a host that makes its own documents meets them. A document with none of the three has no name, and its section is written without one.
+    - **No closing period:** a name is a label, not a sentence, and where it repeats, its place follows it after a comma (754).
+
+754. **L121: where a name would repeat, each region that shares it adds its place, in words: "…, entry 2 of 2"** (752; the row's own choice, on answer 355's "adding the entry's place").
+    - **The text:** `collection.region.entry %@ %@ %@`, "%1$@, entry %2$@ of %3$@", its two counts through `formatted()` (rule 19), with a block in `08-Reading-Research-Collections.md`.
+    - **The first entry too** takes its place, so a reader who hears "entry 1 of 2" knows another follows. A region whose name no other shares keeps the short citation alone.
+    - **Why words:** a screen reader speaks the name, and a bare "(2)" after "doc. 1" could be heard as part of the number. "Entry" is the app's word for an item of a collection ("the entries under it stay").
+
+755. **L121: any two regions named alike take their places, not only a document entered twice** (the row's own choice).
+    - **Who meets it:** two documents of one volume that prints them without numbers, whose short citations are the volume's alone: the Potsdam volume's 217 (`frus1945Berlinv02`), "FRUS, The Conference of Berlin (The Potsdam Conference), 1945, vol. II". Each takes its place, so no two regions share a name, whatever the cause.
+    - **What it changes for them:** such a document's region had no name before L121, since its citation names no number. It is now named by its volume's short form.
+
+756. **L121: the export's plan names the regions apart, once, for the web page, the preview and the tagged PDF** (the row's own choice, on the go's "the fix goes in the kit, `CollectionExportPlan`").
+    - **What it does:** `CollectionExportPlan.nameRegionsApart(_:)` (1.1) reads every document of the export, in its order, and adds the place where a name would repeat. Only the plan sets `regionName` (`public internal(set)`). The page's sections (`CollectionItemHTMLRenderer`) and the PDF's (`PDFCollectionExporter`, their `/T`) already took their names from the plan, so neither's code changed. A fragment of one item (`itemHTML(_:)`) names its region by the short citation alone.
+    - **Word** writes no regions, before L121 or after.
+
 ### Rules that still bind
 
 The 2026-11-25 plan's *Rules carried* (its §0, at its line 883) still bind, as amended here:
@@ -1101,6 +1133,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | **Copy-6m** | Screens: the main paths | — | copy | maybe |
 | L112 | A collection's exports: polish | #2109, #2108; L55's page order | polish | yes |
 | L113 | Left-out passages marked, and a page link to the printed page | #2090, #2107 | polish and feature | yes |
+| L121 | Collections: each region a name of its own where the volume's heading leads | #2199 | accessibility | yes |
 | **1.1's copy pass** | The owner's wordings, over the proofs changed since `744e8ac7` | — (answer 315) | copy (D5) | maybe |
 | | **The release** | | | |
 | R11 | The freeze, the checklist, the release candidate, T3 | — | | |
@@ -2225,6 +2258,25 @@ The order is decision 506's. Rows are developed side by side where their files d
     - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
   - **Merged** as #2192, `bb91267d`, a squash onto `030d40d8` (#2191, Copy-3) at 00:26:01 UTC on 2026-12-08, from its head `8d5cdc44`, whose tree, `aa656ef7`, it keeps; it closed #2090 and #2107. A and B passed on the pull request (B in 53 minutes), and C is skipped on pull requests; the third landing set ran at `bdc5c22d` (tree `ecc83819`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by L112, at its head.
 
+- **L121: Collections: each region a name of its own where the volume's heading leads** (#2199; the owner's answers 354 and 355, decisions 751 and 752).
+  - **#2199:** where a collection's export opens on the volume's heading (J16), each document's section on the web page, its preview and in the tagged PDF is a region, named by the citation's number alone. Two documents of one number, or one document entered twice (A4), then share a name, and a reader moving by landmarks hears "Document 1" twice. The web edition's browser test found it on the preview, as axe-core's `landmark-unique`.
+  - **Files:** `FRUSCoreKit/Collections/CollectionDocumentPlan.swift` (`CollectionExportPlan`, `CollectionDocumentPlan.regionName`), which the web page (`CollectionItemHTMLRenderer`) and the PDF (`PDFCollectionExporter`) read.
+  - **Owed:** `swift test`; the pins run; EditableContent; the manuals; the web hand-over.
+  - **Starts** at once, beside Copy-5 and Copy-6m (answer 354, 751).
+  - **Record (2026-12-09, `claude/l121-region-names`).** From `v2` at `831a9b96` (#2198, FRUS Explorer Light's S32a), in the worktree `wonderful-albattani-6c53f7`, on the owner's answer 354 ("Own row now", at 18:05:23 UTC on 2026-12-09; 751), with the rule of answer 355 ("Short citation always", at 18:11:18 UTC; 752). The rule was built from the answer as the answers file records it; the orchestrator's message, which brought it word for word after the first development job had started, matched it, and its note on the plan's own fallback became 753's. Commits: `edaa92ae`, the change; this record, the tested commit; then the landing set's record.
+    - **#2199:** a region is named by the words its contents row names the document by, its short citation, without their italics or their closing period (753). Where a name would repeat, each region that shares it adds its place, in words, "entry 2 of 2" (754), whatever the cause (755). The export's plan names the regions apart once, for the web page, the preview and the PDF (756).
+    - **The gaps, shown first** (decision 183), at `831a9b96` with only the new tests:
+      - 18:11:58 to 18:13:52 UTC, the package built from empty in 103 s: `swift test --filter CollectionRegionNameGapTests`, 2 tests in 1 suite, both failed with 6 issues. The plan, the export and the preview each named two regions "Document 1", for document 1 of two volumes and for one document entered twice;
+      - 18:16:57 to 18:21:56 UTC: build-for-testing from empty on the iPhone 17 under iOS 27.0, 1,304 compile steps, exit 0, the two known residues alone; then `CollectionRegionNameGapTests` and `TaggedPDFTests`, 13 tests in 2 suites, 3 failed with 7 issues: the gap suite's 6, and the PDF's four sections titled "Document 1", "Document 1", "Document 475" and "Document 1".
+    - **EditableContent:** in `08-Reading-Research-Collections.md`, 1 block added (`collection.region.entry %@ %@ %@`) and 6 ranges re-pointed; the README's row and a bullet in the Amendment Log.
+    - **The manuals:** both say, at *Opening*, that where the volume's heading leads, the web page and the PDF name each document's section by its short citation, and that a document added twice has its place added to each name.
+    - **Checks by reading:** the decisions run from 499 to 756 with none repeated, and the plan's 62 headings have no duplicate; no new line of this plan holds either string the plan of record's test reads. No collection the rendering pins draw opens on the volume's heading, and no proof quotes a region's name.
+    - **The development jobs,** each one `Scripts/heavy.sh` call by the side-row loop, on the change before its commit:
+      - 18:28:31 to 18:36:00 UTC: `swift build --target FRUSCoreKit`, exit 0; `swift test`, 40 runs, 5,941 tests, all passed, and no proof rewritten; build-for-testing on the iPhone 17 under iOS 27.0, 48 compile steps, exit 0, the residues alone; the row's 14 app suites, named by type, 185 tests, all passed;
+      - 18:36:25 to 18:44:36 UTC, after 753's fallback to the title, the contents row's own (the orchestrator's note), and the range re-point it moved: `swift build --target FRUSCoreKit`, exit 0; `swift test`, 40 runs, 5,941 tests, all passed, and no proof rewritten; build-for-testing, 46 compile steps, exit 0, the residues alone; the same 14 suites, 185 tests, all passed. The 14: the gap suite and the rule's, `CollectionDocumentPlanTests`, `CollectionFactsPlanTests`, `CollectionDocumentCopyAnchorTests`, `CollectionPartMarkTests`, `CollectionRenderingPinTests`, `TaggedPDFGapTests`, `TaggedPDFTests`, `CollectionExportParityTests`, `EditableContentKeyTests`, `CodingStandardsAuditTests`, `MethodAppendixRenderingTests` and `ProvenanceStatementTests`;
+      - 18:45:56 to 18:46:54 UTC, at the change's commit, `edaa92ae` (tree `9f257937`): the `FRUSExplorerMac` build from empty, 766 compile steps, exit 0, the residues alone (4 lines and 1);
+      - hygiene, 6 of 6.
+
 - **1.1's copy pass** (decision 637).
   - **What it does:** a copy-editing session drafts to the voice guide over the proofs changed since `744e8ac7`, the most read first, and the owner chooses among two or three wordings, each with its word count. The owner's rulings become examples in `.claude/rules/copy.md`.
   - **Waits on:** Copy-5 and Copy-6m, landed. It lands before R11's freeze.
@@ -2312,6 +2364,7 @@ The order is decision 506's. Rows are developed side by side where their files d
 | #2145 | L111, after 1.1 (answer 275) |
 | #2108, #2109 | L112 |
 | #2090, #2107 | L113 |
+| #2199 | L121 (answer 354) |
 | #2081, #2083 | L114: offered one at a time before the freeze, and taken (answers 217 and 218) |
 | #2091 (keyness tests' shared reference) | After 1.1 (§4): offered one at a time before the freeze, and kept out (answer 220, decision 553) |
 | #1723 (A7, App Intents and Siri) | After 1.1 (§4) |
