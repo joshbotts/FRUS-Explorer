@@ -1790,9 +1790,11 @@ struct ExportProofTests {
 
     // MARK: The method appendix
 
-    /// The kit's files the method appendix's strings come from: its own, and the scope's prose and counts.
+    /// The kit's files the method appendix's strings come from: its own, the scope's prose, the coverage lines and
+    /// the counts.
     private static let methodAppendixFiles = ["FRUSCoreKit/Export/QueryMethodAppendix.swift",
                                               "FRUSCoreKit/Search/SearchScopeSignature.swift",
+                                              "FRUSCoreKit/Models/DocumentEngagement.swift",
                                               "FRUSCoreKit/Models/CountCopy.swift"]
 
     @Test("The method appendix: the research export's query log, and a collection's appendix")
@@ -1957,7 +1959,7 @@ struct ExportProofTests {
     static let proofFiles = ["semantic-map.md", "series-chronology.md", "series-cross-references.md",
                              "about-the-series.md", "archival-analytics.md", "corpus-analytics.md",
                              "cross-reference-analytics.md", "person-analytics.md", "word-cloud.md",
-                             "trip-packet.md", "collection-blocks.md"]
+                             "trip-packet.md", "collection-blocks.md", "method-appendix.md"]
 
     @Test("Every proof in the folder is one this suite writes")
     func everyProofIsWritten() throws {

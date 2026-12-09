@@ -4687,7 +4687,7 @@ Denominator: the era’s volumes carry %1$@ in all, and this table — every uni
 #### ranked by meaning (on-device model), not by keywords — the…
 <!-- SOURCE: FRUSCoreKit/Search/SearchScopeSignature.swift | SearchScopeSignature.describe | lines: 267–268 | key: appendix.scope.semantic -->
 
-ranked by meaning (on-device model), not by keywords — the query’s words were not required to appear
+ranked by meaning, not by keywords; the search’s words did not have to appear
 
 <!-- END SOURCE: appendix.scope.semantic -->
 

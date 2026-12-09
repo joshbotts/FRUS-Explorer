@@ -265,7 +265,7 @@ public enum SearchScopeSignature {
         // reader must know is that this was NOT a term search, so a zero is not term absence.
         if signature.hasPrefix("route=semantic") {
             var phrases = [String(localized: "appendix.scope.semantic",
-                                  defaultValue: "ranked by meaning (on-device model), not by keywords — the query’s words were not required to appear")]
+                                  defaultValue: "ranked by meaning, not by keywords; the search’s words did not have to appear")]
             // #1577 lane 1: the set a Meaning search ranked inside. A part this decoder does not
             // know is passed over, as an earlier build passes over this one.
             let documents = signature.split(separator: ";")
