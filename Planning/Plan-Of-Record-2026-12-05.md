@@ -2271,6 +2271,7 @@ The order is decision 506's. Rows are developed side by side where their files d
       - the `FRUSExplorerMac` build: 766 compile steps, exit 0, the two known residues alone;
       - hygiene, 6 of 6. After it, only these records changed.
     - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
+  - **Merged** as #2201, `6f21eb26`, a squash onto `34d218c6` (#2200, L121) at 22:00:56 UTC on 2026-12-09, from its head `57c42e56`, whose tree, `e0213d3f`, it keeps; it closed no issue. A and B passed on the pull request (B in 53 minutes, run again after the head's correction of the row's record), and C is skipped on pull requests; the landing set ran at `0677b083` (tree `a9f11311`), after which only Planning changed. Merged with the skill's `bin/merge-on-green.sh`. Recorded by Copy-6m, at its head.
 
 - **Copy-6m: screens, the main paths** (decision 503).
   - **Scope:** Search, the reader, Collections and the first run. String assembly moves out of the views there, and the once-per-release census of visible text gets its first run.
