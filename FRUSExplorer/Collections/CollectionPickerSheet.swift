@@ -63,6 +63,7 @@ import SwiftData
 ///   1.11 — L90 (#2137), macOS: the list has a selection, which the arrow keys move, and Return, a double-click or
 ///          Space adds to the collection it is on, as a click on the row does. A Mac list takes keyboard focus as a
 ///          whole and Tab does not reach the buttons in its rows, so a collection could not be chosen without a mouse
+///   1.12 — 2026-12-09 (row Copy-6m): its words and `CollectionPickerOutcome` are FRUSCoreKit's, word for word
 struct CollectionPickerSheet: View {
 
     /// The document being added (its `volumeId`/`documentId` provenance), in the single-document
@@ -521,30 +522,6 @@ struct CollectionPickerSheet: View {
     }
 }
 
-// MARK: - CollectionPickerOutcome (L19, A11Y-3)
-
-/// What one tap in the Add to Collection picker did (L19, #1919, A11Y-3).
-///
-/// Version history:
-///   1.0 — L19 (#1919, A11Y-3): initial implementation
-enum CollectionPickerOutcome: Equatable, Sendable {
-    /// The document, the excerpt, or at least one of the documents went into the collection.
-    case added
-    /// The collection held the document, or every one of the documents, already; nothing was added.
-    case alreadyIn
-
-    /// Documents mode's outcome: already in when the add inserted nothing.
-    ///
-    /// - Parameter insertedCount: The entries the add inserted.
-    init(insertedCount: Int) {
-        self = insertedCount == 0 ? .alreadyIn : .added
-    }
-
-    /// How long, in seconds, the sheet stays after the tap: 0.6, and 0.8 for a collection that already
-    /// held the document, the pause the picker has always given a duplicate.
-    var pause: Double { self == .alreadyIn ? 0.8 : 0.6 }
-}
-
 /// The mark a picker row draws after its tap (L19, A11Y-3): a filled green check for an add, and for
 /// a collection that already held the document a hollow check in the secondary colour with the words
 /// "Already here", so that the two differ in shape, colour and words. They drew the same green check.
@@ -567,67 +544,10 @@ private struct CollectionPickerOutcomeMark: View {
     }
 }
 
-// MARK: - CollectionPickerCopy
+// MARK: - CollectionPickerCopy (the app's members)
 
-/// The picker's words that a rule chooses, apart from the view so that a test can read them off
-/// the main actor (#1576 lane 2).
-///
-/// Version history:
-///   1.0 — #1576 lane 2: initial implementation
-enum CollectionPickerCopy {
-
-    /// The picker's title for one document.
-    static var title: String {
-        String(localized: "collection.picker.nav.title", defaultValue: "Add to Collection")
-    }
-
-    /// The picker's title in documents mode: "Add to Collection" for one document, which is what
-    /// the document's own picker says, and "Add 37 Documents to Collection" for several.
-    ///
-    /// - Parameters:
-    ///   - count: The documents the command carries.
-    ///   - locale: The locale that groups the count; the user's own unless a test passes one.
-    /// - Returns: The title.
-    static func documentsTitle(count: Int, locale: Locale = .autoupdatingCurrent) -> String {
-        // The singular form is the plain title, which has no place for a count: one document
-        // reads here as it does in the document's own picker.
-        CountCopy.phrase(
-            count,
-            one: title,
-            many: String(localized: "collection.picker.title.documents.many",
-                         defaultValue: "Add %@ Documents to Collection"),
-            locale: locale)
-    }
-
-    /// What VoiceOver is told after a tap (L19, A11Y-3): "Added to “Cold War Readers”", or "Already in
-    /// “Cold War Readers”" when the collection held the document already.
-    ///
-    /// - Parameters:
-    ///   - outcome: What the tap did.
-    ///   - collectionName: The collection's name as its row shows it.
-    static func announcement(_ outcome: CollectionPickerOutcome, collectionName: String) -> String {
-        switch outcome {
-        case .added:
-            String(localized: "collection.picker.announce.added", defaultValue: "Added to “\(collectionName)”")
-        case .alreadyIn:
-            String(localized: "collection.picker.announce.alreadyIn", defaultValue: "Already in “\(collectionName)”")
-        }
-    }
-
-    /// The words beside the mark of a collection that held the document already (L19, A11Y-3).
-    static var alreadyInMark: String {
-        String(localized: "collection.picker.alreadyIn.mark", defaultValue: "Already here")
-    }
-
-    /// That mark's VoiceOver name (L19, A11Y-3).
-    static var alreadyInMarkLabel: String {
-        String(localized: "collection.picker.alreadyIn.a11y", defaultValue: "Already in this collection")
-    }
-
-    /// The title of the alert a failed documents-mode add shows.
-    static var addFailedTitle: String {
-        String(localized: "collection.picker.addFailed.title", defaultValue: "Not Added")
-    }
+/// The members of FRUSCoreKit's `CollectionPickerCopy` that take an app type, which stay in the app (row Copy-6m).
+extension CollectionPickerCopy {
 
     /// What a failed documents-mode add says.
     ///
@@ -638,19 +558,11 @@ enum CollectionPickerCopy {
     static func addFailure(_ error: any Error, locale: Locale = .autoupdatingCurrent) -> String {
         switch error as? CollectionDocumentAppendRefusal {
         case .smartCollection:
-            return String(localized: "collection.picker.addFailed.smart",
-                          defaultValue: "This is a smart collection. Its documents come from its saved search, so nothing can be added to it by hand.")
+            return addFailureSmartCollection
         case .overLimit(let count, let limit):
-            return String(format: String(
-                localized: "collection.picker.addFailed.overLimit %@ %@",
-                defaultValue: "A collection takes up to %2$@ at a time, and %1$@ were chosen."),
-                CountCopy.documents(count, locale: locale),
-                CountCopy.documents(limit, locale: locale))
+            return addFailureOverLimit(count: count, limit: limit, locale: locale)
         case nil:
-            return String(format: String(
-                localized: "collection.picker.addFailed.save %@",
-                defaultValue: "The collection could not be saved, so nothing was added. %@"),
-                error.localizedDescription)
+            return addFailureSave(error.localizedDescription)
         }
     }
 }

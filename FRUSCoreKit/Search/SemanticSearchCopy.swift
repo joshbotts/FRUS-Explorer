@@ -433,3 +433,29 @@ public enum SemanticFallbackCopy {
         return parts.joined(separator: " ")
     }
 }
+
+// MARK: - SemanticModelOfferCopy
+
+/// The paragraph of the card that offers the Meaning search's model, for the surface that mounts it.
+///
+/// The words of the app's `SemanticModelOfferCard`, whose `offerText(followsKeywordSearch:)` forwards here.
+///
+/// Version history:
+///   1.0 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged from `SemanticModelOfferCard.offerText`
+public enum SemanticModelOfferCopy {
+
+    /// The card's paragraph.
+    ///
+    /// - Parameter followsKeywordSearch: Whether the card stands under a keyword search that found nothing (the
+    ///   zero-result fallback), or in Meaning mode's own empty state, where no keyword search ran.
+    /// - Returns: The sentence, ending in both cases with the size of the download and where the model runs.
+    public static func offerText(followsKeywordSearch: Bool) -> String {
+        followsKeywordSearch
+            ? String(
+                localized: "search.semantic.offer.body",
+                defaultValue: "Keyword search found nothing, but the app can also search by what an AI model detects your question to mean — including questions whose words never appear in the documents. This needs a one-time 310 MB model download that runs entirely on this device.")
+            : String(
+                localized: "search.semantic.offer.body.meaning",
+                defaultValue: "A Meaning search ranks documents by what an AI model detects your question to mean, including questions whose words never appear in the documents. This needs a one-time 310 MB model download that runs entirely on this device.")
+    }
+}

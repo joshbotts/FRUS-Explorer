@@ -154,6 +154,8 @@ import AppKit
 ///   1.14 — L92: on the Mac a click on a single-line part puts the caret after its field's text, where AppKit selected
 ///          it all (`CollectionSettingsCaret`; answer 147), and the three fields are stops the ⚙ popover brings into
 ///          view as the keyboard reaches them
+///   1.15 — 2026-12-09 (row Copy-6m): the missing volumes' bar and the cap's notice are FRUSCoreKit's
+///          `CollectionScreenCopy`, word for word
 struct CollectionPreviewView: View {
 
     // MARK: - Inputs
@@ -438,11 +440,7 @@ struct CollectionPreviewView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 12) {
                 let count = missingVolumeIds.count
-                Label(
-                    String(localized: "collection.preview.missingVolumes",
-                           defaultValue: "\(count) volume\(count == 1 ? "" : "s") not downloaded"),
-                    systemImage: "arrow.down.circle"
-                )
+                Label(CollectionScreenCopy.previewMissingVolumes(count), systemImage: "arrow.down.circle")
                 .font(.callout)
                 Spacer()
                 if downloadsInFlight {
@@ -463,8 +461,7 @@ struct CollectionPreviewView: View {
             }
             if !unavailableVolumeIds.isEmpty {
                 let unavailable = unavailableVolumeIds.count
-                Text(String(localized: "collection.preview.volumesUnavailable",
-                            defaultValue: "\(unavailable) volume\(unavailable == 1 ? " is" : "s are") not available for download"))
+                Text(CollectionScreenCopy.previewVolumesUnavailable(unavailable))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -481,8 +478,7 @@ struct CollectionPreviewView: View {
     /// chosen row's place when a row past it was chosen (L36).
     private func capBar(_ cap: Int) -> some View {
         HStack(spacing: 12) {
-            Text(String(localized: "collection.preview.capNotice",
-                        defaultValue: "Showing first \(cap) of \(totalDocumentCount) documents"))
+            Text(CollectionScreenCopy.previewCapNotice(cap, of: totalDocumentCount))
                 .font(.callout)
             Spacer()
             Button(String(localized: "collection.preview.renderAll",

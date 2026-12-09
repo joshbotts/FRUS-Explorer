@@ -819,7 +819,7 @@ struct SearchLayerHoldingRulesTests {
     #endif
 
     #if !SWIFT_PACKAGE
-    // `SearchLayerCopy` is the app's views' copy.
+    // `SearchLayerCopy` is FRUSCoreKit's since row Copy-6m, but `heldEngineHelp(_:)` takes the app's `SearchMode`.
     @Test("The Mac's toolbar button keeps its title, and its help says which way it will run or why it will not")
     func macCopy() {
         #expect(SearchLayerCopy.searchWithinResults == "Search Within Results")

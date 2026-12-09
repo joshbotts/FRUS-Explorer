@@ -40,26 +40,26 @@ import Foundation
 ///   1.0 — #1648: initial implementation
 ///   1.1 — #1680: the kit stops a cancelled keyword search; this still drops every Meaning run a later
 ///          one replaced, and is the one rule both screens drop a replaced run by, whatever its engine
-struct SearchRunLedger: Equatable, Sendable {
+public struct SearchRunLedger: Equatable, Sendable {
 
     /// The number of the latest run, or of the latest replacement of the runs under way.
-    private(set) var latest = 0
+    public private(set) var latest = 0
 
     /// Starts a run, which replaces every run still under way, and returns its number.
-    mutating func startRun() -> Int {
+    public mutating func startRun() -> Int {
         latest &+= 1
         return latest
     }
 
     /// Replaces every run still under way without starting another, for a list emptied with no
     /// search.
-    mutating func replaceRunsUnderWay() {
+    public mutating func replaceRunsUnderWay() {
         latest &+= 1
     }
 
     /// Whether `run` is still the latest: `false` once another run has started, or the runs under
     /// way have been replaced, since it did.
-    func isLatest(_ run: Int) -> Bool {
+    public func isLatest(_ run: Int) -> Bool {
         run == latest
     }
 }
@@ -139,33 +139,38 @@ struct SearchRunLedger: Equatable, Sendable {
 ///         ``captureProvenanceDescription`` records ("Search results (years 1945)")
 ///   1.7 — Session 2026-10-25 (FRUS Explorer Light, S17b): the Meaning search's provenance sentence and the rule
 ///         that reads it back (`isMeaningCaptureProvenance(_:)`) are FRUSCoreKit's `WorkingCorpusProvenance`
-struct ResultSetScope: Equatable, Sendable {
+///   1.8 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit word for word, with `SearchRunLedger` and
+///         `SearchFinishAnnouncement`, public with a public initialiser; ``appliedCorpusTruncation`` names the kit's
+///         `CorpusCaptureTruncation`, which the app's `WorkingCorpus.CaptureTruncation` already was; and
+///         `narrowing(ofRowsSignedBy:)` takes the data files and the locale the appendix's phrases are read with, which
+///         the app's overload passes
+public struct ResultSetScope: Equatable, Sendable {
 
     // MARK: - The sets
 
     /// What the fetch returned. Capped at ``fetchLimit``.
-    let loaded: Int
+    public let loaded: Int
     /// ``loaded`` minus documents checklist mode is hiding. What the user can see.
-    let shown: Int
+    public let shown: Int
     /// The ceiling this fetch ran under, as the view model recorded it with the rows (`lastFetchLimit`).
     ///
     /// On iPhone and iPad that is 1,000 for a search with text in it and 7,500 for a browse with none; on the Mac both
     /// are 7,500. Never a constant: passing the keyword ceiling for every search is what made a complete browse of
     /// 1,000 to 7,499 documents read as cut off (#1584). After a Meaning search it is that engine's list length, and
     /// ``didHitFetchLimit`` does not read it.
-    let fetchLimit: Int
+    public let fetchLimit: Int
     /// Every document matching the query, or `nil` where the platform does not compute one.
     ///
     /// iOS is `nil` today: it has never held a whole-query count, and reporting the fetched count
     /// as a total would be the lie `totalMatchCountForFacets` already refuses to tell.
-    let totalMatchCount: Int?
+    public let totalMatchCount: Int?
 
     // MARK: - The page
 
     /// Documents on the page currently displayed.
-    let documentsOnPage: Int
+    public let documentsOnPage: Int
     /// How many pages the shown set divides into.
-    let pageCount: Int
+    public let pageCount: Int
 
     // MARK: - The corpus this search is inside
 
@@ -176,13 +181,13 @@ struct ResultSetScope: Equatable, Sendable {
     /// truncation question on this type is about **this fetch**, and a fetch inside a corpus never
     /// caps — the corpus is already smaller than the ceiling — so each one silently answered
     /// "complete" about a set that was frozen from a capped capture.
-    var appliedCorpusTruncation: WorkingCorpus.CaptureTruncation? = nil
+    public var appliedCorpusTruncation: CorpusCaptureTruncation? = nil
 
     // MARK: - The route that produced it
 
     /// The route that produced these rows: the view models record it where they assign the rows
     /// (`executedRoute`), so it is never the mode the picker shows.
-    var route: ExecutedSearchRoute = .keywords
+    public var route: ExecutedSearchRoute = .keywords
 
     // MARK: - A layer (#1577 lane 4)
 
@@ -194,18 +199,18 @@ struct ResultSetScope: Equatable, Sendable {
     /// 100 that holds the words is listed; a date range or a tag chosen since the list was held can
     /// remove some, and the header then says that they pass the filters too. A filter the list was
     /// already found under removes none of its rows, so it narrows nothing here.
-    var layerFiltersNarrowed = false
+    public var layerFiltersNarrowed = false
 
     /// Whether the list is shown in its own order: the relevance sort, where a ranked layer is closest
     /// first. Under a date order "closest first" would be false, so the ranked header leaves it out.
-    var listIsInRankOrder = true
+    public var listIsInRankOrder = true
 
     /// The held list a layer ran inside, as a capture names it: the question or the words in quotation
     /// marks, or a browse's name (`PinnedResultBase.captureLabel`). `nil` outside a layer.
     ///
     /// A working corpus saved from a layer records both layers (the assessment's record, item 7): its
     /// `sourceQuery` is the layer's text, and its description names the list that text ran inside.
-    var layerBaseLabel: String? = nil
+    public var layerBaseLabel: String? = nil
 
     /// For a held list ranked by a question, whether that list was itself cut at its fetch
     /// (`PinnedResultBase.wasCut`), which ``didHitFetchLimit`` then reads in place of the row counts.
@@ -215,12 +220,12 @@ struct ResultSetScope: Equatable, Sendable {
     /// list's total, those read as a fetch cut short, and a working corpus saved from the ranking was
     /// recorded as partial (the review's finding). `nil` keeps lane 2's rule. Both view models set it
     /// through `describingLayer(over:filtersNarrowed:sortOrder:)` since lane 5.
-    var layerBaseWasCut: Bool? = nil
+    public var layerBaseWasCut: Bool? = nil
 
     /// For a held list ranked by a question, the rows Checklist Mode was hiding when the list was held,
     /// which the ranking leaves out and so a capture of it does too. Counted beside ``hiddenByChecklist``
     /// by the capture's warning and its record, and by nothing else: the header counts the ranking's own.
-    var layerBaseHiddenByChecklist = 0
+    public var layerBaseHiddenByChecklist = 0
 
     // MARK: - What narrowed it (#1758)
 
@@ -229,7 +234,45 @@ struct ResultSetScope: Equatable, Sendable {
     ///
     /// A corpus saved from *"long telegram"* narrowed by Facets to 1945 recorded the query alone, so
     /// neither the sheet nor the corpus said how its five documents had been chosen (#1758).
-    var narrowing: [String] = []
+    public var narrowing: [String] = []
+
+    /// A scope from what a search recorded: the memberwise initialiser, public since the type moved into FRUSCoreKit
+    /// (row Copy-6m), with each property's default where it has one.
+    ///
+    /// - Parameters:
+    ///   - loaded: ``loaded``.
+    ///   - shown: ``shown``.
+    ///   - fetchLimit: ``fetchLimit``.
+    ///   - totalMatchCount: ``totalMatchCount``.
+    ///   - documentsOnPage: ``documentsOnPage``.
+    ///   - pageCount: ``pageCount``.
+    ///   - appliedCorpusTruncation: ``appliedCorpusTruncation``.
+    ///   - route: ``route``.
+    ///   - layerFiltersNarrowed: ``layerFiltersNarrowed``.
+    ///   - listIsInRankOrder: ``listIsInRankOrder``.
+    ///   - layerBaseLabel: ``layerBaseLabel``.
+    ///   - layerBaseWasCut: ``layerBaseWasCut``.
+    ///   - layerBaseHiddenByChecklist: ``layerBaseHiddenByChecklist``.
+    ///   - narrowing: ``narrowing``.
+    public init(loaded: Int, shown: Int, fetchLimit: Int, totalMatchCount: Int?, documentsOnPage: Int, pageCount: Int,
+                appliedCorpusTruncation: CorpusCaptureTruncation? = nil, route: ExecutedSearchRoute = .keywords,
+                layerFiltersNarrowed: Bool = false, listIsInRankOrder: Bool = true, layerBaseLabel: String? = nil,
+                layerBaseWasCut: Bool? = nil, layerBaseHiddenByChecklist: Int = 0, narrowing: [String] = []) {
+        self.loaded = loaded
+        self.shown = shown
+        self.fetchLimit = fetchLimit
+        self.totalMatchCount = totalMatchCount
+        self.documentsOnPage = documentsOnPage
+        self.pageCount = pageCount
+        self.appliedCorpusTruncation = appliedCorpusTruncation
+        self.route = route
+        self.layerFiltersNarrowed = layerFiltersNarrowed
+        self.listIsInRankOrder = listIsInRankOrder
+        self.layerBaseLabel = layerBaseLabel
+        self.layerBaseWasCut = layerBaseWasCut
+        self.layerBaseHiddenByChecklist = layerBaseHiddenByChecklist
+        self.narrowing = narrowing
+    }
 
     /// Whether these results are a Meaning search's: ranked by MEANING, not matched by keyword.
     ///
@@ -243,7 +286,7 @@ struct ResultSetScope: Equatable, Sendable {
     /// `MacSearchViewModel.performMeaningSearch` sets `totalMatchCount = nil` deliberately — a
     /// semantic number there would mint phantom deltas in the SavedSearch freshness watermark —
     /// so the nil is correct and it is the *sentence* that was wrong.
-    var isMeaningSearch: Bool { route == .meaning }
+    public var isMeaningSearch: Bool { route == .meaning }
 
     /// The header clause for a meaning search: the shape of the answer, not a count of a match.
     ///
@@ -253,7 +296,7 @@ struct ResultSetScope: Equatable, Sendable {
     ///
     /// One row is "1 closest match" since #1577 lane 2, which gave the keyword header its singular: a Meaning search
     /// that filters leave one row of, or one inside a set of one document, read "1 closest matches".
-    var closestMatchesClause: String {
+    public var closestMatchesClause: String {
         shown == 1
             ? String(localized: "search.count.closest.one", defaultValue: "1 closest match")
             : String(format: String(localized: "search.count.closest %@",
@@ -276,7 +319,7 @@ struct ResultSetScope: Equatable, Sendable {
     ///
     /// By route (#1577 lane 2): words found inside a Meaning list are a subset of that list, so the same holds for
     /// them; a keyword list reordered by a question is still the keyword fetch, cut where that fetch was cut.
-    var didHitFetchLimit: Bool {
+    public var didHitFetchLimit: Bool {
         switch route {
         case .meaning, .wordsInMatches: return false
         // A ranking of a whole match is cut where it listed fewer of the match than there are (#1577 lane 6); a
@@ -303,7 +346,7 @@ struct ResultSetScope: Equatable, Sendable {
     ///
     /// Words found inside a Meaning list always count (#1577 lane 2): they are some of a ranking's nearest documents,
     /// and no reading taken over them is a reading of every document that holds the words.
-    var isPartialEvidence: Bool {
+    public var isPartialEvidence: Bool {
         if didHitFetchLimit { return true }
         if case .truncated = appliedCorpusTruncation { return true }
         if case .wordsInMatches = route { return true }
@@ -311,17 +354,17 @@ struct ResultSetScope: Equatable, Sendable {
     }
 
     /// How many documents checklist mode is withholding.
-    var hiddenByChecklist: Int { max(0, loaded - shown) }
+    public var hiddenByChecklist: Int { max(0, loaded - shown) }
 
     /// How many documents checklist mode keeps out of a capture of these results: those it hides here,
     /// and for a ranking of a held list those it hid when the list was held (``layerBaseHiddenByChecklist``).
-    var capturedHiddenByChecklist: Int {
+    public var capturedHiddenByChecklist: Int {
         guard case .rankedByMeaning = route else { return hiddenByChecklist }
         return hiddenByChecklist + layerBaseHiddenByChecklist
     }
 
     /// Whether the shown set fits on one page, in which case "on this page" says nothing.
-    var isSinglePage: Bool { pageCount <= 1 }
+    public var isSinglePage: Bool { pageCount <= 1 }
 
     /// A count with the reader's thousands separators.
     ///
@@ -344,7 +387,7 @@ struct ResultSetScope: Equatable, Sendable {
     ///
     /// `nil` unless the corpus was a truncated capture — including when no corpus is applied, and
     /// when the capture predates the fields (`unrecorded`), which must stay silent.
-    var corpusCaptureClause: String? {
+    public var corpusCaptureClause: String? {
         guard case .truncated(let capturedTotal) = appliedCorpusTruncation else { return nil }
         if let capturedTotal {
             return String(format: String(localized: "search.corpus.capturedFrom %@",
@@ -375,7 +418,7 @@ struct ResultSetScope: Equatable, Sendable {
     ///   sentence of its own when none does.
     /// - Ranked by meaning: the count the keyword list had, said to be closest first, and split into ranked and
     ///   not ranked when some rows could not be scored.
-    var layeredHeaderClause: String? {
+    public var layeredHeaderClause: String? {
         switch route {
         case .keywords, .meaning:
             return nil
@@ -496,7 +539,7 @@ struct ResultSetScope: Equatable, Sendable {
     /// truncated one number does mean one thing, and labelling it would be noise. The grammar
     /// follows macOS's existing `resultCountLabel` — "loaded", "total", "total unavailable" —
     /// rather than inventing a third dialect for the same facts.
-    var headerDescription: String {
+    public var headerDescription: String {
         // The layered routes first. A layer that found nothing says what it looked in, which "No results" would not.
         // And its clause counts what was loaded, so what the checklist hides is said beside it, down to "0 shown":
         // finds that are all hidden are still finds.
@@ -551,7 +594,7 @@ struct ResultSetScope: Equatable, Sendable {
     ///
     /// None for a keyword list ranked by a question (#1577 lane 2). It was cut where the keyword fetch was cut, and the
     /// field now holds the question, so advice to add keywords is not advice the reader can take there.
-    var overCapGuidance: String? {
+    public var overCapGuidance: String? {
         guard didHitFetchLimit else { return nil }
         if case .rankedByMeaning = route { return nil }
         return String(localized: "search.capped.guidance",
@@ -571,7 +614,7 @@ struct ResultSetScope: Equatable, Sendable {
     ///
     /// **Never `nil` for a Meaning search** (#1598). Its list is not a match at all, so no count of rows makes it
     /// "every matching document". The sentence carries no number: the sheet's Documents row is one line above it.
-    var captureTruncationWarning: String? {
+    public var captureTruncationWarning: String? {
         if isMeaningSearch {
             // The capture is of what is shown, so the number agrees with that (#1683: a list of one
             // read "These documents").
@@ -650,7 +693,7 @@ struct ResultSetScope: Equatable, Sendable {
     /// The capture deliberately takes the checklist-filtered set — what you see is what you save —
     /// which is defensible and silent. Saying so at the moment of capture is what makes it a
     /// choice rather than a surprise.
-    var captureChecklistWarning: String? {
+    public var captureChecklistWarning: String? {
         guard capturedHiddenByChecklist > 0 else { return nil }
         // #1683: one hidden document read "1 reviewed documents".
         return CountCopy.phrase(
@@ -670,7 +713,7 @@ struct ResultSetScope: Equatable, Sendable {
     /// A Meaning search names its engine instead of "Search results" (#1598), as a lasso reads "Semantic map
     /// selection" and a cluster "Semantic cluster, browsed": the screen it was saved from said "closest matches", and
     /// the record that outlives the screen has to say so too.
-    var captureProvenanceDescription: String {
+    public var captureProvenanceDescription: String {
         var description: String
         if isMeaningSearch {
             description = loaded == 1
@@ -762,10 +805,18 @@ struct ResultSetScope: Equatable, Sendable {
     /// itself, and its "1 volumes" has no singular. Like the appendix it names no person and no volume,
     /// which the signature keeps as digests.
     ///
-    /// - Parameter signature: The rows' filter signature, or `nil` when no rows have arrived.
+    /// The app's overload with no `resources` or `locale` passes its bundled data files and the reader's locale
+    /// (`ResultSetScope+App.swift`).
+    ///
+    /// - Parameters:
+    ///   - signature: The rows' filter signature, or `nil` when no rows have arrived.
+    ///   - resources: The host's data files, whose subject vocabulary names a `subj=` part
+    ///     (`SearchScopeSignature.describe(_:resources:locale:)`).
+    ///   - locale: The locale that formats the appendix's counts and its list of fields.
     /// - Returns: The phrases, in the appendix's order with the sets last, or none when nothing narrowed
     ///   the list or the signature does not decode.
-    static func narrowing(ofRowsSignedBy signature: String?) -> [String] {
+    public static func narrowing(ofRowsSignedBy signature: String?, resources: IndexingResources,
+                                 locale: Locale) -> [String] {
         guard let signature else { return [] }
         var parts: [String: String] = [:]
         for part in signature.split(separator: ";") {
@@ -785,7 +836,8 @@ struct ResultSetScope: Equatable, Sendable {
             if part.hasPrefix("docs="), documents != nil { return "docs=none" }
             return String(part)
         }.joined(separator: ";")
-        guard var phrases = SearchScopeSignature.describe(others), !phrases.isEmpty else { return [] }
+        guard var phrases = SearchScopeSignature.describe(others, resources: resources, locale: locale),
+              !phrases.isEmpty else { return [] }
         if ["text", "summ", "notes", "front"].allSatisfy({ parts[$0] == "1" }) {
             phrases.removeFirst()
         }
@@ -827,7 +879,7 @@ struct ResultSetScope: Equatable, Sendable {
     ///
     /// - Parameter description: `WorkingCorpus.sourceDescription`.
     /// - Returns: `true` for a Meaning search's provenance.
-    static func isMeaningCaptureProvenance(_ description: String?) -> Bool {
+    public static func isMeaningCaptureProvenance(_ description: String?) -> Bool {
         WorkingCorpusProvenance.isMeaningCapture(description)
     }
 
@@ -845,7 +897,7 @@ struct ResultSetScope: Equatable, Sendable {
     ///
     /// Words found inside a Meaning list are partial too, through ``isPartialEvidence``. A keyword list reordered by a
     /// question is as whole as the keyword fetch was.
-    var isCapturePartial: Bool { isMeaningSearch || isPartialEvidence }
+    public var isCapturePartial: Bool { isMeaningSearch || isPartialEvidence }
 
     // MARK: - Panels (state only their own narrowing — never restate the cap)
 
@@ -854,7 +906,7 @@ struct ResultSetScope: Equatable, Sendable {
     /// A bare "214 occurrences" travels out of context in a screenshot or a quotation, with nothing
     /// to say that 214 came from twenty-five documents rather than a thousand. Unqualified when
     /// there is only one page, where "on this page" would be a distinction without a difference.
-    func concordanceCountDescription(occurrences: Int) -> String {
+    public func concordanceCountDescription(occurrences: Int) -> String {
         guard !isSinglePage else {
             return String(format: String(localized: "search.kwic.count %@",
                                          defaultValue: "%@ occurrences"), grouped(occurrences))
@@ -870,7 +922,7 @@ struct ResultSetScope: Equatable, Sendable {
     /// Carries **no numbers** deliberately: on macOS the over-cap advisory sits two lines above
     /// with the same two figures, and the sort bar's result count is a third. The distinction this
     /// draws — the whole loaded set, not the page — is the one nothing else on screen states.
-    var collocationScopeDescription: String {
+    public var collocationScopeDescription: String {
         var description: String
         if case .wordsInMatches = route {
             // Not "the highest-scoring matches": these rows were chosen by a question, and kept for their words.
@@ -905,7 +957,7 @@ struct ResultSetScope: Equatable, Sendable {
     ///
     /// Words found in a Meaning list have a caption of their own (#1577 lane 2): they are not the highest-scoring of a
     /// larger keyword match, they are the rows of a ranking that hold the words.
-    var timelineBiasCaption: String? {
+    public var timelineBiasCaption: String? {
         guard isPartialEvidence else { return nil }
         if case .wordsInMatches = route {
             return String(localized: "search.timeline.bias.wordsInMatches",
@@ -929,7 +981,9 @@ struct ResultSetScope: Equatable, Sendable {
 ///   1.0 — #1918 (L18, A11Y-2): initial implementation
 ///   1.1 — #1918 (L18, A11Y-2 follow-up): a Meaning search that found no rows says the model's offer or the heading
 ///          over its matches beyond the library, where the screen shows them, not "No results"
-enum SearchFinishAnnouncement {
+///   1.2 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit with `ResultSetScope`; it reads the notice's headline, the
+///          model's offer and the beyond-library heading from the kit, and takes the platform the headline is for
+public enum SearchFinishAnnouncement {
 
     /// The words for a finished search that did not fail: what the screen then shows at its head.
     ///
@@ -941,14 +995,15 @@ enum SearchFinishAnnouncement {
     ///   - needsModel: Whether a Meaning search could not run for want of its model.
     ///   - emptyLibrary: Why the empty-library notice stands in for the zero-result state, or `nil` when it does not
     ///     (HCD-4).
+    ///   - platform: The app the notice's headline is for: the one this build runs on unless a test passes one.
     /// - Returns: The notice's headline where it is shown; for a search that found no rows, the model's offer where
     ///   the screen shows it, or the heading over the matches beyond the library; the header's words otherwise.
-    static func text(header: String, rowsFound: Int, beyondLibrary: Int, needsModel: Bool,
-                     emptyLibrary: EmptyLibraryNotice.Reason?) -> String {
-        if let emptyLibrary { return EmptyLibraryNotice.title(for: emptyLibrary) }
+    public static func text(header: String, rowsFound: Int, beyondLibrary: Int, needsModel: Bool,
+                            emptyLibrary: EmptyLibraryCopy.Reason?, platform: ScreenPlatform = .current) -> String {
+        if let emptyLibrary { return EmptyLibraryCopy.title(for: emptyLibrary, platform: platform) }
         guard rowsFound == 0 else { return header }
-        if needsModel { return SemanticModelOfferCard.offerText(followsKeywordSearch: false) }
-        if beyondLibrary > 0 { return SemanticMeaningEmptyState.beyondHeader(count: beyondLibrary) }
+        if needsModel { return SemanticModelOfferCopy.offerText(followsKeywordSearch: false) }
+        if beyondLibrary > 0 { return SemanticModeStripCopy.beyondHeader(count: beyondLibrary) }
         return header
     }
 }

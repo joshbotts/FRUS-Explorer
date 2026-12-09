@@ -269,6 +269,8 @@ enum DocumentSheet: Identifiable {
 ///          (`DocumentViewModel.sourceExplorerYear`), the Office's where the dateline misprints it
 ///   3.23 — L113 (#2107): a page link that opens its volume's page in Browse hands it the printed page on
 ///          history.state.gov to offer (`FollowedPageLink.printedPage`), where the site has it
+///   3.24 — 2026-12-09 (row Copy-6m): the missing volume's sentence, the cross-reference's download message and a
+///          person's mention count are FRUSCoreKit's `ReaderCopy`, word for word
 struct DocumentView: View {
 
     @Environment(AppState.self) private var appState
@@ -946,8 +948,7 @@ struct DocumentView: View {
                                  defaultValue: "Volume Not Downloaded"),
                           systemImage: "arrow.down.circle.dotted")
                 } description: {
-                    Text(String(localized: "document.volumeMissing.detail",
-                                defaultValue: "This document is in \(entry.volumeId), which is not on this device. Download the volume from the Browse tab to read it."))
+                    Text(ReaderCopy.volumeMissingDetail(volumeId: entry.volumeId))
                 }
             case .awaitingBoot:
                 // The graph scene's #753 treatment, at the level every presentation shares.
@@ -1009,9 +1010,7 @@ struct DocumentView: View {
             }
         } message: { volumeId in
             let title = appState.manifestStore.entry(forVolumeId: volumeId)?.displayTitle ?? volumeId
-            Text(String(format: String(localized: "document.crossref.download.message %@",
-                                        defaultValue: "The linked document is in “%@”, which isn’t downloaded yet. Download it to open the document, or view how it connects to this one."),
-                        title))
+            Text(ReaderCopy.crossReferenceDownloadMessage(volumeTitle: title))
         }
         // Single consolidated sheet driven by the DocumentSheet enum (F-024).
         // One .sheet modifier is cheaper than 7 and makes the "only one sheet at a
@@ -3219,13 +3218,7 @@ private struct PersonDetailSheet: View {
 
                 Section {
                     if mentionCount > 0 {
-                        Label(
-                            String(
-                                localized: "document.persons.mentionCount",
-                                defaultValue: "Mentioned in \(mentionCount) indexed \(mentionCount == 1 ? "document" : "documents")"
-                            ),
-                            systemImage: "doc.text.magnifyingglass"
-                        )
+                        Label(ReaderCopy.personMentionCount(mentionCount), systemImage: "doc.text.magnifyingglass")
                         .foregroundStyle(.secondary)
                         .font(.subheadline)
 

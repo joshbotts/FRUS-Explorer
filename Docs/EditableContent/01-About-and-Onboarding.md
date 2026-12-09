@@ -160,7 +160,7 @@ FRUS Explorer is an independent research tool. It is not an official product of 
 > The section previously documented `OnboardingIntroView.swift`, which never rendered; see
 > §2.2 for what became of its body text.
 
-<!-- SOURCE: FRUSExplorer/Onboarding/OnboardingView.swift | property: Copy | keys: onboarding.* -->
+<!-- SOURCE: FRUSCoreKit/Onboarding/OnboardingCopy.swift | property: OnboardingCopy | keys: onboarding.* | the segments’ labels, Back, Skip and the step position stay in FRUSExplorer/Onboarding/OnboardingView.swift -->
 
 **Step 1 — Welcome**
 

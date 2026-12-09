@@ -1,0 +1,670 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import Foundation
+#if canImport(FTS5Store)
+import FTS5Store
+#endif
+
+// MARK: - ScreenPlatform
+
+/// Which app a screen's sentence is for, where iPhone and iPad say one thing and the Mac another (row Copy-6m).
+///
+/// A sentence the kit builds for a screen chooses no platform itself: the host passes ``current``, so one run can
+/// print both platforms' words, which a screen's proof under `Docs/EditableContent/Proofs/` does.
+///
+/// Version history:
+///   1.0 — 2026-12-09 (row Copy-6m): initial implementation
+public enum ScreenPlatform: Sendable, CaseIterable {
+    /// iPhone and iPad.
+    case iOS
+    /// The Mac.
+    case macOS
+
+    /// The platform this build runs on: the Mac's on macOS, iPhone and iPad's everywhere else.
+    public static var current: ScreenPlatform {
+        #if os(macOS)
+        .macOS
+        #else
+        .iOS
+        #endif
+    }
+}
+
+// MARK: - EmptyLibraryCopy
+
+/// What a search shows, and the Subseries list filtered to downloaded volumes, while no volume on the device can be
+/// searched or listed: the library is the cause, not the words (the review's HCD-4, with IPA-1 and MAC-12).
+///
+/// The sentences of the app's `EmptyLibraryNotice`, which forwards to these.
+///
+/// Version history:
+///   1.0 — #1918 (L18, HCD-4): initial implementation, as `EmptyLibraryNotice`'s statics
+///   1.1 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged, each platform's words chosen by a
+///         ``ScreenPlatform`` the host passes
+public enum EmptyLibraryCopy {
+
+    /// Why nothing can be searched or listed.
+    public enum Reason: Equatable, Sendable {
+        /// No volume is on the device, and none is on its way.
+        case noVolumes
+        /// Volumes are downloading or being indexed, and none is ready yet.
+        case preparing
+    }
+
+    /// Where the notice is shown, which decides what its sentence says the library is for.
+    public enum Context: Equatable, Sendable {
+        /// A search that found nothing.
+        case search
+        /// The Subseries list, filtered to downloaded volumes.
+        case browse
+    }
+
+    /// The reason a search over `indexedVolumeCount` volumes finds nothing because of the library, or `nil` when
+    /// some volume is indexed and the search's own words and filters are what found nothing.
+    ///
+    /// - Parameters:
+    ///   - indexedVolumeCount: How many volumes the index holds.
+    ///   - isPreparing: Whether volumes are downloading or being indexed.
+    /// - Returns: The reason, or `nil`.
+    public static func reason(indexedVolumeCount: Int, isPreparing: Bool) -> Reason? {
+        guard indexedVolumeCount == 0 else { return nil }
+        return isPreparing ? .preparing : .noVolumes
+    }
+
+    /// The notice's headline, which a finished search also says to VoiceOver (A11Y-2).
+    ///
+    /// - Parameters:
+    ///   - reason: Why nothing can be searched or listed.
+    ///   - platform: The app the words are for.
+    /// - Returns: The headline.
+    public static func title(for reason: Reason, platform: ScreenPlatform = .current) -> String {
+        switch reason {
+        case .noVolumes:
+            switch platform {
+            case .macOS:
+                return String(localized: "library.empty.title.mac", defaultValue: "No volumes on this Mac yet")
+            case .iOS:
+                return String(localized: "library.empty.title", defaultValue: "No volumes on this device yet")
+            }
+        case .preparing:
+            return String(localized: "library.preparing.title", defaultValue: "No volumes ready yet")
+        }
+    }
+
+    /// The sentence under the headline.
+    ///
+    /// - Parameters:
+    ///   - reason: Why nothing can be searched or listed.
+    ///   - context: Where the notice is shown.
+    ///   - platform: The app the words are for.
+    /// - Returns: The sentence.
+    public static func detail(for reason: Reason, in context: Context,
+                              platform: ScreenPlatform = .current) -> String {
+        switch (reason, context) {
+        case (.noVolumes, .search):
+            switch platform {
+            case .macOS:
+                return String(localized: "library.empty.search.mac",
+                              defaultValue: "Search reads only the volumes downloaded to this Mac, so it cannot find anything yet. Download some, and search them here.")
+            case .iOS:
+                return String(localized: "library.empty.search",
+                              defaultValue: "Search reads only the volumes downloaded to this device, so it cannot find anything yet. Download some, and search them here.")
+            }
+        case (.noVolumes, .browse):
+            return String(localized: "library.empty.browse",
+                          defaultValue: "This list shows downloaded volumes only, and none is downloaded yet. Download some, or show every volume in the series.")
+        case (.preparing, .search):
+            return String(localized: "library.preparing.search",
+                          defaultValue: "Search finds the volumes you are downloading once each one is indexed.")
+        case (.preparing, .browse):
+            return String(localized: "library.preparing.browse",
+                          defaultValue: "The volumes you are downloading appear here as each one arrives.")
+        }
+    }
+}
+
+// MARK: - MacResultCountCopy
+
+/// The count line over the Mac's search results, with the tooltip of its over-cap mark and the clause it adds while
+/// Facets has narrowed the search.
+///
+/// The two search surfaces do not share a count line: iPhone and iPad render `ResultSetScope.headerDescription`, and
+/// the Mac renders this, its own settled "loaded · total" grammar with page ranges, because the Mac holds a real
+/// whole-query count. Where the two must not word one fact differently, this reads the scope's own clause: a layer's
+/// header, a Meaning search's closest matches and a capped corpus's capture.
+///
+/// The sentences of the app's `SearchSheet.resultCountLabel`, which reads them here.
+///
+/// Version history:
+///   1.0 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged from `SearchSheet.resultCountLabel`
+public enum MacResultCountCopy {
+
+    /// The count line.
+    ///
+    /// - Parameters:
+    ///   - scope: The results' scope.
+    ///   - loaded: How many results are shown: the checklist's count while Checklist Mode is on, else the fetched set.
+    ///   - total: The whole query's count, or `nil` when the concurrent count did not come back.
+    ///   - firstShown: The number of the first row on the page.
+    ///   - lastShown: The number of the last row on the page.
+    ///   - pageSize: How many rows a page holds.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
+    /// - Returns: The line.
+    public static func countLine(scope: ResultSetScope, loaded: Int, total: Int?, firstShown start: Int,
+                                 lastShown end: Int, pageSize: Int,
+                                 locale: Locale = .autoupdatingCurrent) -> String {
+        // Inside a corpus that was itself a capped capture, BOTH `loaded` and `total` describe
+        // the corpus-scoped query — so the ordinary "267 loaded · 267 total" reads as a complete
+        // set, which is the claim #607 removed on iOS and left standing here. The corpus branch
+        // drops both figures rather than qualifying them: neither is the denominator a reader
+        // would want, and the corpus's own capture total is.
+        let corpusClause = scope.corpusCaptureClause
+        if scope.route.isLayer {
+            // The layers' sentences, shared with iPhone and iPad (#1577 lane 5).
+            return scope.headerDescription
+        } else if loaded == 0 {
+            return String(localized: "No results")
+        } else if let corpusClause, loaded <= pageSize {
+            return String(localized: "\(loaded.formatted(.number.locale(locale))) in this corpus · \(corpusClause)")
+        } else if let corpusClause {
+            return String(localized: "\(start)–\(end) of \(loaded.formatted(.number.locale(locale))) in this corpus · \(corpusClause)")
+        } else if let total, loaded <= pageSize {
+            return String(localized: "\(loaded) of \(total.formatted(.number.locale(locale))) result\(total == 1 ? "" : "s")")
+        } else if let total {
+            return String(localized: "\(start)–\(end) of \(loaded.formatted(.number.locale(locale))) loaded · \(total.formatted(.number.locale(locale))) total")
+        } else if scope.isMeaningSearch, loaded <= pageSize {
+            // A similarity search has no total to be unavailable — see
+            // `ResultSetScope.isMeaningSearch`. The clause is shared with iOS so the two
+            // platforms cannot word the same fact differently.
+            return scope.closestMatchesClause
+        } else if scope.isMeaningSearch {
+            return String(localized: "\(start)–\(end) of \(scope.closestMatchesClause)")
+        } else if loaded <= pageSize {
+            return String(localized: "\(loaded) loaded · total unavailable")
+        } else {
+            return String(localized: "\(start)–\(end) of \(loaded.formatted(.number.locale(locale))) loaded · total unavailable")
+        }
+    }
+
+    /// "· narrowed from N" (R-1), which the Mac shows after the count line only while the facet panel is open, because
+    /// that is when the pre-narrowing figure is on screen to be narrowed *from*.
+    ///
+    /// - Parameters:
+    ///   - count: The count before Facets narrowed the search.
+    ///   - locale: The locale that groups the count; the user's own unless a test passes one.
+    /// - Returns: The clause.
+    public static func narrowedFrom(_ count: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        String(localized: "search.narrowedFrom",
+               defaultValue: "· narrowed from \(count.formatted(.number.locale(locale)))")
+    }
+
+    /// The tooltip of the mark beside a count line whose fetch stopped at its ceiling.
+    ///
+    /// - Parameters:
+    ///   - loaded: How many results are shown.
+    ///   - total: The whole query's count, or `nil` when it could not be counted.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
+    /// - Returns: The tooltip.
+    public static func capTooltip(loaded: Int, total: Int?, locale: Locale = .autoupdatingCurrent) -> String {
+        total.map {
+            String(
+                localized: "search.cap.tooltip",
+                defaultValue:
+                    "Showing \(loaded.formatted(.number.locale(locale))) of \($0.formatted(.number.locale(locale))) matches. Narrow your search with a date range, volume filter, or more specific terms to see every result."
+            )
+        } ?? String(
+            localized: "search.cap.tooltip.unknownTotal",
+            defaultValue:
+                "Showing the first \(loaded.formatted(.number.locale(locale))) matches. The total could not be counted, so there may be many more — narrow your search with a date range, volume filter, or more specific terms."
+        )
+    }
+}
+
+// MARK: - SearchScopeCopy
+
+/// The chip over iPhone and iPad's results that says which volumes a search is scoped to.
+///
+/// The sentence of the app's `SearchView.volumeScopeLabel`, which reads it here.
+///
+/// Version history:
+///   1.0 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged from `SearchView.volumeScopeLabel`
+public enum SearchScopeCopy {
+
+    /// The chip's label: the volume's title when the scope is one volume, otherwise a count of the volumes (the
+    /// individually selected volumes and every volume in the selected subseries).
+    ///
+    /// - Parameters:
+    ///   - volumeCount: How many volumes the scope holds.
+    ///   - title: The one volume's title, read only when `volumeCount` is 1.
+    /// - Returns: The label.
+    public static func volumeScope(volumeCount: Int, title: String) -> String {
+        if volumeCount == 1 {
+            return String(format: String(localized: "search.volumeScope.single %@",
+                                         defaultValue: "Scoped to %@"), title)
+        }
+        return String(format: String(localized: "search.volumeScope.multiple %lld",
+                                     defaultValue: "Scoped to %lld volumes"),
+                      Int64(volumeCount))
+    }
+}
+
+// MARK: - ZeroResultCopy
+
+/// What a keyword search that found nothing says instead of "Try different keywords": the reason the query is empty
+/// (Q-2b).
+///
+/// The sentences of the app's `QueryZeroResultView`, which reads them here.
+///
+/// Version history:
+///   1.0 — Q-2b: initial implementation, in `QueryZeroResultView`
+///   1.1 — #1918 (L18, HCD-4): the denominator line counts its volumes through `CountCopy`
+///   1.2 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged
+public enum ZeroResultCopy {
+
+    /// The view's heading.
+    public static var title: String {
+        String(localized: "search.empty.title", defaultValue: "No Results")
+    }
+
+    /// The sentence under the heading.
+    ///
+    /// - Parameters:
+    ///   - emptyTerms: The text of each operand that matched nothing on its own, in order.
+    ///   - hasOperands: Whether the query has any operand at all.
+    /// - Returns: The term that matched nothing, the terms, or why no single term is to blame.
+    public static func explanation(emptyTerms: [String], hasOperands: Bool) -> String {
+        if emptyTerms.isEmpty {
+            // Either the decomposition has not run, or every term matches on its own
+            // and it is their combination that is empty — which is itself the answer.
+            return hasOperands
+                ? String(localized: "search.empty.combination",
+                         defaultValue: "Each of your terms matches something on its own — it is the combination that appears in no single document.")
+                : String(localized: "search.empty.detail",
+                         defaultValue: "Try different keywords or adjust your filters.")
+        }
+        let first = emptyTerms[0]
+        return emptyTerms.count == 1
+            ? String(localized: "search.empty.oneEmpty",
+                     defaultValue: "\(first) matches no document in your current scope. The rest of your query is not the problem.")
+            : String(localized: "search.empty.severalEmpty",
+                     defaultValue: "\(emptyTerms.joined(separator: ", ")) match no document in your current scope.")
+    }
+
+    /// The last line, which says what the zero counts. A search with no volume indexed shows the empty-library
+    /// notice (``EmptyLibraryCopy``) instead, so it never reads "0 volumes" here.
+    ///
+    /// - Parameters:
+    ///   - indexedVolumeCount: How many volumes the index holds.
+    ///   - locale: The locale that groups the count; the user's own unless a test passes one.
+    /// - Returns: The line.
+    public static func denominator(indexedVolumeCount: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        String(format: String(localized: "search.empty.denominator %@",
+                              defaultValue: "0 here means 0 in what you have indexed — %@ on this device."),
+               CountCopy.volumes(indexedVolumeCount, locale: locale))
+    }
+}
+
+// MARK: - QueryInspectorCopy
+
+/// The Query Inspector's sentences: what the query became, why there is no expression, and what each term's count is
+/// over (Q-2b).
+///
+/// The sentences of the app's `QueryInspectorView`, which reads them here; its tags (MATCH, EXCLUDED, EXACT,
+/// ADVANCED, NOT APPLIED) and its buttons stay in the view.
+///
+/// Version history:
+///   1.0 — Q-2b: initial implementation, in `QueryInspectorView`
+///   1.1 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged
+public enum QueryInspectorCopy {
+
+    /// Under the expression, when part of the query was left out because it only excludes.
+    public static var approximateCaption: String {
+        String(localized: "search.inspector.approximateCaption",
+               defaultValue: "Narrower than typed: part of this query only excludes terms, and a search needs something to find, so that part was left out.")
+    }
+
+    /// Under the expression, when documents and the reader's own text are searched with different expressions.
+    public static var expressionsDiffer: String {
+        String(localized: "search.inspector.expressionsDiffer",
+               defaultValue: "Documents and your own summaries/notes are searched with different expressions, because only some of them are in scope.")
+    }
+
+    /// In place of the expression, for a query of filters alone.
+    public static var filterOnly: String {
+        String(localized: "search.inspector.filterOnly",
+               defaultValue: "No text search — this query is filters only, so there is no expression to show.")
+    }
+
+    /// In place of the expression, for a NEAR that holds something it cannot (#1304).
+    ///
+    /// - Parameter proximity: The NEAR as the reader typed it.
+    /// - Returns: The sentence.
+    public static func refusedNear(_ proximity: String) -> String {
+        String(format: String(
+            localized: "search.inspector.refused.near %@",
+            defaultValue: "No expression — %@ holds something a NEAR cannot: a boolean, a minus sign, a nested group, or a distance that is not a whole number. The query was refused rather than run as an ordinary boolean search."),
+            proximity)
+    }
+
+    /// In place of the expression, for any other query that cannot run.
+    public static var refused: String {
+        String(localized: "search.inspector.refused",
+               defaultValue: "No expression — this query cannot run: nothing is left to search for once its exclusions apply, or its parentheses nest more than \(FTS5InlineQueryParser.maximumGroupDepth) deep.")
+    }
+
+    /// A term's count line. Every count names its scope, because a bare number is the thing the inspector exists to
+    /// stop producing.
+    ///
+    /// - Parameters:
+    ///   - item: The term, with its counts.
+    ///   - locale: The locale that writes the occurrences per document; the user's own unless a test passes one.
+    /// - Returns: The line.
+    public static func countLine(for item: InspectedOperand, locale: Locale = .autoupdatingCurrent) -> String {
+        if item.operand.isNegated {
+            // v2 (#1297): v1 said "documents containing this are removed", a removal from the
+            // whole result set that was never true across OR — `cold -korea OR war` keeps war
+            // documents that mention korea. Nor is "the terms typed with it" always the scope:
+            // `NOT (cold OR -korea)` renders `"korea" NOT "cold"`, so cold is removed from korea's
+            // matches across the OR it was typed in. The expression shown above is the one
+            // statement that holds in every shape, so the line points at it.
+            return String(localized: "search.inspector.excludedDetail.v2",
+                          defaultValue: "excluded — documents containing this are removed wherever the expression above applies it")
+        }
+        var parts: [String] = []
+        if let scoped = item.scopedCount {
+            parts.append(String(localized: "search.inspector.scopedCount",
+                                defaultValue: "\(scoped) in your current scope"))
+        }
+        if let corpus = item.corpusDocumentFrequency {
+            parts.append(String(localized: "search.inspector.corpusCount",
+                                defaultValue: "\(corpus) across everything you have indexed"))
+        }
+        // Occurrences, and only when they say something the document count does not.
+        //
+        // The two numbers can point in opposite directions: on this corpus "Article 43" appears in
+        // 34 documents in 1948 and 11 in 1949, while its occurrences RISE 77 → 92, because one 1949
+        // document carries 54 of them. A document count alone reads that as a topic disappearing.
+        //
+        // Shown only above 1.5 per document, because at 1.0-1.1 — which is most words — the ratio
+        // is noise and a second number per pill would cost more attention than it returns. The
+        // threshold is a display choice, not a claim about the data, so the number itself is always
+        // exact when shown. Both figures are corpus-wide; the denominator line carries that.
+        if let occurrences = item.corpusOccurrences,
+           let perDocument = item.corpusOccurrencesPerDocument, perDocument >= 1.5 {
+            parts.append(String(localized: "search.inspector.corpusOccurrences",
+                                defaultValue: "\(occurrences) occurrences, \(perDocument.formatted(.number.precision(.fractionLength(1)).locale(locale))) per document"))
+        }
+        if parts.isEmpty {
+            return String(localized: "search.inspector.noCount",
+                          defaultValue: "no corpus count — this term has no single index form")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The warning under a term whose stem matches other words with the same root.
+    ///
+    /// - Parameters:
+    ///   - term: The term as typed.
+    ///   - stem: The stem it is searched as.
+    /// - Returns: The warning.
+    public static func stemWarning(term: String, stem: String) -> String {
+        String(localized: "search.inspector.stemWarning",
+               defaultValue: "\(term) is searched as \(stem) — other words with that root match too")
+    }
+
+    /// Why a term the expression leaves out was not searched. Not "an OR alternative": `-(war -korea)` leaves war out
+    /// with no OR typed, because pushing the negation inward makes `NOT war` a part of its own beside `korea`.
+    public static var notAppliedDetail: String {
+        String(localized: "search.inspector.notAppliedDetail",
+               defaultValue: "not searched — this part of the query only excludes, and a search needs something to find, so it was left out")
+    }
+
+    /// The line under the terms, which says what every count is over. The count goes through `CountCopy` (the
+    /// review's HCD-4): it read "the 1 volumes".
+    ///
+    /// - Parameters:
+    ///   - indexedVolumeCount: How many volumes the index holds.
+    ///   - locale: The locale that groups the count; the user's own unless a test passes one.
+    /// - Returns: The line.
+    public static func denominator(indexedVolumeCount: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        String(format: String(localized: "search.inspector.denominator %@",
+                              defaultValue: "Counts are over the %@ indexed on this device — not the whole published series."),
+               CountCopy.volumes(indexedVolumeCount, locale: locale))
+    }
+}
+
+// MARK: - FacetPanelCopy
+
+/// The Facets panel's sentences: what it describes, counted, what a staged choice holds, and what each section's
+/// counts are over.
+///
+/// The sentences of the app's `FacetPanelView`, which reads them here; its section names, controls and buttons stay
+/// in the view.
+///
+/// Version history:
+///   1.0 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged from `FacetPanelView`
+public enum FacetPanelCopy {
+
+    /// The preamble's first line: what the panel describes, counted.
+    ///
+    /// A layer says what its list is (#1577 lane 4), and a list of one has its singular (#1683: "Describing all 1
+    /// matches", "Describing the 1 closest matches").
+    ///
+    /// - Parameters:
+    ///   - matchCount: The count the panel heads, or `nil` when it is not known.
+    ///   - isMeaningSearch: Whether the rows are a Meaning search's.
+    ///   - layerRoute: The layer's route, or `nil` for a search through one engine.
+    ///   - locale: The locale that groups the count; the user's own unless a test passes one.
+    /// - Returns: The line.
+    public static func preambleHeadline(matchCount: Int?, isMeaningSearch: Bool,
+                                        layerRoute: ExecutedSearchRoute?,
+                                        locale: Locale = .autoupdatingCurrent) -> String {
+        switch layerRoute {
+        case .wordsInMatches:
+            guard let matchCount else {
+                return String(localized: "facets.preamble.wordsInMatches.unknown",
+                              defaultValue: "Describing the closest matches that contain your words")
+            }
+            return matchCount == 1
+                ? String(localized: "facets.preamble.wordsInMatches.one",
+                         defaultValue: "Describing the closest match that contains your words")
+                : String(format: String(localized: "facets.preamble.wordsInMatches %@",
+                                        defaultValue: "Describing the %@ closest matches that contain your words"),
+                         matchCount.formatted(.number.locale(locale)))
+        case .rankedByMeaning:
+            guard let matchCount else {
+                return String(localized: "facets.preamble.rankedByMeaning.unknown",
+                              defaultValue: "Describing these results, ranked by your question")
+            }
+            return matchCount == 1
+                ? String(localized: "facets.preamble.rankedByMeaning.one",
+                         defaultValue: "Describing this result, ranked by your question")
+                : String(format: String(localized: "facets.preamble.rankedByMeaning %@",
+                                        defaultValue: "Describing these %@ results, ranked by your question"),
+                         matchCount.formatted(.number.locale(locale)))
+        case .keywords, .meaning, nil:
+            break
+        }
+        guard let matchCount else {
+            return isMeaningSearch
+                ? String(localized: "facets.preamble.meaning.unknown", defaultValue: "Describing the closest matches")
+                : String(localized: "facets.preamble.unknown",
+                         defaultValue: "Describing this result set — total unavailable")
+        }
+        if isMeaningSearch {
+            return matchCount == 1
+                ? String(localized: "facets.preamble.meaning.one", defaultValue: "Describing the closest match")
+                : String(format: String(localized: "facets.preamble.meaning %@",
+                                        defaultValue: "Describing the %@ closest matches"),
+                         matchCount.formatted(.number.locale(locale)))
+        }
+        return matchCount == 1
+            ? String(localized: "facets.preamble.one", defaultValue: "Describing the 1 match")
+            : String(localized: "facets.preamble", defaultValue: "Describing all \(matchCount.formatted(.number.locale(locale))) matches")
+    }
+
+    /// The preamble's second line: what the counts are over.
+    ///
+    /// A Meaning search's counts, and a layer's, cover the results themselves, and a row's count is what narrowing to it
+    /// returns, because the backend takes the global top N and filters afterwards. A keyword search's facets read past
+    /// the list's cap to the whole match.
+    ///
+    /// - Parameters:
+    ///   - isMeaningSearch: Whether the rows are a Meaning search's.
+    ///   - layerRoute: The layer's route, or `nil` for a search through one engine.
+    /// - Returns: The line.
+    public static func preambleDetail(isMeaningSearch: Bool, layerRoute: ExecutedSearchRoute?) -> String {
+        isMeaningSearch || layerRoute != nil
+            ? String(localized: "facets.preamble.detail.meaning",
+                     defaultValue: "Counted over the results themselves, not the whole corpus. Narrowing to a row returns exactly its documents.")
+            : String(localized: "facets.preamble.detail",
+                     defaultValue: "Facets read the whole match, before any narrowing you apply below.")
+    }
+
+    /// The note under the preamble while Checklist Mode hides reviewed results.
+    ///
+    /// - Parameters:
+    ///   - displayedCount: The results shown.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
+    /// - Returns: The note.
+    public static func checklistNote(displayedCount: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        String(localized: "facets.checklistNote",
+               defaultValue: "Checklist mode is hiding reviewed results. These facets still describe the whole match, not the \(displayedCount.formatted(.number.locale(locale))) shown.")
+    }
+
+    /// "Years: 2 included", "Volumes: 1 included · 1 excluded": one section's staged choice, named by its section.
+    ///
+    /// - Parameters:
+    ///   - section: The section, Years or Volumes.
+    ///   - selection: Its staged selection.
+    /// - Returns: The line.
+    public static func stagedSummary(section: FacetSection, selection: FacetSelection) -> String {
+        let name = section == .years
+            ? String(localized: "facets.years", defaultValue: "Years")
+            : String(localized: "facets.volumes", defaultValue: "Volumes")
+        return String(format: String(localized: "facets.selection.summary %@ %@",
+                                     defaultValue: "%1$@: %2$@"),
+                      name, selectionSummary(selection))
+    }
+
+    /// "2 included · 1 excluded", omitting whichever half is zero.
+    private static func selectionSummary(_ selection: FacetSelection) -> String {
+        var parts: [String] = []
+        if !selection.included.isEmpty {
+            parts.append(String(format: String(localized: "facets.selection.included %lld",
+                                               defaultValue: "%lld included"),
+                                Int64(selection.included.count)))
+        }
+        if !selection.excluded.isEmpty {
+            parts.append(String(format: String(localized: "facets.selection.excluded %lld",
+                                               defaultValue: "%lld excluded"),
+                                Int64(selection.excluded.count)))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// A section's line when its filter field matches no row: it names the filter as the cause rather than letting the
+    /// section look like it holds nothing.
+    ///
+    /// - Parameters:
+    ///   - totalCount: The section's rows in all.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
+    /// - Returns: The line.
+    public static func filterMatchesNothing(totalCount: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        String(localized: "facets.filter.noMatches",
+               defaultValue: "No rows contain that. Clear the filter to see all \(totalCount.formatted(.number.locale(locale))).")
+    }
+
+    /// Under Years, the matched documents that carry no date: reported, not dropped, since otherwise the bars sum to
+    /// less than the match with nothing explaining the gap.
+    ///
+    /// - Parameters:
+    ///   - undatedCount: The matched documents with no date.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
+    /// - Returns: The line.
+    public static func undated(_ undatedCount: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        String(localized: "facets.undated",
+               defaultValue: "\(undatedCount.formatted(.number.locale(locale))) matched documents carry no date and appear in no year above.")
+    }
+
+    /// A section cut at the fetch's ceiling: the house rule is no silent truncation.
+    ///
+    /// - Parameters:
+    ///   - bound: The section's bound.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
+    /// - Returns: The line.
+    public static func stoppedAt(_ bound: FacetBound, locale: Locale = .autoupdatingCurrent) -> String {
+        String(localized: "facets.bound",
+               defaultValue: "This breakdown stopped at \(bound.shown.formatted(.number.locale(locale))) of \(bound.total.formatted(.number.locale(locale))) values.")
+    }
+
+    /// Under Volumes, how much of the match the three largest volumes hold, said only when it is a concentration.
+    ///
+    /// - Parameter share: The three volumes' share of the match, from 0 to 1.
+    /// - Returns: The line.
+    public static func concentration(_ share: Double) -> String {
+        String(localized: "facets.concentration",
+               defaultValue: "The top three hold \(Int((share * 100).rounded()))% of the match.")
+    }
+
+    /// What a section's page is showing: its rows' numbers, of the rows the filter matches, and of the section's rows
+    /// in all when a filter is set (#586).
+    ///
+    /// - Parameters:
+    ///   - page: The page shown.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
+    /// - Returns: The line.
+    public static func pageRange(_ page: FacetPage, locale: Locale = .autoupdatingCurrent) -> String {
+        page.isFiltered
+            ? String(localized: "facets.page.rangeFiltered",
+                     defaultValue: "\(page.firstRowNumber)–\(page.firstRowNumber + page.rows.count - 1) of \(page.matchingCount.formatted(.number.locale(locale))) matching, \(page.totalCount.formatted(.number.locale(locale))) in all")
+            : String(localized: "facets.page.range",
+                     defaultValue: "Showing \(page.firstRowNumber)–\(page.firstRowNumber + page.rows.count - 1) of \(page.matchingCount.formatted(.number.locale(locale)))")
+    }
+
+    /// Under Subjects, how many of the matches the subject data covers, or that it is still being prepared (#308).
+    ///
+    /// - Parameters:
+    ///   - facets: The panel's facets.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
+    /// - Returns: The line.
+    public static func subjectsCoverage(_ facets: ResultSetFacets, locale: Locale = .autoupdatingCurrent) -> String {
+        if facets.subjectsPrepared {
+            return String(localized: "facets.subjects.coverage",
+                          defaultValue: "Subject data covers \(facets.subjectCoverage.formatted(.number.locale(locale))) of \(facets.matchCount.formatted(.number.locale(locale))) matches.")
+        }
+        // NOT "0 of 1,234" — that would state as a fact about the corpus what is really
+        // the backfill not having finished.
+        return String(localized: "facets.subjects.preparing",
+                      defaultValue: "Subjects are still being prepared for your library — this breakdown is not complete yet.")
+    }
+
+    /// Under Provenance, two denominators, because "parsed at all" and "named a record group" are different numbers.
+    ///
+    /// - Parameters:
+    ///   - coverage: The source notes' coverage of the matches.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
+    /// - Returns: The line.
+    public static func provenanceCoverage(_ coverage: ProvenanceCoverage, locale: Locale = .autoupdatingCurrent) -> String {
+        String(localized: "facets.provenance.coverage",
+               defaultValue: "Source notes parsed for \(coverage.parsed.formatted(.number.locale(locale))) of \(coverage.matchCount.formatted(.number.locale(locale))) matches; \(coverage.withRecordGroup.formatted(.number.locale(locale))) name a record group.")
+    }
+
+    /// Under Provenance, that the section describes and cannot narrow.
+    public static var provenanceDescriptiveOnly: String {
+        String(localized: "facets.provenance.descriptiveOnly",
+               defaultValue: "Descriptive only — the search has no provenance filter to narrow to.")
+    }
+}

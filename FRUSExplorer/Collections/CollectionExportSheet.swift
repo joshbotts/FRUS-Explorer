@@ -55,6 +55,8 @@ import UIKit
 ///          Zotero Library, which sends the rest into the same Zotero collection and nothing twice
 ///   1.9 — L48: under the PDF's and Word's cards, the paper they are laid out on, Letter or A4: the device's choice
 ///          for every collection (`CollectionPaperSizeMemory`), *Not chosen* until one is made
+///   1.10 — 2026-12-09 (row Copy-6m): the sentence of what an export prints, with the tally it is written from, is
+///          FRUSCoreKit's `CollectionExportSentence`, word for word
 struct ExportSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -1313,21 +1315,14 @@ extension CollectionExportMetadata {
     }
 }
 
-// MARK: - CollectionExportSentence (L35)
+// MARK: - CollectionExportSentence (the app's members)
 
-/// The export sheet's sentence: what an export will print, written from what the export counts
-/// (`CollectionContentResolver.exportTally`; L35, the third review's J9, decision 192).
-///
-/// It took the place of `Collection.compositionSummarySentence` in the sheet, which reads the collection's defaults:
-/// it said "with headnotes" over documents with none to print, and said what the collection's default prints of a
-/// document set to print otherwise. The sentence follows the format chosen, since BibTeX and RIS print citations and the
-/// collection file the collection itself.
-///
-/// Version history:
-///   1.0 — L35 (J9, decision 192): initial implementation
-enum CollectionExportSentence {
+/// The members of FRUSCoreKit's `CollectionExportSentence` that take the app's types: the format chosen, and what Apple
+/// Intelligence can do on this device (row Copy-6m).
+extension CollectionExportSentence {
 
-    /// What an export in `format` prints of a collection that counts `tally`.
+    /// What an export in `format` prints of a collection that counts `tally`
+    /// (``text(for:prints:drawsWordCloud:locale:)``, for what `format` prints).
     ///
     /// - Parameters:
     ///   - tally: What the export resolves the collection's documents to.
@@ -1336,33 +1331,7 @@ enum CollectionExportSentence {
     ///     draws one (`ExportFormat.exportOptions(for:)`).
     /// - Returns: One sentence: the documents and how each prints, then what prints with them.
     static func text(for tally: CollectionExportTally, format: ExportFormat, drawsWordCloud: Bool) -> String {
-        let count = tally.documents
-        guard count > 0 else {
-            return String(localized: "export.sentence.noDocuments", defaultValue: "This collection has no documents.")
-        }
-        switch format {
-        case .fruscollection:
-            return CountCopy.phrase(
-                count,
-                one: String(localized: "export.sentence.native.one %@",
-                            defaultValue: "An editable copy of this collection and its %@ document."),
-                many: String(localized: "export.sentence.native.many %@",
-                             defaultValue: "An editable copy of this collection and its %@ documents."))
-        case .bibtex, .zoteroJSON:
-            return sentence(lead: citationsLead(count), with: tally.printsNotes ? [yourNotes] : [])
-        case .pdf, .html, .docx:
-            var parts: [String] = []
-            if tally.headnotesAsked > 0 { parts.append(headnotes(printed: tally.headnotesPrinted, of: count)) }
-            if tally.printsNotes { parts.append(yourNotes) }
-            if tally.printsHighlights {
-                parts.append(String(localized: "export.sentence.highlights", defaultValue: "your highlights"))
-            }
-            if drawsWordCloud {
-                parts.append(String(localized: "collection.export.summary.wordCloud",
-                                    defaultValue: "a word-cloud overview"))
-            }
-            return sentence(lead: renderedLead(tally), with: parts)
-        }
+        text(for: tally, prints: format.sentencePrints, drawsWordCloud: drawsWordCloud)
     }
 
     /// What this device lacks for the export, said before Export (J11, #2018): the summaries the export must write,
@@ -1375,100 +1344,19 @@ enum CollectionExportSentence {
         return CollectionSummaryExportError.summariesNeedAppleIntelligence(
             missing: tally.summariesToWrite, availability: availability).errorDescription
     }
-
-    // MARK: The sentence's parts
-
-    /// "your notes": a document's research notes print with it.
-    private static var yourNotes: String {
-        String(localized: "export.sentence.notes", defaultValue: "your notes")
-    }
-
-    /// `lead`, then ", with" and `parts` as a list, and a full stop.
-    private static func sentence(lead: String, with parts: [String]) -> String {
-        guard !parts.isEmpty else { return lead + "." }
-        return String(format: String(localized: "export.sentence.with %1$@ %2$@", defaultValue: "%1$@, with %2$@."),
-                      lead, ListFormatter.localizedString(byJoining: parts))
-    }
-
-    /// The documents of a citations-only export: "A citation for each of 6 documents".
-    private static func citationsLead(_ count: Int) -> String {
-        CountCopy.phrase(count,
-                         one: String(localized: "export.sentence.citations.one %@",
-                                     defaultValue: "A citation for %@ document"),
-                         many: String(localized: "export.sentence.citations.many %@",
-                                      defaultValue: "A citation for each of %@ documents"))
-    }
-
-    /// The documents of a rendered export and how each prints: "The full text of 6 documents", or, where they print
-    /// differently, "6 documents: 2 in full, 2 as summaries and 2 as citations"; since L46, "Passages chosen from each of
-    /// 6 documents", and "2 in selected passages" among the ways.
-    private static func renderedLead(_ tally: CollectionExportTally) -> String {
-        let count = tally.documents
-        if tally.inPassages == count {
-            return CountCopy.phrase(count,
-                                    one: String(localized: "export.sentence.passages.one %@",
-                                                defaultValue: "Passages chosen from %@ document"),
-                                    many: String(localized: "export.sentence.passages.many %@",
-                                                 defaultValue: "Passages chosen from each of %@ documents"))
-        }
-        if tally.inFull == count {
-            return CountCopy.phrase(count,
-                                    one: String(localized: "export.sentence.full.one %@",
-                                                defaultValue: "The full text of %@ document"),
-                                    many: String(localized: "export.sentence.full.many %@",
-                                                 defaultValue: "The full text of %@ documents"))
-        }
-        if tally.asSummaries == count {
-            return CountCopy.phrase(count,
-                                    one: String(localized: "export.sentence.summaries.one %@",
-                                                defaultValue: "A summary of %@ document"),
-                                    many: String(localized: "export.sentence.summaries.many %@",
-                                                 defaultValue: "A summary of each of %@ documents"))
-        }
-        if tally.asCitations == count { return citationsLead(count) }
-        var ways: [String] = []
-        if tally.inFull > 0 {
-            ways.append(String(format: String(localized: "export.sentence.mixed.full %@", defaultValue: "%@ in full"),
-                               tally.inFull.formatted()))
-        }
-        if tally.inPassages > 0 {
-            ways.append(String(format: String(localized: "export.sentence.mixed.passages %@",
-                                              defaultValue: "%@ in selected passages"),
-                               tally.inPassages.formatted()))
-        }
-        if tally.asSummaries > 0 {
-            ways.append(CountCopy.phrase(tally.asSummaries,
-                                         one: String(localized: "export.sentence.mixed.summaries.one %@",
-                                                     defaultValue: "%@ as a summary"),
-                                         many: String(localized: "export.sentence.mixed.summaries.many %@",
-                                                      defaultValue: "%@ as summaries")))
-        }
-        if tally.asCitations > 0 {
-            ways.append(CountCopy.phrase(tally.asCitations,
-                                         one: String(localized: "export.sentence.mixed.citations.one %@",
-                                                     defaultValue: "%@ as a citation"),
-                                         many: String(localized: "export.sentence.mixed.citations.many %@",
-                                                      defaultValue: "%@ as citations")))
-        }
-        return String(format: String(localized: "export.sentence.mixed %1$@ %2$@", defaultValue: "%1$@ documents: %2$@"),
-                      count.formatted(), ListFormatter.localizedString(byJoining: ways))
-    }
-
-    /// How many of the documents print a headnote (decision 192): "headnotes for 4 of 6", or of a collection of one,
-    /// "its headnote" or "no stored headnote". A headnote prints where one is asked for and a summary is stored for it.
-    private static func headnotes(printed: Int, of count: Int) -> String {
-        if count == 1 {
-            return printed == 1
-                ? String(localized: "export.sentence.headnote.one", defaultValue: "its headnote")
-                : String(localized: "export.sentence.headnote.none", defaultValue: "no stored headnote")
-        }
-        return String(format: String(localized: "export.sentence.headnotes %1$@ %2$@",
-                                     defaultValue: "headnotes for %1$@ of %2$@"),
-                      printed.formatted(), count.formatted())
-    }
 }
 
 extension ExportFormat {
+    /// What an export in this format prints, as the export sheet's sentence reads it: the collection itself, citations
+    /// alone, or the documents' text (row Copy-6m).
+    var sentencePrints: CollectionExportSentence.Prints {
+        switch self {
+        case .fruscollection: return .collectionFile
+        case .bibtex, .zoteroJSON: return .citations
+        case .pdf, .html, .docx: return .renderedText
+        }
+    }
+
     /// Whether an export in this format prints a summary: PDF, HTML and Word do, and ask Apple Intelligence for one not
     /// stored. BibTeX and RIS print citations, and the collection file the collection itself.
     fileprivate var printsSummaries: Bool {

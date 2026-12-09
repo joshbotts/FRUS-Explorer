@@ -140,6 +140,8 @@ final class QueryInspectorController {
 ///         applies on both
 ///   1.7 — #1918 (L18, HCD-4): the denominator caption counts its volumes through `CountCopy`
 ///         (`search.inspector.denominator %@`), where it read "the 1 volumes"
+///   1.8 — 2026-12-09 (row Copy-6m): its sentences are FRUSCoreKit's `QueryInspectorCopy`, word for word; the tags and
+///         the buttons stay here
 struct QueryInspectorStrip: View {
 
     /// What to render.
@@ -180,34 +182,27 @@ struct QueryInspectorStrip: View {
             // Here rather than among the detail rows: this row never collapses, and when what was
             // left out is a demoted operator word there is no NOT APPLIED row to say anything.
             if inspection.showsApproximateCaption {
-                Text(String(localized: "search.inspector.approximateCaption",
-                            defaultValue: "Narrower than typed: part of this query only excludes terms, and a search needs something to find, so that part was left out."))
+                Text(QueryInspectorCopy.approximateCaption)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
             if inspection.expression?.expressionsDiffer == true {
-                Text(String(localized: "search.inspector.expressionsDiffer",
-                            defaultValue: "Documents and your own summaries/notes are searched with different expressions, because only some of them are in scope."))
+                Text(QueryInspectorCopy.expressionsDiffer)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
         } else if inspection.isFilterOnly {
-            Text(String(localized: "search.inspector.filterOnly",
-                        defaultValue: "No text search — this query is filters only, so there is no expression to show."))
+            Text(QueryInspectorCopy.filterOnly)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } else if let proximity = inspection.malformedProximity {
             // #1304: name the NEAR rather than the generic refusal. "Nothing left to search for"
             // is true here and useless — the reader cannot tell which part to change.
-            Text(String(format: String(
-                localized: "search.inspector.refused.near %@",
-                defaultValue: "No expression — %@ holds something a NEAR cannot: a boolean, a minus sign, a nested group, or a distance that is not a whole number. The query was refused rather than run as an ordinary boolean search."),
-                proximity))
+            Text(QueryInspectorCopy.refusedNear(proximity))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } else if inspection.isRefused {
-            Text(String(localized: "search.inspector.refused",
-                        defaultValue: "No expression — this query cannot run: nothing is left to search for once its exclusions apply, or its parentheses nest more than \(FTS5InlineQueryParser.maximumGroupDepth) deep."))
+            Text(QueryInspectorCopy.refused)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -242,13 +237,12 @@ struct QueryInspectorStrip: View {
                     }
                     Spacer(minLength: 0)
                 }
-                Text(countLine(for: item))
+                Text(QueryInspectorCopy.countLine(for: item))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 if item.isStemBroadening, let stem = item.stem {
                     Label(
-                        String(localized: "search.inspector.stemWarning",
-                               defaultValue: "\(item.operand.text) is searched as \(stem) — other words with that root match too"),
+                        QueryInspectorCopy.stemWarning(term: item.operand.text, stem: stem),
                         systemImage: "exclamationmark.triangle")
                         .font(.caption2)
                         .foregroundStyle(.orange)
@@ -297,65 +291,15 @@ struct QueryInspectorStrip: View {
                                 defaultValue: "NOT APPLIED"))
                 Spacer(minLength: 0)
             }
-            // Not "an OR alternative": `-(war -korea)` leaves war out with no OR typed, because pushing the
-            // negation inward makes `NOT war` a part of its own beside `korea`.
-            Text(String(localized: "search.inspector.notAppliedDetail",
-                        defaultValue: "not searched — this part of the query only excludes, and a search needs something to find, so it was left out"))
+            Text(QueryInspectorCopy.notAppliedDetail)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
     }
 
-    /// Every count names its scope, because a bare number is the thing this workstream
-    /// exists to stop producing.
-    private func countLine(for item: InspectedOperand) -> String {
-        if item.operand.isNegated {
-            // v2 (#1297): v1 said "documents containing this are removed", a removal from the
-            // whole result set that was never true across OR — `cold -korea OR war` keeps war
-            // documents that mention korea. Nor is "the terms typed with it" always the scope:
-            // `NOT (cold OR -korea)` renders `"korea" NOT "cold"`, so cold is removed from korea's
-            // matches across the OR it was typed in. The expression shown above is the one
-            // statement that holds in every shape, so the line points at it.
-            return String(localized: "search.inspector.excludedDetail.v2",
-                          defaultValue: "excluded — documents containing this are removed wherever the expression above applies it")
-        }
-        var parts: [String] = []
-        if let scoped = item.scopedCount {
-            parts.append(String(localized: "search.inspector.scopedCount",
-                                defaultValue: "\(scoped) in your current scope"))
-        }
-        if let corpus = item.corpusDocumentFrequency {
-            parts.append(String(localized: "search.inspector.corpusCount",
-                                defaultValue: "\(corpus) across everything you have indexed"))
-        }
-        // Occurrences, and only when they say something the document count does not.
-        //
-        // The two numbers can point in opposite directions: on this corpus "Article 43" appears in
-        // 34 documents in 1948 and 11 in 1949, while its occurrences RISE 77 → 92, because one 1949
-        // document carries 54 of them. A document count alone reads that as a topic disappearing.
-        //
-        // Shown only above 1.5 per document, because at 1.0-1.1 — which is most words — the ratio
-        // is noise and a second number per pill would cost more attention than it returns. The
-        // threshold is a display choice, not a claim about the data, so the number itself is always
-        // exact when shown. Both figures are corpus-wide; `denominatorCaption` carries that.
-        if let occurrences = item.corpusOccurrences,
-           let perDocument = item.corpusOccurrencesPerDocument, perDocument >= 1.5 {
-            parts.append(String(localized: "search.inspector.corpusOccurrences",
-                                defaultValue: "\(occurrences) occurrences, \(perDocument.formatted(.number.precision(.fractionLength(1)))) per document"))
-        }
-        if parts.isEmpty {
-            return String(localized: "search.inspector.noCount",
-                          defaultValue: "no corpus count — this term has no single index form")
-        }
-        return parts.joined(separator: " · ")
-    }
-
     private var denominatorCaption: some View {
-        // The count through `CountCopy` (the review's HCD-4): it read "the 1 volumes".
-        Text(String(format: String(localized: "search.inspector.denominator %@",
-                                   defaultValue: "Counts are over the %@ indexed on this device — not the whole published series."),
-                    CountCopy.volumes(inspection.indexedVolumeCount)))
+        Text(QueryInspectorCopy.denominator(indexedVolumeCount: inspection.indexedVolumeCount))
             .font(.caption2)
             .foregroundStyle(.tertiary)
     }
@@ -383,6 +327,7 @@ struct QueryInspectorStrip: View {
 ///   1.0 — Q-2b: initial implementation
 ///   1.1 — #1918 (L18, HCD-4): the denominator line counts its volumes through `CountCopy`
 ///         (`search.empty.denominator %@`); with no volume indexed both hosts show `EmptyLibraryNotice` instead
+///   1.2 — 2026-12-09 (row Copy-6m): its sentences are FRUSCoreKit's `ZeroResultCopy`, word for word
 struct QueryZeroResultView: View {
 
     /// The inspection for the empty query.
@@ -396,35 +341,26 @@ struct QueryZeroResultView: View {
             Image(systemName: "magnifyingglass")
                 .font(.largeTitle)
                 .foregroundStyle(.secondary)
-            Text(String(localized: "search.empty.title", defaultValue: "No Results"))
+            Text(ZeroResultCopy.title)
                 .font(.headline)
 
             if emptyConjuncts.isEmpty {
                 // Either the decomposition has not run, or every term matches on its own
                 // and it is their combination that is empty — which is itself the answer.
-                Text(inspection.hasOperands
-                     ? String(localized: "search.empty.combination",
-                              defaultValue: "Each of your terms matches something on its own — it is the combination that appears in no single document.")
-                     : String(localized: "search.empty.detail",
-                              defaultValue: "Try different keywords or adjust your filters."))
+                Text(ZeroResultCopy.explanation(emptyTerms: [], hasOperands: inspection.hasOperands))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             } else {
-                Text(emptyConjuncts.count == 1
-                     ? String(localized: "search.empty.oneEmpty",
-                              defaultValue: "\(emptyConjuncts[0].text) matches no document in your current scope. The rest of your query is not the problem.")
-                     : String(localized: "search.empty.severalEmpty",
-                              defaultValue: "\(emptyConjuncts.map(\.text).joined(separator: ", ")) match no document in your current scope."))
+                Text(ZeroResultCopy.explanation(emptyTerms: emptyConjuncts.map(\.text),
+                                                hasOperands: inspection.hasOperands))
                     .font(.callout)
                     .multilineTextAlignment(.center)
             }
 
-            // The count through `CountCopy` (the review's HCD-4): it read "1 volumes". A search with no volume
-            // indexed shows `EmptyLibraryNotice` instead of this view, so it never reads "0 volumes" there.
-            Text(String(format: String(localized: "search.empty.denominator %@",
-                                       defaultValue: "0 here means 0 in what you have indexed — %@ on this device."),
-                        CountCopy.volumes(inspection.indexedVolumeCount)))
+            // A search with no volume indexed shows `EmptyLibraryNotice` instead of this view, so it never reads
+            // "0 volumes" there.
+            Text(ZeroResultCopy.denominator(indexedVolumeCount: inspection.indexedVolumeCount))
                 .font(.caption)
                 .foregroundStyle(.tertiary)
                 .multilineTextAlignment(.center)
@@ -449,23 +385,15 @@ struct QueryZeroResultView: View {
 ///
 /// Version history:
 ///   1.0 — #1918 (L18, HCD-4): initial implementation
+///   1.1 — 2026-12-09 (row Copy-6m): its sentences and its two enums are FRUSCoreKit's `EmptyLibraryCopy`, word for
+///         word; `ScreenPlatform.current` chooses the Mac's words where `#if os(macOS)` did
 struct EmptyLibraryNotice: View {
 
-    /// Why nothing can be searched or listed.
-    enum Reason: Equatable, Sendable {
-        /// No volume is on the device, and none is on its way.
-        case noVolumes
-        /// Volumes are downloading or being indexed, and none is ready yet.
-        case preparing
-    }
+    /// Why nothing can be searched or listed: FRUSCoreKit's, whose sentences these are (row Copy-6m).
+    typealias Reason = EmptyLibraryCopy.Reason
 
     /// Where the notice is shown, which decides what its sentence says the library is for.
-    enum Context: Equatable, Sendable {
-        /// A search that found nothing.
-        case search
-        /// The Subseries list, filtered to downloaded volumes.
-        case browse
-    }
+    typealias Context = EmptyLibraryCopy.Context
 
     /// Why nothing can be searched or listed.
     let reason: Reason
@@ -485,46 +413,18 @@ struct EmptyLibraryNotice: View {
     ///   - isPreparing: Whether volumes are downloading or being indexed.
     /// - Returns: The reason, or `nil`.
     nonisolated static func reason(indexedVolumeCount: Int, isPreparing: Bool) -> Reason? {
-        guard indexedVolumeCount == 0 else { return nil }
-        return isPreparing ? .preparing : .noVolumes
+        EmptyLibraryCopy.reason(indexedVolumeCount: indexedVolumeCount, isPreparing: isPreparing)
     }
 
-    /// The notice's headline, which a finished search also says to VoiceOver (A11Y-2). `nonisolated`, as a view's
-    /// statics are main-actor otherwise, and the announcement's rule is not.
+    /// The notice's headline, which a finished search also says to VoiceOver (A11Y-2), in this platform's words.
+    /// `nonisolated`, as a view's statics are main-actor otherwise, and the announcement's rule is not.
     nonisolated static func title(for reason: Reason) -> String {
-        switch reason {
-        case .noVolumes:
-            #if os(macOS)
-            return String(localized: "library.empty.title.mac", defaultValue: "No volumes on this Mac yet")
-            #else
-            return String(localized: "library.empty.title", defaultValue: "No volumes on this device yet")
-            #endif
-        case .preparing:
-            return String(localized: "library.preparing.title", defaultValue: "No volumes ready yet")
-        }
+        EmptyLibraryCopy.title(for: reason, platform: .current)
     }
 
-    /// The sentence under the headline.
+    /// The sentence under the headline, in this platform's words.
     nonisolated static func detail(for reason: Reason, in context: Context) -> String {
-        switch (reason, context) {
-        case (.noVolumes, .search):
-            #if os(macOS)
-            return String(localized: "library.empty.search.mac",
-                          defaultValue: "Search reads only the volumes downloaded to this Mac, so it cannot find anything yet. Download some, and search them here.")
-            #else
-            return String(localized: "library.empty.search",
-                          defaultValue: "Search reads only the volumes downloaded to this device, so it cannot find anything yet. Download some, and search them here.")
-            #endif
-        case (.noVolumes, .browse):
-            return String(localized: "library.empty.browse",
-                          defaultValue: "This list shows downloaded volumes only, and none is downloaded yet. Download some, or show every volume in the series.")
-        case (.preparing, .search):
-            return String(localized: "library.preparing.search",
-                          defaultValue: "Search finds the volumes you are downloading once each one is indexed.")
-        case (.preparing, .browse):
-            return String(localized: "library.preparing.browse",
-                          defaultValue: "The volumes you are downloading appear here as each one arrives.")
-        }
+        EmptyLibraryCopy.detail(for: reason, in: context, platform: .current)
     }
 
     var body: some View {

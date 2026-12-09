@@ -284,6 +284,7 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///          asks (`closesFacetsByHand`, `FacetsWidthWatch`)
 ///   1.43 — 2026-11-27: #2013 (L57) — Visualize in Corpus Analytics reads the date filter's years from the view model
 ///          (`SearchViewModel.dateRangeYears`), in the zone the filter's days are read and written in
+///   1.44 — 2026-12-09: row Copy-6m — the volume scope's label is FRUSCoreKit's `SearchScopeCopy`, word for word
 
 
 
@@ -2027,15 +2028,8 @@ struct SearchView: View {
     /// the raw volume ID if the manifest lacks an entry.
     private var volumeScopeLabel: String {
         let ids = vm.effectiveVolumeIds
-        if ids.count == 1 {
-            let title = appState.manifestStore.entry(forVolumeId: ids[0])?.displayTitle ?? ids[0]
-            return String(format: String(localized: "search.volumeScope.single %@",
-                                          defaultValue: "Scoped to %@"), title)
-        } else {
-            return String(format: String(localized: "search.volumeScope.multiple %lld",
-                                          defaultValue: "Scoped to %lld volumes"),
-                          Int64(ids.count))
-        }
+        let title = ids.count == 1 ? appState.manifestStore.entry(forVolumeId: ids[0])?.displayTitle ?? ids[0] : ""
+        return SearchScopeCopy.volumeScope(volumeCount: ids.count, title: title)
     }
 
     /// Clears the active volume scope (both the individual-volume and subseries

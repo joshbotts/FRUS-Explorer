@@ -36,6 +36,9 @@ import Foundation
 ///   1.0 — #1193: initial implementation
 ///   1.1 — FRUS Explorer Light: the route is chosen in `SearchService.resultSetFacets`, which the
 ///          controller hands its keys, so the expression check reads the service
+///   1.2 — 2026-12-09 (row Copy-6m): the Mac's count line is FRUSCoreKit's `MacResultCountCopy`, so its two Meaning
+///          branches are read by calling it, and the window is read for the call; the facets' preamble is
+///          `FacetPanelCopy`'s, asked for in each mode
 @Suite("Meaning-mode result reporting")
 struct FacetMeaningModeTests {
 
@@ -141,19 +144,37 @@ struct FacetMeaningModeTests {
 
     /// A meaning search's facets describe the results themselves, so the panel must not repeat the
     /// keyword promise that they read past the list into the whole match.
+    ///
+    /// Until row Copy-6m this read `FacetPanelView.swift` for the four keys and the meaning line's words. The sentences
+    /// are FRUSCoreKit's `FacetPanelCopy` since, so the test asks it for each mode's lines.
     @Test("The preamble says what the counts actually cover in each mode")
     func preambleSaysWhatIsCounted() throws {
-        let file = try source("FRUSExplorer/Search/FacetPanelView.swift")
-        for key in ["facets.preamble.meaning %@", "facets.preamble.detail.meaning",
-                    "facets.preamble", "facets.preamble.detail"] {
-            #expect(file.contains(key), Comment(rawValue: "\(key) is missing from the preamble"))
-        }
-        #expect(file.contains("Counted over the results themselves"),
+        let meaning = FacetPanelCopy.preambleDetail(isMeaningSearch: true, layerRoute: nil)
+        let keywords = FacetPanelCopy.preambleDetail(isMeaningSearch: false, layerRoute: nil)
+        #expect(meaning.contains("Counted over the results themselves"),
                 "the meaning preamble still claims to read the whole match")
+        #expect(!keywords.contains("Counted over the results themselves"),
+                "the keyword preamble says the counts stop at the results")
+        let locale = Locale(identifier: "en_US")
+        let meaningHead = FacetPanelCopy.preambleHeadline(matchCount: 40, isMeaningSearch: true, layerRoute: nil,
+                                                          locale: locale)
+        let keywordHead = FacetPanelCopy.preambleHeadline(matchCount: 40, isMeaningSearch: false, layerRoute: nil,
+                                                          locale: locale)
+        #expect(meaningHead.contains("closest matches"), "the meaning headline reads \(meaningHead)")
+        #expect(!keywordHead.contains("closest"), "the keyword headline reads \(keywordHead)")
     }
 
     /// **macOS renders its own header**, so the shared clause has to actually reach it — otherwise
     /// the two platforms word one fact differently, which is what `ResultSetScope` exists to stop.
+    ///
+    /// **Two branches, not one, and covering both is the point.** The keyword grammar has a short form and a page-range
+    /// form; the meaning grammar needs both, or a result set larger than one page falls through to "total unavailable"
+    /// while a smaller one reads correctly. A first version of this test asserted only that the two strings appeared
+    /// *somewhere* in the label, and a mutation disabling the short-form branch passed it.
+    ///
+    /// Until row Copy-6m this counted the branches in `SearchSheet.resultCountLabel`'s source. The sentences are
+    /// FRUSCoreKit's `MacResultCountCopy` since, so the test calls it over one page and over three, and reads the
+    /// window only for the call.
     @Test("The macOS header renders the shared closest-matches clause")
     func macHeaderUsesTheSharedClause() throws {
         let file = try code("FRUSExplorer/App/SearchSheet.swift")
@@ -162,16 +183,20 @@ struct FacetMeaningModeTests {
             return
         }
         let body = String(file[label.lowerBound...].prefix(2600))
-        // **Two branches, not one, and counting them is the point.** The keyword grammar has a
-        // short form and a page-range form; the meaning grammar needs both, or a result set larger
-        // than one page falls through to "total unavailable" while a smaller one reads correctly.
-        // A first version of this test asserted only that the two strings appeared *somewhere* in
-        // the label, and a mutation disabling the short-form branch passed it.
-        let branches = body.components(separatedBy: "resultSetScope.isMeaningSearch").count - 1
-        #expect(branches == 2,
-                Comment(rawValue: "the macOS header branches on the route \(branches) times, not twice — a meaning search of more than one page would fall back to the keyword grammar"))
-        #expect(body.components(separatedBy: "resultSetScope.closestMatchesClause").count - 1 == 2,
-                "both meaning branches must render the shared clause rather than wording it again")
+        #expect(body.contains("MacResultCountCopy.countLine(scope: resultSetScope,"),
+                "the macOS header no longer renders the shared count line")
+        let onePage = ResultSetScope(loaded: 30, shown: 30, fetchLimit: 100, totalMatchCount: nil,
+                                     documentsOnPage: 30, pageCount: 1, route: .meaning)
+        #expect(MacResultCountCopy.countLine(scope: onePage, loaded: 30, total: nil, firstShown: 1, lastShown: 30,
+                                             pageSize: 50) == onePage.closestMatchesClause,
+                "a meaning search of one page must render the shared clause rather than wording it again")
+        let threePages = ResultSetScope(loaded: 120, shown: 120, fetchLimit: 200, totalMatchCount: nil,
+                                        documentsOnPage: 50, pageCount: 3, route: .meaning)
+        let paged = MacResultCountCopy.countLine(scope: threePages, loaded: 120, total: nil, firstShown: 51,
+                                                 lastShown: 100, pageSize: 50)
+        #expect(paged == "51–100 of \(threePages.closestMatchesClause)",
+                "a meaning search of more than one page fell back to the keyword grammar: \(paged)")
+        #expect(!paged.contains("total unavailable"))
     }
 
 }

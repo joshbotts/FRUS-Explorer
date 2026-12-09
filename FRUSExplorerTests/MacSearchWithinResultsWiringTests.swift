@@ -34,6 +34,8 @@ import Testing
 /// Version history:
 ///   1.0 — #1577 lane 5: initial implementation
 ///   1.1 — #1577 lane 6: a list cut at its ceiling is ranked whole, and the trail signs the set it ranked inside
+///   1.2 — 2026-12-09 (row Copy-6m): the count line's sentences moved into FRUSCoreKit's `MacResultCountCopy`, so the
+///         window is read for the call, and `MacResultCountLabelAuditTests` calls the layer's branch
 @Suite("Search within results on the Mac, the wiring (#1577 lane 5)")
 struct MacSearchWithinResultsWiringTests {
 
@@ -430,7 +432,10 @@ struct MacSearchWithinResultsWiringTests {
                 "a zero-state that diagnoses the library shows over a held list (rule 7)")
         let label = Self.squeezedCode(try Self.declaration("private var resultCountLabel: some View {", in: Self.window))
         #expect(label.contains(Self.squeezed("let layered = resultSetScope.route.isLayer")))
-        #expect(label.contains(Self.squeezed("if layered { Text(resultSetScope.headerDescription)")))
+        // The count line's sentences are FRUSCoreKit's since row Copy-6m: the window passes its scope to
+        // `MacResultCountCopy.countLine`, whose layer branch is the layer's own header, as it was in the window
+        // (`MacResultCountLabelAuditTests.layerLineIsTheLayersHeader` calls it; this suite reads source alone).
+        #expect(label.contains(Self.squeezed("Text(MacResultCountCopy.countLine(scope: resultSetScope,")))
         #expect(label.contains(Self.squeezed("let truncated = searchVM.isResultSetTruncated && !layered")))
         #expect(window.contains("if searchVM.isResultSetTruncated, !resultSetScope.route.isLayer {"))
         let list = Self.squeezedCode(try Self.declaration("private var resultsList: some View {", in: Self.window))
