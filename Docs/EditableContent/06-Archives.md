@@ -1818,7 +1818,7 @@ This source note cites the Subject-Numeric File, but not in a form the app can m
 ### Archival analytics — the three weights
 
 #### The three weights count different things. A document coun…
-<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 461–462 | key: archival.export.caveat.weight.v2 -->
+<!-- SOURCE: FRUSCoreKit/Analytics/Export/ArchivalAnalyticsExport.swift | lines: 562–563 | key: archival.export.caveat.weight.v2 -->
 
 The three weights count different things. A document counts only when its own source note names the collection. A volume counts when either its front matter or any document source note names the collection. So a collection named only in front matter has volumes but no documents. Unprinted pointers counts neither: it counts footnotes naming material FRUS did not print, and is never added to the other two. Switching the weight changes which collections appear in the ranking, not just their order.
 
@@ -2267,6 +2267,15 @@ Keep Current Topic
 The inquiry topic now reads the project’s research question.
 
 <!-- END SOURCE: archiveVisit.reseed.topic.filled -->
+
+### 15.7 The packet's own text, and where to review it
+
+*The packet's sentences have no blocks here, and cannot: the exporter writes them as English literals, by design
+(#830), because its letters go to U.S. archives staff and its quotations are NARA's own words, so there is no key for a
+block to name. Row Copy-5 (2026-12-09) rewrote them to the voice guide. The proof `Proofs/trip-packet.md` prints them
+as a reader gets them: the whole plan with every deliverable, and one repository's slice. Review them there.
+`ExportProofTests` rewrites that proof after any change to `FRUSCoreKit/TripPacket/`. The inquiry's topic placeholder
+is the one keyed string the packet prints, and its block is in `08-Reading-Research-Collections.md`.*
 
 ---
 

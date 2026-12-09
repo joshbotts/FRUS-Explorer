@@ -66,6 +66,9 @@ import FTS5Store
 ///   2.5 — 2026-11-23 (FRUS Explorer Light, S30a): moved into FRUSCoreKit's suites with the packet,
 ///          so the package runs it too, but for the two tests that read the app's PDF back;
 ///          the PDF's file name, the kit's rule now, is held apart
+///   2.6 — 2026-12-09 (row Copy-5): the packet's text is rewritten to the voice guide (`.claude/rules/copy.md`),
+///          and each pin of its language is brought to the new text (decision 9 of the plan of record: such a pin
+///          says "this moved"). Each negative guard follows the new phrase, so none passes on text that is gone.
 @Suite("Trip packet exporter (Archive Visits Phase 1)")
 struct TripPacketExporterTests {
 
@@ -174,8 +177,9 @@ struct TripPacketExporterTests {
             claimants: { _ in nil })
     }
 
-    /// The design's oracle fixture — see the type comment.
-    private func oracleModel(researchQuestion: String? = "US policy toward Berlin, 1948")
+    /// The design's oracle fixture — see the type comment. Internal and static, so the trip packet's proof builds
+    /// its packet from it (`ExportProofTests.tripPacket`, row Copy-5).
+    static func oracleModel(researchQuestion: String? = "US policy toward Berlin, 1948")
         -> TripPacketModel {
         TripPacketModel.build(
             groups: [
@@ -252,7 +256,7 @@ struct TripPacketExporterTests {
     }
 
     private func exporter(model: TripPacketModel? = nil) -> TripPacketExporter {
-        TripPacketExporter(model: model ?? oracleModel(), projectName: "Berlin 1948")
+        TripPacketExporter(model: model ?? Self.oracleModel(), projectName: "Berlin 1948")
     }
 
     // MARK: - The prohibition
@@ -272,7 +276,7 @@ struct TripPacketExporterTests {
             The packet printed the unverified appointment policy. D7: an unverified fact is \
             omitted, never printed undated — the exporter must read `printable`, not `value`.
             """)
-        #expect(text.contains("Appointment policy changes"), """
+        #expect(text.contains("NARA's appointment policy changes from time to time"), """
             With the policy unconfirmed the packet must still tell the researcher to check. \
             Silence would read as "no appointment needed".
             """)
@@ -333,30 +337,30 @@ struct TripPacketExporterTests {
                                               headed: "### Harry S. Truman Presidential Library"),
                                  "no Truman Library draft:\n\(inquiry)")
         #expect(!draft.contains("To:"), "the table holds no confirmed library email:\n\(draft)")
-        #expect(draft.contains("This app holds no confirmed postal address or reference email for "
+        #expect(draft.contains("FRUS Explorer holds no confirmed postal address or reference email for "
                                + "Harry S. Truman Presidential Library, so this draft has no "
-                               + "recipient yet — find the current contact on its own pages below "
-                               + "before you send it."), "draft:\n\(draft)")
-        #expect(draft.contains("Finding aids — what is held: "
+                               + "recipient yet. Before you send it, find the current contact on the "
+                               + "repository's own pages below."), "draft:\n\(draft)")
+        #expect(draft.contains("Finding aids for the library's holdings: "
                                + "https://www.trumanlibrary.gov/library/truman-papers"))
-        #expect(!draft.contains("Appointment policy changes"), """
+        #expect(!draft.contains("appointment policy changes"), """
             D15's in-flux sentence is the owner's finding about College Park; it is not a claim \
             this app may make about a library.
             """)
         #expect(draft.contains("Topic: US policy toward Berlin, 1948"))
         #expect(draft.contains("  - Truman Library, President's Secretary's Files "
-                               + "(drawn from 12 documents)"))
+                               + "(12 documents published from this file)"))
 
         let collegePark = try #require(Self.section(of: inquiry,
                                                     headed: "### National Archives at College Park"))
         #expect(collegePark.contains("To: Archives2reference@nara.gov"))
-        #expect(!collegePark.contains("This app holds no confirmed"),
+        #expect(!collegePark.contains("FRUS Explorer holds no confirmed"),
                 "College Park's address and email ARE confirmed")
 
         let confirm = try #require(Self.section(of: text, headed: "### Confirm before you travel"))
         #expect(!confirm.contains("Truman"), "a placed library is not unplaceable:\n\(confirm)")
         #expect(confirm.contains("Archives of the French Ministry of Foreign Affairs"))
-        #expect(confirm.contains("confirm the materials are at that location"), """
+        #expect(confirm.contains("confirm where the materials are before"), """
             The confirm-prompt must carry A12's actual ask for what no repository serves.
             """)
     }
@@ -370,7 +374,7 @@ struct TripPacketExporterTests {
     func headerCountsAreClaimSeparated() {
         let text = exporter().export()
         #expect(text.contains("\n6 research targets across 2 repositories · "
-                              + "drawn from 55 documents · cited by 3 footnotes\n"), """
+                              + "55 documents published from them · cited in 3 footnotes\n"), """
             The rendered header must carry both channels as separate counts — a single total \
             would erase the #783 separation at the first line a reader sees.
             """)
@@ -385,13 +389,13 @@ struct TripPacketExporterTests {
     func headerAgreesWithTheEditor() {
         let model = Self.libraryPlan()
         let text = TripPacketExporter(model: model, projectName: "Berlin").export()
-        #expect(text.contains("\n6 research targets across 3 repositories · drawn from 11 documents "
-                              + "· cited by 1 footnote\n"), "header:\n\(text.prefix(400))")
+        #expect(text.contains("\n6 research targets across 3 repositories · 11 documents published from "
+                              + "them · cited in 1 footnote\n"), "header:\n\(text.prefix(400))")
         #expect(ArchiveVisitCounts.editorSummary(of: model) == "6 targets across 3 repositories.")
         for repository in ArchiveVisitRepositoryCountTests.fixtureRepositories {
             #expect(text.contains("\n## \(repository)\n"), "no chapter for \(repository)")
         }
-        #expect(!text.contains("could not be placed"), """
+        #expect(!text.contains("could not place"), """
             The coverage report called a library target unplaceable. Every target in this plan is \
             at a repository.
             """)
@@ -415,12 +419,12 @@ struct TripPacketExporterTests {
             model: model, projectName: "Berlin", overlay: nil,
             repository: "John F. Kennedy Presidential Library")
         #expect(kennedy.contains("  - Kennedy Library, National Security Files "
-                                 + "(drawn from 4 documents)"))
+                                 + "(4 documents published from this file)"))
         #expect(kennedy.contains("  - Kennedy Library, President's Office Files "
-                                 + "(cited by 1 footnote)"))
+                                 + "(cited in 1 footnote)"))
         #expect(!kennedy.contains("Lot 60 D 1"), "a library's draft names only its own targets")
         #expect(kennedy.contains("so this draft has no recipient yet"))
-        #expect(kennedy.contains("Finding aids — what is held: https://www.jfklibrary.org/"))
+        #expect(kennedy.contains("Finding aids for the library's holdings: https://www.jfklibrary.org/"))
     }
 
     /// A library-scoped export is that library's self-contained slice.
@@ -429,15 +433,15 @@ struct TripPacketExporterTests {
         var scoped = TripPacketExporter(model: Self.libraryPlan(), projectName: "Berlin")
         scoped.facilityScope = "Dwight D. Eisenhower Presidential Library"
         let text = scoped.export()
-        #expect(text.contains("Scoped to Dwight D. Eisenhower Presidential Library"))
-        #expect(text.contains("\n2 research targets across 1 repository · drawn from 4 documents\n"))
+        #expect(text.contains("This packet covers only Dwight D. Eisenhower Presidential Library, one of the "
+                              + "plan's repositories."))
+        #expect(text.contains("\n2 research targets across 1 repository · 4 documents published from them\n"))
         let chapter = try #require(Self.section(
             of: text, headed: "## Dwight D. Eisenhower Presidential Library"))
         #expect(chapter.contains("### Dwight D. Eisenhower Library, Dulles Papers"))
         #expect(chapter.contains("### Eisenhower Library, Whitman File"))
         #expect(!text.contains("## National Archives at College Park"))
-        #expect(text.contains("This export renders only Dwight D. Eisenhower Presidential Library; "
-                              + "4 targets at other repositories are not shown here."))
+        #expect(text.contains("This export leaves out 4 targets at other repositories."))
     }
 
     /// A plan whose only targets sit at one library still exports a chapter and a draft — before
@@ -453,7 +457,7 @@ struct TripPacketExporterTests {
             researchQuestion: "Eisenhower and Berlin", facts: { _ in nil },
             claimants: { _ in nil })
         let text = exporter(model: model).export()
-        #expect(text.contains("\n1 research target across 1 repository · drawn from 3 documents\n"))
+        #expect(text.contains("\n1 research target across 1 repository · 3 documents published from them\n"))
         let chapter = try #require(Self.section(
             of: text, headed: "## Dwight D. Eisenhower Presidential Library"))
         #expect(chapter.contains("Plan your visit:"))
@@ -463,11 +467,11 @@ struct TripPacketExporterTests {
         let draft = try #require(Self.section(
             of: inquiry, headed: "### Dwight D. Eisenhower Presidential Library"))
         #expect(draft.contains("so this draft has no recipient yet"))
-        #expect(draft.contains("Finding aids — what is held: "
+        #expect(draft.contains("Finding aids for the library's holdings: "
                                + "https://www.eisenhowerlibrary.gov/research/finding-aids"))
         #expect(draft.contains("Topic: Eisenhower and Berlin"))
         #expect(!text.contains("Confirm before you travel"))
-        #expect(!text.contains("could not be placed"))
+        #expect(!text.contains("could not place"))
     }
 
     /// A facility the table has no row for — here a NARA reference unit other than College Park —
@@ -511,10 +515,10 @@ struct TripPacketExporterTests {
         let inquiry = try #require(Self.section(of: text, headed: "## Advance inquiry"))
         let draft = try #require(Self.section(of: inquiry,
                                               headed: "### National Archives at Kansas City"))
-        #expect(draft.contains("This app holds no confirmed postal address or reference email for "
+        #expect(draft.contains("FRUS Explorer holds no confirmed postal address or reference email for "
                                + "National Archives at Kansas City, so this draft has no recipient "
-                               + "yet — find the current contact on its own website before you "
-                               + "send it."), "draft:\n\(draft)")
+                               + "yet. Before you send it, find the current contact on the repository's "
+                               + "own website."), "draft:\n\(draft)")
         #expect(!draft.contains("To:"))
         #expect(!draft.contains("Archives2reference@nara.gov") && !draft.contains("8601 Adelphi"), """
             The draft printed College Park's contact for another facility — the heading was \
@@ -578,16 +582,17 @@ struct TripPacketExporterTests {
         var exporter = exporter(model: twoUnplacedModel())
         exporter.overlay = ArchiveVisitOverlay(excludedKeys: ["r|An unparsed note"])
         let text = exporter.export()
-        #expect(text.contains("\n2 research targets across 1 repository · drawn from 3 documents\n"),
+        #expect(text.contains("\n2 research targets across 1 repository · 3 documents published from them\n"),
                 "the header counts the plan's 3 targets less the 1 excluded")
         let confirm = try #require(Self.section(of: text, headed: "### Confirm before you travel"))
         #expect(confirm.contains("Archives of the French Ministry of Foreign Affairs"))
         #expect(!confirm.contains("An unparsed source note"), """
             An excluded target was listed under "Confirm before you travel":\n\(confirm)
             """)
-        #expect(text.contains("3 research targets: 0 resolve to a NARA series; 2 could not be "
-                              + "placed at any repository — 1 listed under \"Confirm before you "
-                              + "travel\", 1 excluded by you."), "report:\n\(text)")
+        #expect(text.contains("This plan has 3 research targets. FRUS Explorer found no NARA series for "
+                              + "these targets. It could not place 2 targets at any repository. 1 is "
+                              + "listed under \"Confirm before you travel.\" You excluded the other one "
+                              + "from this export."), "report:\n\(text)")
     }
 
     /// Every unplaced target excluded: no confirm list at all, and the report says why.
@@ -598,9 +603,9 @@ struct TripPacketExporterTests {
             excludedKeys: ["r|An unparsed note", "r|Quai d'Orsay"])
         let text = exporter.export()
         #expect(!text.contains("### Confirm before you travel"))
-        #expect(text.contains("3 research targets: 0 resolve to a NARA series; 2 could not be "
-                              + "placed at any repository and are excluded from this export by "
-                              + "you."), "report:\n\(text)")
+        #expect(text.contains("This plan has 3 research targets. FRUS Explorer found no NARA series for "
+                              + "these targets. It could not place 2 targets at any repository. You "
+                              + "excluded those targets from this export."), "report:\n\(text)")
     }
 
     /// Copy inquiry draft reads the plan's exclusions, as the shared packet's own drafts do —
@@ -642,7 +647,7 @@ struct TripPacketExporterTests {
         var exporter = TripPacketExporter(model: model, projectName: "Berlin")
         exporter.overlay = overlay
         #expect(exporter.export().contains(
-            "\n4 research targets across 2 repositories · drawn from 7 documents\n"),
+            "\n4 research targets across 2 repositories · 7 documents published from them\n"),
                 "the header counts the repositories Options offers")
         for repository in offered {
             let draft = TripPacketExporter.copiedInquiryDraft(
@@ -656,14 +661,14 @@ struct TripPacketExporterTests {
     }
 
     /// The both-ways unit renders as ONE target row with both claims itemized inside it,
-    /// its counts line reading "drawn from 8 documents · cited by 2 footnotes" — never "10".
+    /// its counts line reading "8 documents published from this file · cited in 2 footnotes" — never "10".
     @Test("A unit cited both ways is one target with claims itemized, never summed")
     func bothWaysTargetItemizesClaims() {
         let text = exporter().export()
         let sections = text.components(separatedBy: "### Lot 64 D 199")
         #expect(sections.count >= 2, "the merged target must render")
         let row = sections[1].components(separatedBy: "### ")[0]
-        #expect(row.contains("drawn from 8 documents · cited by 2 footnotes"))
+        #expect(row.contains("8 documents published from this file · cited in 2 footnotes"))
         #expect(!row.contains("(10 "), "counts must never sum across claims (§3d)")
         #expect(row.contains("Published from this file:"))
         #expect(row.contains("Cited in footnotes, not printed"))
@@ -677,8 +682,8 @@ struct TripPacketExporterTests {
         let sections = text.components(separatedBy: "### Lot 99 Z 999")
         #expect(sections.count == 2, "the pointed-at-only lot must mint exactly one target")
         let row = sections[1].components(separatedBy: "### ")[0]
-        #expect(row.contains("cited by 1 footnote"))
-        #expect(!row.contains("drawn from"), "nothing was published from this unit")
+        #expect(row.contains("Cited in 1 footnote"))
+        #expect(!row.contains("published from this file"), "nothing was published from this unit")
         #expect(!row.contains("Published from this file:"))
     }
 
@@ -704,7 +709,7 @@ struct TripPacketExporterTests {
         #expect(text.contains(
             "Cited as: Not printed. (Department of State, Lot 64 D 199, CF 1)"))
         #expect(text.contains("Cited as: Ibid., CF 2, not printed."))
-        #expect(text.contains("inherited from the preceding footnote's citation"), """
+        #expect(text.contains("which refers to the citation in the footnote before it"), """
             The inherited row must say the unit came from the previous note — a reader \
             checking the printed page will not find these words in footnote 2.
             """)
@@ -959,7 +964,7 @@ struct TripPacketExporterTests {
     @Test("A seeding list past the cap discloses its exact remainder")
     func seedingListsCapWithDisclosedRemainder() {
         let text = exporter().export()
-        #expect(text.contains("…and 22 more documents — the app carries the full list."),
+        #expect(text.contains("…and 22 more documents, which the plan in FRUS Explorer lists."),
                 "the 30-document class target must print 8 seedings and the exact remainder")
         #expect(!text.contains("Document 9 — file"),
                 "rows past the cap must not print")
@@ -970,10 +975,10 @@ struct TripPacketExporterTests {
     @Test("A digitized document's seeding line carries the substitute marker")
     func substituteMarkerRidesTheSeeding() {
         let text = exporter().export()
-        #expect(text.contains("Digitized or filmed — use M1284 Roll 5 (NAID 888) "
-                              + "instead of pulling."))
+        #expect(text.contains("Digitized or filmed: use M1284 Roll 5 (NAID 888) "
+                              + "instead of pulling the original."))
         // The marker is per-document: the un-matched neighbour rows must not carry it.
-        let markers = text.components(separatedBy: "Digitized or filmed — use").count - 1
+        let markers = text.components(separatedBy: "Digitized or filmed: use").count - 1
         #expect(markers == 1, "exactly one seeded document matched the fixture substitute")
     }
 
@@ -984,9 +989,9 @@ struct TripPacketExporterTests {
     @Test("A divided lot's access line is claimant-aware")
     func dividedLotAccessLineIsClaimantAware() {
         let text = exporter().export()
-        #expect(text.contains("Access: Restricted - Partly — the status of Records of the "
-                              + "Policy Planning Staff, 1947-1953, one of 2 series claiming "
-                              + "this lot; 1 claimant carries no recorded status."))
+        #expect(text.contains("Access: Restricted - Partly. That is the status of Records of the "
+                              + "Policy Planning Staff, 1947-1953, one of the 2 series that claim "
+                              + "this lot. NARA records no access status for 1 of them."))
     }
 
     /// The divided lot routes into the inquiry AS A QUESTION — which is what it is.
@@ -994,22 +999,22 @@ struct TripPacketExporterTests {
     func dividedLotBecomesInquiryQuestion() {
         let text = exporter().export()
         #expect(text.contains("Questions:"))
-        #expect(text.contains("NARA's catalog lists 2 series claiming Lot 64 D 199, 1 with "
-                              + "no recorded access status — which should I consult"))
+        #expect(text.contains("NARA's catalog lists 2 series that claim Lot 64 D 199, 1 with "
+                              + "no recorded access status. Which series should I consult"))
     }
 
     /// §3a's one crib fold: the no-box rule prints on central-file targets only.
     @Test("The no-box line prints on the central-file target only")
     func noBoxLineOnCentralTargetsOnly() {
         let text = exporter().export()
-        let occurrences = text.components(separatedBy: "No box numbers, on purpose").count - 1
+        let occurrences = text.components(separatedBy: "gives no box numbers here").count - 1
         #expect(occurrences == 1, """
             The oracle holds one central-file target; the rule must print there and nowhere \
             else — on a lot target it would be false (lots pull by box).
             """)
         let classSection = text.components(separatedBy: "### Central Decimal File 762.00")[1]
             .components(separatedBy: "### ")[0]
-        #expect(classSection.contains("No box numbers, on purpose"))
+        #expect(classSection.contains("gives no box numbers here"))
     }
 
     // MARK: - The inquiry (deliverable c)
@@ -1030,7 +1035,7 @@ struct TripPacketExporterTests {
     /// D8: a project with no research question gets the instruction, not an empty paragraph.
     @Test("A project with no research question gets the placeholder")
     func missingResearchQuestionGetsPlaceholder() {
-        let text = exporter(model: oracleModel(researchQuestion: nil)).export()
+        let text = exporter(model: Self.oracleModel(researchQuestion: nil)).export()
         #expect(text.contains("Describe your research topic"), """
             An inquiry with a blank topic is the one thing A3 says never to send.
             """)
@@ -1063,7 +1068,8 @@ struct TripPacketExporterTests {
         #expect(inquiry.contains("Cited as: Department of State, Lot 71 D 483, Box 2"),
                 "the note must be quoted verbatim — staff match on the printed designation")
         #expect(inquiry.contains("FRUS 1948 II, Document 1"), "each note carries its FRUS citation")
-        #expect(inquiry.contains("did not carry over"), "the FAQ's own explanation frames the ask")
+        #expect(inquiry.contains("may not have carried over into use by the National Archives"),
+                "the FAQ's own explanation frames the ask")
         // The RESOLVED lot is not a locate request — it resolved.
         let locate = inquiry.components(separatedBy: "Please help me locate")[1]
         #expect(!locate.contains("- Lot 64 D 199"))
@@ -1097,9 +1103,9 @@ struct TripPacketExporterTests {
     func coverageReportStatesRefsReach() {
         let text = exporter().export()
         #expect(text.contains("## What this packet covers"))
-        #expect(text.contains("Footnote references were scanned on 53 documents; 2 carry at least one reference "
-                              + "to a lot file, library collection or central-file class."))
-        #expect(text.contains("a short list is expected and not a failure to look"))
+        #expect(text.contains("FRUS Explorer read the footnotes of 53 documents. 2 of those documents cite a lot "
+                              + "file, a library collection, or a central-file class."))
+        #expect(text.contains("so a short list is expected. It does not mean that FRUS Explorer failed to look."))
     }
 
     /// An empty refs channel over a pre-1946 reading list is the filing practice, not a gap
@@ -1119,7 +1125,8 @@ struct TripPacketExporterTests {
             referenceCoverage: .init(documentsWithReferences: 0, documentsScanned: 5),
             claimants: { _ in nil })
         let text = exporter(model: model).export()
-        #expect(text.contains("that is the filing practice, not a gap"), """
+        #expect(text.contains("that reflects how the records were filed, not a gap in what FRUS Explorer read"),
+                """
             #784 measured the pre-war decades at 0/0/2 references at the shipped scope: lot \
             files and libraries are post-war practice, and since L63 took in the class, 3,680 of the \
             182,497 documents dated before 1946 carry a reference the channel takes (2.0%). The report \
@@ -1127,7 +1134,7 @@ struct TripPacketExporterTests {
             """)
         // The packet no longer says it covers a footnote's class through the documents' own notes:
         // since L63 it reads the footnote's class itself.
-        #expect(text.contains("lot files and presidential libraries are a post-war practice, and earlier "
+        #expect(text.contains("Lot files and presidential libraries date from after World War II. Earlier "
                               + "footnotes seldom cite a central file by its number."))
         #expect(!text.contains("already covers through the documents' own source notes"))
     }
@@ -1139,13 +1146,15 @@ struct TripPacketExporterTests {
     func coverageReportCarriesHomelessFacts() {
         let text = exporter().export()
         let report = text.components(separatedBy: "## What this packet covers")[1]
-        #expect(report.contains("Checked 30 documents that cite a file number; 1 lands"))
-        #expect(report.contains("partly digitized, but not the part they name"))
+        #expect(report.contains("FRUS Explorer checked 30 documents that cite a file number. 1 of those "
+                                + "documents cites a file in a digitized range or on a filmed roll."))
+        #expect(report.contains("partly digitized, but not the parts they name"))
         #expect(report.contains("the microfilm publication number"))
-        #expect(report.contains("1 of 1 cited series carries a restriction"))
-        #expect(report.contains("1 claimant series carries no recorded access status — "
-                                + "absence of a ruling, not openness"))
-        #expect(report.contains("4 documents cite no series this app could resolve"), """
+        #expect(report.contains("The one series this packet cites is restricted or has no stated access status."))
+        #expect(report.contains("NARA's catalog records an access status for 1 of the 2 series that claim it."))
+        #expect(report.contains("A series with no recorded access status is one that NARA has not ruled on, not "
+                                + "one that is open."))
+        #expect(report.contains("4 documents cite no series that FRUS Explorer could match"), """
             The 4 unresolved documents must be disclosed. A report silently covering part of \
             a reading list reads as a clean bill of health for the rest.
             """)
@@ -1160,13 +1169,14 @@ struct TripPacketExporterTests {
         var scoped = exporter()
         scoped.facilityScope = "National Archives at College Park"
         let text = scoped.export()
-        #expect(text.contains("Scoped to National Archives at College Park"))
+        #expect(text.contains("This packet covers only National Archives at College Park, one of the plan's "
+                              + "repositories."))
         #expect(text.contains("## What this packet covers"))
         #expect(text.contains("4 documents cite no series"), "the report stays plan-level")
         #expect(!text.contains("### Confirm before you travel"),
                 "the unplaced set belongs to the full-plan export")
-        #expect(text.contains("listed under \"Confirm before you travel\" in the full-plan "
-                              + "export"),
+        #expect(text.contains("listed under \"Confirm before you travel\" in the export of the whole "
+                              + "plan."),
                 "the scoped report must still point at the unplaced targets")
     }
 
@@ -1177,7 +1187,7 @@ struct TripPacketExporterTests {
     func cribAbsentByDefault() {
         let text = exporter().export()
         #expect(!text.contains("Citing what you find"))
-        #expect(!text.contains("governed by your publisher"))
+        #expect(!text.contains("Your publisher decides the form of your citations"))
     }
 
     /// With the appendix on: attribution not prescription, the deposited examples selected
@@ -1188,7 +1198,7 @@ struct TripPacketExporterTests {
         var withCrib = exporter()
         withCrib.deliverables.includeCitationCrib = true
         let text = withCrib.export()
-        #expect(text.contains("governed by your publisher"))
+        #expect(text.contains("Your publisher decides the form of your citations"))
         #expect(text.contains("reports that guidance as NARA's rather than prescribing it"))
         // The oracle's decimal designations are date-form, so Example 5 is the match.
         #expect(text.contains("Example 5, telegram with date numbering"))
@@ -1356,8 +1366,8 @@ struct TripPacketExporterTests {
     @Test("Counted sentences agree in number")
     func countedSentencesAgree() {
         let text = exporter().export()
-        #expect(text.contains("1 claimant carries no recorded status"))
-        #expect(text.contains("cited by 1 footnote)"))
+        #expect(text.contains("NARA records no access status for 1 of them."))
+        #expect(text.contains("cited in 1 footnote)"))
         for wrong in ["1 claimants", "1 footnotes)", " 1 documents", "document(s)"] {
             #expect(!text.contains(wrong), "the packet printed \"\(wrong)\"")
         }
@@ -1372,7 +1382,7 @@ struct TripPacketExporterTests {
         let text = exporter(model: empty).export()
         #expect(text.contains("0 research targets"))
         #expect(text.contains("no inquiry to draft"))
-        #expect(text.contains("can say nothing either way"),
+        #expect(text.contains("so it cannot say whether one exists"),
                 "the substitutes coverage line prints unconditionally")
         #expect(!text.isEmpty)
     }
@@ -1383,7 +1393,7 @@ struct TripPacketExporterTests {
     /// `TripPacketTopicSentence`'s doc comment states.
     @Test("An edited topic sentence replaces the seeded research question in the drafts")
     func editedTopicOverridesSeed() {
-        var model = oracleModel(researchQuestion: "US policy toward Berlin, 1948")
+        var model = Self.oracleModel(researchQuestion: "US policy toward Berlin, 1948")
         model.topicSentence.edited = "The airlift's supply arithmetic, June-December 1948."
         let text = exporter(model: model).export()
         #expect(text.contains("Topic: The airlift's supply arithmetic, June-December 1948."))
@@ -1466,7 +1476,7 @@ struct TripPacketExporterTests {
         var withCrib = TripPacketExporter(model: model, projectName: "P")
         withCrib.deliverables.includeCitationCrib = true
         let text = withCrib.export()
-        #expect(text.components(separatedBy: "No box numbers, on purpose").count - 1 == 1)
+        #expect(text.components(separatedBy: "gives no box numbers here").count - 1 == 1)
         let prefill = Self.cribPrefill(model, heading: "Subject-Numeric File")
         try #require(prefill.count == 1, "one Subject-Numeric template line, got \(prefill)")
         #expect(prefill[0].contains("file AID (US) INDIA,"), "the Subject-Numeric example: \(prefill[0])")
@@ -1485,7 +1495,7 @@ struct TripPacketExporterTests {
         var withCrib = TripPacketExporter(model: blockOnly, projectName: "P")
         withCrib.deliverables.includeCitationCrib = true
         let text = withCrib.export()
-        #expect(text.contains("No box numbers, on purpose"))
+        #expect(text.contains("gives no box numbers here"))
         #expect(Self.cribPrefill(blockOnly, heading: "Subject-Numeric File").isEmpty)
         #expect(!text.contains("also serves as a model"))
 
@@ -1493,7 +1503,7 @@ struct TripPacketExporterTests {
         var collectionCrib = TripPacketExporter(model: collection, projectName: "P")
         collectionCrib.deliverables.includeCitationCrib = true
         let collectionText = collectionCrib.export()
-        #expect(!collectionText.contains("No box numbers, on purpose"))
+        #expect(!collectionText.contains("gives no box numbers here"))
         #expect(collectionText.contains("also serves as a model"))
         #expect(Self.cribPrefill(collection, heading: "Subject-Numeric File").isEmpty)
     }
@@ -1579,10 +1589,13 @@ struct TripPacketExporterTests {
     @Test("A plan whose only resolvable lot is divided still gets the access lines")
     func dividedLotAloneOpensTheAccessBlock() {
         let text = Self.coverage(Self.dividedPlan(statuses: ["Restricted - Fully", "Unrestricted"]))
-        #expect(text.contains("Access status measured for 2 of 2 claimant series across this plan's 1 divided lot."),
+        #expect(text.contains("This plan cites 1 lot file that NARA divides across several series."),
+                "the divided lot's opening: \(text)")
+        #expect(text.contains("NARA's catalog records an access status for both series that claim it."),
                 "the claimant line: \(text)")
-        #expect(text.contains("1 divided lot has a claimant series that is restricted or has no stated status"))
-        #expect(!text.contains("Every series this packet cites is recorded as unrestricted"))
+        #expect(text.contains("In that lot, at least one series that claims it is restricted or has no stated "
+                              + "access status."))
+        #expect(!text.contains("as unrestricted"), "an all-clear printed beside a closed claimant: \(text)")
     }
 
     /// The all-clear sentence printed beside a closed claimant, because only the resolved lot was
@@ -1594,9 +1607,12 @@ struct TripPacketExporterTests {
     ] as [[String?]])
     func allClearWaitsForDividedLots(_ statuses: [String?]) {
         let text = Self.coverage(Self.dividedPlan(statuses: statuses, extra: true))
-        #expect(!text.contains("Every series this packet cites is recorded as unrestricted"),
+        #expect(!text.contains("records every series this packet cites as unrestricted"),
                 "the all-clear printed beside an unclear divided lot: \(text)")
-        #expect(text.contains("Every series this packet resolves to on its own is recorded as unrestricted, but 1 divided lot has"))
+        #expect(text.contains("For every target that FRUS Explorer matched to a single NARA series, NARA's catalog "
+                              + "records that series as unrestricted."), "\(text)")
+        #expect(text.contains("In that lot, at least one series that claims it is restricted or has no stated "
+                              + "access status."), "\(text)")
     }
 
     /// A flagged resolved series used to silence the divided lots: the plan-level count is over the
@@ -1610,28 +1626,32 @@ struct TripPacketExporterTests {
     func flaggedCountNamesTheDividedLots(_ statuses: [String?]) {
         let text = Self.coverage(Self.dividedPlan(statuses: statuses, extra: true,
                                                   extraStatus: "Restricted - Fully"))
-        #expect(text.contains("1 of 1 cited series carries a restriction or no stated status"),
+        #expect(text.contains("The one series this packet cites is restricted or has no stated access status."),
                 "the flagged count: \(text)")
-        #expect(text.contains("That count leaves out divided lots, which resolve to no single series: "
-                              + "1 of this plan's 1 divided lot has a claimant series that is restricted "
-                              + "or has no stated status."),
+        #expect(text.contains("That count leaves out 1 lot file that NARA divides across several series."),
                 "the divided lot beside a flagged series: \(text)")
+        #expect(text.contains("In that lot, at least one series that claims it is restricted or has no stated "
+                              + "access status."), "\(text)")
     }
 
-    /// Its control: with every claimant measured and unrestricted, the flagged count stands alone.
-    @Test("A flagged count with clear divided lots adds no divided-lot sentence")
+    /// Its control: with every claimant measured and unrestricted, the divided lot is stated clear, and no sentence
+    /// warns of it. Since row Copy-5 the block says what a divided lot is wherever it counts one, so the lot is named
+    /// here too.
+    @Test("A flagged count with clear divided lots warns of no divided lot")
     func flaggedCountWithClearDividedLots() {
         let text = Self.coverage(Self.dividedPlan(statuses: ["Unrestricted", "Unrestricted"], extra: true,
                                                   extraStatus: "Restricted - Fully"))
-        #expect(text.contains("1 of 1 cited series carries a restriction or no stated status"))
-        #expect(!text.contains("That count leaves out divided lots"))
+        #expect(text.contains("The one series this packet cites is restricted or has no stated access status."))
+        #expect(text.contains("The catalog records each of those series as unrestricted."), "\(text)")
+        #expect(!text.contains("at least one series that claims it is restricted"), "\(text)")
     }
 
     /// The control: every claimant measured and unrestricted, so the all-clear is true.
     @Test("The all-clear prints when every divided lot's claimants are measured and unrestricted")
     func allClearPrintsWhenDividedLotsAreClear() {
         let text = Self.coverage(Self.dividedPlan(statuses: ["Unrestricted", "Unrestricted"], extra: true))
-        #expect(text.contains("Every series this packet cites is recorded as unrestricted."))
+        #expect(text.contains("The catalog records each of those series as unrestricted."), "\(text)")
+        #expect(text.contains("Unrestricted access does not mean that every record is available"), "\(text)")
     }
 
     /// With nothing resolved at all, there is no series for the all-clear to speak for.
@@ -1641,8 +1661,8 @@ struct TripPacketExporterTests {
             groups: [], documentYears: [1956], unresolvedLotCount: 0, unresolvedDocumentCount: 3,
             researchQuestion: nil, facts: { _ in nil }, claimants: { _ in nil })
         let text = Self.coverage(model)
-        #expect(text.contains("3 documents cite no series this app could resolve"))
-        #expect(!text.contains("Every series this packet cites is recorded as unrestricted"))
+        #expect(text.contains("3 documents cite no series that FRUS Explorer could match"))
+        #expect(!text.contains("as unrestricted"))
     }
 }
 

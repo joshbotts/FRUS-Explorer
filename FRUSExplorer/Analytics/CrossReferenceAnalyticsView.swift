@@ -594,11 +594,12 @@ struct CrossReferenceAnalyticsView: View {
     /// - Returns: The provenance to stamp on the export.
     private func crossRefProvenance(figureTitle: String,
                                     axisLabel: String,
-                                    extra: [String] = []) -> AnalyticsProvenance {
+                                    extra: [String] = [],
+                                    figure: CrossReferenceAnalyticsExport.Figure? = nil) -> AnalyticsProvenance {
         CrossReferenceAnalyticsExport.provenance(
             figureTitle: figureTitle, axisLabel: axisLabel, excludedCount: excludedBrokenCount,
             scopeLabel: scopeLabel, indexedVolumes: appState.indexedVolumes,
-            yearRange: yearRangeStart...yearRangeEnd, extra: extra)
+            yearRange: yearRangeStart...yearRangeEnd, extra: extra, figure: figure)
     }
 
     /// Delivers one chart's provenance-stamped CSV.
@@ -667,7 +668,8 @@ struct CrossReferenceAnalyticsView: View {
                       provenance: crossRefProvenance(
                         figureTitle: title,
                         axisLabel: String(localized: "crossRefAnalytics.export.axis.inDegree",
-                                          defaultValue: "Ranked by inbound references")),
+                                          defaultValue: "Ranked by inbound references"),
+                        figure: .ranking),
                       chartHeight: max(240, RankingChartAxis.chartHeight(rows: ranking.count))) {
             rankingChart
         }
@@ -680,7 +682,8 @@ struct CrossReferenceAnalyticsView: View {
                       provenance: crossRefProvenance(
                         figureTitle: title,
                         axisLabel: String(localized: "crossRefAnalytics.export.axis.degree",
-                                          defaultValue: "Grouped by references received")),
+                                          defaultValue: "Grouped by references received"),
+                        figure: .distribution(showsOutbound: showOutDegree)),
                       chartHeight: 380) {
             distributionChart
         }
@@ -773,7 +776,8 @@ struct CrossReferenceAnalyticsView: View {
                         figureTitle: title,
                         axisLabel: String(localized: "crossRefAnalytics.export.axis.matrix",
                                           defaultValue: "Cross-volume citation counts"),
-                        extra: matrixCaveats),
+                        extra: matrixCaveats,
+                        figure: .matrix(volumes: matrixVolumes.count)),
                       chartHeight: gridHeight + 40) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top, spacing: 1) {

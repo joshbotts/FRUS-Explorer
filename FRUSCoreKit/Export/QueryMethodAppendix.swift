@@ -309,7 +309,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
     /// The heading over the coverage block, in every format.
     public static var coverageHeading: String {
         String(localized: "appendix.coverage.heading",
-               defaultValue: "How much of each searched corpus was examined")
+               defaultValue: "How much of each working corpus you examined")
     }
 
     /// The coverage block as plain sentences — **one definition, rendered by all three formats.**
@@ -336,9 +336,9 @@ public struct QueryMethodAppendix: Sendable, Equatable {
         // population they describe before the difference looks like an error.
         var lines = [projectName == nil
             ? String(localized: "appendix.coverage.preamble.device",
-                     defaultValue: "Coverage counts what has been done on this device with the documents each corpus holds — opened, annotated, or placed in a collection. It is not what the searches returned.")
+                     defaultValue: "Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection on this device. It does not count what the searches found.")
             : String(localized: "appendix.coverage.preamble.project",
-                     defaultValue: "Coverage counts what this project has done with the documents each corpus holds — opened, annotated, or placed in a collection. It is not what the searches returned.")]
+                     defaultValue: "Coverage counts the documents in each working corpus that you opened, annotated, or placed in a collection in this project. It does not count what the searches found.")]
         for entry in applicable {
             var sentence = "\(entry.corpusName): \(entry.coverage.coverageDescription(locale: locale))"
             if let breakdown = entry.coverage.breakdownDescription(locale: locale) {
@@ -413,7 +413,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
     public func markdown(for host: Host) -> String {
         var lines: [String] = []
         lines.append("# " + String(localized: "appendix.title",
-                                   defaultValue: "Query log — method appendix"))
+                                   defaultValue: "Method appendix: the search log"))
         lines.append("")
         if let projectName {
             lines.append("**" + String(localized: "appendix.field.project", defaultValue: "Project")
@@ -485,7 +485,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
     ///   own.
     /// - Returns: The lines.
     public func plainTextLines(for host: Host) -> [String] {
-        var lines = [String(localized: "appendix.title", defaultValue: "Query log — method appendix")]
+        var lines = [String(localized: "appendix.title", defaultValue: "Method appendix: the search log")]
         for caveat in caveats(locale: host.locale) { lines.append("— \(caveat)") }
         let coverage = coverageLines(locale: host.locale)
         if !coverage.isEmpty {
@@ -556,7 +556,7 @@ public struct QueryMethodAppendix: Sendable, Equatable {
     /// and share only `sourceLines` and the caveats with it.)
     private func preambleLines(for host: Host) -> [String] {
         var lines: [String] = []
-        lines.append(String(localized: "appendix.title", defaultValue: "Query log — method appendix"))
+        lines.append(String(localized: "appendix.title", defaultValue: "Method appendix: the search log"))
         lines.append("")
         if let projectName {
             lines.append("\(String(localized: "appendix.field.project", defaultValue: "Project")): \(projectName)")
@@ -609,14 +609,14 @@ public struct QueryMethodAppendix: Sendable, Equatable {
     private func caveats(locale: Locale) -> [String] {
         var caveats: [String] = [
             String(localized: "appendix.caveat.snapshot",
-                   defaultValue: "Each count is what the search returned when it ran, over the volumes downloaded to that device at that moment. It is not re-run, and it will not match a search run today against a larger index.")
+                   defaultValue: "Each count is what the search found when it ran, in the volumes downloaded to that device at the time. FRUS Explorer does not run the search again, so the same search run today over more volumes may find more.")
         ]
         if keywordZeroResultRowCount > 0 {
             caveats.append(keywordZeroResultRowCount == 1
                 ? String(localized: "appendix.caveat.zero.one",
-                         defaultValue: "One of these searches returned nothing. A zero is a finding: it means the term is absent from the volumes indexed at the time, not that it is absent from the FRUS series.")
+                         defaultValue: "One of these searches found nothing. That zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.")
                 : String(localized: "appendix.caveat.zero.many %lld",
-                         defaultValue: "\(keywordZeroResultRowCount) of these searches returned nothing. A zero is a finding: it means the term is absent from the volumes indexed at the time, not that it is absent from the FRUS series.",
+                         defaultValue: "\(keywordZeroResultRowCount) of these searches found nothing. Each zero is a finding in itself. It means the term did not appear in the volumes downloaded at the time, not that it is absent from the FRUS series.",
                          locale: locale))
         }
         if semanticRowCount > 0 {
@@ -624,25 +624,25 @@ public struct QueryMethodAppendix: Sendable, Equatable {
             // and its zeros are not term absence — different claims than the keyword rows make.
             caveats.append(semanticRowCount == 1
                 ? String(localized: "appendix.caveat.semantic.one",
-                         defaultValue: "One search ran by meaning (on-device model) rather than by keywords. Its count is the size of a ranked list, not a match total, and a zero there does not mean any term is absent.")
+                         defaultValue: "One search ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match the search, so its count is the length of that ranked list, not a number of matches. A zero there does not mean that any term is absent.")
                 : String(localized: "appendix.caveat.semantic.many %lld",
-                         defaultValue: "\(semanticRowCount) searches ran by meaning (on-device model) rather than by keywords. Their counts are sizes of ranked lists, not match totals, and zeros there do not mean any term is absent.",
+                         defaultValue: "\(semanticRowCount) searches ran by meaning rather than by keywords. An AI model on the device ranked documents by how closely they match each search, so each count is the length of a ranked list, not a number of matches. A zero there does not mean that any term is absent.",
                          locale: locale))
         }
         if floorRowCount > 0 {
             caveats.append(floorRowCount == 1
                 ? String(localized: "appendix.caveat.floor.one",
-                         defaultValue: "One search hit the app’s row ceiling. Its count is shown as “at least N” and is a floor, not a total — do not sum it with the others.")
+                         defaultValue: "One search reached the limit on how many documents FRUS Explorer lists for a search. Its count, shown as “at least N,” is a lower bound, not a total. Do not add it to the other counts.")
                 : String(localized: "appendix.caveat.floor.many %lld",
-                         defaultValue: "\(floorRowCount) searches hit the app’s row ceiling. Those counts are shown as “at least N” and are floors, not totals — do not sum them.",
+                         defaultValue: "\(floorRowCount) searches reached the limit on how many documents FRUS Explorer lists for a search. Their counts, shown as “at least N,” are lower bounds, not totals. Do not add them to the other counts.",
                          locale: locale))
         }
         if unrecordedRowCount > 0 {
             caveats.append(unrecordedRowCount == 1
                 ? String(localized: "appendix.caveat.unrecorded.one",
-                         defaultValue: "One search predates this app version. It saved only a result count — not the scope, the row ceiling, or how many volumes were indexed. It is marked “as reported” and cannot be checked against the others.")
+                         defaultValue: "One search was run in an earlier version of FRUS Explorer, which saved only its count. It did not save the search’s scope, the limit on its list, or how many volumes were indexed. Its count is marked “as reported” and cannot be checked against the others.")
                 : String(localized: "appendix.caveat.unrecorded.many %lld",
-                         defaultValue: "\(unrecordedRowCount) searches predate this app version. They saved only a result count — not the scope, the row ceiling, or how many volumes were indexed. They are marked “as reported” and cannot be checked against the others.",
+                         defaultValue: "\(unrecordedRowCount) searches were run in an earlier version of FRUS Explorer, which saved only their counts. It did not save their scopes, the limits on their lists, or how many volumes were indexed. Their counts are marked “as reported” and cannot be checked against the others.",
                          locale: locale))
         }
         return caveats
@@ -718,7 +718,7 @@ extension QueryMethodAppendix.Row {
             ?? [scopeSignature]
         if let workingCorpusName {
             phrases.insert(String(localized: "appendix.scope.corpus %@",
-                                  defaultValue: "inside “\(workingCorpusName)”"), at: 0)
+                                  defaultValue: "in the working corpus “\(workingCorpusName)”"), at: 0)
         }
         return phrases.joined(separator: "; ")
     }

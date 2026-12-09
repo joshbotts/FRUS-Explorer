@@ -22,33 +22,27 @@ No scope, over 1861–1992.
 
 ¶1 · title · `crossRefAnalytics.ranking.heading`
 
-> Whole corpus · 1861–1992 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
+> All indexed volumes · 1861–1992 · FRUS Explorer 1.1 · Dec 5, 2026 at 12:00 PM
 
-¶2 · facts · `analytics.export.scope.wholeCorpus` · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
+¶2 · facts · `analytics.export.scope.indexed` · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
 
-> Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+> The figure ranks the documents that the editors’ cross-references point to most often, counting the references in the 3 volumes this device has indexed. Each bar’s length is the number of those references that point to the document.
 
-¶3 · caveat · `analytics.export.caveat.corpus %@`
+¶3 · caveat · `crossRefAnalytics.plate.ranking %@` · `analytics.plate.volumes.device %@` · `crossRefAnalytics.plate.ranking.bars`
 
-> Unresolvable references: 1,214 cross-references are excluded from this analysis — references in the printed volumes that point to a document, page, or volume not present in this corpus.
+> A reference counts when the document that makes it is dated within the years shown. 1,214 references point to a document, page or volume these volumes do not hold, and are left out.
 
-¶4 · caveat · `crossRefAnalytics.export.caveat.excluded.many`
+¶4 · caveat · `crossRefAnalytics.plate.dated` · `crossRefAnalytics.plate.excluded.many`
 
-> Attribution: the document-level figures count same-volume references, including resolved page references, toward the document’s own volume. The volume heat matrix counts only citations between different volumes, so it leaves same-volume references out.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶5 · caveat · `crossRefAnalytics.export.caveat.sameVolume`
+¶5 · credit · `provenance.plate.source`
 
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶6 · caveat · `provenance.method.frusText`
+¶6 · data pointer · `analytics.export.figure.seeMethod`
 
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
-
-¶7 · credit · `analytics.export.plateAttribution`
-
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶8 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -57,12 +51,15 @@ No scope, over 1861–1992.
 #
 # Figure: Most-Referenced Documents
 # Grouped by: Ranked by inbound references
-# Scope: Whole corpus
+# Scope: All indexed volumes
 # Year range: 1861–1992
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶6, word for word]
+# Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+# Unresolvable references: 1,214 cross-references are excluded from this analysis — references in the printed volumes that point to a document, page, or volume not present in this corpus.
+# Attribution: the document-level figures count same-volume references, including resolved page references, toward the document’s own volume. The volume heat matrix counts only citations between different volumes, so it leaves same-volume references out.
+# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -72,11 +69,15 @@ No scope, over 1861–1992.
 | 1 | `analytics.export.preamble.header` |
 | 3 | `analytics.export.field.figure` · `crossRefAnalytics.ranking.heading` |
 | 4 | `analytics.export.field.groupedBy` · `crossRefAnalytics.export.axis.inDegree` |
-| 5 | `analytics.export.field.scope` · `analytics.export.scope.wholeCorpus` |
+| 5 | `analytics.export.field.scope` · `analytics.export.scope.indexed` |
 | 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
-| 12 | `analytics.export.attribution` |
+| 10 | `analytics.export.caveat.corpus %@` |
+| 11 | `crossRefAnalytics.export.caveat.excluded.many` |
+| 12 | `crossRefAnalytics.export.caveat.sameVolume` |
+| 13 | `provenance.method.frusText` |
+| 15 | `analytics.export.attribution` |
 
 ### Citation Degree Distribution
 
@@ -86,7 +87,13 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `crossRefAnalytics.distribution.heading`
 
+> The figure groups documents by how many of the editors’ cross-references point to them, counting the references in the 3 volumes this device has indexed. Each bar is one such group. Its height is the number of documents in the group. A second bar in each group counts documents by the references they make, as the legend shows.
+
+¶3 on its plate · `crossRefAnalytics.plate.distribution %@` · `analytics.plate.volumes.device %@` · `crossRefAnalytics.plate.distribution.bars` · `crossRefAnalytics.plate.distribution.outbound`
+
 Its plate does not print: “Most-Referenced Documents”
+
+Its plate does not print: “The figure ranks the documents that the editors’ cross-references point to most often, counting the references in the 3 volumes this device has indexed. Each bar’s length is the number of those references that point to the document.”
 
 ```text
 # Figure: Citation Degree Distribution
@@ -112,15 +119,13 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `crossRefAnalytics.matrix.heading`
 
-> Selection: the matrix covers the 15 volumes with the most references in and out. The CSV lists only pairs with at least one reference between them. The figure draws the whole grid and leaves the rest of the cells blank.
+> The figure counts the cross-references from one volume to another in the 3 volumes this device has indexed, for the 15 volumes with the most references in and out. Rows are the citing volumes, and columns the volumes they cite. A cell’s number counts the row volume’s references to the column volume. Darker cells hold more. Same-volume references are left out, so the diagonal is gray.
 
-¶6 on its plate · `crossRefAnalytics.export.caveat.matrixLimit %lld`
-
-> Axes: rows cite columns. In the figure the column headings are abbreviated volume codes and the row labels are shortened descriptive labels; both volumes’ full titles appear in this CSV.
-
-¶7 on its plate · `crossRefAnalytics.export.caveat.matrixAxes`
+¶3 on its plate · `crossRefAnalytics.plate.matrix %@ %@` · `analytics.plate.volumes.device %@` · `crossRefAnalytics.plate.matrix.grid` · `crossRefAnalytics.plate.matrix.cells` · `crossRefAnalytics.plate.matrix.diagonal`
 
 Its plate does not print: “Most-Referenced Documents”
+
+Its plate does not print: “The figure ranks the documents that the editors’ cross-references point to most often, counting the references in the 3 volumes this device has indexed. Each bar’s length is the number of those references that point to the document.”
 
 ```text
 # Figure: Volume Citation Heat Matrix
@@ -192,29 +197,27 @@ Scoped to the working corpus “Berlin and the Soviet Union, 1961–1963”, ove
 
 ¶2 · facts · `analytics.export.range %lld %lld` · `analytics.export.credit %@`
 
-> Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+> The figure ranks the documents that the editors’ cross-references point to most often, counting the references in the 3 volumes this device has indexed. Each bar’s length is the number of those references that point to the document.
 
-¶3 · caveat · `analytics.export.caveat.corpus %@`
+¶3 · caveat · `crossRefAnalytics.plate.ranking %@` · `analytics.plate.volumes.device %@` · `crossRefAnalytics.plate.ranking.bars`
 
-> Unresolvable references: 1 cross-reference is excluded from this analysis — a reference in the printed volumes that points to a document, page, or volume not present in this corpus.
+> A reference counts when the document that makes it is dated within the years shown. 1 reference points to a document, page or volume these volumes do not hold, and is left out.
 
-¶4 · caveat · `crossRefAnalytics.export.caveat.excluded.one`
+¶4 · caveat · `crossRefAnalytics.plate.dated` · `crossRefAnalytics.plate.excluded.one`
 
-> Attribution: the document-level figures count same-volume references, including resolved page references, toward the document’s own volume. The volume heat matrix counts only citations between different volumes, so it leaves same-volume references out.
+> This figure only counts the references in “Berlin and the Soviet Union, 1961–1963.”
 
-¶5 · caveat · `crossRefAnalytics.export.caveat.sameVolume`
+¶5 · caveat · `crossRefAnalytics.plate.scope %@`
 
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> Source: Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
 
-¶6 · caveat · `provenance.method.frusText`
+¶6 · credit · `provenance.plate.source`
 
-> Foreign Relations of the United States, published by the Office of the Historian, U.S. Department of State. Public domain.
+> The full method is in the CSV export and the exported image’s metadata.
 
-¶7 · credit · `analytics.export.plateAttribution`
+¶7 · data pointer · `analytics.export.figure.seeMethod`
 
-> The underlying numbers are available as a CSV export from FRUS Explorer, with the full method statement.
-
-¶8 · data pointer · `analytics.export.figure.seeData`
+The PNG's and the PDF's metadata hold the figure's title, its method (the CSV's lines below, without their # marks) and “FRUS Explorer 1.1”.
 
 #### The CSV's preamble
 
@@ -228,7 +231,10 @@ Scoped to the working corpus “Berlin and the Soviet Union, 1961–1963”, ove
 # Exported: FRUS Explorer 1.1, Dec 5, 2026 at 12:00 PM
 #
 # Method and caveats
-# [the figure's ¶3–¶6, word for word]
+# Corpus: counts cover only the 3 volumes indexed on this device, not the entire FRUS series.
+# Unresolvable references: 1 cross-reference is excluded from this analysis — a reference in the printed volumes that points to a document, page, or volume not present in this corpus.
+# Attribution: the document-level figures count same-volume references, including resolved page references, toward the document’s own volume. The volume heat matrix counts only citations between different volumes, so it leaves same-volume references out.
+# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -242,7 +248,11 @@ Scoped to the working corpus “Berlin and the Soviet Union, 1961–1963”, ove
 | 6 | `analytics.export.field.yearRange` · `analytics.export.range %lld %lld` |
 | 7 | `analytics.export.field.exported` · `analytics.export.credit %@` |
 | 9 | `analytics.export.preamble.method` |
-| 12 | `analytics.export.attribution` |
+| 10 | `analytics.export.caveat.corpus %@` |
+| 11 | `crossRefAnalytics.export.caveat.excluded.one` |
+| 12 | `crossRefAnalytics.export.caveat.sameVolume` |
+| 13 | `provenance.method.frusText` |
+| 15 | `analytics.export.attribution` |
 
 ### Citation Degree Distribution
 
@@ -252,7 +262,13 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `crossRefAnalytics.distribution.heading`
 
+> The figure groups documents by how many of the editors’ cross-references point to them, counting the references in the 3 volumes this device has indexed. Each bar is one such group. Its height is the number of documents in the group. A second bar in each group counts documents by the references they make, as the legend shows.
+
+¶3 on its plate · `crossRefAnalytics.plate.distribution %@` · `analytics.plate.volumes.device %@` · `crossRefAnalytics.plate.distribution.bars` · `crossRefAnalytics.plate.distribution.outbound`
+
 Its plate does not print: “Most-Referenced Documents”
+
+Its plate does not print: “The figure ranks the documents that the editors’ cross-references point to most often, counting the references in the 3 volumes this device has indexed. Each bar’s length is the number of those references that point to the document.”
 
 ```text
 # Figure: Citation Degree Distribution
@@ -278,15 +294,13 @@ Everything else is as above. What differs:
 
 ¶1 on its plate · `crossRefAnalytics.matrix.heading`
 
-> Selection: the matrix covers the 15 volumes with the most references in and out. The CSV lists only pairs with at least one reference between them. The figure draws the whole grid and leaves the rest of the cells blank.
+> The figure counts the cross-references from one volume to another in the 3 volumes this device has indexed, for the 15 volumes with the most references in and out. Rows are the citing volumes, and columns the volumes they cite. A cell’s number counts the row volume’s references to the column volume. Darker cells hold more. Same-volume references are left out, so the diagonal is gray.
 
-¶6 on its plate · `crossRefAnalytics.export.caveat.matrixLimit %lld`
-
-> Axes: rows cite columns. In the figure the column headings are abbreviated volume codes and the row labels are shortened descriptive labels; both volumes’ full titles appear in this CSV.
-
-¶7 on its plate · `crossRefAnalytics.export.caveat.matrixAxes`
+¶3 on its plate · `crossRefAnalytics.plate.matrix %@ %@` · `analytics.plate.volumes.device %@` · `crossRefAnalytics.plate.matrix.grid` · `crossRefAnalytics.plate.matrix.cells` · `crossRefAnalytics.plate.matrix.diagonal`
 
 Its plate does not print: “Most-Referenced Documents”
+
+Its plate does not print: “The figure ranks the documents that the editors’ cross-references point to most often, counting the references in the 3 volumes this device has indexed. Each bar’s length is the number of those references that point to the document.”
 
 ```text
 # Figure: Volume Citation Heat Matrix

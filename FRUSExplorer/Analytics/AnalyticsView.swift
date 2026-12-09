@@ -733,7 +733,8 @@ struct AnalyticsView: View {
         CorpusAnalyticsExport.provenance(
             terms: committedTerms, axis: chartAxis, scopeLabel: scopeLabel,
             indexedVolumes: appState.indexedVolumes, yearRange: yearRangeStart...yearRangeEnd,
-            isNormalized: isNormalized, normalizationMode: effectiveNormalizationMode, unit: valueUnit)
+            isNormalized: isNormalized, normalizationMode: effectiveNormalizationMode, unit: valueUnit,
+            showsFitLine: showFitLine)
     }
 
     /// The export's figure title — the quoted term(s) and the active grouping, matching the heading

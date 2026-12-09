@@ -39,8 +39,8 @@ The Word Cloud of every volume the device has indexed, which here is every volum
 # Population: these counts cover the 314,616 documents in this scope. The share column divides by 94,682,065, which is every word counted under the “All terms” lens after the filters below. That is not the scope’s total word count. Shares from two different lenses cannot be compared.
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
 # Tuning: words shorter than 3 characters and words occurring fewer than 1 time are excluded; plural folding is on.
-# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-# Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
+# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -125,8 +125,8 @@ The Word Cloud of the working corpus “Berlin and the Soviet Union, 1961–1963
 # Coverage: 963 of 963 documents indexed on this device.
 # Stopwords: common English words are always removed. FRUS boilerplate (telegram, department, embassy…) is also removed; classification markings, months, and weekdays (secret, confidential, january…) are also removed.
 # Tuning: words shorter than 3 characters and words occurring fewer than 1 time are excluded; plural folding is on.
-# Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-# Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
+# FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
+# FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 #
 # Foreign Relations of the United States corpus published by the Office of the Historian, U.S. Department of State (history.state.gov). The corpus is in the public domain.
 ```
@@ -208,7 +208,7 @@ Line 10 of its CSV · `wordcloud.export.caveat.population %@ %@ %@`
 # Coverage: 573 of 963 documents indexed on this device. These counts cover those documents alone. The working corpus’s other documents are in volumes this device has not indexed.
 ```
 
-Line 11 of its CSV · `wordcloud.export.caveat.coverage %@` · `wordcloud.export.caveat.coverage.partial %@` · `workingCorpus.coverage.many %@ %@`
+Line 11 of its CSV · `wordcloud.export.caveat.coverage.partial %@` · `workingCorpus.coverage.many %@ %@`
 
 Its CSV does not print: `# Corpus: counts cover the whole FRUS series as checked online on December 5, 2026. All 553 published volumes are indexed on this device.`
 

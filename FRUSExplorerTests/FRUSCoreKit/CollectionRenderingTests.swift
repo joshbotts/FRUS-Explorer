@@ -436,6 +436,10 @@ enum CollectionRenderingFixtures {
 ///          the stylesheet alone) and the preview by 340 (32,254 to 32,594: a section and the stylesheet), those
 ///          changes' bytes exactly. The packages hold no label row and no two tables printed together, and with BibTeX
 ///          and RIS their four pins hold
+///   1.16 — Copy-5: the everything collection's page and package re-pinned, because the colophon's "Where this came
+///          from" lines are rewritten to the voice guide, each naming FRUS Explorer as the one that read, matched or
+///          computed, with no dash (decision 9: this pin says the text moved). Both grow by the same 123 bytes (page
+///          52,105 to 52,228, package 49,923 to 50,046), the same sentences in each; the other pins hold
 @Suite("A collection renders the same HTML, Word, BibTeX and RIS from the same values")
 struct CollectionRenderingPinTests {
 
@@ -443,8 +447,8 @@ struct CollectionRenderingPinTests {
 
     /// Each output's SHA-256 and byte count.
     static let pins: [String: (sha256: String, bytes: Int)] = [
-        "everything.html": ("4c9a14bacce03937ce779f8394456334d28b053f1b8f0e03582113e3e57b346d", 52_105),
-        "everything.docx": ("bf8e4d130fb7edeaa4a936aa0d362649e2ea24b7d627d826ac1802a1a0248445", 49_923),
+        "everything.html": ("b27ebc402a8424aae60b495430db716846cf234009b410dcec35ed4faf431309", 52_228),
+        "everything.docx": ("bb5a226e3c81729c8dd505ad45811b6e6a6a41f63b2be5c728572ca4c08202ff", 50_046),
         "everything.bib": ("89e6a475b67d7f9c3bce812c6dea70b17c0a03e911d93239eeb009932b255fd9", 1_603),
         "everything.ris": ("7f1ea461453a301c8238c2cdaecbccc72fbfee73af058bb8215048dd110cacb5", 1_248),
         "plain.html": ("0663c957cef67dc8cfe017dc0070c0b2938e81d8a372b8e32ba6de523b360bb3", 33_031),

@@ -36,6 +36,9 @@ graph's figure names, and the reader's choices on screen.
 | [cross-reference-analytics.md](cross-reference-analytics.md) | Cross-Reference Analytics' four charts, as the screen opens and over a working corpus |
 | [person-analytics.md](person-analytics.md) | Person Analytics' three charts, by year and by decade as a share of documents |
 | [word-cloud.md](word-cloud.md) | The Word Cloud's image caption and CSV: the whole corpus, and a working corpus by frequency and by keyness |
+| [trip-packet.md](trip-packet.md) | An Archives Visit plan's packet: the whole plan with every deliverable, and one repository's slice (row Copy-5) |
+| [collection-blocks.md](collection-blocks.md) | A collection's generated blocks, each where it prints its sentences: the eight telegrams of 1946, vol. VI, and the Note on the Text (row Copy-5) |
+| [method-appendix.md](method-appendix.md) | The method appendix: the research export's query log as Markdown and CSV, and a collection's appendix, over one project's trail (row Copy-5) |
 
 **The three maps' figures print a short plate** (row Copy-3; the owner's answers 284, 287 and 288, decisions 591,
 604 and 605): the title, the facts line, the owner's paragraphs on what the figure covers and how to read it, under a

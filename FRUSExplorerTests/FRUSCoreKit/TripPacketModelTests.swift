@@ -207,7 +207,7 @@ struct TripPacketModelTests {
         // D16's full pairing (D21 discharged): the visit-planning page AND the finding aids,
         // separately labelled — never merged into one "more information" link.
         #expect(truman.facts?.links.map(\.label) == ["Plan a research visit",
-                                                    "Finding aids — what is held"])
+                                                    "Finding aids for the library's holdings"])
         #expect(model.needingConfirmation.map(\.id) == ["pro"], """
             A group no repository serves must be REPORTED — it is exactly what the reader has to \
             ring ahead about — and only that group: the library is placed.

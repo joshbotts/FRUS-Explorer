@@ -1178,6 +1178,9 @@ struct WordCloudView: View {
         guard let data = WordCloudExporter.imageData(
             terms: layoutInputTerms, title: title,
             provenanceLine: { cloudFigureCaption(drawnTerms: $0) },
+            // Row Copy-5 (decision 633): the CSV's statement goes into the file's own metadata, as every other
+            // analytics figure's does.
+            metadata: AnalyticsFigureMetadata(provenance: cloudProvenance),
             format: format, palette: Self.palette,
             sentimentColors: lens.colorsBySentiment, sentimentMarks: useSentimentMarks
         ) else {

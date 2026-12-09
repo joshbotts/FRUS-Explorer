@@ -32,7 +32,19 @@ import Foundation
 ///   1.2 — 2026-12-06 (row L118, the owner's answer 263, "Date online check"): passes what the device's volumes
 ///          cover of the series (`AnalyticsProvenance.IndexedVolumes.coverage`), so the corpus caveat claims the whole
 ///          series only with the day the app checked it online, and otherwise names the volumes this version offers
+///   1.3 — 2026-12-08 (row Copy-5; D1): the ranking's and the trajectories' figures print a short plate (`Figure`,
+///          `plate(...)`) in place of the method block, which the CSV keeps
 public enum PersonAnalyticsExport {
+
+    /// Which of Person Analytics' two figures a statement is printed under, with what its short plate says of it (row
+    /// Copy-5). The relationship's export is a CSV alone and passes none.
+    public enum Figure: Sendable, Equatable {
+        /// Most-Mentioned People: a bar for each person, the longest first.
+        case ranking
+        /// Mention Trajectories: a line for each person chosen, by year or by decade, as counts or as shares of the
+        /// period's dated documents.
+        case trajectories(byDecade: Bool, isNormalized: Bool)
+    }
 
     /// The methods statement for a Person Analytics export.
     ///
@@ -50,10 +62,16 @@ public enum PersonAnalyticsExport {
     ///     reader's day of the check, or every volume this version offers when the host has not checked (row L118).
     ///   - yearRange: The year range set on screen.
     ///   - extra: Any further chart-specific caveats.
+    ///   - figure: The figure the statement is printed under, whose short plate it carries, or `nil` for the
+    ///     relationship's CSV, which draws no figure.
+    ///   - locale: The locale the short plate writes its counts and the day of an online check in.
+    ///   - timeZone: The reader's time zone, in which the short plate names the day of an online check.
     /// - Returns: The provenance to stamp on the export.
     public static func provenance(figureTitle: String, periodGrain: String?, valueMode: String?, scopeLabel: String?,
                                   indexedVolumes: AnalyticsProvenance.IndexedVolumes, yearRange: ClosedRange<Int>,
-                                  extra: [String] = []) -> AnalyticsProvenance {
+                                  extra: [String] = [], figure: Figure? = nil,
+                                  locale: Locale = .autoupdatingCurrent,
+                                  timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
             figureTitle: figureTitle,
             axisLabel: periodGrain ?? String(localized: "personAnalytics.export.axis.ranking",
@@ -77,8 +95,67 @@ public enum PersonAnalyticsExport {
             ] + extra,
             // PV-1: a person is a `person_rollup` cluster, consolidated through the Office of the Historian's people
             // register (`person-authority-index.json`) — the join is the app's, as PV-5 badges it on screen.
-            sources: [.frusText, .ohPeopleRegister]
+            sources: [.frusText, .ohPeopleRegister],
+            // Row Copy-5 (D1): the short plate a figure prints in place of the method, which the CSV keeps.
+            plate: figure.map { plate(for: $0, scopeLabel: scopeLabel, indexedVolumes: indexedVolumes, locale: locale,
+                                      timeZone: timeZone) }
         )
+    }
+
+    /// The short plate under one of Person Analytics' figures (row Copy-5; D1, written to the guide).
+    ///
+    /// The first paragraph says what the figure counts and in which volumes (named as the corpus line names them), and
+    /// how to read its bars or its lines. The second says how FRUS Explorer makes one person of a name's forms, which
+    /// the Office of the Historian's records of people decide, and that a document with no date is left out, which is
+    /// why these counts differ from Corpus Analytics'. A scope adds what the figure counts of it.
+    static func plate(for figure: Figure, scopeLabel: String?, indexedVolumes: AnalyticsProvenance.IndexedVolumes,
+                      locale: Locale, timeZone: TimeZone) -> AnalyticsProvenance.Plate {
+        let volumes = AnalyticsProvenance.plateVolumes(indexedVolumes, locale: locale, timeZone: timeZone)
+        var reading: [String]
+        switch figure {
+        case .ranking:
+            reading = [
+                String(format: String(localized: "personAnalytics.plate.ranking %@",
+                                      defaultValue: "The figure ranks the people named most often in the dated documents %@."),
+                       volumes),
+                String(localized: "personAnalytics.plate.ranking.bars",
+                       defaultValue: "Each bar’s length is the number of those documents that name the person, as the editors marked the name."),
+            ]
+        case let .trajectories(byDecade, isNormalized):
+            reading = [
+                String(format: String(localized: "personAnalytics.plate.trajectories %@",
+                                      defaultValue: "For each person in the legend, the figure counts the dated documents that name them %@."),
+                       volumes),
+                String(localized: "personAnalytics.plate.trajectories.lines",
+                       defaultValue: "Each person has a line, colored and marked as the legend shows."),
+            ]
+            switch (byDecade, isNormalized) {
+            case (false, false):
+                reading.append(String(localized: "personAnalytics.plate.trajectories.year",
+                                      defaultValue: "A line’s height at each year is the number of those documents dated in it."))
+            case (true, false):
+                reading.append(String(localized: "personAnalytics.plate.trajectories.decade",
+                                      defaultValue: "A line’s height at each decade is the number of those documents dated in it."))
+            case (false, true):
+                reading.append(String(localized: "personAnalytics.plate.trajectories.year.share",
+                                      defaultValue: "A line’s height at each year is the share of that year’s dated documents that name the person."))
+            case (true, true):
+                reading.append(String(localized: "personAnalytics.plate.trajectories.decade.share",
+                                      defaultValue: "A line’s height at each decade is the average of the person’s yearly shares, over only the years that name them."))
+            }
+        }
+        let making = [
+            String(localized: "personAnalytics.plate.identity",
+                   defaultValue: "FRUS Explorer counts the forms of a person’s name as one person, by matching each volume’s list of persons to the Office of the Historian’s records of people."),
+            String(localized: "personAnalytics.plate.undated",
+                   defaultValue: "A document with no date is left out, so these counts differ from Corpus Analytics’."),
+        ]
+        let scope = scopeLabel.flatMap { $0.isEmpty ? nil : $0 }.map {
+            [String(format: String(localized: "personAnalytics.plate.scope %@",
+                                   defaultValue: "This figure only counts the documents in “%@.”"), $0)]
+        } ?? []
+        return AnalyticsProvenance.Plate(paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")],
+                                         scope: scope)
     }
 
     /// The caveat a decade-grained **share** trajectory needs, and only that combination.

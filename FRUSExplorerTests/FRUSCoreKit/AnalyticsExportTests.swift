@@ -219,11 +219,166 @@ struct AnalyticsProvenanceTests {
         #expect(roles.filter { $0 == .caveat }.count == sample().allCaveats.count)
     }
 
-    /// Scope defaults to the whole corpus when no volume scope is set.
-    @Test("Absent scope reads as the whole corpus")
+    /// With no scope chosen, the scope line names what the counts cover as the screen's scope bar does (row Copy-5,
+    /// Copy-2a's finding): the device's index for a surface that states no corpus of its own, which said "Whole
+    /// corpus" until then, and the whole corpus for one that states the series'.
+    @Test("Absent scope reads as the screen's bar names it: the indexed volumes, or the whole corpus")
     func scopeDefault() {
-        #expect(sample(scope: nil).scopeDescription == "Whole corpus")
+        #expect(sample(scope: nil).scopeDescription == "All indexed volumes")
+        var series = sample(scope: nil)
+        series.corpusStatement = "Corpus: the whole series."
+        #expect(series.scopeDescription == "Whole corpus")
         #expect(sample(scope: "Berlin Crisis").scopeDescription == "Berlin Crisis")
+    }
+
+    /// Corpus Analytics' figure printed its whole method block until row Copy-5, about twice the plate's budget of 100
+    /// words. A date axis now prints a short plate that names the volumes as the corpus line does (decision 566), and a
+    /// categorical axis, which draws no figure, has none.
+    @Test("Corpus Analytics' figure prints a short plate on a date axis, naming the volumes as the corpus line does")
+    func corpusFigurePrintsTheShortPlate() throws {
+        func statement(_ axis: AnalyticsChartAxis, _ volumes: AnalyticsProvenance.IndexedVolumes,
+                       terms: [String] = ["Berlin"]) -> AnalyticsProvenance {
+            CorpusAnalyticsExport.provenance(terms: terms, axis: axis, scopeLabel: nil, indexedVolumes: volumes,
+                                             yearRange: 1861...1992, isNormalized: false, normalizationMode: .raw,
+                                             unit: .documents, locale: Locale(identifier: "en_US"), timeZone: .gmt)
+        }
+        let device = try #require(statement(.byYear, .device(indexed: 3, of: 553)).plate)
+        let opening = try #require(device.paragraphs.first)
+        #expect(opening.hasPrefix("The figure counts the documents that contain “Berlin” in the 3 volumes this device has indexed. "))
+        #expect(opening.contains("Each bar’s height is the number of those documents dated in its year."))
+        #expect(device.coloring == "Colored by volume")
+        #expect(device.paragraphs.count == 2)
+        #expect(statement(.byVolume, .device(indexed: 3, of: 553)).plate == nil)
+        #expect(statement(.bySubseries, .device(indexed: 3, of: 553)).plate == nil)
+
+        let compared = try #require(statement(.byMonth, .device(indexed: 3, of: 553), terms: ["Berlin", "Cuba"]).plate)
+        #expect(compared.paragraphs.first?.hasPrefix("For each of “Berlin” and “Cuba”, the figure counts the documents that contain it in the 3 volumes this device has indexed. ") == true)
+        #expect(compared.paragraphs.last?.hasSuffix("A document with no date is left out.") == true)
+
+        let noon = try #require(ISO8601DateFormatter().date(from: "2026-12-06T12:00:00Z"))
+        let series = try #require(statement(.byDecade, .device(indexed: 553, of: 553, checkedAt: noon)).plate)
+        #expect(series.paragraphs.first?.contains("in the whole series, all 553 volumes published when FRUS Explorer checked online on December 6, 2026.") == true)
+        let offered = try #require(statement(.byDecade, .device(indexed: 553, of: 553)).plate)
+        #expect(offered.paragraphs.first?.contains("in all 553 volumes this version of FRUS Explorer offers.") == true)
+    }
+
+    /// Person Analytics' two figures printed the whole method block until row Copy-5, 158 and 188 words with their
+    /// sources' sentences. Each now prints a short plate, and the relationship's CSV, which draws no figure, has none.
+    @Test("Person Analytics' ranking and trajectories print a short plate, and the relationship's CSV none")
+    func personFiguresPrintTheShortPlate() throws {
+        func statement(_ figure: PersonAnalyticsExport.Figure?) -> AnalyticsProvenance {
+            PersonAnalyticsExport.provenance(figureTitle: "F", periodGrain: figure == .ranking ? nil : "Year",
+                                             valueMode: nil, scopeLabel: nil,
+                                             indexedVolumes: .device(indexed: 3, of: 553), yearRange: 1861...1992,
+                                             figure: figure, locale: Locale(identifier: "en_US"), timeZone: .gmt)
+        }
+        let ranking = try #require(statement(.ranking).plate)
+        #expect(ranking.paragraphs.first?.hasPrefix("The figure ranks the people named most often in the dated documents in the 3 volumes this device has indexed. ") == true)
+        #expect(ranking.paragraphs.count == 2)
+        let share = try #require(statement(.trajectories(byDecade: true, isNormalized: true)).plate)
+        #expect(share.paragraphs.first?.hasSuffix("A line’s height at each decade is the average of the person’s yearly shares, over only the years that name them.") == true)
+        #expect(statement(nil).plate == nil)
+        #expect(statement(.ranking).plateLines(for: AnalyticsProvenance.Host(appVersion: "1.1"))
+            .contains { $0.role == .attribution && $0.text.hasPrefix("Sources: ") })
+    }
+
+    /// Cross-Reference Analytics' three figures printed the whole method block until row Copy-5. Each now prints a
+    /// short plate, which says the year is the citing document's and gives the count left out only when there is one.
+    @Test("Cross-Reference Analytics' figures print a short plate, with the count left out only when there is one")
+    func crossReferenceFiguresPrintTheShortPlate() throws {
+        func statement(_ figure: CrossReferenceAnalyticsExport.Figure?, excluded: Int) -> AnalyticsProvenance {
+            CrossReferenceAnalyticsExport.provenance(figureTitle: "F", axisLabel: "A", excludedCount: excluded,
+                                                     scopeLabel: nil, indexedVolumes: .device(indexed: 3, of: 553),
+                                                     yearRange: 1861...1992, locale: Locale(identifier: "en_US"),
+                                                     figure: figure, timeZone: .gmt)
+        }
+        let ranking = try #require(statement(.ranking, excluded: 1_214).plate)
+        #expect(ranking.paragraphs.first?.hasSuffix("counting the references in the 3 volumes this device has indexed. Each bar’s length is the number of those references that point to the document.") == true)
+        #expect(ranking.paragraphs.last == "A reference counts when the document that makes it is dated within the years shown. 1,214 references point to a document, page or volume these volumes do not hold, and are left out.")
+        let none = try #require(statement(.matrix(volumes: 15), excluded: 0).plate)
+        #expect(none.paragraphs.last == "A reference counts when the document that makes it is dated within the years shown.")
+        #expect(none.paragraphs.first?.contains("for the 15 volumes with the most references in and out") == true)
+        #expect(statement(nil, excluded: 1).plate == nil)
+    }
+
+    /// Archival Analytics' ranking prints a short plate (row Copy-5; D1): the open first era said "or earlier", the
+    /// withheld Central Files counted in the weight's own noun, a class's bars with no color sentence, the scope's
+    /// sentence in a paragraph of its own, and the era named once in the facts line.
+    @Test("The archival ranking's figure prints the short plate")
+    func archivalRankingFigurePrintsTheShortPlate() throws {
+        let counted = try #require(AnalyticsProvenance.SeriesCount(generated: "2026-10-20", volumes: 553))
+        let english = Locale(identifier: "en_US")
+        let first = try #require(ArchivalEraBand.all.first)
+        let pointers = ArchivalAnalyticsExport.ranking(
+            band: first, lens: .namedCollections, weight: .unprintedPointers, hiddenUmbrella: 1_402, unitsReached: 300,
+            bandVolumeCount: 1, scopeLabel: "Berlin", counted: counted, locale: english)
+        let plate = try #require(pointers.plate)
+        #expect(plate.paragraphs == [
+            "The figure covers the 1 volume whose middle year falls in 1947 or earlier, of the 553 volumes FRUS Explorer counted in the series on October 20, 2026. A bar’s length is the number of footnotes that point to material in its collection that the volumes do not print. A bar’s color marks its collection’s custodian, as the legend shows. The ranking leaves out the Central Files cited without years, since a bar of 1,402 footnotes would flatten the scale.",
+            "These counts show how the editors annotated the volumes, not what an archive holds. FRUS Explorer matches collections by name, so two spellings can make two bars.",
+        ])
+        #expect(plate.scope == ["This figure only counts the volumes in “Berlin.”"])
+        let facts = pointers.plateLines(for: AnalyticsProvenance.Host(appVersion: "1.1", locale: english))
+            .first { $0.role == .facts }?.text
+        #expect(facts?.hasPrefix("Berlin — Through 1947 · Colored by custodian · FRUS Explorer 1.1 · ") == true)
+
+        let band = ArchivalEraBand.all[2]
+        let classes = try #require(ArchivalAnalyticsExport.ranking(
+            band: band, lens: .centralFileClasses, weight: .volumes, hiddenUmbrella: nil, unitsReached: 40,
+            bandVolumeCount: 120, locale: english).plate)
+        #expect(classes.paragraphs == [
+            "The figure covers the 120 volumes whose middle year falls in \(band.title). A bar’s length is the number of these volumes that name its central-file class.",
+            "These counts show where the editors drew documents from, not what an archive holds. FRUS Explorer counts a subject-numeric file under its category and number, so POL 27 VIET S counts as POL 27.",
+        ])
+        #expect(classes.coloring == nil && classes.scope.isEmpty && classes.yearsInScope)
+    }
+
+    /// About the Series' figures print a short plate (row Copy-5; D1): the first sentence in each of the corpus
+    /// line's cases, a hidden category's sentence where the figure re-bases or drops it, and the editorial notes as
+    /// the toggle has them. A table's export passes no figure and prints the method.
+    @Test("About the Series' figures print the short plate")
+    func seriesFiguresPrintTheShortPlate() throws {
+        let english = Locale(identifier: "en_US")
+        let read = try #require(Calendar(identifier: .gregorian).date(from: DateComponents(
+            timeZone: .gmt, year: 2026, month: 12, day: 5, hour: 12)))
+        func lag(_ catalog: AnalyticsProvenance.SeriesCatalog) throws -> String {
+            try #require(SeriesAnalyticsExport.production(
+                figureTitle: "F", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026, catalog: catalog,
+                figure: .lag, locale: english, timeZone: .gmt).plate?.paragraphs.first)
+        }
+        let offered: Set<String> = ["a", "b"]
+        #expect(try lag(.init(offeredVolumeIds: offered, listing: .init(publishedVolumeIds: offered, readAt: read)))
+            .hasPrefix("The figure covers the 2 volumes published when FRUS Explorer checked online on December 5, 2026. Each point is a volume"))
+        #expect(try lag(.init(offeredVolumeIds: offered, listing: .init(publishedVolumeIds: offered.union(["c"]), readAt: read)))
+            .hasPrefix("The figure covers only the 2 volumes this version of FRUS Explorer offers, not every volume published when it checked online on December 5, 2026."))
+        #expect(try lag(.init(offeredVolumeIds: offered, listing: nil))
+            .hasPrefix("The figure covers the 2 volumes this version of FRUS Explorer offers, since it could not check online for newer ones."))
+
+        func provenance(_ figure: SeriesAnalyticsExport.Figure) throws -> AnalyticsProvenance.Plate {
+            try #require(SeriesAnalyticsExport.provenance(
+                figureTitle: "F", axisLabel: "A", scopeLabel: "1961-63", yearRange: nil, counted: nil, noteCount: 9,
+                hiddenCategories: ["Lot files"], figure: figure, locale: english).plate)
+        }
+        let trend = try provenance(.provenanceTrend)
+        #expect(trend.paragraphs.first?.hasPrefix("The figure counts from a data file that ships with FRUS Explorer.") == true)
+        #expect(trend.paragraphs.first?.hasSuffix("The figure leaves out the notes that cite Lot files, so each decade’s shares are of the notes shown.") == true)
+        #expect(trend.scope == ["This figure only counts the volumes in “1961-63.”"])
+        #expect(try provenance(.composition).paragraphs.first?.hasSuffix("The figure leaves out the notes that cite Lot files.") == true)
+        // The density chart counts every category whatever the filter hides, so its plate does not say one is left out.
+        #expect(try provenance(.density).paragraphs.first?.contains("leaves out") == false)
+
+        let counted = try #require(AnalyticsProvenance.SeriesCount(generated: "2026-10-20", volumes: 553))
+        let perYear = try #require(SeriesAnalyticsExport.administration(
+            figureTitle: "F", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026, counted: counted,
+            includesEditorialNotes: true, figure: .adminPerYear, locale: english).plate)
+        #expect(perYear.paragraphs == [
+            "The figure covers the 553 volumes FRUS Explorer counted in the series on October 20, 2026. Each bar is a presidential administration, in the order they served. Its length is the number of volumes that cover the administration, divided by the years of its term. Its color marks the president’s party, as the legend shows.",
+            "A volume that covers two terms counts in both. Editorial notes, which carry a span of dates, are counted. The years shown decide which administrations appear. Each keeps its full count.",
+        ])
+        #expect(perYear.coloring == "Colored by party")
+        #expect(SeriesAnalyticsExport.administration(
+            figureTitle: "F", axisLabel: "A", scopeLabel: nil, yearRange: 1861...2026, counted: counted,
+            includesEditorialNotes: false, locale: english).plate == nil)
     }
 
     /// The stamped CSV keeps the underlying table intact below the preamble.

@@ -142,15 +142,15 @@ struct QueryMethodAppendixTests {
 
     @Test("The floor caveat appears only when a floor row does")
     func floorCaveatIsConditional() {
-        #expect(!appendix([countedSearch()]).markdown.contains("row ceiling"))
-        #expect(appendix([cappedSearch()]).markdown.contains("row ceiling"))
+        #expect(!appendix([countedSearch()]).markdown.contains("the limit on how many documents FRUS Explorer lists"))
+        #expect(appendix([cappedSearch()]).markdown.contains("the limit on how many documents FRUS Explorer lists"))
     }
 
     @Test("The legacy caveat appears only when a legacy row does")
     func legacyCaveatIsConditional() {
         #expect(!appendix([countedSearch()]).markdown.contains("this app version"))
         // One legacy row, so the singular form — the plural spelling would read "1 searches".
-        #expect(appendix([legacySearch()]).markdown.contains("One search predates this app version"))
+        #expect(appendix([legacySearch()]).markdown.contains("One search was run in an earlier version of FRUS Explorer"))
     }
 
     @Test("The zero caveat appears only when a zero row does")
@@ -164,7 +164,7 @@ struct QueryMethodAppendixTests {
                                          loadedCount: 0, matchCount: 0, fetchLimit: 7_500)
         let built = appendix([nothing, countedSearch()])
         #expect(built.zeroResultRowCount == 1)
-        #expect(built.markdown.contains("One of these searches returned nothing"))
+        #expect(built.markdown.contains("One of these searches found nothing"))
         // Plural agreement is spelled out, not interpolated — "1 searches" in a methods section
         // undercuts the document's whole claim to care.
         #expect(!built.markdown.contains("1 of these searches"))
@@ -410,10 +410,10 @@ struct MethodAppendixRenderingTests {
     @Test("HTML emits a section, with the heading as a heading")
     func htmlRenders() {
         let html = CollectionItemHTMLRenderer().pageHTML(
-            metadata: metadata(lines: ["Query log — method appendix", "", "“oil” · 4 results"]),
+            metadata: metadata(lines: ["Method appendix: the search log", "", "“oil” · 4 results"]),
             items: [])
         #expect(html.contains("<section class=\"method-appendix\">"))
-        #expect(html.contains("<h2>Query log — method appendix</h2>"))
+        #expect(html.contains("<h2>Method appendix: the search log</h2>"))
         #expect(html.contains("<p>“oil” · 4 results</p>"))
         // The stylesheet has to come with it, or the section renders unstyled.
         #expect(html.contains("section.method-appendix {"))

@@ -303,7 +303,7 @@ struct SemanticMapOffscreenTests {
 
     // MARK: - Phase 2: the figure composite
 
-    @Test("The slice description leads the figure provenance's caveats")
+    @Test("The slice's sentence leads the figure provenance's caveats")
     @MainActor
     func sliceDescriptionInProvenance() async throws {
         await BundledSemanticMap.prepare()
@@ -312,9 +312,10 @@ struct SemanticMapOffscreenTests {
             index: index, scopeLabel: nil, scopedDocumentCount: nil,
             lens: .era, indexedVolumeCount: 1,
             figureTitle: "Semantic map",
-            sliceDescription: "This figure shows a SLICE — test sentence.")
+            slice: (from: "frus1961-63v05", to: "frus1961-63v14"))
         #expect(provenance.figureTitle == "Semantic map")
-        #expect(provenance.extraCaveats.first == "This figure shows a SLICE — test sentence.")
+        #expect(provenance.extraCaveats.first
+            == SemanticMapExport.sliceCaveat(from: "frus1961-63v05", to: "frus1961-63v14"))
         // Without a slice, the caveats are unchanged and the regions title survives for the CSV.
         let plain = SemanticMapExport.provenance(
             index: index, scopeLabel: nil, scopedDocumentCount: nil,
@@ -361,24 +362,35 @@ struct SemanticMapOffscreenTests {
             Rectangle().fill(Color.gray)
         }
 
-        let png = try #require(AnalyticsFigureExporter.render(canvas, format: .png))
-        let source = try #require(CGImageSourceCreateWithData(png as CFData, nil))
-        let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any])
-        let text = try #require(properties[kCGImagePropertyPNGDictionary as String] as? [String: Any])
-        #expect(text[kCGImagePropertyPNGTitle as String] as? String == "Semantic map")
-        #expect(text[kCGImagePropertyPNGDescription as String] as? String == metadata.method)
-        #expect(text[kCGImagePropertyPNGSoftware as String] as? String == metadata.software)
+        // Reads the three fields back from a figure's PNG and PDF.
+        func readBack(png: Data?, pdf: Data?) throws {
+            let png = try #require(png)
+            let pdf = try #require(pdf)
+            let source = try #require(CGImageSourceCreateWithData(png as CFData, nil))
+            let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any])
+            let text = try #require(properties[kCGImagePropertyPNGDictionary as String] as? [String: Any])
+            #expect(text[kCGImagePropertyPNGTitle as String] as? String == "Semantic map")
+            #expect(text[kCGImagePropertyPNGDescription as String] as? String == metadata.method)
+            #expect(text[kCGImagePropertyPNGSoftware as String] as? String == metadata.software)
 
-        let pdf = try #require(AnalyticsFigureExporter.render(canvas, format: .pdf))
-        let document = try #require(CGDataProvider(data: pdf as CFData).flatMap(CGPDFDocument.init))
-        let info = try #require(document.info)
-        func string(_ key: String) -> String? {
-            var value: CGPDFStringRef?
-            guard CGPDFDictionaryGetString(info, key, &value), let value else { return nil }
-            return CGPDFStringCopyTextString(value) as String?
+            let document = try #require(CGDataProvider(data: pdf as CFData).flatMap(CGPDFDocument.init))
+            let info = try #require(document.info)
+            func string(_ key: String) -> String? {
+                var value: CGPDFStringRef?
+                guard CGPDFDictionaryGetString(info, key, &value), let value else { return nil }
+                return CGPDFStringCopyTextString(value) as String?
+            }
+            #expect(string("Title") == "Semantic map")
+            #expect(string("Subject") == metadata.method)
+            #expect(string("Creator") == metadata.software)
         }
-        #expect(string("Title") == "Semantic map")
-        #expect(string("Subject") == metadata.method)
-        #expect(string("Creator") == metadata.software)
+        try readBack(png: AnalyticsFigureExporter.render(canvas, format: .png),
+                     pdf: AnalyticsFigureExporter.render(canvas, format: .pdf))
+        // Row Copy-5 (decision 633): the Word Cloud's image has a writer of its own, which carries the same fields.
+        func cloud(_ format: AnalyticsFigureFormat) -> Data? {
+            WordCloudExporter.imageData(terms: [TermCount(term: "Berlin", count: 3), TermCount(term: "Khrushchev", count: 2)],
+                                        title: "Berlin", metadata: metadata, format: format, palette: [.blue])
+        }
+        try readBack(png: cloud(.png), pdf: cloud(.pdf))
     }
 }

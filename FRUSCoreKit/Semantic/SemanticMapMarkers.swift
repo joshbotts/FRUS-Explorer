@@ -41,6 +41,8 @@ import Foundation
 ///   1.0 — 2026-12-01: row L81 of the plan of record from 2026-11-25 (decision 383): initial implementation
 ///   1.1 — 2026-12-08: row Copy-4 (the owner's answer 308) — `plateSentence(markedDocumentCount:)`, the short plate's
 ///         own sentences on the markers, where the plate printed the CSV's caveat
+///   1.2 — 2026-12-08: row Copy-5 (the owner's answer 351) — the plate's sentence on the markers is one sentence,
+///         "enlarged only so that it can be seen", where it was two
 public enum SemanticMapMarkers {
 
     /// The most documents on the map a scope may hold and still be drawn as markers.
@@ -88,20 +90,22 @@ public enum SemanticMapMarkers {
                       markedDocumentCount.formatted(.number.locale(locale)))
     }
 
-    /// What a figure's short plate says of its markers (row Copy-4, the owner's answer 308): two short sentences after
-    /// the scope's own, which has just named the set, so they say "these documents" and fit either figure. Until then
-    /// the plate printed ``figureCaveat(markedDocumentCount:locale:)``, 33 words joined by a semicolon, which opened
-    /// "The scope’s" after the set was named and pointed the cross-references' reader to "the map". The CSV keeps it.
+    /// What a figure's short plate says of its markers: one sentence after the scope's own, which has just named the
+    /// set, so it says "these documents" and fits either figure. "Enlarged only so that they can be seen" says in one
+    /// clause why a marker is large and that its size means nothing else (row Copy-5, the owner's answer 351, over
+    /// Copy-4's two sentences of answer 308). Until Copy-4 the plate printed
+    /// ``figureCaveat(markedDocumentCount:locale:)``, 33 words joined by a semicolon, which opened "The scope’s" after
+    /// the set was named and pointed the cross-references' reader to "the map". The CSV keeps it.
     ///
     /// - Parameter markedDocumentCount: The documents the figure draws as markers.
-    /// - Returns: The sentences, or `nil` when the figure draws none.
+    /// - Returns: The sentence, or `nil` when the figure draws none.
     public static func plateSentence(markedDocumentCount: Int) -> String? {
         guard markedDocumentCount > 0 else { return nil }
         if markedDocumentCount == 1 {
             return String(localized: "semanticMap.plate.markers.one",
-                          defaultValue: "The document on the figure is drawn as a ringed marker so that it can be seen. The marker’s size says nothing about it.")
+                          defaultValue: "This document is drawn as a ringed marker, enlarged only so that it can be seen.")
         }
         return String(localized: "semanticMap.plate.markers.many",
-                      defaultValue: "Each of these documents on the figure is drawn as a ringed marker so that it can be seen. A marker’s size says nothing about its document.")
+                      defaultValue: "These documents are drawn as ringed markers, enlarged only so that they can be seen.")
     }
 }

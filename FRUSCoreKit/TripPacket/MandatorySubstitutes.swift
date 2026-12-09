@@ -157,24 +157,29 @@ public struct MandatorySubstitutes: Equatable, Sendable {
     /// Exists on the model rather than in the exporter so that the numbers and the caveat cannot
     /// drift apart: any surface that prints ``rows`` can print this beside them.
     public var coverageNote: String {
+        // In the packet's English (row Copy-5): FRUS Explorer named, a claim to a sentence, counts with commas.
         guard documentsTested > 0 else {
-            return "None of these documents cites a file number the app can test for a digitized "
-                + "substitute, so this chapter can say nothing either way. Ask staff whether any "
-                + "of the records you have listed have been filmed or scanned."
+            return "None of these documents cites a file number that FRUS Explorer can check for a digitized or "
+                + "filmed copy, so it cannot say whether one exists. Ask staff whether any of the records you have "
+                + "listed have been filmed or scanned."
         }
-        var sentence = "Checked \(documentsTested) "
-            + (documentsTested == 1 ? "document" : "documents")
-            + " that cite a file number; \(documentsWithSubstitute) "
-            + (documentsWithSubstitute == 1 ? "lands" : "land")
-            + " in a digitized range or a filmed roll."
+        var sentence = "FRUS Explorer checked "
+            + TripPacketEnglish.count(documentsTested, "document that cites a file number",
+                                      "documents that cite a file number") + ". "
+        sentence += documentsWithSubstitute == 0
+            ? "None of those documents cites a file in a digitized range or on a filmed roll."
+            : TripPacketEnglish.number(documentsWithSubstitute) + " of those documents "
+              + (documentsWithSubstitute == 1 ? "cites a file" : "cite files")
+              + " in a digitized range or on a filmed roll."
         if partiallyDigitizedCount > 0 {
-            sentence += " A further \(partiallyDigitizedCount) "
-                + (partiallyDigitizedCount == 1 ? "cites a file that is" : "cite files that are")
-                + " partly digitized, but not the part they name."
+            sentence += partiallyDigitizedCount == 1
+                ? " Another document cites a file that NARA has partly digitized, but not the part it names."
+                : " Another \(TripPacketEnglish.number(partiallyDigitizedCount)) cite files that NARA has partly "
+                  + "digitized, but not the parts they name."
         }
-        sentence += " The app sees two routes only — NARA's scans of decimal-file ranges, and the "
-            + "M862 rolls of the 1906–1910 Numerical File — so silence here is not evidence that "
-            + "a record has not been filmed. Confirm with staff."
+        sentence += " FRUS Explorer checks only two kinds of copy: NARA's scans of decimal-file ranges, and the "
+            + "M862 microfilm rolls of the 1906–1910 Numerical File. A record it does not mark may still have been "
+            + "filmed or scanned, so confirm with staff."
         return sentence
     }
 

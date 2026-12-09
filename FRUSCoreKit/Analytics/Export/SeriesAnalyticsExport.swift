@@ -55,6 +55,9 @@ import Foundation
 ///          administration profiles' and source provenance's from their own file's count and day (`counted:`), where
 ///          `corpusStatement(volumeCount:)` said every export covered "all N cataloged volumes of the series"; source
 ///          provenance's *Artifact* line is gone, so it says its day once
+///   1.4 — 2026-12-08 (row Copy-5; D1, written to the guide): each builder takes the chart its export draws
+///          (``Figure``), and the statement carries that figure's short plate (``plate(for:corpus:scopeLabel:hiddenCategories:includesEditorialNotes:locale:)``),
+///          which the figure prints in place of the method block, which the CSV keeps
 public enum SeriesAnalyticsExport {
 
     // MARK: - The corpus line (row L118)
@@ -179,7 +182,7 @@ public enum SeriesAnalyticsExport {
     ///   - timeZone: The reader's time zone, whose calendar day of the check the corpus line names.
     public static func production(figureTitle: String, axisLabel: String, scopeLabel: String?,
                            yearRange: ClosedRange<Int>, catalog: AnalyticsProvenance.SeriesCatalog,
-                           extra: [String] = [], locale: Locale = .autoupdatingCurrent,
+                           extra: [String] = [], figure: Figure? = nil, locale: Locale = .autoupdatingCurrent,
                            timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
             figureTitle: figureTitle,
@@ -197,7 +200,10 @@ public enum SeriesAnalyticsExport {
             datingRule: String(localized: "series.export.dating.production",
                                defaultValue: "Dating: no document date is read. A volume sits at its print year, taken from the publication-date in its TEI header. Its publication lag is that print year minus the last year of the coverage range in the same header. Neither figure is derived from the dates of the volume’s own documents."),
             corpusStatement: corpusStatement(catalog: catalog, locale: locale, timeZone: timeZone),
-            extraCaveats: [scopeCaveat(scopeLabel)].compactMap { $0 } + extra)
+            extraCaveats: [scopeCaveat(scopeLabel)].compactMap { $0 } + extra,
+            // Row Copy-5 (D1): the chart's figure prints its short plate in place of the method, which the CSV keeps.
+            plate: figure.map { plate(for: $0, corpus: .catalog(catalog, timeZone), scopeLabel: scopeLabel,
+                                      locale: locale) })
     }
 
     // MARK: - Geographic emphasis (SA-2)
@@ -211,7 +217,7 @@ public enum SeriesAnalyticsExport {
     ///   - timeZone: The reader's time zone, whose calendar day of the check the corpus line names.
     public static func geography(figureTitle: String, axisLabel: String, scopeLabel: String?,
                           yearRange: ClosedRange<Int>?, catalog: AnalyticsProvenance.SeriesCatalog,
-                          extra: [String] = [], locale: Locale = .autoupdatingCurrent,
+                          extra: [String] = [], figure: Figure? = nil, locale: Locale = .autoupdatingCurrent,
                           timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
         AnalyticsProvenance(
             figureTitle: figureTitle,
@@ -228,7 +234,10 @@ public enum SeriesAnalyticsExport {
             corpusStatement: corpusStatement(catalog: catalog, locale: locale, timeZone: timeZone),
             extraCaveats: [scopeCaveat(scopeLabel)].compactMap { $0 } + extra,
             // PV-1: the regions come from the volume tag taxonomy, which folds into the OH subjects.
-            sources: [.frusText, .ohSubjects])
+            sources: [.frusText, .ohSubjects],
+            // Row Copy-5 (D1): the chart's figure prints its short plate in place of the method, which the CSV keeps.
+            plate: figure.map { plate(for: $0, corpus: .catalog(catalog, timeZone), scopeLabel: scopeLabel,
+                                      locale: locale) })
     }
 
     // MARK: - Archival sourcing over time (SA-3b)
@@ -248,7 +257,7 @@ public enum SeriesAnalyticsExport {
     public static func provenance(figureTitle: String, axisLabel: String, scopeLabel: String?,
                            yearRange: ClosedRange<Int>?, counted: AnalyticsProvenance.SeriesCount?, noteCount: Int,
                            hiddenCategories: [String],
-                           extra: [String] = [],
+                           extra: [String] = [], figure: Figure? = nil,
                            locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         var caveats = [scopeCaveat(scopeLabel)].compactMap { $0 }
         if !hiddenCategories.isEmpty {
@@ -275,7 +284,10 @@ public enum SeriesAnalyticsExport {
             datingRule: String(localized: "series.export.dating.provenance",
                                defaultValue: "Dating: no document date is read. Each source note sits in the coverage decade of the volume that printed it, taken from that volume’s declared date range. The trend starts around 1900. Earlier volumes are published correspondence and carry no archival source notes."),
             corpusStatement: corpusStatement(sourceNotesCounted: counted, locale: locale),
-            extraCaveats: caveats + extra)
+            extraCaveats: caveats + extra,
+            // Row Copy-5 (D1): the chart's figure prints its short plate in place of the method, which the CSV keeps.
+            plate: figure.map { plate(for: $0, corpus: .sourceNotes(counted), scopeLabel: scopeLabel,
+                                      hiddenCategories: hiddenCategories, locale: locale) })
     }
 
     // MARK: - Administration profiles (SA-2b)
@@ -312,7 +324,7 @@ public enum SeriesAnalyticsExport {
     public static func administration(figureTitle: String, axisLabel: String, scopeLabel: String?,
                                yearRange: ClosedRange<Int>, counted: AnalyticsProvenance.SeriesCount?,
                                includesEditorialNotes: Bool,
-                               extra: [String] = [],
+                               extra: [String] = [], figure: Figure? = nil,
                                locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
         var caveats = [scopeCaveat(scopeLabel)].compactMap { $0 }
         caveats.append(adminYearsCaveat)
@@ -339,6 +351,227 @@ public enum SeriesAnalyticsExport {
             datingRule: String(localized: "series.export.dating.administration.v2",
                                defaultValue: "Dating: each document is placed by its own editorial date bounds, the frus:doc-dateTime-min and -max attributes on the document element. Those attributes are instants normalised to −05:00, so where the document’s own dateline names the same instant its day is taken from the dateline instead — otherwise the day at −05:00 stands. There is no fallback to the volume’s start year. An undated document is attributed to no administration and drops out."),
             corpusStatement: corpusStatement(documentsCounted: counted, locale: locale),
-            extraCaveats: caveats + extra)
+            extraCaveats: caveats + extra,
+            // Row Copy-5 (D1): the chart's figure prints its short plate in place of the method, which the CSV keeps.
+            plate: figure.map { plate(for: $0, corpus: .documents(counted), scopeLabel: scopeLabel,
+                                      includesEditorialNotes: includesEditorialNotes, locale: locale) })
+    }
+
+    // MARK: - A figure's short plate (row Copy-5)
+
+    /// The chart an export draws, for its short plate (row Copy-5; D1, written to the guide). A dashboard passes its
+    /// chart's; the statement serves the chart's CSV as well, which prints the method and no plate.
+    public enum Figure: Sendable, Equatable {
+        /// Production and timeliness: Publication lag over time, a point for each volume.
+        case lag
+        /// Production and timeliness: Volumes published per year, a bar for each print year.
+        case perYear
+        /// Production and timeliness: Cumulative volumes published, a line over the print years.
+        case cumulative
+        /// Geography: Regional emphasis over time, colored bands over the coverage decades.
+        case regionTrend
+        /// Geography: Overall regional emphasis, a bar for each region.
+        case regionTotals
+        /// Geography: Most-covered countries, a bar for each place.
+        case topCountries
+        /// Source provenance: Archival provenance over time, colored bands over the coverage decades.
+        case provenanceTrend
+        /// Source provenance: Overall provenance composition, a bar for each kind of archival collection.
+        case composition
+        /// Source provenance: The documentary base by decade, a bar for each coverage decade.
+        case density
+        /// Administrations: Documents per administration, a bar for each.
+        case adminDocuments
+        /// Administrations: Volumes per administration-year, a bar for each.
+        case adminPerYear
+    }
+
+    /// What a plate's first sentence says the figure covers, as its dashboard's corpus line says it.
+    enum PlateCorpus {
+        /// Production's and geography's: the volumes this version offers, against the live listing.
+        case catalog(AnalyticsProvenance.SeriesCatalog, TimeZone)
+        /// Source provenance's: the volumes the data file counted that carry source notes, and its day.
+        case sourceNotes(AnalyticsProvenance.SeriesCount?)
+        /// Administrations': the volumes the data file counted, and its day.
+        case documents(AnalyticsProvenance.SeriesCount?)
+    }
+
+    /// A plate's first sentence: what the figure covers, with the day for a claim to the whole series (decision 566),
+    /// in the three cases the corpus line has.
+    static func plateCovers(_ corpus: PlateCorpus, figure: Figure, locale: Locale) -> String {
+        switch corpus {
+        case let .catalog(catalog, timeZone):
+            let offered = CountCopy.volumes(catalog.offeredVolumeIds.count, locale: locale)
+            switch catalog.coverage(of: catalog.offeredVolumeIds) {
+            case let .wholeSeries(volumes, checkedAt)?:
+                return String(format: String(localized: "series.plate.covers.checked %@ %@",
+                                             defaultValue: "The figure covers the %1$@ published when FRUS Explorer checked online on %2$@."),
+                              CountCopy.volumes(volumes, locale: locale),
+                              AnalyticsProvenance.dayText(of: checkedAt, locale: locale, timeZone: timeZone))
+            case .offeredByThisVersion?, nil:
+                if let listing = catalog.listing {
+                    return String(format: String(localized: "series.plate.covers.partial %@ %@",
+                                                 defaultValue: "The figure covers only the %1$@ this version of FRUS Explorer offers, not every volume published when it checked online on %2$@."),
+                                  offered, AnalyticsProvenance.dayText(of: listing.readAt, locale: locale, timeZone: timeZone))
+                }
+                return String(format: String(localized: "series.plate.covers.offered %@",
+                                             defaultValue: "The figure covers the %@ this version of FRUS Explorer offers, since it could not check online for newer ones."),
+                              offered)
+            }
+        case let .sourceNotes(counted?):
+            return CountCopy.phrase(
+                counted.volumes,
+                one: String(localized: "series.plate.covers.sourceNotes.one %@ %@",
+                            defaultValue: "The figure covers the source notes in the %1$@ volume that carries them, as FRUS Explorer counted the series on %2$@."),
+                many: String(localized: "series.plate.covers.sourceNotes.many %@ %@",
+                             defaultValue: "The figure covers the source notes in the %1$@ volumes that carry them, as FRUS Explorer counted the series on %2$@."),
+                then: [counted.dayText(locale: locale)], locale: locale)
+        case let .documents(counted?):
+            let volumes = CountCopy.volumes(counted.volumes, locale: locale)
+            return figure == .adminPerYear
+                ? String(format: String(localized: "series.plate.covers.volumes %@ %@",
+                                        defaultValue: "The figure covers the %1$@ FRUS Explorer counted in the series on %2$@."),
+                         volumes, counted.dayText(locale: locale))
+                : String(format: String(localized: "series.plate.covers.documents %@ %@",
+                                        defaultValue: "The figure covers the documents in the %1$@ FRUS Explorer counted in the series on %2$@."),
+                         volumes, counted.dayText(locale: locale))
+        case .sourceNotes(nil), .documents(nil):
+            return String(localized: "series.plate.covers.undated",
+                          defaultValue: "The figure counts from a data file that ships with FRUS Explorer.")
+        }
+    }
+
+    /// The short plate under one of the dashboards' figures (row Copy-5; D1, written to the guide).
+    ///
+    /// The first paragraph says what the figure covers, then how to read its marks: what places a point or a band,
+    /// what a bar's length or height counts, and what its colors show. The second says how FRUS Explorer made the
+    /// values: where a volume's years, regions or places come from, how a source note is sorted, how a document is
+    /// given to an administration, whether editorial notes count, and what the years shown do. A scope adds the
+    /// volumes the figure counts. The dating rule, the corpus line and the caveats stay in the CSV.
+    static func plate(for figure: Figure, corpus: PlateCorpus, scopeLabel: String?, hiddenCategories: [String] = [],
+                      includesEditorialNotes: Bool = false, locale: Locale) -> AnalyticsProvenance.Plate {
+        var reading = [plateCovers(corpus, figure: figure, locale: locale)]
+        var making: [String] = []
+        var coloring: String?
+        let era = String(localized: "series.plate.coloring.era", defaultValue: "Colored by era")
+        let region = String(localized: "series.plate.coloring.region", defaultValue: "Colored by region")
+        let kind = String(localized: "series.plate.coloring.kind", defaultValue: "Colored by kind of collection")
+        let party = String(localized: "series.plate.coloring.party", defaultValue: "Colored by party")
+        let printYear = String(localized: "series.plate.printYear",
+                               defaultValue: "FRUS Explorer reads a volume’s print year from its publication details, not its documents’ dates.")
+        let tags = String(localized: "series.plate.tags",
+                          defaultValue: "A volume’s regions and places come from the Office of the Historian’s subject tags for it.")
+        let sorted = [String(localized: "series.plate.provenance.sorted",
+                             defaultValue: "FRUS Explorer sorted each source note by the kind of archival collection it cites."),
+                      String(localized: "series.plate.provenance.unsorted",
+                             defaultValue: "“Other / Unclassified” marks a note it could not sort, not a missing one.")]
+        let hidden = hiddenCategories.sorted().formatted(.list(type: .and).locale(locale))
+        let administration = String(localized: "series.plate.admin.bars",
+                                    defaultValue: "Each bar is a presidential administration, in the order they served.")
+        let partyColor = String(localized: "series.plate.admin.party",
+                                defaultValue: "Its color marks the president’s party, as the legend shows.")
+        let editorial = includesEditorialNotes
+            ? String(localized: "series.plate.admin.editorial.included",
+                     defaultValue: "Editorial notes, which carry a span of dates, are counted.")
+            : String(localized: "series.plate.admin.editorial.excluded",
+                     defaultValue: "Editorial notes, which carry a span of dates, are left out.")
+        let years = String(localized: "series.plate.admin.years",
+                           defaultValue: "The years shown decide which administrations appear. Each keeps its full count.")
+        switch figure {
+        case .lag:
+            reading += [String(localized: "series.plate.lag.points",
+                               defaultValue: "Each point is a volume, placed across by its print year and up by its lag, the years from the last year it covers to its printing."),
+                        String(localized: "series.plate.lag.color",
+                               defaultValue: "Its color marks the era of that last year, as the legend shows."),
+                        String(localized: "series.plate.lag.target",
+                               defaultValue: "The dashed line is the timeliness target in force at the time: 15 years from Kennedy’s 1961 directive, 20 from 1972, and 30 from 1985.")]
+            making = [String(localized: "series.plate.lag.years",
+                             defaultValue: "FRUS Explorer reads those years from each volume’s publication details, not its documents’ dates.")]
+            coloring = era
+        case .perYear:
+            reading += [String(localized: "series.plate.perYear.bars",
+                               defaultValue: "Each bar’s height is the number of volumes printed in its year."),
+                        String(localized: "series.plate.perYear.color",
+                               defaultValue: "Its color marks the era that year falls in, as the legend shows.")]
+            making = [printYear]
+            coloring = era
+        case .cumulative:
+            reading.append(String(localized: "series.plate.cumulative.line",
+                                  defaultValue: "The line’s height at each year is the number of volumes printed by the end of that year."))
+            making = [printYear]
+        case .regionTrend:
+            reading += [String(localized: "series.plate.regionTrend.decades",
+                               defaultValue: "The figure places each volume in the decade of the middle year it covers."),
+                        String(localized: "series.plate.regionTrend.bands",
+                               defaultValue: "Its colored bands divide each decade’s volumes among the regions they cover, as the legend shows, so they total 100 percent."),
+                        String(localized: "series.plate.regionTrend.split",
+                               defaultValue: "A volume that covers several regions is split evenly among them.")]
+            making = [tags]
+            coloring = region
+        case .regionTotals:
+            reading += [String(localized: "series.plate.regionTotals.bars",
+                               defaultValue: "Each bar’s length is the number of volumes that cover its region."),
+                        String(localized: "series.plate.regionTotals.overlap",
+                               defaultValue: "A volume that covers several regions counts in each, so the bars add up to more than the volumes.")]
+            making = [tags]
+            coloring = region
+        case .topCountries:
+            reading += [String(localized: "series.plate.countries.rank",
+                               defaultValue: "It ranks the countries and other places tagged on the most volumes."),
+                        String(localized: "series.plate.countries.bars",
+                               defaultValue: "Each bar’s length is the number of volumes tagged with its place.")]
+            making = [tags]
+        case .provenanceTrend:
+            reading += [String(localized: "series.plate.provenanceTrend.decades",
+                               defaultValue: "The figure places each volume in the decade of the middle year it covers, from 1900 on."),
+                        String(localized: "series.plate.provenanceTrend.bands",
+                               defaultValue: "Its colored bands divide each decade’s source notes among the kinds of archival collection they cite, as the legend shows, so they total 100 percent.")]
+            if !hiddenCategories.isEmpty {
+                reading.append(String(format: String(localized: "series.plate.provenance.hidden.trend %@",
+                                                     defaultValue: "The figure leaves out the notes that cite %@, so each decade’s shares are of the notes shown."),
+                                      hidden))
+            }
+            making = sorted
+            coloring = kind
+        case .composition:
+            reading.append(String(localized: "series.plate.composition.bars",
+                                  defaultValue: "Each bar’s length is the number of those source notes that cite its kind of archival collection."))
+            if !hiddenCategories.isEmpty {
+                reading.append(String(format: String(localized: "series.plate.provenance.hidden %@",
+                                                     defaultValue: "The figure leaves out the notes that cite %@."),
+                                      hidden))
+            }
+            making = sorted
+            coloring = kind
+        case .density:
+            reading.append(String(localized: "series.plate.density.bars",
+                                  defaultValue: "Each bar’s height is the number of source notes in the volumes whose middle year falls in its decade."))
+            making = [String(localized: "series.plate.density.growing",
+                             defaultValue: "Volumes covering the 1970s, 1980s, and 1990s are still being published, so those decades will grow.")]
+        case .adminDocuments:
+            reading += [administration,
+                        String(localized: "series.plate.adminDocuments.length",
+                               defaultValue: "Its length is the number of documents whose dates fall within that president’s term."),
+                        partyColor]
+            making = [String(localized: "series.plate.adminDocuments.overlap",
+                             defaultValue: "A document whose dates span two terms counts in both, so the bars add up to more than the documents."),
+                      editorial, years]
+            coloring = party
+        case .adminPerYear:
+            reading += [administration,
+                        String(localized: "series.plate.adminPerYear.length",
+                               defaultValue: "Its length is the number of volumes that cover the administration, divided by the years of its term."),
+                        partyColor]
+            making = [String(localized: "series.plate.adminPerYear.overlap",
+                             defaultValue: "A volume that covers two terms counts in both."),
+                      editorial, years]
+            coloring = party
+        }
+        let scope = scopeLabel.map {
+            [String(format: String(localized: "series.plate.scope %@",
+                                   defaultValue: "This figure only counts the volumes in “%@.”"), $0)]
+        } ?? []
+        return AnalyticsProvenance.Plate(paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")],
+                                         scope: scope, coloring: coloring)
     }
 }

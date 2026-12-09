@@ -78,6 +78,24 @@ struct ArchivalAnalyticsExportTests {
         #expect(statements.count == 5, "every archival provenance builder must be in this sweep")
     }
 
+    /// Row Copy-5 (L118's second finding): a library that holds every volume FRUS Explorer offers has a corpus line
+    /// that says its counts cover the whole series, so it no longer says its figures change as more are indexed, nor
+    /// warns against comparing them with the series'. Until Copy-5 both sentences ended its Scope line on every device.
+    @Test("Your library says its figures change as you index more only while it lacks a volume")
+    func libraryChangesOnlyWhileIncomplete() {
+        let partial = "These figures change as you index more volumes. Do not compare them with the figures for the whole series."
+        let english = Locale(identifier: "en_US")
+        let incomplete = ArchivalAnalyticsExport.library(title: "T", axisLabel: "A", profile: profile(),
+                                                         indexedVolumes: .device(indexed: 5, of: 552), locale: english)
+        #expect(incomplete.extraCaveats.contains(partial))
+        #expect(incomplete.extraCaveats.contains { $0.hasPrefix("Scope: counted from what you have indexed") && $0.hasSuffix("offers.") })
+        let complete = ArchivalAnalyticsExport.library(title: "T", axisLabel: "A", profile: profile(),
+                                                       indexedVolumes: .device(indexed: 552, of: 552), locale: english)
+        // Its corpus line says the whole series (L118), and nothing after it says otherwise.
+        #expect(complete.seriesCoverage != nil)
+        #expect(!complete.extraCaveats.contains { $0.contains("These figures change") })
+    }
+
     // MARK: - The collection timeline's statement (#832b)
 
     @Test("A collection timeline export says it is series-wide, counts volumes, and names its buckets")

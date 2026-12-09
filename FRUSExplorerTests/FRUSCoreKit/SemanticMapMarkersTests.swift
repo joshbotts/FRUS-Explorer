@@ -100,9 +100,9 @@ struct SemanticMapMarkersTests {
     func thePlatesSentence() {
         #expect(SemanticMapMarkers.plateSentence(markedDocumentCount: 0) == nil)
         #expect(SemanticMapMarkers.plateSentence(markedDocumentCount: 1)
-            == "The document on the figure is drawn as a ringed marker so that it can be seen. The marker’s size says nothing about it.")
+            == "This document is drawn as a ringed marker, enlarged only so that it can be seen.")
         #expect(SemanticMapMarkers.plateSentence(markedDocumentCount: 3)
-            == "Each of these documents on the figure is drawn as a ringed marker so that it can be seen. A marker’s size says nothing about its document.")
+            == "These documents are drawn as ringed markers, enlarged only so that they can be seen.")
     }
 
     // MARK: Over the bundled map

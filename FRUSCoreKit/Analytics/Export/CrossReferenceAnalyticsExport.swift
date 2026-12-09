@@ -33,7 +33,21 @@ import Foundation
 ///   1.2 — 2026-12-06 (row L118, the owner's answer 263, "Date online check"): passes what the device's volumes
 ///          cover of the series (`AnalyticsProvenance.IndexedVolumes.coverage`), so the corpus caveat claims the whole
 ///          series only with the day the app checked it online, and otherwise names the volumes this version offers
+///   1.3 — 2026-12-08 (row Copy-5; D1): the ranking's, the distribution's and the matrix's figures print a short
+///          plate (`Figure`, `plate(...)`) in place of the method block, which the CSV keeps
 public enum CrossReferenceAnalyticsExport {
+
+    /// Which of Cross-Reference Analytics' three figures a statement is printed under, with what its short plate says
+    /// of it (row Copy-5). The landmarks' export is a CSV alone and passes none.
+    public enum Figure: Sendable, Equatable {
+        /// Most-Referenced Documents: a bar for each document, the longest first.
+        case ranking
+        /// The citation degree distribution: documents grouped by the references that point to them, with a second
+        /// bar for the references they make when the screen shows it.
+        case distribution(showsOutbound: Bool)
+        /// The volume citation heat matrix, over the `volumes` it shows.
+        case matrix(volumes: Int)
+    }
 
     /// The methods statement for a Cross-Reference Analytics export.
     ///
@@ -52,11 +66,14 @@ public enum CrossReferenceAnalyticsExport {
     ///   - yearRange: The year range set on screen.
     ///   - extra: Any further chart-specific caveats.
     ///   - locale: The locale that groups the excluded count; the reader's own unless a host passes one.
+    ///   - figure: The figure the statement is printed under, whose short plate it carries, or `nil` for a CSV alone.
+    ///   - timeZone: The reader's time zone, in which the short plate names the day of an online check.
     /// - Returns: The provenance to stamp on the export.
     public static func provenance(figureTitle: String, axisLabel: String, excludedCount: Int, scopeLabel: String?,
                                   indexedVolumes: AnalyticsProvenance.IndexedVolumes, yearRange: ClosedRange<Int>,
                                   extra: [String] = [],
-                                  locale: Locale = .autoupdatingCurrent) -> AnalyticsProvenance {
+                                  locale: Locale = .autoupdatingCurrent, figure: Figure? = nil,
+                                  timeZone: TimeZone = .autoupdatingCurrent) -> AnalyticsProvenance {
         // #1374 review, round 1: the hedged "cross-reference(s) are" went through a `%lld`, so a
         // large count printed ungrouped; the verb agrees with the count, so each form is a sentence.
         let excluded = CountCopy.phrase(
@@ -81,8 +98,77 @@ public enum CrossReferenceAnalyticsExport {
             // these CSVs have been describing a fallback that never ran.
             appliesDocumentDating: false,
             valueMode: nil,
-            extraCaveats: [excluded, sameVolume] + extra
+            extraCaveats: [excluded, sameVolume] + extra,
+            // Row Copy-5 (D1): the short plate a figure prints in place of the method, which the CSV keeps.
+            plate: figure.map { plate(for: $0, excludedCount: excludedCount, scopeLabel: scopeLabel,
+                                      indexedVolumes: indexedVolumes, locale: locale, timeZone: timeZone) }
         )
+    }
+
+    /// The short plate under one of Cross-Reference Analytics' figures (row Copy-5; D1, written to the guide).
+    ///
+    /// The first paragraph says what the figure counts, in the volumes the corpus line names, and how to read its bars
+    /// or its cells. The second says which references count: those made in a document dated within the years shown
+    /// (the year is the citing document's, as the store filters it), and not the ones FRUS Explorer cannot match to a
+    /// document, whose count it gives. A scope adds what the figure counts of it.
+    static func plate(for figure: Figure, excludedCount: Int, scopeLabel: String?,
+                      indexedVolumes: AnalyticsProvenance.IndexedVolumes, locale: Locale,
+                      timeZone: TimeZone) -> AnalyticsProvenance.Plate {
+        let volumes = AnalyticsProvenance.plateVolumes(indexedVolumes, locale: locale, timeZone: timeZone)
+        var reading: [String]
+        switch figure {
+        case .ranking:
+            reading = [
+                String(format: String(localized: "crossRefAnalytics.plate.ranking %@",
+                                      defaultValue: "The figure ranks the documents that the editors’ cross-references point to most often, counting the references %@."),
+                       volumes),
+                String(localized: "crossRefAnalytics.plate.ranking.bars",
+                       defaultValue: "Each bar’s length is the number of those references that point to the document."),
+            ]
+        case let .distribution(showsOutbound):
+            reading = [
+                String(format: String(localized: "crossRefAnalytics.plate.distribution %@",
+                                      defaultValue: "The figure groups documents by how many of the editors’ cross-references point to them, counting the references %@."),
+                       volumes),
+                String(localized: "crossRefAnalytics.plate.distribution.bars",
+                       defaultValue: "Each bar is one such group. Its height is the number of documents in the group."),
+            ]
+            if showsOutbound {
+                reading.append(String(localized: "crossRefAnalytics.plate.distribution.outbound",
+                                      defaultValue: "A second bar in each group counts documents by the references they make, as the legend shows."))
+            }
+        case let .matrix(count):
+            reading = [
+                String(format: String(localized: "crossRefAnalytics.plate.matrix %@ %@",
+                                      defaultValue: "The figure counts the cross-references from one volume to another %1$@, for the %2$@ with the most references in and out."),
+                       volumes, CountCopy.volumes(count, locale: locale)),
+                String(localized: "crossRefAnalytics.plate.matrix.grid",
+                       defaultValue: "Rows are the citing volumes, and columns the volumes they cite."),
+                String(localized: "crossRefAnalytics.plate.matrix.cells",
+                       defaultValue: "A cell’s number counts the row volume’s references to the column volume. Darker cells hold more."),
+                String(localized: "crossRefAnalytics.plate.matrix.diagonal",
+                       defaultValue: "Same-volume references are left out, so the diagonal is gray."),
+            ]
+        }
+        // The count of references left out is said only when there is one.
+        let making = [
+            String(localized: "crossRefAnalytics.plate.dated",
+                   defaultValue: "A reference counts when the document that makes it is dated within the years shown."),
+        ] + (excludedCount == 0 ? [] : [
+            CountCopy.phrase(
+                excludedCount,
+                one: String(localized: "crossRefAnalytics.plate.excluded.one",
+                            defaultValue: "%@ reference points to a document, page or volume these volumes do not hold, and is left out."),
+                many: String(localized: "crossRefAnalytics.plate.excluded.many",
+                             defaultValue: "%@ references point to a document, page or volume these volumes do not hold, and are left out."),
+                locale: locale),
+        ])
+        let scope = scopeLabel.flatMap { $0.isEmpty ? nil : $0 }.map {
+            [String(format: String(localized: "crossRefAnalytics.plate.scope %@",
+                                   defaultValue: "This figure only counts the references in “%@.”"), $0)]
+        } ?? []
+        return AnalyticsProvenance.Plate(paragraphs: [reading.joined(separator: " "), making.joined(separator: " ")],
+                                         scope: scope)
     }
 
     /// The caveats every heat-matrix export carries, CSV and figure alike.
