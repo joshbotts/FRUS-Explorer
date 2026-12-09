@@ -1788,6 +1788,36 @@ struct ExportProofTests {
         ExportProof.check(document.text, file: "trip-packet.md")
     }
 
+    // MARK: The method appendix
+
+    /// The kit's files the method appendix's strings come from: its own, and the scope's prose and counts.
+    private static let methodAppendixFiles = ["FRUSCoreKit/Export/QueryMethodAppendix.swift",
+                                              "FRUSCoreKit/Search/SearchScopeSignature.swift",
+                                              "FRUSCoreKit/Models/CountCopy.swift"]
+
+    @Test("The method appendix: the research export's query log, and a collection's appendix")
+    func methodAppendix() throws {
+        let host = QueryMethodAppendix.Host(appVersion: "1.1", resources: .none, locale: ExportProof.locale,
+                                            calendar: ExportProof.calendar, timeZone: ExportProof.timeZone)
+        let appendix = QueryMethodAppendixFixtureTests.appendix()
+        var document = ExportProofDocument(
+            title: "the method appendix",
+            intro: [
+                "What a researcher gets when an export lists the searches behind it, in the three places it prints: the research export's query log, as Markdown and as CSV, and the appendix that a collection's PDF and Word exports print. The trail is the appendix suite's own fixture (`QueryMethodAppendixFixtureTests.appendix()`): a project's searches, among them searches over a working corpus of 1,200 documents and one search by meaning.",
+                "Each paragraph is a block of the text between blank lines. The collection's appendix prints one line to a paragraph, and the CSV prints as one block.",
+                "Taken as given: the searches the trail records, with their counts and times, and the day the fixture made the appendix (October 25, 2026, not the proofs' export day); the subject vocabulary, which the package's run does not read, so a scope prints its subject as recorded.",
+            ],
+            strings: ExportProofStrings.kit(in: Self.methodAppendixFiles))
+        document.situation("1. A project's trail", ["Every search the fixture records, in one export."])
+        document.export("The query log, as Markdown (frus-query-log.md)")
+        document.blocks(appendix.markdown(for: host))
+        document.export("The query log, as CSV (frus-query-log.csv)")
+        document.blocks(appendix.csv(for: host))
+        document.export("A collection's method appendix (PDF and Word)")
+        document.blocks(appendix.plainTextLines(for: host).joined(separator: "\n\n"))
+        ExportProof.check(document.text, file: "method-appendix.md")
+    }
+
     // MARK: A collection's generated blocks
 
     /// The kit's files the generated blocks' strings come from.

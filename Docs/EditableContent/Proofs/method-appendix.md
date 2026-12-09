@@ -1,0 +1,191 @@
+# Proof: the method appendix
+
+<!-- Written by ExportProofTests (FRUSExplorerTests/FRUSCoreKit/ExportProofTests.swift). Do not edit it by hand: change the app's text, then run `swift test --filter ExportProofTests`, which rewrites it. -->
+
+What a researcher gets when an export lists the searches behind it, in the three places it prints: the research export's query log, as Markdown and as CSV, and the appendix that a collection's PDF and Word exports print. The trail is the appendix suite's own fixture (`QueryMethodAppendixFixtureTests.appendix()`): a project's searches, among them searches over a working corpus of 1,200 documents and one search by meaning.
+
+Each paragraph is a block of the text between blank lines. The collection's appendix prints one line to a paragraph, and the CSV prints as one block.
+
+Taken as given: the searches the trail records, with their counts and times, and the day the fixture made the appendix (October 25, 2026, not the proofs' export day); the subject vocabulary, which the package's run does not read, so a scope prints its subject as recorded.
+
+Every export here was taken under one fixed host: FRUS Explorer 1.1, in English (United States), on 5 December 2026 at 12:00 UTC. A date's no-break spaces are written as spaces. Under each paragraph are its number (¶), what it is on the plate, and the keys of the strings it was built from, in order; a string of one short word, such as a count's noun, is named only where it stands alone.
+
+## 1. A project's trail
+
+Every search the fixture records, in one export.
+
+### The query log, as Markdown (frus-query-log.md)
+
+> # Query log — method appendix
+
+¶1 · `appendix.title`
+
+> **Project:** Grain and the Cold War
+> **Research question:** How did grain shipments shape alliance politics, 1948–1955?
+> **Generated:** FRUS Explorer 1.1, October 25, 2026 at 2:30 PM
+> **Searches:** 7
+
+¶2 · no key: values only
+
+> | Executed | Query | Results | Volumes indexed | Scope |
+> | --- | --- | ---: | ---: | --- |
+> | 10/20/2026, 9:15 AM | Berlin airlift | 212 | 553 | searched document text, summaries, notes, and front matter; dated 1948-06-01..1949-05-31 |
+> | 10/21/2026, 4:40 PM | wheat \| embargo | at least 7,500 | 553 | inside “Grain diplomacy”; searched document text; any term matches; 1,200 documents |
+> | 10/22/2026, 11:05 AM | "offset agreement" | 0 | 553 | searched document text, summaries, notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only; filtered to one person, by a single volume’s spelling; phrase search; gated to a project |
+> | 10/23/2026, 8:00 AM | how did the embassy respond to the embargo | 100 | 553 | ranked by meaning (on-device model), not by keywords — the query’s words were not required to appear; inside the results of a keyword search for “wheat shipments” (212 documents) |
+> | 10/23/2026, 8:30 AM | a question nobody asked | 0 | 553 | ranked by meaning (on-device model), not by keywords — the query’s words were not required to appear |
+> | 10/24/2026, 1:20 PM | Bevin | 37 | 12 | searched document text and front matter; prefix wildcard; with excluded terms |
+> | — | Kennan | 41 (as reported) | — | not recorded |
+
+¶3 · `appendix.scope.mode.or` · `appendix.scope.userTags %lld` · `appendix.scope.person.ref` · `appendix.scope.project` · `appendix.scope.semantic` · `appendix.scope.base.keywords %@ %@` · `appendix.scope.excluded`
+
+> ## How much of each searched corpus was examined
+> - Coverage counts what this project has done with the documents each corpus holds — opened, annotated, or placed in a collection. It is not what the searches returned.
+> - Grain diplomacy: 45 of 1,200 documents worked on · 43 opened · 12 annotated · 5 collected · 1,155 untouched
+> - Grain diplomacy: Saved 1,200 of 40,000 matches
+> - Opened is a floor, not a total — research logging is off.
+
+¶4 · `appendix.coverage.heading` · `appendix.coverage.preamble.project`
+
+> ## How to read this table
+> - Each count is what the search returned when it ran, over the volumes downloaded to that device at that moment. It is not re-run, and it will not match a search run today against a larger index.
+> - One of these searches returned nothing. A zero is a finding: it means the term is absent from the volumes indexed at the time, not that it is absent from the FRUS series.
+> - 2 searches ran by meaning (on-device model) rather than by keywords. Their counts are sizes of ranked lists, not match totals, and zeros there do not mean any term is absent.
+> - One search hit the app’s row ceiling. Its count is shown as “at least N” and is a floor, not a total — do not sum it with the others.
+> - One search predates this app version. It saved only a result count — not the scope, the row ceiling, or how many volumes were indexed. It is marked “as reported” and cannot be checked against the others.
+
+¶5 · `appendix.method.heading` · `appendix.caveat.snapshot` · `appendix.caveat.zero.one` · `appendix.caveat.semantic.many %lld` · `appendix.caveat.floor.one` · `appendix.caveat.unrecorded.one`
+
+> ## Where this came from
+> - Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> - Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
+
+¶6 · no key: values only
+
+> Text from Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
+
+¶7 · `appendix.attribution`
+
+### The query log, as CSV (frus-query-log.csv)
+
+> # Query log — method appendix
+> #
+> # Project: Grain and the Cold War
+> # Research question: How did grain shipments shape alliance politics, 1948–1955?
+> # Generated: FRUS Explorer 1.1, October 25, 2026 at 2:30 PM
+> # Searches: 7
+> #
+> # How much of each searched corpus was examined
+> # Coverage counts what this project has done with the documents each corpus holds — opened, annotated, or placed in a collection. It is not what the searches returned.
+> # Grain diplomacy: 45 of 1,200 documents worked on · 43 opened · 12 annotated · 5 collected · 1,155 untouched
+> # Grain diplomacy: Saved 1,200 of 40,000 matches
+> # Opened is a floor, not a total — research logging is off.
+> #
+> # How to read this table
+> # Each count is what the search returned when it ran, over the volumes downloaded to that device at that moment. It is not re-run, and it will not match a search run today against a larger index.
+> # One of these searches returned nothing. A zero is a finding: it means the term is absent from the volumes indexed at the time, not that it is absent from the FRUS series.
+> # 2 searches ran by meaning (on-device model) rather than by keywords. Their counts are sizes of ranked lists, not match totals, and zeros there do not mean any term is absent.
+> # One search hit the app’s row ceiling. Its count is shown as “at least N” and is a floor, not a total — do not sum it with the others.
+> # One search predates this app version. It saved only a result count — not the scope, the row ceiling, or how many volumes were indexed. It is marked “as reported” and cannot be checked against the others.
+> #
+> # Where this came from
+> # Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+> # Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
+> #
+> # Text from Foreign Relations of the United States, Office of the Historian, U.S. Department of State (public domain).
+> executed_at,query,count_basis,match_count,loaded_count,fetch_limit,reported_count,indexed_volume_count,working_corpus,project_id,scope_signature,rendered_expression
+> 2026-10-20T09:15:00Z,"Berlin airlift",exact,212,212,,,553,"",00000000-0000-0000-0000-00000000F001,"mode=and;dates=1948-06-01..1949-05-31;years=any;vols=none;docs=none;exdocs=none;subj=any;stags=empty;utags=empty;type=all;person=none;phrase=0;prefix=0;excl=0;text=1;summ=1;notes=1;front=1;proj=none","""berlin"" AND ""airlift"""
+> 2026-10-21T16:40:00Z,"wheat | embargo",floor,,7500,7500,,553,"Grain diplomacy",00000000-0000-0000-0000-00000000F001,"mode=or;dates=none;years=any;vols=none;docs=1200/fa817d16ee49;exdocs=none;subj=any;stags=empty;utags=empty;type=all;person=none;phrase=0;prefix=0;excl=0;text=1;summ=0;notes=0;front=0;proj=none",""
+> 2026-10-22T11:05:00Z,"""offset agreement""",exact,0,0,,,553,"",00000000-0000-0000-0000-00000000F001,"mode=and;dates=none;years=1951,1953;vols=2/3b84192e2ca1;docs=none;exdocs=none;subj=any;stags=empty;utags=2/56b91a1c7d24;type=documents;person=ref:c3d6e9883529;phrase=1;prefix=0;excl=0;text=1;summ=1;notes=1;front=1;proj=00000000-0000-0000-0000-00000000F001",""
+> 2026-10-23T08:00:00Z,"how did the embassy respond to the embargo",exact,100,100,,,553,"",00000000-0000-0000-0000-00000000F001,"route=semantic;engine=on-device;base=keywords:212:%22wheat%20shipments%22",""
+> 2026-10-23T08:30:00Z,"a question nobody asked",exact,0,0,,,553,"",00000000-0000-0000-0000-00000000F001,"route=semantic;engine=on-device",""
+> 2026-10-24T13:20:00Z,"Bevin",complete,37,37,,,12,"",00000000-0000-0000-0000-00000000F002,"mode=and;dates=none;years=any;vols=none;docs=none;exdocs=none;subj=any;stags=empty;utags=empty;type=all;person=none;phrase=0;prefix=1;excl=1;text=1;summ=0;notes=0;front=1;proj=none","""bevin"" negoti* NOT ""attlee"""
+> ,"Kennan",unrecorded,,,,41,,"",,"",""
+
+¶1 · `appendix.title` · `appendix.coverage.heading` · `appendix.coverage.preamble.project` · `appendix.method.heading` · `appendix.caveat.snapshot` · `appendix.caveat.zero.many %lld` · `appendix.caveat.zero.one` · `appendix.caveat.semantic.many %lld` · `appendix.caveat.floor.one` · `appendix.caveat.unrecorded.one` · `appendix.attribution`
+
+### A collection's method appendix (PDF and Word)
+
+> Query log — method appendix
+
+¶1 · `appendix.title`
+
+> — Each count is what the search returned when it ran, over the volumes downloaded to that device at that moment. It is not re-run, and it will not match a search run today against a larger index.
+
+¶2 · `appendix.caveat.snapshot`
+
+> — One of these searches returned nothing. A zero is a finding: it means the term is absent from the volumes indexed at the time, not that it is absent from the FRUS series.
+
+¶3 · `appendix.caveat.zero.many %lld` · `appendix.caveat.zero.one`
+
+> — 2 searches ran by meaning (on-device model) rather than by keywords. Their counts are sizes of ranked lists, not match totals, and zeros there do not mean any term is absent.
+
+¶4 · `appendix.caveat.semantic.many %lld`
+
+> — One search hit the app’s row ceiling. Its count is shown as “at least N” and is a floor, not a total — do not sum it with the others.
+
+¶5 · `appendix.caveat.floor.one`
+
+> — One search predates this app version. It saved only a result count — not the scope, the row ceiling, or how many volumes were indexed. It is marked “as reported” and cannot be checked against the others.
+
+¶6 · `appendix.caveat.unrecorded.one`
+
+> How much of each searched corpus was examined
+
+¶7 · `appendix.coverage.heading`
+
+> Coverage counts what this project has done with the documents each corpus holds — opened, annotated, or placed in a collection. It is not what the searches returned.
+
+¶8 · `appendix.coverage.preamble.project`
+
+> Grain diplomacy: 45 of 1,200 documents worked on · 43 opened · 12 annotated · 5 collected · 1,155 untouched
+
+¶9 · no key: values only
+
+> Grain diplomacy: Saved 1,200 of 40,000 matches
+
+¶10 · no key: values only
+
+> Opened is a floor, not a total — research logging is off.
+
+¶11 · no key: values only
+
+> Where this came from
+
+¶12 · no key: values only
+
+> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+
+¶13 · no key: values only
+
+> Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
+
+¶14 · no key: values only
+
+> 10/20/2026, 9:15 AM · “Berlin airlift” · 212 results · 553 volumes indexed · searched document text, summaries, notes, and front matter; dated 1948-06-01..1949-05-31
+
+¶15 · no key: values only
+
+> 10/21/2026, 4:40 PM · “wheat | embargo” · at least 7,500 results · 553 volumes indexed · inside “Grain diplomacy”; searched document text; any term matches; 1,200 documents
+
+¶16 · `appendix.scope.mode.or`
+
+> 10/22/2026, 11:05 AM · “"offset agreement"” · 0 results · 553 volumes indexed · searched document text, summaries, notes, and front matter; years 1951, 1953; 2 volumes; 2 of your tags; documents only; filtered to one person, by a single volume’s spelling; phrase search; gated to a project
+
+¶17 · `appendix.scope.userTags %lld` · `appendix.scope.person.ref` · `appendix.scope.project`
+
+> 10/23/2026, 8:00 AM · “how did the embassy respond to the embargo” · 100 results · 553 volumes indexed · ranked by meaning (on-device model), not by keywords — the query’s words were not required to appear; inside the results of a keyword search for “wheat shipments” (212 documents)
+
+¶18 · `appendix.scope.semantic` · `appendix.scope.base.keywords %@ %@`
+
+> 10/23/2026, 8:30 AM · “a question nobody asked” · 0 results · 553 volumes indexed · ranked by meaning (on-device model), not by keywords — the query’s words were not required to appear
+
+¶19 · `appendix.scope.semantic`
+
+> 10/24/2026, 1:20 PM · “Bevin” · 37 results · 12 volumes indexed · searched document text and front matter; prefix wildcard; with excluded terms
+
+¶20 · `appendix.scope.excluded`
+
+> — · “Kennan” · 41 (as reported) results · not recorded
+
+¶21 · no key: values only
