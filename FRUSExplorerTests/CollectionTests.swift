@@ -16799,9 +16799,10 @@ struct DocumentsCitedAppTests {
         }.first)
         #expect(block.title == "Documents Cited, Not Included")
         #expect(block.rows.map(\.text) == ["_FRUS_, 1946, vol. VI, p. 931.", "_FRUS_, 1946, vol. VI, doc. 669."])
-        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9).
+        // L95: the owner’s words from the EditableContent review of 2026-12-03 (decision 9), split at their semicolon
+        // by row Copy-5 (the voice guide's rule 11, decision 615).
         #expect(block.rows.first?.secondaryText
-                == "Documents 659 and 660 begin on this page; the note does not specify which the FRUS editor meant "
+                == "Documents 659 and 660 begin on this page. The note does not specify which the FRUS editor meant "
                 + "to reference.")
         #expect(block.rows.map(\.indentLevel) == [0, 1])
     }
