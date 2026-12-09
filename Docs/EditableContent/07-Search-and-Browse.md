@@ -20,15 +20,15 @@ not say what it counted is worse than no count.*
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: search.inspector.expressionsDiffer -->
 
-Documents and your own summaries/notes are searched with different expressions, because only some of them are in scope.
+Documents and your own summaries and notes are searched with different expressions, because only some of them are in scope.
 
 <!-- END SOURCE: search.inspector.expressionsDiffer -->
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: search.inspector.stemWarning -->
 
-*Interpolated: `\(term) is searched as \(stem) — other words with that root match too`. Keep both placeholders.*
+*Interpolated: `\(term) is searched as \(stem), so other words with that root match too`. Keep both placeholders.*
 
-%@ is searched as %@ — other words with that root match too
+%@ is searched as %@, so other words with that root match too
 
 <!-- END SOURCE: search.inspector.stemWarning -->
 
@@ -36,7 +36,7 @@ Documents and your own summaries/notes are searched with different expressions, 
 
 *Interpolated with the indexed-volume count, written by `CountCopy` (“1 volume”, “552 volumes”). Keep the placeholder.*
 
-Counts are over the %@ indexed on this device — not the whole published series.
+Counts are over the %@ indexed on this device, not the whole published series.
 
 <!-- END SOURCE: search.inspector.denominator %@ -->
 
@@ -44,7 +44,7 @@ Note: re-keyed for #1918 (L18, HCD-4) from `search.inspector.denominator` (“Co
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: search.inspector.excludedDetail.v2 -->
 
-excluded — documents containing this are removed wherever the expression above applies it
+excluded: documents containing this are removed wherever the expression above applies it
 
 <!-- END SOURCE: search.inspector.excludedDetail.v2 -->
 
@@ -58,7 +58,7 @@ NOT APPLIED
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: search.inspector.notAppliedDetail -->
 
-not searched — this part of the query only excludes, and a search needs something to find, so it was left out
+not searched: this part of the query only excludes, and a search needs something to find, so it was left out
 
 <!-- END SOURCE: search.inspector.notAppliedDetail -->
 
@@ -82,7 +82,7 @@ Note: the tag marks a term that came from a structured field — the phrase, pre
 
 *Interpolated with the nesting limit, `FTS5InlineQueryParser.maximumGroupDepth` (32). Keep the placeholder.*
 
-No expression — this query cannot run: nothing is left to search for once its exclusions apply, or its parentheses nest more than %lld deep.
+No expression. This query can’t run: nothing is left to search for once its exclusions apply, or its parentheses nest more than %lld deep.
 
 <!-- END SOURCE: search.inspector.refused -->
 
@@ -90,7 +90,7 @@ Note: shown in place of the MATCH line when the query holds something to search 
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | key: search.empty.combination -->
 
-Each of your terms matches something on its own — it is the combination that appears in no single document.
+Each of your terms matches documents on its own, but no single document matches their combination.
 
 <!-- END SOURCE: search.empty.combination -->
 
@@ -98,7 +98,7 @@ Each of your terms matches something on its own — it is the combination that a
 
 *Interpolated with the term that matched nothing.*
 
-%@ matches no document in your current scope. The rest of your query is not the problem.
+%@ matches no document in your current scope. The rest of your query isn’t the problem.
 
 <!-- END SOURCE: search.empty.oneEmpty -->
 
@@ -106,7 +106,7 @@ Each of your terms matches something on its own — it is the combination that a
 
 *Interpolated with the indexed-volume count, written by `CountCopy` (“1 volume”, “552 volumes”). Keep the placeholder.*
 
-0 here means 0 in what you have indexed — %@ on this device.
+0 here means 0 in what you’ve indexed: the %@ on this device.
 
 <!-- END SOURCE: search.empty.denominator %@ -->
 
@@ -137,13 +137,13 @@ No volumes ready yet
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | EmptyLibraryCopy.detail(for:in:platform:) | lines: 122–123 | key: library.empty.search | shared: iOS only -->
 
-Search reads only the volumes downloaded to this device, so it cannot find anything yet. Download some, and search them here.
+Search reads only the volumes downloaded to this device, so it can’t find anything yet. Download some, and search them here.
 
 <!-- END SOURCE: library.empty.search -->
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | EmptyLibraryCopy.detail(for:in:platform:) | lines: 119–120 | key: library.empty.search.mac | shared: macOS only -->
 
-Search reads only the volumes downloaded to this Mac, so it cannot find anything yet. Download some, and search them here.
+Search reads only the volumes downloaded to this Mac, so it can’t find anything yet. Download some, and search them here.
 
 <!-- END SOURCE: library.empty.search.mac -->
 
@@ -155,13 +155,13 @@ This list shows downloaded volumes only, and none is downloaded yet. Download so
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | EmptyLibraryCopy.detail(for:in:platform:) | lines: 129–130 | key: library.preparing.search | shared: iOS+macOS (single edit point) -->
 
-Search finds the volumes you are downloading once each one is indexed.
+Search finds the volumes you’re downloading once each one is indexed.
 
 <!-- END SOURCE: library.preparing.search -->
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | EmptyLibraryCopy.detail(for:in:platform:) | lines: 132–133 | key: library.preparing.browse | shared: iOS+macOS (single edit point) -->
 
-The volumes you are downloading appear here as each one arrives.
+The volumes you’re downloading appear here as each one arrives.
 
 <!-- END SOURCE: library.preparing.browse -->
 
@@ -193,7 +193,7 @@ Show every occurrence of your term on its own line, aligned — for the document
 
 <!-- END SOURCE: search.kwic.show.help.v2 -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | lines: 223–225 | key: search.cap.tooltip -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | lines: 238–240 | key: search.cap.tooltip -->
 
 *Interpolated with the loaded and total counts.*
 
@@ -201,11 +201,11 @@ Showing %lld of %lld matches. Narrow your search with a date range, volume filte
 
 <!-- END SOURCE: search.cap.tooltip -->
 
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | lines: 228–230 | key: search.cap.tooltip.unknownTotal -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | lines: 243–245 | key: search.cap.tooltip.unknownTotal -->
 
 *Interpolated with the loaded count.*
 
-Showing the first %lld matches. The total could not be counted, so there may be many more — narrow your search with a date range, volume filter, or more specific terms.
+Showing the first %@ matches. The total couldn’t be counted, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms.
 
 <!-- END SOURCE: search.cap.tooltip.unknownTotal -->
 
@@ -233,7 +233,7 @@ Describing the %@ closest matches
 
 *The meaning-mode counterpart to the line above. It is the opposite claim, and both are true of their own route: a keyword search's facets read past the capped list into the whole match, while a meaning search's describe exactly the ranked results — which is why narrowing to a row returns precisely its documents (#1193).*
 
-Counted over the results themselves, not the whole corpus. Narrowing to a row returns exactly its documents.
+Counted over the results themselves, not the whole corpus. Narrowing to a row shows exactly its documents.
 
 <!-- END SOURCE: facets.preamble.detail.meaning -->
 
@@ -492,7 +492,7 @@ Checklist mode is hiding reviewed results. These facets still describe the whole
 
 *Interpolated with three counts. This is the two-denominator caveat — parsed at all vs. named a record group — and both numbers matter.*
 
-Source notes parsed for %lld of %lld matches; %lld name a record group.
+Source notes read for %@ of %@ matches. Of those, %@ name a record group.
 
 <!-- END SOURCE: facets.provenance.coverage -->
 
@@ -670,7 +670,7 @@ Words occurring fewer than %lld times corpus-wide are unpriced and score as if n
 
 <!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | key: search.collocation.caveat.scope.loaded.capped -->
 
-Measured over every result this search loaded, not the page on screen — those are the highest-scoring matches, not a sample of all of them.
+Measured over every result this search loaded, not the page on screen. Those are the highest-scoring matches, not a sample of all of them.
 
 <!-- END SOURCE: search.collocation.caveat.scope.loaded.capped -->
 
@@ -684,7 +684,7 @@ Measured over every result this search loaded, which is every matching document.
 
 *The Collocates reading's scope line over words found inside a held Meaning list. The line above it says "the highest-scoring matches", which those rows are not: they were chosen by a question and kept for their words. Shown on iPhone and iPad since #1577 lane 4 and in the Mac's Search window since lane 5, over a list held with Search Within These Results (§7.15); written in lane 2.*
 
-Measured over every result this search loaded, not the page on screen — those are the closest matches that contain your words, not every document that contains them.
+Measured over every result this search loaded, not the page on screen. Those are the closest matches that contain your words, not every document that contains them.
 
 <!-- END SOURCE: search.collocation.caveat.scope.loaded.wordsInMatches -->
 
@@ -706,7 +706,7 @@ Measured over every result this search loaded, not the page on screen — those 
 
 <!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | key: search.timeline.bias -->
 
-These are the highest-scoring matches, not a sample across time — this shape is theirs, not the whole match’s.
+These are the highest-scoring matches, not a sample across time. This shape is theirs, not the whole match’s.
 
 <!-- END SOURCE: search.timeline.bias -->
 
@@ -714,7 +714,7 @@ These are the highest-scoring matches, not a sample across time — this shape i
 
 *The Timeline reading's caption over words found inside a held Meaning list, for the same reason. Shown on iPhone and iPad since #1577 lane 4 and in the Mac's Search window since lane 5, over a list held with Search Within These Results (§7.15); written in lane 2.*
 
-These are the closest matches that contain your words, not a sample across time — this shape is theirs, not the whole match’s.
+These are the closest matches that contain your words, not a sample across time. This shape is theirs, not the whole match’s.
 
 <!-- END SOURCE: search.timeline.bias.wordsInMatches -->
 
@@ -786,7 +786,7 @@ These %1$@ documents are the %2$@ closest to your question of %3$@ matching docu
 
 *Interpolated with the hidden count.*
 
-Checklist mode is hiding %@ reviewed documents. They will not be in this corpus.
+Checklist mode is hiding %@ reviewed documents. They won’t be in this corpus.
 
 <!-- END SOURCE: corpus.save.checklistHiding %@ -->
 
@@ -794,7 +794,7 @@ Checklist mode is hiding %@ reviewed documents. They will not be in this corpus.
 
 *The capture sheet's checklist line for one hidden document (#1683): it read "hiding 1 reviewed documents. They will not be…".*
 
-Checklist mode is hiding %@ reviewed document. It will not be in this corpus.
+Checklist mode is hiding %@ reviewed document. It won’t be in this corpus.
 
 <!-- END SOURCE: corpus.save.checklistHiding.one -->
 
@@ -2118,7 +2118,7 @@ Order results by relevance or by document date
 
 <!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | QueryInspectorCopy.refusedNear(_:) | key: search.inspector.refused.near %@ | shared: iOS+macOS (single edit point) -->
 
-No expression — %@ holds something a NEAR cannot: a boolean, a minus sign, a nested group, or a distance that is not a whole number. The query was refused rather than run as an ordinary boolean search.
+No expression. %@ holds something a NEAR can’t: a boolean, a minus sign, a nested group, or a distance that isn’t a whole number. The app refused the query rather than run it as an ordinary boolean search.
 
 <!-- END SOURCE: search.inspector.refused.near %@ -->
 
@@ -2290,12 +2290,12 @@ Select %@ or fewer
 
 <!-- END SOURCE: search.selection.overLimit.v3 %@ -->
 
-##### Undo did not finish: %@
+##### Undo didn’t finish: %@
 <!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.undoFailed(_:) | lines: 297–298 | key: search.selection.outcome.undoFailed %@ -->
 
 *The line when the Undo of an add threw. `%@` is the system's own description of the failure. No Undo is offered beside it. It does not say that nothing changed: a removal whose save failed has already taken the documents out of the collection in memory.*
 
-Undo did not finish: %@
+Undo didn’t finish: %@
 
 <!-- END SOURCE: search.selection.outcome.undoFailed %@ -->
 
@@ -2397,12 +2397,12 @@ Removed %1$@ tags from %2$@.
 
 *The help the Mac Search window's Select button shows when the pointer rests on it (#1576 lane 4). The button is in the titlebar beside Checklist; on, every result has a checkbox and a strip above the list holds the commands.*
 
-##### Select results, to add several to a collection or mark them reviewed at once
+##### Select results to add several to a collection or mark them reviewed at once
 <!-- SOURCE: FRUSCoreKit/Search/ResultSelectionCopy.swift | ResultSelectionCopy.selectToggleOnHelp | lines: 44–45 | key: search.selection.toggle.on.help -->
 
 *While selection is off.*
 
-Select results, to add several to a collection or mark them reviewed at once
+Select results to add several to a collection or mark them reviewed at once
 
 <!-- END SOURCE: search.selection.toggle.on.help -->
 
@@ -2565,7 +2565,7 @@ Hold the list on screen and search inside it with the other engine: words in a M
 
 *The button's help while a list is held, when it is dimmed: a layer is never held again.*
 
-You are searching within results already. Stop searching within them to hold another list.
+You’re searching within results already. Stop searching within them to hold another list.
 
 <!-- END SOURCE: search.layer.toolbar.help.held -->
 
@@ -3136,14 +3136,14 @@ Open advanced filters — date range, volume scope, document type, person, searc
 <!-- END SOURCE: search.filter.advanced.help -->
 
 #### This breakdown stopped at \(…) of \(…) values.
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.stoppedAt(_:locale:) | lines: 609–610 | key: facets.bound -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.stoppedAt(_:locale:) | lines: 626–627 | key: facets.bound -->
 
 This breakdown stopped at \(bound.shown.formatted()) of \(bound.total.formatted()) values.
 
 <!-- END SOURCE: facets.bound -->
 
 #### Subject data covers \(…) of \(…) matches.
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.subjectsCoverage(_:locale:) | lines: 645–646 | key: facets.subjects.coverage -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | FacetPanelCopy.subjectsCoverage(_:locale:) | lines: 662–663 | key: facets.subjects.coverage -->
 
 Subject data covers \(facets.subjectCoverage.formatted()) of \(facets.matchCount.formatted()) matches.
 
@@ -3169,7 +3169,7 @@ Ranks the collections behind all %lld volumes these matches sit in — whole vol
 <!-- END SOURCE: facets.provenance.openProfile.detail %lld -->
 
 #### \(…) match no document in your current scope.
-<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | ZeroResultCopy.explanation(emptyTerms:hasOperands:) | lines: 301–302 | key: search.empty.severalEmpty -->
+<!-- SOURCE: FRUSCoreKit/Search/SearchScreenCopy.swift | ZeroResultCopy.explanation(emptyTerms:hasOperands:) | lines: 316–317 | key: search.empty.severalEmpty -->
 
 \(emptyConjuncts.map(\.text).joined(separator: ", ")) match no document in your current scope.
 

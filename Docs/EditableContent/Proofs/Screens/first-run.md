@@ -14,7 +14,7 @@ Every text here was built under one fixed host: FRUS Explorer 1.1, in English (U
 
 ¶1 · the title · `onboarding.welcome.title`
 
-> The official documentary record of U.S. foreign policy since 1861 — searchable and enriched, on your device.
+> The official documentary record of U.S. foreign policy since 1861, searchable and enriched on your device.
 
 ¶2 · the sentence under it · `onboarding.welcome.body`
 
@@ -24,25 +24,25 @@ Every text here was built under one fixed host: FRUS Explorer 1.1, in English (U
 
 ¶1 · the title · `onboarding.scope.title`
 
-> 553+ volumes · ≈ 3.5 GB to download, about 7 GB once indexed — the entire series, fully offline. Recommended for full functionality.
+> 553+ volumes · about 3.5 GB to download and 7 GB once indexed. The entire series, fully offline. Recommended for full functionality.
 
-¶2 · the caption under the whole series' choice · `onboarding.scope.caption.corpus.v2 %lld` · `onboarding.scope.sheet.volumeCount`
+¶2 · the caption under the whole series' choice · `onboarding.scope.caption.corpus.v3 %@`
 
-> A coherent editorial era — recommended if you want to start smaller.
+> A coherent editorial era. Recommended if you want to start smaller.
 
 ¶3 · the caption under the subseries' choice · `onboarding.scope.caption.subseries`
 
-> One volume to explore — typically a few MB.
+> One volume to explore, typically a few MB.
 
 ¶4 · the caption under one volume's choice · `onboarding.scope.caption.volume`
 
 > 12 volumes
 
-¶5 · a subseries' row in the list of subseries · `onboarding.scope.sheet.volumeCount`
+¶5 · a subseries' row in the list of subseries · `count.volumes.many`
 
 > 1 volume
 
-¶6 · a subseries' row in the list of subseries · no key found
+¶6 · a subseries' row in the list of subseries · `count.volumes.one`
 
 ## 3. Ready
 
@@ -50,16 +50,16 @@ Every text here was built under one fixed host: FRUS Explorer 1.1, in English (U
 
 ¶1 · the title · `onboarding.ready.title`
 
-> Your volumes will download and index automatically — search unlocks in minutes. If you have no project yet, one named “My Research” is ready.
+> Your volumes will download and index automatically. You can start searching in minutes. If you don’t have a project yet, one named “My Research” is ready.
 
 ¶2 · the sentence under it, with volumes chosen · `onboarding.ready.body`
 
-> Nothing is downloading yet — browse the corpus and add volumes whenever you like. If you have no project yet, one named “My Research” is ready.
+> Nothing is downloading yet. Browse the corpus and add volumes whenever you like. If you don’t have a project yet, one named “My Research” is ready.
 
 ¶3 · the sentence under it, with nothing chosen · `onboarding.ready.body.empty`
 
 ## 4. Offline
 
-> You are offline. Showing bundled catalog only.
+> You’re offline. Showing the bundled catalog only.
 
 ¶1 · the banner over the steps · `onboarding.offline.banner`

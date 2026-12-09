@@ -154,9 +154,9 @@ public enum SemanticModeStripCopy {
     /// - Parameter count: How many such matches.
     /// - Returns: The heading.
     public static func beyondHeader(count: Int) -> String {
-        String(format: String(localized: "search.meaning.beyond.header %lld",
-                              defaultValue: "In volumes you have not downloaded (%lld)"),
-               Int64(count))
+        String(format: String(localized: "search.meaning.beyond.header %@",
+                              defaultValue: "In volumes you haven’t downloaded (%@)"),
+               count.formatted())
     }
 
     /// The sentence under "No semantic matches yet" — a pure function so a test can pin each case.

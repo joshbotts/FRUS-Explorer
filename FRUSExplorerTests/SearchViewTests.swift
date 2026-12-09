@@ -1165,7 +1165,8 @@ struct EmptyLibraryNoticeTests {
         #expect(said("No results", rows: 0, emptyLibrary: .noVolumes) == "No volumes on this device yet")
         #expect(said("No results", rows: 0, emptyLibrary: .preparing) == "No volumes ready yet")
         // A Meaning search's own empty states: its matches beyond the library, and its model's offer.
-        #expect(said("No results", rows: 0, beyond: 5) == "In volumes you have not downloaded (5)")
+        // Copy-6m reworded this text to the voice guide (decision 9): a contraction on screen.
+        #expect(said("No results", rows: 0, beyond: 5) == "In volumes you haven’t downloaded (5)")
         #expect(said("No results", rows: 0, needsModel: true)
                 == SemanticModelOfferCard.offerText(followsKeywordSearch: false))
         // Rows found say the header, whatever lies beyond the library.

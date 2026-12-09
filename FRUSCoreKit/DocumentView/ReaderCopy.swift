@@ -31,7 +31,7 @@ public enum ReaderCopy {
     /// - Returns: The sentence.
     public static func volumeMissingDetail(volumeId: String) -> String {
         String(localized: "document.volumeMissing.detail",
-               defaultValue: "This document is in \(volumeId), which is not on this device. Download the volume from the Browse tab to read it.")
+               defaultValue: "This document is in \(volumeId), which isn’t on this device. Download the volume in Browse to read it.")
     }
 
     /// The message of the alert a cross-reference into a volume that is not downloaded shows.
@@ -48,10 +48,12 @@ public enum ReaderCopy {
     ///
     /// - Parameter mentionCount: The indexed documents that mention the person.
     /// - Returns: The line.
-    public static func personMentionCount(_ mentionCount: Int) -> String {
-        String(
-            localized: "document.persons.mentionCount",
-            defaultValue: "Mentioned in \(mentionCount) indexed \(mentionCount == 1 ? "document" : "documents")"
-        )
+    public static func personMentionCount(_ mentionCount: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        CountCopy.phrase(mentionCount,
+                         one: String(localized: "document.persons.mentionCount.one",
+                                     defaultValue: "Mentioned in %@ indexed document"),
+                         many: String(localized: "document.persons.mentionCount.many",
+                                      defaultValue: "Mentioned in %@ indexed documents"),
+                         locale: locale)
     }
 }

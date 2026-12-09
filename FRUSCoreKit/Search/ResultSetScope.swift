@@ -706,9 +706,9 @@ public struct ResultSetScope: Equatable, Sendable {
         return CountCopy.phrase(
             capturedHiddenByChecklist,
             one: String(localized: "corpus.save.checklistHiding.one",
-                        defaultValue: "Checklist mode is hiding %@ reviewed document. It will not be in this corpus."),
+                        defaultValue: "Checklist mode is hiding %@ reviewed document. It won’t be in this corpus."),
             many: String(localized: "corpus.save.checklistHiding %@",
-                         defaultValue: "Checklist mode is hiding %@ reviewed documents. They will not be in this corpus."),
+                         defaultValue: "Checklist mode is hiding %@ reviewed documents. They won’t be in this corpus."),
             locale: locale)
     }
 
@@ -923,9 +923,9 @@ public struct ResultSetScope: Equatable, Sendable {
                                          defaultValue: "%@ occurrences"), grouped(occurrences))
         }
         return String(format: String(
-            localized: "search.kwic.count.paged %@ %lld",
-            defaultValue: "%1$@ occurrences in the %2$lld documents on this page"),
-            grouped(occurrences), Int64(documentsOnPage))
+            localized: "search.kwic.count.paged %@ %@",
+            defaultValue: "%1$@ occurrences in the %2$@ documents on this page"),
+            grouped(occurrences), grouped(documentsOnPage))
     }
 
     /// What the collocation measured over.
@@ -938,11 +938,11 @@ public struct ResultSetScope: Equatable, Sendable {
         if case .wordsInMatches = route {
             // Not "the highest-scoring matches": these rows were chosen by a question, and kept for their words.
             description = String(localized: "search.collocation.caveat.scope.loaded.wordsInMatches",
-                                 defaultValue: "Measured over every result this search loaded, not the page on screen — those are the closest matches that contain your words, not every document that contains them.")
+                                 defaultValue: "Measured over every result this search loaded, not the page on screen. Those are the closest matches that contain your words, not every document that contains them.")
         } else {
             description = isPartialEvidence
                 ? String(localized: "search.collocation.caveat.scope.loaded.capped",
-                         defaultValue: "Measured over every result this search loaded, not the page on screen — those are the highest-scoring matches, not a sample of all of them.")
+                         defaultValue: "Measured over every result this search loaded, not the page on screen. Those are the highest-scoring matches, not a sample of all of them.")
                 : String(localized: "search.collocation.caveat.scope.loaded.complete",
                          defaultValue: "Measured over every result this search loaded, which is every matching document.")
         }
@@ -973,10 +973,10 @@ public struct ResultSetScope: Equatable, Sendable {
         guard isPartialEvidence else { return nil }
         if case .wordsInMatches = route {
             return String(localized: "search.timeline.bias.wordsInMatches",
-                          defaultValue: "These are the closest matches that contain your words, not a sample across time — this shape is theirs, not the whole match’s.")
+                          defaultValue: "These are the closest matches that contain your words, not a sample across time. This shape is theirs, not the whole match’s.")
         }
         return String(localized: "search.timeline.bias",
-                      defaultValue: "These are the highest-scoring matches, not a sample across time — this shape is theirs, not the whole match’s.")
+                      defaultValue: "These are the highest-scoring matches, not a sample across time. This shape is theirs, not the whole match’s.")
     }
 }
 

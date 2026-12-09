@@ -358,8 +358,9 @@ struct SearchLayeringTests {
         // Nine ranked of a list of ten: one hidden as reviewed when the list was held, or removed by a filter.
         let short = scope(loaded: 9, route: ranked, total: 10, label: "“containment”", baseWasCut: false, baseHidden: 1)
         #expect(!short.didHitFetchLimit && !short.isCapturePartial)
+        // Copy-6m reworded this text to the voice guide (decision 9): a contraction on screen.
         #expect(short.captureChecklistWarning
-                == "Checklist mode is hiding 1 reviewed document. It will not be in this corpus.")
+                == "Checklist mode is hiding 1 reviewed document. It won’t be in this corpus.")
         #expect(short.captureProvenanceDescription
                 == "Search results for “containment”, ranked by a question; 1 reviewed document excluded")
         #expect(short.headerDescription == "9 results · 7 ranked · 2 not ranked",
@@ -444,13 +445,14 @@ struct SearchLayeringTests {
         #expect(scope(loaded: 2, route: .meaning, fetchLimit: 100).captureTruncationWarning?
                 .hasPrefix("These documents are the closest matches") == true)
         let hidingOne = scope(loaded: 5, shown: 4, route: .keywords)
+        // Copy-6m reworded this text to the voice guide (decision 9): a contraction on screen.
         #expect(hidingOne.captureChecklistWarning
-                == "Checklist mode is hiding 1 reviewed document. It will not be in this corpus.")
+                == "Checklist mode is hiding 1 reviewed document. It won’t be in this corpus.")
         #expect(hidingOne.captureProvenanceDescription == "Search results; 1 reviewed document excluded")
         #expect(hidingOne.collocationScopeDescription.hasSuffix(" 1 reviewed document is excluded."))
         let hidingTwo = scope(loaded: 5, shown: 3, route: .keywords)
         #expect(hidingTwo.captureChecklistWarning
-                == "Checklist mode is hiding 2 reviewed documents. They will not be in this corpus.")
+                == "Checklist mode is hiding 2 reviewed documents. They won’t be in this corpus.")
         #expect(hidingTwo.collocationScopeDescription.hasSuffix(" 2 reviewed documents are excluded."))
     }
     #endif
@@ -474,8 +476,9 @@ struct SearchLayeringTests {
                 == "Describing the closest match")
         #expect(Panel.preambleHeadline(matchCount: 100, isMeaningSearch: true, layerRoute: nil)
                 == "Describing the 100 closest matches")
+        // Copy-6m reworded this text to the voice guide (decision 9): a sentence for the missing total.
         #expect(Panel.preambleHeadline(matchCount: nil, isMeaningSearch: false, layerRoute: nil)
-                == "Describing this result set — total unavailable")
+                == "Describing the results loaded. Their total couldn’t be counted.")
     }
     #endif
 
@@ -830,7 +833,8 @@ struct SearchLayerHoldingRulesTests {
         #expect(Set([words, rank, none, held]).count == 4)
         #expect(words.hasPrefix("Find words in these closest matches."))
         #expect(rank.hasPrefix("Rank these results by a question."))
-        #expect(held.hasPrefix("You are searching within results already."))
+        // Copy-6m reworded this text to the voice guide (decision 9): a contraction on screen.
+        #expect(held.hasPrefix("You’re searching within results already."))
         #expect(SearchLayerCopy.heldEngineHelp(.keywords).contains("the field searches by Keywords."))
         #expect(SearchLayerCopy.heldEngineHelp(.meaning).contains("the field searches by Meaning."))
     }

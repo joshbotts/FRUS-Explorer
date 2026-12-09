@@ -41,7 +41,7 @@ import Foundation
 /// untrue. Now the set goes to `SemanticQuerySearcher.search(_:within:limit:)`, which scores
 /// every member, and it is taken out of the parameters before the filter key set is built, so it
 /// is not scanned a second time. Every other filter still narrows after ranking, as the facet
-/// panel's promise ("Narrowing to a row returns exactly its documents") requires.
+/// panel's promise ("Narrowing to a row shows exactly its documents") requires.
 ///
 /// ## A hit the index does not hold is counted, not blamed on a filter (#1577 lane 1)
 ///

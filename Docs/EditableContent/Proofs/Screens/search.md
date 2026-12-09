@@ -22,11 +22,11 @@ The reader searches on a device that holds no volume, and then on one whose firs
 
 ¶2 · the notice's headline, no volume, on the Mac · `library.empty.title.mac`
 
-> Search reads only the volumes downloaded to this device, so it cannot find anything yet. Download some, and search them here.
+> Search reads only the volumes downloaded to this device, so it can’t find anything yet. Download some, and search them here.
 
 ¶3 · the sentence under it in Search, no volume, on iPhone and iPad · `library.empty.search`
 
-> Search reads only the volumes downloaded to this Mac, so it cannot find anything yet. Download some, and search them here.
+> Search reads only the volumes downloaded to this Mac, so it can’t find anything yet. Download some, and search them here.
 
 ¶4 · the sentence under it in Search, no volume, on the Mac · `library.empty.search.mac`
 
@@ -38,11 +38,11 @@ The reader searches on a device that holds no volume, and then on one whose firs
 
 ¶6 · the notice's headline, volumes on their way · `library.preparing.title`
 
-> Search finds the volumes you are downloading once each one is indexed.
+> Search finds the volumes you’re downloading once each one is indexed.
 
 ¶7 · the sentence under it in Search, volumes on their way · `library.preparing.search`
 
-> The volumes you are downloading appear here as each one arrives.
+> The volumes you’re downloading appear here as each one arrives.
 
 ¶8 · the sentence under it in the Subseries list, volumes on their way · `library.preparing.browse`
 
@@ -54,19 +54,19 @@ The reader searches on a device that holds no volume, and then on one whose firs
 
 ¶1 · the results' header, on iPhone and iPad · `search.count %@`
 
-> 1–20 of 412 loaded · 412 total
+> 1–20 of 412 results
 
-¶2 · the count line, on the Mac · `search.count.loaded %@` · `search.count.total %@`
+¶2 · the count line, on the Mac · `search.count.page %1$@ %2$@ %3$@`
 
-> 401–412 of 412 loaded · 412 total
+> 401–412 of 412 results
 
-¶3 · the count line on the last page, on the Mac · `search.count.loaded %@` · `search.count.total %@`
+¶3 · the count line on the last page, on the Mac · `search.count.page %1$@ %2$@ %3$@`
 
 > 18 results
 
 ¶4 · the results' header, on iPhone and iPad · `search.count %@`
 
-> 18 of 18 results
+> 18 results
 
 ¶5 · the count line, on the Mac · `search.count %@`
 
@@ -74,13 +74,13 @@ The reader searches on a device that holds no volume, and then on one whose firs
 
 ¶6 · the results' header, on iPhone and iPad · `search.count.one`
 
-> 1 of 1 result
+> 1 result
 
-¶7 · the count line, on the Mac · no key found
+¶7 · the count line, on the Mac · `search.count.one`
 
 > 1,268 occurrences in the 25 documents on this page
 
-¶8 · the concordance's count, with the results on more than one page · `search.kwic.count.paged %@ %lld`
+¶8 · the concordance's count, with the results on more than one page · `search.kwic.count.paged %@ %@`
 
 > 57 occurrences
 
@@ -88,21 +88,21 @@ The reader searches on a device that holds no volume, and then on one whose firs
 
 > Measured over every result this search loaded, which is every matching document. 1,268 matches, in 409 documents that had indexed text.
 
-¶10 · the note under Collocates: what was measured, and how much of it was seen · `search.collocation.caveat.scope.loaded.complete` · `search.collocation.caveat.scope.v3 %@ %@`
+¶10 · the note under Collocates: what was measured, and how much of it was seen · `search.collocation.caveat.scope.loaded.complete` · `search.collocation.caveat.scope.v3 %@ %@` · `search.collocation.caveat.matches.many`
 
 > Measured over every result this search loaded, which is every matching document. 1 match, in 1 document that had indexed text. The scan stopped at 300 of your 412 results, so this ranking covers part of them, not all.
 
-¶11 · the note under Collocates, after a scan stopped short, with one match seen · `search.collocation.caveat.scope.loaded.complete` · `search.collocation.caveat.scope.v3 %@ %@` · `search.collocation.caveat.bounded.v3 %@ %@`
+¶11 · the note under Collocates, after a scan stopped short, with one match seen · `search.collocation.caveat.scope.loaded.complete` · `search.collocation.caveat.matches.one` · `search.collocation.caveat.scope.v3 %@ %@` · `search.collocation.caveat.bounded.v3 %@ %@`
 
 The app adds two sentences of its own to that note where they apply, on the matches skipped in one document and on words too rare to price; they are still in `CollocationView`.
 
 > Scoped to Foreign Relations of the United States, 1961–1963, Volume XIV, Berlin Crisis, 1961–1962
 
-¶12 · the chip over the results, scoped to one volume, on iPhone and iPad · `search.volumeScope.single %@`
+¶12 · the chip over the results, scoped to one volume, on iPhone and iPad · `search.volumeScope.single %@` = `search.volumeScope.multiple %@`
 
 > Scoped to 3 volumes
 
-¶13 · the chip over the results, scoped to three volumes, on iPhone and iPad · `count.volumes.many` = `appendix.scope.volumes %lld` · `search.volumeScope.multiple %lld`
+¶13 · the chip over the results, scoped to three volumes, on iPhone and iPad · `count.volumes.many` = `appendix.scope.volumes %lld` · `search.volumeScope.single %@` = `search.volumeScope.multiple %@`
 
 Saved as a working corpus, the search warns of nothing: it holds every match. The corpus keeps a record of where its documents came from:
 
@@ -112,19 +112,19 @@ Saved as a working corpus, the search warns of nothing: it holds every match. Th
 
 > Search results (years 1961; within 1 volume)
 
-¶15 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `appendix.scope.years %@` · `corpus.save.narrowing.volumes.one` · `count.volumes.one`
+¶15 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `appendix.scope.years %@` · `corpus.save.narrowing.volumes.one`
 
 > Search results (within 12 volumes)
 
-¶16 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.volumes %@` · `count.volumes.many` = `appendix.scope.volumes %lld`
+¶16 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.volumes %@`
 
 > Search results (within a set of 312 documents)
 
-¶17 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.documents %@` · `corpus.save.narrowing.documents.one` · `count.documents.many` = `appendix.scope.documents %lld`
+¶17 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.documents %@`
 
 > Search results (within a set of 1 document)
 
-¶18 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.documents.one` · `count.documents.one`
+¶18 · the record, for a search narrowed beyond its words · `corpus.save.source.search` · `corpus.save.narrowing.documents.one`
 
 ## 3. Facets, over the same search
 
@@ -132,7 +132,7 @@ The Facets panel describes the 412 documents “Berlin” finds. Its section nam
 
 > Describing all 412 matches
 
-¶1 · the panel's first line · `facets.preamble` · `search.collocation.caveat.matches.many`
+¶1 · the panel's first line · `facets.preamble`
 
 > Facets read the whole match, before any narrowing you apply below.
 
@@ -142,17 +142,17 @@ The Facets panel describes the 412 documents “Berlin” finds. Its section nam
 
 ¶3 · the first line, over one match · `facets.preamble.one`
 
-> Describing this result set — total unavailable
+> Describing the results loaded. Their total couldn’t be counted.
 
 ¶4 · the first line, when the whole match could not be counted · `facets.preamble.unknown`
 
 > Years: 2 included
 
-¶5 · a staged choice, under Years · `facets.years` · `facets.selection.included %lld`
+¶5 · a staged choice, under Years · `facets.years` · `facets.selection.included %@`
 
 > Volumes: 1 included · 1 excluded
 
-¶6 · a staged choice, under Volumes · `facets.volumes` · `facets.selection.included %lld` · `facets.selection.excluded %lld`
+¶6 · a staged choice, under Volumes · `facets.volumes` · `facets.selection.included %@` · `facets.selection.excluded %@`
 
 > 7 matched documents carry no date and appear in no year above.
 
@@ -182,21 +182,21 @@ The Facets panel describes the 412 documents “Berlin” finds. Its section nam
 
 ¶13 · under Subjects · `facets.subjects.coverage`
 
-> Subjects are still being prepared for your library — this breakdown is not complete yet.
+> The app is still preparing subjects for your library, so this breakdown isn’t complete yet.
 
 ¶14 · under Subjects, while subjects are still being prepared · `facets.subjects.preparing`
 
-> Source notes parsed for 380 of 412 matches; 301 name a record group.
+> Source notes read for 380 of 412 matches. Of those, 301 name a record group.
 
 ¶15 · under Provenance · `facets.provenance.coverage`
 
-> Descriptive only — the search has no provenance filter to narrow to.
+> Descriptive only: the search has no provenance filter to narrow to.
 
 ¶16 · under Provenance, the second line · `facets.provenance.descriptiveOnly`
 
-> 1–20 of 96 loaded · 96 total
+> 1–20 of 96 results
 
-¶17 · the count line after Facets narrowed the search to 1961, on the Mac · `search.count.loaded %@` · `search.count.total %@`
+¶17 · the count line after Facets narrowed the search to 1961, on the Mac · `search.count.page %1$@ %2$@ %3$@`
 
 > · narrowed from 412
 
@@ -206,31 +206,31 @@ The Facets panel describes the 412 documents “Berlin” finds. Its section nam
 
 The reader types `Berlin negotiations -Khrushchev "Checkpoint Charlie"` and opens the inspector. Its tags (MATCH, EXCLUDED, EXACT, ADVANCED, NOT APPLIED) and its buttons are the view's own.
 
-> 412 in your current scope · 6,812 across everything you have indexed · 15,330 occurrences, 2.3 per document
+> 412 in your current scope · 6,812 across everything you’ve indexed · 15,330 occurrences, 2.3 per document
 
-¶1 · a term's counts, when it is many times in each document · `search.inspector.scopedCount` · `search.inspector.corpusCount` · `count.documents.one` · `search.inspector.corpusOccurrences`
+¶1 · a term's counts, when it is many times in each document · `search.inspector.scopedCount` · `search.inspector.corpusCount` · `search.inspector.corpusOccurrences`
 
-> 96 in your current scope · 4,388 across everything you have indexed
+> 96 in your current scope · 4,388 across everything you’ve indexed
 
 ¶2 · a term's counts · `search.inspector.scopedCount` · `search.inspector.corpusCount`
 
-> negotiations is searched as negoti — other words with that root match too
+> negotiations is searched as negoti, so other words with that root match too
 
 ¶3 · under a term searched by its root · `search.inspector.stemWarning`
 
-> excluded — documents containing this are removed wherever the expression above applies it
+> excluded: documents containing this are removed wherever the expression above applies it
 
 ¶4 · an excluded term · `search.inspector.excludedDetail.v2`
 
-> no corpus count — this term has no single index form
+> no corpus count: this term has no single index form
 
 ¶5 · a term with no corpus count · `search.inspector.noCount`
 
-> Counts are over the 553 volumes indexed on this device — not the whole published series.
+> Counts are over the 553 volumes indexed on this device, not the whole published series.
 
 ¶6 · the line under the terms · `search.inspector.denominator %@`
 
-> not searched — this part of the query only excludes, and a search needs something to find, so it was left out
+> not searched: this part of the query only excludes, and a search needs something to find, so it was left out
 
 ¶7 · a term the expression leaves out · `search.inspector.notAppliedDetail`
 
@@ -238,19 +238,19 @@ The reader types `Berlin negotiations -Khrushchev "Checkpoint Charlie"` and open
 
 ¶8 · under the expression, when part of the query only excludes · `search.inspector.approximateCaption`
 
-> Documents and your own summaries/notes are searched with different expressions, because only some of them are in scope.
+> Documents and your own summaries and notes are searched with different expressions, because only some of them are in scope.
 
 ¶9 · under the expression, when documents and the reader's own text are searched differently · `search.inspector.expressionsDiffer`
 
-> No text search — this query is filters only, so there is no expression to show.
+> No text search: this query is filters only, so there’s no expression to show.
 
 ¶10 · in place of the expression, for a query of filters alone · `search.inspector.filterOnly`
 
-> No expression — NEAR(Berlin -wall, 5) holds something a NEAR cannot: a boolean, a minus sign, a nested group, or a distance that is not a whole number. The query was refused rather than run as an ordinary boolean search.
+> No expression. NEAR(Berlin -wall, 5) holds something a NEAR can’t: a boolean, a minus sign, a nested group, or a distance that isn’t a whole number. The app refused the query rather than run it as an ordinary boolean search.
 
 ¶11 · in place of the expression, for a NEAR that holds what it cannot · `search.inspector.refused.near %@`
 
-> No expression — this query cannot run: nothing is left to search for once its exclusions apply, or its parentheses nest more than 32 deep.
+> No expression. This query can’t run: nothing is left to search for once its exclusions apply, or its parentheses nest more than 32 deep.
 
 ¶12 · in place of the expression, for any other query that cannot run · `search.inspector.refused`
 
@@ -282,7 +282,7 @@ The reader types `Berlin negotiations -Khrushchev "Checkpoint Charlie"` and open
 
 ¶6 · the count line when the whole match could not be counted, on the Mac · `search.count.loaded %@` · `search.count.total.unavailable`
 
-> Showing the first 7,500 matches. The total could not be counted, so there may be many more — narrow your search with a date range, volume filter, or more specific terms.
+> Showing the first 7,500 matches. The total couldn’t be counted, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms.
 
 ¶7 · the tooltip of the mark beside it, on the Mac · `search.cap.tooltip.unknownTotal`
 
@@ -292,11 +292,11 @@ The reader types `Berlin negotiations -Khrushchev "Checkpoint Charlie"` and open
 
 The Mac also draws a banner under the count line of a search cut at its ceiling. Its sentences are still the window's own (`SearchSheet.overCapAdvisory`).
 
-> These are the highest-scoring matches, not a sample across time — this shape is theirs, not the whole match’s.
+> These are the highest-scoring matches, not a sample across time. This shape is theirs, not the whole match’s.
 
 ¶9 · under the timeline · `search.timeline.bias`
 
-> Measured over every result this search loaded, not the page on screen — those are the highest-scoring matches, not a sample of all of them.
+> Measured over every result this search loaded, not the page on screen. Those are the highest-scoring matches, not a sample of all of them.
 
 ¶10 · the note under Collocates, its first sentence · `search.collocation.caveat.scope.loaded.capped`
 
@@ -306,7 +306,7 @@ The Mac also draws a banner under the count line of a search cut at its ceiling.
 
 > Search results — the highest-scoring 1,000 of a larger match
 
-¶12 · the working corpus's record, on iPhone and iPad · `search.collocation.caveat.matches.one` · `corpus.save.source.truncated.unknown %@`
+¶12 · the working corpus's record, on iPhone and iPad · `corpus.save.source.truncated.unknown %@`
 
 > These 7,500 documents are the highest-scoring of 195,519 matching documents. Counts taken inside this corpus are counts inside that subset.
 
@@ -314,11 +314,11 @@ The Mac also draws a banner under the count line of a search cut at its ceiling.
 
 > Search results — the highest-scoring 7,500 of 195,519 matches
 
-¶14 · the working corpus's record, on the Mac · `search.collocation.caveat.matches.many` · `corpus.save.source.truncated.total %@ %@`
+¶14 · the working corpus's record, on the Mac · `corpus.save.source.truncated.total %@ %@`
 
 ## 6. Checklist Mode
 
-Checklist Mode is on, and the reader has marked 32 of the 412 results for “Berlin” reviewed, which it hides. Its strip's buttons:
+Checklist Mode is on, and the reader has marked 32 of the 412 results for “Berlin” reviewed, which it hides, and 3 of the 18 for “Checkpoint Charlie”. Its strip's buttons:
 
 | What it is | Its text | Keys |
 | --- | --- | --- |
@@ -329,67 +329,71 @@ Checklist Mode is on, and the reader has marked 32 of the 412 results for “Ber
 
 > 380 shown of 412 results
 
-¶1 · the results' header, on iPhone and iPad · `search.count %@` · `search.count.shownOf %@ %@`
+¶1 · the results' header, on iPhone and iPad · `search.count.shownOf %@ %@`
 
 > 1–20 of 380 loaded · 412 total
 
 ¶2 · the count line, on the Mac · `search.count.loaded %@` · `search.count.total %@`
 
+> 15 of 18 results
+
+¶3 · the count line, on the Mac, over the 18 results for “Checkpoint Charlie”, 3 of them marked reviewed · `search.count.ofTotal %1$@ %2$@`
+
 > 968 shown · 1,000 loaded · total unavailable
 
-¶3 · the results' header over a search cut at its ceiling, on iPhone and iPad · `search.count.shown %@` · `search.count.loaded %@` · `search.count.total.unavailable`
+¶4 · the results' header over a search cut at its ceiling, on iPhone and iPad · `search.count.shown %@` · `search.count.loaded %@` · `search.count.total.unavailable`
 
 > 32 reviewed hidden
 
-¶4 · the strip's count · `search.checklist.hiddenBanner.v2 %@`
+¶5 · the strip's count · `search.checklist.hiddenBanner.v2 %@`
 
 > Nothing hidden
 
-¶5 · the strip's count, before any result is marked · `search.checklist.nothingHidden`
+¶6 · the strip's count, before any result is marked · `search.checklist.nothingHidden`
 
 > 20 results marked reviewed
 
-¶6 · what VoiceOver says when a page is marked reviewed · `search.checklist.marked.many`
+¶7 · what VoiceOver says when a page is marked reviewed · `search.checklist.marked.many`
 
 > 20 results are back in the list
 
-¶7 · what VoiceOver says when the mark is undone · `search.checklist.undone.many`
+¶8 · what VoiceOver says when the mark is undone · `search.checklist.undone.many`
 
 > 1 result marked reviewed
 
-¶8 · what VoiceOver says when a page is marked reviewed · `search.checklist.marked.one`
+¶9 · what VoiceOver says when a page is marked reviewed · `search.checklist.marked.one`
 
 > 1 result is back in the list
 
-¶9 · what VoiceOver says when the mark is undone · `search.checklist.undone.one`
+¶10 · what VoiceOver says when the mark is undone · `search.checklist.undone.one`
 
 > Checklist mode is hiding reviewed results. These facets still describe the whole match, not the 380 shown.
 
-¶10 · under Facets' first two lines · `facets.checklistNote`
+¶11 · under Facets' first two lines · `facets.checklistNote`
 
 > Measured over every result this search loaded, which is every matching document. 32 reviewed documents are excluded.
 
-¶11 · the note under Collocates, its first sentence · `search.collocation.caveat.scope.loaded.complete` · `search.collocation.caveat.scope.checklist %@`
+¶12 · the note under Collocates, its first sentence · `search.collocation.caveat.scope.loaded.complete` · `search.collocation.caveat.scope.checklist %@`
 
-> Checklist mode is hiding 32 reviewed documents. They will not be in this corpus.
+> Checklist mode is hiding 32 reviewed documents. They won’t be in this corpus.
 
-¶12 · the warning as it is saved as a working corpus · `corpus.save.checklistHiding %@`
+¶13 · the warning as it is saved as a working corpus · `corpus.save.checklistHiding %@`
 
 > Search results; 32 reviewed documents excluded
 
-¶13 · the working corpus's record · `corpus.save.source.search` · `appendix.scope.excludedDocuments %lld` · `corpus.save.source.checklist %@`
+¶14 · the working corpus's record · `corpus.save.source.search` · `corpus.save.source.checklist %@`
 
 > Measured over every result this search loaded, which is every matching document. 1 reviewed document is excluded.
 
-¶14 · the note under Collocates, its first sentence · `search.collocation.caveat.scope.loaded.complete` · `search.collocation.caveat.scope.checklist.one`
+¶15 · the note under Collocates, its first sentence · `search.collocation.caveat.scope.loaded.complete` · `search.collocation.caveat.scope.checklist.one`
 
-> Checklist mode is hiding 1 reviewed document. It will not be in this corpus.
+> Checklist mode is hiding 1 reviewed document. It won’t be in this corpus.
 
-¶15 · the warning as it is saved as a working corpus · `corpus.save.checklistHiding.one`
+¶16 · the warning as it is saved as a working corpus · `corpus.save.checklistHiding.one`
 
 > Search results; 1 reviewed document excluded
 
-¶16 · the working corpus's record · `corpus.save.source.search` · `corpus.save.source.checklist.one`
+¶17 · the working corpus's record · `corpus.save.source.search` · `corpus.save.source.checklist.one`
 
 ## 7. A search inside a working corpus that was itself cut
 
@@ -397,15 +401,15 @@ The search runs inside a working corpus saved from the search for “Soviet”, 
 
 > 267 in this corpus · captured from 195,519 matches
 
-¶1 · the results' header in the corpus saved on the Mac, on iPhone and iPad · `search.count.inTruncatedCorpus %@ %@` · `search.collocation.caveat.matches.many` · `search.corpus.capturedFrom %@`
+¶1 · the results' header in the corpus saved on the Mac, on iPhone and iPad · `search.count.inTruncatedCorpus %@ %@` · `search.corpus.capturedFrom %@`
 
 > 1–20 of 267 in this corpus · captured from 195,519 matches
 
-¶2 · the count line in the corpus saved on the Mac, on the Mac · `search.count.inTruncatedCorpus %@ %@` · `search.collocation.caveat.matches.many` · `search.corpus.capturedFrom %@`
+¶2 · the count line in the corpus saved on the Mac, on the Mac · `search.count.inTruncatedCorpus %@ %@` · `search.corpus.capturedFrom %@`
 
 > 18 in this corpus · captured from 195,519 matches
 
-¶3 · the count line over one page, on the Mac · `search.count.inTruncatedCorpus %@ %@` · `search.collocation.caveat.matches.many` · `search.corpus.capturedFrom %@`
+¶3 · the count line over one page, on the Mac · `search.count.inTruncatedCorpus %@ %@` · `search.corpus.capturedFrom %@`
 
 > 267 in this corpus · a partial capture
 
@@ -423,15 +427,15 @@ A Meaning search for “How did the United States respond to the Berlin Wall?”
 
 > 100 closest matches
 
-¶1 · the results' header, on iPhone and iPad · `search.collocation.caveat.matches.many` · `search.count.closest %@`
+¶1 · the results' header, on iPhone and iPad · `search.count.closest %@`
 
 > 1–20 of 100 closest matches
 
-¶2 · the count line, on the Mac · `search.collocation.caveat.matches.many` · `search.count.closest %@`
+¶2 · the count line, on the Mac · `search.count.closest %@`
 
 > 12 closest matches
 
-¶3 · the count line of a list on one page, on the Mac · `search.collocation.caveat.matches.many` · `search.count.closest %@`
+¶3 · the count line of a list on one page, on the Mac · `search.count.closest %@`
 
 > 1 closest match
 
@@ -439,7 +443,7 @@ A Meaning search for “How did the United States respond to the Berlin Wall?”
 
 > Describing the 100 closest matches
 
-¶5 · Facets' first line · `facets.preamble.meaning %@` · `search.collocation.caveat.matches.many` · `search.count.closest %@`
+¶5 · Facets' first line · `facets.preamble.meaning %@`
 
 > Describing the closest match
 
@@ -449,7 +453,7 @@ A Meaning search for “How did the United States respond to the Berlin Wall?”
 
 ¶7 · Facets' first line, when the list was not counted · `facets.preamble.meaning.unknown`
 
-> Counted over the results themselves, not the whole corpus. Narrowing to a row returns exactly its documents.
+> Counted over the results themselves, not the whole corpus. Narrowing to a row shows exactly its documents.
 
 ¶8 · Facets' second line · `facets.preamble.detail.meaning`
 
@@ -459,7 +463,7 @@ A Meaning search for “How did the United States respond to the Berlin Wall?”
 
 > Meaning search — the 100 closest matches
 
-¶10 · the working corpus's record · `corpus.save.source.meaning %@` · `search.collocation.caveat.matches.many` · `search.count.closest %@`
+¶10 · the working corpus's record · `corpus.save.source.meaning %@`
 
 > This document is the closest match a Meaning search found, not every document on your subject. Counts taken inside this corpus are counts inside that set.
 
@@ -505,11 +509,11 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 > 7 of your 100 closest matches contain these words and pass your filters
 
-¶6 · the header, under filters chosen since · `search.count.wordsInMatches.filtered %@ %@` · `search.count.wordsInMatches %@ %@`
+¶6 · the header, under filters chosen since · `search.count.wordsInMatches.filtered %@ %@`
 
 > 1 of your 100 closest matches contains these words and passes your filters
 
-¶7 · the header, under filters chosen since · `search.count.wordsInMatches.one %@` · `search.count.wordsInMatches.one.filtered %@`
+¶7 · the header, under filters chosen since · `search.count.wordsInMatches.one.filtered %@`
 
 > None of your 100 closest matches both contains these words and passes your filters
 
@@ -539,15 +543,15 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶14 · Facets' first line, when the list was not counted · `facets.preamble.wordsInMatches.unknown`
 
-> Counted over the results themselves, not the whole corpus. Narrowing to a row returns exactly its documents.
+> Counted over the results themselves, not the whole corpus. Narrowing to a row shows exactly its documents.
 
 ¶15 · Facets' second line · `facets.preamble.detail.meaning`
 
-> These are the closest matches that contain your words, not a sample across time — this shape is theirs, not the whole match’s.
+> These are the closest matches that contain your words, not a sample across time. This shape is theirs, not the whole match’s.
 
 ¶16 · under the timeline · `search.timeline.bias.wordsInMatches`
 
-> Measured over every result this search loaded, not the page on screen — those are the closest matches that contain your words, not every document that contains them. 2 reviewed documents are excluded.
+> Measured over every result this search loaded, not the page on screen. Those are the closest matches that contain your words, not every document that contains them. 2 reviewed documents are excluded.
 
 ¶17 · the note under Collocates, its first sentence · `search.collocation.caveat.scope.loaded.wordsInMatches` · `search.collocation.caveat.scope.checklist %@`
 
@@ -579,7 +583,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 > 412 results · 400 ranked · 12 not ranked
 
-¶24 · the header, with 12 not ranked · `search.count %@` · `search.count.rankedByMeaning.partial %@ %@ %@` · `search.count.rankedWholeMatch.notRanked %@`
+¶24 · the header, with 12 not ranked · `search.count %@` · `search.count.rankedByMeaning.partial %@ %@ %@`
 
 > 12 results not ranked by meaning
 
@@ -613,7 +617,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 > Closest 1,000 of 195,519 results
 
-¶32 · the header · `search.count %@` · `search.count.rankedWholeMatch %@ %@`
+¶32 · the header · `search.count.rankedWholeMatch %@ %@`
 
 > These 1,000 documents are the closest to your question of 195,519 matching documents, not all of them. Counts taken inside this corpus are counts inside that subset.
 
@@ -621,11 +625,11 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 > Search results for “Soviet”, ranked by a question — the closest 1,000 of 195,519 matches
 
-¶34 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `search.collocation.caveat.matches.many` · `corpus.save.source.rankedWholeMatch %@ %@`
+¶34 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch %@ %@`
 
 > Closest 1,000 of 195,519 results · 30 not ranked
 
-¶35 · the header, with 30 that could not be ranked · `search.count %@` · `search.count.rankedWholeMatch %@ %@` · `search.count.rankedWholeMatch.notRanked %@`
+¶35 · the header, with 30 that could not be ranked · `search.count.rankedWholeMatch %@ %@` · `search.count.rankedWholeMatch.notRanked %@`
 
 > These 1,030 documents are the 1,000 closest to your question of 195,519 matching documents, and 30 that it could not rank. Counts taken inside this corpus are counts inside that subset.
 
@@ -633,11 +637,11 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 > Search results for “Soviet”, ranked by a question — the closest 1,000 of 195,519 matches, and 30 not ranked
 
-¶37 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `search.count.rankedWholeMatch.notRanked %@` · `corpus.save.source.rankedWholeMatch %@ %@` · `corpus.save.source.rankedWholeMatch.unranked %@ %@ %@`
+¶37 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch.unranked %@ %@ %@`
 
 > Closest 1,000 of the 4,210 results that pass your filters
 
-¶38 · the header, under filters chosen since · `search.count.rankedWholeMatch %@ %@` · `search.count.rankedWholeMatch.filtered %@ %@`
+¶38 · the header, under filters chosen since · `search.count.rankedWholeMatch.filtered %@ %@`
 
 > These 1,000 documents are the closest to your question of 4,210 matching documents, not all of them. Counts taken inside this corpus are counts inside that subset.
 
@@ -645,7 +649,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 > Search results for “Soviet”, ranked by a question — the closest 1,000 of 4,210 matches
 
-¶40 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `search.collocation.caveat.matches.many` · `corpus.save.source.rankedWholeMatch %@ %@`
+¶40 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch %@ %@`
 
 > None of the 195,519 results could be ranked
 
@@ -657,7 +661,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 > Search results for “Soviet”, ranked by a question — the highest-scoring 1,000 of 195,519 matches
 
-¶43 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `search.collocation.caveat.matches.many` · `corpus.save.source.truncated.total %@ %@`
+¶43 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.truncated.total %@ %@`
 
 > None of the 4,210 results that pass your filters could be ranked
 
@@ -669,11 +673,11 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 > Search results for “Soviet”, ranked by a question — the highest-scoring 1,000 of 4,210 matches
 
-¶46 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `search.collocation.caveat.matches.many` · `corpus.save.source.truncated.total %@ %@`
+¶46 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.truncated.total %@ %@`
 
 > Closest 1 of 1,204 results · 1,203 not ranked
 
-¶47 · the header, when one document could be ranked · `search.count %@` · `search.count.rankedWholeMatch %@ %@` · `search.count.rankedWholeMatch.notRanked %@`
+¶47 · the header, when one document could be ranked · `search.count.rankedWholeMatch %@ %@` · `search.count.rankedWholeMatch.notRanked %@`
 
 > This document is the closest to your question of 1,204 matching documents, not all of them. Counts taken inside this corpus are counts inside that subset.
 
@@ -681,7 +685,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 > Search results for “Soviet”, ranked by a question — the closest 1 of 1,204 matches
 
-¶49 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `search.collocation.caveat.matches.many` · `corpus.save.source.rankedWholeMatch %@ %@`
+¶49 · the working corpus's record · `corpus.save.source.rankedByMeaning %@` · `corpus.save.source.rankedWholeMatch %@ %@`
 
 **The controls.** On the Mac, Search Within Results is a toolbar button, and Swap trades the held list's search for the layer's:
 
@@ -704,7 +708,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶52 · the toolbar button's help, over keyword results cut at their ceiling · `search.layer.toolbar.help.rankWholeMatch %@`
 
-> You are searching within results already. Stop searching within them to hold another list.
+> You’re searching within results already. Stop searching within them to hold another list.
 
 ¶53 · the toolbar button's help, while a list is held · `search.layer.toolbar.help.held`
 
@@ -718,7 +722,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 > Ask “How did the United States respond to the Berlin Wall?” first, then find “Wall” among its closest matches
 
-¶56 · Swap's help, over words in matches · `search.collocation.caveat.matches.many` · `search.count.closest %@` · `search.layer.swap.help.wordsInMatches %@ %@`
+¶56 · Swap's help, over words in matches · `search.layer.swap.help.wordsInMatches %@ %@`
 
 > While you search within results, the field searches by Keywords. Stop searching within them to choose the engine again.
 
@@ -748,15 +752,15 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶3 · the heading in place of the results · `search.empty.title`
 
-> Khrushchevism matches no document in your current scope. The rest of your query is not the problem.
+> Khrushchevism matches no document in your current scope. The rest of your query isn’t the problem.
 
-¶4 · the sentence under it · `search.empty.oneEmpty` · `search.inspector.scopedCount`
+¶4 · the sentence under it · `search.empty.oneEmpty`
 
 > Khrushchevism, Ulbrichtism match no document in your current scope.
 
-¶5 · the sentence under it, two terms · `search.empty.severalEmpty` · `search.inspector.scopedCount`
+¶5 · the sentence under it, two terms · `search.empty.severalEmpty`
 
-> Each of your terms matches something on its own — it is the combination that appears in no single document.
+> Each of your terms matches documents on its own, but no single document matches their combination.
 
 ¶6 · the sentence under it, when every term finds something · `search.empty.combination`
 
@@ -764,7 +768,7 @@ The reader holds a list and searches inside it with the other engine: words in a
 
 ¶7 · the sentence under it, for a search of filters alone · `search.empty.detail`
 
-> 0 here means 0 in what you have indexed — 553 volumes on this device.
+> 0 here means 0 in what you’ve indexed: the 553 volumes on this device.
 
 ¶8 · the last line · `search.empty.denominator %@`
 
@@ -786,7 +790,7 @@ The reader selects results to act on several at once. The menu's items and butto
 | the outcome's button | Undo | `search.checklist.undo` = `search.selection.undo` |
 | a row's action | Open | `search.selection.row.open` |
 
-> Select results, to add several to a collection or mark them reviewed at once
+> Select results to add several to a collection or mark them reviewed at once
 
 ¶1 · the Mac's toggle's help, off · `search.selection.toggle.on.help`
 
@@ -902,7 +906,7 @@ The reader selects results to act on several at once. The menu's items and butto
 
 ¶29 · the outcome line, after the list changed under the selection · `search.selection.outcome.dropped.one %@`
 
-> Undo did not finish: The library could not be saved.
+> Undo didn’t finish: The library could not be saved.
 
 ¶30 · the outcome line, after an Undo that failed · `search.selection.outcome.undoFailed %@`
 
@@ -926,9 +930,9 @@ A search that finds results announces the header; one over an empty library, the
 
 ¶4 · after a Meaning search that could not run without its model · `search.semantic.offer.body.meaning`
 
-> In volumes you have not downloaded (14)
+> In volumes you haven’t downloaded (14)
 
-¶5 · after a Meaning search whose matches are all in volumes not on the device · `search.meaning.beyond.header %lld`
+¶5 · after a Meaning search whose matches are all in volumes not on the device · `search.meaning.beyond.header %@`
 
 > No results
 

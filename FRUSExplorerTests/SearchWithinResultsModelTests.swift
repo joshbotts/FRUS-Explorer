@@ -348,8 +348,9 @@ struct SearchWithinResultsModelTests {
         #expect(scope.loaded == LayerFixture.count - 1 && vm.totalMatchCount == LayerFixture.count,
                 "precondition: nine ranked, of a list of ten")
         #expect(!scope.didHitFetchLimit && !scope.isCapturePartial, "nothing was cut")
+        // Copy-6m reworded this text to the voice guide (decision 9): a contraction on screen.
         #expect(scope.captureChecklistWarning
-                == "Checklist mode is hiding 1 reviewed document. It will not be in this corpus.")
+                == "Checklist mode is hiding 1 reviewed document. It won’t be in this corpus.")
         #expect(scope.captureProvenanceDescription
                 == "Search results for “containment”, ranked by a question; 1 reviewed document excluded")
     }

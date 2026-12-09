@@ -31,7 +31,7 @@ public enum OnboardingCopy {
     public static let welcomeTitle = String(localized: "onboarding.welcome.title",
         defaultValue: "Welcome to FRUS Explorer")
     public static let welcomeBody = String(localized: "onboarding.welcome.body",
-        defaultValue: "The official documentary record of U.S. foreign policy since 1861 — searchable and enriched, on your device.")
+        defaultValue: "The official documentary record of U.S. foreign policy since 1861, searchable and enriched on your device.")
 
     public static let scopeTitle = String(localized: "onboarding.scope.title",
         defaultValue: "What would you like to download?")
@@ -52,32 +52,32 @@ public enum OnboardingCopy {
     /// 8.8 to 10.1 GB; the owner chose the measured figure, with the hub's brought to it.
     ///
     /// - Parameter volumeCount: The volumes the app's bundled catalogue lists (`ManifestStore.bundledEntries.count`).
-    public static func captionCorpus(volumeCount: Int) -> String {
-        String(format: String(localized: "onboarding.scope.caption.corpus.v2 %lld",
-                              defaultValue: "%lld+ volumes · ≈ 3.5 GB to download, about 7 GB once indexed — the entire series, fully offline. Recommended for full functionality."),
-               Int64(volumeCount))
+    public static func captionCorpus(volumeCount: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        String(format: String(localized: "onboarding.scope.caption.corpus.v3 %@",
+                              defaultValue: "%@+ volumes · about 3.5 GB to download and 7 GB once indexed. The entire series, fully offline. Recommended for full functionality."),
+               volumeCount.formatted(.number.locale(locale)))
     }
     public static let captionSubseries = String(localized: "onboarding.scope.caption.subseries",
-        defaultValue: "A coherent editorial era — recommended if you want to start smaller.")
+        defaultValue: "A coherent editorial era. Recommended if you want to start smaller.")
     public static let captionVolume = String(localized: "onboarding.scope.caption.volume",
-        defaultValue: "One volume to explore — typically a few MB.")
+        defaultValue: "One volume to explore, typically a few MB.")
 
     public static let readyTitle = String(localized: "onboarding.ready.title",
         defaultValue: "You’re all set")
     public static let readyBody = String(localized: "onboarding.ready.body",
-        defaultValue: "Your volumes will download and index automatically — search unlocks in minutes. If you have no project yet, one named \u{201C}My Research\u{201D} is ready.")
+        defaultValue: "Your volumes will download and index automatically. You can start searching in minutes. If you don’t have a project yet, one named \u{201C}My Research\u{201D} is ready.")
 
     /// The Ready step's copy when nothing is being downloaded.
     ///
-    /// The line above promises volumes are downloading and that search unlocks in minutes. On a
+    /// The line above promises volumes are downloading and that searching can start in minutes. On a
     /// Skip — or any finish that enqueued nothing — both halves are false, and the reader would
     /// wait for a search that never arrives. What IS true is that the corpus is browsable and
     /// downloadable from inside the app, which is where Finish now lands them.
     public static let readyBodyEmpty = String(localized: "onboarding.ready.body.empty",
-        defaultValue: "Nothing is downloading yet — browse the corpus and add volumes whenever you like. If you have no project yet, one named \u{201C}My Research\u{201D} is ready.")
+        defaultValue: "Nothing is downloading yet. Browse the corpus and add volumes whenever you like. If you don’t have a project yet, one named \u{201C}My Research\u{201D} is ready.")
 
     public static let offlineBannerText = String(localized: "onboarding.offline.banner",
-        defaultValue: "You are offline. Showing bundled catalog only.")
+        defaultValue: "You’re offline. Showing the bundled catalog only.")
 
     /// The Ready step's sentence: ``readyBodyEmpty`` when the finish enqueued nothing (a Skip among them), else
     /// ``readyBody``.
@@ -92,9 +92,7 @@ public enum OnboardingCopy {
     ///
     /// - Parameter count: The era's volumes.
     /// - Returns: The detail.
-    public static func subseriesVolumeCount(_ count: Int) -> String {
-        String(localized: "onboarding.scope.sheet.volumeCount",
-               defaultValue: "\(count) volume\(count == 1 ? "" : "s")",
-               comment: "Row detail in the subseries sheet: how many volumes an era contains")
+    public static func subseriesVolumeCount(_ count: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        CountCopy.volumes(count, locale: locale)
     }
 }

@@ -165,7 +165,7 @@ FRUS Explorer is an independent research tool. It is not an official product of 
 **Step 1 — Welcome**
 
 - `onboarding.welcome.title` — **Welcome to FRUS Explorer**
-- `onboarding.welcome.body` — The official documentary record of U.S. foreign policy since 1861 — searchable and enriched, on your device.
+- `onboarding.welcome.body` — The official documentary record of U.S. foreign policy since 1861, searchable and enriched on your device.
 
 **Step 2 — Add Volumes**
 
@@ -177,16 +177,16 @@ FRUS Explorer is an independent research tool. It is not an official product of 
   *The long labels are macOS; iOS uses the short ones, because three full labels cannot
   share an iPhone’s segment width without truncating.*
 
-- `onboarding.scope.caption.corpus.v2 %lld` — %lld+ volumes · ≈ 3.5 GB to download, about 7 GB once indexed — the entire series, fully offline. Recommended for full functionality. *(the count is the bundled manifest’s — R-3; the size once indexed is measured, two full libraries at index version 74 holding 6.5 to 7.2 GB — L20, #1920)*
-- `onboarding.scope.caption.subseries` — A coherent editorial era — recommended if you want to start smaller.
-- `onboarding.scope.caption.volume` — One volume to explore — typically a few MB.
-- `onboarding.scope.sheet.volumeCount` — *N* volume / volumes
+- `onboarding.scope.caption.corpus.v3 %@` — %@+ volumes · about 3.5 GB to download and 7 GB once indexed. The entire series, fully offline. Recommended for full functionality. *(the count is the bundled manifest’s — R-3; the size once indexed is measured, two full libraries at index version 74 holding 6.5 to 7.2 GB — L20, #1920)*
+- `onboarding.scope.caption.subseries` — A coherent editorial era. Recommended if you want to start smaller.
+- `onboarding.scope.caption.volume` — One volume to explore, typically a few MB.
+- A subseries' count of volumes in the list of subseries — “1 volume”, “12 volumes”, written by `CountCopy.volumes` (it was `onboarding.scope.sheet.volumeCount` until row Copy-6m)
 
 **Step 3 — Ready**
 
 - `onboarding.ready.title` — **You’re all set**
-- `onboarding.ready.body` — Your volumes will download and index automatically — search unlocks in minutes. If you have no project yet, one named “My Research” is ready.
-- `onboarding.ready.body.empty` — Nothing is downloading yet — browse the corpus and add volumes whenever you like. If you have no project yet, one named “My Research” is ready.
+- `onboarding.ready.body` — Your volumes will download and index automatically. You can start searching in minutes. If you don’t have a project yet, one named “My Research” is ready.
+- `onboarding.ready.body.empty` — Nothing is downloading yet. Browse the corpus and add volumes whenever you like. If you don’t have a project yet, one named “My Research” is ready.
   Shown instead of the line above when the reader reaches Finish with nothing downloading (Skip,
   or a scope that enqueued no volumes), where that line’s two promises would both be false.
   Back from this step stops every download Continue queued (L20, #1920), so a Skip after it reads
@@ -194,7 +194,7 @@ FRUS Explorer is an independent research tool. It is not an official product of 
   series still downloading behind it.
 
 **Shared** — `onboarding.action.back` (Back), `onboarding.action.skip` (Skip),
-`onboarding.offline.banner` (You are offline. Showing bundled catalog only.).
+`onboarding.offline.banner` (You’re offline. Showing the bundled catalog only.).
 “Get Started” / “Continue” / “Finish” come from `OnboardingStep.continueLabel`.
 
 **Accessibility** — `onboarding.step.position` gives the page dots a spoken position

@@ -644,8 +644,9 @@ struct TagPickerAddingModeTests {
                 == "Up to 1,000 documents can be tagged at a time, and 1,250 documents were chosen.")
         struct Disk: LocalizedError { var errorDescription: String? { "The disk is full." } }
         // One sentence for a read that failed and a save that failed: the writer makes both.
+        // Copy-6m reworded this text to the voice guide (decision 9): the app is the doer.
         #expect(UserTagPickerCopy.addFailure(Disk(), locale: Self.enUS)
-                == "The tags could not be read or saved, so no document was tagged. The disk is full.")
+                == "The app couldn’t read or save the tags, so no document was tagged. The disk is full.")
     }
 
     // MARK: The sheet, read from source

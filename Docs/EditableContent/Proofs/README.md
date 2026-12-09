@@ -62,8 +62,8 @@ swift test --filter ScreenProofTests
 
 Each section is a state a reader can be in, and each quotation is what a screen shows in it, followed by its number
 in the section, what it is on the screen, and its keys, found as an export's are, but for one rule of the screens'
-own: of two sibling keys found in one text, such as `….one` and `….many`, the one whose words all lie in the other's
-is not named. A text that differs by platform is quoted once for iPhone and iPad and once for the Mac. What a view
+own: of two keys found in one text, the one whose words all lie in the other's longer text is not named, such as
+`….one` beside `….many`, or `count.documents.many`'s “%@ documents” beside a sentence that ends in “documents”. A text that differs by platform is quoted once for iPhone and iPad and once for the Mac. What a view
 draws itself, its titles, buttons and menus, is not proofed, and neither is a sentence still built in an app file; a
 proof notes one where its screen shows it, and the census of visible text, once a release, records the rest
 ([../Census/](../Census/README.md)).
@@ -73,7 +73,7 @@ proof, so a sentence added to one of those files owes its proof a quotation.
 | File | What it holds |
 |---|---|
 | [Screens/search.md](Screens/search.md) | Search: the results' count, the empty library, a search that finds nothing, the Query Inspector, Facets, Checklist Mode, saving results as a working corpus, searching within results, selecting results, and what VoiceOver says when a search finishes |
-| [Screens/reader.md](Screens/reader.md) | The reader: a missing volume, a cross-reference into a volume not downloaded, a person's mentions, and tagging several documents at once |
+| [Screens/reader.md](Screens/reader.md) | The reader: a missing volume, a cross-reference into a volume not downloaded, a person's mentions, tagging several documents at once, and the cross-reference graph when it can't read the index |
 | [Screens/collections.md](Screens/collections.md) | Collections: the list, a collection's preview, Add Documents, adding from Search or the reader, and what an export will hold |
 | [Screens/first-run.md](Screens/first-run.md) | The first run's three steps, and its offline banner |
 

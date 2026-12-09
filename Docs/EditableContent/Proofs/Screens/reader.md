@@ -2,7 +2,7 @@
 
 <!-- Written by ScreenProofTests (FRUSExplorerTests/FRUSCoreKit/ScreenProofTests.swift). Do not edit it by hand: change the app's text, then run `swift test --filter ScreenProofTests`, which rewrites it. -->
 
-What a reader reads in a document's reader built from its state: a document whose volume is not on the device, a cross-reference into a volume not downloaded, a person's count of mentions, and the tag picker as it tags several documents at once.
+What a reader reads in a document's reader built from its state: a document whose volume is not on the device, a cross-reference into a volume not downloaded, a person's count of mentions, the tag picker as it tags several documents at once, and the cross-reference graph when it can't read the index.
 
 Taken as given: the volume, the counts and the reader's choices below.
 
@@ -12,7 +12,7 @@ Every text here was built under one fixed host: FRUS Explorer 1.1, in English (U
 
 A link, a search result or a collection opens document 42 of frus1961-63v14, and the volume is not downloaded.
 
-> This document is in frus1961-63v14, which is not on this device. Download the volume from the Browse tab to read it.
+> This document is in frus1961-63v14, which isn’t on this device. Download the volume in Browse to read it.
 
 ¶1 · the sentence in place of the document · `document.volumeMissing.detail`
 
@@ -30,15 +30,15 @@ The people the document names, each with the count of indexed documents that men
 
 > Mentioned in 1 indexed document
 
-¶1 · under a person's name · `count.documents.one` · `document.persons.mentionCount`
+¶1 · under a person's name · `document.persons.mentionCount.one`
 
 > Mentioned in 37 indexed documents
 
-¶2 · under a person's name · `count.documents.many` · `document.persons.mentionCount`
+¶2 · under a person's name · `document.persons.mentionCount.many`
 
 > Mentioned in 1,204 indexed documents
 
-¶3 · under a person's name · `count.documents.many` · `document.persons.mentionCount`
+¶3 · under a person's name · `document.persons.mentionCount.many`
 
 ## 4. Tagging several documents at once
 
@@ -80,6 +80,18 @@ The tag picker opens over 12 documents chosen in Search, and then over one. Each
 
 ¶8 · the alert's message, over the limit · `tags.picker.addFailed.overLimit %@ %@`
 
-> The tags could not be read or saved, so no document was tagged. The library could not be saved.
+> The app couldn’t read or save the tags, so no document was tagged. The library could not be saved.
 
 ¶9 · the alert's message, when the tags could not be saved · `tags.picker.addFailed.save %@`
+
+## 5. The cross-reference graph, when it can't read the index
+
+The graph of the document's cross-references, or of its volume's, opens while the index can't be read: SQLite reports the file locked, or the index can't be opened. Its title is the view's own, *Graph Error*.
+
+> The app couldn’t read the cross-references from this device’s index. Try again in a moment, or index the volume again if this keeps happening.
+
+¶1 · under the title, when a read fails · `crossReference.error.read`
+
+> The app couldn’t open this device’s index to read the cross-references. Try again in a moment, or index the volume again if this keeps happening.
+
+¶2 · under the title, when the index can't be opened · `crossReference.error.open`

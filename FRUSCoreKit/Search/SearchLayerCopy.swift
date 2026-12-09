@@ -105,7 +105,7 @@ public enum SearchLayerCopy {
         }
         if isHolding {
             return String(localized: "search.layer.toolbar.help.held",
-                          defaultValue: "You are searching within results already. Stop searching within them to hold another list.")
+                          defaultValue: "You’re searching within results already. Stop searching within them to hold another list.")
         }
         switch direction {
         case .wordsInMatches?:

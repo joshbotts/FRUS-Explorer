@@ -159,8 +159,9 @@ struct CollectionPickerDocumentsModeTests {
                     CollectionDocumentAppendRefusal.overLimit(count: 1_200, limit: 1_000), locale: Self.enUS)
                 == "A collection takes up to 1,000 documents at a time, and 1,200 documents were chosen.")
         let save = CollectionPickerCopy.addFailure(CocoaError(.fileWriteOutOfSpace), locale: Self.enUS)
-        #expect(save.hasPrefix("The collection could not be saved, so nothing was added. "))
-        #expect(save.count > "The collection could not be saved, so nothing was added. ".count,
+        // Copy-6m reworded this text to the voice guide (decision 9): the app is the doer.
+        #expect(save.hasPrefix("The app couldn’t save the collection, so nothing was added. "))
+        #expect(save.count > "The app couldn’t save the collection, so nothing was added. ".count,
                 "the save's own description follows")
     }
 

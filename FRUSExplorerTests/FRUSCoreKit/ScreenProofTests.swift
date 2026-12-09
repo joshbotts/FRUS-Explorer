@@ -61,6 +61,9 @@ struct ScreenProofTests {
                                      "FRUSCoreKit/Models/WorkingCorpusResolver.swift",
                                      "FRUSCoreKit/Search/SearchScopeSignature.swift"]
     /// The reader's files.
+    /// The files whose strings the reader's proof shows beside its own: the counts' nouns, and the cross-reference
+    /// store's errors, whose other strings, the graph's labels, are no sentence of the reader's.
+    static let readerCarriedFiles = ["FRUSCoreKit/Models/CountCopy.swift", "FRUSCoreKit/CrossReference/CrossReferenceStore.swift"]
     static let readerFiles = ["FRUSCoreKit/DocumentView/ReaderCopy.swift",
                               "FRUSCoreKit/DocumentView/UserTagPickerCopy.swift"]
     /// Collections' files.
@@ -161,12 +164,14 @@ struct ScreenProofTests {
         document.shows([berlin.collocationScopeDescription,
                         CollocationCaveatCopy.scanned(matches: 1_268, documents: 409, locale: locale)]
                         .joined(separator: " "),
-                       "the note under Collocates: what was measured, and how much of it was seen")
+                       "the note under Collocates: what was measured, and how much of it was seen",
+                       separators: Self.collocationNoteParts)
         document.shows([berlin.collocationScopeDescription,
                         CollocationCaveatCopy.scanned(matches: 1, documents: 1, locale: locale),
                         CollocationCaveatCopy.bounded(offered: 300, inScope: 412, locale: locale)]
                         .joined(separator: " "),
-                       "the note under Collocates, after a scan stopped short, with one match seen")
+                       "the note under Collocates, after a scan stopped short, with one match seen",
+                       separators: Self.collocationNoteParts)
         document.note("The app adds two sentences of its own to that note where they apply, on the matches skipped in one document and on words too rare to price; they are still in `CollocationView`.")
         document.shows(SearchScopeCopy.volumeScope(
             volumeCount: 1, title: "Foreign Relations of the United States, 1961–1963, Volume XIV, Berlin Crisis, 1961–1962"),
@@ -204,10 +209,11 @@ struct ScreenProofTests {
         document.shows(FacetPanelCopy.preambleHeadline(matchCount: nil, isMeaningSearch: false, layerRoute: nil,
                                                        locale: locale),
                        "the first line, when the whole match could not be counted")
-        document.shows(FacetPanelCopy.stagedSummary(section: .years, selection: FacetSelection(included: ["1961", "1962"])),
+        document.shows(FacetPanelCopy.stagedSummary(section: .years, selection: FacetSelection(included: ["1961", "1962"]),
+                                                    locale: locale),
                        "a staged choice, under Years", separators: [": ", " · "])
         document.shows(FacetPanelCopy.stagedSummary(section: .volumes, selection: FacetSelection(
-            included: ["frus1961-63v14"], excluded: ["frus1961-63v15"])),
+            included: ["frus1961-63v14"], excluded: ["frus1961-63v15"]), locale: locale),
                        "a staged choice, under Volumes", separators: [": ", " · "])
         document.shows(FacetPanelCopy.undated(7, locale: locale), "under Years")
         document.shows(FacetPanelCopy.concentration(0.62), "under Volumes, when three volumes hold most of the match")
@@ -304,7 +310,7 @@ struct ScreenProofTests {
         document.shows(sovietMac.captureProvenanceDescription, "the working corpus's record, on the Mac")
 
         document.section("6. Checklist Mode", [
-            "Checklist Mode is on, and the reader has marked 32 of the 412 results for “Berlin” reviewed, which it hides. Its strip's buttons:",
+            "Checklist Mode is on, and the reader has marked 32 of the 412 results for “Berlin” reviewed, which it hides, and 3 of the 18 for “Checkpoint Charlie”. Its strip's buttons:",
         ])
         document.labels([("the strip's button", ChecklistCopy.markPage), ("its help", ChecklistCopy.markPageHelp),
                          ("the strip's other button", ChecklistCopy.undo), ("its help", ChecklistCopy.undoHelp)])
@@ -312,6 +318,8 @@ struct ScreenProofTests {
         document.shows(checked.headerDescription, "the results' header, on iPhone and iPad")
         document.shows(macLine(mac(loaded: 412, shown: 380, total: 412), loaded: 380, total: 412),
                        "the count line, on the Mac")
+        document.shows(macLine(mac(loaded: 18, shown: 15, total: 18), loaded: 15, total: 18),
+                       "the count line, on the Mac, over the 18 results for “Checkpoint Charlie”, 3 of them marked reviewed")
         document.shows(phone(loaded: 1_000, shown: 968).headerDescription,
                        "the results' header over a search cut at its ceiling, on iPhone and iPad")
         document.shows(ChecklistCopy.hidden(32, locale: locale), "the strip's count")
@@ -588,7 +596,7 @@ struct ScreenProofTests {
 
     // MARK: The reader
 
-    @Test("The reader: a missing volume, a cross-reference, a person's mentions, and tagging several documents")
+    @Test("The reader: a missing volume, a cross-reference, a person's mentions, tagging several documents, and the graph's error")
     func reader() {
         ScreenProof.check(Self.readerProof(), file: "reader.md")
     }
@@ -598,10 +606,10 @@ struct ScreenProofTests {
         var document = ScreenProofDocument(
             title: "The reader",
             intro: [
-                "What a reader reads in a document's reader built from its state: a document whose volume is not on the device, a cross-reference into a volume not downloaded, a person's count of mentions, and the tag picker as it tags several documents at once.",
+                "What a reader reads in a document's reader built from its state: a document whose volume is not on the device, a cross-reference into a volume not downloaded, a person's count of mentions, the tag picker as it tags several documents at once, and the cross-reference graph when it can't read the index.",
                 "Taken as given: the volume, the counts and the reader's choices below.",
             ],
-            strings: ScreenProofStrings.strings(in: readerFiles + ["FRUSCoreKit/Models/CountCopy.swift"]))
+            strings: ScreenProofStrings.strings(in: readerFiles + readerCarriedFiles))
         let title = "Foreign Relations of the United States, 1961–1963, Volume XIV, Berlin Crisis, 1961–1962"
         document.section("1. A document whose volume is not on the device", [
             "A link, a search result or a collection opens document 42 of frus1961-63v14, and the volume is not downloaded.",
@@ -615,7 +623,7 @@ struct ScreenProofTests {
             "The people the document names, each with the count of indexed documents that mention them.",
         ])
         for count in [1, 37, 1_204] {
-            document.shows(ReaderCopy.personMentionCount(count), "under a person's name")
+            document.shows(ReaderCopy.personMentionCount(count, locale: locale), "under a person's name")
         }
         document.section("4. Tagging several documents at once", [
             "The tag picker opens over 12 documents chosen in Search, and then over one. Each tag's row says how many of them already carry it.",
@@ -634,6 +642,13 @@ struct ScreenProofTests {
                        "the alert's message, over the limit")
         document.shows(UserTagPickerCopy.addFailureSave("The library could not be saved."),
                        "the alert's message, when the tags could not be saved")
+        document.section("5. The cross-reference graph, when it can't read the index", [
+            "The graph of the document's cross-references, or of its volume's, opens while the index can't be read: SQLite reports the file locked, or the index can't be opened. Its title is the view's own, *Graph Error*.",
+        ])
+        document.shows(CrossReferenceError.queryFailed(message: "database is locked").localizedDescription,
+                       "under the title, when a read fails")
+        document.shows(CrossReferenceError.databaseOpenFailed(message: "unable to open database file").localizedDescription,
+                       "under the title, when the index can't be opened")
         return document.text
     }
 
@@ -659,35 +674,35 @@ struct ScreenProofTests {
         let project = "Berlin Crisis, 1961"
         document.shows(CollectionScreenCopy.filterBannerShowingAll(projectName: project), "the banner over the list")
         for hidden in [4, 1, 0] {
-            document.shows(CollectionScreenCopy.filterBannerFiltered(projectName: project, hidden: hidden),
+            document.shows(CollectionScreenCopy.filterBannerFiltered(projectName: project, hidden: hidden, locale: locale),
                            "the banner over the list")
         }
         for count in [24, 1, 0] {
-            document.shows(CollectionScreenCopy.listRowCount(count), "a collection's row")
+            document.shows(CollectionScreenCopy.listRowCount(count, locale: locale), "a collection's row")
         }
 
         document.section("2. A collection's preview", [
             "The preview of a collection of 1,250 documents, which draws the first 20 until the reader asks for all, and some of whose volumes are not on the device.",
         ])
         for count in [3, 1] {
-            document.shows(CollectionScreenCopy.previewMissingVolumes(count), "the bar over the preview")
-            document.shows(CollectionScreenCopy.previewVolumesUnavailable(count),
+            document.shows(CollectionScreenCopy.previewMissingVolumes(count, locale: locale), "the bar over the preview")
+            document.shows(CollectionScreenCopy.previewVolumesUnavailable(count, locale: locale),
                            "the bar over the preview, for volumes no longer offered")
         }
-        document.shows(CollectionScreenCopy.previewCapNotice(20, of: 1_250), "under the documents drawn")
+        document.shows(CollectionScreenCopy.previewCapNotice(20, of: 1_250, locale: locale), "under the documents drawn")
 
         document.section("3. Add Documents", [
             "The reader adds documents to a collection from a search or a list of citations. The add button with none chosen, then 1, then 12, and what follows:",
         ])
         for count in [0, 1, 12] {
-            document.shows(CollectionScreenCopy.addButton(count), "the add button")
+            document.shows(CollectionScreenCopy.addButton(count, locale: locale), "the add button")
         }
         for count in [1, 12] {
-            document.shows(CollectionScreenCopy.addedToast(count), "the message after adding")
+            document.shows(CollectionScreenCopy.addedToast(count, locale: locale), "the message after adding")
         }
-        document.shows(CollectionScreenCopy.citationsResolved(9, of: 12),
+        document.shows(CollectionScreenCopy.citationsResolved(9, of: 12, locale: locale),
                        "the citations' tally, 9 of 12 found")
-        document.shows(CollectionScreenCopy.citationsToReview(3), "beside it, with 3 to choose between")
+        document.shows(CollectionScreenCopy.citationsToReview(3, locale: locale), "beside it, with 3 to choose between")
 
         document.section("4. Adding to a collection from Search or the reader", [
             "The picker opens over one document, then over 12 chosen in Search, and adds them to “Reading list”.",
@@ -794,17 +809,17 @@ struct ScreenProofTests {
                 "What a reader reads on the first run's three steps, and the banner it shows offline. Its segments' labels, Back, Skip and the step's position are the view's own.",
                 "Read from the bundled files: the manifest's \(bundled.formatted(.number.locale(locale))) entries, which the whole series' caption counts. Taken as given: a subseries of 12 volumes, and then of one.",
             ],
-            strings: ScreenProofStrings.strings(in: firstRunFiles))
+            strings: ScreenProofStrings.strings(in: firstRunFiles + ["FRUSCoreKit/Models/CountCopy.swift"]))
         document.section("1. Welcome")
         document.shows(OnboardingCopy.welcomeTitle, "the title")
         document.shows(OnboardingCopy.welcomeBody, "the sentence under it")
         document.section("2. What to download")
         document.shows(OnboardingCopy.scopeTitle, "the title")
-        document.shows(OnboardingCopy.captionCorpus(volumeCount: bundled), "the caption under the whole series' choice")
+        document.shows(OnboardingCopy.captionCorpus(volumeCount: bundled, locale: locale), "the caption under the whole series' choice")
         document.shows(OnboardingCopy.captionSubseries, "the caption under the subseries' choice")
         document.shows(OnboardingCopy.captionVolume, "the caption under one volume's choice")
         for count in [12, 1] {
-            document.shows(OnboardingCopy.subseriesVolumeCount(count), "a subseries' row in the list of subseries")
+            document.shows(OnboardingCopy.subseriesVolumeCount(count, locale: locale), "a subseries' row in the list of subseries")
         }
         document.section("3. Ready")
         document.shows(OnboardingCopy.readyTitle, "the title")
@@ -834,9 +849,15 @@ struct ScreenProofTests {
         "corpus.save.source.narrowed %@ %@": "“%1$@ (%2$@)” has no word of its own, so no text can be matched to it",
     ]
 
+    /// The marks between the Collocates note's parts: its sentences, and the matches its count joins to the documents. A
+    /// count of one word, "1,268 matches", is named only where it is a part whole (`ExportProofKeyMatcher`).
+    static let collocationNoteParts = [". ", ", in "]
+
     /// The keys a proof must name beyond its files': the model's offer, which row Copy-6m made the kit's in a file it
-    /// shares with the Meaning views.
-    static let carriedKeys = ["search.semantic.offer.body", "search.semantic.offer.body.meaning"]
+    /// shares with the Meaning views, and the cross-reference graph's errors, which it wrote in the store's file (L114's
+    /// finding).
+    static let carriedKeys = ["search.semantic.offer.body", "search.semantic.offer.body.meaning",
+                              "crossReference.error.read", "crossReference.error.open"]
 
     @Test("Every key of the screens' files is named in a proof, or the reason it cannot be is given")
     func everyKeyIsProofed() throws {

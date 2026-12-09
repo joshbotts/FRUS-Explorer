@@ -5070,16 +5070,16 @@ Corpus-wide connections for this volume — every other volume it cross-referenc
 <!-- END SOURCE: xref.picker.volumeGraph.footer -->
 
 #### Tooltip — View cross-volume reference counts for this volume — click…
-<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionGraphView.nodeHitAreas | lines: 798–799 | key: volumeGraph.node.help -->
+<!-- SOURCE: FRUSExplorer/CrossReference/VolumeConnectionGraphView.swift | VolumeConnectionGraphView.nodeHitAreas | lines: 802–803 | key: volumeGraph.node.help -->
 
 View cross-volume reference counts for this volume — click for details and to explore its connections
 
 <!-- END SOURCE: volumeGraph.node.help -->
 
-#### Empty state — This document is in \(…), which is not on this device.…
+#### Empty state — This document is in \(…), which isn’t on this device.…
 <!-- SOURCE: FRUSCoreKit/DocumentView/ReaderCopy.swift | ReaderCopy.volumeMissingDetail(volumeId:) | lines: 33–34 | key: document.volumeMissing.detail | shared: iOS only -->
 
-This document is in \(entry.volumeId), which is not on this device. Download the volume from the Browse tab to read it.
+This document is in \(volumeId), which isn’t on this device. Download the volume in Browse to read it.
 
 <!-- END SOURCE: document.volumeMissing.detail -->
 
@@ -5663,12 +5663,12 @@ A collection takes up to %2$@ at a time, and %1$@ were chosen.
 
 <!-- END SOURCE: collection.picker.addFailed.overLimit %@ %@ -->
 
-#### The collection could not be saved, so nothing was added. %@
+#### The app couldn’t save the collection, so nothing was added. %@
 <!-- SOURCE: FRUSCoreKit/Collections/CollectionPickerCopy.swift | CollectionPickerCopy.addFailureSave(_:) | lines: 109–110 | key: collection.picker.addFailed.save %@ -->
 
 *The alert's message when saving failed. The documents are taken back out of the collection, so the sentence is true as it stands. `%@` is the system's own description of the failure.*
 
-The collection could not be saved, so nothing was added. %@
+The app couldn’t save the collection, so nothing was added. %@
 
 <!-- END SOURCE: collection.picker.addFailed.save %@ -->
 
@@ -5712,12 +5712,12 @@ Up to %2$@ can be tagged at a time, and %1$@ were chosen.
 
 <!-- END SOURCE: tags.picker.addFailed.overLimit %@ %@ -->
 
-#### The tags could not be read or saved, so no document was tagged. %@
+#### The app couldn’t read or save the tags, so no document was tagged. %@
 <!-- SOURCE: FRUSCoreKit/DocumentView/UserTagPickerCopy.swift | UserTagPickerCopy.addFailureSave(_:) | lines: 99–100 | key: tags.picker.addFailed.save %@ -->
 
 *The alert's message when the tags could not be read or saved. Nothing is written then, so the sentence is true as it stands. `%@` is the system's own description of the failure.*
 
-The tags could not be read or saved, so no document was tagged. %@
+The app couldn’t read or save the tags, so no document was tagged. %@
 
 <!-- END SOURCE: tags.picker.addFailed.save %@ -->
 
@@ -5861,20 +5861,27 @@ No stored summary for this document — generate one in the document view to fil
 <!-- END SOURCE: collection.headnote.missing -->
 
 #### Showing collections from every project, including ones…
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionScreenCopy.swift | CollectionScreenCopy.filterBannerShowingAll(projectName:) | lines: 36–37 | key: collections.filterBanner.showingAll | same text also in: FRUSExplorer/Collections/MacCollectionManagerView.swift -->
-<!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionScreenCopy.swift | CollectionScreenCopy.filterBannerShowingAll(projectName:) | lines: 36–37 | key: collections.filterBanner.showingAll | shared: iOS+macOS -->
 
 Showing collections from every project, including ones outside “\(activeProjectDisplayName)”.
 
 <!-- END SOURCE: collections.filterBanner.showingAll -->
 
-#### Showing collections for “\(…)” — \(…) other collection\(…)…
-<!-- SOURCE: FRUSCoreKit/Collections/CollectionScreenCopy.swift | CollectionScreenCopy.filterBannerFiltered(projectName:hidden:) | lines: 48–49 | key: collections.filterBanner.filtered.withHidden | same text also in: FRUSExplorer/Collections/MacCollectionManagerView.swift -->
-<!-- The same key and wording are declared in each file named above; an edit here is applied to all of them. -->
+#### Showing collections for “%2$@”. %1$@ other collection is hidden.
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionScreenCopy.swift | CollectionScreenCopy.filterBannerFiltered(projectName:hidden:locale:) | lines: 54–55 | key: collections.filterBanner.filtered.withHidden.one %1$@ %2$@ | shared: iOS+macOS -->
 
-Showing collections for “\(activeProjectDisplayName)” — \(hidden) other collection\(hidden == 1 ? "" : "s") hidden.
+*The banner over the Collections list while it shows the active project's collections and hides one other; the next block is the same for more than one. `%2$@` is the project's name and `%1$@` the count, written with its commas. Until row Copy-6m one string built the plural by hand: “— 3 other collections hidden.”*
 
-<!-- END SOURCE: collections.filterBanner.filtered.withHidden -->
+Showing collections for “%2$@”. %1$@ other collection is hidden.
+
+<!-- END SOURCE: collections.filterBanner.filtered.withHidden.one %1$@ %2$@ -->
+
+#### Showing collections for “%2$@”. %1$@ other collections are hidden.
+<!-- SOURCE: FRUSCoreKit/Collections/CollectionScreenCopy.swift | CollectionScreenCopy.filterBannerFiltered(projectName:hidden:locale:) | lines: 56–57 | key: collections.filterBanner.filtered.withHidden.many %1$@ %2$@ | shared: iOS+macOS -->
+
+Showing collections for “%2$@”. %1$@ other collections are hidden.
+
+<!-- END SOURCE: collections.filterBanner.filtered.withHidden.many %1$@ %2$@ -->
 
 #### Rename Collection
 <!-- SOURCE: FRUSExplorer/Collections/CollectionListView.swift | CollectionRenameAlert.body | lines: 720–720 | key: collection.rename.title -->
@@ -6003,28 +6010,28 @@ Its settings in this collection go with it, on your other devices too once they 
 <!-- END SOURCE: collection.entry.delete.confirm.message.settings -->
 
 #### No content yet. Use the Add menu in the toolbar to add…
-<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | CollectionDetailPane.documentsSection | lines: 1500–1501 | key: collection.documents.empty | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | CollectionDetailPane.documentsSection | lines: 1496–1497 | key: collection.documents.empty | shared: macOS only -->
 
 No content yet. Use the Add menu in the toolbar to add documents, headings, notes, and apparatus.
 
 <!-- END SOURCE: collection.documents.empty -->
 
 #### Tooltip — Export this collection as a PDF, HTML page, or Word…
-<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | CollectionDetailPane.toolbarContent | lines: 1962–1963 | key: collection.toolbar.export.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | CollectionDetailPane.toolbarContent | lines: 1958–1959 | key: collection.toolbar.export.help | shared: macOS only -->
 
 Export this collection as a PDF, HTML page, or Word document — includes document text and any attached research notes
 
 <!-- END SOURCE: collection.toolbar.export.help -->
 
 #### Tooltip — Show this document’s notes, highlights, tags, and…
-<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2263–2264 | key: collection.entry.inspect.help | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2259–2260 | key: collection.entry.inspect.help | shared: macOS only -->
 
 Show this document’s notes, highlights, tags, and provenance in the inspector panel — click again to close it
 
 <!-- END SOURCE: collection.entry.inspect.help -->
 
 #### VoiceOver label — Open in Reader
-<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2279–2280 | key: collection.entry.openInApp.accessibility | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2275–2276 | key: collection.entry.openInApp.accessibility | shared: macOS only -->
 
 *The name of a document row's book, which opens the document in the reader (L92; the owner's "Distinct icons", answer 149).*
 
@@ -6033,7 +6040,7 @@ Open in Reader
 <!-- END SOURCE: collection.entry.openInApp.accessibility -->
 
 #### VoiceOver label — Open on history.state.gov
-<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2296–2297 | key: collection.entry.openExternal.accessibility | shared: macOS only -->
+<!-- SOURCE: FRUSExplorer/Collections/MacCollectionManagerView.swift | MacEntryRow.body | lines: 2292–2293 | key: collection.entry.openExternal.accessibility | shared: macOS only -->
 
 *The name of a document row's globe, which opens the document on history.state.gov in the browser (L92; answer 149).*
 

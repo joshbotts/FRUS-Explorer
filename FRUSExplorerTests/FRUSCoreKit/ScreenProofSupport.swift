@@ -291,7 +291,7 @@ struct ScreenProofDocument {
     private(set) var lines: [String] = []
     /// The matcher that names each text's keys.
     private let matcher: ExportProofKeyMatcher
-    /// Each key's value, for the rule that drops a sibling's echo (`withoutSiblingEchoes(_:)`).
+    /// Each key's value, for the rule that drops an echo of another key (`withoutEchoes(_:)`).
     private let values: [String: String]
     /// The number of the last text quoted in the current section.
     private var number = 0
@@ -363,7 +363,7 @@ struct ScreenProofDocument {
     mutating func labels(_ rows: [(role: String, text: String)]) {
         lines += ["| What it is | Its text | Keys |", "| --- | --- | --- |"]
         for row in rows {
-            let keys = withoutSiblingEchoes(matcher.keys(in: row.text, segments: [row.text]))
+            let keys = withoutEchoes(matcher.keys(in: row.text, segments: [row.text]))
             let named = keys.isEmpty ? "no key found" : Self.ticked(keys)
             lines.append("| \(row.role) | \(row.text) | \(named) |")
         }
@@ -372,30 +372,46 @@ struct ScreenProofDocument {
 
     /// ` · key · key`, or ` · no key found`.
     private func keyList(_ text: String, segments: [String]) -> String {
-        let keys = withoutSiblingEchoes(matcher.keys(in: text, segments: segments))
+        let keys = withoutEchoes(matcher.keys(in: text, segments: segments))
         return keys.isEmpty ? " · no key found" : " · " + Self.ticked(keys)
     }
 
-    /// `labels` without a key that a sibling found in the same text makes an echo. Two keys are siblings when they
-    /// differ only in their last part, as `….one` and `….many` do; when every word of one's value lies in the
-    /// other's, whose words are more, the text is the longer one's, and the shorter matched it only because its
-    /// placeholder took the longer one's extra words: "A citation for each of 24 documents." is
-    /// `export.sentence.citations.many`, not `….one`'s "A citation for %@." with "each of 24 documents" in it. The
-    /// shared matcher cannot tell them apart, since an export's proof meets no such pair.
-    private func withoutSiblingEchoes(_ labels: [String]) -> [String] {
+    /// `labels` without a key that another key found in the same text makes an echo: when every word of one's value lies
+    /// in the other's, whose literal text is longer, the text is the longer one's, and the shorter matched it only
+    /// because its placeholder took the longer one's extra words. "A citation for each of 24 documents." is
+    /// `export.sentence.citations.many`, not `….one`'s "A citation for %@." with "each of 24 documents" in it; "Mentioned
+    /// in 37 indexed documents" is `document.persons.mentionCount.many`, not `count.documents.many`'s "%@ documents" with
+    /// "Mentioned in 37 indexed" in it; and "1–20 of 412 results" is `search.count.page`, not `search.count.ofTotal`'s
+    /// "%1$@ of %2$@ results", whose text is shorter by the dash. The shared matcher keeps both, and the export proofs'
+    /// keys are left as it finds them (decision 183).
+    private func withoutEchoes(_ labels: [String]) -> [String] {
         labels.filter { label in
             let key = Self.firstKey(of: label)
             guard let value = values[key] else { return true }
             let chunks = Self.literalChunks(of: value)
             return !labels.contains { other in
                 let otherKey = Self.firstKey(of: other)
-                guard other != label, Self.family(of: otherKey) == Self.family(of: key),
-                      let otherValue = values[otherKey], otherValue != value,
-                      chunks.joined().count < Self.literalChunks(of: otherValue).joined().count
+                guard other != label, let otherValue = values[otherKey], otherValue != value,
+                      Self.literalText(of: value).count < Self.literalText(of: otherValue).count
                 else { return false }
-                return chunks.allSatisfy { otherValue.contains($0) }
+                return chunks.allSatisfy { Self.holds(otherValue, $0) }
             }
         }
+    }
+
+    /// Whether `value` holds `chunk` as whole words, a plural's ending allowed: " document" is in "%@ documents", the
+    /// singular's echo in a plural's text, but " match" is not in "every matching document".
+    private static func holds(_ value: String, _ chunk: String) -> Bool {
+        var from = value.startIndex
+        while from < value.endIndex, let found = value.range(of: chunk, range: from..<value.endIndex) {
+            let opensWord = chunk.first?.isLetter ?? false
+            let closesWord = chunk.last?.isLetter ?? false
+            let before = found.lowerBound == value.startIndex || !value[value.index(before: found.lowerBound)].isLetter
+            let ending = value[found.upperBound...].prefix { $0.isLetter }
+            if (!opensWord || before) && (!closesWord || ["", "s", "es"].contains(ending)) { return true }
+            from = value.index(after: found.lowerBound)
+        }
+        return false
     }
 
     /// The first key of a label, which names keys that share a value as `a = b`.
@@ -403,12 +419,9 @@ struct ScreenProofDocument {
         label.components(separatedBy: " = ").first ?? label
     }
 
-    /// A key without its last part and its placeholders: `export.sentence.citations` for
-    /// `export.sentence.citations.one %@`.
-    private static func family(of key: String) -> String {
-        let name = key.components(separatedBy: " ").first ?? key
-        guard let dot = name.lastIndex(of: ".") else { return name }
-        return String(name[..<dot])
+    /// A value without its placeholders.
+    private static func literalText(of value: String) -> String {
+        value.replacingOccurrences(of: #"%(\d+\$)?(@|lld|ld|d)"#, with: "", options: .regularExpression)
     }
 
     /// A value's words between its placeholders, each with a letter in it.

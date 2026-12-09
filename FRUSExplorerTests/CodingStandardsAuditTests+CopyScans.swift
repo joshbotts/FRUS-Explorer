@@ -159,6 +159,10 @@ import Foundation
 ///   1.30 — 2026-12-08: row Copy-4 — three more scans, in their own section below: no shown text names an internal, no
 ///         text writes an ungrouped `%lld`, and every prose string has an EditableContent block or a place in a proof,
 ///         each against a baseline that only shrinks (decisions 592 and 636)
+///   1.31 — 2026-12-09: row Copy-6m — the main paths' sentences moved into FRUSCoreKit, so their entries name the kit's
+///         files; then four entries gone, the Add Documents toast, the preview's cap notice, the concordance's count on a
+///         page and a search's volume scope, re-keyed with their counts through `CountCopy` or grouped, so the ceiling
+///         goes 252 → 248
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -888,7 +892,7 @@ extension CodingStandardsAuditTests {
 
     /// Entries in `countCopyBaseline`. Equal to its size, so a PR that adds an entry must also
     /// raise this, in plain sight. Lower it with every entry deleted.
-    static let countCopyBaselineCeiling = 252
+    static let countCopyBaselineCeiling = 248
 
     /// Entries in `countScanFalsePositives`, pinned like the baseline's ceiling.
     static let countScanFalsePositivesCeiling = 2
@@ -955,6 +959,9 @@ extension CodingStandardsAuditTests {
     /// and 263), each under new keys with its counts through `CountCopy`. Copy-3 took it from 255 to 252: the semantic
     /// map's export said "covering all 314616 documents", "140 regions cover 226557 documents" and "12000 × 9000 grid
     /// units in view" with no commas, and says them grouped under new keys, the documents through `CountCopy`.
+    /// Copy-6m took it from 252 to 248: Add Documents' toast, the collection preview's cap notice, the concordance's
+    /// count over a page and a search's volume scope wrote their counts ungrouped, and say them through `CountCopy`, or
+    /// grouped, under new keys.
     static let countCopyBaseline: [String] = [
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.documents %lld"#,
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.volumes %lld"#,
@@ -1080,13 +1087,11 @@ extension CodingStandardsAuditTests {
         #"Browser/VolumeSubjectsView.swift | browser.volume.subjectVolumes.header.many %lld"#,
         #"Citation/CitationLookupView.swift | citation.batch.ambiguous %lld"#,
         #"Citation/CitationLookupView.swift | citation.results.count.a11y"#,
-        #"../FRUSCoreKit/Collections/CollectionScreenCopy.swift | collection.addDocs.addedToast %lld"#,
         #"Collections/CollectionEntryInspector.swift | collection.inspector.crossRef.many"#,
         #"Collections/CollectionEntryInspector.swift | collection.inspector.highlight.many"#,
         #"Collections/CollectionEntryRows.swift | collection.entry.chip.notes.other %lld"#,
         #"Collections/CollectionEntryRows.swift | collection.section.delete.confirm.message %lld"#,
         #"Collections/CollectionExportSheet.swift | export.zotero.result %lld %lld"#,
-        #"../FRUSCoreKit/Collections/CollectionScreenCopy.swift | collection.preview.capNotice"#,
         #"CrossReference/CrossReferenceGraphView.swift | graph.edge.refCount %lld"#,
         #"CrossReference/CrossReferenceGraphView.swift | graph.node.cluster.docsLabel %lld"#,
         #"CrossReference/CrossReferenceGraphView.swift | graph.node.dateCluster.label %lld %@"#,
@@ -1128,7 +1133,6 @@ extension CodingStandardsAuditTests {
         #"../FRUSCoreKit/Search/SearchScreenCopy.swift | facets.subjects.coverage"#,
         #"../FRUSCoreKit/Search/SearchScreenCopy.swift | facets.undated"#,
         #"../FRUSCoreKit/Search/SearchScreenCopy.swift | search.inspector.corpusOccurrences"#,
-        #"../FRUSCoreKit/Search/ResultSetScope.swift | search.kwic.count.paged %@ %lld"#,
         #"Search/SearchFilterView.swift | search.projectscope.focus.manual.other"#,
         #"Search/SearchFilterView.swift | search.projectscope.focus.subjects.other"#,
         #"Search/SearchFilterView.swift | search.projectscope.footer.history.other"#,
@@ -1137,7 +1141,6 @@ extension CodingStandardsAuditTests {
         #"Search/SearchFilterView.swift | search.subject.facet.reach %lld"#,
         #"Search/SearchFilterView.swift | search.usertags.a11y"#,
         #"Search/SearchModels.swift | settings.search.snippet.nLines %lld"#,
-        #"../FRUSCoreKit/Search/SearchScreenCopy.swift | search.volumeScope.multiple %lld"#,
         #"Search/SearchViewModel.swift | search.narrowing.tags"#,
         #"Search/SearchViewModel.swift | search.narrowing.volumes"#,
         #"Search/SearchViewModel.swift | search.narrowing.years %lld"#,
@@ -3381,6 +3384,8 @@ extension CodingStandardsAuditTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-08: row Copy-4 — the internal-name, number and coverage scans, with their baselines
+///   1.1 — 2026-12-09: row Copy-6m — the coverage scan reads the screens' proofs, `Proofs/Screens/`, with the export
+///         proofs; eight `numberBaseline` entries gone, re-keyed with their counts grouped, so its ceiling goes 78 → 70
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3739,7 +3744,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 78
+    static let numberBaselineCeiling = 70
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 29
@@ -3796,7 +3801,6 @@ extension CodingStandardsAuditTests {
         #"../FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | graph.a11y.extended %@ %lld"#,
         #"../FRUSCoreKit/Models/NotesPaneSnapshot.swift | settings.notes.showing %lld %@"#,
         #"../FRUSCoreKit/RelatedDocuments/SimilarityModel.swift | related.why.cited %lld"#,
-        #"../FRUSCoreKit/Search/SemanticSearchCopy.swift | search.meaning.beyond.header %lld"#,
         #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame %lld %lld %lld %lld %@"#,
         #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame.labels %lld %lld"#,
         #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.method %@ %lld %lld %@ %@"#,
@@ -3814,25 +3818,18 @@ extension CodingStandardsAuditTests {
         #"App/AppState.swift | settings.model.error.length %lld %lld"#,
         #"App/MacCorpusBrowserWindow.swift | corpus.section.documents %lld"#,
         #"Browser/VolumeSourcesView.swift | browser.sources.lotFile.divided %lld"#,
-        #"../FRUSCoreKit/Collections/CollectionScreenCopy.swift | collection.addDocs.add %lld"#,
-        #"../FRUSCoreKit/Collections/CollectionScreenCopy.swift | collection.addDocs.citations.needReview %lld"#,
-        #"../FRUSCoreKit/Collections/CollectionScreenCopy.swift | collection.addDocs.citations.resolvedHeader %1$lld %2$lld"#,
         #"Collections/CollectionEntryRows.swift | collection.section.collapsedCount %lld"#,
         #"Collections/CollectionExportSheet.swift | export.zotero.result.failed %lld"#,
         #"CrossReference/ReferenceListPanel.swift | graph.list.refCount %lld"#,
         #"DocumentView/ResearchRailView.swift | panel.subjects.more %lld"#,
         #"Models/HistoryPaneSnapshot.swift | history.showing %lld %lld"#,
-        #"../FRUSCoreKit/Onboarding/OnboardingCopy.swift | onboarding.scope.caption.corpus.v2 %lld"#,
         #"ProjectContext/SessionLogView.swift | sessionLog.showing %lld %lld"#,
         #"RelatedDocuments/RelatedDocumentsView.swift | related.overflow %lld"#,
         #"Research/ResearchView.swift | research.row.moreHighlights %lld"#,
         #"Search/CollocationView.swift | search.collocation.row.counts %@ %lld %lld"#,
         #"Search/CollocationView.swift | search.collocation.row.unpriced %@ %lld %lld"#,
-        #"../FRUSCoreKit/Search/SearchScreenCopy.swift | facets.selection.excluded %lld"#,
-        #"../FRUSCoreKit/Search/SearchScreenCopy.swift | facets.selection.included %lld"#,
         #"Search/SearchFilterView.swift | search.scope.selectedCount %lld"#,
         #"Search/SearchView.swift | search.page.indicator %lld %lld"#,
-        #"Search/SemanticMeaningModeViews.swift | search.meaning.beyond.header %lld"#,
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.lasso.truncated %lld %lld"#,
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.region.saved.truncated %lld %lld"#,
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.slice.gutter %lld"#,

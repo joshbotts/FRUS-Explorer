@@ -42,7 +42,7 @@ public enum ResultSelectionCopy {
     /// The toggle's help while selection is off.
     public static var selectToggleOnHelp: String {
         String(localized: "search.selection.toggle.on.help",
-               defaultValue: "Select results, to add several to a collection or mark them reviewed at once")
+               defaultValue: "Select results to add several to a collection or mark them reviewed at once")
     }
 
     /// The toggle's help while selection is on.
@@ -295,7 +295,7 @@ public enum ResultSelectionCopy {
     /// - Parameter error: What the removal threw.
     public static func undoFailed(_ error: any Error) -> String {
         String(format: String(localized: "search.selection.outcome.undoFailed %@",
-                              defaultValue: "Undo did not finish: %@"),
+                              defaultValue: "Undo didn’t finish: %@"),
                error.localizedDescription)
     }
 }

@@ -117,20 +117,20 @@ public enum EmptyLibraryCopy {
             switch platform {
             case .macOS:
                 return String(localized: "library.empty.search.mac",
-                              defaultValue: "Search reads only the volumes downloaded to this Mac, so it cannot find anything yet. Download some, and search them here.")
+                              defaultValue: "Search reads only the volumes downloaded to this Mac, so it can’t find anything yet. Download some, and search them here.")
             case .iOS:
                 return String(localized: "library.empty.search",
-                              defaultValue: "Search reads only the volumes downloaded to this device, so it cannot find anything yet. Download some, and search them here.")
+                              defaultValue: "Search reads only the volumes downloaded to this device, so it can’t find anything yet. Download some, and search them here.")
             }
         case (.noVolumes, .browse):
             return String(localized: "library.empty.browse",
                           defaultValue: "This list shows downloaded volumes only, and none is downloaded yet. Download some, or show every volume in the series.")
         case (.preparing, .search):
             return String(localized: "library.preparing.search",
-                          defaultValue: "Search finds the volumes you are downloading once each one is indexed.")
+                          defaultValue: "Search finds the volumes you’re downloading once each one is indexed.")
         case (.preparing, .browse):
             return String(localized: "library.preparing.browse",
-                          defaultValue: "The volumes you are downloading appear here as each one arrives.")
+                          defaultValue: "The volumes you’re downloading appear here as each one arrives.")
         }
     }
 }
@@ -179,22 +179,37 @@ public enum MacResultCountCopy {
         } else if let corpusClause, loaded <= pageSize {
             return String(localized: "\(loaded.formatted(.number.locale(locale))) in this corpus · \(corpusClause)")
         } else if let corpusClause {
-            return String(localized: "\(start)–\(end) of \(loaded.formatted(.number.locale(locale))) in this corpus · \(corpusClause)")
+            return String(localized: "\(start.formatted(.number.locale(locale)))–\(end.formatted(.number.locale(locale))) of \(loaded.formatted(.number.locale(locale))) in this corpus · \(corpusClause)")
+        } else if let total, loaded >= total, loaded <= pageSize {
+            // Every match loaded, on one page: the count, once (row Copy-6m; it read "18 of 18 results").
+            return CountCopy.phrase(total,
+                                    one: String(localized: "search.count.one", defaultValue: "1 result"),
+                                    many: String(localized: "search.count %@", defaultValue: "%@ results"),
+                                    locale: locale)
+        } else if let total, loaded >= total {
+            // Every match loaded, over pages: the page and the count, once (row Copy-6m; it read
+            // "1–20 of 412 loaded · 412 total").
+            return String(format: String(localized: "search.count.page %1$@ %2$@ %3$@",
+                                         defaultValue: "%1$@–%2$@ of %3$@ results"),
+                          start.formatted(.number.locale(locale)), end.formatted(.number.locale(locale)),
+                          total.formatted(.number.locale(locale)))
         } else if let total, loaded <= pageSize {
-            return String(localized: "\(loaded) of \(total.formatted(.number.locale(locale))) result\(total == 1 ? "" : "s")")
+            return String(format: String(localized: "search.count.ofTotal %1$@ %2$@",
+                                         defaultValue: "%1$@ of %2$@ results"),
+                          loaded.formatted(.number.locale(locale)), total.formatted(.number.locale(locale)))
         } else if let total {
-            return String(localized: "\(start)–\(end) of \(loaded.formatted(.number.locale(locale))) loaded · \(total.formatted(.number.locale(locale))) total")
+            return String(localized: "\(start.formatted(.number.locale(locale)))–\(end.formatted(.number.locale(locale))) of \(loaded.formatted(.number.locale(locale))) loaded · \(total.formatted(.number.locale(locale))) total")
         } else if scope.isMeaningSearch, loaded <= pageSize {
             // A similarity search has no total to be unavailable — see
             // `ResultSetScope.isMeaningSearch`. The clause is shared with iOS so the two
             // platforms cannot word the same fact differently.
             return scope.closestMatchesClause
         } else if scope.isMeaningSearch {
-            return String(localized: "\(start)–\(end) of \(scope.closestMatchesClause)")
+            return String(localized: "\(start.formatted(.number.locale(locale)))–\(end.formatted(.number.locale(locale))) of \(scope.closestMatchesClause)")
         } else if loaded <= pageSize {
-            return String(localized: "\(loaded) loaded · total unavailable")
+            return String(localized: "\(loaded.formatted(.number.locale(locale))) loaded · total unavailable")
         } else {
-            return String(localized: "\(start)–\(end) of \(loaded.formatted(.number.locale(locale))) loaded · total unavailable")
+            return String(localized: "\(start.formatted(.number.locale(locale)))–\(end.formatted(.number.locale(locale))) of \(loaded.formatted(.number.locale(locale))) loaded · total unavailable")
         }
     }
 
@@ -227,7 +242,7 @@ public enum MacResultCountCopy {
         } ?? String(
             localized: "search.cap.tooltip.unknownTotal",
             defaultValue:
-                "Showing the first \(loaded.formatted(.number.locale(locale))) matches. The total could not be counted, so there may be many more — narrow your search with a date range, volume filter, or more specific terms."
+                "Showing the first \(loaded.formatted(.number.locale(locale))) matches. The total couldn’t be counted, so there may be many more. Narrow your search with a date range, volume filter, or more specific terms."
         )
     }
 }
@@ -254,9 +269,9 @@ public enum SearchScopeCopy {
             return String(format: String(localized: "search.volumeScope.single %@",
                                          defaultValue: "Scoped to %@"), title)
         }
-        return String(format: String(localized: "search.volumeScope.multiple %lld",
-                                     defaultValue: "Scoped to %lld volumes"),
-                      Int64(volumeCount))
+        return String(format: String(localized: "search.volumeScope.multiple %@",
+                                     defaultValue: "Scoped to %@"),
+                      CountCopy.volumes(volumeCount))
     }
 }
 
@@ -290,14 +305,14 @@ public enum ZeroResultCopy {
             // and it is their combination that is empty — which is itself the answer.
             return hasOperands
                 ? String(localized: "search.empty.combination",
-                         defaultValue: "Each of your terms matches something on its own — it is the combination that appears in no single document.")
+                         defaultValue: "Each of your terms matches documents on its own, but no single document matches their combination.")
                 : String(localized: "search.empty.detail",
                          defaultValue: "Try different keywords or adjust your filters.")
         }
         let first = emptyTerms[0]
         return emptyTerms.count == 1
             ? String(localized: "search.empty.oneEmpty",
-                     defaultValue: "\(first) matches no document in your current scope. The rest of your query is not the problem.")
+                     defaultValue: "\(first) matches no document in your current scope. The rest of your query isn’t the problem.")
             : String(localized: "search.empty.severalEmpty",
                      defaultValue: "\(emptyTerms.joined(separator: ", ")) match no document in your current scope.")
     }
@@ -311,7 +326,7 @@ public enum ZeroResultCopy {
     /// - Returns: The line.
     public static func denominator(indexedVolumeCount: Int, locale: Locale = .autoupdatingCurrent) -> String {
         String(format: String(localized: "search.empty.denominator %@",
-                              defaultValue: "0 here means 0 in what you have indexed — %@ on this device."),
+                              defaultValue: "0 here means 0 in what you’ve indexed: the %@ on this device."),
                CountCopy.volumes(indexedVolumeCount, locale: locale))
     }
 }
@@ -338,13 +353,13 @@ public enum QueryInspectorCopy {
     /// Under the expression, when documents and the reader's own text are searched with different expressions.
     public static var expressionsDiffer: String {
         String(localized: "search.inspector.expressionsDiffer",
-               defaultValue: "Documents and your own summaries/notes are searched with different expressions, because only some of them are in scope.")
+               defaultValue: "Documents and your own summaries and notes are searched with different expressions, because only some of them are in scope.")
     }
 
     /// In place of the expression, for a query of filters alone.
     public static var filterOnly: String {
         String(localized: "search.inspector.filterOnly",
-               defaultValue: "No text search — this query is filters only, so there is no expression to show.")
+               defaultValue: "No text search: this query is filters only, so there’s no expression to show.")
     }
 
     /// In place of the expression, for a NEAR that holds something it cannot (#1304).
@@ -354,14 +369,14 @@ public enum QueryInspectorCopy {
     public static func refusedNear(_ proximity: String) -> String {
         String(format: String(
             localized: "search.inspector.refused.near %@",
-            defaultValue: "No expression — %@ holds something a NEAR cannot: a boolean, a minus sign, a nested group, or a distance that is not a whole number. The query was refused rather than run as an ordinary boolean search."),
+            defaultValue: "No expression. %@ holds something a NEAR can’t: a boolean, a minus sign, a nested group, or a distance that isn’t a whole number. The app refused the query rather than run it as an ordinary boolean search."),
             proximity)
     }
 
     /// In place of the expression, for any other query that cannot run.
     public static var refused: String {
         String(localized: "search.inspector.refused",
-               defaultValue: "No expression — this query cannot run: nothing is left to search for once its exclusions apply, or its parentheses nest more than \(FTS5InlineQueryParser.maximumGroupDepth) deep.")
+               defaultValue: "No expression. This query can’t run: nothing is left to search for once its exclusions apply, or its parentheses nest more than \(FTS5InlineQueryParser.maximumGroupDepth) deep.")
     }
 
     /// A term's count line. Every count names its scope, because a bare number is the thing the inspector exists to
@@ -380,16 +395,16 @@ public enum QueryInspectorCopy {
             // matches across the OR it was typed in. The expression shown above is the one
             // statement that holds in every shape, so the line points at it.
             return String(localized: "search.inspector.excludedDetail.v2",
-                          defaultValue: "excluded — documents containing this are removed wherever the expression above applies it")
+                          defaultValue: "excluded: documents containing this are removed wherever the expression above applies it")
         }
         var parts: [String] = []
         if let scoped = item.scopedCount {
             parts.append(String(localized: "search.inspector.scopedCount",
-                                defaultValue: "\(scoped) in your current scope"))
+                                defaultValue: "\(scoped.formatted(.number.locale(locale))) in your current scope"))
         }
         if let corpus = item.corpusDocumentFrequency {
             parts.append(String(localized: "search.inspector.corpusCount",
-                                defaultValue: "\(corpus) across everything you have indexed"))
+                                defaultValue: "\(corpus.formatted(.number.locale(locale))) across everything you’ve indexed"))
         }
         // Occurrences, and only when they say something the document count does not.
         //
@@ -404,11 +419,11 @@ public enum QueryInspectorCopy {
         if let occurrences = item.corpusOccurrences,
            let perDocument = item.corpusOccurrencesPerDocument, perDocument >= 1.5 {
             parts.append(String(localized: "search.inspector.corpusOccurrences",
-                                defaultValue: "\(occurrences) occurrences, \(perDocument.formatted(.number.precision(.fractionLength(1)).locale(locale))) per document"))
+                                defaultValue: "\(occurrences.formatted(.number.locale(locale))) occurrences, \(perDocument.formatted(.number.precision(.fractionLength(1)).locale(locale))) per document"))
         }
         if parts.isEmpty {
             return String(localized: "search.inspector.noCount",
-                          defaultValue: "no corpus count — this term has no single index form")
+                          defaultValue: "no corpus count: this term has no single index form")
         }
         return parts.joined(separator: " · ")
     }
@@ -421,14 +436,14 @@ public enum QueryInspectorCopy {
     /// - Returns: The warning.
     public static func stemWarning(term: String, stem: String) -> String {
         String(localized: "search.inspector.stemWarning",
-               defaultValue: "\(term) is searched as \(stem) — other words with that root match too")
+               defaultValue: "\(term) is searched as \(stem), so other words with that root match too")
     }
 
     /// Why a term the expression leaves out was not searched. Not "an OR alternative": `-(war -korea)` leaves war out
     /// with no OR typed, because pushing the negation inward makes `NOT war` a part of its own beside `korea`.
     public static var notAppliedDetail: String {
         String(localized: "search.inspector.notAppliedDetail",
-               defaultValue: "not searched — this part of the query only excludes, and a search needs something to find, so it was left out")
+               defaultValue: "not searched: this part of the query only excludes, and a search needs something to find, so it was left out")
     }
 
     /// The line under the terms, which says what every count is over. The count goes through `CountCopy` (the
@@ -440,7 +455,7 @@ public enum QueryInspectorCopy {
     /// - Returns: The line.
     public static func denominator(indexedVolumeCount: Int, locale: Locale = .autoupdatingCurrent) -> String {
         String(format: String(localized: "search.inspector.denominator %@",
-                              defaultValue: "Counts are over the %@ indexed on this device — not the whole published series."),
+                              defaultValue: "Counts are over the %@ indexed on this device, not the whole published series."),
                CountCopy.volumes(indexedVolumeCount, locale: locale))
     }
 }
@@ -501,7 +516,7 @@ public enum FacetPanelCopy {
             return isMeaningSearch
                 ? String(localized: "facets.preamble.meaning.unknown", defaultValue: "Describing the closest matches")
                 : String(localized: "facets.preamble.unknown",
-                         defaultValue: "Describing this result set — total unavailable")
+                         defaultValue: "Describing the results loaded. Their total couldn’t be counted.")
         }
         if isMeaningSearch {
             return matchCount == 1
@@ -528,7 +543,7 @@ public enum FacetPanelCopy {
     public static func preambleDetail(isMeaningSearch: Bool, layerRoute: ExecutedSearchRoute?) -> String {
         isMeaningSearch || layerRoute != nil
             ? String(localized: "facets.preamble.detail.meaning",
-                     defaultValue: "Counted over the results themselves, not the whole corpus. Narrowing to a row returns exactly its documents.")
+                     defaultValue: "Counted over the results themselves, not the whole corpus. Narrowing to a row shows exactly its documents.")
             : String(localized: "facets.preamble.detail",
                      defaultValue: "Facets read the whole match, before any narrowing you apply below.")
     }
@@ -549,28 +564,30 @@ public enum FacetPanelCopy {
     /// - Parameters:
     ///   - section: The section, Years or Volumes.
     ///   - selection: Its staged selection.
+    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
     /// - Returns: The line.
-    public static func stagedSummary(section: FacetSection, selection: FacetSelection) -> String {
+    public static func stagedSummary(section: FacetSection, selection: FacetSelection,
+                                     locale: Locale = .autoupdatingCurrent) -> String {
         let name = section == .years
             ? String(localized: "facets.years", defaultValue: "Years")
             : String(localized: "facets.volumes", defaultValue: "Volumes")
         return String(format: String(localized: "facets.selection.summary %@ %@",
                                      defaultValue: "%1$@: %2$@"),
-                      name, selectionSummary(selection))
+                      name, selectionSummary(selection, locale: locale))
     }
 
     /// "2 included · 1 excluded", omitting whichever half is zero.
-    private static func selectionSummary(_ selection: FacetSelection) -> String {
+    private static func selectionSummary(_ selection: FacetSelection, locale: Locale) -> String {
         var parts: [String] = []
         if !selection.included.isEmpty {
-            parts.append(String(format: String(localized: "facets.selection.included %lld",
-                                               defaultValue: "%lld included"),
-                                Int64(selection.included.count)))
+            parts.append(String(format: String(localized: "facets.selection.included %@",
+                                               defaultValue: "%@ included"),
+                                selection.included.count.formatted(.number.locale(locale))))
         }
         if !selection.excluded.isEmpty {
-            parts.append(String(format: String(localized: "facets.selection.excluded %lld",
-                                               defaultValue: "%lld excluded"),
-                                Int64(selection.excluded.count)))
+            parts.append(String(format: String(localized: "facets.selection.excluded %@",
+                                               defaultValue: "%@ excluded"),
+                                selection.excluded.count.formatted(.number.locale(locale))))
         }
         return parts.joined(separator: " · ")
     }
@@ -648,7 +665,7 @@ public enum FacetPanelCopy {
         // NOT "0 of 1,234" — that would state as a fact about the corpus what is really
         // the backfill not having finished.
         return String(localized: "facets.subjects.preparing",
-                      defaultValue: "Subjects are still being prepared for your library — this breakdown is not complete yet.")
+                      defaultValue: "The app is still preparing subjects for your library, so this breakdown isn’t complete yet.")
     }
 
     /// Under Provenance, two denominators, because "parsed at all" and "named a record group" are different numbers.
@@ -659,12 +676,12 @@ public enum FacetPanelCopy {
     /// - Returns: The line.
     public static func provenanceCoverage(_ coverage: ProvenanceCoverage, locale: Locale = .autoupdatingCurrent) -> String {
         String(localized: "facets.provenance.coverage",
-               defaultValue: "Source notes parsed for \(coverage.parsed.formatted(.number.locale(locale))) of \(coverage.matchCount.formatted(.number.locale(locale))) matches; \(coverage.withRecordGroup.formatted(.number.locale(locale))) name a record group.")
+               defaultValue: "Source notes read for \(coverage.parsed.formatted(.number.locale(locale))) of \(coverage.matchCount.formatted(.number.locale(locale))) matches. Of those, \(coverage.withRecordGroup.formatted(.number.locale(locale))) name a record group.")
     }
 
     /// Under Provenance, that the section describes and cannot narrow.
     public static var provenanceDescriptiveOnly: String {
         String(localized: "facets.provenance.descriptiveOnly",
-               defaultValue: "Descriptive only — the search has no provenance filter to narrow to.")
+               defaultValue: "Descriptive only: the search has no provenance filter to narrow to.")
     }
 }

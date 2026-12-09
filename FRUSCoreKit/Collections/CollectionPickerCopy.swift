@@ -107,7 +107,7 @@ public enum CollectionPickerCopy {
     public static func addFailureSave(_ errorDescription: String) -> String {
         String(format: String(
             localized: "collection.picker.addFailed.save %@",
-            defaultValue: "The collection could not be saved, so nothing was added. %@"),
+            defaultValue: "The app couldn’t save the collection, so nothing was added. %@"),
             errorDescription)
     }
 }

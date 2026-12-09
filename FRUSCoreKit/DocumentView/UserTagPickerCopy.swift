@@ -97,7 +97,7 @@ public enum UserTagPickerCopy {
     public static func addFailureSave(_ errorDescription: String) -> String {
         String(format: String(
             localized: "tags.picker.addFailed.save %@",
-            defaultValue: "The tags could not be read or saved, so no document was tagged. %@"),
+            defaultValue: "The app couldn’t read or save the tags, so no document was tagged. %@"),
             errorDescription)
     }
 }

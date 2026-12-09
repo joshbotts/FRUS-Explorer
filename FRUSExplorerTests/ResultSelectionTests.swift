@@ -174,7 +174,8 @@ struct ResultSelectionCopyTests {
     /// entries out of the collection in memory.
     @Test("A failed Undo says it did not finish, and gives the reason")
     func undoFailure() {
-        #expect(ResultSelectionCopy.undoFailed(Refused()) == "Undo did not finish: The disk is full.")
+        // Copy-6m reworded this text to the voice guide (decision 9): a contraction on screen.
+        #expect(ResultSelectionCopy.undoFailed(Refused()) == "Undo didn’t finish: The disk is full.")
     }
 
     /// The row is compiled for the Mac too, where `macTextNeverSaysTap` refuses the word, and a
@@ -867,7 +868,8 @@ struct SearchSelectionModelTests {
         vm.undoBulkOutcome(removingEntries: { _ in throw RemovalRefused() }, removingTagAssignments: Self.noTagUndo)
         #expect(vm.bulkOutcome?.undo == nil)
         #expect(vm.bulkOutcome?.message == ResultSelectionCopy.undoFailed(RemovalRefused()))
-        #expect(vm.bulkOutcome?.message.hasPrefix("Undo did not finish: ") == true)
+        // Copy-6m reworded this text to the voice guide (decision 9): a contraction on screen.
+        #expect(vm.bulkOutcome?.message.hasPrefix("Undo didn’t finish: ") == true)
     }
 
     /// Outside selection there is no bar to show an outcome in: a single row's add from its menu

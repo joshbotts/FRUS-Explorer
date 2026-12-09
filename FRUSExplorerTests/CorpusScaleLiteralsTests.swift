@@ -29,7 +29,8 @@ import Foundation
 /// Version history:
 ///   1.0 — R-3: initial implementation
 ///   1.1 — L20 (#1920, HCD-1): the onboarding caption's size on the device once indexed
-///   1.2 — 2026-12-09 (row Copy-6m): the onboarding caption is read where it moved, FRUSCoreKit's `OnboardingCopy`
+///   1.2 — 2026-12-09 (row Copy-6m): the onboarding caption is read where it moved, FRUSCoreKit's `OnboardingCopy`,
+///         under the key its rewording gave it, `onboarding.scope.caption.corpus.v3 %@`
 @Suite("R-3 — corpus-scale literals stay derived")
 struct CorpusScaleLiteralsTests {
 
@@ -66,8 +67,9 @@ struct CorpusScaleLiteralsTests {
     @MainActor
     func onboardingCaptionGivesTheIndexedSize() {
         let caption = OnboardingView.captionCorpus(volumeCount: 553)
-        #expect(caption.contains("≈ 3.5 GB to download"), "\(caption)")
-        #expect(caption.contains("about 7 GB once indexed"), "\(caption)")
+        // Copy-6m reworded this text to the voice guide (decision 9): “about” for “≈”, and one “about” for both figures.
+        #expect(caption.contains("about 3.5 GB to download"), "\(caption)")
+        #expect(caption.contains("and 7 GB once indexed"), "\(caption)")
         #expect(!caption.contains("13 GB"), "\(caption)")
         // The owner's default and its recommendation stay (C1, 2026-09-30).
         #expect(caption.hasSuffix("Recommended for full functionality."), "\(caption)")
@@ -81,7 +83,7 @@ struct CorpusScaleLiteralsTests {
     func noLiteralInTheNineStrings() throws {
         let sites: [(file: String, key: String)] = [
             // The first run's words are FRUSCoreKit's since row Copy-6m, beside the app's folder.
-            ("../FRUSCoreKit/Onboarding/OnboardingCopy.swift", "onboarding.scope.caption.corpus.v2 %lld"),
+            ("../FRUSCoreKit/Onboarding/OnboardingCopy.swift", "onboarding.scope.caption.corpus.v3 %@"),
             ("Browser/SubjectIndexView.swift", "subjects.index.coverage.v2 %lld %lld"),
             ("Theme/FRUSTheme.swift", "archival.info.flows.detail.v2"),
             ("SeriesAnalytics/AdministrationProfilesDashboard.swift", "series.admin.caveats.body.v2 %lld"),

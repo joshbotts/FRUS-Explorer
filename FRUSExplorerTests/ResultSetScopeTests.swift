@@ -897,12 +897,13 @@ struct ResultSetScopeRouteTests {
     @Test("A reading taken over words found in a Meaning list is captioned in its own words")
     func readingsOverWordsInMatchesHaveTheirOwnCaptions() {
         let found = scope(.wordsInMatches(base: 100), loaded: 7, fetchLimit: 100)
+        // Copy-6m reworded this text to the voice guide (decision 9): a sentence each, for the dash.
         #expect(found.timelineBiasCaption
-                == "These are the closest matches that contain your words, not a sample across time — this shape is theirs, not the whole match’s.")
+                == "These are the closest matches that contain your words, not a sample across time. This shape is theirs, not the whole match’s.")
         #expect(found.collocationScopeDescription
-                == "Measured over every result this search loaded, not the page on screen — those are the closest matches that contain your words, not every document that contains them.")
+                == "Measured over every result this search loaded, not the page on screen. Those are the closest matches that contain your words, not every document that contains them.")
         #expect(scope(.wordsInMatches(base: 100), loaded: 7, shown: 5, fetchLimit: 100).collocationScopeDescription
-                == "Measured over every result this search loaded, not the page on screen — those are the closest matches that contain your words, not every document that contains them. 2 reviewed documents are excluded.")
+                == "Measured over every result this search loaded, not the page on screen. Those are the closest matches that contain your words, not every document that contains them. 2 reviewed documents are excluded.")
 
         let complete = scope(.keywords, loaded: 7, total: 7)
         #expect(complete.timelineBiasCaption == nil)
@@ -910,9 +911,9 @@ struct ResultSetScopeRouteTests {
                 == "Measured over every result this search loaded, which is every matching document.")
         let cut = scope(.keywords, loaded: 1_000, total: 35_275)
         #expect(cut.timelineBiasCaption
-                == "These are the highest-scoring matches, not a sample across time — this shape is theirs, not the whole match’s.")
+                == "These are the highest-scoring matches, not a sample across time. This shape is theirs, not the whole match’s.")
         #expect(cut.collocationScopeDescription
-                == "Measured over every result this search loaded, not the page on screen — those are the highest-scoring matches, not a sample of all of them.")
+                == "Measured over every result this search loaded, not the page on screen. Those are the highest-scoring matches, not a sample of all of them.")
     }
 }
 

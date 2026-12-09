@@ -191,7 +191,8 @@ struct ResultSelectionSessionTests {
         session.recordAdd(CollectionDocumentAppend(insertedEntryIds: [UUID()], alreadyPresent: 0), collectionName: "Chile")
         session.undo(removingEntries: { _ in throw Refused() }, removingTagAssignments: Self.noTagUndo,
                      restoringMarks: { 0 })
-        #expect(session.outcome == BulkOutcome(message: "Undo did not finish: The disk is full.", undo: nil))
+        // Copy-6m reworded this text to the voice guide (decision 9): a contraction on screen.
+        #expect(session.outcome == BulkOutcome(message: "Undo didn’t finish: The disk is full.", undo: nil))
     }
 
     @Test("Undo of a mark restores the marks and says how many rows came back")
@@ -259,7 +260,8 @@ struct ResultSelectionSessionTests {
                                             alreadyTagged: 0, tagIdsByDocument: [:]), tagNames: ["Chile"])
         session.undo(removingEntries: { _ in 0 }, removingTagAssignments: { _ in throw Refused() },
                      restoringMarks: { 0 })
-        #expect(session.outcome == BulkOutcome(message: "Undo did not finish: The disk is full.", undo: nil))
+        // Copy-6m reworded this text to the voice guide (decision 9): a contraction on screen.
+        #expect(session.outcome == BulkOutcome(message: "Undo didn’t finish: The disk is full.", undo: nil))
     }
 
     @Test("A tagging's line is no business of the checklist's, and stays when the marks change")
@@ -463,8 +465,9 @@ struct ResultSelectionMacCopyTests {
     @Test("The toolbar's toggle, and what it says it does in each state")
     func toggle() {
         #expect(ResultSelectionCopy.selectToggle == "Select")
+        // Copy-6m reworded this text to the voice guide (decision 9): no comma before the purpose.
         #expect(ResultSelectionCopy.selectToggleOnHelp
-                == "Select results, to add several to a collection or mark them reviewed at once")
+                == "Select results to add several to a collection or mark them reviewed at once")
         #expect(ResultSelectionCopy.selectToggleOffHelp == "Leave selection and clear the checkboxes")
         // Compiled for the Mac, where `macTextNeverSaysTap` refuses the word.
         for text in [ResultSelectionCopy.selectToggleOnHelp, ResultSelectionCopy.selectToggleOffHelp] {
