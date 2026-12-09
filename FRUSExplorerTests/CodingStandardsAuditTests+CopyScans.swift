@@ -3479,10 +3479,12 @@ extension CodingStandardsAuditTests {
     }
 
     /// Every string the proofs under `Docs/EditableContent/Proofs/` write in backticks: each paragraph's keys, and the
-    /// CSV lines' keys, as `ExportProofTests` writes them.
+    /// CSV lines' keys, as `ExportProofTests` writes them, and each quotation's keys in `Screens/`, as
+    /// `ScreenProofTests` writes them (row Copy-6m).
     static func proofKeys() throws -> Set<String> {
         let folder = copyScanSourceRoot.deletingLastPathComponent().appendingPathComponent("Docs/EditableContent/Proofs")
-        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".md") }
+        let names = (FileManager.default.enumerator(atPath: folder.path)?.allObjects as? [String] ?? [])
+            .filter { $0.hasSuffix(".md") }
         let ticked = try NSRegularExpression(pattern: "`([^`\n]+)`")
         var keys = Set<String>()
         for name in names {
@@ -3870,7 +3872,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 625
+    static let coverageBaselineCeiling = 601
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4107,7 +4109,6 @@ extension CodingStandardsAuditTests {
         #"corpora.wordCloud.help"#,
         #"corpus.detail.empty.detail"#,
         #"corpus.save.duplicate"#,
-        #"corpus.save.source.truncated.unknown %@"#,
         #"corpus.section.needsIndex.detail"#,
         #"corpus.section.proseSection.detail"#,
         #"crossRefAnalytics.landmarks.empty"#,
@@ -4138,17 +4139,12 @@ extension CodingStandardsAuditTests {
         #"export.zotero.empty"#,
         #"export.zotero.result %lld %lld"#,
         #"export.zotero.send.caption.connected"#,
-        #"facets.concentration"#,
         #"facets.failure"#,
-        #"facets.filter.noMatches"#,
-        #"facets.preamble.unknown"#,
-        #"facets.provenance.descriptiveOnly"#,
         #"facets.provenance.openProfile"#,
         #"facets.provenance.openProfile.preparing"#,
         #"facets.row.hint.cycle"#,
         #"facets.selection.apply.hint"#,
         #"facets.selection.clear.hint"#,
-        #"facets.subjects.preparing"#,
         #"glossary.unavailable.detail"#,
         #"graph.a11y.unit %@"#,
         #"graph.banner.undownloaded"#,
@@ -4197,14 +4193,6 @@ extension CodingStandardsAuditTests {
         #"nara.lookup.strategy.centralURL"#,
         #"note.composer.empty.detail"#,
         #"note.editor.userTags.empty"#,
-        #"onboarding.offline.banner"#,
-        #"onboarding.ready.body"#,
-        #"onboarding.ready.body.empty"#,
-        #"onboarding.scope.caption.corpus.v2 %lld"#,
-        #"onboarding.scope.caption.subseries"#,
-        #"onboarding.scope.caption.volume"#,
-        #"onboarding.scope.title"#,
-        #"onboarding.welcome.body"#,
         #"panel.subjects.chip.hint"#,
         #"people.corrections.footer"#,
         #"people.corrections.toolbar.help"#,
@@ -4250,14 +4238,9 @@ extension CodingStandardsAuditTests {
         #"research.sidebar.quickStart.caption"#,
         #"researchRail.openInNewWindow.a11y"#,
         #"search.analytics.help"#,
-        #"search.capped.guidance"#,
         #"search.checklist.allReviewed.detail"#,
-        #"search.checklist.markPage.help"#,
         #"search.checklist.off.help"#,
         #"search.checklist.on.help"#,
-        #"search.checklist.undo.help"#,
-        #"search.checklist.undone.many"#,
-        #"search.checklist.undone.one"#,
         #"search.citationLookup.help"#,
         #"search.collocation.loading"#,
         #"search.collocation.row.unpriced %@ %lld %lld"#,
@@ -4267,14 +4250,9 @@ extension CodingStandardsAuditTests {
         #"search.docType.both.help"#,
         #"search.docType.documents.help"#,
         #"search.docType.editorialNotes.help"#,
-        #"search.empty.detail"#,
         #"search.filter.resultPreview.footer"#,
         #"search.filters.preparing"#,
         #"search.filters.toggle.help"#,
-        #"search.inspector.filterOnly"#,
-        #"search.inspector.noCount"#,
-        #"search.kwic.count.paged %@ %lld"#,
-        #"search.meaning.beyond.header %lld"#,
         #"search.meaning.placeholder"#,
         #"search.mode.denominator.facets"#,
         #"search.pageSize.help"#,

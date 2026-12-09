@@ -742,7 +742,7 @@ The set is fixed at capture. Re-running the query later may find different docum
 
 <!-- END SOURCE: corpus.save.footer -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 674–675 | key: corpus.save.truncated.total %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 681–682 | key: corpus.save.truncated.total %@ %@ -->
 
 *Interpolated with the captured and total counts. Since #1577 lane 6 it is also the warning over a ranking of a whole match that could rank none of it, whose rows are then the held list's own, the highest-scoring of the documents it ranked inside; the total is then theirs.*
 
@@ -750,7 +750,7 @@ These %1$@ documents are the highest-scoring of %2$@ matching documents. Counts 
 
 <!-- END SOURCE: corpus.save.truncated.total %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 661–662 | key: corpus.save.truncated.unknown %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 668–669 | key: corpus.save.truncated.unknown %@ -->
 
 *Interpolated with the captured count.*
 
@@ -782,7 +782,7 @@ These %1$@ documents are the %2$@ closest to your question of %3$@ matching docu
 
 <!-- END SOURCE: corpus.save.rankedWholeMatch.unranked %@ %@ %@ %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 703–704 | key: corpus.save.checklistHiding %@ -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 710–711 | key: corpus.save.checklistHiding %@ -->
 
 *Interpolated with the hidden count.*
 
@@ -798,7 +798,7 @@ Checklist mode is hiding %@ reviewed document. It will not be in this corpus.
 
 <!-- END SOURCE: corpus.save.checklistHiding.one -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 624–625 | key: corpus.save.meaning -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 631–632 | key: corpus.save.meaning -->
 
 *The Save Working Corpus sheet's warning for a list saved from a Meaning search (#1598).*
 
@@ -822,7 +822,7 @@ Meaning search — the %@ closest matches
 
 <!-- END SOURCE: corpus.save.source.meaning %@ -->
 
-<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 720–721 | key: corpus.save.source.meaning.one -->
+<!-- SOURCE: FRUSCoreKit/Search/ResultSetScope.swift | lines: 728–729 | key: corpus.save.source.meaning.one -->
 
 *The same, when the search returned one row.*
 

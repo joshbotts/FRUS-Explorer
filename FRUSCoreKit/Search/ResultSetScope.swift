@@ -236,6 +236,10 @@ public struct ResultSetScope: Equatable, Sendable {
     /// neither the sheet nor the corpus said how its five documents had been chosen (#1758).
     public var narrowing: [String] = []
 
+    /// The locale that groups the counts these sentences write: the reader's own, unless a test passes one, as the
+    /// screens' proofs do (row Copy-6m).
+    public var locale: Locale = .autoupdatingCurrent
+
     /// A scope from what a search recorded: the memberwise initialiser, public since the type moved into FRUSCoreKit
     /// (row Copy-6m), with each property's default where it has one.
     ///
@@ -254,10 +258,12 @@ public struct ResultSetScope: Equatable, Sendable {
     ///   - layerBaseWasCut: ``layerBaseWasCut``.
     ///   - layerBaseHiddenByChecklist: ``layerBaseHiddenByChecklist``.
     ///   - narrowing: ``narrowing``.
+    ///   - locale: ``locale``.
     public init(loaded: Int, shown: Int, fetchLimit: Int, totalMatchCount: Int?, documentsOnPage: Int, pageCount: Int,
                 appliedCorpusTruncation: CorpusCaptureTruncation? = nil, route: ExecutedSearchRoute = .keywords,
                 layerFiltersNarrowed: Bool = false, listIsInRankOrder: Bool = true, layerBaseLabel: String? = nil,
-                layerBaseWasCut: Bool? = nil, layerBaseHiddenByChecklist: Int = 0, narrowing: [String] = []) {
+                layerBaseWasCut: Bool? = nil, layerBaseHiddenByChecklist: Int = 0, narrowing: [String] = [],
+                locale: Locale = .autoupdatingCurrent) {
         self.loaded = loaded
         self.shown = shown
         self.fetchLimit = fetchLimit
@@ -272,6 +278,7 @@ public struct ResultSetScope: Equatable, Sendable {
         self.layerBaseWasCut = layerBaseWasCut
         self.layerBaseHiddenByChecklist = layerBaseHiddenByChecklist
         self.narrowing = narrowing
+        self.locale = locale
     }
 
     /// Whether these results are a Meaning search's: ranked by MEANING, not matched by keyword.
@@ -366,13 +373,13 @@ public struct ResultSetScope: Equatable, Sendable {
     /// Whether the shown set fits on one page, in which case "on this page" says nothing.
     public var isSinglePage: Bool { pageCount <= 1 }
 
-    /// A count with the reader's thousands separators.
+    /// A count grouped for ``locale``: with the reader's thousands separators, unless a test passes a locale.
     ///
     /// `String(format: "%lld", …)` never groups, so a truncated capture read "the highest-scoring
     /// 7500 of 195519 matches". macOS's `resultCountLabel` and `overCapAdvisory` have always used
     /// `.formatted()`; these sentences now match. Caught by a test of this type's own that had
     /// hedged `"1000" || "1,000"` — the hedge was the tell.
-    private func grouped(_ value: Int) -> String { value.formatted() }
+    private func grouped(_ value: Int) -> String { value.formatted(.number.locale(locale)) }
 
     // MARK: - The results header
 
@@ -701,7 +708,8 @@ public struct ResultSetScope: Equatable, Sendable {
             one: String(localized: "corpus.save.checklistHiding.one",
                         defaultValue: "Checklist mode is hiding %@ reviewed document. It will not be in this corpus."),
             many: String(localized: "corpus.save.checklistHiding %@",
-                         defaultValue: "Checklist mode is hiding %@ reviewed documents. They will not be in this corpus."))
+                         defaultValue: "Checklist mode is hiding %@ reviewed documents. They will not be in this corpus."),
+            locale: locale)
     }
 
     /// The provenance sentence stored on the corpus itself.
@@ -787,7 +795,8 @@ public struct ResultSetScope: Equatable, Sendable {
                 one: String(localized: "corpus.save.source.checklist.one",
                             defaultValue: "; %@ reviewed document excluded"),
                 many: String(localized: "corpus.save.source.checklist %@",
-                             defaultValue: "; %@ reviewed documents excluded"))
+                             defaultValue: "; %@ reviewed documents excluded"),
+                locale: locale)
         }
         return description
     }
@@ -845,7 +854,8 @@ public struct ResultSetScope: Equatable, Sendable {
             phrases.append(CountCopy.phrase(
                 volumes,
                 one: String(localized: "corpus.save.narrowing.volumes.one", defaultValue: "within %@ volume"),
-                many: String(localized: "corpus.save.narrowing.volumes %@", defaultValue: "within %@ volumes")))
+                many: String(localized: "corpus.save.narrowing.volumes %@", defaultValue: "within %@ volumes"),
+                locale: locale))
         }
         if let documents {
             phrases.append(CountCopy.phrase(
@@ -853,7 +863,8 @@ public struct ResultSetScope: Equatable, Sendable {
                 one: String(localized: "corpus.save.narrowing.documents.one",
                             defaultValue: "within a set of %@ document"),
                 many: String(localized: "corpus.save.narrowing.documents %@",
-                             defaultValue: "within a set of %@ documents")))
+                             defaultValue: "within a set of %@ documents"),
+                locale: locale))
         }
         return phrases
     }
@@ -942,7 +953,8 @@ public struct ResultSetScope: Equatable, Sendable {
                 one: String(localized: "search.collocation.caveat.scope.checklist.one",
                             defaultValue: " %@ reviewed document is excluded."),
                 many: String(localized: "search.collocation.caveat.scope.checklist %@",
-                             defaultValue: " %@ reviewed documents are excluded."))
+                             defaultValue: " %@ reviewed documents are excluded."),
+                locale: locale)
         }
         return description
     }

@@ -62,14 +62,17 @@ public enum SearchLayerCopy {
 
     /// The line over the rows a ranking could not rank, which follow the ranked ones (rule 4).
     ///
-    /// - Parameter count: How many rows were not ranked.
+    /// - Parameters:
+    ///   - count: How many rows were not ranked.
+    ///   - locale: The locale that groups the count; the user's own unless a test passes one.
     /// - Returns: The line.
-    public static func unrankedHeader(_ count: Int) -> String {
+    public static func unrankedHeader(_ count: Int, locale: Locale = .autoupdatingCurrent) -> String {
         CountCopy.phrase(count,
                          one: String(localized: "search.layer.unranked.one",
                                      defaultValue: "%@ result not ranked by meaning"),
                          many: String(localized: "search.layer.unranked.many",
-                                      defaultValue: "%@ results not ranked by meaning"))
+                                      defaultValue: "%@ results not ranked by meaning"),
+                         locale: locale)
     }
 
     // MARK: The Mac's window (#1577 lane 5)
@@ -90,13 +93,15 @@ public enum SearchLayerCopy {
     ///   - isHolding: Whether a list is held already, which is one reason none can start.
     ///   - cutAt: The list's ceiling where the list on screen was cut at it, so that a question would rank its whole
     ///     match; `nil` otherwise.
+    ///   - locale: The locale that groups the ceiling; the user's own unless a test passes one.
     /// - Returns: The help.
     public static func searchWithinResultsHelp(_ direction: SearchLayerDirection?, isHolding: Bool,
-                                        cutAt ceiling: Int? = nil) -> String {
+                                               cutAt ceiling: Int? = nil,
+                                               locale: Locale = .autoupdatingCurrent) -> String {
         if direction == .rankByMeaning, !isHolding, let ceiling {
             return String(format: String(localized: "search.layer.toolbar.help.rankWholeMatch %@",
                                          defaultValue: "Rank every result of this search by a question, not only those loaded. The closest %@ are listed."),
-                          ceiling.formatted())
+                          ceiling.formatted(.number.locale(locale)))
         }
         if isHolding {
             return String(localized: "search.layer.toolbar.help.held",
