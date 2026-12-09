@@ -285,6 +285,8 @@ enum ResultReading: String, CaseIterable, Identifiable {
 ///   1.43 — 2026-11-27: #2013 (L57) — Visualize in Corpus Analytics reads the date filter's years from the view model
 ///          (`SearchViewModel.dateRangeYears`), in the zone the filter's days are read and written in
 ///   1.44 — 2026-12-09: row Copy-6m — the volume scope's label is FRUSCoreKit's `SearchScopeCopy`, word for word
+///   1.45 — 2026-12-09: row L122 — the zero-result view is shown the decomposition of the search on screen alone
+///          (`QueryInspectorController.zeroResultDecomposition(for:)`), and nothing about its terms before their count
 
 
 
