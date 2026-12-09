@@ -170,6 +170,8 @@ import SwiftUI
 ///          drawn as the reader draws a highlight, where they were yellow text (A11Y-1)
 ///   1.34 — 2026-12-06: row L120 — the Tips panel's items are laid out whole in the grid's own columns (`TipColumns`),
 ///          so a jump to the panel's end lands there, where the lazy grid's stopped up to 103 points short
+///   1.35 — 2026-12-09: row Copy-6m — the count line, its "narrowed from" clause and its cap tooltip are FRUSCoreKit's
+///          `MacResultCountCopy`, word for word
 struct MacSearchWindowView: View {
 
     @Environment(AppState.self) private var appState
@@ -1851,57 +1853,19 @@ struct MacSearchWindowView: View {
         let layered  = resultSetScope.route.isLayer
         let truncated = searchVM.isResultSetTruncated && !layered
 
-        // Inside a corpus that was itself a capped capture, BOTH `loaded` and `total` describe
-        // the corpus-scoped query — so the ordinary "267 loaded · 267 total" reads as a complete
-        // set, which is the claim #607 removed on iOS and left standing here. The corpus branch
-        // drops both figures rather than qualifying them: neither is the denominator a reader
-        // would want, and the corpus's own capture total is.
-        let corpusClause = resultSetScope.corpusCaptureClause
-
         HStack(spacing: 6) {
-            if layered {
-                // The layers' sentences, shared with iPhone and iPad (#1577 lane 5).
-                Text(resultSetScope.headerDescription)
-                    .font(.subheadline.weight(.medium))
-            } else if loaded == 0 {
-                Text("No results")
-                    .font(.subheadline.weight(.medium))
-            } else if let corpusClause, loaded <= searchVM.pageSize {
-                Text("\(loaded.formatted()) in this corpus · \(corpusClause)")
-                    .font(.subheadline.weight(.medium))
-            } else if let corpusClause {
-                Text("\(start)–\(end) of \(loaded.formatted()) in this corpus · \(corpusClause)")
-                    .font(.subheadline.weight(.medium))
-            } else if let total, loaded <= searchVM.pageSize {
-                Text("\(loaded) of \(total.formatted()) result\(total == 1 ? "" : "s")")
-                    .font(.subheadline.weight(.medium))
-            } else if let total {
-                Text("\(start)–\(end) of \(loaded.formatted()) loaded · \(total.formatted()) total")
-                    .font(.subheadline.weight(.medium))
-            } else if resultSetScope.isMeaningSearch, loaded <= searchVM.pageSize {
-                // A similarity search has no total to be unavailable — see
-                // `ResultSetScope.isMeaningSearch`. The clause is shared with iOS so the two
-                // platforms cannot word the same fact differently.
-                Text(resultSetScope.closestMatchesClause)
-                    .font(.subheadline.weight(.medium))
-            } else if resultSetScope.isMeaningSearch {
-                Text("\(start)–\(end) of \(resultSetScope.closestMatchesClause)")
-                    .font(.subheadline.weight(.medium))
-            } else if loaded <= searchVM.pageSize {
-                Text("\(loaded) loaded · total unavailable")
-                    .font(.subheadline.weight(.medium))
-            } else {
-                Text("\(start)–\(end) of \(loaded.formatted()) loaded · total unavailable")
-                    .font(.subheadline.weight(.medium))
-            }
+            // The count line's sentences are FRUSCoreKit's `MacResultCountCopy` (row Copy-6m): a layer's header, the
+            // corpus's capture, the closest matches, and the "loaded · total" grammar with its page ranges.
+            Text(MacResultCountCopy.countLine(scope: resultSetScope, loaded: loaded, total: total, firstShown: start,
+                                              lastShown: end, pageSize: searchVM.pageSize))
+                .font(.subheadline.weight(.medium))
 
             // "narrowed from N" (R-1). Shown only while the facet panel is open, because that
             // is when the pre-narrowing figure is on screen to be narrowed *from* — outside
             // that context it is a number with no referent.
             if showFacetPanel, let pre = facetController.narrowedFrom,
                let total, pre > total {
-                Text(String(localized: "search.narrowedFrom",
-                            defaultValue: "· narrowed from \(pre.formatted())"))
+                Text(MacResultCountCopy.narrowedFrom(pre))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -1910,19 +1874,7 @@ struct MacSearchWindowView: View {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.caption2)
                     .foregroundStyle(.orange)
-                    .help(
-                        total.map {
-                            String(
-                                localized: "search.cap.tooltip",
-                                defaultValue:
-                                    "Showing \(loaded.formatted()) of \($0.formatted()) matches. Narrow your search with a date range, volume filter, or more specific terms to see every result."
-                            )
-                        } ?? String(
-                            localized: "search.cap.tooltip.unknownTotal",
-                            defaultValue:
-                                "Showing the first \(loaded.formatted()) matches. The total could not be counted, so there may be many more — narrow your search with a date range, volume filter, or more specific terms."
-                        )
-                    )
+                    .help(MacResultCountCopy.capTooltip(loaded: loaded, total: total))
             }
 
             // Search → Analytics handoff (Direction B): available for any keyword

@@ -171,7 +171,7 @@ The `#if os(iOS)` / `#if os(macOS)` conditional compilation pattern is used exte
 | `Theme/` | `FRUSTheme` (colors, typography constants) |
 | `Resources/` | Bundled JSON: manifest, taxonomy, subject tags, TEI config |
 
-`FRUSCoreKit/` sits beside `FRUSExplorer/`, not inside it, with subfolders that mirror the app's (`TEI/`, `Citation/`, `CrossReference/`, `Browser/`, `Collections/`, `DocumentView/`, `Export/`, `Models/`, `Search/`, `Chronology/`, `RelatedDocuments/`, `Analytics/`, `Provenance/`, `Research/`, `SourceExplorer/`, `ProjectContext/`, `Downloads/`, `Settings/`, `TripPacket/`, `Semantic/`) and a `Linux/` of stand-ins that Apple platforms compile out. Both app targets compile it, and so does an SPM target of its own: read `FRUSCoreKit` under **SPM package targets** below before editing it.
+`FRUSCoreKit/` sits beside `FRUSExplorer/`, not inside it, with subfolders that mirror the app's (`TEI/`, `Citation/`, `CrossReference/`, `Browser/`, `Collections/`, `DocumentView/`, `Export/`, `Models/`, `Search/`, `Chronology/`, `RelatedDocuments/`, `Analytics/`, `Provenance/`, `Research/`, `SourceExplorer/`, `ProjectContext/`, `Downloads/`, `Settings/`, `TripPacket/`, `Semantic/`, `Onboarding/`) and a `Linux/` of stand-ins that Apple platforms compile out. Both app targets compile it, and so does an SPM target of its own: read `FRUSCoreKit` under **SPM package targets** below before editing it.
 
 - `SemanticVectorsKit` — the semantic-vector artifact contract: binary layouts, the
   document-id run-length encoding that keys every row, mmap readers for the bundled

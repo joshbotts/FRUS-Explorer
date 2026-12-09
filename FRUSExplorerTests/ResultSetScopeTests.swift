@@ -478,6 +478,10 @@ struct CorpusCaptureClauseTests {
 ///
 /// Version history:
 ///   1.0 — Q wave: initial implementation
+///   1.1 — 2026-12-09 (row Copy-6m): the line's sentences are FRUSCoreKit's `MacResultCountCopy.countLine`, so the
+///          two checks call it over a corpus that was a truncated capture, where they read `resultCountLabel`'s
+///          branches, and a third calls it over a layer, which the window's wiring suite read; the sheet is still
+///          read for wording of its own
 @Suite("macOS result count label")
 struct MacResultCountLabelAuditTests {
 
@@ -490,13 +494,27 @@ struct MacResultCountLabelAuditTests {
         return text
     }
 
+    /// A search inside a working corpus that was itself a truncated capture: 267 found of a 1,000 ceiling, with a total.
+    private static let insideTruncatedCorpus = ResultSetScope(
+        loaded: 267, shown: 267, fetchLimit: 1_000, totalMatchCount: 267, documentsOnPage: 20, pageCount: 14,
+        appliedCorpusTruncation: .truncated(total: 195_519))
+
+    /// The Mac's line for `scope` with `loaded` found and `total` counted, on a page of 50 from the first.
+    private static func line(_ scope: ResultSetScope, loaded: Int, total: Int?) -> String {
+        MacResultCountCopy.countLine(scope: scope, loaded: loaded, total: total, firstShown: 1,
+                                     lastShown: min(loaded, 50), pageSize: 50, locale: Locale(identifier: "en_US"))
+    }
+
     @Test("macOS builds its corpus case from the shared clause, not its own wording")
     func usesSharedClause() throws {
-        let sheet = try Self.sheet()
-        #expect(sheet.contains("resultSetScope.corpusCaptureClause"))
+        let clause = try #require(Self.insideTruncatedCorpus.corpusCaptureClause)
+        for loaded in [20, 267] {
+            #expect(Self.line(Self.insideTruncatedCorpus, loaded: loaded, total: 267).hasSuffix(clause),
+                    "the Mac's corpus line at \(loaded) found does not end in the shared clause")
+        }
         // If macOS spelled the clause itself, the two platforms could drift silently — which is
         // exactly how the header ended up iOS-only in the first place.
-        #expect(!sheet.contains("captured from"),
+        #expect(!(try Self.sheet()).contains("captured from"),
                 "the wording belongs to ResultSetScope, not to this view")
     }
 
@@ -504,11 +522,21 @@ struct MacResultCountLabelAuditTests {
     /// inside a corpus a total is always present, so `else if let total` would win first.
     @Test("The corpus branches are reachable")
     func corpusBranchesComeFirst() throws {
-        let sheet = try Self.sheet()
-        let corpusAt = try #require(sheet.range(of: "} else if let corpusClause, loaded <= searchVM.pageSize {"))
-        let totalAt = try #require(sheet.range(of: "} else if let total, loaded <= searchVM.pageSize {"))
-        #expect(corpusAt.lowerBound < totalAt.lowerBound,
-                "a total is always present inside a corpus, so the total branch would win first")
+        for loaded in [20, 267] {
+            let line = Self.line(Self.insideTruncatedCorpus, loaded: loaded, total: 267)
+            #expect(line.contains("in this corpus"),
+                    "a total is always present inside a corpus, so the total branch won first: \(line)")
+            #expect(!line.contains("total") && !line.contains("result"), "\(line)")
+        }
+    }
+
+    /// Over a layer the Mac's line is the layer's own header, shared with iPhone and iPad (#1577 lane 5), which the
+    /// window read before row Copy-6m moved the line into the kit.
+    @Test("Over a layer, the count line is the layer's header")
+    func layerLineIsTheLayersHeader() {
+        let layer = ResultSetScope(loaded: 3, shown: 3, fetchLimit: 100, totalMatchCount: 3, documentsOnPage: 3,
+                                   pageCount: 1, route: .wordsInMatches(base: 40))
+        #expect(Self.line(layer, loaded: 3, total: 3) == layer.headerDescription)
     }
 }
 
@@ -869,12 +897,13 @@ struct ResultSetScopeRouteTests {
     @Test("A reading taken over words found in a Meaning list is captioned in its own words")
     func readingsOverWordsInMatchesHaveTheirOwnCaptions() {
         let found = scope(.wordsInMatches(base: 100), loaded: 7, fetchLimit: 100)
+        // Copy-6m reworded this text to the voice guide (decision 9): a sentence each, for the dash.
         #expect(found.timelineBiasCaption
-                == "These are the closest matches that contain your words, not a sample across time — this shape is theirs, not the whole match’s.")
+                == "These are the closest matches that contain your words, not a sample across time. This shape is theirs, not the whole match’s.")
         #expect(found.collocationScopeDescription
-                == "Measured over every result this search loaded, not the page on screen — those are the closest matches that contain your words, not every document that contains them.")
+                == "Measured over every result this search loaded, not the page on screen. Those are the closest matches that contain your words, not every document that contains them.")
         #expect(scope(.wordsInMatches(base: 100), loaded: 7, shown: 5, fetchLimit: 100).collocationScopeDescription
-                == "Measured over every result this search loaded, not the page on screen — those are the closest matches that contain your words, not every document that contains them. 2 reviewed documents are excluded.")
+                == "Measured over every result this search loaded, not the page on screen. Those are the closest matches that contain your words, not every document that contains them. 2 reviewed documents are excluded.")
 
         let complete = scope(.keywords, loaded: 7, total: 7)
         #expect(complete.timelineBiasCaption == nil)
@@ -882,9 +911,9 @@ struct ResultSetScopeRouteTests {
                 == "Measured over every result this search loaded, which is every matching document.")
         let cut = scope(.keywords, loaded: 1_000, total: 35_275)
         #expect(cut.timelineBiasCaption
-                == "These are the highest-scoring matches, not a sample across time — this shape is theirs, not the whole match’s.")
+                == "These are the highest-scoring matches, not a sample across time. This shape is theirs, not the whole match’s.")
         #expect(cut.collocationScopeDescription
-                == "Measured over every result this search loaded, not the page on screen — those are the highest-scoring matches, not a sample of all of them.")
+                == "Measured over every result this search loaded, not the page on screen. Those are the highest-scoring matches, not a sample of all of them.")
     }
 }
 

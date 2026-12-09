@@ -1,0 +1,882 @@
+// Copyright 2026 The FRUS Explorer Contributors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import Foundation
+import Testing
+// Compiled twice: into the app's test target by Xcode, and against FRUSCoreKit alone by the
+// package's FRUSCoreKitTests, where whatever needs the app sits inside `#if !SWIFT_PACKAGE`.
+#if SWIFT_PACKAGE
+@testable import FRUSCoreKit
+#else
+@testable import FRUSExplorer
+#endif
+// The package builds FTS5Store as a module of its own; Xcode compiles it into the app. The Query Inspector's proof
+// builds its terms as the parser hands them over.
+#if canImport(FTS5Store)
+@testable import FTS5Store
+#endif
+
+#if canImport(Darwin)
+
+// MARK: - ScreenProofTests
+
+/// The screens' proofs (row Copy-6m): the text a reader reads on the app's main paths, Search, the reader, Collections
+/// and the first run, written as the kit builds it from a screen's values, under a fixed host, to
+/// `Docs/EditableContent/Proofs/Screens/`.
+///
+/// Row Copy-6m moved these paths' sentences built from counts, states or conditions out of their views into FRUSCoreKit
+/// (the owner's decision on #2196, answer 352), so that a proof can call the functions a view calls. A test per proof
+/// builds that file's states, calls the kit as the screen does with what it passes, and compares the text with the
+/// committed proof (`ScreenProof.check`). What a view draws itself, its titles, buttons and menus, is not here, and
+/// neither is a sentence the row left in an app file; the row's hand-over lists those.
+///
+/// What a test cannot read from a bundled file it takes as given, and its proof's head says so: the device's counts,
+/// and the reader's words and choices.
+///
+/// Version history:
+///   1.0 — 2026-12-09 (row Copy-6m): initial implementation
+@Suite("Screen proofs: the main paths' text under a fixed host")
+struct ScreenProofTests {
+
+    // Each proof reads the strings of the files its text is built from, and no others, as an export's proof does.
+
+    /// The kit's files whose sentences Search shows, each moved there or made there by row Copy-6m.
+    static let searchFiles = ["FRUSCoreKit/Search/SearchScreenCopy.swift", "FRUSCoreKit/Search/ResultSetScope.swift",
+                              "FRUSCoreKit/Search/ChecklistCopy.swift", "FRUSCoreKit/Search/CollocationCaveatCopy.swift",
+                              "FRUSCoreKit/Search/ResultSelectionCopy.swift", "FRUSCoreKit/Search/SearchLayerCopy.swift"]
+    /// The kit's files whose strings Search's sentences carry: the counts, a Meaning search's words, a working corpus's
+    /// record and the method appendix's phrases for what narrowed a search.
+    static let searchCarriedFiles = ["FRUSCoreKit/Models/CountCopy.swift", "FRUSCoreKit/Search/SemanticSearchCopy.swift",
+                                     "FRUSCoreKit/Models/WorkingCorpusResolver.swift",
+                                     "FRUSCoreKit/Search/SearchScopeSignature.swift"]
+    /// The reader's files.
+    /// The files whose strings the reader's proof shows beside its own: the counts' nouns, and the cross-reference
+    /// store's errors, whose other strings, the graph's labels, are no sentence of the reader's.
+    static let readerCarriedFiles = ["FRUSCoreKit/Models/CountCopy.swift", "FRUSCoreKit/CrossReference/CrossReferenceStore.swift"]
+    static let readerFiles = ["FRUSCoreKit/DocumentView/ReaderCopy.swift",
+                              "FRUSCoreKit/DocumentView/UserTagPickerCopy.swift"]
+    /// Collections' files.
+    static let collectionFiles = ["FRUSCoreKit/Collections/CollectionScreenCopy.swift",
+                                  "FRUSCoreKit/Collections/CollectionPickerCopy.swift",
+                                  "FRUSCoreKit/Collections/CollectionExportSentence.swift"]
+    /// The first run's file.
+    static let firstRunFiles = ["FRUSCoreKit/Onboarding/OnboardingCopy.swift"]
+
+    /// Where an export's sentence joins its parts: its lead and its list, the list's items, and its end. Each part is a
+    /// string of its own, and most are too short to be found inside a longer text, so the proof names them as parts.
+    static let sentenceJoins = [", with ", ": ", ", and ", " and ", ", ", "."]
+
+    /// The locale every count is grouped in.
+    private static var locale: Locale { ScreenProof.locale }
+
+    // MARK: Search
+
+    @Test("Search: the results' count, the empty and zero states, the inspector, Facets, the checklist, a capture, a layer")
+    func search() {
+        ScreenProof.check(Self.searchProof(), file: "search.md")
+    }
+
+    /// Search's proof.
+    static func searchProof() -> String {
+        var document = ScreenProofDocument(
+            title: "Search",
+            intro: [
+                "What a reader reads on the Search screens: the results' count, the notice over an empty library, a search that finds nothing, the Query Inspector, Facets, Checklist Mode, saving results as a working corpus, searching within results, and what VoiceOver says when a search finishes.",
+                "iPhone and iPad head their results with one line (`ResultSetScope.headerDescription`), and the Mac with a count line of its own (`MacResultCountCopy.countLine`), with the rows on its page. Each is printed under its platform's name. iPhone and iPad fetch up to 1,000 results for a search with words, and hold no count of the whole match; the Mac fetches up to 7,500, counts the whole match, and shows 20 results to a page, its default.",
+                "Taken as given: a device that has indexed 553 volumes, the counts its searches find, and the reader's words and choices below.",
+            ],
+            strings: ScreenProofStrings.strings(in: searchFiles + searchCarriedFiles))
+        searchEmptyAndComplete(&document)
+        searchFacetsAndInspector(&document)
+        searchCappedChecklistAndCorpus(&document)
+        searchMeaningAndLayers(&document)
+        searchNothingSelectionAndVoiceOver(&document)
+        return document.text
+    }
+
+    /// A keyword search's scope on iPhone and iPad: up to 1,000 fetched, 25 to a page, no whole-match count.
+    private static func phone(loaded: Int, shown: Int? = nil, truncation: CorpusCaptureTruncation? = nil,
+                              route: ExecutedSearchRoute = .keywords, fetchLimit: Int = 1_000) -> ResultSetScope {
+        let shown = shown ?? loaded
+        return ResultSetScope(loaded: loaded, shown: shown, fetchLimit: fetchLimit, totalMatchCount: nil,
+                              documentsOnPage: min(shown, 25), pageCount: max(1, (shown + 24) / 25),
+                              appliedCorpusTruncation: truncation, route: route, locale: locale)
+    }
+
+    /// A keyword search's scope on the Mac: up to 7,500 fetched, 20 to a page, with the whole match's count.
+    private static func mac(loaded: Int, shown: Int? = nil, total: Int?,
+                            truncation: CorpusCaptureTruncation? = nil, route: ExecutedSearchRoute = .keywords,
+                            fetchLimit: Int = 7_500) -> ResultSetScope {
+        let shown = shown ?? loaded
+        return ResultSetScope(loaded: loaded, shown: shown, fetchLimit: fetchLimit, totalMatchCount: total,
+                              documentsOnPage: min(shown, 20), pageCount: max(1, (shown + 19) / 20),
+                              appliedCorpusTruncation: truncation, route: route, locale: locale)
+    }
+
+    /// The Mac's count line over `scope`, for the page from `first`, 20 to a page.
+    private static func macLine(_ scope: ResultSetScope, loaded: Int, total: Int?, first: Int = 1) -> String {
+        MacResultCountCopy.countLine(scope: scope, loaded: loaded, total: total, firstShown: first,
+                                     lastShown: min(first + 19, loaded), pageSize: 20, locale: locale)
+    }
+
+    /// Sections 1 and 2: an empty library, and a keyword search that finds every match.
+    private static func searchEmptyAndComplete(_ document: inout ScreenProofDocument) {
+        document.section("1. Before any volume is on the device", [
+            "The reader searches on a device that holds no volume, and then on one whose first volumes are downloading. The Subseries list, filtered to downloaded volumes, shows the same notice with a sentence of its own.",
+        ])
+        let reasons: [(EmptyLibraryCopy.Reason, String)] = [(.noVolumes, "no volume"), (.preparing, "volumes on their way")]
+        for (reason, state) in reasons {
+            document.shows({ EmptyLibraryCopy.title(for: reason, platform: $0) }, "the notice's headline, \(state)")
+            document.shows({ EmptyLibraryCopy.detail(for: reason, in: .search, platform: $0) },
+                           "the sentence under it in Search, \(state)")
+            document.shows({ EmptyLibraryCopy.detail(for: reason, in: .browse, platform: $0) },
+                           "the sentence under it in the Subseries list, \(state)")
+        }
+
+        document.section("2. A keyword search that finds every match", [
+            "“Berlin” finds 412 documents, and every one is fetched. Then “Checkpoint Charlie” finds 18, and a narrower search finds one.",
+        ])
+        let berlin = phone(loaded: 412)
+        let berlinMac = mac(loaded: 412, total: 412)
+        document.shows(berlin.headerDescription, "the results' header, on iPhone and iPad")
+        document.shows(macLine(berlinMac, loaded: 412, total: 412), "the count line, on the Mac")
+        document.shows(macLine(berlinMac, loaded: 412, total: 412, first: 401), "the count line on the last page, on the Mac")
+        for count in [18, 1] {
+            document.shows(phone(loaded: count).headerDescription, "the results' header, on iPhone and iPad")
+            document.shows(macLine(mac(loaded: count, total: count), loaded: count, total: count),
+                           "the count line, on the Mac")
+        }
+        document.shows(berlin.concordanceCountDescription(occurrences: 1_268),
+                       "the concordance's count, with the results on more than one page")
+        document.shows(phone(loaded: 18).concordanceCountDescription(occurrences: 57),
+                       "the concordance's count, with the results on one page")
+        document.shows([berlin.collocationScopeDescription,
+                        CollocationCaveatCopy.scanned(matches: 1_268, documents: 409, locale: locale)]
+                        .joined(separator: " "),
+                       "the note under Collocates: what was measured, and how much of it was seen",
+                       separators: Self.collocationNoteParts)
+        document.shows([berlin.collocationScopeDescription,
+                        CollocationCaveatCopy.scanned(matches: 1, documents: 1, locale: locale),
+                        CollocationCaveatCopy.bounded(offered: 300, inScope: 412, locale: locale)]
+                        .joined(separator: " "),
+                       "the note under Collocates, after a scan stopped short, with one match seen",
+                       separators: Self.collocationNoteParts)
+        document.note("The app adds two sentences of its own to that note where they apply, on the matches skipped in one document and on words too rare to price; they are still in `CollocationView`.")
+        document.shows(SearchScopeCopy.volumeScope(
+            volumeCount: 1, title: "Foreign Relations of the United States, 1961–1963, Volume XIV, Berlin Crisis, 1961–1962"),
+                       "the chip over the results, scoped to one volume, on iPhone and iPad")
+        document.shows(SearchScopeCopy.volumeScope(volumeCount: 3, title: ""),
+                       "the chip over the results, scoped to three volumes, on iPhone and iPad")
+        document.note("Saved as a working corpus, the search warns of nothing: it holds every match. The corpus keeps a record of where its documents came from:")
+        document.shows(berlin.captureProvenanceDescription, "a working corpus's record of its source")
+        let narrowings: [SearchParameters] = [
+            SearchParameters(keywords: "Berlin", yearKeys: ["1961"], volumeIds: ["frus1961-63v14"]),
+            SearchParameters(keywords: "Berlin", volumeIds: (1...12).map { "frus1961-63v\($0)" }),
+            SearchParameters(keywords: "Berlin", documentIds: (1...312).map { "frus1961-63v14/d\($0)" }),
+            SearchParameters(keywords: "Berlin", documentIds: ["frus1961-63v14/d1"]),
+        ]
+        for parameters in narrowings {
+            let narrowing = ResultSetScope.narrowing(ofRowsSignedBy: SearchScopeSignature.signature(for: parameters),
+                                                     resources: .none, locale: locale)
+            let scope = ResultSetScope(loaded: 96, shown: 96, fetchLimit: 1_000, totalMatchCount: nil,
+                                       documentsOnPage: 25, pageCount: 4, narrowing: narrowing, locale: locale)
+            document.shows(scope.captureProvenanceDescription,
+                           "the record, for a search narrowed beyond its words", separators: ["; ", " (", ")"])
+        }
+    }
+
+    /// Sections 3 and 4: Facets and the Query Inspector.
+    private static func searchFacetsAndInspector(_ document: inout ScreenProofDocument) {
+        document.section("3. Facets, over the same search", [
+            "The Facets panel describes the 412 documents “Berlin” finds. Its section names and controls are the view's own.",
+        ])
+        document.shows(FacetPanelCopy.preambleHeadline(matchCount: 412, isMeaningSearch: false, layerRoute: nil,
+                                                       locale: locale), "the panel's first line")
+        document.shows(FacetPanelCopy.preambleDetail(isMeaningSearch: false, layerRoute: nil), "the panel's second line")
+        document.shows(FacetPanelCopy.preambleHeadline(matchCount: 1, isMeaningSearch: false, layerRoute: nil,
+                                                       locale: locale), "the first line, over one match")
+        document.shows(FacetPanelCopy.preambleHeadline(matchCount: nil, isMeaningSearch: false, layerRoute: nil,
+                                                       locale: locale),
+                       "the first line, when the whole match could not be counted")
+        document.shows(FacetPanelCopy.stagedSummary(section: .years, selection: FacetSelection(included: ["1961", "1962"]),
+                                                    locale: locale),
+                       "a staged choice, under Years", separators: [": ", " · "])
+        document.shows(FacetPanelCopy.stagedSummary(section: .volumes, selection: FacetSelection(
+            included: ["frus1961-63v14"], excluded: ["frus1961-63v15"]), locale: locale),
+                       "a staged choice, under Volumes", separators: [": ", " · "])
+        document.shows(FacetPanelCopy.undated(7, locale: locale), "under Years")
+        document.shows(FacetPanelCopy.concentration(0.62), "under Volumes, when three volumes hold most of the match")
+        let rows = (1...25).map { FacetBucket(key: "row\($0)", label: "Row \($0)", count: 1) }
+        document.shows(FacetPanelCopy.pageRange(FacetPage(rows: rows, matchingCount: 96, totalCount: 96, pageIndex: 0,
+                                                          pageCount: 4, firstRowNumber: 1), locale: locale),
+                       "a section's page")
+        document.shows(FacetPanelCopy.pageRange(FacetPage(rows: Array(rows.prefix(12)), matchingCount: 12,
+                                                          totalCount: 96, pageIndex: 0, pageCount: 1,
+                                                          firstRowNumber: 1), locale: locale),
+                       "a section's page, with its filter field set")
+        document.shows(FacetPanelCopy.filterMatchesNothing(totalCount: 1_240, locale: locale),
+                       "a section whose filter field matches no row")
+        document.shows(FacetPanelCopy.stoppedAt(FacetBound(shown: 500, total: 1_204), locale: locale),
+                       "a section cut at the fetch's ceiling")
+        let coverage = ProvenanceCoverage(parsed: 380, withRecordGroup: 301, matchCount: 412)
+        for prepared in [true, false] {
+            let facets = ResultSetFacets(matchCount: 412, years: [], undatedCount: 7, volumes: [], people: [],
+                                         documentTypes: [], provenance: [], provenanceCoverage: coverage, subjects: [],
+                                         subjectCoverage: 371, subjectsPrepared: prepared, bounds: [:])
+            document.shows(FacetPanelCopy.subjectsCoverage(facets, locale: locale),
+                           prepared ? "under Subjects" : "under Subjects, while subjects are still being prepared")
+        }
+        document.shows(FacetPanelCopy.provenanceCoverage(coverage, locale: locale), "under Provenance")
+        document.shows(FacetPanelCopy.provenanceDescriptiveOnly, "under Provenance, the second line")
+        let narrowed = mac(loaded: 96, total: 96)
+        document.shows(macLine(narrowed, loaded: 96, total: 96),
+                       "the count line after Facets narrowed the search to 1961, on the Mac")
+        document.shows(MacResultCountCopy.narrowedFrom(412, locale: locale),
+                       "beside it, while Facets is open, on the Mac")
+
+        document.section("4. The Query Inspector", [
+            "The reader types `Berlin negotiations -Khrushchev \"Checkpoint Charlie\"` and opens the inspector. Its tags (MATCH, EXCLUDED, EXACT, ADVANCED, NOT APPLIED) and its buttons are the view's own.",
+        ])
+        let berlin = InspectedOperand(
+            operand: ParsedOperand(text: "Berlin", rendered: "\"berlin\"", kind: .word, isNegated: false, isExact: false),
+            stem: "berlin", scopedCount: 412, corpusDocumentFrequency: 6_812, corpusOccurrences: 15_330)
+        let negotiations = InspectedOperand(
+            operand: ParsedOperand(text: "negotiations", rendered: "\"negotiations\"", kind: .word, isNegated: false,
+                                   isExact: false),
+            stem: "negoti", scopedCount: 96, corpusDocumentFrequency: 4_388, corpusOccurrences: 5_102)
+        let khrushchev = InspectedOperand(
+            operand: ParsedOperand(text: "Khrushchev", rendered: "\"khrushchev\"", kind: .word, isNegated: true,
+                                   isExact: false),
+            stem: "khrushchev", scopedCount: nil, corpusDocumentFrequency: nil, corpusOccurrences: nil)
+        let phrase = InspectedOperand(
+            operand: ParsedOperand(text: "Checkpoint Charlie", rendered: "\"checkpoint charlie\"", kind: .phrase,
+                                   isNegated: false, isExact: false),
+            stem: nil, scopedCount: nil, corpusDocumentFrequency: nil, corpusOccurrences: nil)
+        document.shows(QueryInspectorCopy.countLine(for: berlin, locale: locale),
+                       "a term's counts, when it is many times in each document")
+        document.shows(QueryInspectorCopy.countLine(for: negotiations, locale: locale), "a term's counts")
+        document.shows(QueryInspectorCopy.stemWarning(term: "negotiations", stem: "negoti"), "under a term searched by its root")
+        document.shows(QueryInspectorCopy.countLine(for: khrushchev, locale: locale), "an excluded term")
+        document.shows(QueryInspectorCopy.countLine(for: phrase, locale: locale), "a term with no corpus count")
+        document.shows(QueryInspectorCopy.denominator(indexedVolumeCount: 553, locale: locale), "the line under the terms")
+        document.shows(QueryInspectorCopy.notAppliedDetail, "a term the expression leaves out")
+        document.shows(QueryInspectorCopy.approximateCaption, "under the expression, when part of the query only excludes")
+        document.shows(QueryInspectorCopy.expressionsDiffer,
+                       "under the expression, when documents and the reader's own text are searched differently")
+        document.shows(QueryInspectorCopy.filterOnly, "in place of the expression, for a query of filters alone")
+        document.shows(QueryInspectorCopy.refusedNear("NEAR(Berlin -wall, 5)"),
+                       "in place of the expression, for a NEAR that holds what it cannot")
+        document.shows(QueryInspectorCopy.refused, "in place of the expression, for any other query that cannot run")
+    }
+
+    /// Sections 5 to 7: a search cut at its ceiling, Checklist Mode, and a search inside a capped capture.
+    private static func searchCappedChecklistAndCorpus(_ document: inout ScreenProofDocument) {
+        document.section("5. A keyword search cut at its ceiling", [
+            "“Soviet” matches 195,519 documents. iPhone and iPad fetch the highest-scoring 1,000 and cannot count the rest; the Mac fetches 7,500 and counts every match, or, when that count does not come back, cannot.",
+        ])
+        let soviet = phone(loaded: 1_000)
+        let sovietMac = mac(loaded: 7_500, total: 195_519)
+        let uncounted = mac(loaded: 7_500, total: nil)
+        document.shows(soviet.headerDescription, "the results' header, on iPhone and iPad")
+        document.shows(soviet.overCapGuidance ?? "", "the advice under it, on iPhone and iPad")
+        document.shows(macLine(sovietMac, loaded: 7_500, total: 195_519), "the count line, on the Mac")
+        document.shows(macLine(sovietMac, loaded: 7_500, total: 195_519, first: 7_481),
+                       "the count line on the last page, on the Mac")
+        document.shows(MacResultCountCopy.capTooltip(loaded: 7_500, total: 195_519, locale: locale),
+                       "the tooltip of the mark beside it, on the Mac")
+        document.shows(macLine(uncounted, loaded: 7_500, total: nil),
+                       "the count line when the whole match could not be counted, on the Mac")
+        document.shows(MacResultCountCopy.capTooltip(loaded: 7_500, total: nil, locale: locale),
+                       "the tooltip of the mark beside it, on the Mac")
+        document.shows(macLine(mac(loaded: 12, total: nil), loaded: 12, total: nil),
+                       "the count line of a short list whose count did not come back, on the Mac")
+        document.note("The Mac also draws a banner under the count line of a search cut at its ceiling. Its sentences are still the window's own (`SearchSheet.overCapAdvisory`).")
+        document.shows(soviet.timelineBiasCaption ?? "", "under the timeline")
+        document.shows(soviet.collocationScopeDescription, "the note under Collocates, its first sentence")
+        document.shows(soviet.captureTruncationWarning ?? "", "the warning as it is saved as a working corpus, on iPhone and iPad")
+        document.shows(soviet.captureProvenanceDescription, "the working corpus's record, on iPhone and iPad")
+        document.shows(sovietMac.captureTruncationWarning ?? "", "the warning as it is saved as a working corpus, on the Mac")
+        document.shows(sovietMac.captureProvenanceDescription, "the working corpus's record, on the Mac")
+
+        document.section("6. Checklist Mode", [
+            "Checklist Mode is on, and the reader has marked 32 of the 412 results for “Berlin” reviewed, which it hides, and 3 of the 18 for “Checkpoint Charlie”. Its strip's buttons:",
+        ])
+        document.labels([("the strip's button", ChecklistCopy.markPage), ("its help", ChecklistCopy.markPageHelp),
+                         ("the strip's other button", ChecklistCopy.undo), ("its help", ChecklistCopy.undoHelp)])
+        let checked = phone(loaded: 412, shown: 380)
+        document.shows(checked.headerDescription, "the results' header, on iPhone and iPad")
+        document.shows(macLine(mac(loaded: 412, shown: 380, total: 412), loaded: 380, total: 412),
+                       "the count line, on the Mac")
+        document.shows(macLine(mac(loaded: 18, shown: 15, total: 18), loaded: 15, total: 18),
+                       "the count line, on the Mac, over the 18 results for “Checkpoint Charlie”, 3 of them marked reviewed")
+        document.shows(phone(loaded: 1_000, shown: 968).headerDescription,
+                       "the results' header over a search cut at its ceiling, on iPhone and iPad")
+        document.shows(ChecklistCopy.hidden(32, locale: locale), "the strip's count")
+        document.shows(ChecklistCopy.nothingHidden, "the strip's count, before any result is marked")
+        for count in [20, 1] {
+            document.shows(ChecklistCopy.markedAnnouncement(count, locale: locale),
+                           "what VoiceOver says when a page is marked reviewed")
+            document.shows(ChecklistCopy.undoneAnnouncement(count, locale: locale),
+                           "what VoiceOver says when the mark is undone")
+        }
+        document.shows(FacetPanelCopy.checklistNote(displayedCount: 380, locale: locale), "under Facets' first two lines")
+        for shown in [380, 411] {
+            let scope = phone(loaded: 412, shown: shown)
+            document.shows(scope.collocationScopeDescription, "the note under Collocates, its first sentence")
+            document.shows(scope.captureChecklistWarning ?? "", "the warning as it is saved as a working corpus")
+            document.shows(scope.captureProvenanceDescription, "the working corpus's record", separators: ["; "])
+        }
+
+        document.section("7. A search inside a working corpus that was itself cut", [
+            "The search runs inside a working corpus saved from the search for “Soviet”, which was cut at its ceiling. Saved on the Mac, the corpus records the 195,519 matches it was cut from. Saved on iPhone or iPad, which don't count the whole match, it records only that it was cut. Inside it, “Berlin” finds 267 of the corpus's documents, and a narrower search finds 18.",
+        ])
+        let cut = CorpusCaptureTruncation.truncated(total: 195_519)
+        let partial = CorpusCaptureTruncation.truncated(total: nil)
+        document.shows(phone(loaded: 267, truncation: cut).headerDescription,
+                       "the results' header in the corpus saved on the Mac, on iPhone and iPad")
+        document.shows(macLine(mac(loaded: 267, total: 267, truncation: cut), loaded: 267, total: 267),
+                       "the count line in the corpus saved on the Mac, on the Mac")
+        document.shows(macLine(mac(loaded: 18, total: 18, truncation: cut), loaded: 18, total: 18),
+                       "the count line over one page, on the Mac")
+        document.shows(phone(loaded: 267, truncation: partial).headerDescription,
+                       "the results' header in the corpus saved on iPhone or iPad, on iPhone and iPad")
+        document.shows(macLine(mac(loaded: 267, total: 267, truncation: partial), loaded: 267, total: 267),
+                       "the count line in the corpus saved on iPhone or iPad, on the Mac")
+        document.note("The notes under the timeline and Collocates are those of a search cut at its ceiling (section 5).")
+    }
+
+    /// Sections 8 and 9: a Meaning search, and searching within results.
+    private static func searchMeaningAndLayers(_ document: inout ScreenProofDocument) {
+        let question = "How did the United States respond to the Berlin Wall?"
+        document.section("8. A Meaning search", [
+            "A Meaning search for “\(question)” lists its 100 closest matches; a narrower one lists one.",
+        ])
+        let meaning = phone(loaded: 100, route: .meaning, fetchLimit: 100)
+        document.shows(meaning.headerDescription, "the results' header, on iPhone and iPad")
+        document.shows(macLine(mac(loaded: 100, total: nil, route: .meaning, fetchLimit: 100), loaded: 100, total: nil),
+                       "the count line, on the Mac")
+        document.shows(macLine(mac(loaded: 12, total: nil, route: .meaning, fetchLimit: 100), loaded: 12, total: nil),
+                       "the count line of a list on one page, on the Mac")
+        let one = phone(loaded: 1, route: .meaning, fetchLimit: 100)
+        document.shows(one.headerDescription, "the results' header of a list of one")
+        for count in [100, 1, nil] as [Int?] {
+            document.shows(FacetPanelCopy.preambleHeadline(matchCount: count, isMeaningSearch: true, layerRoute: nil,
+                                                           locale: locale),
+                           count == nil ? "Facets' first line, when the list was not counted" : "Facets' first line")
+        }
+        document.shows(FacetPanelCopy.preambleDetail(isMeaningSearch: true, layerRoute: nil), "Facets' second line")
+        for scope in [meaning, one] {
+            document.shows(scope.captureTruncationWarning ?? "", "the warning as it is saved as a working corpus")
+            document.shows(scope.captureProvenanceDescription, "the working corpus's record")
+        }
+        document.shows(SemanticModelOfferCopy.offerText(followsKeywordSearch: true),
+                       "the offer after a keyword search that found nothing, while the model is not downloaded")
+        document.shows(SemanticModelOfferCopy.offerText(followsKeywordSearch: false),
+                       "the offer in place of a Meaning search's results, while the model is not downloaded")
+
+        document.section("9. Searching within results", [
+            "The reader holds a list and searches inside it with the other engine: words in a Meaning search's closest matches, or a question over keyword results. On the Mac the count line over a held list is the same line as iPhone and iPad's header.",
+        ])
+        document.note("**Words in a Meaning search's matches.** “Wall” is found in 7 of the 100 closest matches to “\(question)”; then in one, and in none; then inside a list of one match. The second four have filters chosen since the list was held.")
+        let label = "“\(question)”"
+        for narrowed in [false, true] {
+            for (loaded, base) in [(7, 100), (1, 100), (0, 100), (1, 1), (0, 1)] {
+                let scope = ResultSetScope(loaded: loaded, shown: loaded, fetchLimit: 100, totalMatchCount: nil,
+                                           documentsOnPage: loaded, pageCount: 1, route: .wordsInMatches(base: base),
+                                           layerFiltersNarrowed: narrowed, layerBaseLabel: label, locale: locale)
+                document.shows(scope.headerDescription, narrowed ? "the header, under filters chosen since" : "the header")
+            }
+        }
+        let words = ResultSetScope(loaded: 7, shown: 5, fetchLimit: 100, totalMatchCount: nil, documentsOnPage: 5,
+                                   pageCount: 1, route: .wordsInMatches(base: 100), layerBaseLabel: label, locale: locale)
+        document.shows(words.headerDescription, "the header while Checklist Mode hides two")
+        for count in [7, 1, nil] as [Int?] {
+            document.shows(FacetPanelCopy.preambleHeadline(matchCount: count, isMeaningSearch: false,
+                                                           layerRoute: .wordsInMatches(base: 100), locale: locale),
+                           count == nil ? "Facets' first line, when the list was not counted" : "Facets' first line")
+        }
+        document.shows(FacetPanelCopy.preambleDetail(isMeaningSearch: false, layerRoute: .wordsInMatches(base: 100)),
+                       "Facets' second line")
+        document.shows(words.timelineBiasCaption ?? "", "under the timeline")
+        document.shows(words.collocationScopeDescription, "the note under Collocates, its first sentence")
+        for shown in [7, 1] {
+            let scope = ResultSetScope(loaded: shown, shown: shown, fetchLimit: 100, totalMatchCount: nil,
+                                       documentsOnPage: shown, pageCount: 1, route: .wordsInMatches(base: 100),
+                                       layerBaseLabel: shown == 7 ? label : nil, locale: locale)
+            document.shows(scope.captureTruncationWarning ?? "", "the warning as it is saved as a working corpus")
+            document.shows(scope.captureProvenanceDescription,
+                           shown == 7 ? "the working corpus's record" : "the record, where the question is not known")
+        }
+
+        document.note("**A keyword list ranked by a question.** The 412 results for “Berlin” are ranked by “\(question)”: all of them, then under a date order, then with 12 that could not be ranked.")
+        let rankings: [(unranked: Int, inRankOrder: Bool, role: String)] = [
+            (0, true, "the header"), (0, false, "the header, sorted by date"), (12, true, "the header, with 12 not ranked"),
+        ]
+        for ranking in rankings {
+            let scope = ResultSetScope(loaded: 412, shown: 412, fetchLimit: 1_000, totalMatchCount: nil,
+                                       documentsOnPage: 25, pageCount: 17,
+                                       route: .rankedByMeaning(unranked: ranking.unranked),
+                                       listIsInRankOrder: ranking.inRankOrder, layerBaseLabel: "“Berlin”", locale: locale)
+            document.shows(scope.headerDescription, ranking.role)
+        }
+        for count in [12, 1] {
+            document.shows(SearchLayerCopy.unrankedHeader(count, locale: locale),
+                           "the line over the rows that could not be ranked")
+        }
+        for count in [412, 1, nil] as [Int?] {
+            document.shows(FacetPanelCopy.preambleHeadline(matchCount: count, isMeaningSearch: false,
+                                                           layerRoute: .rankedByMeaning(unranked: 0), locale: locale),
+                           count == nil ? "Facets' first line, when the list was not counted" : "Facets' first line")
+        }
+        for base in ["“Berlin”", nil] as [String?] {
+            let scope = ResultSetScope(loaded: 412, shown: 412, fetchLimit: 1_000, totalMatchCount: nil,
+                                       documentsOnPage: 25, pageCount: 17, route: .rankedByMeaning(unranked: 0),
+                                       layerBaseLabel: base, locale: locale)
+            document.shows(scope.captureProvenanceDescription,
+                           base == nil ? "the record, where the list's words are not known" : "the working corpus's record")
+        }
+
+        document.note("**A whole match ranked by a question.** The search for “Soviet”, cut at its ceiling, is ranked by the question across all 195,519 matches, and the closest 1,000 are listed. Then 30 more that could not be ranked follow them; then filters chosen since leave 4,210 matches to rank; then nothing could be ranked, and the list's own rows stay, without filters and with them. Last, a cut search of 1,204 matches in which only one document could be ranked.")
+        let wholeMatches: [(ranking: WholeMatchRanking, loaded: Int, unranked: Int, role: String)] = [
+            (WholeMatchRanking(size: 195_519, notRanked: 0, closest: 1_000, isCut: true), 1_000, 0, "the header"),
+            (WholeMatchRanking(size: 195_519, notRanked: 30, closest: 1_000, isCut: true), 1_030, 30,
+             "the header, with 30 that could not be ranked"),
+            (WholeMatchRanking(size: 4_210, filteredOut: 191_309, notRanked: 0, closest: 1_000, isCut: true), 1_000, 0,
+             "the header, under filters chosen since"),
+            (WholeMatchRanking(size: 195_519, notRanked: 195_519, closest: 0, isCut: true), 1_000, 0,
+             "the header, when nothing could be ranked"),
+            (WholeMatchRanking(size: 4_210, filteredOut: 191_309, notRanked: 4_210, closest: 0, isCut: true), 1_000, 0,
+             "the header, when nothing that passes the filters could be ranked"),
+            (WholeMatchRanking(size: 1_204, notRanked: 1_203, closest: 1, isCut: true), 1, 0,
+             "the header, when one document could be ranked"),
+        ]
+        for whole in wholeMatches {
+            let loaded = whole.loaded
+            let scope = ResultSetScope(loaded: loaded, shown: loaded, fetchLimit: 1_000, totalMatchCount: nil,
+                                       documentsOnPage: 25, pageCount: (loaded + 24) / 25,
+                                       route: .rankedByMeaning(unranked: whole.unranked, wholeMatch: whole.ranking),
+                                       layerBaseLabel: "“Soviet”", locale: locale)
+            document.shows(scope.headerDescription, whole.role)
+            document.shows(scope.captureTruncationWarning ?? "", "the warning as it is saved as a working corpus")
+            document.shows(scope.captureProvenanceDescription, "the working corpus's record")
+        }
+
+        document.note("**The controls.** On the Mac, Search Within Results is a toolbar button, and Swap trades the held list's search for the layer's:")
+        document.labels([("the toolbar button, on the Mac", SearchLayerCopy.searchWithinResults),
+                         ("Swap's title", SearchLayerCopy.swapTitle), ("Swap's label", SearchLayerCopy.swapLabel),
+                         ("the Meaning control's place while a list is held", SearchLayerCopy.closestToAQuestion)])
+        let helps: [(direction: SearchLayerDirection?, holding: Bool, cutAt: Int?, role: String)] = [
+            (.wordsInMatches, false, nil, "over a Meaning search's matches"),
+            (.rankByMeaning, false, nil, "over keyword results"),
+            (.rankByMeaning, false, 7_500, "over keyword results cut at their ceiling"),
+            (nil, true, nil, "while a list is held"),
+            (nil, false, nil, "when no layer can start"),
+        ]
+        for help in helps {
+            document.shows(SearchLayerCopy.searchWithinResultsHelp(help.direction, isHolding: help.holding,
+                                                                  cutAt: help.cutAt, locale: locale),
+                           "the toolbar button's help, \(help.role)")
+        }
+        document.shows(SearchLayerCopy.swapHelp(direction: .rankByMeaning, listQuery: "Soviet", layerQuery: question),
+                       "Swap's help, over a ranking")
+        document.shows(SearchLayerCopy.swapHelp(direction: .wordsInMatches, listQuery: question, layerQuery: "Wall"),
+                       "Swap's help, over words in matches")
+        document.shows(SearchLayerCopy.heldEngineHelp(engineName: "Keywords"),
+                       "the help of the label that takes the engine control's place, on the Mac")
+        document.shows(SearchLayerCopy.saveSearchUnavailable, "Save Search's help while a list is held")
+        document.shows(SearchLayerCopy.leftAnnouncement, "what VoiceOver says when the reader stops searching within results")
+    }
+
+    /// Sections 10 to 12: a search that finds nothing, selecting results, and what VoiceOver says.
+    private static func searchNothingSelectionAndVoiceOver(_ document: inout ScreenProofDocument) {
+        document.section("10. A search that finds nothing", [
+            "“Khrushchevism” finds nothing in the device's 553 volumes; then “Khrushchevism Ulbrichtism”; then “Berlin Tonkin”, whose words each find something but never in one document; then a search of filters alone.",
+        ])
+        let none = phone(loaded: 0)
+        document.shows(none.headerDescription, "the results' header, on iPhone and iPad")
+        document.shows(macLine(mac(loaded: 0, total: 0), loaded: 0, total: 0), "the count line, on the Mac")
+        document.shows(ZeroResultCopy.title, "the heading in place of the results")
+        document.shows(ZeroResultCopy.explanation(emptyTerms: ["Khrushchevism"], hasOperands: true), "the sentence under it")
+        document.shows(ZeroResultCopy.explanation(emptyTerms: ["Khrushchevism", "Ulbrichtism"], hasOperands: true),
+                       "the sentence under it, two terms")
+        document.shows(ZeroResultCopy.explanation(emptyTerms: [], hasOperands: true),
+                       "the sentence under it, when every term finds something")
+        document.shows(ZeroResultCopy.explanation(emptyTerms: [], hasOperands: false),
+                       "the sentence under it, for a search of filters alone")
+        document.shows(ZeroResultCopy.denominator(indexedVolumeCount: 553, locale: locale), "the last line")
+
+        document.section("11. Selecting results", [
+            "The reader selects results to act on several at once. The menu's items and buttons:",
+        ])
+        document.labels([
+            ("the toolbar button that starts selecting", ResultSelectionCopy.selectResults),
+            ("a row's menu item that starts selecting", ResultSelectionCopy.selectRow),
+            ("the Mac's toggle", ResultSelectionCopy.selectToggle),
+            ("the button that ends selecting", ResultSelectionCopy.done),
+            ("the selection menu", ResultSelectionCopy.selectMenu),
+            ("its first item", ResultSelectionCopy.thisPage),
+            ("its last item", ResultSelectionCopy.none),
+            ("the actions menu", ResultSelectionCopy.actions),
+            ("its item", ResultSelectionCopy.markReviewed),
+            ("the outcome's button", ResultSelectionCopy.undo),
+            ("a row's action", ResultSelectionCopy.open),
+        ])
+        document.shows(ResultSelectionCopy.selectToggleOnHelp, "the Mac's toggle's help, off")
+        document.shows(ResultSelectionCopy.selectToggleOffHelp, "the Mac's toggle's help, on")
+        document.shows(ResultSelectionCopy.rowHint, "what VoiceOver says of a row while selecting")
+        for count in [12, 1] {
+            document.shows(ResultSelectionCopy.selected(count, locale: locale), "the count of the selection")
+            document.shows(ResultSelectionCopy.addSelectedToCollection(count, locale: locale), "an action")
+            document.shows(ResultSelectionCopy.addTagsToSelected(count, locale: locale), "an action")
+        }
+        document.shows(ResultSelectionCopy.allShown(412, locale: locale), "the selection menu's middle item")
+        document.shows(ResultSelectionCopy.overLimit(1_000, locale: locale),
+                       "why the actions are off, over the limit of one action")
+        let tag = ["Berlin crisis"]
+        let tags = ["Berlin crisis", "Wall"]
+        let outcomes: [(text: String, role: String)] = [
+            (ResultSelectionCopy.tagged(12, alreadyTagged: 0, tagNames: tag, locale: locale), "after tagging"),
+            (ResultSelectionCopy.tagged(9, alreadyTagged: 3, tagNames: tag, locale: locale), "after tagging"),
+            (ResultSelectionCopy.tagged(12, alreadyTagged: 0, tagNames: tags, locale: locale), "after tagging with two tags"),
+            (ResultSelectionCopy.tagged(9, alreadyTagged: 3, tagNames: tags, locale: locale), "after tagging with two tags"),
+            (ResultSelectionCopy.tagged(0, alreadyTagged: 12, tagNames: tag, locale: locale), "after tagging"),
+            (ResultSelectionCopy.tagged(0, alreadyTagged: 1, tagNames: tag, locale: locale), "after tagging"),
+            (ResultSelectionCopy.tagged(0, alreadyTagged: 12, tagNames: tags, locale: locale), "after tagging with two tags"),
+            (ResultSelectionCopy.tagged(0, alreadyTagged: 1, tagNames: tags, locale: locale), "after tagging with two tags"),
+            (ResultSelectionCopy.untagged(12, tagNames: tag, locale: locale), "after Undo"),
+            (ResultSelectionCopy.untagged(12, tagNames: tags, locale: locale), "after Undo, two tags"),
+            (ResultSelectionCopy.added(12, alreadyPresent: 0, to: "Reading list", locale: locale),
+             "after adding to a collection"),
+            (ResultSelectionCopy.added(9, alreadyPresent: 3, to: "Reading list", locale: locale),
+             "after adding to a collection"),
+            (ResultSelectionCopy.added(11, alreadyPresent: 1, to: "Reading list", locale: locale),
+             "after adding to a collection"),
+            (ResultSelectionCopy.added(0, alreadyPresent: 12, to: "Reading list", locale: locale),
+             "after adding to a collection"),
+            (ResultSelectionCopy.added(0, alreadyPresent: 1, to: "Reading list", locale: locale),
+             "after adding to a collection"),
+            (ResultSelectionCopy.removed(12, from: "Reading list", locale: locale), "after Undo"),
+            (ResultSelectionCopy.dropped(3, locale: locale), "after the list changed under the selection"),
+            (ResultSelectionCopy.dropped(1, locale: locale), "after the list changed under the selection"),
+            (ResultSelectionCopy.undoFailed(NSError(domain: "ScreenProofTests", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "The library could not be saved."])), "after an Undo that failed"),
+        ]
+        for outcome in outcomes { document.shows(outcome.text, "the outcome line, \(outcome.role)") }
+
+        document.section("12. What VoiceOver says when a search finishes", [
+            "A search that finds results announces the header; one over an empty library, the notice's headline; a Meaning search that finds nothing, the model's offer where the screen shows it, or the heading over its matches in volumes not on the device.",
+        ])
+        let found = phone(loaded: 412).headerDescription
+        document.shows(SearchFinishAnnouncement.text(header: found, rowsFound: 412, beyondLibrary: 0, needsModel: false,
+                                                     emptyLibrary: nil), "after a search that found results")
+        document.shows({ SearchFinishAnnouncement.text(header: "", rowsFound: 0, beyondLibrary: 0, needsModel: false,
+                                                       emptyLibrary: .noVolumes, platform: $0) },
+                       "after a search over an empty library")
+        document.shows(SearchFinishAnnouncement.text(header: "", rowsFound: 0, beyondLibrary: 0, needsModel: true,
+                                                     emptyLibrary: nil),
+                       "after a Meaning search that could not run without its model")
+        document.shows(SearchFinishAnnouncement.text(header: "", rowsFound: 0, beyondLibrary: 14, needsModel: false,
+                                                     emptyLibrary: nil),
+                       "after a Meaning search whose matches are all in volumes not on the device")
+        document.shows(SearchFinishAnnouncement.text(header: phone(loaded: 0).headerDescription, rowsFound: 0,
+                                                     beyondLibrary: 0, needsModel: false, emptyLibrary: nil),
+                       "after a search that found nothing")
+    }
+
+    // MARK: The reader
+
+    @Test("The reader: a missing volume, a cross-reference, a person's mentions, tagging several documents, and the graph's error")
+    func reader() {
+        ScreenProof.check(Self.readerProof(), file: "reader.md")
+    }
+
+    /// The reader's proof.
+    static func readerProof() -> String {
+        var document = ScreenProofDocument(
+            title: "The reader",
+            intro: [
+                "What a reader reads in a document's reader built from its state: a document whose volume is not on the device, a cross-reference into a volume not downloaded, a person's count of mentions, the tag picker as it tags several documents at once, and the cross-reference graph when it can't read the index.",
+                "Taken as given: the volume, the counts and the reader's choices below.",
+            ],
+            strings: ScreenProofStrings.strings(in: readerFiles + readerCarriedFiles))
+        let title = "Foreign Relations of the United States, 1961–1963, Volume XIV, Berlin Crisis, 1961–1962"
+        document.section("1. A document whose volume is not on the device", [
+            "A link, a search result or a collection opens document 42 of frus1961-63v14, and the volume is not downloaded.",
+        ])
+        document.shows(ReaderCopy.volumeMissingDetail(volumeId: "frus1961-63v14"), "the sentence in place of the document")
+        document.section("2. A cross-reference into a volume that is not downloaded", [
+            "The reader follows a cross-reference to a document in “\(title)”, which is not downloaded.",
+        ])
+        document.shows(ReaderCopy.crossReferenceDownloadMessage(volumeTitle: title), "the message")
+        document.section("3. A person in the document", [
+            "The people the document names, each with the count of indexed documents that mention them.",
+        ])
+        for count in [1, 37, 1_204] {
+            document.shows(ReaderCopy.personMentionCount(count, locale: locale), "under a person's name")
+        }
+        document.section("4. Tagging several documents at once", [
+            "The tag picker opens over 12 documents chosen in Search, and then over one. Each tag's row says how many of them already carry it.",
+        ])
+        for count in [12, 1] {
+            document.shows(UserTagPickerCopy.addingTitle(count: count, locale: locale), "the picker's title")
+        }
+        document.shows(UserTagPickerCopy.addingFooter, "under the list of tags")
+        let carried: [(carried: Int, total: Int)] = [(1, 1), (12, 12), (1, 12), (5, 12)]
+        for row in carried {
+            document.shows(UserTagPickerCopy.carried(row.carried, of: row.total, locale: locale) ?? "",
+                           "a tag's row, \(row.carried) of \(row.total) carrying it")
+        }
+        document.labels([("the alert's title when no tag was added", UserTagPickerCopy.addFailedTitle)])
+        document.shows(UserTagPickerCopy.addFailureOverLimit(count: 1_204, limit: 1_000, locale: locale),
+                       "the alert's message, over the limit")
+        document.shows(UserTagPickerCopy.addFailureSave("The library could not be saved."),
+                       "the alert's message, when the tags could not be saved")
+        document.section("5. The cross-reference graph, when it can't read the index", [
+            "The graph of the document's cross-references, or of its volume's, opens while the index can't be read: SQLite reports the file locked, or the index can't be opened. Its title is the view's own, *Graph Error*.",
+        ])
+        document.shows(CrossReferenceError.queryFailed(message: "database is locked").localizedDescription,
+                       "under the title, when a read fails")
+        document.shows(CrossReferenceError.databaseOpenFailed(message: "unable to open database file").localizedDescription,
+                       "under the title, when the index can't be opened")
+        return document.text
+    }
+
+    // MARK: Collections
+
+    @Test("Collections: the list, a preview, Add Documents, the picker, and an export's sentence")
+    func collections() {
+        ScreenProof.check(Self.collectionsProof(), file: "collections.md")
+    }
+
+    /// Collections' proof.
+    static func collectionsProof() -> String {
+        var document = ScreenProofDocument(
+            title: "Collections",
+            intro: [
+                "What a reader reads in Collections built from counts and states: the list's banner and counts, a collection's preview, Add Documents, the picker that adds documents from Search or the reader, and the sentence that says what an export will hold.",
+                "Taken as given: the project, the collections, their counts and the reader's choices below.",
+            ],
+            strings: ScreenProofStrings.strings(in: collectionFiles + ["FRUSCoreKit/Models/CountCopy.swift"]))
+        document.section("1. The collections list", [
+            "The active project is “Berlin Crisis, 1961”. The list shows every project's collections, then only the project's, with four others hidden, then one, then none.",
+        ])
+        let project = "Berlin Crisis, 1961"
+        document.shows(CollectionScreenCopy.filterBannerShowingAll(projectName: project), "the banner over the list")
+        for hidden in [4, 1, 0] {
+            document.shows(CollectionScreenCopy.filterBannerFiltered(projectName: project, hidden: hidden, locale: locale),
+                           "the banner over the list")
+        }
+        for count in [24, 1, 0] {
+            document.shows(CollectionScreenCopy.listRowCount(count, locale: locale), "a collection's row")
+        }
+
+        document.section("2. A collection's preview", [
+            "The preview of a collection of 1,250 documents, which draws the first 20 until the reader asks for all, and some of whose volumes are not on the device.",
+        ])
+        for count in [3, 1] {
+            document.shows(CollectionScreenCopy.previewMissingVolumes(count, locale: locale), "the bar over the preview")
+            document.shows(CollectionScreenCopy.previewVolumesUnavailable(count, locale: locale),
+                           "the bar over the preview, for volumes no longer offered")
+        }
+        document.shows(CollectionScreenCopy.previewCapNotice(20, of: 1_250, locale: locale), "under the documents drawn")
+
+        document.section("3. Add Documents", [
+            "The reader adds documents to a collection from a search or a list of citations. The add button with none chosen, then 1, then 12, and what follows:",
+        ])
+        for count in [0, 1, 12] {
+            document.shows(CollectionScreenCopy.addButton(count, locale: locale), "the add button")
+        }
+        for count in [1, 12] {
+            document.shows(CollectionScreenCopy.addedToast(count, locale: locale), "the message after adding")
+        }
+        document.shows(CollectionScreenCopy.citationsResolved(9, of: 12, locale: locale),
+                       "the citations' tally, 9 of 12 found")
+        document.shows(CollectionScreenCopy.citationsToReview(3, locale: locale), "beside it, with 3 to choose between")
+
+        document.section("4. Adding to a collection from Search or the reader", [
+            "The picker opens over one document, then over 12 chosen in Search, and adds them to “Reading list”.",
+        ])
+        document.labels([("the picker's title, over one document", CollectionPickerCopy.title),
+                         ("the mark on a collection that holds the document", CollectionPickerCopy.alreadyInMark),
+                         ("the alert's title when nothing was added", CollectionPickerCopy.addFailedTitle)])
+        document.shows(CollectionPickerCopy.documentsTitle(count: 12, locale: locale), "the picker's title, over 12 documents")
+        document.shows(CollectionPickerCopy.alreadyInMarkLabel, "what VoiceOver says of that mark")
+        for outcome in [CollectionPickerOutcome.added, .alreadyIn] {
+            document.shows(CollectionPickerCopy.announcement(outcome, collectionName: "Reading list"),
+                           "what VoiceOver says after the choice")
+        }
+        document.shows(CollectionPickerCopy.addFailureSmartCollection, "the alert's message, over a smart collection")
+        document.shows(CollectionPickerCopy.addFailureOverLimit(count: 1_204, limit: 1_000, locale: locale),
+                       "the alert's message, over the limit")
+        document.shows(CollectionPickerCopy.addFailureSave("The library could not be saved."),
+                       "the alert's message, when the collection could not be saved")
+
+        document.section("5. Exporting a collection", [
+            "The sentence over the export's formats says what the chosen format will hold. A collection file holds the collection itself; BibTeX and Zotero, its citations; a PDF, a web page and Word, its text.",
+        ])
+        var tally = CollectionExportTally()
+        document.shows(CollectionExportSentence.text(for: tally, prints: .renderedText, drawsWordCloud: false,
+                                                     locale: locale), "a collection with no documents",
+                       separators: Self.sentenceJoins)
+        for documents in [24, 1] {
+            tally = CollectionExportTally()
+            tally.documents = documents
+            tally.asCitations = documents
+            document.shows(CollectionExportSentence.text(for: tally, prints: .collectionFile, drawsWordCloud: false,
+                                                         locale: locale), "a collection file",
+                           separators: Self.sentenceJoins)
+            document.shows(CollectionExportSentence.text(for: tally, prints: .citations, drawsWordCloud: false,
+                                                         locale: locale), "BibTeX or Zotero",
+                           separators: Self.sentenceJoins)
+            tally.printsNotes = true
+            document.shows(CollectionExportSentence.text(for: tally, prints: .citations, drawsWordCloud: false,
+                                                         locale: locale), "BibTeX or Zotero, with the reader's notes",
+                           separators: Self.sentenceJoins)
+        }
+        let rendered: [(documents: Int, full: Int, passages: Int, summaries: Int, citations: Int, role: String)] = [
+            (24, 24, 0, 0, 0, "a PDF, a web page or Word, every document in full"),
+            (24, 0, 24, 0, 0, "every document in chosen passages"),
+            (1, 0, 1, 0, 0, "one document in chosen passages"),
+            (24, 0, 0, 24, 0, "every document as a summary"),
+            (1, 0, 0, 1, 0, "one document as a summary"),
+            (24, 0, 0, 0, 24, "every document as a citation"),
+            (24, 12, 6, 4, 2, "documents printed four ways"),
+            (2, 1, 0, 1, 0, "documents printed two ways"),
+            (3, 1, 0, 1, 1, "documents printed three ways, one each"),
+        ]
+        for row in rendered {
+            tally = CollectionExportTally()
+            tally.documents = row.documents
+            tally.inFull = row.full
+            tally.inPassages = row.passages
+            tally.asSummaries = row.summaries
+            tally.asCitations = row.citations
+            document.shows(CollectionExportSentence.text(for: tally, prints: .renderedText, drawsWordCloud: false,
+                                                         locale: locale), row.role,
+                           separators: Self.sentenceJoins)
+        }
+        tally = CollectionExportTally()
+        tally.documents = 24
+        tally.inFull = 24
+        tally.headnotesAsked = 24
+        tally.headnotesPrinted = 20
+        tally.printsNotes = true
+        tally.printsHighlights = true
+        document.shows(CollectionExportSentence.text(for: tally, prints: .renderedText, drawsWordCloud: true,
+                                                     locale: locale),
+                       "every document in full, with headnotes, notes, highlights and the word cloud",
+                       separators: Self.sentenceJoins)
+        for printed in [1, 0] {
+            tally = CollectionExportTally()
+            tally.documents = 1
+            tally.inFull = 1
+            tally.headnotesAsked = 1
+            tally.headnotesPrinted = printed
+            document.shows(CollectionExportSentence.text(for: tally, prints: .renderedText, drawsWordCloud: false,
+                                                         locale: locale),
+                           printed == 1 ? "one document in full, with its headnote"
+                                        : "one document in full, whose headnote is not stored",
+                           separators: Self.sentenceJoins)
+        }
+        document.note("When the device cannot write the summaries an export asks for, the sheet adds a sentence of its own; it is still in `CollectionExportSheet`, since it reads the app's Apple Intelligence state.")
+        return document.text
+    }
+
+    // MARK: The first run
+
+    @Test("The first run: welcome, what to download, ready, and offline")
+    func firstRun() throws {
+        ScreenProof.check(try Self.firstRunProof(), file: "first-run.md")
+    }
+
+    /// The first run's proof.
+    static func firstRunProof() throws -> String {
+        let bundled = try testManifestEntries().count
+        var document = ScreenProofDocument(
+            title: "The first run",
+            intro: [
+                "What a reader reads on the first run's three steps, and the banner it shows offline. Its segments' labels, Back, Skip and the step's position are the view's own.",
+                "Read from the bundled files: the manifest's \(bundled.formatted(.number.locale(locale))) entries, which the whole series' caption counts. Taken as given: a subseries of 12 volumes, and then of one.",
+            ],
+            strings: ScreenProofStrings.strings(in: firstRunFiles + ["FRUSCoreKit/Models/CountCopy.swift"]))
+        document.section("1. Welcome")
+        document.shows(OnboardingCopy.welcomeTitle, "the title")
+        document.shows(OnboardingCopy.welcomeBody, "the sentence under it")
+        document.section("2. What to download")
+        document.shows(OnboardingCopy.scopeTitle, "the title")
+        document.shows(OnboardingCopy.captionCorpus(volumeCount: bundled, locale: locale), "the caption under the whole series' choice")
+        document.shows(OnboardingCopy.captionSubseries, "the caption under the subseries' choice")
+        document.shows(OnboardingCopy.captionVolume, "the caption under one volume's choice")
+        for count in [12, 1] {
+            document.shows(OnboardingCopy.subseriesVolumeCount(count, locale: locale), "a subseries' row in the list of subseries")
+        }
+        document.section("3. Ready")
+        document.shows(OnboardingCopy.readyTitle, "the title")
+        document.shows(OnboardingCopy.readyBody(nothingDownloading: false), "the sentence under it, with volumes chosen")
+        document.shows(OnboardingCopy.readyBody(nothingDownloading: true), "the sentence under it, with nothing chosen")
+        document.section("4. Offline")
+        document.shows(OnboardingCopy.offlineBannerText, "the banner over the steps")
+        return document.text
+    }
+
+    // MARK: The folder and the keys
+
+    /// The proofs this suite writes.
+    static let proofFiles = ["search.md", "reader.md", "collections.md", "first-run.md"]
+
+    @Test("Every proof in the screens' folder is one this suite writes")
+    func everyProofIsWritten() throws {
+        let names = try FileManager.default.contentsOfDirectory(atPath: ScreenProof.folder.path)
+            .filter { $0.hasSuffix(".md") }
+        #expect(Set(names).subtracting(Self.proofFiles).isEmpty,
+                "No test writes \(Set(names).subtracting(Self.proofFiles).sorted()): remove it, or add its test.")
+    }
+
+    /// Keys of the screens' files that no proof can name, each with the reason.
+    static let notProofed: [String: String] = [
+        "facets.selection.summary %@ %@": "“%1$@: %2$@” has no word of its own, so no text can be matched to it",
+        "corpus.save.source.narrowed %@ %@": "“%1$@ (%2$@)” has no word of its own, so no text can be matched to it",
+    ]
+
+    /// The marks between the Collocates note's parts: its sentences, and the matches its count joins to the documents. A
+    /// count of one word, "1,268 matches", is named only where it is a part whole (`ExportProofKeyMatcher`).
+    static let collocationNoteParts = [". ", ", in "]
+
+    /// The keys a proof must name beyond its files': the model's offer, which row Copy-6m made the kit's in a file it
+    /// shares with the Meaning views, and the cross-reference graph's errors, which it wrote in the store's file (L114's
+    /// finding).
+    static let carriedKeys = ["search.semantic.offer.body", "search.semantic.offer.body.meaning",
+                              "crossReference.error.read", "crossReference.error.open"]
+
+    @Test("Every key of the screens' files is named in a proof, or the reason it cannot be is given")
+    func everyKeyIsProofed() throws {
+        let named = ScreenProof.namedKeys(in: Self.searchProof())
+            .union(ScreenProof.namedKeys(in: Self.readerProof()))
+            .union(ScreenProof.namedKeys(in: Self.collectionsProof()))
+            .union(ScreenProof.namedKeys(in: try Self.firstRunProof()))
+        let files = Self.searchFiles + Self.readerFiles + Self.collectionFiles + Self.firstRunFiles
+        let keys = ScreenProofStrings.declared(in: files).filter(\.hasKey).map(\.string.key) + Self.carriedKeys
+        #expect(keys.count >= 250, "Only \(keys.count) key(s) read from the screens' files: the reader is broken.")
+        let missing = Set(keys).subtracting(named).subtracting(Self.notProofed.keys).sorted()
+        #expect(missing.isEmpty, """
+            \(missing.count) key(s) of the screens' files are named in no proof. Show each in the proof of the screen \
+            that draws it, or give the reason it cannot be in `notProofed`:
+            \(missing.joined(separator: "\n"))
+            """)
+        let stale = Set(Self.notProofed.keys).subtracting(keys).union(Set(Self.notProofed.keys).intersection(named))
+        #expect(stale.isEmpty, "`notProofed` lists \(stale.sorted()), which a proof names or no file declares now.")
+    }
+}
+
+#endif

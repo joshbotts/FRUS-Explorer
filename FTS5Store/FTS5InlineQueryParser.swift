@@ -546,6 +546,8 @@
 ///          construction, where `"cold." NOT "cold"` ran and matched nothing (16 sequences a scope of
 ///          `Issue1297StructuredPartsTests`' spelling sweep). A mark inside a word is kept, and a phrase of nothing but
 ///          marks is rendered as typed
+///   6.9 — 2026-12-09 (row Copy-6m): `maximumGroupDepth` is public, for the Query Inspector's sentence that names it,
+///          which moved into FRUSCoreKit (`QueryInspectorCopy.refused`). Nothing it parses changed
 public enum FTS5InlineQueryParser {
 
     // MARK: - Public Interface
@@ -820,7 +822,7 @@ public enum FTS5InlineQueryParser {
     /// The limit is about this process's stack, not SQLite's grammar. FTS5's parser has a fixed stack of its own, and
     /// a render nested well inside the limit can exceed it: `cold OR war korea NOT (` repeated 14 times is rejected
     /// as "fts5: parser stack overflow", as it was before #1297. That is an error the search reports, never a crash.
-    static let maximumGroupDepth = 32
+    public static let maximumGroupDepth = 32
 
     /// For each token that opens or closes a balanced group, the index of the token that closes or opens it; `nil`
     /// for every other token, an unmatched `(` or `)` included.

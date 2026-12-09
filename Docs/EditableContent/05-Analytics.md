@@ -2,7 +2,7 @@
 
 Part of the owner’s editing surface, `Docs/EditableContent/` (read `README.md` there first). Covers §5, §12, §13, §18.2, §18.6, parts of §14. Every block’s text is what the app ships after lane WB wrote your 2026-09-30 review back (the build-49 wave), your 2026-11-20 review was written back for 1.0 (1861), and your 2026-12-03 review for 1.1 (1864); the ✎ boxes that listed your unlanded 2026-09-21 edits are gone, each adopted where you changed its block and dropped where you left it alone. Section numbers are the ones the single file used, so references like “§18’s rule” still point somewhere.
 
-**In this file:** 429 blocks · no ✎ edits held or changed · no ⚑ wording issues
+**In this file:** 487 blocks · no ✎ edits held or changed · no ⚑ wording issues
 
 ---
 
@@ -149,6 +149,22 @@ A reference can point to a document in a volume you have not downloaded. The gra
 Using bundled series-wide cross-reference data, the app displays documents that cite this one even when their volumes are not on your device. They carry a dashed border and appear without titles or footnote text until you download their volumes; an orange banner at the top of the graph counts them. The 2nd- and 3rd-degree neighbors come only from volumes you have indexed, so download and index more volumes to fill in those links.
 
 <!-- END SOURCE: graph.info.undownloaded.body -->
+
+#### When the graph can't read the index
+
+*What the graph shows under its title, **Graph Error**, when it can't read this device's index, in the document's graph and in its volume's: the store's error in a reader's words (row Copy-6m; L114's finding, the owner's answer 255). Until then it showed the store's own message, such as “CrossReferenceStore: query failed — database is locked”, which a debug build still prints to the console. The first sentence is for a read that failed, the second for an index that couldn't be opened.*
+
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1737–1738 | key: crossReference.error.read | shared: iOS+macOS -->
+
+The app couldn’t read the cross-references from this device’s index. Try again in a moment, or index the volume again if this keeps happening.
+
+<!-- END SOURCE: crossReference.error.read -->
+
+<!-- SOURCE: FRUSCoreKit/CrossReference/CrossReferenceStore.swift | CrossReferenceError.errorDescription | lines: 1734–1735 | key: crossReference.error.open | shared: iOS+macOS -->
+
+The app couldn’t open this device’s index to read the cross-references. Try again in a moment, or index the volume again if this keeps happening.
+
+<!-- END SOURCE: crossReference.error.open -->
 
 ---
 

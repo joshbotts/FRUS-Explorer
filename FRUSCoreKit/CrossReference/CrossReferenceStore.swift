@@ -1721,11 +1721,26 @@ private let SQLITE_TRANSIENT_CR = unsafeBitCast(-1, to: sqlite3_destructor_type.
 
 // MARK: - CrossReferenceError
 
-public enum CrossReferenceError: Error, LocalizedError {
+public enum CrossReferenceError: Error, LocalizedError, CustomStringConvertible {
     case databaseOpenFailed(message: String)
     case queryFailed(message: String)
 
+    /// What a reader is shown, as the cross-reference graph's *Graph Error* shows it: what failed, in a reader's words.
+    /// It named the store and gave SQLite's message, "CrossReferenceStore: query failed — database is locked", until
+    /// row Copy-6m (L114's finding); the log keeps both (`description`).
     public var errorDescription: String? {
+        switch self {
+        case .databaseOpenFailed:
+            return String(localized: "crossReference.error.open",
+                          defaultValue: "The app couldn’t open this device’s index to read the cross-references. Try again in a moment, or index the volume again if this keeps happening.")
+        case .queryFailed:
+            return String(localized: "crossReference.error.read",
+                          defaultValue: "The app couldn’t read the cross-references from this device’s index. Try again in a moment, or index the volume again if this keeps happening.")
+        }
+    }
+
+    /// The store's own words and SQLite's message, for a log: what `errorDescription` said until row Copy-6m.
+    public var description: String {
         switch self {
         case .databaseOpenFailed(let msg): return "CrossReferenceStore: database open failed — \(msg)"
         case .queryFailed(let msg):        return "CrossReferenceStore: query failed — \(msg)"

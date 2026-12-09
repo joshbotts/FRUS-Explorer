@@ -457,6 +457,8 @@ final class FacetPanelController {
 ///          the panel's foot (`stagedSelectionBar`), where each section drew a `.mini` strip after its last row; Apply
 ///          sends every staged section at once (`onApplySelection`)
 ///   1.5 — 2026-11-15: #1918 (L18, IPH-5) — the bar's Clear and Apply take 44-pt hit areas (`minimumHitTarget()`)
+///   1.6 — 2026-12-09 (row Copy-6m): its sentences are FRUSCoreKit's `FacetPanelCopy`, word for word;
+///         `preambleHeadline` and `stagedSummary` forward to it. The section names and the controls stay here
 struct FacetPanelView: View {
 
     /// The panel's state.
@@ -618,11 +620,7 @@ struct FacetPanelView: View {
             // is true and the sentence says so — the counts cover the results themselves, and a
             // bucket's count is what narrowing to it returns, because the backend takes the global
             // top-N and filters afterwards.
-            Text(isMeaningSearch || layerRoute != nil
-                 ? String(localized: "facets.preamble.detail.meaning",
-                          defaultValue: "Counted over the results themselves, not the whole corpus. Narrowing to a row returns exactly its documents.")
-                 : String(localized: "facets.preamble.detail",
-                          defaultValue: "Facets read the whole match, before any narrowing you apply below."))
+            Text(FacetPanelCopy.preambleDetail(isMeaningSearch: isMeaningSearch, layerRoute: layerRoute))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -647,54 +645,13 @@ struct FacetPanelView: View {
     /// - Returns: The line.
     nonisolated static func preambleHeadline(matchCount: Int?, isMeaningSearch: Bool,
                                              layerRoute: ExecutedSearchRoute?) -> String {
-        switch layerRoute {
-        case .wordsInMatches:
-            guard let matchCount else {
-                return String(localized: "facets.preamble.wordsInMatches.unknown",
-                              defaultValue: "Describing the closest matches that contain your words")
-            }
-            return matchCount == 1
-                ? String(localized: "facets.preamble.wordsInMatches.one",
-                         defaultValue: "Describing the closest match that contains your words")
-                : String(format: String(localized: "facets.preamble.wordsInMatches %@",
-                                        defaultValue: "Describing the %@ closest matches that contain your words"),
-                         matchCount.formatted())
-        case .rankedByMeaning:
-            guard let matchCount else {
-                return String(localized: "facets.preamble.rankedByMeaning.unknown",
-                              defaultValue: "Describing these results, ranked by your question")
-            }
-            return matchCount == 1
-                ? String(localized: "facets.preamble.rankedByMeaning.one",
-                         defaultValue: "Describing this result, ranked by your question")
-                : String(format: String(localized: "facets.preamble.rankedByMeaning %@",
-                                        defaultValue: "Describing these %@ results, ranked by your question"),
-                         matchCount.formatted())
-        case .keywords, .meaning, nil:
-            break
-        }
-        guard let matchCount else {
-            return isMeaningSearch
-                ? String(localized: "facets.preamble.meaning.unknown", defaultValue: "Describing the closest matches")
-                : String(localized: "facets.preamble.unknown",
-                         defaultValue: "Describing this result set — total unavailable")
-        }
-        if isMeaningSearch {
-            return matchCount == 1
-                ? String(localized: "facets.preamble.meaning.one", defaultValue: "Describing the closest match")
-                : String(format: String(localized: "facets.preamble.meaning %@",
-                                        defaultValue: "Describing the %@ closest matches"),
-                         matchCount.formatted())
-        }
-        return matchCount == 1
-            ? String(localized: "facets.preamble.one", defaultValue: "Describing the 1 match")
-            : String(localized: "facets.preamble", defaultValue: "Describing all \(matchCount.formatted()) matches")
+        FacetPanelCopy.preambleHeadline(matchCount: matchCount, isMeaningSearch: isMeaningSearch,
+                                        layerRoute: layerRoute)
     }
 
     private var checklistNote: some View {
         Label(
-            String(localized: "facets.checklistNote",
-                   defaultValue: "Checklist mode is hiding reviewed results. These facets still describe the whole match, not the \(displayedCount.formatted()) shown."),
+            FacetPanelCopy.checklistNote(displayedCount: displayedCount),
             systemImage: "checklist")
             .font(.caption2)
             .foregroundStyle(.orange)
@@ -895,8 +852,7 @@ struct FacetPanelView: View {
                         // Only reachable through the filter field — the empty aggregate is
                         // handled above — so it names the filter as the cause rather than
                         // letting the section look like it holds nothing.
-                        Text(String(localized: "facets.filter.noMatches",
-                                    defaultValue: "No rows contain that. Clear the filter to see all \(page.totalCount.formatted())."))
+                        Text(FacetPanelCopy.filterMatchesNothing(totalCount: page.totalCount))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -909,8 +865,7 @@ struct FacetPanelView: View {
                     if kind == .years, facets.undatedCount > 0 {
                         // Reported, not dropped: otherwise the bars sum to less than the
                         // match with nothing explaining the gap.
-                        Text(String(localized: "facets.undated",
-                                    defaultValue: "\(facets.undatedCount.formatted()) matched documents carry no date and appear in no year above."))
+                        Text(FacetPanelCopy.undated(facets.undatedCount))
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
                     }
@@ -919,8 +874,7 @@ struct FacetPanelView: View {
                         // the 20,000-row fetch ceiling bit, which no real section reaches —
                         // the largest measured is 16,385 person rollups. The everyday "you are
                         // seeing part of this" is `pageFooter`'s to say.
-                        Text(String(localized: "facets.bound",
-                                    defaultValue: "This breakdown stopped at \(bound.shown.formatted()) of \(bound.total.formatted()) values."))
+                        Text(FacetPanelCopy.stoppedAt(bound))
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
                     }
@@ -939,8 +893,7 @@ struct FacetPanelView: View {
                         // for a common term across 552 volumes, so it is only worth saying
                         // when it is actually a concentration.
                         if share >= 0.25 {
-                            Text(String(localized: "facets.concentration",
-                                        defaultValue: "The top three hold \(Int((share * 100).rounded()))% of the match."))
+                            Text(FacetPanelCopy.concentration(share))
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
@@ -977,11 +930,7 @@ struct FacetPanelView: View {
         let isShowingEverything = !page.hasMultiplePages && !page.isFiltered
         if !isShowingEverything, !page.rows.isEmpty {
             HStack(spacing: 8) {
-                Text(page.isFiltered
-                     ? String(localized: "facets.page.rangeFiltered",
-                              defaultValue: "\(page.firstRowNumber)–\(page.firstRowNumber + page.rows.count - 1) of \(page.matchingCount.formatted()) matching, \(page.totalCount.formatted()) in all")
-                     : String(localized: "facets.page.range",
-                              defaultValue: "Showing \(page.firstRowNumber)–\(page.firstRowNumber + page.rows.count - 1) of \(page.matchingCount.formatted())"))
+                Text(FacetPanelCopy.pageRange(page))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                 Spacer(minLength: 0)
@@ -1179,28 +1128,7 @@ struct FacetPanelView: View {
     ///   - selection: Its staged selection.
     /// - Returns: The line.
     static func stagedSummary(section: FacetSection, selection: FacetSelection) -> String {
-        let name = section == .years
-            ? String(localized: "facets.years", defaultValue: "Years")
-            : String(localized: "facets.volumes", defaultValue: "Volumes")
-        return String(format: String(localized: "facets.selection.summary %@ %@",
-                                     defaultValue: "%1$@: %2$@"),
-                      name, selectionSummary(selection))
-    }
-
-    /// "2 included · 1 excluded", omitting whichever half is zero.
-    private static func selectionSummary(_ selection: FacetSelection) -> String {
-        var parts: [String] = []
-        if !selection.included.isEmpty {
-            parts.append(String(format: String(localized: "facets.selection.included %lld",
-                                               defaultValue: "%lld included"),
-                                Int64(selection.included.count)))
-        }
-        if !selection.excluded.isEmpty {
-            parts.append(String(format: String(localized: "facets.selection.excluded %lld",
-                                               defaultValue: "%lld excluded"),
-                                Int64(selection.excluded.count)))
-        }
-        return parts.joined(separator: " · ")
+        FacetPanelCopy.stagedSummary(section: section, selection: selection)
     }
 
     /// What the subjects section is, and is not (#308).
@@ -1214,15 +1142,9 @@ struct FacetPanelView: View {
     @ViewBuilder
     private func subjectsCaveat(_ facets: ResultSetFacets) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            if facets.subjectsPrepared {
-                Text(String(localized: "facets.subjects.coverage",
-                            defaultValue: "Subject data covers \(facets.subjectCoverage.formatted()) of \(facets.matchCount.formatted()) matches."))
-            } else {
-                // NOT "0 of 1,234" — that would state as a fact about the corpus what is really
-                // the backfill not having finished.
-                Text(String(localized: "facets.subjects.preparing",
-                            defaultValue: "Subjects are still being prepared for your library — this breakdown is not complete yet."))
-            }
+            // NOT "0 of 1,234" while the subjects are being prepared — that would state as a fact about the
+            // corpus what is really the backfill not having finished.
+            Text(FacetPanelCopy.subjectsCoverage(facets))
             // The one caption every subject surface carries, in place of this panel's own account
             // ("Detected topics from the Office of the Historian, matched by name", #1905).
             Text(SubjectDataCaption.text)
@@ -1235,10 +1157,8 @@ struct FacetPanelView: View {
         VStack(alignment: .leading, spacing: 2) {
             // Two denominators, because "parsed at all" and "named a record group" are
             // different numbers and the design's single caveat conflates them.
-            Text(String(localized: "facets.provenance.coverage",
-                        defaultValue: "Source notes parsed for \(coverage.parsed.formatted()) of \(coverage.matchCount.formatted()) matches; \(coverage.withRecordGroup.formatted()) name a record group."))
-            Text(String(localized: "facets.provenance.descriptiveOnly",
-                        defaultValue: "Descriptive only — the search has no provenance filter to narrow to."))
+            Text(FacetPanelCopy.provenanceCoverage(coverage))
+            Text(FacetPanelCopy.provenanceDescriptiveOnly)
         }
         .font(.caption2)
         .foregroundStyle(.tertiary)

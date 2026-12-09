@@ -246,10 +246,9 @@ struct SemanticBeyondLibrarySection: View {
                         isDownloadable: hit.isDownloadable)
                 }
             } header: {
-                Text(String(format: String(
-                    localized: "search.meaning.beyond.header %lld",
-                    defaultValue: "In volumes you have not downloaded (%lld)"),
-                    Int64(hits.count)))
+                // The kit's heading, which VoiceOver also says when these are all a search found (row Copy-6m:
+                // this section had a copy of its own).
+                Text(SemanticModeStripCopy.beyondHeader(count: hits.count))
             }
         }
     }

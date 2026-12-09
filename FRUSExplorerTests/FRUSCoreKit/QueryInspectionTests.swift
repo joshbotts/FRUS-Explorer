@@ -72,6 +72,8 @@ import SwiftUI
 ///         model, strip and hosts run in Xcode only
 ///   1.10 — #1760: a word typed with a mark at its end, as a question typed as keywords ends, is not flagged as
 ///         searched more broadly than typed
+///   1.11 — 2026-12-09 (row Copy-6m): the strip's checks read its lines by the names FRUSCoreKit's
+///          `QueryInspectorCopy` gives them, where they read the keys the view declared
 @Suite("Query inspection")
 struct QueryInspectionTests {
 
@@ -967,11 +969,12 @@ struct QueryInspectionTests {
             return source[start.lowerBound...index]
         }
         let expressionRow = try member("private var expressionRow: some View")
+        // The caption's words are FRUSCoreKit's `QueryInspectorCopy` since row Copy-6m; the view names them there.
         #expect(expressionRow.range(
-            of: #"if inspection\.showsApproximateCaption \{\s*Text\(String\(localized: "search\.inspector\.approximateCaption""#,
+            of: #"if inspection\.showsApproximateCaption \{\s*Text\(QueryInspectorCopy\.approximateCaption\)"#,
             options: .regularExpression) != nil,
                 "the caption renders under showsApproximateCaption, in the expression row, which never collapses")
-        #expect(expressionRow.components(separatedBy: "\"search.inspector.approximateCaption\"").count == 2,
+        #expect(expressionRow.components(separatedBy: "QueryInspectorCopy.approximateCaption").count == 2,
                 "and nowhere else in that row")
         let operandRows = try member("private var operandRows: some View")
         #expect(operandRows.range(
@@ -1077,13 +1080,14 @@ struct QueryInspectionTests {
             .deletingLastPathComponent()
         let view = try String(contentsOf: root.appendingPathComponent("FRUSExplorer/Search/QueryInspectorView.swift"),
                               encoding: .utf8)
+        // The lines' words are FRUSCoreKit's `QueryInspectorCopy` since row Copy-6m; the view names them there.
         #expect(view.range(
-            of: #"\} else if inspection\.isFilterOnly \{\s*Text\(String\(localized: "search\.inspector\.filterOnly""#,
+            of: #"\} else if inspection\.isFilterOnly \{\s*Text\(QueryInspectorCopy\.filterOnly\)"#,
             options: .regularExpression) != nil, "the filters-only line stays under isFilterOnly")
         #expect(view.range(
-            of: #"\} else if inspection\.isRefused \{\s*Text\(String\(localized: "search\.inspector\.refused""#,
+            of: #"\} else if inspection\.isRefused \{\s*Text\(QueryInspectorCopy\.refused\)"#,
             options: .regularExpression) != nil, "a refused query gets its own line under isRefused")
-        #expect(view.components(separatedBy: "\"search.inspector.refused\"").count == 2, "and that line appears once")
+        #expect(view.components(separatedBy: "QueryInspectorCopy.refused)").count == 2, "and that line appears once")
 
         for host in ["FRUSExplorer/Search/SearchView.swift", "FRUSExplorer/App/SearchSheet.swift"] {
             let source = try String(contentsOf: root.appendingPathComponent(host), encoding: .utf8)

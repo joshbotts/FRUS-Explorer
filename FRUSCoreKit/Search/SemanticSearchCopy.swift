@@ -154,9 +154,9 @@ public enum SemanticModeStripCopy {
     /// - Parameter count: How many such matches.
     /// - Returns: The heading.
     public static func beyondHeader(count: Int) -> String {
-        String(format: String(localized: "search.meaning.beyond.header %lld",
-                              defaultValue: "In volumes you have not downloaded (%lld)"),
-               Int64(count))
+        String(format: String(localized: "search.meaning.beyond.header %@",
+                              defaultValue: "In volumes you haven’t downloaded (%@)"),
+               count.formatted())
     }
 
     /// The sentence under "No semantic matches yet" — a pure function so a test can pin each case.
@@ -431,5 +431,31 @@ public enum SemanticFallbackCopy {
                 candidates: unscored, volumes: unscoredVolumes, downloading: downloadingVolumes, locale: locale))
         }
         return parts.joined(separator: " ")
+    }
+}
+
+// MARK: - SemanticModelOfferCopy
+
+/// The paragraph of the card that offers the Meaning search's model, for the surface that mounts it.
+///
+/// The words of the app's `SemanticModelOfferCard`, whose `offerText(followsKeywordSearch:)` forwards here.
+///
+/// Version history:
+///   1.0 — 2026-12-09 (row Copy-6m): moved into FRUSCoreKit unchanged from `SemanticModelOfferCard.offerText`
+public enum SemanticModelOfferCopy {
+
+    /// The card's paragraph.
+    ///
+    /// - Parameter followsKeywordSearch: Whether the card stands under a keyword search that found nothing (the
+    ///   zero-result fallback), or in Meaning mode's own empty state, where no keyword search ran.
+    /// - Returns: The sentence, ending in both cases with the size of the download and where the model runs.
+    public static func offerText(followsKeywordSearch: Bool) -> String {
+        followsKeywordSearch
+            ? String(
+                localized: "search.semantic.offer.body",
+                defaultValue: "Keyword search found nothing, but the app can also search by what an AI model detects your question to mean — including questions whose words never appear in the documents. This needs a one-time 310 MB model download that runs entirely on this device.")
+            : String(
+                localized: "search.semantic.offer.body.meaning",
+                defaultValue: "A Meaning search ranks documents by what an AI model detects your question to mean, including questions whose words never appear in the documents. This needs a one-time 310 MB model download that runs entirely on this device.")
     }
 }

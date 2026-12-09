@@ -559,8 +559,8 @@ struct MacCollectionManagerView: View {
                     .imageScale(.small)
 
                 if showAllCollections {
-                    Text(String(localized: "collections.filterBanner.showingAll",
-                                defaultValue: "Showing collections from every project, including ones outside “\(activeProjectDisplayName)”."))
+                    // The banner's sentences are the kit's, shared with iPhone and iPad (row Copy-6m).
+                    Text(CollectionScreenCopy.filterBannerShowingAll(projectName: activeProjectDisplayName))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 8)
@@ -571,11 +571,7 @@ struct MacCollectionManagerView: View {
                     .font(.caption)
                 } else {
                     let hidden = hiddenCollectionCount
-                    Text(hidden > 0
-                         ? String(localized: "collections.filterBanner.filtered.withHidden",
-                                  defaultValue: "Showing collections for “\(activeProjectDisplayName)” — \(hidden) other collection\(hidden == 1 ? "" : "s") hidden.")
-                         : String(localized: "collections.filterBanner.filtered.noHidden",
-                                  defaultValue: "Showing collections for “\(activeProjectDisplayName)”."))
+                    Text(CollectionScreenCopy.filterBannerFiltered(projectName: activeProjectDisplayName, hidden: hidden))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     if hidden > 0 {

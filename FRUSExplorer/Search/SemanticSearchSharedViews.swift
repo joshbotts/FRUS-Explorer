@@ -98,7 +98,8 @@ struct SemanticUndownloadedRow: View {
 /// The download is the same; the opening sentence is not. Under a keyword search that found nothing the
 /// card says so. In Meaning mode no keyword search ran, and the card said it had: seen on iPhone 17e
 /// while checking #1597, a Meaning search with no model on the device answered "Keyword search found
-/// nothing, but…". ``followsKeywordSearch`` picks the sentence.
+/// nothing, but…". ``followsKeywordSearch`` picks the sentence, which FRUSCoreKit's `SemanticModelOfferCopy` holds
+/// (row Copy-6m).
 struct SemanticModelOfferCard: View {
 
     /// Whether the card stands under a keyword search that found nothing (the zero-result fallback),
@@ -116,13 +117,7 @@ struct SemanticModelOfferCard: View {
     ///
     /// `nonisolated`, for the words a finished Meaning search says to VoiceOver when it needs the model (#1918, A11Y-2).
     nonisolated static func offerText(followsKeywordSearch: Bool) -> String {
-        followsKeywordSearch
-            ? String(
-                localized: "search.semantic.offer.body",
-                defaultValue: "Keyword search found nothing, but the app can also search by what an AI model detects your question to mean — including questions whose words never appear in the documents. This needs a one-time 310 MB model download that runs entirely on this device.")
-            : String(
-                localized: "search.semantic.offer.body.meaning",
-                defaultValue: "A Meaning search ranks documents by what an AI model detects your question to mean, including questions whose words never appear in the documents. This needs a one-time 310 MB model download that runs entirely on this device.")
+        SemanticModelOfferCopy.offerText(followsKeywordSearch: followsKeywordSearch)
     }
 
     @Environment(AppState.self) private var appState

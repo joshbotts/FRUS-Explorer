@@ -59,6 +59,7 @@ import SwiftData
 ///          selected tag Space switches on or off, as a click on its checkbox does; Return is still Done. In the list,
 ///          the field kept Tab for its own editing, and Tab reached no tag's checkbox, so no tag could be chosen
 ///          without a mouse.
+///   1.6 — 2026-12-09 (row Copy-6m): the adding mode's words are FRUSCoreKit's `UserTagPickerCopy`, word for word
 struct UserTagPickerSheet: View {
 
     /// What the sheet writes on Done.
@@ -557,58 +558,10 @@ struct UserTagPickerSheet: View {
     }
 }
 
-// MARK: - UserTagPickerCopy
+// MARK: - UserTagPickerCopy (the app's members)
 
-/// The words and the one count of the tag picker's adding mode, apart from the view so that a
-/// test can read them off the main actor (#1576 lane 5).
-///
-/// Version history:
-///   1.0 — #1576 lane 5: initial implementation
-enum UserTagPickerCopy {
-
-    /// The adding mode's title: "Tag 37 Documents", and "Tag 1 Document" for one.
-    ///
-    /// - Parameters:
-    ///   - count: The documents the command carries.
-    ///   - locale: The locale that groups the count; the user's own unless a test passes one.
-    static func addingTitle(count: Int, locale: Locale = .autoupdatingCurrent) -> String {
-        CountCopy.phrase(
-            count,
-            one: String(localized: "tags.picker.adding.title.one %@", defaultValue: "Tag %@ Document"),
-            many: String(localized: "tags.picker.adding.title.many %@", defaultValue: "Tag %@ Documents"),
-            locale: locale)
-    }
-
-    /// The line under the adding mode's tags.
-    static var addingFooter: String {
-        String(localized: "tags.picker.adding.footer",
-               defaultValue: "Tags are added. A document keeps the tags it already has.")
-    }
-
-    /// Beside a tag in the adding mode: how many of the documents carry it already. Nothing when
-    /// none does, so that the common case is a plain list.
-    ///
-    /// - Parameters:
-    ///   - carried: Documents of the command that carry the tag.
-    ///   - total: Documents the command carries.
-    ///   - locale: The locale that groups the counts; the user's own unless a test passes one.
-    /// - Returns: The words, or `nil` when no document carries the tag.
-    static func carried(_ carried: Int, of total: Int, locale: Locale = .autoupdatingCurrent) -> String? {
-        guard carried > 0, total > 0 else { return nil }
-        if total == 1 {
-            return String(localized: "tags.picker.adding.carried.single", defaultValue: "Already has it")
-        }
-        if carried >= total {
-            return String(format: String(localized: "tags.picker.adding.carried.all %@",
-                                         defaultValue: "All %@ have it"),
-                          total.formatted(.number.locale(locale)))
-        }
-        return CountCopy.phrase(
-            carried,
-            one: String(localized: "tags.picker.adding.carried.one %@ %@", defaultValue: "%1$@ of %2$@ has it"),
-            many: String(localized: "tags.picker.adding.carried.many %@ %@", defaultValue: "%1$@ of %2$@ have it"),
-            then: [total.formatted(.number.locale(locale))], locale: locale)
-    }
+/// The members of FRUSCoreKit's `UserTagPickerCopy` that take an app type, which stay in the app (row Copy-6m).
+extension UserTagPickerCopy {
 
     /// How many of `documents` carry each tag, from every assignment in the store. A tag a
     /// document carries twice (two devices tagged it before they synced) is counted once for it.
@@ -631,11 +584,6 @@ enum UserTagPickerCopy {
         return holders.mapValues(\.count)
     }
 
-    /// The title of the alert a failed adding-mode Done shows.
-    static var addFailedTitle: String {
-        String(localized: "tags.picker.addFailed.title", defaultValue: "Not Tagged")
-    }
-
     /// What a failed adding-mode Done says.
     ///
     /// - Parameters:
@@ -645,16 +593,9 @@ enum UserTagPickerCopy {
     static func addFailure(_ error: any Error, locale: Locale = .autoupdatingCurrent) -> String {
         switch error as? UserTagAssignRefusal {
         case .overLimit(let count, let limit):
-            return String(format: String(
-                localized: "tags.picker.addFailed.overLimit %@ %@",
-                defaultValue: "Up to %2$@ can be tagged at a time, and %1$@ were chosen."),
-                CountCopy.documents(count, locale: locale),
-                CountCopy.documents(limit, locale: locale))
+            return addFailureOverLimit(count: count, limit: limit, locale: locale)
         case nil:
-            return String(format: String(
-                localized: "tags.picker.addFailed.save %@",
-                defaultValue: "The tags could not be read or saved, so no document was tagged. %@"),
-                error.localizedDescription)
+            return addFailureSave(error.localizedDescription)
         }
     }
 }

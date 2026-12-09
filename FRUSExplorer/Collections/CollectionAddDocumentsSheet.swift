@@ -112,12 +112,7 @@ enum CollectionDocumentDiscovery {
     /// both editors so the wording stays consistent.
     @MainActor
     static func addedToastMessage(_ count: Int) -> String {
-        if count == 1 {
-            return String(localized: "collection.addDocs.addedToast.one",
-                          defaultValue: "Added 1 document")
-        }
-        return String(format: String(localized: "collection.addDocs.addedToast %lld",
-                              defaultValue: "Added %lld documents"), Int64(count))
+        CollectionScreenCopy.addedToast(count)
     }
 
     /// Appends document entries for `refs` at the end of `sortedEntries` in the given
@@ -258,6 +253,8 @@ enum CollectionDocumentDiscovery {
 ///   1.2 — #1690's first line, plan of record A14: Browse lists a volume's documents in its reading order, a
 ///          section's own text before the documents it holds (`indexedDocumentsInReadingOrder(forVolume:)`), where
 ///          it followed them, and Select All adds them in that order
+///   1.3 — 2026-12-09 (row Copy-6m): the Add button, the toast and the citations' tally are FRUSCoreKit's
+///         `CollectionScreenCopy`, word for word
 struct CollectionAddDocumentsSheet: View {
 
     // MARK: - Inputs
@@ -518,10 +515,7 @@ struct CollectionAddDocumentsSheet: View {
             onAdd(selection)
             dismiss()
         } label: {
-            Text(String(
-                format: String(localized: "collection.addDocs.add %lld",
-                               defaultValue: "Add %lld Document(s)"),
-                Int64(selection.count)))
+            Text(CollectionScreenCopy.addButton(selection.count))
         }
         .disabled(selection.isEmpty)
     }
@@ -981,14 +975,10 @@ struct CollectionAddDocumentsSheet: View {
             if case .ambiguous = result.outcome { count += 1 }
         }
         HStack(spacing: 8) {
-            Text(String(format: String(localized: "collection.addDocs.citations.resolvedHeader %1$lld %2$lld",
-                                       defaultValue: "%1$lld of %2$lld resolved"),
-                        Int64(resolved), Int64(results.count)))
+            Text(CollectionScreenCopy.citationsResolved(resolved, of: results.count))
                 .font(.callout.weight(.medium))
             if ambiguous > 0 {
-                Text(String(format: String(localized: "collection.addDocs.citations.needReview %lld",
-                                           defaultValue: "· %lld to review"),
-                            Int64(ambiguous)))
+                Text(CollectionScreenCopy.citationsToReview(ambiguous))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

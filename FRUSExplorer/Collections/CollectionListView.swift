@@ -77,6 +77,8 @@ import UniformTypeIdentifiers
 ///   1.16 — L110: the swipe's Delete button is hidden from VoiceOver, which offers the swipe as the row's action of
 ///          itself, and the list is drawn anew when VoiceOver turns on or off, so a row's actions read Delete once
 ///          where they read it twice (#2085)
+///   1.17 — 2026-12-09 (row Copy-6m): the project banner's sentences and a row's count are FRUSCoreKit's
+///          `CollectionScreenCopy`, word for word
 struct CollectionListView: View {
 
     /// Pass `false` when this view is the root content of a `Window` scene; in that
@@ -577,8 +579,7 @@ struct CollectionListView: View {
                     .imageScale(.small)
 
                 if showAllCollections {
-                    Text(String(localized: "collections.filterBanner.showingAll",
-                                defaultValue: "Showing collections from every project, including ones outside “\(activeProjectDisplayName)”."))
+                    Text(CollectionScreenCopy.filterBannerShowingAll(projectName: activeProjectDisplayName))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 8)
@@ -589,11 +590,7 @@ struct CollectionListView: View {
                     .font(.caption)
                 } else {
                     let hidden = hiddenCollectionCount
-                    Text(hidden > 0
-                         ? String(localized: "collections.filterBanner.filtered.withHidden",
-                                  defaultValue: "Showing collections for “\(activeProjectDisplayName)” — \(hidden) other collection\(hidden == 1 ? "" : "s") hidden.")
-                         : String(localized: "collections.filterBanner.filtered.noHidden",
-                                  defaultValue: "Showing collections for “\(activeProjectDisplayName)”."))
+                    Text(CollectionScreenCopy.filterBannerFiltered(projectName: activeProjectDisplayName, hidden: hidden))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     if hidden > 0 {
@@ -658,8 +655,7 @@ private struct CollectionRow: View {
                 } else {
                     // Documents, not entries: headings and prose blocks are not documents (#1358).
                     let count = collection.documentCount
-                    Text(String(localized: "collections.row.count",
-                                defaultValue: "\(count) document\(count == 1 ? "" : "s")"))
+                    Text(CollectionScreenCopy.listRowCount(count))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

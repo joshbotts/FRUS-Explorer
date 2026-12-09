@@ -51,6 +51,36 @@ and UTC, exported on 5 December 2026 at 12:00 UTC. A date's no-break spaces are 
 the same from macOS and from the iOS simulator. The proofs are Apple's rendering, so the suite is compiled only where
 Darwin is.
 
+## Screen proofs (`Screens/`)
+
+`Screens/` holds the text a reader reads on the app's main paths, Search, the reader, Collections and the first run,
+as the kit builds it from a screen's values (row Copy-6m; the owner's decision on #2196, answer 352, moved those
+screens' sentences built from counts, states or conditions into the kit). `ScreenProofTests`
+(`FRUSExplorerTests/FRUSCoreKit/ScreenProofTests.swift`) writes them as `ExportProofTests` writes the exports', and
+the same rules hold: do not edit one by hand, and rewrite them from the repository with:
+
+```bash
+swift test --filter ScreenProofTests
+```
+
+Each section is a state a reader can be in, and each quotation is what a screen shows in it, followed by its number
+in the section, what it is on the screen, and its keys, found as an export's are, but for one rule of the screens'
+own: of two keys found in one text, the one whose words all lie in the other's longer text is not named, such as
+`….one` beside `….many`, or `count.documents.many`'s “%@ documents” beside a sentence that ends in “documents”. A text
+that differs by platform is quoted once for iPhone and iPad and once for the Mac. What a view draws itself, its titles,
+buttons and menus, is not proofed, and neither is a sentence still built in an app file; a
+proof notes one where its screen shows it, and the census of visible text, once a release, records the rest
+([../Census/](../Census/README.md)).
+`ScreenProofTests.everyKeyIsProofed` fails when a key of the files these sentences are built from is named in no
+proof, so a sentence added to one of those files owes its proof a quotation.
+
+| File | What it holds |
+|---|---|
+| [Screens/search.md](Screens/search.md) | Search: the results' count, the empty library, a search that finds nothing, the Query Inspector, Facets, Checklist Mode, saving results as a working corpus, searching within results, selecting results, and what VoiceOver says when a search finishes |
+| [Screens/reader.md](Screens/reader.md) | The reader: a missing volume, a cross-reference into a volume not downloaded, a person's mentions, tagging several documents at once, and the cross-reference graph when it can't read the index |
+| [Screens/collections.md](Screens/collections.md) | Collections: the list, a collection's preview, Add Documents, adding from Search or the reader, and what an export will hold |
+| [Screens/first-run.md](Screens/first-run.md) | The first run's three steps, and its offline banner |
+
 ## How the app's own text gets in
 
 The kit's builders are called as the app calls them. Every export's statement is built in the kit: Corpus,

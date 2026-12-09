@@ -159,6 +159,10 @@ import Foundation
 ///   1.30 — 2026-12-08: row Copy-4 — three more scans, in their own section below: no shown text names an internal, no
 ///         text writes an ungrouped `%lld`, and every prose string has an EditableContent block or a place in a proof,
 ///         each against a baseline that only shrinks (decisions 592 and 636)
+///   1.31 — 2026-12-09: row Copy-6m — the main paths' sentences moved into FRUSCoreKit, so their entries name the kit's
+///         files; then four entries gone, the Add Documents toast, the preview's cap notice, the concordance's count on a
+///         page and a search's volume scope, re-keyed with their counts through `CountCopy` or grouped, so the ceiling
+///         goes 252 → 248
 extension CodingStandardsAuditTests {
 
     // MARK: - The tree
@@ -888,14 +892,14 @@ extension CodingStandardsAuditTests {
 
     /// Entries in `countCopyBaseline`. Equal to its size, so a PR that adds an entry must also
     /// raise this, in plain sight. Lower it with every entry deleted.
-    static let countCopyBaselineCeiling = 252
+    static let countCopyBaselineCeiling = 248
 
     /// Entries in `countScanFalsePositives`, pinned like the baseline's ceiling.
     static let countScanFalsePositivesCeiling = 2
 
     /// The two flagged literals whose interpolation is not a count, each with the reason.
     static let countScanFalsePositives: [String: String] = [
-        "Search/QueryInspectorView.swift | search.empty.oneEmpty":
+        "../FRUSCoreKit/Search/SearchScreenCopy.swift | search.empty.oneEmpty":
             #"the interpolation is a search term and "matches" is its verb: "\(text) matches no document""#,
         "Browser/SubjectIndexView.swift | subjects.detail.browseArea":
             #"the interpolation is a subject area's name: "All \(subject.subcategory) subjects""#,
@@ -955,6 +959,9 @@ extension CodingStandardsAuditTests {
     /// and 263), each under new keys with its counts through `CountCopy`. Copy-3 took it from 255 to 252: the semantic
     /// map's export said "covering all 314616 documents", "140 regions cover 226557 documents" and "12000 × 9000 grid
     /// units in view" with no commas, and says them grouped under new keys, the documents through `CountCopy`.
+    /// Copy-6m took it from 252 to 248: Add Documents' toast, the collection preview's cap notice, the concordance's
+    /// count over a page and a search's volume scope wrote their counts ungrouped, and say them through `CountCopy`, or
+    /// grouped, under new keys.
     static let countCopyBaseline: [String] = [
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.documents %lld"#,
         #"../FRUSCoreKit/Analytics/Archival/ArchivalAnalyticsAxes.swift | archival.measure.detail.volumes %lld"#,
@@ -1047,8 +1054,8 @@ extension CodingStandardsAuditTests {
         #"App/MacSearchViewModel.swift | search.filter.years.count %lld"#,
         #"App/SearchSheet.swift | Showing \(loaded) of \($0) matches"#,
         #"App/SearchSheet.swift | Showing the first \(loaded) matches — the total is unavailable"#,
-        #"App/SearchSheet.swift | search.cap.tooltip"#,
-        #"App/SearchSheet.swift | search.cap.tooltip.unknownTotal"#,
+        #"../FRUSCoreKit/Search/SearchScreenCopy.swift | search.cap.tooltip"#,
+        #"../FRUSCoreKit/Search/SearchScreenCopy.swift | search.cap.tooltip.unknownTotal"#,
         #"App/SupportingViews.swift | document.share.zotero.result %lld %lld"#,
         #"App/SupportingViews.swift | indexing.queue.mac.docs"#,
         #"App/SupportingViews.swift | indexing.queue.mac.finalizing.detail"#,
@@ -1080,13 +1087,11 @@ extension CodingStandardsAuditTests {
         #"Browser/VolumeSubjectsView.swift | browser.volume.subjectVolumes.header.many %lld"#,
         #"Citation/CitationLookupView.swift | citation.batch.ambiguous %lld"#,
         #"Citation/CitationLookupView.swift | citation.results.count.a11y"#,
-        #"Collections/CollectionAddDocumentsSheet.swift | collection.addDocs.addedToast %lld"#,
         #"Collections/CollectionEntryInspector.swift | collection.inspector.crossRef.many"#,
         #"Collections/CollectionEntryInspector.swift | collection.inspector.highlight.many"#,
         #"Collections/CollectionEntryRows.swift | collection.entry.chip.notes.other %lld"#,
         #"Collections/CollectionEntryRows.swift | collection.section.delete.confirm.message %lld"#,
         #"Collections/CollectionExportSheet.swift | export.zotero.result %lld %lld"#,
-        #"Collections/CollectionPreviewView.swift | collection.preview.capNotice"#,
         #"CrossReference/CrossReferenceGraphView.swift | graph.edge.refCount %lld"#,
         #"CrossReference/CrossReferenceGraphView.swift | graph.node.cluster.docsLabel %lld"#,
         #"CrossReference/CrossReferenceGraphView.swift | graph.node.dateCluster.label %lld %@"#,
@@ -1120,15 +1125,14 @@ extension CodingStandardsAuditTests {
         #"Search/CollocationView.swift | search.collocation.window %lld"#,
         #"Search/ConcordanceView.swift | search.kwic.omitted"#,
         #"Search/ConcordanceView.swift | search.kwic.unaligned"#,
-        #"Search/FacetPanelView.swift | facets.bound"#,
+        #"../FRUSCoreKit/Search/SearchScreenCopy.swift | facets.bound"#,
         #"Search/FacetPanelView.swift | facets.filter.prompt"#,
-        #"Search/FacetPanelView.swift | facets.preamble"#,
-        #"Search/FacetPanelView.swift | facets.provenance.coverage"#,
+        #"../FRUSCoreKit/Search/SearchScreenCopy.swift | facets.preamble"#,
+        #"../FRUSCoreKit/Search/SearchScreenCopy.swift | facets.provenance.coverage"#,
         #"Search/FacetPanelView.swift | facets.provenance.openProfile.detail %lld"#,
-        #"Search/FacetPanelView.swift | facets.subjects.coverage"#,
-        #"Search/FacetPanelView.swift | facets.undated"#,
-        #"Search/QueryInspectorView.swift | search.inspector.corpusOccurrences"#,
-        #"Search/ResultSetScope.swift | search.kwic.count.paged %@ %lld"#,
+        #"../FRUSCoreKit/Search/SearchScreenCopy.swift | facets.subjects.coverage"#,
+        #"../FRUSCoreKit/Search/SearchScreenCopy.swift | facets.undated"#,
+        #"../FRUSCoreKit/Search/SearchScreenCopy.swift | search.inspector.corpusOccurrences"#,
         #"Search/SearchFilterView.swift | search.projectscope.focus.manual.other"#,
         #"Search/SearchFilterView.swift | search.projectscope.focus.subjects.other"#,
         #"Search/SearchFilterView.swift | search.projectscope.footer.history.other"#,
@@ -1137,7 +1141,6 @@ extension CodingStandardsAuditTests {
         #"Search/SearchFilterView.swift | search.subject.facet.reach %lld"#,
         #"Search/SearchFilterView.swift | search.usertags.a11y"#,
         #"Search/SearchModels.swift | settings.search.snippet.nLines %lld"#,
-        #"Search/SearchView.swift | search.volumeScope.multiple %lld"#,
         #"Search/SearchViewModel.swift | search.narrowing.tags"#,
         #"Search/SearchViewModel.swift | search.narrowing.volumes"#,
         #"Search/SearchViewModel.swift | search.narrowing.years %lld"#,
@@ -2659,7 +2662,7 @@ extension CodingStandardsAuditTests {
         // alert has a View Connections button; the Mac's has none.
         SettledKey(key: "document.crossref.download.message %@",
                    text: "The linked document is in “%@”, which isn’t downloaded yet. Download it to open the document, or view how it connects to this one.",
-                   declarations: 1, files: ["DocumentView/DocumentView.swift"]),
+                   declarations: 1, files: ["../FRUSCoreKit/DocumentView/ReaderCopy.swift"]),
         SettledKey(key: "document.crossref.download.message.mac %@",
                    text: "The linked document is in “%@”, which isn’t downloaded yet. Download it to open the document.",
                    declarations: 1, files: ["App/MacDocumentView.swift"]),
@@ -3381,6 +3384,9 @@ extension CodingStandardsAuditTests {
 ///
 /// Version history:
 ///   1.0 — 2026-12-08: row Copy-4 — the internal-name, number and coverage scans, with their baselines
+///   1.1 — 2026-12-09: row Copy-6m — the coverage scan reads the screens' proofs, `Proofs/Screens/`, with the export
+///         proofs, which place 24 more keys; with the two Copy-5's export proofs place, the coverage ceiling goes
+///         625 → 599. Eight `numberBaseline` entries gone, re-keyed with their counts grouped, so its ceiling goes 78 → 70
 extension CodingStandardsAuditTests {
 
     // MARK: The tree tests
@@ -3479,10 +3485,12 @@ extension CodingStandardsAuditTests {
     }
 
     /// Every string the proofs under `Docs/EditableContent/Proofs/` write in backticks: each paragraph's keys, and the
-    /// CSV lines' keys, as `ExportProofTests` writes them.
+    /// CSV lines' keys, as `ExportProofTests` writes them, and each quotation's keys in `Screens/`, as
+    /// `ScreenProofTests` writes them (row Copy-6m).
     static func proofKeys() throws -> Set<String> {
         let folder = copyScanSourceRoot.deletingLastPathComponent().appendingPathComponent("Docs/EditableContent/Proofs")
-        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".md") }
+        let names = (FileManager.default.enumerator(atPath: folder.path)?.allObjects as? [String] ?? [])
+            .filter { $0.hasSuffix(".md") }
         let ticked = try NSRegularExpression(pattern: "`([^`\n]+)`")
         var keys = Set<String>()
         for name in names {
@@ -3737,7 +3745,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `numberBaseline`. Lower it with every entry deleted.
-    static let numberBaselineCeiling = 78
+    static let numberBaselineCeiling = 70
 
     /// Entries in `numberScanExemptions`, pinned like a ceiling.
     static let numberScanExemptionsCeiling = 29
@@ -3794,7 +3802,6 @@ extension CodingStandardsAuditTests {
         #"../FRUSCoreKit/CrossReference/CrossReferenceGraphDisplay.swift | graph.a11y.extended %@ %lld"#,
         #"../FRUSCoreKit/Models/NotesPaneSnapshot.swift | settings.notes.showing %lld %@"#,
         #"../FRUSCoreKit/RelatedDocuments/SimilarityModel.swift | related.why.cited %lld"#,
-        #"../FRUSCoreKit/Search/SemanticSearchCopy.swift | search.meaning.beyond.header %lld"#,
         #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame %lld %lld %lld %lld %@"#,
         #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.frame.labels %lld %lld"#,
         #"../FRUSCoreKit/Semantic/SemanticMapExport.swift | semanticMap.export.caveat.method %@ %lld %lld %@ %@"#,
@@ -3812,25 +3819,18 @@ extension CodingStandardsAuditTests {
         #"App/AppState.swift | settings.model.error.length %lld %lld"#,
         #"App/MacCorpusBrowserWindow.swift | corpus.section.documents %lld"#,
         #"Browser/VolumeSourcesView.swift | browser.sources.lotFile.divided %lld"#,
-        #"Collections/CollectionAddDocumentsSheet.swift | collection.addDocs.add %lld"#,
-        #"Collections/CollectionAddDocumentsSheet.swift | collection.addDocs.citations.needReview %lld"#,
-        #"Collections/CollectionAddDocumentsSheet.swift | collection.addDocs.citations.resolvedHeader %1$lld %2$lld"#,
         #"Collections/CollectionEntryRows.swift | collection.section.collapsedCount %lld"#,
         #"Collections/CollectionExportSheet.swift | export.zotero.result.failed %lld"#,
         #"CrossReference/ReferenceListPanel.swift | graph.list.refCount %lld"#,
         #"DocumentView/ResearchRailView.swift | panel.subjects.more %lld"#,
         #"Models/HistoryPaneSnapshot.swift | history.showing %lld %lld"#,
-        #"Onboarding/OnboardingView.swift | onboarding.scope.caption.corpus.v2 %lld"#,
         #"ProjectContext/SessionLogView.swift | sessionLog.showing %lld %lld"#,
         #"RelatedDocuments/RelatedDocumentsView.swift | related.overflow %lld"#,
         #"Research/ResearchView.swift | research.row.moreHighlights %lld"#,
         #"Search/CollocationView.swift | search.collocation.row.counts %@ %lld %lld"#,
         #"Search/CollocationView.swift | search.collocation.row.unpriced %@ %lld %lld"#,
-        #"Search/FacetPanelView.swift | facets.selection.excluded %lld"#,
-        #"Search/FacetPanelView.swift | facets.selection.included %lld"#,
         #"Search/SearchFilterView.swift | search.scope.selectedCount %lld"#,
         #"Search/SearchView.swift | search.page.indicator %lld %lld"#,
-        #"Search/SemanticMeaningModeViews.swift | search.meaning.beyond.header %lld"#,
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.lasso.truncated %lld %lld"#,
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.region.saved.truncated %lld %lld"#,
         #"Semantic/Map/SemanticMapSpikeView.swift | semanticMap.slice.gutter %lld"#,
@@ -3870,7 +3870,7 @@ extension CodingStandardsAuditTests {
     ]
 
     /// Entries in `coverageBaseline`. Lower it with every entry deleted.
-    static let coverageBaselineCeiling = 623
+    static let coverageBaselineCeiling = 599
 
     /// Prose keys with neither an EditableContent block nor a place in a proof when the scan was written. Keys alone:
     /// a block covers its key wherever it is declared. **Only shrinks.**
@@ -4105,7 +4105,6 @@ extension CodingStandardsAuditTests {
         #"corpora.wordCloud.help"#,
         #"corpus.detail.empty.detail"#,
         #"corpus.save.duplicate"#,
-        #"corpus.save.source.truncated.unknown %@"#,
         #"corpus.section.needsIndex.detail"#,
         #"corpus.section.proseSection.detail"#,
         #"crossRefAnalytics.landmarks.empty"#,
@@ -4136,17 +4135,12 @@ extension CodingStandardsAuditTests {
         #"export.zotero.empty"#,
         #"export.zotero.result %lld %lld"#,
         #"export.zotero.send.caption.connected"#,
-        #"facets.concentration"#,
         #"facets.failure"#,
-        #"facets.filter.noMatches"#,
-        #"facets.preamble.unknown"#,
-        #"facets.provenance.descriptiveOnly"#,
         #"facets.provenance.openProfile"#,
         #"facets.provenance.openProfile.preparing"#,
         #"facets.row.hint.cycle"#,
         #"facets.selection.apply.hint"#,
         #"facets.selection.clear.hint"#,
-        #"facets.subjects.preparing"#,
         #"glossary.unavailable.detail"#,
         #"graph.a11y.unit %@"#,
         #"graph.banner.undownloaded"#,
@@ -4195,14 +4189,6 @@ extension CodingStandardsAuditTests {
         #"nara.lookup.strategy.centralURL"#,
         #"note.composer.empty.detail"#,
         #"note.editor.userTags.empty"#,
-        #"onboarding.offline.banner"#,
-        #"onboarding.ready.body"#,
-        #"onboarding.ready.body.empty"#,
-        #"onboarding.scope.caption.corpus.v2 %lld"#,
-        #"onboarding.scope.caption.subseries"#,
-        #"onboarding.scope.caption.volume"#,
-        #"onboarding.scope.title"#,
-        #"onboarding.welcome.body"#,
         #"panel.subjects.chip.hint"#,
         #"people.corrections.footer"#,
         #"people.corrections.toolbar.help"#,
@@ -4248,14 +4234,9 @@ extension CodingStandardsAuditTests {
         #"research.sidebar.quickStart.caption"#,
         #"researchRail.openInNewWindow.a11y"#,
         #"search.analytics.help"#,
-        #"search.capped.guidance"#,
         #"search.checklist.allReviewed.detail"#,
-        #"search.checklist.markPage.help"#,
         #"search.checklist.off.help"#,
         #"search.checklist.on.help"#,
-        #"search.checklist.undo.help"#,
-        #"search.checklist.undone.many"#,
-        #"search.checklist.undone.one"#,
         #"search.citationLookup.help"#,
         #"search.collocation.loading"#,
         #"search.collocation.row.unpriced %@ %lld %lld"#,
@@ -4265,14 +4246,9 @@ extension CodingStandardsAuditTests {
         #"search.docType.both.help"#,
         #"search.docType.documents.help"#,
         #"search.docType.editorialNotes.help"#,
-        #"search.empty.detail"#,
         #"search.filter.resultPreview.footer"#,
         #"search.filters.preparing"#,
         #"search.filters.toggle.help"#,
-        #"search.inspector.filterOnly"#,
-        #"search.inspector.noCount"#,
-        #"search.kwic.count.paged %@ %lld"#,
-        #"search.meaning.beyond.header %lld"#,
         #"search.meaning.placeholder"#,
         #"search.mode.denominator.facets"#,
         #"search.pageSize.help"#,

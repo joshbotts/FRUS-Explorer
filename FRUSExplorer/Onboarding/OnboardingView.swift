@@ -48,6 +48,8 @@ import SwiftData
 ///         private `ScopeChoice` became `OnboardingScopeChoice`. Behaviour is
 ///         unchanged but for the now-deterministic subseries tiebreak, which is
 ///         documented at `OnboardingScopeResolver.subseries`.
+///   4.6 — 2026-12-09 (row Copy-6m): the words are FRUSCoreKit's `OnboardingCopy`, word for word; the names here
+///         forward to it, and the buttons' and segments' labels stay
 ///   4.5 — L20 (#1920, HCD-2): Back from Ready stops every download (`backFromReady()`)
 ///   4.4 — L20 (#1920, HCD-1): the Corpus caption gives the series' size on the device once
 ///         indexed, about 7 GB, measured (`captionCorpus(volumeCount:)`)
@@ -516,7 +518,7 @@ struct OnboardingView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         pageDots
                         Text(Self.readyTitle).font(.system(titleStyle, weight: .semibold))
-                        Text(willFinishEmpty ? Self.readyBodyEmpty : Self.readyBody)
+                        Text(OnboardingCopy.readyBody(nothingDownloading: willFinishEmpty))
                             .font(.system(bodyStyle))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -616,59 +618,28 @@ struct OnboardingView: View {
     //
     // Verbatim from the design hand-off (4a/4b/4c). Every string is localised — before O-4
     // this view carried 14 raw `Text("…")` literals and not one `String(localized:)`, a
-    // standing violation of the house convention with no mechanical gate behind it. Mirrored
-    // in `Docs/EditableContent.md` §2 in the same commit.
+    // standing violation of the house convention with no mechanical gate behind it. Since row
+    // Copy-6m the words are FRUSCoreKit's `OnboardingCopy`, and these names forward to it; the
+    // buttons' and the segments' labels stay here.
 
-    static let welcomeTitle = String(localized: "onboarding.welcome.title",
-        defaultValue: "Welcome to FRUS Explorer")
-    static let welcomeBody = String(localized: "onboarding.welcome.body",
-        defaultValue: "The official documentary record of U.S. foreign policy since 1861 — searchable and enriched, on your device.")
-
-    static let scopeTitle = String(localized: "onboarding.scope.title",
-        defaultValue: "What would you like to download?")
-    /// The whole-series caption, with the count read from the bundled manifest.
-    ///
-    /// R-3 (New-Volume-Release-Plan §7.1): this was the one `552` literal that stayed *true* after
-    /// a 553rd volume — the `+` made it a floor — and it is the model for the other eight. Deriving
-    /// it makes the floor exact instead of merely honest. The `+` stays because the live manifest
-    /// can list volumes the bundle does not know yet (`ManifestStore.newlyAvailable`).
-    ///
-    /// L20 (#1920, HCD-1): the caption also gives what the series takes on the device once it is
-    /// indexed, since Continue starts the whole download from here. **About 7 GB** is measured, not
-    /// estimated: two full libraries at index version 74, kept from the retake sittings (an iPad Pro
-    /// 13-inch simulator's and the Mac check copy's), each held 3.34 GB of volume XML, 0.14 GB of
-    /// figure images, 0.16 GB of match files and a 3.57 GB index (2.88 GB as first built; a re-index
-    /// leaves the rest as free pages until Compact Database), 6.5 to 7.2 GB in all (2026-11-16).
-    /// The review proposed 13 GB from the storage hub's figures of 2026-05-31, when the index was
-    /// 8.8 to 10.1 GB; the owner chose the measured figure, with the hub's brought to it.
+    /// The welcome step's title (`OnboardingCopy.welcomeTitle`).
+    static var welcomeTitle: String { OnboardingCopy.welcomeTitle }
+    /// The welcome step's sentence (`OnboardingCopy.welcomeBody`).
+    static var welcomeBody: String { OnboardingCopy.welcomeBody }
+    /// The download step's title (`OnboardingCopy.scopeTitle`).
+    static var scopeTitle: String { OnboardingCopy.scopeTitle }
+    /// The whole-series caption (`OnboardingCopy.captionCorpus(volumeCount:)`).
     ///
     /// - Parameter volumeCount: `ManifestStore.bundledEntries.count`.
-    static func captionCorpus(volumeCount: Int) -> String {
-        String(format: String(localized: "onboarding.scope.caption.corpus.v2 %lld",
-                              defaultValue: "%lld+ volumes · ≈ 3.5 GB to download, about 7 GB once indexed — the entire series, fully offline. Recommended for full functionality."),
-               Int64(volumeCount))
-    }
-    static let captionSubseries = String(localized: "onboarding.scope.caption.subseries",
-        defaultValue: "A coherent editorial era — recommended if you want to start smaller.")
-    static let captionVolume = String(localized: "onboarding.scope.caption.volume",
-        defaultValue: "One volume to explore — typically a few MB.")
-
-    static let readyTitle = String(localized: "onboarding.ready.title",
-        defaultValue: "You’re all set")
-    static let readyBody = String(localized: "onboarding.ready.body",
-        defaultValue: "Your volumes will download and index automatically — search unlocks in minutes. If you have no project yet, one named \u{201C}My Research\u{201D} is ready.")
-
-    /// The Ready step's copy when nothing is being downloaded.
-    ///
-    /// The line above promises volumes are downloading and that search unlocks in minutes. On a
-    /// Skip — or any finish that enqueued nothing — both halves are false, and the reader would
-    /// wait for a search that never arrives. What IS true is that the corpus is browsable and
-    /// downloadable from inside the app, which is where Finish now lands them.
-    static let readyBodyEmpty = String(localized: "onboarding.ready.body.empty",
-        defaultValue: "Nothing is downloading yet — browse the corpus and add volumes whenever you like. If you have no project yet, one named \u{201C}My Research\u{201D} is ready.")
-
-    static let offlineBannerText = String(localized: "onboarding.offline.banner",
-        defaultValue: "You are offline. Showing bundled catalog only.")
+    static func captionCorpus(volumeCount: Int) -> String { OnboardingCopy.captionCorpus(volumeCount: volumeCount) }
+    /// The subseries caption (`OnboardingCopy.captionSubseries`).
+    static var captionSubseries: String { OnboardingCopy.captionSubseries }
+    /// The single volume's caption (`OnboardingCopy.captionVolume`).
+    static var captionVolume: String { OnboardingCopy.captionVolume }
+    /// The Ready step's title (`OnboardingCopy.readyTitle`).
+    static var readyTitle: String { OnboardingCopy.readyTitle }
+    /// The offline banner's sentence (`OnboardingCopy.offlineBannerText`).
+    static var offlineBannerText: String { OnboardingCopy.offlineBannerText }
 
     static let backLabel = String(localized: "onboarding.action.back", defaultValue: "Back")
     static let skipLabel = String(localized: "onboarding.action.skip", defaultValue: "Skip")
@@ -692,9 +663,7 @@ struct OnboardingView: View {
     }
 
     private func subseriesDetail(count: Int) -> String {
-        String(localized: "onboarding.scope.sheet.volumeCount",
-               defaultValue: "\(count) volume\(count == 1 ? "" : "s")",
-               comment: "Row detail in the subseries sheet: how many volumes an era contains")
+        OnboardingCopy.subseriesVolumeCount(count)
     }
 
     /// Spoken position for the page dots, which are decorative on their own.
