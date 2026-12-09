@@ -46,6 +46,9 @@ import CSQLite
 ///   1.2 — 2026-12-05 (R10c, decision 513): `frus1917-72PubDip`'s Acknowledgements, which its
 ///          correction at corpus `e971439bc` spells as the corpus's schema does, keep their row,
 ///          their place in Front Matter and their page
+///   1.3 — 2026-12-06 (R10d): a correction that dates front and back matter by its volume's
+///          range, as HistoryAtState/frus pull request #479 does to 16 divisions in 15 volumes,
+///          moves no row the index holds for the volume but the record of the file it read
 @Suite("Corrected volume re-index (R-1a)")
 struct CorrectedVolumeReindexTests {
 
@@ -400,5 +403,224 @@ struct CorrectedVolumeReindexTests {
             #expect(section.isFrontMatterKind, "the kind the row's front-matter flag is read from")
             #expect(section.canReadDirectly, "Browse would say \"No documents in this section.\"")
         }
+    }
+
+    // MARK: - Front and back matter dated by their volume's range (R10d)
+
+    /// A 1981–88 volume as far as HistoryAtState/frus pull request #479 touches it: a press release
+    /// and the lists of terms and persons in `<front>`, an errata list and an index in `<back>`, and
+    /// one dated document. Before #479 none of the five carried `frus:doc-dateTime-min` or `-max`;
+    /// #479 gives each its volume's `content-date` range, written first on the start tag, as its own
+    /// lines do (`dated`). Each division is shortened from the corpus at #479's head, `fc893c3cf`:
+    /// `frus1981-88v38`'s press release, whose own day is a line of text and no `<date>`,
+    /// `frus1977-80v27`'s two lists, `frus1977-80v01`'s errata and `frus1981-88v41`'s index.
+    private func datedByVolumeXML(dated: Bool) -> String {
+        let range = dated
+            ? "frus:doc-dateTime-max=\"1988-12-12T23:59:59-05:00\" "
+                + "frus:doc-dateTime-min=\"1981-01-26T00:00:00-05:00\" "
+            : ""
+        let ns = "xmlns=\"http://www.tei-c.org/ns/1.0\" "
+            + "xmlns:frus=\"http://history.state.gov/frus/ns/1.0\""
+        return """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <TEI \(ns) xml:id="frus1981-88v38">
+          <teiHeader><fileDesc><titleStmt><title>frus1981-88v38</title></titleStmt></fileDesc></teiHeader>
+          <text>
+            <front>
+              <div \(range)subtype="press-release" type="section" xml:id="pressrelease">
+                <head>Press Release</head>
+                <p rend="right"><hi rend="strong">Office of the Historian <lb/> Foreign Service
+                    Institute <lb/> United States Department of State <lb/> September 3, 2024</hi></p>
+                <p>The Department of State released today <hi rend="italic">Foreign Relations of the
+                    United States</hi>, 1981–1988, Volume XXXVIII, International Economic
+                    Development; International Debt; Foreign Assistance.</p>
+              </div>
+              <div \(range)type="section" xml:id="terms">
+                <head>Abbreviations and Terms</head>
+                <list type="terms">
+                  <item><hi rend="strong"><term xml:id="t_ACDA_1">ACDA</term>,</hi> Arms Control and
+                      Disarmament Agency</item>
+                </list>
+              </div>
+              <div \(range)type="section" xml:id="persons">
+                <head>Persons</head>
+                <list type="names">
+                  <item><hi rend="strong"><persName xml:id="p_AD_1">Aaron, David</persName>,</hi>
+                      Deputy Assistant to the President for National Security Affairs</item>
+                </list>
+              </div>
+            </front>
+            <body>
+              <div type="document" xml:id="d1" n="1"
+                   frus:doc-dateTime-min="1983-01-19T00:00:00-05:00"
+                   frus:doc-dateTime-max="1983-01-19T23:59:59-05:00">
+                <head>Memorandum From the Deputy Assistant to the President</head>
+                <dateline><placeName>Washington</placeName>, <date when="1983-01-19">January 19,
+                    1983</date></dateline>
+                <p>The <gloss target="#t_ACDA_1">ACDA</gloss> review was discussed with <persName
+                    corresp="#p_AD_1">Aaron</persName>.</p>
+              </div>
+            </body>
+            <back>
+              <div \(range)subtype="errata" type="section" xml:id="errata">
+                <head>Errata</head>
+                <p>The following change has been made to <hi rend="italic">Foreign Relations</hi>,
+                    1977–1980, Volume I, Foundations of Foreign Policy. Please be aware that printed
+                    volumes have not been revised.</p>
+              </div>
+              <div \(range)subtype="index" type="section" xml:id="index">
+                <head>Index</head>
+                <p><hi rend="strong">References are to document numbers.</hi></p>
+                <list><item>Aaron, David, 1</item></list>
+              </div>
+            </back>
+          </text>
+        </TEI>
+        """
+    }
+
+    /// `json` with its keys sorted. The outline's encoder writes an object's keys in an order that
+    /// changes from one process to the next (two parses of the same file at #479's base did), so
+    /// the outline is compared as JSON, as `New-Volume-Release-Plan.md`'s D-c0 note reads it.
+    private static func sortedJSON(_ json: String) -> String {
+        guard let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)),
+              let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+        else { return json }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    /// Every row the index holds for `volumeID`, read raw, by table: each table with a `volume_id`
+    /// column, or a `source_volume_id` where it has none, each row its values joined in column
+    /// order, `∅` for `NULL`, the outline's JSON with its keys sorted (``sortedJSON(_:)``), the
+    /// rows sorted. An `id` column, which a re-index's fresh insert renumbers, is left out, and so
+    /// is the record of the file the volume was read from (`volume_structures`' `file_blob_sha1`
+    /// and `file_size_bytes`), which the caller reads apart. Empty when the database cannot be read.
+    private func rawVolumeRows(_ dbURL: URL, volumeID: String) -> [String: [String]] {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(dbURL.path, &db,
+                              SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK,
+              let db else { return [:] }
+        defer { sqlite3_close_v2(db) }
+        func rows(_ sql: String, binding value: String?) -> [[String]] {
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return [] }
+            defer { sqlite3_finalize(stmt) }
+            if let value {
+                sqlite3_bind_text(stmt, 1, value, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
+            }
+            var result: [[String]] = []
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                result.append((0..<sqlite3_column_count(stmt)).map { column in
+                    sqlite3_column_type(stmt, column) == SQLITE_NULL
+                        ? "∅" : String(cString: sqlite3_column_text(stmt, column))
+                })
+            }
+            return result
+        }
+        var byTable: [String: [String]] = [:]
+        let left = ["id", "file_blob_sha1", "file_size_bytes"]
+        for table in rows("SELECT name FROM sqlite_master WHERE type = 'table'", binding: nil).map({ $0[0] }) {
+            let columns = rows("PRAGMA table_info(\"\(table)\")", binding: nil).map { $0[1] }
+            guard let key = ["volume_id", "source_volume_id"].first(where: columns.contains) else { continue }
+            let names = columns.filter { !left.contains($0) }
+            let read = names.map { "\"\($0)\"" }.joined(separator: ", ")
+            byTable[table] = rows("SELECT \(read) FROM \"\(table)\" WHERE \"\(key)\" = ?", binding: volumeID)
+                .map { values in
+                    zip(names, values).map { name, value in
+                        name == "structure_json" ? Self.sortedJSON(value) : value
+                    }.joined(separator: " | ")
+                }.sorted()
+        }
+        return byTable
+    }
+
+    /// A correction that gives a volume's undated front and back matter its `content-date` range
+    /// moves nothing the index holds for the volume but the record of the file it read (R10d).
+    ///
+    /// HistoryAtState/frus pull request #479 dates 16 such divisions in 15 volumes, nine indexes,
+    /// four press releases, an errata list and `frus1977-80v27`'s lists of terms and persons, as
+    /// the corpus's other front and back matter is dated. The index reads no division's
+    /// `frus:doc-dateTime-*`, only a document's: a section's row is dated by a date its text prints
+    /// or by the documents it holds (`datingSectionRows`). A press release or an index dated by its
+    /// volume's years would stand in Chronology and under Search's date filter across those years,
+    /// which is not when it was written. Of the 421 press releases, errata lists and lists of terms
+    /// that carried the attributes at corpus `e971439bc`, the full index at version 78 holds 419
+    /// undated, one dated by the day its text prints, and one with no row.
+    ///
+    /// So a reader who takes #479's update gets the same rows, hashes and outline, the same five
+    /// pages, and the file's new record (#1909). The first index shows the fixture gives the three
+    /// rows a promoted section has, undated, and the two lists the index keeps in tables of their
+    /// own, so a comparison after the correction cannot pass over rows the fixture never had.
+    @Test("A correction that dates front and back matter by its volume's range moves only the file's record")
+    func frontAndBackMatterDatedByTheirVolume() async throws {
+        try await withTempDir { dir in
+            let (pipeline, dbURL) = try await makePipeline(dir: dir)
+            let volume = "frus1981-88v38"
+            let file = dir.appendingPathComponent("volumes/\(volume).xml")
+
+            let undatedFile = Data(datedByVolumeXML(dated: false).utf8)
+            try undatedFile.write(to: file)
+            try await pipeline.indexVolume(volume)
+            let before = rawVolumeRows(dbURL, volumeID: volume)
+            let dates = before["document_dates"] ?? []
+            #expect(dates == ["\(volume) | d1 | 1983-01-19 | 1983-01-19 | day | exact",
+                              "\(volume) | errata | ∅ | ∅ | ∅ | ∅",
+                              "\(volume) | pressrelease | ∅ | ∅ | ∅ | ∅",
+                              "\(volume) | terms | ∅ | ∅ | ∅ | ∅"],
+                    "the fixture's rows are dated \(dates)")
+            let fronts = before["document_cache"]?.filter { $0.contains(" | errata | ") || $0.contains(" | pressrelease | ")
+                || $0.contains(" | terms | ") }.count
+            #expect(fronts == 3, "the press release, the terms list and the errata have \(fronts ?? 0) rows")
+            #expect(before["persons"]?.count == 1 && before["terms"]?.count == 1,
+                    "the lists the index keeps apart: \(before["persons"] ?? []) \(before["terms"] ?? [])")
+            #expect(before["document_revisions"]?.count == 4 && before["volume_structures"]?.count == 1)
+            let firstRecord = try pipeline.indexedVolumeFiles()
+            #expect(firstRecord == [IndexedVolumeFile(volumeId: volume,
+                                                      blobSHA1: VolumeUpdateChecker.gitBlobSHA1(for: undatedFile),
+                                                      sizeBytes: undatedFile.count)])
+
+            // The correction: the five divisions dated by the volume's range.
+            let datedFile = Data(datedByVolumeXML(dated: true).utf8)
+            #expect(datedFile.count == undatedFile.count + 5 * 100, "two attributes of 50 bytes on each of five")
+            try datedFile.write(to: file)
+            try await pipeline.indexVolume(volume)
+
+            let after = rawVolumeRows(dbURL, volumeID: volume)
+            #expect(after.keys.sorted() == before.keys.sorted())
+            for table in before.keys.sorted() {
+                #expect(after[table] == before[table],
+                        "\(table) moved: \(Set(before[table] ?? []).symmetricDifference(after[table] ?? []).sorted())")
+            }
+            let record = try pipeline.indexedVolumeFiles()
+            #expect(record == [IndexedVolumeFile(volumeId: volume,
+                                                 blobSHA1: VolumeUpdateChecker.gitBlobSHA1(for: datedFile),
+                                                 sizeBytes: datedFile.count)],
+                    "the record names the file the re-index read")
+
+            // The page the reader opens for each of the five, which a parse of the file gives, not
+            // a row: the index and the persons list are opened whole, by id. Each is the same from
+            // either file, its AST's dates included.
+            let undatedCopy = dir.appendingPathComponent("undated.xml")
+            try undatedFile.write(to: undatedCopy)
+            for id in ["pressrelease", "terms", "persons", "errata", "index"] {
+                let old = try #require(try await FRUSDocumentParser().parseDocument(documentId: id, volumeURL: undatedCopy),
+                                       "the reader is given no page for \(id)")
+                let new = try #require(try await FRUSDocumentParser().parseDocument(documentId: id, volumeURL: file),
+                                       "the reader is given no page for the corrected \(id)")
+                #expect(canonical(new) == canonical(old), "\(id)'s page moved")
+                #expect(new.dateTimeMin == nil && new.dateTimeMax == nil, "\(id)'s page is dated")
+            }
+        }
+    }
+
+    /// `value` written out field by field through `Mirror`, a dictionary's keys sorted, so two
+    /// parses compare by what they hold (the AST is not `Equatable`): `IndexingPipelineTests`' rule.
+    private func canonical(_ value: Any) -> String {
+        if let attributes = value as? [String: String] {
+            return "[" + attributes.keys.sorted().map { "\($0): \(attributes[$0] ?? "")" }.joined(separator: ", ") + "]"
+        }
+        let mirror = Mirror(reflecting: value)
+        if mirror.children.isEmpty { return "\(value)" }
+        return "(" + mirror.children.map { "\($0.label ?? "_"): \(canonical($0.value))" }.joined(separator: ", ") + ")"
     }
 }

@@ -40,6 +40,15 @@ volume alone, old against new, found it, and the kit was fixed in the same row (
 added the note under D-c0. That day's R10c entry in `DEVELOPMENT-PLAN.md` and R10c's record in the
 plan of record are the record of the run.
 
+**Used for a corrected volume a third time on 2026-12-06**, by row R10d of the plan of record from
+2026-12-05: `HistoryAtState/frus#479` gave 16 front- and back-matter divisions in 15 volumes their
+volume's date range. D-c0 found the 15 volumes' 5,007 documents unchanged, text for text, and a
+parse of the 15, old against new, moved nothing but each volume's record of its file. The row
+landed with `#479` still open (the owner's answer 362): `manifest.json`'s 15 sizes, the one bundled
+change, follow from its merge commit. It added the second note under D-c0.
+That day's R10d entry in `DEVELOPMENT-PLAN.md` and R10d's record in the plan of record are the
+record of the run.
+
 **What this document is for.** When OH publishes a volume, the work is not "add a row to the
 manifest". It is a **release**: 45 bundled data resources, 56.7 MB of them (56,657,409 bytes,
 counted 2026-12-01; 36 when this was written — `accession-series-index.json`,
@@ -732,6 +741,17 @@ exists and has no force option, so a correction is invisible to it until its sto
   that volume alone and `INDEX_DIR` to keep the index, takes a second. Then compare the two indexes'
   `document_cache`, `document_dates`, `document_revisions` (both hashes) and `division_start_pages`
   row by row, and `volume_structures` read as JSON.
+  *A date on front or back matter* (added 2026-12-06). `HistoryAtState/frus#479` gave 16 front- and
+  back-matter divisions their volume's `frus:doc-dateTime-min`/`-max`. The parser reads those on a
+  document's `div` alone, so no row moved, and the same parse is what showed it (R10d, decision 704
+  of the plan of record from 2026-12-05). Four things keep such a comparison true. Read
+  `volume_structures`' `structure_json` with its keys sorted: the encoder's key order changes from
+  one process to the next, at the same length. Leave out its `file_blob_sha1` and `file_size_bytes`,
+  which name the file read and move with any correction. With several volumes in one run, leave out
+  the `id` columns of `cross_references`, `page_ranges` and `person_mentions`, and the FTS5 shadow
+  tables: they renumber because the volumes index side by side. And read every table keyed by the
+  volume, `persons` and `terms` included, since an index or a list of persons has no row of its
+  own. `CorrectedVolumeReindexTests.frontAndBackMatterDatedByTheirVolume` holds the rule.
 - **D-c1.** Delete the corrected volume's entry from the raw store (its vectors, text and
   `head.json`) on the harvest machine, then run step 10. Snapshot `run-manifest.json` first, as
   for a new volume (§4.2). *Move the four files to a dated folder beside the store, and keep
