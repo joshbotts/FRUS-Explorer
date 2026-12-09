@@ -300,9 +300,9 @@ Every repository, with every deliverable.
 ¶42 · no key: values only
 
 > ### Where this came from
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-> Produced by joining the FRUS volumes to the National Archives catalog. The join is this app's; a record it could not match is absent rather than wrong.
-> Archival units are read from the volumes' own source notes by a parser, which leaves 2.0% of notes unrecognized across the series — but the rate is very uneven: about 7% for 1952–1954, and effectively every note before 1906. A unit missing from this list may be one the parser could not read rather than one the editors did not cite.
+> FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
+> FRUS Explorer produced this by matching the FRUS volumes to the National Archives catalog. The matching is FRUS Explorer's own. A record it could not match is left out rather than matched wrongly.
+> FRUS Explorer reads archival units from the volumes' own source notes. Across the series it cannot read 2.0% of those notes, but the share varies widely: about 7% for 1952–1954, and nearly every note before 1906. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.
 
 ¶43 · no key: values only
 
@@ -472,9 +472,9 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 ¶19 · no key: values only
 
 > ### Where this came from
-> Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
-> Produced by joining the FRUS volumes to the National Archives catalog. The join is this app's; a record it could not match is absent rather than wrong.
-> Archival units are read from the volumes' own source notes by a parser, which leaves 2.0% of notes unrecognized across the series — but the rate is very uneven: about 7% for 1952–1954, and effectively every note before 1906. A unit missing from this list may be one the parser could not read rather than one the editors did not cite.
+> FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
+> FRUS Explorer produced this by matching the FRUS volumes to the National Archives catalog. The matching is FRUS Explorer's own. A record it could not match is left out rather than matched wrongly.
+> FRUS Explorer reads archival units from the volumes' own source notes. Across the series it cannot read 2.0% of those notes, but the share varies widely: about 7% for 1952–1954, and nearly every note before 1906. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.
 
 ¶20 · no key: values only
 

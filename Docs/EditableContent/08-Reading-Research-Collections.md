@@ -4476,28 +4476,28 @@ Your reading
 #### provenance.method.frusText
 <!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 141–142 | key: provenance.method.frusText | shared: iOS+macOS (single edit point) -->
 
-Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.
+FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.
 
 <!-- END SOURCE: provenance.method.frusText -->
 
 #### provenance.method.joined %@
 <!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 144–145 | key: provenance.method.joined %@ | shared: iOS+macOS (single edit point) -->
 
-Produced by joining the FRUS volumes to %@. The join is this app's; a record it could not match is absent rather than wrong.
+FRUS Explorer produced this by matching the FRUS volumes to %@. The matching is FRUS Explorer's own. A record it could not match is left out rather than matched wrongly.
 
 <!-- END SOURCE: provenance.method.joined %@ -->
 
 #### provenance.method.computed
 <!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 148–149 | key: provenance.method.computed | shared: iOS+macOS (single edit point) -->
 
-Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.
+FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.
 
 <!-- END SOURCE: provenance.method.computed -->
 
 #### provenance.method.yourReading
 <!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 151–152 | key: provenance.method.yourReading | shared: iOS+macOS (single edit point) -->
 
-Your own notes, tags and highlights. The app never mixes them into the published text.
+Your own notes, tags, and highlights. FRUS Explorer never mixes them into the published text.
 
 <!-- END SOURCE: provenance.method.yourReading -->
 
@@ -4539,7 +4539,7 @@ Some archival identifiers in this material were matched by hand rather than foun
 #### provenance.parseResidual.disclosure
 <!-- SOURCE: FRUSCoreKit/Provenance/ProvenanceSource.swift | lines: 209–210 | key: provenance.parseResidual.disclosure | shared: iOS+macOS (single edit point) -->
 
-Archival units are read from the volumes' own source notes by a parser, which leaves 2.0% of notes unrecognized across the series — but the rate is very uneven: about 7% for 1952–1954, and effectively every note before 1906. A unit missing from this list may be one the parser could not read rather than one the editors did not cite.
+FRUS Explorer reads archival units from the volumes' own source notes. Across the series it cannot read 2.0% of those notes, but the share varies widely: about 7% for 1952–1954, and nearly every note before 1906. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.
 
 <!-- END SOURCE: provenance.parseResidual.disclosure -->
 

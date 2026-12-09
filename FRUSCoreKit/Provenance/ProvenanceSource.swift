@@ -139,17 +139,17 @@ public enum ProvenanceSource: String, CaseIterable, Sendable {
         switch self {
         case .frusText:
             return String(localized: "provenance.method.frusText",
-                          defaultValue: "Read from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value was parsed out of printed prose, this app did the reading.")
+                          defaultValue: "FRUS Explorer read this from the text and editorial apparatus of the FRUS volumes, and from no other source. Where a value comes from printed prose, FRUS Explorer extracted it.")
         case .naraCatalog, .ohPeopleRegister, .ohSubjects, .stateDeptSchedule:
             return String(format: String(localized: "provenance.method.joined %@",
-                                         defaultValue: "Produced by joining the FRUS volumes to %@. The join is this app's; a record it could not match is absent rather than wrong."),
+                                         defaultValue: "FRUS Explorer produced this by matching the FRUS volumes to %@. The matching is FRUS Explorer's own. A record it could not match is left out rather than matched wrongly."),
                           partnerName)
         case .appWordLists, .appModel:
             return String(localized: "provenance.method.computed",
-                          defaultValue: "Computed by this app rather than read from a source — a model or a scoring rule stands between the volumes and this figure. Cite it as the app's output, not the record's.")
+                          defaultValue: "FRUS Explorer computed this rather than reading it from a source. An AI model or a scoring rule stands between the volumes and the result. Cite it as FRUS Explorer's output, not as the historical record.")
         case .yourReading:
             return String(localized: "provenance.method.yourReading",
-                          defaultValue: "Your own notes, tags and highlights. The app never mixes them into the published text.")
+                          defaultValue: "Your own notes, tags, and highlights. FRUS Explorer never mixes them into the published text.")
         }
     }
 
@@ -207,5 +207,5 @@ public enum ProvenanceSource: String, CaseIterable, Sendable {
     /// 1952–1954 by twenty-four times, which is the opposite of what a caveat is for.
     public static let parseResidualDisclosure = String(
         localized: "provenance.parseResidual.disclosure",
-        defaultValue: "Archival units are read from the volumes' own source notes by a parser, which leaves 2.0% of notes unrecognized across the series — but the rate is very uneven: about 7% for 1952–1954, and effectively every note before 1906. A unit missing from this list may be one the parser could not read rather than one the editors did not cite.")
+        defaultValue: "FRUS Explorer reads archival units from the volumes' own source notes. Across the series it cannot read 2.0% of those notes, but the share varies widely: about 7% for 1952–1954, and nearly every note before 1906. So a unit missing from this list may be one that FRUS Explorer could not read, not one that the editors did not cite.")
 }
