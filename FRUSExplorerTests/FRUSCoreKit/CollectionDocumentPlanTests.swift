@@ -236,15 +236,19 @@ struct CollectionDocumentPlanTests {
         #expect(published.first?.contains("<w:pStyle w:val=\"Heading3\"/><w:outlineLvl w:val=\"2\"/>") == true
                 && published.first?.contains("The Chargé in the Soviet Union") == true, "\(published)")
 
-        // The volume's heading leads: the citation is a small line before it, and the region carries its number.
+        // The volume's heading leads: the citation is a small line before it, and the region is named by the citation.
+        // L121 (the owner's answer 355; decision 9): until L121 the name was "Document 475", the citation's number
+        // alone, which every volume repeats. It is now the short citation, and this fixture has none, so it is the
+        // full citation, as a contents row falls back to it; `CollectionRegionNameTests` holds the rule.
         var options = CollectionExportOptions()
         options.volumeHeadingLeads = true
         let volume = CollectionDocumentPlan(document: untitled, options: options)
         #expect(volume.opening == .volumeHeading && volume.headingLine == nil, "the heading is the text's own")
         #expect(volume.lines.first(where: { $0.role == .text })?.drawing?.headingLevel == 2)
-        #expect(volume.regionName == "Document 475")
+        let region = "Foreign Relations of the United States, Volume VI, Document 475"
+        #expect(volume.regionName == region)
         html = try F.section(F.page([.document(untitled)], options: options), anchor: anchor)
-        #expect(html.hasPrefix("<section id=\"\(anchor)\" aria-label=\"Document 475\">"), "\(html.prefix(80))")
+        #expect(html.hasPrefix("<section id=\"\(anchor)\" aria-label=\"\(region)\">"), "\(html.prefix(120))")
         #expect(html.contains("<p class=\"doc-citation\">") && html.contains("<h2 class=\"doc-heading\">The Chargé"))
         package = F.package([.document(untitled)], options: options)
         let small = F.paragraphs(in: package, holding: "Document 475.</w:t>")
@@ -618,16 +622,6 @@ struct CollectionFactsPlanTests {
         #expect(CollectionWording(json: later).rewordedLabels == [.headnote])
     }
 
-    /// J16: where the volume's heading leads, the document's region is named by its citation's number, which a Chicago
-    /// or Turabian note gives as "doc. 475" (L43).
-    @Test("A note's doc. N names the document's region as History at State's Document N does (J16)")
-    func regionNameFromANote() {
-        #expect(CollectionDocumentPlan.citationNumber("…(Government Printing Office, 1969), Document 475.") == "Document 475")
-        #expect(CollectionDocumentPlan.citationNumber("…, in _Foreign Relations_, vol. 6 (Government Printing Office, 1969), doc. 475.")
-                == "Document 475")
-        #expect(CollectionDocumentPlan.citationNumber("Memorandum, Washington, May 5, 1962, in _FRUS_ (GPO, 1960).") == nil)
-    }
-
     /// The options a collection's values give (L43): each fact read as 1.0 prints where it is absent or unknown.
     @Test("A collection's values give its style, opening, words and See also; absent ones read as 1.0's")
     func optionsReadTheFacts() {
@@ -729,6 +723,216 @@ struct CollectionDocumentCopyAnchorTests {
             "doc-frus1946v06-a-b", "doc-frus1946v06-a-b_2",
         ])
         #expect(CollectionItemHTMLRenderer.anchorIds(forKeys: []).isEmpty)
+    }
+}
+
+// MARK: - CollectionRegionNameGapTests (L121)
+
+/// L121, shown first (decision 183): where the volume's heading leads (J16), each document's region is a landmark a
+/// reader moves by, and no two regions of an export may share a name (#2199). Before L121 the kit named a region by its
+/// citation's number alone (`CollectionDocumentPlan.regionName`), and each volume numbers its documents from 1, so
+/// document 1 of two volumes was two regions named "Document 1", and so was one document entered twice (decision A4).
+/// The web edition's browser test found it on the preview, which draws the page the HTML export writes, as axe-core's
+/// `landmark-unique`.
+///
+/// The tests hold no naming rule: only that the names differ, in the export's plan and on the page, the export's and
+/// the preview's. Written against the code before L121 and run on it, where both fail at each of their three places: the
+/// plan, the export and the preview each name two regions "Document 1". `CollectionRegionNameTests` holds L121's rule.
+///
+/// Version history:
+///   1.0 — L121: initial implementation
+@Suite("L121, shown first: where the volume's heading leads, no two documents' regions share a name")
+struct CollectionRegionNameGapTests {
+
+    private typealias F = PlanFixtures
+
+    /// The volume's heading leads, as it does in a new collection (decision 159).
+    static var options: CollectionExportOptions {
+        var options = CollectionExportOptions()
+        options.volumeHeadingLeads = true
+        return options
+    }
+
+    /// `doc` as the assembly cites it in History at State: its full citation, and its short form (L49).
+    static func cited(_ doc: CollectionExportDocument, _ citation: String, short: String) -> CollectionExportDocument {
+        CollectionExportDocument(
+            documentId: doc.documentId, volumeId: doc.volumeId, sortOrder: doc.sortOrder, bodyDepth: doc.bodyDepth,
+            title: doc.title, bodyText: doc.bodyText, citation: citation, shortCitation: short,
+            historyStateGovURL: doc.historyStateGovURL, renderModel: doc.renderModel, header: doc.header,
+            dateline: doc.dateline)
+    }
+
+    /// Document 1 of two volumes, which print the same heading, and document 475 of a third.
+    static func threeDocuments() async throws -> [CollectionExportDocument] {
+        [
+            cited(try await F.document(F.modern, id: "d1", volume: "frus1977-80v06"),
+                  "_Foreign Relations of the United States_, 1977–1980, Volume VI, Soviet Union, Document 1.",
+                  short: "_FRUS_, 1977–1980, vol. VI, doc. 1."),
+            cited(try await F.document(F.modern, id: "d1", volume: "frus1961-63v06"),
+                  "_Foreign Relations of the United States_, 1961–1963, Volume VI, Kennedy-Khrushchev Exchanges, Document 1.",
+                  short: "_FRUS_, 1961–1963, vol. VI, doc. 1."),
+            cited(try await F.document(F.early, id: "d475", volume: "frus1946v06"),
+                  "_Foreign Relations of the United States_, 1946, Eastern Europe, The Soviet Union, Volume VI, Document 475.",
+                  short: "_FRUS_, 1946, vol. VI, doc. 475."),
+        ]
+    }
+
+    /// The name of each document's region on `html`, in the page's order: the `aria-label` of each `<section id="doc-…">`,
+    /// or `nil` for a section with none.
+    static func regionNames(in html: String) -> [String?] {
+        html.components(separatedBy: "<section id=\"doc-").dropFirst().map { tail -> String? in
+            let tag = tail.prefix { $0 != ">" }
+            guard let start = tag.range(of: " aria-label=\"") else { return nil }
+            return String(tag[start.upperBound...].prefix { $0 != "\"" })
+        }
+    }
+
+    /// The names more than one region carries, sorted.
+    static func repeated(_ names: [String?]) -> [String] {
+        let given = names.compactMap { $0 }
+        return Set(given.filter { name in given.filter { $0 == name }.count > 1 }).sorted()
+    }
+
+    /// Each region of `items` is named, and by a name of its own, in the plan, the export's page and the preview's.
+    static func expectNamesOfTheirOwn(_ items: [CollectionExportItem], regions: Int) {
+        let planned = CollectionExportPlan(items: items, options: options).items.compactMap(\.document).map(\.regionName)
+        let named = planned.count == regions && !planned.contains(nil)
+        #expect(named, "the plan names its regions \(planned)")
+        let planRepeats = repeated(planned)
+        #expect(planRepeats.isEmpty, "the plan names more than one region \(planRepeats): \(planned)")
+        for preview in [false, true] {
+            let page = preview ? "the preview" : "the export"
+            let names = regionNames(in: F.page(items, options: options, preview: preview))
+            #expect(names == planned, "\(page)'s regions are named \(names), where the plan says \(planned)")
+            let pageRepeats = repeated(names)
+            #expect(pageRepeats.isEmpty, "\(page) names more than one region \(pageRepeats): \(names)")
+        }
+    }
+
+    @Test("Document 1 of two volumes and document 475 of a third: three regions, three names, in the plan and on the page")
+    func twoVolumesOneNumber() async throws {
+        let documents = try await Self.threeDocuments()
+        Self.expectNamesOfTheirOwn(documents.map { .document($0) }, regions: 3)
+    }
+
+    @Test("One document entered twice (A4): two regions, two names, in the plan and on the page")
+    func oneDocumentTwice() async throws {
+        let doc = try await Self.threeDocuments()[0]
+        Self.expectNamesOfTheirOwn([.document(doc), .heading("Part Two", level: 1), .document(doc)], regions: 2)
+    }
+}
+
+// MARK: - CollectionRegionNameTests (L121)
+
+/// L121's rule (the owner's answer 355): where the volume's heading leads, a document's region is named by its short
+/// citation (L49), without its italics or its closing period, as a contents row names the document. Where two regions of
+/// an export would share a name, as one document entered twice does (decision A4), each adds its entry's place among
+/// them. Read in the export's plan, on the export's page and the preview's, and in a fragment of one item; the tagged
+/// PDF's section titles are `TaggedPDFTests`' (`CollectionTests.swift`, the app's).
+///
+/// Version history:
+///   1.0 — L121: initial implementation
+@Suite("L121: a document's region is named by its short citation, apart from every other")
+struct CollectionRegionNameTests {
+
+    private typealias F = PlanFixtures
+    private typealias Gap = CollectionRegionNameGapTests
+
+    /// The names the export's plan gives `items`' regions, in order, having checked that the export's page and the
+    /// preview's write the same.
+    static func names(_ items: [CollectionExportItem],
+                      options: CollectionExportOptions = Gap.options) -> [String?] {
+        let planned = CollectionExportPlan(items: items, options: options).items.compactMap(\.document).map(\.regionName)
+        for preview in [false, true] {
+            let page = preview ? "the preview" : "the export"
+            let written = Gap.regionNames(in: F.page(items, options: options, preview: preview))
+            #expect(written == planned, "\(page)'s regions are named \(written), where the plan says \(planned)")
+        }
+        return planned
+    }
+
+    /// A document cited by `short` alone, as a host may make one with nothing to print.
+    static func document(_ id: String, volume: String, short: String, citation: String = "",
+                         title: String? = nil) -> CollectionExportDocument {
+        CollectionExportDocument(documentId: id, volumeId: volume, sortOrder: 0, title: title ?? "\(volume) — \(id)",
+                                 bodyText: "", citation: citation, shortCitation: short)
+    }
+
+    @Test("Document 1 of two volumes and document 475 of a third are each named by their short citations")
+    func twoVolumesOneNumber() async throws {
+        let documents = try await Gap.threeDocuments()
+        let names = Self.names(documents.map { .document($0) })
+        #expect(names == ["FRUS, 1977–1980, vol. VI, doc. 1", "FRUS, 1961–1963, vol. VI, doc. 1",
+                          "FRUS, 1946, vol. VI, doc. 475"])
+    }
+
+    @Test("A document entered twice (A4) adds its entry's place to each name, and one entered once keeps its own")
+    func oneDocumentTwice() async throws {
+        let documents = try await Gap.threeDocuments()
+        let items: [CollectionExportItem] = [.document(documents[0]), .heading("Part Two", level: 1),
+                                             .document(documents[2]), .document(documents[0])]
+        let names = Self.names(items)
+        #expect(names == ["FRUS, 1977–1980, vol. VI, doc. 1, entry 1 of 2", "FRUS, 1946, vol. VI, doc. 475",
+                          "FRUS, 1977–1980, vol. VI, doc. 1, entry 2 of 2"])
+    }
+
+    @Test("A document alone is named by its short citation, on the page and in a fragment of its own")
+    func oneDocumentAlone() async throws {
+        let doc = try await Gap.threeDocuments()[2]
+        let names = Self.names([.document(doc)])
+        #expect(names == ["FRUS, 1946, vol. VI, doc. 475"])
+        let fragment = CollectionItemHTMLRenderer(options: Gap.options).itemHTML(.document(doc))
+        let written = Gap.regionNames(in: fragment)
+        #expect(written == ["FRUS, 1946, vol. VI, doc. 475"], "\(fragment.prefix(120))")
+    }
+
+    @Test("Where the citation or a title of the author's leads, no region is named")
+    func otherOpenings() async throws {
+        let documents = try await Gap.threeDocuments()
+        let items: [CollectionExportItem] = [.document(documents[0]), .document(documents[1]), .document(documents[0])]
+        let cited = Self.names(items, options: CollectionExportOptions())
+        #expect(cited == [nil, nil, nil])
+        // A title leads where the author wrote one, whatever the collection's opening (#1998).
+        let titled = try await F.document(F.early, id: "d475", volume: "frus1946v06", title: "The Long Telegram")
+        let named = Self.names([.document(titled), .document(titled)])
+        #expect(named == [nil, nil])
+    }
+
+    @Test("The name is the contents row's words: the short form in the collection's style, else the full citation, else the title")
+    func theNamesForm() {
+        func name(_ doc: CollectionExportDocument) -> String? {
+            CollectionDocumentPlan(document: doc, options: Gap.options).regionName
+        }
+        // A Chicago or Turabian collection's short form gives the volume's number in arabic figures (L49).
+        let chicago = name(Self.document("d475", volume: "frus1946v06", short: "_FRUS_, 1946, vol. 6, doc. 475."))
+        #expect(chicago == "FRUS, 1946, vol. 6, doc. 475")
+        // A host that made no short form: the full citation, as a contents row falls back to it.
+        let full = name(Self.document("d475", volume: "frus1946v06", short: "", citation:
+            "_Foreign Relations of the United States_, 1946, Eastern Europe, The Soviet Union, Volume VI, Document 475."))
+        #expect(full == "Foreign Relations of the United States, 1946, Eastern Europe, The Soviet Union, Volume VI, Document 475")
+        // A document its volume prints without a number is named by its volume's short form.
+        let unnumbered = name(Self.document("d710a-1", volume: "frus1945Berlinv02",
+                                            short: "_FRUS_, The Conference of Berlin (The Potsdam Conference), 1945, vol. II."))
+        #expect(unnumbered == "FRUS, The Conference of Berlin (The Potsdam Conference), 1945, vol. II")
+        // Neither citation: the title, as a contents row falls back to it.
+        let titled = name(Self.document("d475", volume: "frus1946v06", short: "", title: "The Long Telegram"))
+        #expect(titled == "The Long Telegram")
+        // None of the three: no name, and the section is written without one.
+        let none = name(Self.document("d475", volume: "frus1946v06", short: "", title: ""))
+        #expect(none == nil)
+        // The row and the region read one rule.
+        let doc = Self.document("d475", volume: "frus1946v06", short: "", title: "The Long Telegram")
+        let row = CollectionContentsRow.rows(for: [.document(doc)], style: .citation)[0].text
+        #expect(row == CollectionDocumentPlan.shortForm(of: doc))
+    }
+
+    @Test("Two documents named alike, as two a volume prints without numbers are, take their places too")
+    func twoNamedAlike() {
+        let short = "_FRUS_, The Conference of Berlin (The Potsdam Conference), 1945, vol. II."
+        let names = Self.names([.document(Self.document("d710a-1", volume: "frus1945Berlinv02", short: short)),
+                                .document(Self.document("d710a-2", volume: "frus1945Berlinv02", short: short))])
+        #expect(names == ["FRUS, The Conference of Berlin (The Potsdam Conference), 1945, vol. II, entry 1 of 2",
+                          "FRUS, The Conference of Berlin (The Potsdam Conference), 1945, vol. II, entry 2 of 2"])
     }
 }
 

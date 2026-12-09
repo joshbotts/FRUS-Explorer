@@ -1096,8 +1096,8 @@ final class PDFCollectionExporter: CollectionExporter {
     /// its last page is left open for what follows. Otherwise it begins a page of its own and ends its last, as 1.0
     /// drew every document.
     ///
-    /// **Tagged** (L60), the document is a section of the structure tree, named by the citation's number where the
-    /// volume's heading leads (`CollectionDocumentPlan.regionName`, J16), and each line is the element its role makes it:
+    /// **Tagged** (L60), the document is a section of the structure tree, named by its short citation where the volume's
+    /// heading leads (`CollectionDocumentPlan.regionName`; J16, L121), and each line is the element its role makes it:
     /// a heading at the plan's level where the line is one, else a paragraph; a headnote, a summary or a research note a
     /// division of paragraphs; the text its own elements (``blockNodeToAttributedString(_:fontSize:)``). A line the plan
     /// links (the citation, the address) is a link to its address. The document's place is the destination its contents
@@ -2537,7 +2537,7 @@ final class PDFTag {
     let kind: Kind
     /// The element it is in; `nil` for the root.
     let parent: PDFTag?
-    /// Its title (`/T`): a document's region, named by its citation's number where the volume's heading leads (J16).
+    /// Its title (`/T`): a document's region, named by its short citation where the volume's heading leads (J16, L121).
     let title: String?
     /// Its alternative text: a figure's. Set once the figure's head is composed.
     var alternativeText: String?

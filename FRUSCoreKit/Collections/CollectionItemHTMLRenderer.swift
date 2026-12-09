@@ -425,8 +425,8 @@ public struct CollectionItemHTMLRenderer {
     private func documentSectionHTML(_ doc: CollectionExportDocument, plan: CollectionDocumentPlan,
                                      anchor: String, links: FRUSRenderNodeHTMLSerializer.ReferenceLinks) -> String {
         var body = ""
-        // Where the volume's heading leads, the region carries the citation's number, which a reader
-        // moving by landmarks hears where the headings repeat (J16).
+        // Where the volume's heading leads, the region is named by the short citation, apart from every other on the
+        // page, which a reader moving by landmarks hears where the headings repeat (J16, L121).
         let region = plan.regionName.map { " aria-label=\"\(escaped($0))\"" } ?? ""
         body += "<section id=\"\(anchor)\"\(region)>\n"
 
