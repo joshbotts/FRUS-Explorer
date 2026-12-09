@@ -2222,6 +2222,13 @@ The order is decision 506's. Rows are developed side by side where their files d
     - **The manuals:** both say an empty footnote channel before 1946 reflects how the records were filed, and that lot files and presidential libraries date from after World War II.
     - **Checks by reading:** the decisions run from 499 to 691 with none repeated.
     - **The development jobs,** each one `Scripts/heavy.sh` call by the side-row loop: the kit's whole test target, 3,806 tests in 468 suites, passing at `3f7e5052`; on the iPhone 17 under iOS 27.0, the app suites the row touches, 133 tests in 5 suites at `c79b7633` (the proofs' copy of the app, the copy scans, EditableContent's keys), after the archive-visit, appendix and provenance suites.
+    - **The landing set,** the first run at the merge with L121, at `0677b083` (tree `a9f11311`) on `34d218c6`, 20:33:57 to 20:56:38 UTC on 2026-12-09, in one `Scripts/heavy.sh` call under the flag *landing Copy-5*, after the orchestrator corrected the script's wanted head, which still named Copy-4's:
+      - `swift build --target FRUSCoreKit`: exit 0;
+      - `swift test`: 40 runs, 5,950 tests in 710 suites, all passed, and no proof rewritten; none failed, so #2193's retry was not needed;
+      - build-for-testing on the iPhone 17 under iOS 27.0: 48 compile steps, exit 0, the two known residues alone;
+      - the unit target, with the app removed first: 9,371 tests in 1,185 suites, 9,353 passed, 17 skipped and 1 an expected failure; none failed, so #1360's retry was not needed, and nothing restarted. Copy-4's five scan tests, the three new proofs' tests and the proof folder's check passed by name, and so did `ExportProofAppStringsTests` and the suites both this row and L121 reach: `CollectionTests`, `CollectionDocumentPlanTests`, the rendering pins (`CollectionRenderingTests`, `CollectionRenderingPinTests`) and `EditableContentKeyTests`. The scans' totals: 2,291 prose keys, 1,654 with a block, 14 more in a proof alone, 623 with neither;
+      - the `FRUSExplorerMac` build: 766 compile steps, exit 0, the two known residues alone;
+      - hygiene, 6 of 6. After it, only these records changed.
     - **Owed after the merge:** the web hand-over, since kit code changed, and the memory hub's record.
 
 - **Copy-6m: screens, the main paths** (decision 503).
