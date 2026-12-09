@@ -66,8 +66,9 @@ swift test --filter ScreenProofTests
 Each section is a state a reader can be in, and each quotation is what a screen shows in it, followed by its number
 in the section, what it is on the screen, and its keys, found as an export's are, but for one rule of the screens'
 own: of two keys found in one text, the one whose words all lie in the other's longer text is not named, such as
-`….one` beside `….many`, or `count.documents.many`'s “%@ documents” beside a sentence that ends in “documents”. A text that differs by platform is quoted once for iPhone and iPad and once for the Mac. What a view
-draws itself, its titles, buttons and menus, is not proofed, and neither is a sentence still built in an app file; a
+`….one` beside `….many`, or `count.documents.many`'s “%@ documents” beside a sentence that ends in “documents”. A text
+that differs by platform is quoted once for iPhone and iPad and once for the Mac. What a view draws itself, its titles,
+buttons and menus, is not proofed, and neither is a sentence still built in an app file; a
 proof notes one where its screen shows it, and the census of visible text, once a release, records the rest
 ([../Census/](../Census/README.md)).
 `ScreenProofTests.everyKeyIsProofed` fails when a key of the files these sentences are built from is named in no
