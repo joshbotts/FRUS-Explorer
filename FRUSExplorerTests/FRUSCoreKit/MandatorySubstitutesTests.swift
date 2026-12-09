@@ -282,11 +282,11 @@ struct MandatorySubstitutesTests {
     func coverageNoteStatesItsOwnReach() {
         let none = SubstituteFixtures.build([.init(identifier: nil, year: 1950)])
         #expect(none.documentsTested == 0)
-        #expect(none.coverageNote.contains("can say nothing either way"))
+        #expect(none.coverageNote.contains("so it cannot say whether one exists"))
 
         let tested = SubstituteFixtures.build([.init(identifier: "999.99/1", year: 1950)])
-        #expect(tested.coverageNote.contains("two routes"))
-        #expect(tested.coverageNote.contains("Confirm with staff"))
+        #expect(tested.coverageNote.contains("checks only two kinds of copy"))
+        #expect(tested.coverageNote.contains("so confirm with staff"))
     }
 
     // MARK: - Ordering
@@ -401,8 +401,8 @@ struct MandatorySubstitutesFoldTests {
                                                partiallyDigitizedCount: 0)
         let text = TripPacketExporter(model: model(substitutes: substitutes),
                                       projectName: "P").export()
-        #expect(text.contains("two routes"))
-        #expect(text.contains("Confirm with staff"))
+        #expect(text.contains("checks only two kinds of copy"))
+        #expect(text.contains("so confirm with staff"))
         #expect(!text.contains("Researchers must use microfilm"),
                 "no substitute exists, so quoting the obligation would point at nothing")
     }
@@ -417,7 +417,7 @@ struct MandatorySubstitutesFoldTests {
             matchesByDocument: ["frus1948v02/d2": ["N0"]])
         let text = TripPacketExporter(model: model(substitutes: substitutes),
                                       projectName: "P").export()
-        let markers = text.components(separatedBy: "Digitized or filmed — use Range 0 (NAID N0)")
+        let markers = text.components(separatedBy: "Digitized or filmed: use Range 0 (NAID N0)")
         #expect(markers.count == 2, "exactly one document matched, so exactly one marker")
         let markedLine = text.components(separatedBy: "FRUS 1948 II, Document 2")[1]
             .components(separatedBy: "FRUS 1948 II, Document 3")[0]

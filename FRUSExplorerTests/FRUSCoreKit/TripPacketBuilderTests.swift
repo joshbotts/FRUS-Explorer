@@ -1032,7 +1032,7 @@ struct TripPacketBuilderTests {
         #expect(rows.contains { $0.hasPrefix("Access: ") && $0.contains("\(claimants.count) series") },
                 "got \(rows)")
         #expect(exporter.inquiryDrafts.contains(
-            "NARA's catalog lists \(claimants.count) series claiming Executive Secretariat, Lot 80D212"))
+            "NARA's catalog lists \(claimants.count) series that claim Executive Secretariat, Lot 80D212"))
     }
 
     /// The adjacent defect: the target took its label and series from its first document, so a
@@ -1073,7 +1073,7 @@ struct TripPacketBuilderTests {
         }
         let questions = exporter.inquiryDrafts.components(separatedBy: "\n")
             .filter { $0.hasPrefix("  - NARA's catalog lists") }
-        #expect(questions.contains { $0.contains("claiming Lot 80D212 (Executive Secretariat, RG 59, National Archives)") },
+        #expect(questions.contains { $0.contains("that claim Lot 80D212 (Executive Secretariat, RG 59, National Archives)") },
                 "got \(questions)")
         // The plan-level counts read the lots too: the two divided lots in the coverage report,
         // and 73D288's one series in the triage. The citation crib's example takes that series,
@@ -1084,7 +1084,7 @@ struct TripPacketBuilderTests {
         #expect(exporter.inquiryDrafts.contains("    Lot 73D288: \(recordsLine)"),
                 "the records of interest must name each lot with its series")
         #expect(model.triage.rows.map(\.naId).contains(resolved.naId), "\(model.triage.rows)")
-        #expect(exporter.coverageReport.contains("across this plan's 2 divided lots."),
+        #expect(exporter.coverageReport.contains("2 lot files that NARA divides across several series."),
                 "\(exporter.coverageReport)")
         var withCrib = exporter
         withCrib.deliverables.includeCitationCrib = true

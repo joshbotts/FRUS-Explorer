@@ -2268,6 +2268,15 @@ The inquiry topic now reads the project’s research question.
 
 <!-- END SOURCE: archiveVisit.reseed.topic.filled -->
 
+### 15.7 The packet's own text, and where to review it
+
+*The packet's sentences have no blocks here, and cannot: the exporter writes them as English literals, by design
+(#830), because its letters go to U.S. archives staff and its quotations are NARA's own words, so there is no key for a
+block to name. Row Copy-5 (2026-12-09) rewrote them to the voice guide. The proof `Proofs/trip-packet.md` prints them
+as a reader gets them: the whole plan with every deliverable, and one repository's slice. Review them there.
+`ExportProofTests` rewrites that proof after any change to `FRUSCoreKit/TripPacket/`. The inquiry's topic placeholder
+is the one keyed string the packet prints, and its block is in `08-Reading-Research-Collections.md`.*
+
 ---
 
 ## 18. Prose this file had never carried (build-48 sweep) — the parts about this area

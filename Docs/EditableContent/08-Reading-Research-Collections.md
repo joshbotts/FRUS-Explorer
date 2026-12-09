@@ -6539,7 +6539,7 @@ This collection was made with a newer version of FRUS Explorer (format \(version
 <!-- END SOURCE: collection.import.error.version -->
 
 #### %@, footnote (no printed number recorded).
-<!-- SOURCE: FRUSCoreKit/TripPacket/TripPacketExporter.swift | TripPacketExporter.footnoteLine | lines: 1105–1106 | key: archiveVisit.seeding.footnote.unrecorded %@ -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/TripPacketExporter.swift | TripPacketExporter.footnoteLine | lines: 1187–1188 | key: archiveVisit.seeding.footnote.unrecorded %@ -->
 
 %@, footnote (no printed number recorded).
 
@@ -6548,7 +6548,7 @@ This collection was made with a newer version of FRUS Explorer (format \(version
 <!-- END SOURCE: archiveVisit.seeding.footnote.unrecorded %@ -->
 
 #### %@, footnote %@.
-<!-- SOURCE: FRUSCoreKit/TripPacket/TripPacketExporter.swift | TripPacketExporter.footnoteLine | lines: 1109–1110 | key: archiveVisit.seeding.footnote.printed %@ %@ -->
+<!-- SOURCE: FRUSCoreKit/TripPacket/TripPacketExporter.swift | TripPacketExporter.footnoteLine | lines: 1191–1192 | key: archiveVisit.seeding.footnote.printed %@ %@ -->
 
 %@, footnote %@.
 
@@ -6559,7 +6559,7 @@ This collection was made with a newer version of FRUS Explorer (format \(version
 #### [Describe your research topic in one or two sentences…
 <!-- SOURCE: FRUSCoreKit/TripPacket/TripPacketModel.swift | TripPacketTopicSentence | lines: 50–51 | key: packet.topic.placeholder -->
 
-[Describe your research topic in one or two sentences — narrow and specific. NARA asks for a succinct description, never “everything you have”.]
+[Describe your research topic in one or two sentences, as narrowly and specifically as you can. NARA asks for a succinct description, never “everything you have.”]
 
 <!-- END SOURCE: packet.topic.placeholder -->
 

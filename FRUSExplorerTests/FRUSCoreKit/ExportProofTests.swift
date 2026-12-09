@@ -1758,15 +1758,17 @@ struct ExportProofTests {
 
     // MARK: The trip packet
 
-    /// The kit's files the trip packet's strings come from.
-    private static let tripPacketFiles = ["FRUSCoreKit/TripPacket/", "FRUSCoreKit/Models/CountCopy.swift"]
+    /// The kit's files the trip packet's strings come from. Its own folder alone: the packet counts in its own English
+    /// (`TripPacketEnglish`), not through `CountCopy`, whose "%@ documents" would claim a line it never wrote.
+    private static let tripPacketFiles = ["FRUSCoreKit/TripPacket/"]
 
     @Test("The trip packet: a plan's whole packet, and one repository's slice")
     func tripPacket() throws {
         let whole = TripPacketExporter(
             model: TripPacketExporterTests.oracleModel(), projectName: "Berlin, 1948",
             deliverables: ArchiveVisitDeliverables(includeCitationCrib: true),
-            generatedOn: ExportProof.exportDate, seededDocumentCount: 57, resolvedDocumentCount: 55)
+            generatedOn: ExportProof.exportDate, seededDocumentCount: 57, resolvedDocumentCount: 55,
+            timeZone: ExportProof.timeZone)
         var slice = whole
         slice.facilityScope = whole.includedRepositories.first
         var document = ExportProofDocument(

@@ -17,6 +17,53 @@ import Foundation
 import SourceNoteKit
 #endif
 
+// MARK: - The packet's English
+
+/// How the packet writes a count and a date (row Copy-5): in United States English, whatever the reader's own language,
+/// because the packet is English by design (see ``TripPacketExporter``'s "English, deliberately").
+///
+/// A count takes its commas ("1,204 documents"), as the voice guide's rule 19 asks of every count. A date is written
+/// out, month first ("December 5, 2026"), as its rule 21 asks: a month's name reads the same on both sides of the
+/// Atlantic, where `12/5/26` does not.
+enum TripPacketEnglish {
+
+    /// The locale the packet's numbers and dates are written in.
+    static let locale = Locale(identifier: "en_US")
+
+    /// A count, with its commas: "1,204".
+    static func number(_ count: Int) -> String {
+        count.formatted(.number.locale(locale))
+    }
+
+    /// A count and the words that follow it, in the singular for one: "1 document", "1,204 documents".
+    static func count(_ count: Int, _ one: String, _ many: String) -> String {
+        number(count) + " " + (count == 1 ? one : many)
+    }
+
+    /// A part of a whole, as a sentence names it: "the one series this packet cites", "both series this packet
+    /// cites", "all 3 series this packet cites", "2 of the 3 series this packet cites".
+    static func share(_ part: Int, of whole: Int, _ one: String, plural: String? = nil,
+                      capitalized: Bool = false) -> String {
+        let many = plural ?? one
+        let phrase: String
+        if part == whole {
+            phrase = whole == 1 ? "the one \(one)" : whole == 2 ? "both \(many)" : "all \(number(whole)) \(many)"
+        } else {
+            phrase = "\(number(part)) of the \(number(whole)) \(whole == 1 ? one : many)"
+        }
+        return capitalized ? phrase.prefix(1).uppercased() + phrase.dropFirst() : phrase
+    }
+
+    /// A day, written out month first: "December 5, 2026". A day stamped at midnight UTC, as a link's check is,
+    /// is read in UTC; the day a packet was made is read in the reader's time zone.
+    static func day(_ date: Date, in timeZone: TimeZone = TimeZone(secondsFromGMT: 0)!) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return date.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: locale, calendar: calendar,
+                                               timeZone: timeZone))
+    }
+}
+
 // MARK: - TripPacketExporter
 
 /// Renders a ``TripPacketModel`` as the Archive Visit packet — the three core deliverables the
@@ -118,6 +165,13 @@ import SourceNoteKit
 ///   2.11 — 2026-11-29 (L72, the owner's answer "By class"): a target of the Paris Peace Conference's own file
 ///          names the microfilm that reproduces its series and the index that finds a number's file unit
 ///          (`ParisPeaceRecords.packetFindingAidsLine`)
+///   2.12 — 2026-12-09 (row Copy-5): the packet's sentences, to the voice guide (`.claude/rules/copy.md`). FRUS
+///          Explorer is named where "this app" stood, the doer is each sentence's subject, a sentence makes one claim,
+///          and the dashes give way to sentences. Counts take their commas and dates are written out, month first, in
+///          the packet's English (`TripPacketEnglish`); the day the packet was made is the reader's (`timeZone`). A
+///          target's counts say which way a claim runs: "12 documents published from this file", where "drawn from 12
+///          documents" read as though the file came from the documents. Each line on this device's index is one whole
+///          sentence (`deviceCoverageLine`), and the access block says what a divided lot is before it counts one
 public struct TripPacketExporter {
 
     /// The packet to render.
@@ -153,6 +207,9 @@ public struct TripPacketExporter {
     /// once, upstream, by `ResearchFacilityResolver`; the exporter never folds a heading, because
     /// the fold would answer "National Archives at Kansas City" with College Park's row.
     public var factTable: RepositoryFactTable = .current
+    /// The reader's time zone, which names the day the packet was made (row Copy-5). A link's day is the day it was
+    /// checked, stamped at midnight UTC, and is read in UTC whatever this is.
+    public var timeZone: TimeZone = .current
 
     /// The memberwise initialiser, spelt out because a synthesized one is never `public`; its labels, their
     /// order and their defaults are the stored properties'.
@@ -160,7 +217,7 @@ public struct TripPacketExporter {
                 deliverables: ArchiveVisitDeliverables = ArchiveVisitDeliverables(),
                 overlay: ArchiveVisitOverlay? = nil, generatedOn: Date? = nil,
                 seededDocumentCount: Int? = nil, resolvedDocumentCount: Int? = nil,
-                factTable: RepositoryFactTable = .current) {
+                factTable: RepositoryFactTable = .current, timeZone: TimeZone = .current) {
         self.model = model
         self.projectName = projectName
         self.facilityScope = facilityScope
@@ -170,6 +227,7 @@ public struct TripPacketExporter {
         self.seededDocumentCount = seededDocumentCount
         self.resolvedDocumentCount = resolvedDocumentCount
         self.factTable = factTable
+        self.timeZone = timeZone
     }
 
     /// The whole packet, gated by the plan's deliverable toggles (§3b). The header and the
@@ -228,8 +286,8 @@ public struct TripPacketExporter {
     public var header: String {
         var out = ["# Archive visit packet: \(projectName)", ""]
         if let facilityScope {
-            out.append("Scoped to \(facilityScope) — one repository's slice of the plan. The "
-                       + "coverage report below still describes the whole plan.")
+            out.append("This packet covers only \(facilityScope), one of the plan's repositories. The section "
+                       + "\"What this packet covers\" still describes the whole plan.")
             out.append("")
         }
         // The whole-plan header counts every included target, the plan editor's count less the
@@ -241,26 +299,24 @@ public struct TripPacketExporter {
         let footnotes = targets.reduce(0) { $0 + $1.pointedAt.count }
         // Two counts, never summed: a document published FROM a file and a footnote that
         // CITES one are different assertions (§3d), and a single total would erase that.
-        var counts = "\(targets.count) research target\(targets.count == 1 ? "" : "s")"
+        var counts = TripPacketEnglish.count(targets.count, "research target", "research targets")
         if !facilities.isEmpty {
-            counts += " across \(facilities.count) "
-                + (facilities.count == 1 ? "repository" : "repositories")
+            counts += " across " + TripPacketEnglish.count(facilities.count, "repository", "repositories")
         }
         if drawnDocuments > 0 {
-            counts += " · drawn from \(drawnDocuments) document\(drawnDocuments == 1 ? "" : "s")"
+            counts += " · " + TripPacketEnglish.count(drawnDocuments, "document", "documents") + " published from them"
         }
         if footnotes > 0 {
-            counts += " · cited by \(footnotes) footnote\(footnotes == 1 ? "" : "s")"
+            counts += " · cited in " + TripPacketEnglish.count(footnotes, "footnote", "footnotes")
         }
         out.append(counts)
         out.append("")
         var caveat = ""
         if let generatedOn {
-            caveat += "Generated \(Self.stampFormatter.string(from: generatedOn)). "
+            caveat += "FRUS Explorer made this packet on \(TripPacketEnglish.day(generatedOn, in: timeZone)). "
         }
-        caveat += "Series resolutions and access statuses are this app's bundled snapshot of "
-            + "NARA's catalog — confirm against the live catalog and with reference staff "
-            + "before you travel."
+        caveat += "The NARA series and access statuses below come from FRUS Explorer's built-in copy of NARA's "
+            + "catalog. Confirm them in the live catalog and with reference staff before you travel."
         out.append(caveat)
         return out.joined(separator: "\n")
     }
@@ -310,7 +366,9 @@ public struct TripPacketExporter {
             overlay.tier(for: target.key).map { "[\(overlay.displayName(for: $0))] " }
         } ?? ""
         var out = ["### \(tierPrefix)\(target.label)", ""]
-        out.append(Self.claimCounts(target))
+        // Standing alone under its heading, the counts line opens with a capital ("Cited in 1 footnote").
+        let counts = Self.claimCounts(target)
+        out.append(counts.prefix(1).uppercased() + counts.dropFirst())
         if let note = overlay?.notes[target.key] {
             out.append("Note: \(note)")
         }
@@ -325,9 +383,9 @@ public struct TripPacketExporter {
             // §3a's one crib fold: NARA's guidance asks that central-file citations carry
             // no box number, so the row says so once rather than leaving a blank column
             // to be misread as missing data.
-            out.append("No box numbers, on purpose: NARA's citation guidance asks that "
-                       + "central-file citations carry none; boxes are assigned at the pull "
-                       + "desk from NARA's own finding aids.")
+            out.append("FRUS Explorer gives no box numbers here, because NARA's citation guidance asks that "
+                       + "central-file citations carry none. Staff at the pull desk look up the boxes in NARA's "
+                       + "own finding aids.")
         }
 
         // The drawn-from claim: documents PUBLISHED from this unit, each with its FRUS
@@ -347,21 +405,20 @@ public struct TripPacketExporter {
                 if let naIds = model.substitutes.matchesByDocument[document.id],
                    let first = naIds.first {
                     let title = substituteTitlesByNaId[first] ?? "NAID \(first)"
-                    var marker = "    Digitized or filmed — use \(title) (NAID \(first)) "
-                        + "instead of pulling"
+                    var marker = "    Digitized or filmed: use \(title) (NAID \(first)) instead of pulling "
+                        + "the original."
                     if naIds.count > 1 {
-                        marker += "; \(naIds.count - 1) further "
-                            + (naIds.count == 2 ? "unit claims" : "units claim")
-                            + " this document — NARA's digitization is layered, so check "
-                            + "which covers it"
+                        marker += " " + TripPacketEnglish.count(naIds.count - 1, "more unit claims",
+                                                                "more units claim")
+                            + " this document. NARA digitizes its records in layers, so check which unit covers it."
                     }
-                    out.append(marker + ".")
+                    out.append(marker)
                 }
             }
             if target.drawnFrom.count > shown.count {
                 let n = target.drawnFrom.count - shown.count
-                out.append("  …and \(n) more document\(n == 1 ? "" : "s") — the app carries "
-                           + "the full list.")
+                out.append("  …and " + TripPacketEnglish.count(n, "more document", "more documents")
+                           + ", which the plan in FRUS Explorer lists.")
             }
         }
 
@@ -369,8 +426,8 @@ public struct TripPacketExporter {
         // the packet's discipline (A5; #784's safety verdict rests on reading the words).
         if !target.pointedAt.isEmpty {
             out.append("")
-            out.append("Cited in footnotes, not printed — FRUS's editors point at this file "
-                       + "without publishing from it:")
+            out.append("Cited in footnotes, not printed. These footnotes cite documents in this file that "
+                       + "FRUS's editors did not print:")
             let shown = target.pointedAt.prefix(Self.seedingRowLimit)
             for seeding in shown {
                 out.append("  - " + Self.footnoteLine(for: seeding))
@@ -378,16 +435,16 @@ public struct TripPacketExporter {
                 if seeding.inherited {
                     // An inherited citation is the PREVIOUS footnote's assertion of the
                     // unit; hiding that would put words in this footnote's mouth.
-                    out.append("    (The file is inherited from the preceding footnote's "
-                               + "citation — this note cites it as \"Ibid.\".)")
+                    out.append("    (This footnote cites the file as \"Ibid.,\" which refers to the citation in "
+                               + "the footnote before it.)")
                 }
                 out.append("    " + FRUSCanonicalURL.string(volumeId: seeding.volumeId,
                                                             documentId: seeding.documentId))
             }
             if target.pointedAt.count > shown.count {
                 let n = target.pointedAt.count - shown.count
-                out.append("  …and \(n) more citation\(n == 1 ? "" : "s") — the app carries "
-                           + "the full list.")
+                out.append("  …and " + TripPacketEnglish.count(n, "more citation", "more citations")
+                           + ", which the plan in FRUS Explorer lists.")
             }
         }
         out.append("")
@@ -406,8 +463,8 @@ public struct TripPacketExporter {
 
         let placeable = scopedTargets
         if placeable.isEmpty {
-            out.append("No target in this packet resolved to a facility, so there is no inquiry "
-                       + "to draft."
+            out.append("FRUS Explorer could not place any target in this packet at a repository, so it has "
+                       + "no inquiry to draft."
                        + (facilityScope == nil && !unplacedTargets.isEmpty
                           ? " The collections below still need confirming before you travel."
                           : ""))
@@ -433,10 +490,9 @@ public struct TripPacketExporter {
                 // print a contact nobody confirmed — then point at the repository's own pages,
                 // which ARE confirmed where a row carries them, for the current one.
                 let hasLinks = row?.links.contains(where: \.isPrintable) == true
-                notes.append("This app holds no confirmed postal address or reference email for "
-                             + "\(facility), so this draft has no recipient yet — find the current "
-                             + "contact on its own " + (hasLinks ? "pages below" : "website")
-                             + " before you send it.")
+                notes.append("FRUS Explorer holds no confirmed postal address or reference email for "
+                             + "\(facility), so this draft has no recipient yet. Before you send it, find the "
+                             + "current contact on the repository's own " + (hasLinks ? "pages below." : "website."))
             }
             if let row {
                 if let policy = row.appointmentPolicy.printable {
@@ -447,7 +503,8 @@ public struct TripPacketExporter {
                     // being taken is worse than a pointer to the page that always says the truth.
                     // It is the owner's finding about College Park, the one repository whose
                     // contact is confirmed, so a library's draft does not repeat it.
-                    notes.append("Appointment policy changes — check NARA's current guidance.")
+                    notes.append("NARA's appointment policy changes from time to time, so check its current "
+                                 + "guidance.")
                 }
                 notes.append(contentsOf: Self.linkLines(row.links))
             }
@@ -482,7 +539,7 @@ public struct TripPacketExporter {
             }
             if targets.count > Self.recordsOfInterestLimit {
                 let n = targets.count - Self.recordsOfInterestLimit
-                out.append("  - …and \(n) further target\(n == 1 ? "" : "s"), listed above.")
+                out.append("  - …and " + TripPacketEnglish.count(n, "more target", "more targets") + ", listed above.")
             }
             // A5: every source note whose citation reached no NARA series appears VERBATIM,
             // with its FRUS citation, as a help-me-locate item — because NARA's own FAQ
@@ -496,9 +553,8 @@ public struct TripPacketExporter {
             }
             if !unresolvedDrawn.isEmpty {
                 out.append("")
-                out.append("Please help me locate the following. FRUS cites them as printed "
-                           + "below; this file designation may be one that did not carry over "
-                           + "into use by the National Archives:")
+                out.append("Please help me locate the following. FRUS cites them as printed below. Their file "
+                           + "designations may not have carried over into use by the National Archives:")
                 for target in unresolvedDrawn {
                     out.append("  - \(target.label) (\(Self.claimCounts(target)))")
                     for document in target.drawnFrom.prefix(Self.unresolvedNoteLimit) {
@@ -509,8 +565,7 @@ public struct TripPacketExporter {
                     // pasting this into an email and must know the list is partial.
                     if target.drawnFrom.count > Self.unresolvedNoteLimit {
                         let n = target.drawnFrom.count - Self.unresolvedNoteLimit
-                        out.append("      …and \(n) further "
-                                   + (n == 1 ? "citation" : "citations")
+                        out.append("      …and " + TripPacketEnglish.count(n, "more citation", "more citations")
                                    + " from the same file, in the target list above.")
                     }
                 }
@@ -525,9 +580,9 @@ public struct TripPacketExporter {
             }
             if !unresolvedPointed.isEmpty {
                 out.append("")
-                out.append("FRUS's editors also cite the following files in footnotes without "
-                           + "printing documents from them. The citations are quoted as printed; "
-                           + "these designations too may not have carried over:")
+                out.append("FRUS's editors also cite the following files in footnotes without printing "
+                           + "documents from them. The citations are quoted as printed. These designations may "
+                           + "not have carried over either:")
                 for target in unresolvedPointed {
                     out.append("  - \(target.label) (\(Self.claimCounts(target)))")
                     for seeding in target.pointedAt.prefix(Self.unresolvedNoteLimit) {
@@ -536,8 +591,7 @@ public struct TripPacketExporter {
                     }
                     if target.pointedAt.count > Self.unresolvedNoteLimit {
                         let n = target.pointedAt.count - Self.unresolvedNoteLimit
-                        out.append("      …and \(n) further "
-                                   + (n == 1 ? "citation" : "citations")
+                        out.append("      …and " + TripPacketEnglish.count(n, "more citation", "more citations")
                                    + " of the same file, in the target list above.")
                     }
                 }
@@ -564,13 +618,13 @@ public struct TripPacketExporter {
                 out.append("")
                 out.append("Questions:")
                 for (claimed, restriction) in divided {
-                    var question = "  - NARA's catalog lists \(restriction.claimantCount) series "
-                        + "claiming \(claimed)"
+                    var question = "  - NARA's catalog lists "
+                        + TripPacketEnglish.number(restriction.claimantCount) + " series that claim \(claimed)"
                     if restriction.unmeasuredClaimantCount > 0 {
-                        question += ", \(restriction.unmeasuredClaimantCount) with no recorded "
-                            + "access status"
+                        question += ", " + TripPacketEnglish.number(restriction.unmeasuredClaimantCount)
+                            + " with no recorded access status"
                     }
-                    question += " — which should I consult for the records above, and is it open?"
+                    question += ". Which series should I consult for the records above, and is it open?"
                     out.append(question)
                 }
             }
@@ -600,14 +654,14 @@ public struct TripPacketExporter {
     /// print beside it if one ever does.
     public var confirmBeforeYouTravel: String {
         var out = ["### Confirm before you travel"]
-        out.append("These collections could not be placed at a facility from the data this app "
-                   + "holds. NARA's own advice is to write, phone or email ahead to confirm the "
-                   + "materials are at that location before you travel.")
+        out.append("FRUS Explorer could not place these collections at a repository from the data it holds. "
+                   + "NARA advises you to write, phone, or email ahead and confirm where the materials are before "
+                   + "you travel.")
         out.append("")
         for target in unplacedTargets {
             out.append("  - \(target.label) (\(Self.claimCounts(target)))")
             if case .confirmBeforeTravelling(let named) = target.facility {
-                out.append("    Cited as \(named). Records centres transfer their holdings, so "
+                out.append("    Cited as \(named). Records centers transfer their holdings, so "
                            + "ask staff where these records are now.")
             }
         }
@@ -623,44 +677,44 @@ public struct TripPacketExporter {
     public var coverageReport: String {
         var out = ["## What this packet covers", ""]
 
-        // The seeds, in the resolver's both-numbers grammar — both numbers even when
-        // complete, because "51 of 51" tells the reader the test ran everywhere (1h).
+        // The seeds: how many of them this device has indexed (`deviceCoverageLine`).
         if let seeded = seededDocumentCount, let resolved = resolvedDocumentCount {
-            var line = "\(resolved) of \(seeded) seeding "
-                + (seeded == 1 ? "document" : "documents") + " indexed on this device"
-            if resolved < seeded {
-                let missing = seeded - resolved
-                line += " — targets from the other \(missing) may be missing"
-            }
-            out.append(line + ".")
+            out.append(Self.deviceCoverageLine(indexed: resolved, of: seeded))
         }
 
         // The plan's stored state, when there is one (1h): how many stored rows still derive,
         // and what the researcher excluded — both disclosed, never silently applied.
         if let overlay, overlay.storedKeyCount > 0 {
-            let deriving = overlay.storedKeyCount - overlay.orphanKeys.count
-            var line = "\(deriving) of \(overlay.storedKeyCount) stored target "
-                + (overlay.storedKeyCount == 1 ? "row derives" : "rows derive")
-                + " from the current seeds"
-            if !overlay.orphanKeys.isEmpty {
-                let n = overlay.orphanKeys.count
-                line += " — \(n) kept and labeled, never deleted"
+            let stored = overlay.storedKeyCount
+            let orphans = overlay.orphanKeys.count
+            var line = "This plan keeps your tiers, notes, and exclusions for "
+                + TripPacketEnglish.count(stored, "target", "targets") + "."
+            if orphans == 0 {
+                line += stored == 1
+                    ? " That target still comes from the documents the plan is built from."
+                    : stored == 2 ? " Both still come from the documents the plan is built from."
+                    : " All \(TripPacketEnglish.number(stored)) still come from the documents the plan is built from."
+            } else {
+                line += " " + TripPacketEnglish.count(orphans, "of these targets no longer comes",
+                                                      "of these targets no longer come")
+                    + " from the documents the plan is built from. FRUS Explorer keeps "
+                    + (orphans == 1 ? "it, labeled, and never deletes it." : "them, labeled, and never deletes them.")
             }
             // A row answering for a target another stored row is shown on derives, and is kept
             // and labeled beside the orphans (decision 62).
             if !overlay.superseded.isEmpty {
                 let n = overlay.superseded.count
-                let answers = "answer\(n == 1 ? "s" : "") for a target that shows another stored "
-                    + "row's tier and note, and " + (n == 1 ? "is" : "are") + " kept and labeled"
-                line += overlay.orphanKeys.isEmpty
-                    ? " — \(n) of them \(answers), never deleted"
-                    : "; \(n) of the \(deriving) \(answers) too"
+                line += " " + TripPacketEnglish.count(n, "of these targets is now part of another target",
+                                                      "of these targets are now part of other targets")
+                    + (n == 1 ? ", which shows its own tier and note." : ", which show their own tiers and notes.")
+                    + " FRUS Explorer keeps "
+                    + (n == 1 ? "it, labeled, and never deletes it." : "them, labeled, and never deletes them.")
             }
-            out.append(line + ".")
+            out.append(line)
         }
         if let overlay, !overlay.excludedKeys.isEmpty {
             let n = overlay.excludedKeys.count
-            out.append("\(n) target\(n == 1 ? "" : "s") excluded from this export by you.")
+            out.append("You excluded " + TripPacketEnglish.count(n, "target", "targets") + " from this export.")
         }
 
         // The targets, split honestly: resolved / cited-but-unresolved / unplaceable. Every
@@ -673,30 +727,38 @@ public struct TripPacketExporter {
         }.count
         let unplaced = all.filter { !$0.canHeadChapter }.count
         let listed = unplacedTargets.count
-        var targetsLine = "\(all.count) research target\(all.count == 1 ? "" : "s"): "
-            + "\(resolved) resolve\(resolved == 1 ? "s" : "") to a NARA series"
+        var targetsLine = "This plan has " + TripPacketEnglish.count(all.count, "research target", "research targets")
+            + "." + (resolved == 0
+                     ? " FRUS Explorer found no NARA series for these targets."
+                     : " FRUS Explorer found a NARA series for \(TripPacketEnglish.number(resolved)) of these targets.")
         if unplaced > 0 {
-            let whereListed = "listed under \"Confirm before you travel\""
-                + (facilityScope == nil ? "" : " in the full-plan export")
-            targetsLine += "; \(unplaced) could not be placed at any repository"
+            // A quotation that ends its sentence takes the period inside it.
+            let listedUnder = facilityScope == nil
+                ? "listed under \"Confirm before you travel.\""
+                : "listed under \"Confirm before you travel\" in the export of the whole plan."
+            targetsLine += " It could not place " + TripPacketEnglish.count(unplaced, "target", "targets")
+                + " at any repository."
             if listed == unplaced {
-                targetsLine += " and " + (unplaced == 1 ? "is " : "are ") + whereListed
+                targetsLine += (unplaced == 1 ? " That target is " : " Those targets are ") + listedUnder
             } else if listed > 0 {
-                targetsLine += " — \(listed) \(whereListed), \(unplaced - listed) excluded by you"
+                targetsLine += " " + TripPacketEnglish.number(listed) + (listed == 1 ? " is " : " are ") + listedUnder
+                    + " You excluded the other " + (unplaced - listed == 1
+                                                    ? "one" : TripPacketEnglish.number(unplaced - listed))
+                    + " from this export."
             } else {
-                targetsLine += " and " + (unplaced == 1 ? "is" : "are")
-                    + " excluded from this export by you"
+                targetsLine += unplaced == 1
+                    ? " You excluded that target from this export."
+                    : " You excluded those targets from this export."
             }
         }
-        out.append(targetsLine + ".")
+        out.append(targetsLine)
         if let facilityScope {
             let excluded = all.filter {
                 $0.canHeadChapter && $0.facility.chapterHeading != facilityScope
             }.count
             if excluded > 0 {
-                out.append("This export renders only \(facilityScope); \(excluded) "
-                           + "target\(excluded == 1 ? "" : "s") at other repositories "
-                           + (excluded == 1 ? "is" : "are") + " not shown here.")
+                out.append("This export leaves out " + TripPacketEnglish.count(excluded, "target", "targets")
+                           + " at other repositories.")
             }
         }
         out.append("")
@@ -706,19 +768,21 @@ public struct TripPacketExporter {
         // failed scan — and on a pre-1946 reading list the emptiness is the filing practice.
         let refs = model.referenceCoverage
         if refs.documentsScanned > 0 {
-            out.append("Footnote references were scanned on \(refs.documentsScanned) "
-                       + "document\(refs.documentsScanned == 1 ? "" : "s"); "
-                       + "\(refs.documentsWithReferences) "
-                       + (refs.documentsWithReferences == 1 ? "carries" : "carry")
-                       + " at least one reference to a lot file, library collection or central-file class.")
-            if refs.documentsWithReferences == 0, model.seededSpanPredates1946 {
-                out.append("For records before 1946 that is the filing practice, not a gap: "
-                           + "lot files and presidential libraries are a post-war practice, "
-                           + "and earlier footnotes seldom cite a central file by its "
-                           + "number.")
+            let citing = refs.documentsWithReferences
+            out.append("FRUS Explorer read the footnotes of "
+                       + TripPacketEnglish.count(refs.documentsScanned, "document", "documents") + ". "
+                       + (citing == 0
+                          ? "None of those documents cites"
+                          : TripPacketEnglish.number(citing) + " of those documents "
+                            + (citing == 1 ? "cites" : "cite"))
+                       + " a lot file, a library collection, or a central-file class.")
+            if citing == 0, model.seededSpanPredates1946 {
+                out.append("For records before 1946, that reflects how the records were filed, not a gap in what "
+                           + "FRUS Explorer read. Lot files and presidential libraries date from after World War "
+                           + "II. Earlier footnotes seldom cite a central file by its number.")
             } else {
-                out.append("References of this kind exist on a small minority of FRUS "
-                           + "documents, so a short list is expected and not a failure to look.")
+                out.append("Only a small minority of FRUS documents cite these kinds of records, so a short list "
+                           + "is expected. It does not mean that FRUS Explorer failed to look.")
             }
             out.append("")
         }
@@ -729,24 +793,22 @@ public struct TripPacketExporter {
         // obligation the reading room enforces, so a pull slip written against a filmed
         // record is a slip that gets declined.
         if !model.substitutes.rows.isEmpty {
-            out.append("NARA's research-visit guidance states the substitute rule as an "
-                       + "obligation: \"Researchers must use microfilm and online resources "
-                       + "when those options are available.\" The affected documents are "
-                       + "marked on their targets above.")
+            out.append("NARA's research-visit guidance requires you to use a digitized or filmed copy where one "
+                       + "exists: \"Researchers must use microfilm and online resources when those options are "
+                       + "available.\" FRUS Explorer marks each document this applies to under its target above.")
         }
         out.append(model.substitutes.coverageNote)
         if model.substitutes.rows.contains(where: { !$0.isSoleClaimant }) {
-            out.append("More than one digitized unit claims some of these documents — NARA's "
-                       + "digitization is layered, so check that the unit named on a document's "
-                       + "line covers it.")
+            out.append("More than one digitized unit claims some of these documents, because NARA digitizes its "
+                       + "records in layers. Check that the unit named on a document's line covers it.")
         }
         if !model.substitutes.rows.isEmpty {
             // From NARA's "Citing Foreign Affairs Records": the substitute changes the
             // citation, and a reader who only records the URL cannot reconstruct the
             // reference.
-            out.append("When you cite a digitized or filmed record, NARA's guidance asks for "
-                       + "the microfilm publication number, and for online records \"the "
-                       + "elements noted above, not just the URL\".")
+            out.append("When you cite a digitized or filmed record, NARA's guidance asks for the microfilm "
+                       + "publication number. For a record you read online, it asks for a full citation, not "
+                       + "just the URL.")
         }
         out.append("")
 
@@ -771,57 +833,76 @@ public struct TripPacketExporter {
             let dividedUnclear = divided.filter {
                 $0.worstSeverity.warrantsAdvanceContact || $0.unmeasuredClaimantCount > 0
             }
+            // The series a target resolves to by itself (the triage's rows).
             if !flagged.isEmpty {
-                out.append("\(flagged.count) of \(triage.rows.count) cited series "
-                           + (flagged.count == 1 ? "carries" : "carry")
-                           + " a restriction or no stated status — each affected target's row "
-                           + "states it, worst covered status first. A closed series cannot be "
-                           + "pulled, so raise these in your inquiry rather than on arrival.")
-                // That count is over the resolved series, which a divided lot is not one of
-                // (#1514, review round 1): say what it leaves out.
-                if !dividedUnclear.isEmpty {
-                    out.append("That count leaves out divided lots, which resolve to no single "
-                               + "series: \(dividedUnclear.count) of this plan's \(divided.count) "
-                               + "divided " + (divided.count == 1 ? "lot" : "lots") + " "
-                               + (dividedUnclear.count == 1 ? "has" : "have")
-                               + " a claimant series that is restricted or has no stated status.")
-                }
-            } else if triage.rows.isEmpty && divided.isEmpty {
-                // Only unresolved documents: no series to speak for (the line below says so).
-            } else if dividedUnclear.isEmpty {
-                out.append("Every series this packet cites is recorded as unrestricted. "
-                           + "Availability still depends on the records themselves — confirm "
-                           + "with staff.")
+                let whole = triage.rows.count
+                let part = flagged.count
+                out.append(TripPacketEnglish.share(part, of: whole, "series this packet cites",
+                                                   capitalized: true)
+                           + (part == 1 ? " is restricted or has" : " are restricted or have")
+                           + " no stated access status.")
             } else if !triage.rows.isEmpty {
-                out.append("Every series this packet resolves to on its own is recorded as "
-                           + "unrestricted, but \(dividedUnclear.count) divided "
-                           + (dividedUnclear.count == 1 ? "lot has" : "lots have")
-                           + " a claimant series that is restricted or has no stated status — "
-                           + "each affected target's row states it.")
-            } else {
-                out.append("\(dividedUnclear.count) divided "
-                           + (dividedUnclear.count == 1 ? "lot has" : "lots have")
-                           + " a claimant series that is restricted or has no stated status — "
-                           + "each affected target's row states it. A closed series cannot be "
-                           + "pulled, so raise these in your inquiry rather than on arrival.")
+                // Beside a divided lot, "every series this packet cites" would take in the lot's own series, one of
+                // which may be closed (#1514's all-clear), so the sentence names the series a target matched alone.
+                out.append(divided.isEmpty
+                           ? "NARA's catalog records every series this packet cites as unrestricted."
+                           : "For every target that FRUS Explorer matched to a single NARA series, NARA's catalog "
+                             + "records that series as unrestricted.")
             }
+            // A divided lot resolves to no single series (#1514, review round 1), so the count above leaves it out,
+            // and the block says what one is before it counts its claimants.
             let unmeasured = divided.reduce(0) { $0 + $1.unmeasuredClaimantCount }
             if !divided.isEmpty {
+                let opening: String
+                if !flagged.isEmpty {
+                    opening = "That count leaves out "
+                } else if !triage.rows.isEmpty {
+                    opening = "This plan also cites "
+                } else {
+                    opening = "This plan cites "
+                }
+                out.append(opening + TripPacketEnglish.count(divided.count, "lot file", "lot files")
+                           + " that NARA divides across several series.")
+                let them = divided.count == 1 ? "it" : "them"
                 let total = divided.reduce(0) { $0 + $1.claimantCount }
-                out.append("Access status measured for \(total - unmeasured) of \(total) "
-                           + "claimant series across this plan's \(divided.count) divided "
-                           + (divided.count == 1 ? "lot" : "lots") + ".")
+                let measured = total - unmeasured
+                if measured == 0 {
+                    out.append("NARA's catalog records no access status for any of the "
+                               + "\(TripPacketEnglish.number(total)) series that claim \(them).")
+                } else {
+                    out.append("NARA's catalog records an access status for "
+                               + TripPacketEnglish.share(measured, of: total, "series that claim \(them)") + ".")
+                }
+                if dividedUnclear.isEmpty {
+                    out.append("The catalog records each of those series as unrestricted.")
+                } else {
+                    let unclear = dividedUnclear.count
+                    let lots = TripPacketEnglish.number(divided.count)
+                    let which = divided.count == 1 ? "In that lot"
+                        : unclear == divided.count ? "In each of those \(lots) lots"
+                        : "In \(TripPacketEnglish.number(unclear)) of those \(lots) lots"
+                    out.append(which + ", at least one series that claims it is restricted or has no stated access "
+                               + "status.")
+                }
+            }
+            if flagged.isEmpty && dividedUnclear.isEmpty {
+                if !triage.rows.isEmpty || !divided.isEmpty {
+                    out.append("Unrestricted access does not mean that every record is available, so confirm with "
+                               + "staff.")
+                }
+            } else {
+                out.append("The row of each affected target gives its access status. Staff cannot pull records "
+                           + "from a closed series, so ask about these series in your inquiry, before you arrive.")
             }
             if unmeasured > 0 {
-                out.append("Across divided lots, \(unmeasured) claimant "
-                           + (unmeasured == 1 ? "series carries" : "series carry")
-                           + " no recorded access status — absence of a ruling, not openness.")
+                out.append("A series with no recorded access status is one that NARA has not ruled on, not one "
+                           + "that is open.")
             }
             if triage.unresolvedDocumentCount > 0 {
                 let n = triage.unresolvedDocumentCount
-                out.append((n == 1 ? "1 document cites" : "\(n) documents cite")
-                           + " no series this app could resolve, so nothing is known about "
-                           + (n == 1 ? "its" : "their") + " access.")
+                out.append(TripPacketEnglish.count(n, "document cites", "documents cite")
+                           + " no series that FRUS Explorer could match, so "
+                           + (n == 1 ? "its" : "their") + " access is unknown.")
             }
         }
         while out.last == "" { out.removeLast() }
@@ -888,16 +969,16 @@ public struct TripPacketExporter {
         var out = [
             "## Citing what you find",
             "",
-            "Citation form is governed by your publisher, and publishers disagree. NARA publishes "
-                + "its own guidance (\"Citing Foreign Affairs Records\", Research Services, "
-                + "September 2023, and General Information Leaflet 17); this packet reports that "
-                + "guidance as NARA's rather than prescribing it.",
+"Your publisher decides the form of your citations, which differs from one publisher to the next. "
+                + "NARA publishes its own guidance in \"Citing Foreign Affairs Records\" (Research Services, "
+                + "September 2023) and in General Information Leaflet 17. This packet reports that guidance as "
+                + "NARA's rather than prescribing it.",
         ]
         let examples = cribExamples
         if examples.isEmpty {
             out.append("")
-            out.append("None of this packet's series types is among the worked examples NARA's "
-                       + "guidance illustrates; consult the guidance itself for your records.")
+            out.append("NARA's guidance gives no worked example for the kinds of series in this packet. "
+                       + "Consult the guidance itself for your records.")
         }
         for example in examples {
             out.append("")
@@ -909,16 +990,16 @@ public struct TripPacketExporter {
             for line in example.quotedForm { out.append("> \(line)") }
             if !example.prefill.isEmpty {
                 out.append("")
-                out.append("For this packet's own documents — fill ⟨…⟩ from the document in "
+                out.append("For this packet's own documents, fill in each ⟨…⟩ from the document in "
                            + "front of you:")
                 for line in example.prefill { out.append("  \(line)") }
             }
         }
         out.append("")
         out.append("NARA's guidance also asks that a first citation carry the full series title "
-                   + "and record group, that central-file citations carry NO box number, and that "
+                   + "and record group, that central-file citations carry no box number, and that "
                    + "citations to online records \"include the elements noted above, not just "
-                   + "the URL\".")
+                   + "the URL.\"")
         return out.joined(separator: "\n")
     }
 
@@ -1127,20 +1208,51 @@ public struct TripPacketExporter {
             + " — file " + CitationPunctuation.withoutTerminalPeriod(designation) + "."
     }
 
-    /// The claim-separated counts line — "drawn from 3 documents · cited by 2 footnotes",
+    /// The claim-separated counts line — "3 documents published from this file · cited in 2 footnotes",
     /// NEVER "5" (§3d: counts do not sum across claims, because a document published from a
-    /// file and a footnote citing one are different assertions).
+    /// file and a footnote citing one are different assertions). Since row Copy-5 it says which way the
+    /// drawn-from claim runs: "drawn from 3 documents" read as though the file came from the documents.
     public static func claimCounts(_ target: TripPacketModel.Target) -> String {
         var parts: [String] = []
         if !target.drawnFrom.isEmpty {
-            let n = target.drawnFrom.count
-            parts.append("drawn from \(n) document\(n == 1 ? "" : "s")")
+            parts.append(TripPacketEnglish.count(target.drawnFrom.count, "document", "documents")
+                         + " published from this file")
         }
         if !target.pointedAt.isEmpty {
-            let n = target.pointedAt.count
-            parts.append("cited by \(n) footnote\(n == 1 ? "" : "s")")
+            parts.append("cited in " + TripPacketEnglish.count(target.pointedAt.count, "footnote", "footnotes"))
         }
         return parts.joined(separator: " · ")
+    }
+
+    /// How many of the documents the plan is built from this device has indexed, as the coverage report's first line,
+    /// and, when some are not, that their targets may be missing (row Copy-5).
+    ///
+    /// Each case is one whole sentence, or two, and never a fragment joined to another, so a host that reads another
+    /// index can write its own line beside this one. Both numbers stay when they are equal, because "51 of 51" told
+    /// the reader the check ran on every document (1h); "All 51 documents …" tells them so in words.
+    public static func deviceCoverageLine(indexed: Int, of seeded: Int) -> String {
+        let number = TripPacketEnglish.number
+        if seeded == 0 {
+            return "This plan is not built from any documents yet."
+        }
+        if indexed >= seeded {
+            return seeded == 1
+                ? "The one document this plan is built from is indexed on this device."
+                : "All \(number(seeded)) documents this plan is built from are indexed on this device."
+        }
+        if indexed == 0 {
+            return seeded == 1
+                ? "The one document this plan is built from is not indexed on this device, so its targets may be "
+                  + "missing."
+                : "None of the \(number(seeded)) documents this plan is built from are indexed on this device, so "
+                  + "their targets may be missing."
+        }
+        let missing = seeded - indexed
+        return "\(number(indexed)) of the \(number(seeded)) documents this plan is built from "
+            + (indexed == 1 ? "is" : "are") + " indexed on this device. "
+            + (missing == 1
+               ? "Targets from the other document may be missing."
+               : "Targets from the other \(number(missing)) may be missing.")
     }
 
     /// The lots a collection target's documents cite, each with its own records line, catalog
@@ -1151,7 +1263,7 @@ public struct TripPacketExporter {
     public static func lotLines(_ target: TripPacketModel.Target) -> [String] {
         target.lots.flatMap { lot -> [String] in
             let n = lot.documentCount
-            var lines = ["Lot \(lot.lotAsPrinted) — \(n) document\(n == 1 ? "" : "s")"]
+            var lines = ["Lot \(lot.lotAsPrinted) — " + TripPacketEnglish.count(n, "document", "documents")]
             if let line = lot.recordsLine {
                 lines.append("  " + line)
                 if let url = lot.resolution?.catalogURL { lines.append("  " + url) }
@@ -1164,27 +1276,25 @@ public struct TripPacketExporter {
     /// The claimant-aware access line (§3a) — one line, never a badge.
     public static func restrictionLines(_ restriction: TripPacketModel.TargetRestriction?) -> [String] {
         guard let restriction else { return [] }
+        let claimants = TripPacketEnglish.number(restriction.claimantCount)
         if restriction.worstCoveredStatus.isEmpty {
             // Divided, nothing measured: "several series, none measured" is itself the
             // question, and the inquiry carries it.
-            return ["Access: NARA divides this lot across \(restriction.claimantCount) series "
-                    + "and records an access status for none of them — ask reference staff "
-                    + "which series holds these records and whether it is open."]
+            return ["Access: NARA divides this lot across \(claimants) series and records no access status for "
+                    + "any of them. Ask reference staff which series holds these records, and whether it is open."]
         }
         if restriction.claimantCount > 1 {
-            var line = "Access: \(restriction.worstCoveredStatus)"
+            var line = "Access: \(restriction.worstCoveredStatus). That is "
             if let series = restriction.claimantSeriesTitle {
-                line += " — the status of \(series), one of \(restriction.claimantCount) series "
-                    + "claiming this lot"
+                line += "the status of \(series), one of the \(claimants) series that claim this lot."
             } else {
-                line += " — the worst status among \(restriction.claimantCount) series claiming "
-                    + "this lot"
+                line += "the most restrictive status among the \(claimants) series that claim this lot."
             }
             if restriction.unmeasuredClaimantCount > 0 {
-                let n = restriction.unmeasuredClaimantCount
-                line += "; \(n) claimant\(n == 1 ? " carries" : "s carry") no recorded status"
+                line += " NARA records no access status for "
+                    + TripPacketEnglish.number(restriction.unmeasuredClaimantCount) + " of them."
             }
-            return [line + "."]
+            return [line]
         }
         return ["Access: \(restriction.worstCoveredStatus)."]
     }
@@ -1247,29 +1357,19 @@ public struct TripPacketExporter {
     ///    line appends when it was last checked and says to confirm. Withholding the link would
     ///    leave the reader with nothing where they previously had something slightly old, and
     ///    failing the build would punish a release for NARA's site staying still.
-    /// 3. **The date is printed in ISO form, not localised.** This line is pasted into an email to
-    ///    reference staff and read months later; `8/22/26` is ambiguous across the Atlantic and
-    ///    this packet's whole subject is transatlantic archives.
+    /// 3. **The date is written out, month first, in the packet's English** ("August 22, 2026"; until
+    ///    row Copy-5, ISO). This line is pasted into an email to reference staff and read months
+    ///    later; `8/22/26` is ambiguous across the Atlantic, and a month's name is not.
     public static func linkLines(_ links: [RepositoryLink], asOf now: Date = Date()) -> [String] {
         links.filter(\.isPrintable).map { link in
             var line = "\(link.label): \(link.url)"
             if link.isStale(asOf: now), let checked = link.verifiedDate {
-                line += " — last checked \(Self.stampFormatter.string(from: checked)); "
-                    + "confirm current guidance"
+                // In parentheses, so that no punctuation of the packet's touches the address.
+                line += " (last checked \(TripPacketEnglish.day(checked)); confirm the current guidance)"
             }
             return line
         }
     }
-
-    /// ISO-8601 dates for link stamps and the header's generation stamp — see rule 3 on
-    /// ``linkLines(_:asOf:)``.
-    private static let stampFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter
-    }()
 
     /// Facilities in the order their targets appear, de-duplicated — the model sorts targets
     /// facility-first, so the packet's section order is alphabetical by facility. The one rule

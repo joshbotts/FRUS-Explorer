@@ -20,11 +20,11 @@ Every repository, with every deliverable.
 
 ¶1 · no key: values only
 
-> 6 research targets across 2 repositories · drawn from 55 documents · cited by 3 footnotes
+> 6 research targets across 2 repositories · 55 documents published from them · cited in 3 footnotes
 
 ¶2 · no key: values only
 
-> Generated 2026-12-05. Series resolutions and access statuses are this app's bundled snapshot of NARA's catalog — confirm against the live catalog and with reference staff before you travel.
+> FRUS Explorer made this packet on December 5, 2026. The NARA series and access statuses below come from FRUS Explorer's built-in copy of NARA's catalog. Confirm them in the live catalog and with reference staff before you travel.
 
 ¶3 · no key: values only
 
@@ -34,7 +34,7 @@ Every repository, with every deliverable.
 
 > Plan your visit:
 > - Plan a research visit: https://www.trumanlibrary.gov/library/researching-our-holdings
-> - Finding aids — what is held: https://www.trumanlibrary.gov/library/truman-papers
+> - Finding aids for the library's holdings: https://www.trumanlibrary.gov/library/truman-papers
 
 ¶5 · no key: values only
 
@@ -42,9 +42,9 @@ Every repository, with every deliverable.
 
 ¶6 · no key: values only
 
-> drawn from 12 documents
+> 12 documents published from this file
 
-¶7 · `count.documents.many`
+¶7 · no key: values only
 
 > Published from this file:
 >   - FRUS 1948 II, Document 1.
@@ -63,7 +63,7 @@ Every repository, with every deliverable.
 >     https://history.state.gov/historicaldocuments/frus1948v05/d7
 >   - FRUS 1948 II, Document 8.
 >     https://history.state.gov/historicaldocuments/frus1948v05/d8
->   …and 4 more documents — the app carries the full list.
+>   …and 4 more documents, which the plan in FRUS Explorer lists.
 
 ¶8 · no key: values only
 
@@ -82,10 +82,10 @@ Every repository, with every deliverable.
 
 ¶11 · no key: values only
 
-> drawn from 30 documents
-> No box numbers, on purpose: NARA's citation guidance asks that central-file citations carry none; boxes are assigned at the pull desk from NARA's own finding aids.
+> 30 documents published from this file
+> FRUS Explorer gives no box numbers here, because NARA's citation guidance asks that central-file citations carry none. Staff at the pull desk look up the boxes in NARA's own finding aids.
 
-¶12 · `count.documents.many`
+¶12 · no key: values only
 
 > Published from this file:
 >   - FRUS 1948 II, Document 1 — file 762.00/2-148.
@@ -94,7 +94,7 @@ Every repository, with every deliverable.
 >     https://history.state.gov/historicaldocuments/frus1948v02/d2
 >   - FRUS 1948 II, Document 3 — file 762.00/2-348.
 >     https://history.state.gov/historicaldocuments/frus1948v02/d3
->     Digitized or filmed — use M1284 Roll 5 (NAID 888) instead of pulling.
+>     Digitized or filmed: use M1284 Roll 5 (NAID 888) instead of pulling the original.
 >   - FRUS 1948 II, Document 4 — file 762.00/2-448.
 >     https://history.state.gov/historicaldocuments/frus1948v02/d4
 >   - FRUS 1948 II, Document 5 — file 762.00/2-548.
@@ -105,7 +105,7 @@ Every repository, with every deliverable.
 >     https://history.state.gov/historicaldocuments/frus1948v02/d7
 >   - FRUS 1948 II, Document 8 — file 762.00/2-848.
 >     https://history.state.gov/historicaldocuments/frus1948v02/d8
->   …and 22 more documents — the app carries the full list.
+>   …and 22 more documents, which the plan in FRUS Explorer lists.
 
 ¶13 · no key: values only
 
@@ -113,10 +113,10 @@ Every repository, with every deliverable.
 
 ¶14 · no key: values only
 
-> drawn from 8 documents · cited by 2 footnotes
+> 8 documents published from this file · cited in 2 footnotes
 > RG 59 · Entry A1 558 · Records of the Policy Planning Staff, 1947-1953 · NAID 555 · 1947-1953
 > https://catalog.archives.gov/id/555
-> Access: Restricted - Partly — the status of Records of the Policy Planning Staff, 1947-1953, one of 2 series claiming this lot; 1 claimant carries no recorded status.
+> Access: Restricted - Partly. That is the status of Records of the Policy Planning Staff, 1947-1953, one of the 2 series that claim this lot. NARA records no access status for 1 of them.
 
 ¶15 · no key: values only
 
@@ -140,13 +140,13 @@ Every repository, with every deliverable.
 
 ¶16 · no key: values only
 
-> Cited in footnotes, not printed — FRUS's editors point at this file without publishing from it:
+> Cited in footnotes, not printed. These footnotes cite documents in this file that FRUS's editors did not print:
 >   - FRUS 1948 II, Document 40, footnote 3.
 >     Cited as: Not printed. (Department of State, Lot 64 D 199, CF 1)
 >     https://history.state.gov/historicaldocuments/frus1948v02/d40
 >   - FRUS 1948 II, Document 41, footnote 2.
 >     Cited as: Ibid., CF 2, not printed.
->     (The file is inherited from the preceding footnote's citation — this note cites it as "Ibid.".)
+>     (This footnote cites the file as "Ibid.," which refers to the citation in the footnote before it.)
 >     https://history.state.gov/historicaldocuments/frus1948v02/d41
 
 ¶17 · `archiveVisit.seeding.footnote.printed %@ %@`
@@ -155,9 +155,9 @@ Every repository, with every deliverable.
 
 ¶18 · no key: values only
 
-> drawn from 3 documents
+> 3 documents published from this file
 
-¶19 · `count.documents.many`
+¶19 · no key: values only
 
 > Published from this file:
 >   - FRUS 1948 II, Document 1.
@@ -173,11 +173,11 @@ Every repository, with every deliverable.
 
 ¶21 · no key: values only
 
-> cited by 1 footnote
+> Cited in 1 footnote
 
 ¶22 · no key: values only
 
-> Cited in footnotes, not printed — FRUS's editors point at this file without publishing from it:
+> Cited in footnotes, not printed. These footnotes cite documents in this file that FRUS's editors did not print:
 >   - FRUS 1948 II, Document 42, footnote 5.
 >     Cited as: Memorandum of conversation, in Department of State, Lot 99 Z 999, Box 4; not printed.
 >     https://history.state.gov/historicaldocuments/frus1948v02/d42
@@ -193,9 +193,9 @@ Every repository, with every deliverable.
 ¶25 · no key: values only
 
 > Before you write:
->   This app holds no confirmed postal address or reference email for Harry S. Truman Presidential Library, so this draft has no recipient yet — find the current contact on its own pages below before you send it.
+>   FRUS Explorer holds no confirmed postal address or reference email for Harry S. Truman Presidential Library, so this draft has no recipient yet. Before you send it, find the current contact on the repository's own pages below.
 >   Plan a research visit: https://www.trumanlibrary.gov/library/researching-our-holdings
->   Finding aids — what is held: https://www.trumanlibrary.gov/library/truman-papers
+>   Finding aids for the library's holdings: https://www.trumanlibrary.gov/library/truman-papers
 
 ¶26 · no key: values only
 
@@ -204,7 +204,7 @@ Every repository, with every deliverable.
 ¶27 · no key: values only
 
 > Records of interest:
->   - Truman Library, President's Secretary's Files (drawn from 12 documents)
+>   - Truman Library, President's Secretary's Files (12 documents published from this file)
 
 ¶28 · no key: values only
 
@@ -216,7 +216,7 @@ Every repository, with every deliverable.
 ¶29 · no key: values only
 
 > Before you write:
->   Appointment policy changes — check NARA's current guidance.
+>   NARA's appointment policy changes from time to time, so check its current guidance.
 >   Planning a research visit (NARA): https://www.archives.gov/research/start/research-visit-faqs
 >   Before you visit College Park: https://www.archives.gov/dc-metro/college-park/civilian-textual.html
 >   Records of the Department of State: https://www.archives.gov/research/foreign-policy/state-dept/agency-records
@@ -228,17 +228,17 @@ Every repository, with every deliverable.
 ¶31 · no key: values only
 
 > Records of interest:
->   - Central Decimal File 762.00 (drawn from 30 documents)
->   - Lot 64 D 199 (drawn from 8 documents · cited by 2 footnotes)
+>   - Central Decimal File 762.00 (30 documents published from this file)
+>   - Lot 64 D 199 (8 documents published from this file · cited in 2 footnotes)
 >     RG 59 · Entry A1 558 · Records of the Policy Planning Staff, 1947-1953 · NAID 555 · 1947-1953
 >     https://catalog.archives.gov/id/555
->   - Lot 71 D 483 (drawn from 3 documents)
->   - Lot 99 Z 999 (cited by 1 footnote)
+>   - Lot 71 D 483 (3 documents published from this file)
+>   - Lot 99 Z 999 (cited in 1 footnote)
 
 ¶32 · no key: values only
 
-> Please help me locate the following. FRUS cites them as printed below; this file designation may be one that did not carry over into use by the National Archives:
->   - Lot 71 D 483 (drawn from 3 documents)
+> Please help me locate the following. FRUS cites them as printed below. Their file designations may not have carried over into use by the National Archives:
+>   - Lot 71 D 483 (3 documents published from this file)
 >       FRUS 1948 II, Document 1.
 >       Cited as: Department of State, Lot 71 D 483, Box 2
 >       FRUS 1948 II, Document 2.
@@ -248,24 +248,24 @@ Every repository, with every deliverable.
 
 ¶33 · no key: values only
 
-> FRUS's editors also cite the following files in footnotes without printing documents from them. The citations are quoted as printed; these designations too may not have carried over:
->   - Lot 99 Z 999 (cited by 1 footnote)
+> FRUS's editors also cite the following files in footnotes without printing documents from them. The citations are quoted as printed. These designations may not have carried over either:
+>   - Lot 99 Z 999 (cited in 1 footnote)
 >       FRUS 1948 II, Document 42, footnote 5.
 >       Cited as: Memorandum of conversation, in Department of State, Lot 99 Z 999, Box 4; not printed.
 
 ¶34 · `archiveVisit.seeding.footnote.printed %@ %@`
 
 > Questions:
->   - NARA's catalog lists 2 series claiming Lot 64 D 199, 1 with no recorded access status — which should I consult for the records above, and is it open?
+>   - NARA's catalog lists 2 series that claim Lot 64 D 199, 1 with no recorded access status. Which series should I consult for the records above, and is it open?
 
 ¶35 · no key: values only
 
 > ### Confirm before you travel
-> These collections could not be placed at a facility from the data this app holds. NARA's own advice is to write, phone or email ahead to confirm the materials are at that location before you travel.
+> FRUS Explorer could not place these collections at a repository from the data it holds. NARA advises you to write, phone, or email ahead and confirm where the materials are before you travel.
 
 ¶36 · `archiveVisit.section.unplaced`
 
->   - Archives of the French Ministry of Foreign Affairs (drawn from 2 documents)
+>   - Archives of the French Ministry of Foreign Affairs (2 documents published from this file)
 
 ¶37 · no key: values only
 
@@ -273,27 +273,29 @@ Every repository, with every deliverable.
 
 ¶38 · no key: values only
 
-> 55 of 57 seeding documents indexed on this device — targets from the other 2 may be missing.
-> 6 research targets: 1 resolves to a NARA series; 1 could not be placed at any repository and is listed under "Confirm before you travel".
+> 55 of the 57 documents this plan is built from are indexed on this device. Targets from the other 2 may be missing.
+> This plan has 6 research targets. FRUS Explorer found a NARA series for 1 of these targets. It could not place 1 target at any repository. That target is listed under "Confirm before you travel."
 
 ¶39 · `archiveVisit.section.unplaced`
 
-> Footnote references were scanned on 53 documents; 2 carry at least one reference to a lot file, library collection or central-file class.
-> References of this kind exist on a small minority of FRUS documents, so a short list is expected and not a failure to look.
+> FRUS Explorer read the footnotes of 53 documents. 2 of those documents cite a lot file, a library collection, or a central-file class.
+> Only a small minority of FRUS documents cite these kinds of records, so a short list is expected. It does not mean that FRUS Explorer failed to look.
 
 ¶40 · no key: values only
 
-> NARA's research-visit guidance states the substitute rule as an obligation: "Researchers must use microfilm and online resources when those options are available." The affected documents are marked on their targets above.
-> Checked 30 documents that cite a file number; 1 lands in a digitized range or a filmed roll. A further 2 cite files that are partly digitized, but not the part they name. The app sees two routes only — NARA's scans of decimal-file ranges, and the M862 rolls of the 1906–1910 Numerical File — so silence here is not evidence that a record has not been filmed. Confirm with staff.
-> When you cite a digitized or filmed record, NARA's guidance asks for the microfilm publication number, and for online records "the elements noted above, not just the URL".
+> NARA's research-visit guidance requires you to use a digitized or filmed copy where one exists: "Researchers must use microfilm and online resources when those options are available." FRUS Explorer marks each document this applies to under its target above.
+> FRUS Explorer checked 30 documents that cite a file number. 1 of those documents cites a file in a digitized range or on a filmed roll. Another 2 cite files that NARA has partly digitized, but not the parts they name. FRUS Explorer checks only two kinds of copy: NARA's scans of decimal-file ranges, and the M862 microfilm rolls of the 1906–1910 Numerical File. A record it does not mark may still have been filmed or scanned, so confirm with staff.
+> When you cite a digitized or filmed record, NARA's guidance asks for the microfilm publication number. For a record you read online, it asks for a full citation, not just the URL.
 
 ¶41 · no key: values only
 
-> 1 of 1 cited series carries a restriction or no stated status — each affected target's row states it, worst covered status first. A closed series cannot be pulled, so raise these in your inquiry rather than on arrival.
-> That count leaves out divided lots, which resolve to no single series: 1 of this plan's 1 divided lot has a claimant series that is restricted or has no stated status.
-> Access status measured for 1 of 2 claimant series across this plan's 1 divided lot.
-> Across divided lots, 1 claimant series carries no recorded access status — absence of a ruling, not openness.
-> 4 documents cite no series this app could resolve, so nothing is known about their access.
+> The one series this packet cites is restricted or has no stated access status.
+> That count leaves out 1 lot file that NARA divides across several series.
+> NARA's catalog records an access status for 1 of the 2 series that claim it.
+> In that lot, at least one series that claims it is restricted or has no stated access status.
+> The row of each affected target gives its access status. Staff cannot pull records from a closed series, so ask about these series in your inquiry, before you arrive.
+> A series with no recorded access status is one that NARA has not ruled on, not one that is open.
+> 4 documents cite no series that FRUS Explorer could match, so their access is unknown.
 
 ¶42 · no key: values only
 
@@ -308,7 +310,7 @@ Every repository, with every deliverable.
 
 ¶44 · no key: values only
 
-> Citation form is governed by your publisher, and publishers disagree. NARA publishes its own guidance ("Citing Foreign Affairs Records", Research Services, September 2023, and General Information Leaflet 17); this packet reports that guidance as NARA's rather than prescribing it.
+> Your publisher decides the form of your citations, which differs from one publisher to the next. NARA publishes its own guidance in "Citing Foreign Affairs Records" (Research Services, September 2023) and in General Information Leaflet 17. This packet reports that guidance as NARA's rather than prescribing it.
 
 ¶45 · no key: values only
 
@@ -325,7 +327,7 @@ Every repository, with every deliverable.
 
 ¶48 · no key: values only
 
-> For this packet's own documents — fill ⟨…⟩ from the document in front of you:
+> For this packet's own documents, fill in each ⟨…⟩ from the document in front of you:
 >   ⟨Sender⟩ to ⟨recipient⟩, ⟨Type and number⟩, ⟨date⟩, file 762.00/2-148, 1945–1949 Central Decimal File, RG 59: General Records of the Department of State, U.S. National Archives.
 
 ¶49 · no key: values only
@@ -343,13 +345,13 @@ Every repository, with every deliverable.
 
 ¶52 · no key: values only
 
-> For this packet's own documents — fill ⟨…⟩ from the document in front of you:
+> For this packet's own documents, fill in each ⟨…⟩ from the document in front of you:
 >   ⟨Sender⟩ to ⟨recipient⟩, ⟨Type⟩, ⟨date⟩, file ⟨folder title⟩, ⟨series title⟩, Entry ⟨entry number⟩, RG ⟨record group⟩: ⟨record group title⟩, U.S. National Archives.
 >   For Lot 64 D 199: ⟨Sender⟩ to ⟨recipient⟩, ⟨Type⟩, ⟨date⟩, file ⟨folder title⟩, Records of the Policy Planning Staff, 1947-1953, Entry A1 558, RG 59, U.S. National Archives.
 
 ¶53 · no key: values only
 
-> NARA's guidance also asks that a first citation carry the full series title and record group, that central-file citations carry NO box number, and that citations to online records "include the elements noted above, not just the URL".
+> NARA's guidance also asks that a first citation carry the full series title and record group, that central-file citations carry no box number, and that citations to online records "include the elements noted above, not just the URL."
 
 ¶54 · no key: values only
 
@@ -363,15 +365,15 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 
 ¶1 · no key: values only
 
-> Scoped to Harry S. Truman Presidential Library — one repository's slice of the plan. The coverage report below still describes the whole plan.
+> This packet covers only Harry S. Truman Presidential Library, one of the plan's repositories. The section "What this packet covers" still describes the whole plan.
 
 ¶2 · no key: values only
 
-> 1 research target across 1 repository · drawn from 12 documents
+> 1 research target across 1 repository · 12 documents published from them
 
 ¶3 · no key: values only
 
-> Generated 2026-12-05. Series resolutions and access statuses are this app's bundled snapshot of NARA's catalog — confirm against the live catalog and with reference staff before you travel.
+> FRUS Explorer made this packet on December 5, 2026. The NARA series and access statuses below come from FRUS Explorer's built-in copy of NARA's catalog. Confirm them in the live catalog and with reference staff before you travel.
 
 ¶4 · no key: values only
 
@@ -381,7 +383,7 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 
 > Plan your visit:
 > - Plan a research visit: https://www.trumanlibrary.gov/library/researching-our-holdings
-> - Finding aids — what is held: https://www.trumanlibrary.gov/library/truman-papers
+> - Finding aids for the library's holdings: https://www.trumanlibrary.gov/library/truman-papers
 
 ¶6 · no key: values only
 
@@ -389,9 +391,9 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 
 ¶7 · no key: values only
 
-> drawn from 12 documents
+> 12 documents published from this file
 
-¶8 · `count.documents.many`
+¶8 · no key: values only
 
 > Published from this file:
 >   - FRUS 1948 II, Document 1.
@@ -410,7 +412,7 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 >     https://history.state.gov/historicaldocuments/frus1948v05/d7
 >   - FRUS 1948 II, Document 8.
 >     https://history.state.gov/historicaldocuments/frus1948v05/d8
->   …and 4 more documents — the app carries the full list.
+>   …and 4 more documents, which the plan in FRUS Explorer lists.
 
 ¶9 · no key: values only
 
@@ -423,9 +425,9 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 ¶11 · no key: values only
 
 > Before you write:
->   This app holds no confirmed postal address or reference email for Harry S. Truman Presidential Library, so this draft has no recipient yet — find the current contact on its own pages below before you send it.
+>   FRUS Explorer holds no confirmed postal address or reference email for Harry S. Truman Presidential Library, so this draft has no recipient yet. Before you send it, find the current contact on the repository's own pages below.
 >   Plan a research visit: https://www.trumanlibrary.gov/library/researching-our-holdings
->   Finding aids — what is held: https://www.trumanlibrary.gov/library/truman-papers
+>   Finding aids for the library's holdings: https://www.trumanlibrary.gov/library/truman-papers
 
 ¶12 · no key: values only
 
@@ -434,7 +436,7 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 ¶13 · no key: values only
 
 > Records of interest:
->   - Truman Library, President's Secretary's Files (drawn from 12 documents)
+>   - Truman Library, President's Secretary's Files (12 documents published from this file)
 
 ¶14 · no key: values only
 
@@ -442,28 +444,30 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 
 ¶15 · no key: values only
 
-> 55 of 57 seeding documents indexed on this device — targets from the other 2 may be missing.
-> 6 research targets: 1 resolves to a NARA series; 1 could not be placed at any repository and is listed under "Confirm before you travel" in the full-plan export.
-> This export renders only Harry S. Truman Presidential Library; 4 targets at other repositories are not shown here.
+> 55 of the 57 documents this plan is built from are indexed on this device. Targets from the other 2 may be missing.
+> This plan has 6 research targets. FRUS Explorer found a NARA series for 1 of these targets. It could not place 1 target at any repository. That target is listed under "Confirm before you travel" in the export of the whole plan.
+> This export leaves out 4 targets at other repositories.
 
 ¶16 · `archiveVisit.section.unplaced`
 
-> Footnote references were scanned on 53 documents; 2 carry at least one reference to a lot file, library collection or central-file class.
-> References of this kind exist on a small minority of FRUS documents, so a short list is expected and not a failure to look.
+> FRUS Explorer read the footnotes of 53 documents. 2 of those documents cite a lot file, a library collection, or a central-file class.
+> Only a small minority of FRUS documents cite these kinds of records, so a short list is expected. It does not mean that FRUS Explorer failed to look.
 
 ¶17 · no key: values only
 
-> NARA's research-visit guidance states the substitute rule as an obligation: "Researchers must use microfilm and online resources when those options are available." The affected documents are marked on their targets above.
-> Checked 30 documents that cite a file number; 1 lands in a digitized range or a filmed roll. A further 2 cite files that are partly digitized, but not the part they name. The app sees two routes only — NARA's scans of decimal-file ranges, and the M862 rolls of the 1906–1910 Numerical File — so silence here is not evidence that a record has not been filmed. Confirm with staff.
-> When you cite a digitized or filmed record, NARA's guidance asks for the microfilm publication number, and for online records "the elements noted above, not just the URL".
+> NARA's research-visit guidance requires you to use a digitized or filmed copy where one exists: "Researchers must use microfilm and online resources when those options are available." FRUS Explorer marks each document this applies to under its target above.
+> FRUS Explorer checked 30 documents that cite a file number. 1 of those documents cites a file in a digitized range or on a filmed roll. Another 2 cite files that NARA has partly digitized, but not the parts they name. FRUS Explorer checks only two kinds of copy: NARA's scans of decimal-file ranges, and the M862 microfilm rolls of the 1906–1910 Numerical File. A record it does not mark may still have been filmed or scanned, so confirm with staff.
+> When you cite a digitized or filmed record, NARA's guidance asks for the microfilm publication number. For a record you read online, it asks for a full citation, not just the URL.
 
 ¶18 · no key: values only
 
-> 1 of 1 cited series carries a restriction or no stated status — each affected target's row states it, worst covered status first. A closed series cannot be pulled, so raise these in your inquiry rather than on arrival.
-> That count leaves out divided lots, which resolve to no single series: 1 of this plan's 1 divided lot has a claimant series that is restricted or has no stated status.
-> Access status measured for 1 of 2 claimant series across this plan's 1 divided lot.
-> Across divided lots, 1 claimant series carries no recorded access status — absence of a ruling, not openness.
-> 4 documents cite no series this app could resolve, so nothing is known about their access.
+> The one series this packet cites is restricted or has no stated access status.
+> That count leaves out 1 lot file that NARA divides across several series.
+> NARA's catalog records an access status for 1 of the 2 series that claim it.
+> In that lot, at least one series that claims it is restricted or has no stated access status.
+> The row of each affected target gives its access status. Staff cannot pull records from a closed series, so ask about these series in your inquiry, before you arrive.
+> A series with no recorded access status is one that NARA has not ruled on, not one that is open.
+> 4 documents cite no series that FRUS Explorer could match, so their access is unknown.
 
 ¶19 · no key: values only
 
@@ -478,7 +482,7 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 
 ¶21 · no key: values only
 
-> Citation form is governed by your publisher, and publishers disagree. NARA publishes its own guidance ("Citing Foreign Affairs Records", Research Services, September 2023, and General Information Leaflet 17); this packet reports that guidance as NARA's rather than prescribing it.
+> Your publisher decides the form of your citations, which differs from one publisher to the next. NARA publishes its own guidance in "Citing Foreign Affairs Records" (Research Services, September 2023) and in General Information Leaflet 17. This packet reports that guidance as NARA's rather than prescribing it.
 
 ¶22 · no key: values only
 
@@ -495,11 +499,11 @@ The same plan, scoped to Harry S. Truman Presidential Library.
 
 ¶25 · no key: values only
 
-> For this packet's own documents — fill ⟨…⟩ from the document in front of you:
+> For this packet's own documents, fill in each ⟨…⟩ from the document in front of you:
 >   ⟨Sender⟩ to ⟨recipient⟩, ⟨Type⟩, ⟨date⟩, file ⟨folder title⟩, ⟨series title⟩, Entry ⟨entry number⟩, RG ⟨record group⟩: ⟨record group title⟩, U.S. National Archives.
 
 ¶26 · no key: values only
 
-> NARA's guidance also asks that a first citation carry the full series title and record group, that central-file citations carry NO box number, and that citations to online records "include the elements noted above, not just the URL".
+> NARA's guidance also asks that a first citation carry the full series title and record group, that central-file citations carry no box number, and that citations to online records "include the elements noted above, not just the URL."
 
 ¶27 · no key: values only
